@@ -14,7 +14,11 @@ def valid(p,digest):
         if sha(f)==digest:return True
     if p.parent==ROOT/'Art/References/HandR' and p.suffix=='.png':
         from png_public import portable_png
-        return hashlib.sha256(portable_png(p.read_bytes())).hexdigest()==digest
+        try:
+            return hashlib.sha256(portable_png(p.read_bytes())).hexdigest()==digest
+        except ValueError:
+            # Incomplete local edits should be reported by the same guard.
+            return False
     return False
 
 def target(name):
