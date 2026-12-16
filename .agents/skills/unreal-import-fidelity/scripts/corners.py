@@ -37,11 +37,19 @@ class Weights:
             data=np.array(self.values,dtype='f'))
 
 args=sys.argv[sys.argv.index('--')+1:]
+weighted='--weighted-root' in args
+if weighted:
+    args.remove('--weighted-root')
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from weighted_root import root_as_bone
+if not args or len(args)%2:raise ValueError('Supply source and destination pairs')
+from contextlib import nullcontext
 for source,out in zip(args[::2],args[1::2]):
     p=Path(source).resolve()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if p.suffix.lower()=='.fbx':
-        bpy.ops.import_scene.fbx(filepath=str(p),use_anim=False,use_image_search=False)
+        with root_as_bone(p) if weighted else nullcontext():
+            bpy.ops.import_scene.fbx(filepath=str(p),use_anim=False,use_image_search=False)
     elif p.suffix.lower() in ('.glb','.gltf'):
         bpy.ops.import_scene.gltf(filepath=str(p),import_pack_images=False)
     else:raise ValueError(p.suffix)

@@ -67,3 +67,16 @@ view = feature_view([axes(to_eye @ v.co) for v in vertices],
 Facing is the dot product with the direction toward the eye. A value near zero means a grazing angle. The two spans measure the sample cloud along its principal screen axes in pixels. They depend on the samples and lens. The inside flag checks frame bounds only. Check actual occlusion, near clipping, distortions, temporal filtering and shading in the rendered frame. Retain the other camera and the original pose as controls. Check the pose again in a packaged game.
 
 Run `python -B -m unittest discover -s .agents/skills/unreal-import-fidelity/scripts` for local regression checks.
+
+## Weighted root joints in FBX
+
+If all direct children of the root lose a parent on re-import, inspect the FBX model types and clusters. Blender 5.3's Python FBX importer treats an FBX model of type `Root` as the armature object. A model with an attached weighted skin cluster can consequently lose its influence during review.
+
+Run the normal comparison first and keep the output. For a single known weighted root, rerun only the affected file through the following command, using the variables from the first example.
+
+```powershell
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python "$skill/scripts/corners.py" -- --weighted-root "$d/Workshop__Carillon__SK_Carillon.fbx" "$d/RingFixed.npy"
+python -B "$skill/scripts/compare.py" "$d/Ring.npy" "$d/RingFixed.npy" --size 4096 4096 --skin --materials
+```
+
+The opt-in reader requires a single Root model with a linked skin cluster containing matching index and weight arrays. It exposes that node as a limb in Blender's in-memory parse tree and restores the parser after the call. It never writes the FBX or supplies substitute weights. Compare every weight, parent and corner again. Check motion and world-space landmarks in the game independently. See [the crossing bird](../../../../Docs/Carillon.md) for the worked example.

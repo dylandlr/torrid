@@ -1490,6 +1490,17 @@
         "Content/Workshop/Tessera/M_Tessera_Pointer.uasset": "c526008c30326bc2bfb769bbbd6feafb5a82528cc8cbc5ce6393124430e476a8",
         "Content/Workshop/Tessera/SK_Tessera.uasset": "df6f113e9ce7743f914c470dc268fddf0631710d451da7c5cca79c22bded3619"
       }
+    },
+    "Torrid-Runtime-27.zip": {
+      "tag": "carillon-1",
+      "size": 3318533,
+      "sha256": "9e698206093d4cf0bb802f541d8fecd7fe1eb4dcc94761214bb50a92f96834ca",
+      "files": {
+        "Content/Workshop/Carillon/A_Carillon.uasset": "927336fd4bdf6bcccdc583509486168875da9ae6377a21ca35b901957a4da2dc",
+        "Content/Workshop/Carillon/M_CrossingBell.uasset": "1093054eea03145fc7b611dbcf04d3f5b4fe81bc77ce7afa900b0d8ded76e11b",
+        "Content/Workshop/Carillon/SK_Carillon.uasset": "98ed308d682c86cfd6d49933f2d9e68ed8a88dff6d17aae91e6eb2e4e0e28cc8",
+        "Content/Workshop/Carillon/SK_Carillon_Skeleton.uasset": "54d8f9515c098c8b5955ecd55348314e0cac45ea4952b317e03c75ff0eab774c"
+      }
     }
   }
 }

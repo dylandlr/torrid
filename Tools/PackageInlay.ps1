@@ -1,4 +1,4 @@
-param([switch]$SkipBuild, [switch]$SkipCook,[ValidateSet('Inlay','Oriel','Velum','Relay','Nacre','Tessera','Glint','Folio','Lapis','Gesso')][string]$Edition='Inlay')
+param([switch]$SkipBuild, [switch]$SkipCook,[ValidateSet('Inlay','Oriel','Velum','Relay','Nacre','Tessera','Glint','Folio','Lapis','Gesso','Carillon')][string]$Edition='Inlay')
 $ErrorActionPreference = "Stop"
 $Root = Split-Path $PSScriptRoot
 $Engine = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:\Program Files\Epic Games\UE_5.9' }
@@ -15,4 +15,7 @@ Copy-Item -LiteralPath "$Root\Tools\Play Ochre Marl.cmd" -Destination "$destinat
 Copy-Item -LiteralPath "$Root\Tools\Play Ochre Brine 4K.cmd" -Destination "$destination\Play Brine 4K.cmd"
 Copy-Item -LiteralPath "$Root\Tools\Play Ochre Marl 4K.cmd" -Destination "$destination\Play Marl 4K.cmd"
 Copy-Item -LiteralPath "$Root\Docs\Ochre.txt" -Destination "$destination\Controls.txt"
+if($Edition -eq 'Carillon'){
+    Copy-Item -LiteralPath "$Root/Tools/Visit Carillon.cmd" -Destination "$destination/Visit Carillon.cmd"
+}
 exit 0

@@ -44,6 +44,7 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     }
     else R.Ride(0);
 #if !UE_BUILD_SHIPPING
+    if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtCarillon")))R.ToBell(0);
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtMercer")))R.CabinetFilm(2);
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtDunborne")))
     {
@@ -280,6 +281,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     if(AshVisit() && (R.ExchangeVisit || R.ExchangeProof)){bClean=true;R.ExchangeTour(PC,Dt);return true;}
     if(AshVisit() && R.CastTest){bClean=true;R.CastSurvey();return true;}
     if(AshVisit() && R.CoachTest){bClean=true;R.CoachCheck();return true;}
+    if(R.BellReview){bClean=true;R.SurveyBells();return true;}
     if(AshVisit() && R.CopperTest){bClean=true;R.CopperSurvey();return true;}
     if(AshVisit() && R.WorksTest){bClean=true;R.TestWorks();return true;}
     if(AshVisit() && R.ServiceTest){bClean=true;R.SurveyServices();return true;}
@@ -290,6 +292,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     R.UpdateServices(Dt);
     R.ParkedCoach();
     R.TickCopper(Dt);
+    R.TickBells(Dt);
     if(!R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab)
     {
         const bool InspectKey=Press(EKeys::R)||Press(EKeys::Gamepad_DPad_Right);
@@ -323,6 +326,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         }
         if(Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left))
             if(auto* D=R.NearCopper()){R.Operate(*D);return true;}
+        if((Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left)) && R.CallBell())return true;
         if((Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left)) && R.InReach()>=0)
         {R.RequestService(R.InReach());return true;}
     }
@@ -584,6 +588,7 @@ void ATideHUD::BoroughHUD()
         const int K=R.InReach();
         if(R.NoticeTime>0.)Text(R.Notice,W*.5,H-186,19,Chalk,0,.5);
         if(auto* D=R.NearCopper())Text(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),W*.5,H-144,18,Gold,0,.5);
+        else if(R.NearBell())Text(P->bPad?TEXT("X    Wind the hoopoe"):TEXT("G    Wind the hoopoe"),W*.5,H-144,18,Gold,0,.5);
         else if(K>=0)Text(FString::Printf(TEXT("%s    %s    /    %s"),P->bPad?TEXT("X"):TEXT("G"),R.Machine(K),
             R.Jobs[K].Priority?TEXT("In service"):TEXT("Request priority")),W*.5,H-144,18,Gold,0,.5);
         if(R.Guide>=0)Text(R.Directions(),48,133,18,Chalk);

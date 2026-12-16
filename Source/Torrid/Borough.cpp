@@ -96,6 +96,7 @@ struct FBatch
 #include "ClockDrive.inl"
 #include "StormRig.inl"
 #include "CopperFixture.inl"
+#include "Carillon.inl"
 struct FShopCounter
 {
     enum EKind { Clinic, Library, Fruit, Bread, Candles, Casks, Cloth, Tea };
@@ -110,6 +111,7 @@ struct FBrick
     TArray<FShopCounter> Counters;
     int StockStart=-1,StockEnd=0,StockFaces=0;
     TArray<FCopperFixture> Copper;
+    TArray<FCarillon> Bells;
     int LOD=-1;
     V Site=V::ZeroVector;
     UProceduralMeshComponent* Mesh=nullptr;
@@ -123,6 +125,8 @@ struct FBrick
     {
         for(auto& Device:Copper)Device.Clear();
         Copper.Reset();
+        for(auto& C:Bells)C.Clear();
+        Bells.Reset();
         if(Storm)for(auto& M:Storm->Flock)M.Drive.Clear();
         Storm.Reset();
         for(auto* Exhibit:Exhibits)Exhibit->DestroyComponent();
@@ -901,6 +905,7 @@ struct FRun
 #include "WorksBench.inl"
 #include "CopperCoachRun.inl"
 #include "CopperRun.inl"
+#include "CarillonRun.inl"
 #if !UE_BUILD_SHIPPING
 #include "ServiceTest.inl"
 #include "ReedRun.inl"
@@ -1010,7 +1015,7 @@ struct FRun
                 It.Value().Retire();It.RemoveCurrent();++Evicted;
             }
         }
-        for(auto& Pair:Blocks)VeyRestock(Pair.Value,Pawn,Here);
+        for(auto& Pair:Blocks){VeyRestock(Pair.Value,Pawn,Here);ServiceBells(Pair.Value);}
         if(Total==Requests.Num())Last=Here;
         if(Instant)Ground=Height(Here)+(OnWalk(Here)?.14:0);
     }

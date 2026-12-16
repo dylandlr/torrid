@@ -121,6 +121,44 @@ struct FKerbDetail
         Flare(X,Y,H+.331*Scale,H+.112*Scale,.018*Scale,.506*Scale,Dark);
         P.Box(X,Y,H+.122*Scale,.136*Scale,.136*Scale,.393*Scale,Iron,7);
     }
+    // Turn a profile between arbitrary pivots. Clockwise winding is
+    // supplied by the street batch, including the two beveled end caps.
+    void Spun(Z A,Z B,double R0,double R1,uint32 C,int Style=1,double Glow=0.)
+    {
+        const Z D=(B-A).GetSafeNormal();
+        const Z U=(D ^ (FMath::Abs(D.Z)<.93?Z::UpVector:Z::ForwardVector)).GetSafeNormal(),W=D^U;
+        for(int J=0;J<20;J++)
+        {
+            auto Radial=[&](double A0){return U*FMath::Cos(A0)+W*FMath::Sin(A0);};
+            const Z L=Radial(J*UE_PI/10.),R0v=Radial((J+1)*UE_PI/10.);
+            P.Quad(A+L*R0,A+R0v*R0,B+R0v*R1,B+L*R1,C,Style,Glow);
+            P.Quad(A,A+R0v*R0,A+L*R0,A+L*R0,C,Style,Glow);
+            P.Quad(B,B+L*R1,B+R0v*R1,B+R0v*R1,C,Style,Glow);
+        }
+    }
+    void CallGauge(double X,double Y,double Lift)
+    {
+        constexpr double Centre=2.473;
+        auto Rim=[&](double D,double T,double Radius,uint32 Tint,int Style=1,double Glow=0.)
+        {Spun({X,Y-D,Centre},{X,Y-D-T,Centre},Radius,Radius,Tint,Style,Glow);};
+        Rim(-.11,.237,.223,Enamel,7);
+        Rim(.107,.032,.231,Brass);
+        Rim(.139,.012,.203,Dark,7);
+        Rim(.151,.012,.166,0x986238);
+        Rim(.163,.01,.149,Enamel,7);
+        for(int I=-6;I<=6;I++)
+        {
+            const double T=I*.106;
+            const Z Q(-FMath::Cos(T),0,FMath::Sin(T));
+            const Z Hub(X,Y-.166,Centre);
+            Brace(Hub+Q*(I%3?.16:.137),Hub+Q*.194,.009,0xf8d29a,1);
+        }
+        const Z Pin(X,Y-.21,Centre),Point=Pin+Z(-.545,0,Lift);
+        Spun(Pin,Point,.038,.016,Brass);
+        Rim(.176,.086,.079,Brass);Rim(.262,.02,.039,0xe09346,2,.77);
+        Spun(Point+Z(0,.081,0),Point-Z(0,.042,0),.08,.069,Dark,7);
+        Spun(Point-Z(0,.042,0),Point-Z(0,.061,0),.062,.046,Lift<0?0xff7541:0xfbc479,2,1.63);
+    }
     void Signal(double X,bool Crossing,int Rank)
     {
         constexpr double Y=.34;
@@ -144,16 +182,68 @@ struct FKerbDetail
         Standard(X,Y,H,Reach,Rank);
         if(!Crossing) return;
         // The flood warning bell hangs from a short arm on the landward side.
-        Brace({X,Y,3.631},{X+.747,Y,3.631},.107,Iron);
-        Brace({X,Y,3.147},{X+.448,Y,3.616},.061,Brass);
-        Bell(X+.613,Y,3.62,.722);
+        auto& Chime=P.BlockData.Bells.AddDefaulted_GetRef();
+        const double Perch=3.21;
+        Chime.Pivot=FTransform(Z(P.XAxis,0).Rotation(),P.World({X+.43,Y,Perch})*100.);
+        if(FParse::Param(FCommandLine::Get(),TEXT("PlainBells")))
+        {
+            Brace({X,Y,3.631},{X+.747,Y,3.631},.107,Iron);
+            Brace({X,Y,3.147},{X+.448,Y,3.616},.061,Brass);
+            Bell(X+.613,Y,3.62,.722);
+        }
+        else
+        {
+            // Keep the platform level over the sloping kerb. The bronze
+            // stand and perch have independent landings on one bracket.
+            const double H0=Chime.Pivot.GetLocation().Z*.01;
+            auto Grade=[&](double DX,double DY,double DZ)
+            {
+                Z A(X+DX,Y+DY,0);
+                A.Z=H0-P.World(A).Z+DZ;
+                return A;
+            };
+            auto Rail=[&](double From,double To,double Z0,double W,uint32 C)
+            {Brace(Grade(From,0,Z0),Grade(To,0,Z0),W,C);};
+            Rail(0.,1.05,-.359,.092,Iron);
+            Rail(.04,1.056,-.308,.019,Brass);
+            Spun(Grade(.28,0,-.035),Grade(.532,0,-.035),.035,.035,Iron,7);
+            for(double End:{.276,.51})
+            {
+                Spun(Grade(End,0,-.035),Grade(End+.028,0,-.035),.045,.045,Brass);
+                Spun(Grade(End+.007,0,-.035),Grade(End+.017,0,-.035),.047,.047,Enamel,7);
+            }
+            for(double Post:{.327,.487})
+            {
+                auto Pivot=[&](double H1){return Grade(Post,0,H1);};
+                Spun(Pivot(-.303),Pivot(-.054),.036,.022,Enamel,7);
+                Spun(Pivot(-.302),Pivot(-.26),.059,.041,Brass);
+                Spun(Pivot(-.257),Pivot(-.24),.041,.043,Brass);
+                Spun(Pivot(-.1),Pivot(-.052),.024,.045,Brass);
+                Spun(Pivot(-.13),Pivot(-.116),.034,.034,Brass);
+            }
+
+            for(double Side:{-1.,1.})
+            {
+                for(double A:{.634,.795,.956})Brace(Grade(A,0,-.328),Grade(A,.195*Side,-.328),.035,Iron);
+                Brace(Grade(.616,.17*Side,-.329),Grade(.986,.17*Side,-.329),.032,Brass);
+                Brace(Grade(.04,0,-.769),Grade(.847,.09*Side,-.381),.034,Brass);
+                Spun(Grade(.325,.034*Side,-.259),Grade(.491,.034*Side,-.094),.009,.009,Brass);
+                Spun(Grade(.493,.034*Side,-.262),Grade(.326,.034*Side,-.094),.009,.009,Brass);
+            }
+            for(double Z0:{-.78,-.36})Flare(X,Y,Perch+Z0-.059,Perch+Z0+.059,.11,.11,Brass,0,18);
+        }
         // A three-position pressure telegraph. A brass pointer reads off
         // available head, its two luminous tips visible over the dust.
-        P.Box(X,Y,2.473,.398,.267,.412,Iron,7);
-        double Lift=.231*(R.RandRange(0,2)-1);
-        Brace({X,Y-.178,2.473},{X-.545,Y-.178,2.473+Lift},.089,Brass);
-        P.Box(X-.536,Y-.178,2.473+Lift,.131,.166,.154,Lift<0?0xff7541:0xfbc479,2,1.63);
-        P.Box(X,Y-.181,2.473,.117,.147,.117,0xe09346,2,.77);
+        Chime.Head=R.RandRange(0,2)-1;
+        double Lift=.231*Chime.Head;
+        if(FParse::Param(FCommandLine::Get(),TEXT("PlainBells")))
+        {
+            P.Box(X,Y,2.473,.398,.267,.412,Iron,7);
+            Brace({X,Y-.178,2.473},{X-.545,Y-.178,2.473+Lift},.089,Brass);
+            P.Box(X-.536,Y-.178,2.473+Lift,.131,.166,.154,Lift<0?0xff7541:0xfbc479,2,1.63);
+            P.Box(X,Y-.181,2.473,.117,.147,.117,0xe09346,2,.77);
+        }
+        else CallGauge(X,Y,Lift);
         P.Box(X,Y-.079,1.726,.261,.069,.723,Enamel,7);
         for(int J=0;J<7;++J)
             P.Face(X-.025,Y-.117,1.431+.09*J,J%3?.067:.154,.022,0xe1bd77,7);

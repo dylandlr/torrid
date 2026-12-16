@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid · The crossing hoopoe</title>
+<style>
+*{box-sizing:border-box}body{background:#101514;color:#e7e3d8;margin:0 auto;max-width:1420px;padding:28px clamp(14px,4vw,56px);font:16px/1.55 system-ui}
+header,nav,section,footer,#slider{display:flex;gap:10px 25px;flex-wrap:wrap;align-items:center}
+header,footer{justify-content:space-between}a,small{color:#b9cfc7}a{text-underline-offset:4px}
+small{letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+h1{font:normal clamp(32px,4vw,56px)/1.1 Georgia,serif;margin:12px 0 18px}
+nav{border-bottom:1px solid #46514f;margin-bottom:15px}
+button{color:#b4bfb9;background:transparent;border:0;cursor:pointer;font:inherit;padding:5px 0}
+button[aria-pressed=true],button:hover{box-shadow:0 2px #d7ad69;color:#f0c37d}
+section{justify-content:center;margin:10px 0}
+#images{position:relative;aspect-ratio:16/9;max-height:60vh;margin:auto}
+img,video{display:block;width:100%;height:100%;object-fit:contain}img{position:absolute;inset:0}
+#bar{position:absolute;top:0;bottom:0;width:1px;background:#f4dea6;pointer-events:none}
+#slider{margin:9px auto;max-width:920px;font-size:14px;justify-content:space-between}
+input{flex:1;min-width:70px;accent-color:#dcb372}video{max-height:62vh}
+p{color:#bcc4bd;max-width:82ch;margin:12px auto 24px}
+footer{font-size:14px;border-top:1px solid #46514f;padding-top:16px}
+[hidden]{display:none!important}
+@media(max-width:680px){nav,section,#slider{gap:8px 14px}button{font-size:14px}body{padding-top:14px}}
+</style></head>
+<body>
+<header><small>Torrid &nbsp; / &nbsp; Street machinery</small><a href="index.html">Live studio</a></header>
+<h1>The crossing hoopoe</h1>
+<nav id="views" aria-label="Location"></nav>
+<div id="images"><img id="back" alt=""><img id="front" alt=""><div id="bar"></div></div>
+<video id="film" hidden preload="metadata" playsinline controls loop src="../../Docs/Carillon/Crossings.mp4"></video>
+<div id="slider"><a id="old" target="_blank" rel="noopener"></a><input aria-label="Reveal the original" id="reveal" type="range" min="0" max="100" value="0"><a id="now" target="_blank" rel="noopener"></a></div>
+<section id="poses" aria-label="Mechanism"></section>
+<p id="note" aria-live="polite"></p>
+<footer><a href="../../Docs/Carillon/Street.json">Street measurements</a><a href="../../Docs/Carillon/Transfer.json">Mesh transfer</a><a href="Folio.html">Hand inspection</a></footer>
+<script>
+const $=id=>document.getElementById(id), root='../../Docs/Carillon/'
+const views=['Kettle Mile','Old Chimes','Cold Foundry','Blender','Motion']
+const notes=[
+ 'Wind the hoopoe with G. The telegraph below the perch reports water pressure. Move the slider right to see the previous crossing, or open either image at full size.',
+ 'From the other pavement you can see the paired brass gears on the outer wing. The hammer meets the button 1.5 seconds after winding.',
+ 'The street view shows the dial and bracket below the new perch. Each crossing inherits its district’s paint and the old signal position.',
+ 'The first pose compares the original rig with the mesh returned by Unreal under the same light. The raised and striking poses use the authored rig. The loose button sits on the bell in the game.',
+ 'Three 24 fps passes in the packaged Windows city. The soundtrack combines the game’s detent and chime with the street music. Use the player controls for sound.'
+]
+function control(label,fn){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b
+}
+function highlight(id,i){Array.from($(id).children).forEach((e,j)=>e.setAttribute('aria-pressed',i===j))}
+function wipe(){
+ const x=Number($('reveal').value)
+ $('front').style.clipPath='inset(0 '+(100-x)+'% 0 0)'
+ $('bar').style.left=x+'%'
+ $('bar').hidden=x===0||x===100
+}
+function choose(i,k=1){
+ const study=i===3,movie=i===4
+ $('film').pause()
+ $('film').hidden=!movie
+ $('images').hidden=$('poses').hidden=$('slider').hidden=movie
+ $('note').textContent=notes[i];highlight('views',i)
+ if(movie)return
+ $('images').style.aspectRatio=study?'1056 / 720':'16 / 9'
+ const labels=study?['Transfer','Wings lifted','Hammer down']:['Rest','Wings lifted','Strike']
+ $('poses').replaceChildren(...labels.map((s,j)=>control(s,()=>choose(i,j))))
+ highlight('poses',k)
+ const n=i*78+[0,24,36][k]
+ const legacy=study?'Rest':'Old'+n
+ const revised=study?['Return','Rising','Impact'][k]:'Live'+n
+ $('front').src=$('old').href=root+legacy+'.webp'
+ $('front').alt=$('old').textContent=study?'Original rig':'Previous'
+ $('back').src=$('now').href=root+revised+'.webp'
+ $('back').alt=$('now').textContent=study?(k===0?'Returned mesh':'Posed rig'):'Carillon'
+ $('reveal').value=0;wipe()
+}
+views.forEach((s,i)=>$('views').append(control(s,()=>choose(i,i===3?0:1))))
+$('reveal').oninput=wipe
+choose(0)
+</script></body></html>

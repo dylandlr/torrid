@@ -1,0 +1,53 @@
+{
+  "binary": "8e9eeed59e4294747a88bf2089f6778bd4be9d37732679ba912b7b56137ec01c",
+  "crossings": [
+    "0 posts 13 here X=-63.105 Y=27.174 yaw 17.750",
+    "1 posts 24 here X=-1426.259 Y=332.382 yaw 70.683",
+    "2 posts 20 here X=-11154.944 Y=4669.653 yaw -3.457"
+  ],
+  "size": [
+    1920,
+    1080
+  ],
+  "frames": 234,
+  "controls": 15,
+  "winding": [
+    "0 mounted 1 pressure 1 surfaces M_Tessera_Brass M_Tessera_Pointer M_CrossingBell",
+    "1 mounted 4 pressure 0 surfaces M_Tessera_Brass M_Tessera_Pointer M_CrossingBell",
+    "2 mounted 3 pressure 1 surfaces M_Tessera_Brass M_Tessera_Pointer M_CrossingBell"
+  ],
+  "maps": [
+    "0 AlloyNormal 4096x4096 13/13",
+    "0 AlloyBase 4096x4096 13/13",
+    "0 AlloyMasks 4096x4096 13/13",
+    "0 T_Vey_S07_Normal 2048x2048 12/12",
+    "0 T_Vey_S07_Base 2048x2048 12/12",
+    "0 T_Vey_S07_MR 2048x2048 12/12",
+    "1 AlloyNormal 4096x4096 13/13",
+    "1 AlloyBase 4096x4096 13/13",
+    "1 AlloyMasks 4096x4096 13/13",
+    "1 T_Vey_S07_Normal 2048x2048 12/12",
+    "1 T_Vey_S07_Base 2048x2048 12/12",
+    "1 T_Vey_S07_MR 2048x2048 12/12",
+    "2 AlloyNormal 4096x4096 13/13",
+    "2 AlloyBase 4096x4096 13/13",
+    "2 AlloyMasks 4096x4096 13/13",
+    "2 T_Vey_S07_Normal 2048x2048 12/12",
+    "2 T_Vey_S07_Base 2048x2048 12/12",
+    "2 T_Vey_S07_MR 2048x2048 12/12"
+  ],
+  "strikes": [
+    {
+      "second": 1.5,
+      "error_mm": 0.03500901669572112
+    },
+    {
+      "second": 1.5,
+      "error_mm": 0.03500901669572112
+    },
+    {
+      "second": 1.5,
+      "error_mm": 0.03500901669572112
+    }
+  ]
+}

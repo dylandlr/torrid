@@ -1,0 +1,88 @@
+{
+  "triangles": [
+    34332,
+    34332
+  ],
+  "texture_size": [
+    4096,
+    4096
+  ],
+  "assignments": [
+    {
+      "source": "M_Tessera_Brass",
+      "returned": "M_Tessera_Brass",
+      "triangles": 33068
+    },
+    {
+      "source": "M_Tessera_Pointer",
+      "returned": "M_Tessera_Pointer",
+      "triangles": 1264
+    }
+  ],
+  "changed_material_faces": 0,
+  "skin": {
+    "weighted_bones": [
+      17,
+      17
+    ],
+    "lost": [],
+    "added": [],
+    "parent_changes": [],
+    "unweighted_corners": [
+      0,
+      0
+    ],
+    "peak_influences": [
+      1,
+      1
+    ],
+    "weight_sum_error": [
+      {
+        "median": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      {
+        "median": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      }
+    ],
+    "redistributed_mass": {
+      "median": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    }
+  },
+  "reversed_faces": 0,
+  "position_mm": {
+    "median": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  },
+  "uv0_texels": {
+    "median": 0.0,
+    "p95": 0.0001220703125,
+    "max": 0.000244140625
+  },
+  "normal_degrees": {
+    "median": 0.0,
+    "p95": 0.00035646232301580203,
+    "max": 0.05309487771900395
+  },
+  "rgba_available": [
+    true,
+    true
+  ],
+  "vertex_rgba_linear": {
+    "median": 0.005665987730026245,
+    "p95": 0.008758902549743652,
+    "max": 0.008758902549743652
+  },
+  "bone_names": "literal",
+  "pixels": {
+    "count": 110562,
+    "changed_mask": 170,
+    "mean_absolute_rgb": 1.674770712852478
+  }
+}
