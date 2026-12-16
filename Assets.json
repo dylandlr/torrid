@@ -3,15 +3,15 @@
   "tag": "mercer-1",
   "archives": {
     "Torrid-Hand-R.zip": {
-      "size": 93665240,
-      "sha256": "56e1acd34809399dcff54c59062ae45bc4912f13bf2b894cc49ad542463bb16c",
+      "size": 93578254,
+      "sha256": "274cfa6c223c8a20a295288213ddd4dd36efb6508a7de43a0849024bb50aaca5",
       "files": {
         "Art/References/HandR/Hand-R.blend": "37dba08efbc04f05e1aa911eb7ad92fde7d67ff85f2a056af91e7f4bc179cba2",
         "Art/References/HandR/Hand-R.glb": "9d6e184cddcf60a050131d4d6fe93d301116a8d4266dd50bef35ff8be21ce3c7",
-        "Art/References/HandR/Studio.png": "8a2b725429cc36117fcf6a66c0dbc062c76d9aa18f9d1b776132ed5a4e39c7fe",
-        "Art/References/HandR/Palm.png": "f7936c8d38b293320221885369958ab952bbf5f7daf0a9fd0c7dc1e9ccd452b9",
-        "Art/References/HandR/Detail.png": "24cf8979cc87d18ea51a164ca17ce73d389309d703fea21bebcf09401853bacb",
-        "Art/References/HandR/Open.png": "45e93134f38737e461b68ce9563475757f3b4c2ac121e34ef8c1d25e33441a06",
+        "Art/References/HandR/Studio.png": "a5f1bb439b305f122c4bfe0961c484c449e56b95c66ce1c851ecc42e11719453",
+        "Art/References/HandR/Palm.png": "6c92e9a6fbf7fa069bc4987ffb904d5d423867573b54e44a19e1aa109d25e091",
+        "Art/References/HandR/Detail.png": "643f41e83b247d26d5ac63d8b98caf340adc27311fc2ef64b4e01e130771d24a",
+        "Art/References/HandR/Open.png": "117cd97c5b61c169c4ff8d43fe18a66b6b93a19ed8a65af87343ab3408c6dd9e",
         "Art/References/HandR/Maps/Albedo.png": "51be02bbd7a12257e98479283deb2d48ebda2604ec182002b51e1bcd8aedf795",
         "Art/References/HandR/Maps/Roughness.png": "bebd445bbcc76b8efa375242fa2e8f4c31712d38b5a8d7558b267f1a49b9436b",
         "Art/References/HandR/Maps/Normal.png": "c7eff00f134cd438c8537ce18349444681e2db1588c355d39bf9520a84fd05cd"

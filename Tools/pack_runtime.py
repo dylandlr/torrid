@@ -1,5 +1,6 @@
 """Build reproducible runtime release archives. Does not upload or use Git credentials."""
 from pathlib import Path
+from png_public import portable_png
 import os,hashlib,json,zipfile,sys,re
 R=Path(__file__).resolve().parents[1]
 def digest(p):
@@ -33,7 +34,7 @@ def pack(tag):
                 assert z.namelist()==[p.relative_to(R).as_posix() for p in files]
                 for p in files:
                     q=p.relative_to(R).as_posix()
-                    entries[q]=digest(p)
+                    entries[q]=hashlib.sha256(portable_png(p.read_bytes())).hexdigest() if batch=='Hand-R' and p.parent==hand and p.suffix=='.png' else digest(p)
                     assert entries[q]==hashlib.sha256(z.read(q)).hexdigest()
         else:
             with zipfile.ZipFile(out/(name+'.partial'),'w',compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
@@ -43,8 +44,11 @@ def pack(tag):
                     data=p.read_bytes()
                     assert not any(x in data for x in [b'fal_sk_',b'github_pat_',b'-----BEGIN PRIVATE KEY',b'.env.local',b'FAL_KEY=',b'FISH_AUDIO_API_KEY=',b'X-Amz-Signature=']),q
                     if p.suffix in ('.json','.txt'):assert b'fal.media' not in data and b'Bearer ' not in data,q
+                    if batch=='Hand-R':
+                        rel=p.relative_to(hand).as_posix()
+                        if p.suffix=='.png' and p.parent==hand:data=portable_png(data)
+                        else:assert hashlib.sha256(data).hexdigest()==meta['files'][rel]
                     entries[q]=hashlib.sha256(data).hexdigest()
-                    if batch=='Hand-R':assert entries[q]==meta['files'][p.relative_to(hand).as_posix()]
                     info=zipfile.ZipInfo(q,(2026,1,1,0,0,0))
                     store=p.suffix.lower() in ('.png','.reel')
                     z.writestr(info,data,compress_type=zipfile.ZIP_STORED if store else zipfile.ZIP_DEFLATED,compresslevel=1)

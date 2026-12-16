@@ -3,6 +3,7 @@ from pathlib import Path
 import io,hashlib,json,struct,zipfile,sys
 from PIL import Image
 import studio
+from png_public import portable_png
 def load(path):
     dest=studio.R/'Art/References/HandR'
     sha=lambda b:hashlib.sha256(b).hexdigest()
@@ -34,7 +35,9 @@ def load(path):
         print(tris,'triangles',list(map(len,report['bones'])),'bones',report['clips'],sizes)
         for name,b in data.items():
             target=dest/name
-            if target.exists():assert target.read_bytes()==b
+            if target.exists():
+                if name.endswith(".png") and "/" not in name and target.read_bytes()==portable_png(b):continue
+                assert target.read_bytes()==b
             else:
                 target.parent.mkdir(exist_ok=True,parents=True)
                 with target.open('xb') as f:f.write(b)
