@@ -147,7 +147,9 @@ struct FPen
     FBrick& BlockData;
     static constexpr int FiredPlate=15;
     static constexpr int Suncloth=16;
-    FBatch B[Suncloth+1];
+    static constexpr int Inlay=17;
+    FBatch B[Inlay+1];
+    int InlayKind=0;
     struct FExhibit { UStaticMesh* Asset; FTransform Local; };
     TArray<FExhibit> Exhibits;
     int32 LastExhibitTriangles=0;
@@ -258,7 +260,19 @@ struct FPen
             // Only the cooperative needs the printed glaze. Keep the regional
             // finish table unchanged for the other blocks and shop interiors.
             UMaterialInterface* FinishMaterial=nullptr;
-            if(I==Suncloth)
+            if(I==Inlay)
+            {
+                const FString Print=FString::Printf(TEXT("/Game/Workshop/Inlay/M_Bolt%d.M_Bolt%d"),InlayKind,InlayKind);
+                FinishMaterial=LoadObject<UMaterialInterface>(nullptr,*Print);
+                if(!FinishMaterial)
+                {
+                    UE_LOG(LogTemp,Error,TEXT("VEY missing floor finish %d"),InlayKind);
+                    FinishMaterial=Pawn->BoroughMaterials[8];
+                }
+                else if(FParse::Param(FCommandLine::Get(),TEXT("GuildAudit")))
+                    UE_LOG(LogTemp,Display,TEXT("VEY INLAY %d %d faces"),InlayKind,Part.Indices.Num()/3);
+            }
+            else if(I==Suncloth)
             {
                 FinishMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Workshop/Canopy/M_Suncloth.M_Suncloth"));
                 if(!FinishMaterial)

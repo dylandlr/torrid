@@ -1405,6 +1405,29 @@
         "Content/Workshop/Rill/Ember/Roughness.uasset": "62e1eba9d057846507cd2abcd8920716e0a8637f64926d496c7d17e102622653",
         "Content/Workshop/Rill/Ember/SK_Ember.uasset": "76393bce5368a962728f2880a0c8f3b94f51e6c0e6a5754c4fe9b8afb44f0a6c"
       }
+    },
+    "Torrid-Runtime-21.zip": {
+      "tag": "inlay-1",
+      "size": 750586,
+      "sha256": "02c96dce862c55cfe73b17603a165bd45a9dcc3c1e02a0a9af3126dd424e7549",
+      "files": {
+        "Content/Workshop/Inlay/M_Bolt0.uasset": "e3874c3738bc33fd3759d294d0d5edfcbc7a64427197da742dc318205ed53323",
+        "Content/Workshop/Inlay/M_Bolt1.uasset": "2c03d7b766e2dff2ff5acd864317f7957f248e595db7c3064686a21632b5a87c",
+        "Content/Workshop/Inlay/M_Bolt2.uasset": "d8da455699d9d76f7c4a6416ff06591c8242ea6f1e97e914c6e839cfd69ba00d",
+        "Content/Workshop/Inlay/M_Bolt3.uasset": "3c15081c0d19be56c113df0bd213c2cd06d1924065c7711415307c96107f9171",
+        "Content/Workshop/Inlay/M_Bolt4.uasset": "1adfdfb870b5585b99dd07d698883988d04bdcdc572e1a9d769a059c3c11ebf5",
+        "Content/Workshop/Inlay/M_Bolt5.uasset": "4efc9aae1bb222fbcc6ba53ec1a891d1e45d36d5b7cce78b6f33a9a0692d083a",
+        "Content/Workshop/Inlay/M_Bolt6.uasset": "539e081fab20749805ae31f0a0435991e50dd7a57498100f5298cd05bb9c669e",
+        "Content/Workshop/Inlay/M_Bolt7.uasset": "4142fdb6a623029c5bf394b1cec574b9c3730265cfc2df8ebf5dc3c6ff1319bb",
+        "Content/Workshop/Inlay/T_Bolt0.uasset": "c391a15c896d6a413555ecdf990dc6a3567bd5dcf8ac0f7c8b1c2f98510e88a9",
+        "Content/Workshop/Inlay/T_Bolt1.uasset": "56d94f8360c7b86479b3919a73be212ad75b9c7175f7f787ffb483c8c518a28f",
+        "Content/Workshop/Inlay/T_Bolt2.uasset": "23f5f667edf5cc45f1a180d338d96abe3d54b6d9ae5dcdb3b116305a814113bf",
+        "Content/Workshop/Inlay/T_Bolt3.uasset": "388627a12dae0e745618a2afb57738e0b8863e5354029343b14b1f7763615930",
+        "Content/Workshop/Inlay/T_Bolt4.uasset": "47f66e03a033dd936f351b182a2fd5236e93f8f72975c239797c500576d0c2e4",
+        "Content/Workshop/Inlay/T_Bolt5.uasset": "94e76486b6eea726ef13f6b4131049069f2432804b68a82cd3b398f8394b116b",
+        "Content/Workshop/Inlay/T_Bolt6.uasset": "4a8b289c21306328eb297d0b1ad84b41f7931e9d61e36f15989f595d2da8fdde",
+        "Content/Workshop/Inlay/T_Bolt7.uasset": "96b812ebeb54889a63a787ceb1e7877e20d294b8fedd17920236bf667fa886c2"
+      }
     }
   }
 }

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TORRID · Eight floors of Vey</title>
+<style>
+:root{color-scheme:dark;--gold:#e2b577;--soft:#abaea4;--line:#42413a}
+*{box-sizing:border-box}body{margin:0 auto;width:min(94%,1350px);background:#151715;color:#eee9de;font:16px/1.55 system-ui,sans-serif;padding:24px 0 60px}
+a{color:inherit;text-underline-offset:4px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header,footer,.tag{color:var(--gold);font:12px/1.6 Consolas,monospace;text-transform:uppercase;letter-spacing:.12em}
+header,footer{padding:12px 0;border-block:1px solid var(--line)}footer{margin-top:36px}
+h1,h2{font:400 clamp(32px,5vw,76px)/1.05 Georgia,serif;margin:34px 0 16px;letter-spacing:-.036em}
+h2{font-size:clamp(28px,3.3vw,48px)}p{margin:6px 0 18px;color:#c8c8bd;max-width:76ch}
+section{display:grid;grid-template-columns:minmax(170px,21%) 1fr;gap:3vw;margin-top:26px}
+nav{display:flex;flex-direction:column}button{font:inherit;border:0;padding:8px 0;background:none;text-align:left;cursor:pointer;color:var(--soft);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px}
+button:hover,button[aria-pressed=true]{color:var(--gold)}
+button img{object-fit:cover;width:43px;height:43px;filter:saturate(.65);opacity:.66}button[aria-pressed=true] img{filter:none;opacity:1;outline:1px solid var(--gold)}
+select{font:inherit;color:var(--gold);border:0;background:#252822;padding:5px}#trials{margin:0 0 10px}#mode{display:flex;gap:18px}#mode button{padding:0 0 6px}#mode button[aria-pressed=true]{border-color:var(--gold)}
+main{min-width:0}figure{aspect-ratio:16/9;position:relative;overflow:hidden;margin:12px 0;--clip:39%;background:#201f1a;isolation:isolate}
+figure img,figure input,#line{position:absolute;inset:0;margin:0;width:100%;height:100%;object-fit:cover}#was{clip-path:inset(0 calc(100% - var(--clip)) 0 0)}
+#line{width:1px;background:var(--gold);left:var(--clip)}#line:after{position:absolute;content:"‹   ›";width:40px;line-height:40px;text-align:center;background:#edbe83;color:#20211e;font-weight:700;border-radius:50%;transform:translate(-50%,-50%);top:48%}
+figure b{position:absolute;top:10px;left:10px;letter-spacing:.12em;background:#141411dc;padding:5px 10px;font:12px/1.6 Consolas,monospace}figure b+b{right:10px;left:auto}
+figure input{opacity:0;cursor:ew-resize;touch-action:pan-y}figure:focus-within{outline:2px solid var(--gold)}video{width:100%;max-height:75vh;background:#100f0c}
+section+div{border-top:1px solid var(--line);padding-top:3px;margin-top:16px}
+@media(max-width:830px){section{display:block}nav{flex-direction:row;overflow:auto;margin-bottom:12px}nav button{white-space:nowrap;margin-right:18px}button img{width:33px;height:33px}h1{margin-top:22px}}
+@media(max-width:640px){
+ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;overflow:visible}
+ nav button{margin:0;gap:9px;white-space:normal;font-size:14px;line-height:1.18}
+ #mode{gap:20px}#mode button{min-height:40px}#site{width:100%}
+ button img{width:29px;height:29px}figure{margin-top:6px}
+ .row{gap:0}header{font-size:10px;letter-spacing:.08em}
+ #line:after{width:32px;line-height:32px}figure b{font-size:10px;padding:3px 6px}
+}
+</style>
+<header><a href="index.html">← Production room</a><span>TORRID &nbsp; / &nbsp; Materials &nbsp; · &nbsp; Vey</span></header>
+<h1>Eight floors of Vey</h1>
+<p>Choose a building and drag the brass divider. Compare the entrance at eye level, look down as you walk, or inspect the fabric and glaze in Blender.</p>
+<section>
+<nav id="list" aria-label="Buildings"></nav>
+<main>
+<div class="row"><span id="site" class="tag"></span><div id="mode"><button>Walk</button><button>Hall</button><button>Blender</button></div></div>
+<figure id="comparison"><img id="now" alt="Selected finish"><img id="was" alt="Prior finish"><div id="line"></div><b id="left"></b><b id="right"></b><input aria-label="Reveal earlier finish" id="divider" type="range" min="0" max="100" value="39"></figure>
+<div id="trials" hidden><label>Earlier Blender finish &nbsp;<select id="pick"><option value="Press">Flat ink</option><option value="Weather" selected>Early blend</option><option value="Worn">Heavy wear</option></select></label></div>
+<p id="detail" aria-live="polite"></p>
+</main>
+</section>
+<div>
+<h2>At walking pace</h2>
+<p>Sixteen seconds from the Windows build. The soundtrack uses StreetSong and a separate mix of the game’s ElevenLabs effects.</p>
+<video id="film" controls playsinline preload="metadata" src="../../Docs/Inlay/EightFloors.mp4" poster="../../Docs/Inlay/After7.webp"></video>
+</div>
+<footer><a href="../../Docs/Inlay/Checks.json">Verification record</a><span>8 interiors &nbsp; · &nbsp; 384 movement frames &nbsp; · &nbsp; 24 fps</span></footer>
+<script>
+const data=[
+['Cooperative','Nine springs','Nine copper rings circle a striped well. Indigo lozenges mark the edges of the common path.'],
+['Almanac shop','Coastal survey','A compass rose sits between tide lines on a wine-red ground. Brass diamond fasteners pick out the edges.'],
+['Ironmongery','Governor','Two rows of brass chevrons flank the central drain. The darker walk plate picks up verdigris from the ironwork.'],
+['Rain exchange','The rain seal','Interlocking loops surround a single drop. The dark green seal repeats on either side of the receipt counter.'],
+['Medical college','Recovery','Octagonal ceramic tiles alternate with small teal crosses. The run ends on a grout line.'],
+['Theatre','Footlights','Folded shell fans follow the line of the aisle. The centre takes more wear than the bound edges.'],
+['Night bazaar','Salt road','Hooked diamonds recall the woven sacks on the trade road. The surface uses the same sailcloth grain as the awnings.'],
+['Hotel','The night guest','A moon and a desert moth share a midnight-blue field. The crescent marks the threshold.']
+]
+const shops=["Pip C. Dunborne Cooperative","Ada Z. Fleetborne’s Tide Almanacs","Milo E. Harborne & Sons","Ash V. Branmere’s Rain Exchange","Gus Redborne’s Medical College","Ula’s Grand Palace","Tom W. Dunby & Sons","Fay’s Suites"];
+const mixes={Press:['FLAT INK','A full coat of colour hides the grain at the centre.'],Weather:['EARLY BLEND','The early blend lets the damask compete with the larger symbols.'], Worn:['HEAVY WEAR','The faded ink loses the fine work along the edges.']};
+const get=id=>document.getElementById(id),folder='../../Docs/Inlay/';
+let idx=7,mode=0;
+function split(){get('comparison').style.setProperty('--clip',get('divider').value+'%'); get('left').hidden=get('divider').value<18; get('right').hidden=get('divider').value>82}
+function show(){
+ const entry=data[idx],studio=mode===2;
+ const [was,now]=[['Before'+idx,'After'+idx],['HallOld'+idx,'Hall'+idx],[get('pick').value,'Path']][mode]
+ get('now').src=folder+now+'.webp';get('was').src=folder+was+'.webp';
+ get('site').textContent=studio?'Blender · all eight finishes':String(idx+1).padStart(2,'0')+'  /  '+entry[1];
+ get('trials').hidden=!studio;
+ get('detail').textContent=studio?mixes[was][1]+' The selected blend reduces the background contrast and concentrates wear along the centre.':shops[idx]+' · '+entry[2];
+ get('left').textContent=studio?mixes[was][0]:mode===0?'PLAIN':'RILL';get('right').textContent=studio?'CENTRE WEAR':'INLAY';
+ get('comparison').style.aspectRatio=studio?'1376/820':'16/9';
+ for(const id of ['list','mode'])Array.from(get(id).children).forEach((el,j)=>el.setAttribute('aria-pressed',j===(id==='list'?idx:mode)));
+ get('left').hidden=false;get('right').hidden=false;
+ split()
+}
+data.forEach(([label],j)=>{
+ const b=document.createElement('button'),im=document.createElement('img');
+ im.alt='';im.src=folder+'Design'+j+'.webp';b.append(im,label);
+ b.onclick=()=>{idx=j;if(mode===2)mode=0;show()};get('list').appendChild(b)
+})
+Array.from(get('mode').children).forEach((b,j)=>b.onclick=()=>{mode=j;show()});
+get('pick').onchange=show;get('divider').oninput=split;show()
+</script>
+</html>

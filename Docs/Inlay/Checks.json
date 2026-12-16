@@ -1,0 +1,577 @@
+{
+  "runs": {
+    "InlayControl": {
+      "module": "f53357c28178f8147317a49b63ee84ab507a4310c27271f20b902d75fceb3558",
+      "log": "17409137dbb408915d2ddedb9b4480406d9aa4205faf32c05e0abfe322f0b33f",
+      "rooms": [
+        [
+          "0",
+          "87426"
+        ],
+        [
+          "1",
+          "64111"
+        ],
+        [
+          "2",
+          "30140"
+        ],
+        [
+          "3",
+          "62241"
+        ],
+        [
+          "4",
+          "38965"
+        ],
+        [
+          "5",
+          "39783"
+        ],
+        [
+          "6",
+          "45191"
+        ],
+        [
+          "7",
+          "49987"
+        ]
+      ],
+      "floor_faces": null,
+      "editor_http_disconnects": 0
+    },
+    "InlayFirst": {
+      "module": "3dcf79b65d69167532c616a4695cc907a6601524dd154de2a040251a6670c3db",
+      "log": "ca8c191b77ec3ccae1f680df15fb34930dad676ce909b3963ee0038ef843e903",
+      "rooms": [
+        [
+          "0",
+          "87426"
+        ],
+        [
+          "1",
+          "64111"
+        ],
+        [
+          "2",
+          "30140"
+        ],
+        [
+          "3",
+          "62241"
+        ],
+        [
+          "4",
+          "38965"
+        ],
+        [
+          "5",
+          "39783"
+        ],
+        [
+          "6",
+          "45191"
+        ],
+        [
+          "7",
+          "49987"
+        ]
+      ],
+      "floor_faces": [
+        [
+          "0",
+          "60"
+        ],
+        [
+          "1",
+          "24"
+        ],
+        [
+          "2",
+          "24"
+        ],
+        [
+          "3",
+          "84"
+        ],
+        [
+          "4",
+          "24"
+        ],
+        [
+          "5",
+          "24"
+        ],
+        [
+          "6",
+          "24"
+        ],
+        [
+          "7",
+          "48"
+        ]
+      ],
+      "editor_http_disconnects": 0
+    },
+    "InlayPath": {
+      "module": "2d472c73946574a23d12d67a2947f23d5c430eadbbe99cfcb5d9f14b70aacde8",
+      "log": "45722005dc0ece63ba235ead80d07275400fa98a789d4d57e25fef85c5039d26",
+      "rooms": [
+        [
+          "0",
+          "87426"
+        ],
+        [
+          "1",
+          "64111"
+        ],
+        [
+          "2",
+          "30140"
+        ],
+        [
+          "3",
+          "62241"
+        ],
+        [
+          "4",
+          "38965"
+        ],
+        [
+          "5",
+          "39783"
+        ],
+        [
+          "6",
+          "45191"
+        ],
+        [
+          "7",
+          "49987"
+        ]
+      ],
+      "floor_faces": [
+        [
+          "0",
+          "60"
+        ],
+        [
+          "1",
+          "24"
+        ],
+        [
+          "2",
+          "24"
+        ],
+        [
+          "3",
+          "84"
+        ],
+        [
+          "4",
+          "24"
+        ],
+        [
+          "5",
+          "24"
+        ],
+        [
+          "6",
+          "24"
+        ],
+        [
+          "7",
+          "48"
+        ]
+      ],
+      "editor_http_disconnects": 0
+    },
+    "InlayBorder": {
+      "module": "3012486d8b8281f8d0c4c6c99d5679d3bb64f6c23490ae7dc4261d5e5616d3ff",
+      "log": "15ba4be5d450313c2f3fafbd056fb3e6b28e5dc51c787524d63d2b6404bbf130",
+      "rooms": [
+        [
+          "0",
+          "87426"
+        ],
+        [
+          "1",
+          "64111"
+        ],
+        [
+          "2",
+          "30140"
+        ],
+        [
+          "3",
+          "62241"
+        ],
+        [
+          "4",
+          "38965"
+        ],
+        [
+          "5",
+          "39783"
+        ],
+        [
+          "6",
+          "45191"
+        ],
+        [
+          "7",
+          "49987"
+        ]
+      ],
+      "floor_faces": [
+        [
+          "0",
+          "60"
+        ],
+        [
+          "1",
+          "24"
+        ],
+        [
+          "2",
+          "24"
+        ],
+        [
+          "3",
+          "84"
+        ],
+        [
+          "4",
+          "24"
+        ],
+        [
+          "5",
+          "24"
+        ],
+        [
+          "6",
+          "24"
+        ],
+        [
+          "7",
+          "48"
+        ]
+      ],
+      "editor_http_disconnects": 2
+    },
+    "InlayLive": {
+      "module": "97c60bdaf67c982de6efdbd5ca8e14b90ef1f5cc4d293f9f0bd58babc12fef74",
+      "log": "445050b451b5bb58011525a5d61d11f72785485df7e13e394c096a1322a490a9",
+      "rooms": [
+        [
+          "0",
+          "87426"
+        ],
+        [
+          "1",
+          "64111"
+        ],
+        [
+          "2",
+          "30140"
+        ],
+        [
+          "3",
+          "62241"
+        ],
+        [
+          "4",
+          "38965"
+        ],
+        [
+          "5",
+          "39783"
+        ],
+        [
+          "6",
+          "45191"
+        ],
+        [
+          "7",
+          "49987"
+        ]
+      ],
+      "floor_faces": [
+        [
+          "0",
+          "60"
+        ],
+        [
+          "1",
+          "24"
+        ],
+        [
+          "2",
+          "24"
+        ],
+        [
+          "3",
+          "84"
+        ],
+        [
+          "4",
+          "24"
+        ],
+        [
+          "5",
+          "24"
+        ],
+        [
+          "6",
+          "24"
+        ],
+        [
+          "7",
+          "48"
+        ]
+      ],
+      "editor_http_disconnects": 0
+    },
+    "Walk": {
+      "module": "2d472c73946574a23d12d67a2947f23d5c430eadbbe99cfcb5d9f14b70aacde8",
+      "log": "86690993644ad638b623a490dad0edd701251fe1a916101b23372f382477eb2c",
+      "frames": 384,
+      "editor_http_disconnects": 0
+    },
+    "Cut": {
+      "module": "3012486d8b8281f8d0c4c6c99d5679d3bb64f6c23490ae7dc4261d5e5616d3ff",
+      "log": "0fe261eea1d8f9701b2a140f8c6b1bbc91589eaa559f1c6d888eb2be294c3712",
+      "frames": 384,
+      "editor_http_disconnects": 0
+    },
+    "Plain": {
+      "module": "97c60bdaf67c982de6efdbd5ca8e14b90ef1f5cc4d293f9f0bd58babc12fef74",
+      "log": "fb939dcd3546714e1377ece1594503d2ee61187d2197ddab9bf16f9242ba6d1c",
+      "frames": 384,
+      "editor_http_disconnects": 0
+    },
+    "Live": {
+      "module": "97c60bdaf67c982de6efdbd5ca8e14b90ef1f5cc4d293f9f0bd58babc12fef74",
+      "log": "0b1a9c6b986f0be5981146672a9dfaa3712a52fb35f4b8a4eb997a7ecebdad78",
+      "frames": 384,
+      "editor_http_disconnects": 0
+    }
+  },
+  "comparisons": {
+    "Nine springs": {
+      "frame": 34,
+      "original_vs_update": 12.0049,
+      "editor_vs_windows": 0.0515
+    },
+    "Coastal survey": {
+      "frame": 82,
+      "original_vs_update": 9.1418,
+      "editor_vs_windows": 0.0019
+    },
+    "Governor": {
+      "frame": 130,
+      "original_vs_update": 15.6553,
+      "editor_vs_windows": 0.0011
+    },
+    "The rain seal": {
+      "frame": 178,
+      "original_vs_update": 8.9872,
+      "editor_vs_windows": 0.0247
+    },
+    "Recovery": {
+      "frame": 226,
+      "original_vs_update": 16.4187,
+      "editor_vs_windows": 0.0034
+    },
+    "Footlights": {
+      "frame": 274,
+      "original_vs_update": 6.829,
+      "editor_vs_windows": 0.004
+    },
+    "Salt road": {
+      "frame": 322,
+      "original_vs_update": 12.6905,
+      "editor_vs_windows": 0.0171
+    },
+    "The night guest": {
+      "frame": 370,
+      "original_vs_update": 7.8445,
+      "editor_vs_windows": 0.0037
+    }
+  },
+  "unchanged_walls": 399,
+  "exterior_mean_RGB_differences": [
+    0.2926,
+    0.0001,
+    0.0028,
+    0.0012,
+    0.0022,
+    0.0044,
+    0.0,
+    0.0,
+    0.0002,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0002,
+    0.0002,
+    0.1467,
+    0.0001,
+    0.0013,
+    0.0,
+    0.002
+  ],
+  "video": "f60884257361c32962a2930ef04c6d5bb1f48ae706e0b5940587e797c6280c46",
+  "audio": {
+    "events": [
+      {
+        "name": "WalkTick1",
+        "start": 9261,
+        "pan": -0.39,
+        "rms": 0.043
+      },
+      {
+        "name": "WalkSoft1",
+        "start": 25137,
+        "pan": -0.13,
+        "rms": 0.044
+      },
+      {
+        "name": "WalkSoft2",
+        "start": 63945,
+        "pan": 0.13,
+        "rms": 0.037
+      },
+      {
+        "name": "WalkLedger1",
+        "start": 97461,
+        "pan": 0.27,
+        "rms": 0.043
+      },
+      {
+        "name": "WalkCloth3",
+        "start": 113337,
+        "pan": -0.13,
+        "rms": 0.044
+      },
+      {
+        "name": "WalkCloth4",
+        "start": 152145,
+        "pan": 0.13,
+        "rms": 0.037
+      },
+      {
+        "name": "WalkCopper2",
+        "start": 185661,
+        "pan": 0.46,
+        "rms": 0.043
+      },
+      {
+        "name": "WalkBoot2",
+        "start": 201537,
+        "pan": -0.13,
+        "rms": 0.044
+      },
+      {
+        "name": "WalkBoot3",
+        "start": 240345,
+        "pan": 0.13,
+        "rms": 0.037
+      },
+      {
+        "name": "WalkSeal1",
+        "start": 273861,
+        "pan": -0.21,
+        "rms": 0.043
+      },
+      {
+        "name": "WalkSoft4",
+        "start": 289737,
+        "pan": -0.13,
+        "rms": 0.044
+      },
+      {
+        "name": "WalkSoft1",
+        "start": 328545,
+        "pan": 0.13,
+        "rms": 0.037
+      },
+      {
+        "name": "WalkRinse2",
+        "start": 362061,
+        "pan": 0.25,
+        "rms": 0.043
+      },
+      {
+        "name": "WalkHeel3",
+        "start": 377937,
+        "pan": -0.13,
+        "rms": 0.044
+      },
+      {
+        "name": "WalkHeel4",
+        "start": 416745,
+        "pan": 0.13,
+        "rms": 0.037
+      },
+      {
+        "name": "WalkTicket1",
+        "start": 450261,
+        "pan": -0.43,
+        "rms": 0.043
+      },
+      {
+        "name": "WalkCloth1",
+        "start": 466137,
+        "pan": -0.13,
+        "rms": 0.044
+      },
+      {
+        "name": "WalkCloth2",
+        "start": 504945,
+        "pan": 0.13,
+        "rms": 0.037
+      },
+      {
+        "name": "WalkSpool2",
+        "start": 538461,
+        "pan": 0.35,
+        "rms": 0.043
+      },
+      {
+        "name": "WalkBoot4",
+        "start": 554337,
+        "pan": -0.13,
+        "rms": 0.044
+      },
+      {
+        "name": "WalkBoot1",
+        "start": 593145,
+        "pan": 0.13,
+        "rms": 0.037
+      },
+      {
+        "name": "WalkClasp1",
+        "start": 626661,
+        "pan": -0.22,
+        "rms": 0.043
+      },
+      {
+        "name": "WalkSoft2",
+        "start": 642537,
+        "pan": -0.13,
+        "rms": 0.044
+      },
+      {
+        "name": "WalkSoft3",
+        "start": 681345,
+        "pan": 0.13,
+        "rms": 0.037
+      }
+    ],
+    "music": "StreetSong",
+    "peak": 0.87,
+    "rms": 0.06470310779171483
+  }
+}

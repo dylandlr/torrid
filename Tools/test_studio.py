@@ -43,6 +43,25 @@ def main():
             assert before['file']=='../../Saved/Studio/frames/Blender/render.png'
             cli('job','Blender','Done','Finished','done','10','10')
             wait(lambda:read()['jobs']['Blender']['state']=='done')
+            # Hold a genuine sharing violation across two watcher ticks. Only
+            # the test project is locked. Its old feed must remain readable.
+            import ctypes
+            from ctypes import wintypes
+            kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+            lock=kernel.CreateFileW
+            lock.argtypes=[wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD,ctypes.c_void_p,wintypes.DWORD,wintypes.DWORD,wintypes.HANDLE]
+            lock.restype=wintypes.HANDLE
+            kernel.CloseHandle.argtypes=[wintypes.HANDLE]
+            jobs=R/'Saved/Studio/jobs'
+            handle=lock(str(jobs/'Blender.json'),0x80000000,0,None,3,0,None)
+            if handle==wintypes.HANDLE(-1).value:raise ctypes.WinError(ctypes.get_last_error())
+            try:
+                (jobs/'Review.json').write_text(json.dumps({'title':'Lock recovery'}))
+                time.sleep(2.3)
+                assert p.poll() is None and 'Review' not in read()['jobs']
+            finally:
+                kernel.CloseHandle(handle)
+            wait(lambda:read()['jobs'].get('Review',{}).get('title')=='Lock recovery')
             stop(p)
             t=read()['ts']
             time.sleep(1.2);assert read()['ts']==t
@@ -53,7 +72,7 @@ def main():
             Image.new('RGB',(5,5),'grey').save(frames/'next.png')
             wait(lambda:len(read()['events'])==2)
             assert read()['events'][1]==before
-            print('PASS partial file, duplicate watcher, stable frame, progress, stop and restart, history, next render')
+            print('PASS partial file, duplicate watcher, stable frame, progress, locked job recovery, stop and restart, history, next render')
         finally:
             if p.poll() is None:stop(p)
 if __name__=='__main__':main()

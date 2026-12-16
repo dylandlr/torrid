@@ -298,7 +298,13 @@
     void HallCheck()
     {
         if(FScreenshotRequest::IsScreenshotRequested())return;
-        const int Cut=HallTick/43,Phase=HallTick%43;
+        const bool Study=FParse::Param(FCommandLine::Get(),TEXT("InlayWalk"));
+        const int Cut=Study?16+HallTick/72:HallTick/43,Phase=HallTick%(Study?72:43);
+        if(Study && Cut>=24)
+        {
+            UE_LOG(LogTemp,Display,TEXT("VEY INLAY PASS 384"));
+            FPlatformMisc::RequestExit(false);return;
+        }
         ++HallTick;
         auto Fail=[](const TCHAR* What){UE_LOG(LogTemp,Error,TEXT("VEY HALL FAIL %s"),What);FPlatformMisc::RequestExit(false);};
         if(!Phase)
@@ -374,6 +380,21 @@
                 UE_LOG(LogTemp,Display,TEXT("VEY HALL PASS 16 districts 8 occupancies 4 side streets"));
                 FPlatformMisc::RequestExit(false);return;
             }
+        }
+        if(Study)
+        {
+            const double T=FMath::Clamp((Phase-24.)/47.,0.,1.);
+            const double Ease=T*T*(3.-2.*T);
+            // Use the actual walkable floor and player camera. Stay in the entry aisle.
+            In=Room.Spawn+V(.17*FMath::Sin(T*UE_PI),1.24*T);
+            if(!Allowed(In,true)){Fail(TEXT("inlay path"));return;}
+            Look=FRotator(-6.-48.*Ease,Room.Yaw+4.-10.*Ease,0.);
+            if(Phase>=24)
+            {
+                UE_LOG(LogTemp,Display,TEXT("VEY INLAY FRAME %d %d %.4f %.4f %.4f"),Cut-16,Phase-24,In.X,In.Y,Look.Pitch);
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Bolt%03d.png"),(Cut-16)*48+Phase-24),true,false);
+            }
+            return;
         }
         if(Phase==36 && Cut<16)
         {

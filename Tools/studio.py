@@ -63,9 +63,14 @@ def follow():
                 except (OSError,SyntaxError,ValueError):continue
             prev=changed
             # Keep an idle room inexpensive. Rewrite the archive only after a change.
-            sig=tuple((f.name,f.stat().st_mtime_ns) for folder in ('jobs','events') for f in sorted((S/folder).glob('*.json')))
-            if sig!=last:
-                publish();last=sig
+            try:
+                sig=tuple((f.name,f.stat().st_mtime_ns) for folder in ('jobs','events') for f in sorted((S/folder).glob('*.json')))
+                if sig!=last:
+                    publish();last=sig
+            except (PermissionError,FileNotFoundError):
+                # Windows can briefly lock a status file during atomic replacement.
+                # Keep the last complete feed and retry the snapshot next tick.
+                last=None
             if time.monotonic()-beat>=3:
                 write(D/'heartbeat.js','window.studioPulse('+str(int(time.time()*1000))+');')
                 beat=time.monotonic()

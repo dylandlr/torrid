@@ -256,12 +256,42 @@ void Interior(FPen& P,const FLot& L,int Floor,FInside& Room)
             P.Box(X+S*1.219,2.22+.168*J,1.473+H*.5,.035,.166,H,Paint,0);
         }
     }
-    P.Box(0,Hall*.5,.009,3.12,Hall-.68,.018,Runner,Factory || Kind==4?7:8);
+    // An occupied storey uses one inlay batch. UV0 is in physical units,
+    // UV1 fits the full border and repeats the central device end to end.
+    const bool Plain=FParse::Param(FCommandLine::Get(),TEXT("PlainRun"));
+    P.InlayKind=Kind;
+    auto Inlaid=[&](double X,double Y,double Z0,double Width,double Len,double Thick)
+    {
+        if(Plain)
+        {
+            P.Box(X,Y,Z0,Width,Len,Thick,Runner,(Factory && Width>3.) || Kind==2 || Kind==4?7:8);
+            return;
+        }
+        auto& Batch=P.B[FPen::Inlay];
+        const int Start=Batch.Points.Num();
+        P.Box(X,Y,Z0,Width,Len,Thick,Runner,FPen::Inlay);
+        const double Warp=Kind==4?1.25:Kind==2?1.22:1.35;
+        const int Bays=FMath::Max(1,FMath::RoundToInt(Len/Width));
+        const double Shift=double((uint32(L.Seed)+uint32(Floor)*91u)%131)/131.;
+        for(int J=Start;J<Batch.Points.Num();++J)
+        {
+            const int K=(J-Start)%4;
+            const bool Field=(J-Start)<4;
+            const double U=K==1 || K==2?1.:0., T=K>=2?1.:0.;
+            const double Size=Field?Width:(J-Start<8?Len:Width);
+            Batch.UV[J]=V(U*Size/Warp+Shift,T*(Field?Len:Thick)/Warp);
+            // Cut the ward tile on the grout line rather than through a cross.
+            const double Grout=Kind==4?1./16.:0.;
+            Batch.Surface[J]=Field?V(U,Grout+(1.-T)*Bays):V(.008,.017);
+            Batch.Light[J]=V(Field?(Width>3. || Kind==1 || Kind==4 || Kind==5?1.:.94):.35,0.);
+        }
+    };
+    Inlaid(0,Hall*.5,.009,3.12,Hall-.68,.018);
     for(int S:{-1,1})for(double X:{1.409,1.488})
         P.Box(S*X,Hall*.5,.021,.026,Hall-.684,.006,Kind==4?Paint:Brass,2);
     auto Carpet=[&](double X,double Y,double Len,double Width)
     {
-        P.Box(X,Y,.012,Width,Len,.024,Runner,Kind==2 || Kind==4?7:8);
+        Inlaid(X,Y,.012,Width,Len,.024);
         for(int S:{-1,1})P.Box(X+S*(Width*.5-.08),Y,.027,.034,Len-.03,.007,Brass,2);
         if(Kind==2 || Kind==4)
         {
