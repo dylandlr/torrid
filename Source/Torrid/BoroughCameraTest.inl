@@ -295,11 +295,20 @@
         Look.Pitch=(Cut==0?12.:5.)+(Cut==4?16.:9.)*Pan;
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Street%04d.png"),Cut*96+Frame-24),true,false);
     }
+    V GlassStart=V::ZeroVector,GlassAxis=V::ZeroVector;
+    double GlassStride=0.;
     void HallCheck()
     {
         if(FScreenshotRequest::IsScreenshotRequested())return;
         const bool Study=FParse::Param(FCommandLine::Get(),TEXT("InlayWalk"));
-        const int Cut=Study?16+HallTick/72:HallTick/43,Phase=HallTick%(Study?72:43);
+        const bool Glass=FParse::Param(FCommandLine::Get(),TEXT("GlassWalk"));
+        const int Cut=Glass?24+HallTick/98:Study?16+HallTick/72:HallTick/43;
+        const int Phase=HallTick%(Glass?98:Study?72:43);
+        if(Glass && Cut>=28)
+        {
+            UE_LOG(LogTemp,Display,TEXT("VEY GLASS PASS 288"));
+            FPlatformMisc::RequestExit(false);return;
+        }
         if(Study && Cut>=24)
         {
             UE_LOG(LogTemp,Display,TEXT("VEY INLAY PASS 384"));
@@ -370,10 +379,21 @@
                     V Start=A+Axis*4.8;
                     if(!Allowed(Start,false))continue;
                     Here=Start;Best=D.Size();
+                    if(Glass){GlassStart=Start;GlassAxis=Axis;}
                     Ground=Height(Here)+(OnWalk(Here)?.14:0.);
                     Look=FRotator(Cut%2?15.:9.,Z(Axis,0).Rotation().Yaw+13.,0.);
                 }
                 if(!Best){Fail(TEXT("street"));return;}
+                if(Glass)
+                {
+                    GlassStride=0.;
+                    for(int I=1;I<=35;++I)
+                    {
+                        if(!Allowed(GlassStart+GlassAxis*(I*.1),false))break;
+                        GlassStride=.1*I;
+                    }
+                    if(GlassStride<1.){Fail(TEXT("window path"));return;}
+                }
             }
             else
             {
@@ -393,6 +413,22 @@
             {
                 UE_LOG(LogTemp,Display,TEXT("VEY INLAY FRAME %d %d %.4f %.4f %.4f"),Cut-16,Phase-24,In.X,In.Y,Look.Pitch);
                 FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Bolt%03d.png"),(Cut-16)*48+Phase-24),true,false);
+            }
+            return;
+        }
+        if(Glass)
+        {
+            const double T=FMath::Clamp((Phase-26.)/71.,0.,1.);
+            const double U=T*T*(3.-2.*T);
+            Here=GlassStart+GlassAxis*(GlassStride*T);
+            if(!Allowed(Here,false)){Fail(TEXT("glass walk"));return;}
+            Ground=Height(Here)+(OnWalk(Here)?.14:0.);
+            Look=FRotator(14.+U*13.,Z(GlassAxis,0).Rotation().Yaw+19.+U*36.,0.);
+            ReviewFov=0.; // Use the live street camera at Here with this Look.
+            if(Phase>=26)
+            {
+                UE_LOG(LogTemp,Display,TEXT("VEY GLASS FRAME %d %d %.4f %.4f %.4f %.4f"),Cut-24,Phase-26,Here.X,Here.Y,Look.Pitch,Look.Yaw);
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Glass%03d.png"),(Cut-24)*72+Phase-26),true,false);
             }
             return;
         }

@@ -14,6 +14,36 @@ struct FStreetElevation
         P.Quad(V(A,C,D),V(B,C,D),V(B,E,D),V(A,E,D),Tint,Mat,Glow);
     }
 
+    // Reuse the exact sash or pointed arch geometry. All pieces of one opening
+    // use the same local rectangle. UV1 is the number of bays and storeys on
+    // distant elevations. UV2 selects a room and records the original lamp.
+    void Lantern(double X,double Z,double W,double H,double D,uint32 Paint,double Lamp,
+                 int Seed,int Bays=1,int Floors=1,double Head=0.) const
+    {
+        auto& Batch=P.B[FPen::Oriel];
+        const int Begin=Batch.Points.Num();
+        const double R=W*.5,Top=Z+.5*H,Foot=Z-.5*H;
+        const int Style=P.FlatPanes?2:FPen::Oriel;
+        Plane(X,Z,W,H,D,Paint,Style,Lamp);
+        if(Head>0.)
+        {
+            const double K=.643*R;
+            const FVector Peak=V(X,Top+Head,D);
+            P.Quad(V(X-R,Top,D),V(X+R,Top,D),V(X+K,Top+K,D),V(X-K,Top+K,D),Paint,Style,Lamp);
+            P.Quad(V(X-K,Top+K,D),V(X+K,Top+K,D),Peak,Peak,Paint,Style,Lamp);
+        }
+        if(P.FlatPanes)return;
+        const FVector Start=P.World(V(X-R,Foot,D));
+        const FVector Right=P.World(V(X+R,Foot,D))-Start;
+        for(int J=Begin;J<Batch.Points.Num();++J)
+        {
+            const FVector Delta=Batch.Points[J]*.01-Start;
+            Batch.UV[J]=FVector2D((Delta|Right)/Right.SizeSquared(),1.-Delta.Z/(H+Head));
+            Batch.Surface[J]=FVector2D(Bays,Floors);
+            Batch.Light[J]=FVector2D(Seed%1024,Lamp);
+        }
+    }
+
     // Flat enamel or iron inlay. Each stroke costs just a single quad.
     void Stroke(double X,double Z,double Y,double T,double W,double D,uint32 Tint,int Mat=4,double Glow=0.) const
     {
@@ -154,7 +184,8 @@ static void BoroughArch(const FStreetElevation& F,double X,double Sill,double R,
         F.P.Quad(F.V(X-K,Spring+K,D),F.V(X+K,Spring+K,D),Crown,Crown,Paint,Mat,Glow);
     };
     Head(R+.112,Sill-.076,.062,C.Stone,7,0.);
-    Head(R,Sill,.087,Pane,2,Lit?.77:0.);
+    F.Lantern(X,(Spring+Sill)*.5,2*R,Spring-Sill,.087,Pane,Lit?.77:0.,
+              Key(FMath::RoundToInt(X*173),FMath::RoundToInt(Sill*59),int(C.Wall)),1,1,1.018*R);
     F.Plane(X,Spring-.159,2*R,.072,.113,0x77442B,4);
     F.Plane(X,(Spring+Sill)*.5+.362*R,.059,Spring-Sill+.724*R,.106,0x63391D,4);
     if(Sill<1. && Lit)
@@ -816,11 +847,11 @@ static void BoroughLights(const FStreetElevation& F,const FLot& L,const FStreetL
     const double Z=First*3.6,Height=(Stop-First)*3.6;
     if(Detail==1)
     {
-        F.Plane(0,Z+Height*.5,W*.793,Height-.878,.024,C.Glass,2);
+        F.Lantern(0,Z+Height*.5,W*.793,Height-.878,.024,C.Glass,0.,Key(L.Seed,First,Side),Count,Stop-First);
         if(Start==0)
         {
             const double Band=W*.787;
-            F.Plane(0,5.245,Band,1.388,.032,C.Lamp,2,.293);
+            F.Lantern(0,5.245,Band,1.388,.032,C.Lamp,.293,Key(L.Seed,Side),Count);
             // A silhouette for the ground-floor return survives across the street.
             if(!Front)
             {
@@ -905,7 +936,7 @@ static void BoroughLights(const FStreetElevation& F,const FLot& L,const FStreetL
     }
     if(First>=Stop)return;
     const double Base=First*3.6,Span=(Stop-First)*3.6;
-    F.Plane(0,Base+Span*.5,W-.884,Span-.554,.026,C.Glass,2);
+    F.Lantern(0,Base+Span*.5,W-.884,Span-.554,.026,C.Glass,0.,Key(L.Seed,First,Side),Count,Stop-First);
     for(int J=0;J<=Count;++J)
     {
         const double X=Pitch*(J-Count*.5);
@@ -940,8 +971,8 @@ static void BoroughLights(const FStreetElevation& F,const FLot& L,const FStreetL
         if((Floor+Side)%4==0 || Floor<17)
         {
             const double Blind=.903+.272*((Floor+Bay)%5);
-            F.Plane((Bay+.5-Count*.5)*Pitch,H+2.797-Blind*.5,Pitch*.61,Blind,.037,
-                    C.Lamp,2,.39+.193*((Floor+Side)%4));
+            F.Lantern((Bay+.5-Count*.5)*Pitch,H+2.797-Blind*.5,Pitch*.61,Blind,.037,
+                      C.Lamp,.39+.193*((Floor+Side)%4),Key(L.Seed,Floor*7+Bay,Side));
         }
         if(Floor%4==0 || Floor==First)
             VeyLedge(F,0,H+.347,W+.015,Front?.445:.31,.218,C.Enamel,false);

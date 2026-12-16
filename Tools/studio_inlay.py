@@ -14,8 +14,9 @@ def surfaces(directory=M):
 def run(tag):
     assert __debug__ and re.fullmatch('[A-Za-z]+',tag)
     windows='--windows' in sys.argv
+    oriel='--oriel' in sys.argv
     project=R if windows or '--main' in sys.argv else P
-    module=R/'Builds'/('Rill' if tag=='InlayControl' else 'Inlay')/'Windows/Torrid/Binaries/Win64/Torrid.exe' if windows else project/'Binaries/Win64/UnrealEditor-Torrid.dll'
+    module=R/'Builds'/('Rill' if tag=='InlayControl' else 'Oriel' if oriel else 'Inlay')/'Windows/Torrid/Binaries/Win64/Torrid.exe' if windows else project/'Binaries/Win64/UnrealEditor-Torrid.dll'
     started=digest(module)
     materials=project/'Content/Workshop/Sirocco'
     user=D/tag
@@ -29,6 +30,7 @@ def run(tag):
         exe=Path(os.environ.get('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
         args=['-game','-DisablePlugins=ModelContextProtocol','-AshStairs','-WideCity','-HallCheck','-usefixedtimestep','-fps=24','-RenderOffscreen','-windowed','-ResX=1600','-ResY=900','-ForceRes','-Unattended','-NoSound','-NoScreenMessages','-NoSplash','-NoP4','-NoLiveCoding','-NoGamepad','-NoSteam','-ini:Engine:[SystemSettings]:r.PSOPrecaching=0','-ini:Engine:[SystemSettings]:r.ShaderCompiler.JobCacheDDC=0','-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False','-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)','-LocalDataCachePath='+str(R/'Saved/HandPreviewCache'),'-UserDir='+str(user),'-AbsLog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100','-LogCmds=LogMaterial Verbose']
         args.append('-GuildAudit')
+        if oriel:args.append('-OrielAudit')
         args+=['-ini:Engine:[SystemSettings]:r.Streaming.Boost=2.5,[SystemSettings]:r.Streaming.FramesForFullUpdate=1,[SystemSettings]:r.Streaming.MaxTempMemoryAllowed=192']
         command=[str(exe),str(project/'Torrid.uproject'),*args]
         if windows:command=[str(module),*[s for s in args if s not in ('-game','-DisablePlugins=ModelContextProtocol') and not s.startswith(('-DDC=','-LocalDataCachePath='))]]
@@ -46,7 +48,7 @@ def run(tag):
                 except (SyntaxError,OSError):continue
                 n=int(p.stem[4:])
                 title=scenes.get(n,'Interior '+str(n-15) if n<24 else 'Side street '+str(n-23))
-                old=D/'InlayControl/Saved/Screenshots'/p.name if tag!='InlayControl' else None
+                old=D/('InlayLive' if oriel else 'InlayControl')/'Saved/Screenshots'/p.name if tag!='InlayControl' else None
                 studio.event('Unreal',f'{tag} / {n:02d} / {title}','Gameplay camera in the streamed city.',p,'Review',old if old and old.is_file() else None)
                 posted.add(p)
             studio.job('Unreal','Vey / '+tag,f'{len(posted)} views from 28 stops. {t.count("Saved shaders for")} material maps compiled.','running',len(posted),28)
@@ -95,6 +97,10 @@ def run(tag):
         tiles=re.findall('VEY INLAY (\\d+) (\\d+) faces',t)
         assert {int(k) for k,n in tiles}==set(range(8)),tiles
         data['floors']=tiles
+    if oriel:
+        sections=re.findall(r'VEY ORIEL (\d+) faces lod=(\d+)',t)
+        assert sections and {lod for n,lod in sections}=={'1','2'}
+        data['window_sections']=len(sections)
     data['addedFraction']=delta
     assert len(data['room_mesh'])==8
     data['walkers']=walkers

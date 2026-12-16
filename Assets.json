@@ -1428,6 +1428,15 @@
         "Content/Workshop/Inlay/T_Bolt6.uasset": "4a8b289c21306328eb297d0b1ad84b41f7931e9d61e36f15989f595d2da8fdde",
         "Content/Workshop/Inlay/T_Bolt7.uasset": "96b812ebeb54889a63a787ceb1e7877e20d294b8fedd17920236bf667fa886c2"
       }
+    },
+    "Torrid-Runtime-22.zip": {
+      "tag": "oriel-1",
+      "size": 18259643,
+      "sha256": "bd2e3a20b558fc3b4c300480d8c856de5015f68a0106c0cc2a52dccbc7e3b319",
+      "files": {
+        "Content/Workshop/Oriel/M_Lantern.uasset": "cc2319bacb2a690bd1d27a3200435af8d056d5787f8922108b950d7b7738c183",
+        "Content/Workshop/Oriel/T_Lantern.uasset": "04d43b5890c51cca9a0613c5c1f4ed6d075c6e18427560c1bcef49ad20760640"
+      }
     }
   }
 }

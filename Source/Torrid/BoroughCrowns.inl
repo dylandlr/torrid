@@ -63,7 +63,7 @@ static void VeyWindow(const FStreetElevation& F,const FLot& L,const FStreetLiver
     const double Mid=.5*(Sill+Top),Span=Top-Sill;
     const uint32 Frame=Works?Iron:C.Enamel;
     F.Plane(X,Mid,2*R+.167,Span+.224,.036,Frame,4);
-    F.Plane(X,Mid,2*Half,Span,Depth,Pane,2,Lit?.54:0.);
+    F.Lantern(X,Mid,2*Half,Span,Depth,Pane,Lit?.54:0.,Seed);
     if(BayWindow)
     {
         for(int S:{-1,1})

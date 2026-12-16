@@ -1,18 +1,19 @@
-"""Produce the Inlay increment without rebuilding or changing the Mercer archives."""
+"""Produce the Inlay or Oriel increment without rebuilding or changing the Mercer archives."""
 from pathlib import Path
 import json,hashlib,zipfile
 from pack_runtime import R,digest
 from restore_runtime import target
-def make():
+def make(oriel=False):
     if not __debug__:raise RuntimeError('Enable release checks')
     data=json.loads((R/'Assets.json').read_text(encoding='utf-8-sig'))
-    name='Torrid-Runtime-21.zip'
-    tag='inlay-1'
+    name='Torrid-Runtime-22.zip' if oriel else 'Torrid-Runtime-21.zip'
+    tag='oriel-1' if oriel else 'inlay-1'
     assert data['tag']=='mercer-1'
     out=R/'Saved/Publish'/tag
     out.mkdir(parents=True,exist_ok=True)
     old={n for k,item in data['archives'].items() if k!=name for n in item['files']}
     files=sorted(f'Content/Workshop/Inlay/{part}_Bolt{i}.uasset' for i in range(8) for part in ('T','M'))
+    if oriel:files=['Content/Workshop/Oriel/'+k+'_Lantern.uasset' for k in ('M','T')]
     assert not old.intersection(files)
     archive=out/name
     table={}
@@ -34,4 +35,8 @@ def make():
     data['archives'][name]=record
     (out/'Assets.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf-8',newline='\n')
     print(name,record['size'],record['sha256'])
-if __name__=='__main__':make()
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--oriel',action='store_true')
+    make(parser.parse_args().oriel)

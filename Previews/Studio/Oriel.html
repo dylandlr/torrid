@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid · The Lamplit Row</title>
+<style>
+:root{color-scheme:dark;--ink:#131716;--paper:#f4ead7;--gold:#eab974;--line:#474841;--pale:#bec1b7}
+*{box-sizing:border-box}body{width:min(92%,1380px);margin:0 auto 70px;background:var(--ink);color:var(--paper);font:16px/1.5 system-ui,sans-serif}
+header,footer,.strip,nav{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer{border-block:1px solid var(--line);font:12px/1.6 Consolas,monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);margin:28px auto;padding:13px 0}
+a{text-underline-offset:.3em;color:inherit}a:hover,button:hover,button[aria-pressed=true]{color:var(--gold)}
+h1,h2{font:normal clamp(38px,6.2vw,94px)/1 Georgia,serif;letter-spacing:-.04em;margin:35px 0 17px}
+h2{font-size:clamp(32px,4vw,56px);border-top:1px solid var(--line);padding-top:30px}
+p{max-width:78ch;margin:12px 0 25px;color:var(--pale);text-wrap:pretty}
+button,select{background:none;border:0;font:inherit;color:var(--pale);padding:6px 0;cursor:pointer}
+select{font-size:15px;color:var(--gold);background:var(--ink);margin-left:6px}
+button{border-bottom:1px solid transparent}button[aria-pressed=true]{border-color:currentColor}
+nav{justify-content:flex-start;gap:0 23px}
+#mode{font-size:clamp(19px,2vw,25px);font-family:Georgia,serif}
+#rooms{padding:7px 0 12px;border-top:1px solid var(--line);margin-top:13px}
+#where{font-size:15px}
+figure{margin:0;background:#202321;position:relative;aspect-ratio:16/9;overflow:hidden;isolation:isolate}
+figure.square{aspect-ratio:1;max-width:680px;margin:auto}
+figure img,input,.rule,figure b{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#was{clip-path:inset(0 calc(100% - var(--clip)) 0 0)}
+.rule{left:var(--clip);width:1px;background:var(--gold)}
+.rule:after{content:"‹  ›";display:block;position:absolute;top:50%;transform:translate(-50%,-50%);width:40px;line-height:40px;background:var(--gold);font-size:21px;color:#1d211e;text-align:center;border-radius:50%}
+figure b{padding:6px 11px;inset:12px auto auto 12px;width:auto;height:auto;background:#161b19dc;font:12px/1.5 Consolas,monospace;letter-spacing:.1em}
+figure b+b{left:auto;right:12px}
+input{cursor:ew-resize;opacity:0;touch-action:pan-y}figure:focus-within{outline:2px solid var(--gold)}
+video{width:100%;max-height:78vh;background:#080d0c;display:block}
+#collection{display:grid;grid-template-columns:repeat(4,1fr);gap:24px 14px}
+#collection a{font:normal 20px/1.4 Georgia,serif;text-decoration:none}
+#collection img{display:block;width:100%;aspect-ratio:1;margin-bottom:6px}
+[hidden]{display:none!important}
+@media(max-width:730px){
+ header,footer{font-size:10px;gap:5px}#collection{grid-template-columns:repeat(2,1fr)}
+ #mode{gap:14px}#rooms{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#rooms button{text-align:left;font-size:14px}
+ .strip{gap:4px}figure b{font-size:10px;padding:4px;top:5px;left:5px}figure b+b{left:auto;right:5px}
+ .rule:after{width:32px;line-height:32px}p{font-size:15px}
+}
+</style>
+<header><a href="index.html">← Production room</a><span>Torrid &nbsp; / &nbsp; The upper windows of Vey</span></header>
+<main>
+<h1>The Lamplit Row</h1>
+<p>Choose a street and drag the divider across the glass. Watch the lamps shift against the books and clocks as you turn. Compare the first lighting pass or step back to see the whole street.</p>
+<div class="strip">
+<nav id="mode" aria-label="Study"></nav>
+<label id="passes">Earlier view <select id="pick"><option value="Plain">Flat glass</option><option value="Amber">First lighting pass</option></select></label>
+</div>
+<nav id="rooms" aria-label="View"></nav>
+<figure id="comparison">
+<img id="now" alt="Selected glass"><img id="was" alt="Earlier treatment">
+<div class="rule"></div><b id="left"></b><b id="right"></b>
+<input id="divider" type="range" aria-label="Reveal original view" min="0" max="100" value="39">
+</figure>
+<nav id="where" aria-label="Camera position"></nav>
+<p id="detail" aria-live="polite"></p>
+<h2>Four walks through Vey</h2>
+<p>Captured in the Windows game at 24 frames per second. The review mix pairs StreetSong with footsteps, a hammer, a loom, birds, chimes and a distant port horn.</p>
+<video controls playsinline preload="metadata" poster="../../Docs/Oriel/Live1_34.webp" src="../../Docs/Oriel/LamplitRow.mp4"></video>
+<h2>Behind the glass</h2>
+<p>Each Blender miniature has a back wall and a separate foreground. These front views line up the two layers. The game shifts them apart as the viewing angle changes.</p>
+<section id="collection"></section>
+</main>
+<footer><a href="../../Docs/Oriel/Checks.json">View measurements</a><a href="Inlay.html">Eight floors of Vey →</a></footer>
+<script>
+const root='../../Docs/Oriel/',get=id=>document.getElementById(id),frame=get('comparison');
+const rows=[
+ [['Ironmonger','Books over the ironmonger’s fan. Look at the top of the pendant through the narrow steel sash.'],['Jasper Turn','Two lamps hang at different heights. The clock moves behind them as you turn the corner.'],['The crossing','The leftmost arch keeps its stone outline. This is the brightest street and the faintest interior.'],['Erin’s Gate','The lit register sits behind a real display of books. The painted lintel and ironwork still belong to the shop.']],
+ [['Kettle Mile','Check the changing light across the arcade.'],['Tower Exchange','Windows share the scene with the existing lanterns.'],['Glass Hill','Look above the shaded storefronts.'],['Tern Gardens','Near and distant windows share the same material.'],['Jasper Turn','The high floors use a simpler repeated grid. Some older skyline blocks still have plain bands.']],
+ [['Device','Brass tips mark the hours. A side light casts across the wood dial.'],['Mains','The workshop blind replaces the paired drapes and reveals a stack of brass risers.'],['Boxes','A string of small opal footlights replaces the central pendant.'],['Suites','The lamps are staggered. The foreground no longer repeats the same books and vase.']]
+];
+let mode=0,idx=0,where=67;
+function buttons(id,items,which,onClick){
+ const box=get(id);box.replaceChildren();
+ items.forEach((title,i)=>{
+  const b=document.createElement('button');b.textContent=title;
+  b.setAttribute('aria-pressed',i===which);b.onclick=()=>{onClick(i);draw();box.children[i].focus({preventScroll:true})};
+  box.appendChild(b);
+ })
+}
+function split(){
+ const d=get('divider').value;frame.style.setProperty('--clip',d+'%')
+ get('left').hidden=d<20;get('right').hidden=d>79;
+}
+function draw(){
+ buttons('mode',['On foot','Across Vey','Blender'],mode,i=>{mode=i;idx=0});
+ buttons('rooms',rows[mode].map(a=>a[0]),idx,i=>idx=i)
+ const [name,caption]=rows[mode][idx];
+ const stage=mode===2,street=mode===0;
+ const key=street?idx+'_'+where:stage?name:[0,4,8,11,25][idx];
+ const was=street?get('pick').value:stage?'Proof':'InlayLive';
+ const now=street?'Live':stage?'Study':'OrielLive';
+ get('was').src=root+was+key+'.webp';get('now').src=root+now+key+'.webp';
+ get('was').alt=name+' earlier';get('now').alt=name+' selected';
+ get('left').textContent=stage?'STUDY':was==='Amber'?'FIRST PASS':'BEFORE';
+ get('right').textContent=stage?'REVISED':'WINDOWS';
+ get('detail').textContent=caption;
+ get('passes').hidden=!street
+ get('where').hidden=!street
+ buttons('where',['Approach','Turn','Look up'],[5,34,67].indexOf(where),j=>where=[5,34,67][j]);
+ frame.classList.toggle('square',stage)
+ split()
+}
+get('divider').oninput=split;get('pick').onchange=draw;
+for(const [i,n] of ['Regulator','Bookshop','Boiler room','Registry','Dispensary','Music hall','Pottery','Hotel'].entries()){
+ const a=document.createElement('a'),img=document.createElement('img')
+ a.href=img.src=root+'Room'+i+'.webp';img.alt=n;img.loading='lazy';a.append(img,n);get('collection').append(a)
+}
+draw()
+</script></html>

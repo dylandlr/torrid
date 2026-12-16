@@ -1,19 +1,19 @@
 # TORRID · The Last Rain
 
-## Restoring the Inlay project
+## Restoring the Oriel project
 
-This checkout includes the Unreal C++ project, Blender scripts and the [asset manifest](Assets.json). The runtime content and artist-supplied right hand use [the Mercer base](https://github.com/dylandlr/torrid/releases/tag/mercer-1), [the Rill hand update](https://github.com/dylandlr/torrid/releases/tag/rill-1) and [the Inlay surfaces](https://github.com/dylandlr/torrid/releases/tag/inlay-1). Use Python 3.11 or later from the project root.
+This checkout includes the Unreal C++ project, Blender scripts and the [asset manifest](Assets.json). The runtime content and artist-supplied right hand use [the Mercer base](https://github.com/dylandlr/torrid/releases/tag/mercer-1), [the Rill hand update](https://github.com/dylandlr/torrid/releases/tag/rill-1), [the Inlay surfaces](https://github.com/dylandlr/torrid/releases/tag/inlay-1) and [the Oriel windows](https://github.com/dylandlr/torrid/releases/tag/oriel-1). Use Python 3.11 or later from the project root.
 
 ```powershell
 python -B Tools/restore_runtime.py
 python -B Tools/restore_runtime.py --verify
 ```
 
-The first command fetches missing archives and checks SHA-256 hashes before installing files. It stops on a local edit. The second checks all 1,293 files offline. Add `--hand-only` to either command for just the hand. If you downloaded the archives manually, pass `--archives "D:\TorridAssets"` to use that directory. Downloaded ZIPs are cached under `Saved/Restore`.
+The first command fetches missing archives and checks SHA-256 hashes before installing files. It stops on a local edit. The second checks all 1,295 files offline. Add `--hand-only` to either command for just the hand. If you downloaded the archives manually, pass `--archives "D:\TorridAssets"` to use that directory. Downloaded ZIPs are cached under `Saved/Restore`.
 
 For Windows development use Unreal Engine 5.9 and a compatible C++ toolchain. If the project-local SDK is available, `Tools/BuildWorkshop.ps1` builds the editor module. Open `Torrid.uproject` after restoring the assets. The local play shortcuts in historical project notes expect their respective packaged builds.
 
-[Eight floors of Vey](Previews/Studio/Inlay.html) | [Interior notes](Docs/Inlay.md) | [Compare the hands in Unreal](Previews/Studio/Rill.html) | [Rill build notes](Docs/Rill.md) | [Hand study](Docs/HandR.md) · [Shop window study](Docs/Mercer.md) · [Production dashboard](Previews/Studio/index.html)
+[The Lamplit Row](Previews/Studio/Oriel.html) | [Window notes](Docs/Oriel.md) | [Eight floors of Vey](Previews/Studio/Inlay.html) | [Interior notes](Docs/Inlay.md) | [Compare the hands in Unreal](Previews/Studio/Rill.html) | [Rill build notes](Docs/Rill.md) | [Hand study](Docs/HandR.md) · [Shop window study](Docs/Mercer.md) · [Production dashboard](Previews/Studio/index.html)
 
 The optional [Mercer review ZIP](https://github.com/dylandlr/torrid/releases/download/mercer-1/Torrid-Mercer-Review.zip) holds the new Blender hand scene, shop film and matched camera captures. Check its [archive hash](Docs/MercerReview.json), then unpack at the project root in a fresh checkout for the [interactive comparison](Previews/Studio/Mercer.html). To view new local activity, run `Previews/Studio/Open.cmd`. The watcher operates locally. Historical working files, private provider records, generated caches, personal saves and packaged builds stay on the production machine.
 

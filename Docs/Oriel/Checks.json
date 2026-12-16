@@ -1,0 +1,300 @@
+{
+  "runs": {
+    "InlayLive": {
+      "module": "97c60bdaf67c982de6efdbd5ca8e14b90ef1f5cc4d293f9f0bd58babc12fef74",
+      "log": "445050b451b5bb58011525a5d61d11f72785485df7e13e394c096a1322a490a9",
+      "window_sections": 0,
+      "http_disconnects": 0
+    },
+    "OrielStudy": {
+      "module": "e2b5b380e48edda4c48ff4ddafd65e0b0b69a5f4a1e297e68adb652702a616f8",
+      "log": "bdd421fcf5a63ccd97a2703378a8c8e38dd2d9aacd0802c5bf60aff9354f6ee2",
+      "window_sections": 886,
+      "http_disconnects": 0
+    },
+    "OrielLive": {
+      "module": "314b6144abe21608eefb54ead68065d8e9e79dd97144950c34819d82f2887162",
+      "log": "8bbed95f11c85e331499601341b563be58a3c63356eb60f7937ce2d17e64debf",
+      "window_sections": 886,
+      "http_disconnects": 0
+    },
+    "Clear": {
+      "module": "e2b5b380e48edda4c48ff4ddafd65e0b0b69a5f4a1e297e68adb652702a616f8",
+      "log": "e58ff4c00b38221ab773a889e6bb527e964f3e9ec24fbfb55285cce6e30bb401",
+      "window_sections": 0,
+      "http_disconnects": 0
+    },
+    "Amber": {
+      "module": "e2b5b380e48edda4c48ff4ddafd65e0b0b69a5f4a1e297e68adb652702a616f8",
+      "log": "8fba68f7e098c5b3a387119375a2603e19315504ad37ecaa28103091b41be177",
+      "window_sections": 162,
+      "http_disconnects": 0
+    },
+    "UmberGlass": {
+      "module": "e2b5b380e48edda4c48ff4ddafd65e0b0b69a5f4a1e297e68adb652702a616f8",
+      "log": "4999f917cfe31434b75d15dec8ca5ea6f2aa182082b71edbc1cf2ab0467c9e3b",
+      "window_sections": 162,
+      "http_disconnects": 0
+    },
+    "Plain": {
+      "module": "314b6144abe21608eefb54ead68065d8e9e79dd97144950c34819d82f2887162",
+      "log": "970cdc82ca762eb55bddbb2f9cd3e7a3dd0de4e8143f54d3cefa322d63cafe88",
+      "window_sections": 0,
+      "http_disconnects": 0
+    },
+    "Live": {
+      "module": "314b6144abe21608eefb54ead68065d8e9e79dd97144950c34819d82f2887162",
+      "log": "f02422a3baa16e9167fd3f15ec19b8410e398273e56e2ef5e0826cddbd4069b8",
+      "window_sections": 162,
+      "http_disconnects": 0
+    }
+  },
+  "unchanged_walls": 399,
+  "matched_sites": 16,
+  "matched_rooms": 8,
+  "matched_positions": 288,
+  "windows_comparison": [
+    {
+      "frame": 5,
+      "flat_vs_final": 3.3173,
+      "editor_vs_windows": 2.0847
+    },
+    {
+      "frame": 34,
+      "flat_vs_final": 4.084,
+      "editor_vs_windows": 0.2607
+    },
+    {
+      "frame": 49,
+      "flat_vs_final": 4.6125,
+      "editor_vs_windows": 0.1075
+    },
+    {
+      "frame": 67,
+      "flat_vs_final": 5.0765,
+      "editor_vs_windows": 0.0429
+    },
+    {
+      "frame": 77,
+      "flat_vs_final": 5.0523,
+      "editor_vs_windows": 0.0006
+    },
+    {
+      "frame": 106,
+      "flat_vs_final": 5.49,
+      "editor_vs_windows": 0.0007
+    },
+    {
+      "frame": 121,
+      "flat_vs_final": 5.4945,
+      "editor_vs_windows": 0.0007
+    },
+    {
+      "frame": 139,
+      "flat_vs_final": 6.4122,
+      "editor_vs_windows": 0.0004
+    },
+    {
+      "frame": 149,
+      "flat_vs_final": 1.7669,
+      "editor_vs_windows": 0.0002
+    },
+    {
+      "frame": 178,
+      "flat_vs_final": 1.9571,
+      "editor_vs_windows": 0.0002
+    },
+    {
+      "frame": 193,
+      "flat_vs_final": 2.0344,
+      "editor_vs_windows": 0.0004
+    },
+    {
+      "frame": 211,
+      "flat_vs_final": 2.1039,
+      "editor_vs_windows": 0.0004
+    },
+    {
+      "frame": 221,
+      "flat_vs_final": 4.5328,
+      "editor_vs_windows": 0.0
+    },
+    {
+      "frame": 250,
+      "flat_vs_final": 6.0425,
+      "editor_vs_windows": 0.0001
+    },
+    {
+      "frame": 265,
+      "flat_vs_final": 6.2996,
+      "editor_vs_windows": 0.0001
+    },
+    {
+      "frame": 283,
+      "flat_vs_final": 6.4536,
+      "editor_vs_windows": 0.0002
+    }
+  ],
+  "assets": {
+    "M_Lantern.uasset": "cc2319bacb2a690bd1d27a3200435af8d056d5787f8922108b950d7b7738c183",
+    "T_Lantern.uasset": "04d43b5890c51cca9a0613c5c1f4ed6d075c6e18427560c1bcef49ad20760640"
+  },
+  "video": "c025638fab5cfed68299294256750bbdd76a36105f596094ef02458f710adc59",
+  "audio": {
+    "events": [
+      {
+        "name": "WardHammer",
+        "start": 0,
+        "pan": 0.45,
+        "rms": 0.028
+      },
+      {
+        "name": "WalkBoot1",
+        "start": 9702,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot2",
+        "start": 35280,
+        "pan": -0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot3",
+        "start": 60858,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot4",
+        "start": 86436,
+        "pan": -0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot1",
+        "start": 112014,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WardBird",
+        "start": 108045,
+        "pan": -0.54,
+        "rms": 0.028
+      },
+      {
+        "name": "WalkBoot4",
+        "start": 142002,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot1",
+        "start": 167580,
+        "pan": -0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot2",
+        "start": 193158,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot3",
+        "start": 218736,
+        "pan": -0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot4",
+        "start": 244314,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WardChime",
+        "start": 240345,
+        "pan": 0.32,
+        "rms": 0.028
+      },
+      {
+        "name": "WalkBoot3",
+        "start": 274302,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot4",
+        "start": 299880,
+        "pan": -0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot1",
+        "start": 325458,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot2",
+        "start": 351036,
+        "pan": -0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot3",
+        "start": 376614,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WardLoom",
+        "start": 372645,
+        "pan": 0.55,
+        "rms": 0.028
+      },
+      {
+        "name": "WalkBoot2",
+        "start": 406602,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot3",
+        "start": 432180,
+        "pan": -0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot4",
+        "start": 457758,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot1",
+        "start": 483336,
+        "pan": -0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "WalkBoot2",
+        "start": 508914,
+        "pan": 0.105,
+        "rms": 0.034
+      },
+      {
+        "name": "PortHorn",
+        "start": 216972,
+        "pan": -0.4,
+        "rms": 0.013
+      }
+    ],
+    "music": "StreetSong",
+    "peak": 0.5840730157580801,
+    "rms": 0.059293937674864475
+  }
+}

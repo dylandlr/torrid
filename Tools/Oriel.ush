@@ -1,0 +1,56 @@
+// Oriel. The back wall and foreground were lit separately in Blender.
+// Use continuous screen derivatives before folding the distant storefront grid.
+float2 cells = max(round(Grid),1.0);
+float2 px = saturate(Pane)*cells;
+float mip = clamp(log2(max(length(ddx(px)),length(ddy(px)))*1024.0+.001),0.0,6.8);
+float2 room = min(floor(px),cells-1.0);
+float2 uv = px-room;
+float seed = round(State.x)+room.x*89.0+room.y*213.0;
+float3 rnd = frac(float3(seed*0.381966,seed*0.754877,seed*0.236067)+float3(.33,.15,.74));
+float idx = floor(rnd.x*8.0);
+float2 slot = float2(fmod(idx,4.0),floor(idx*.25));
+float wall = saturate(dot(Sight,FaceDir));
+float2 look = float2(-dot(Sight,cross(float3(0,0,1),FaceDir)),Sight.z);
+float2 ray = look/max(wall,.30);
+float2 side = min(uv,1.-uv);
+float rim = min(side.x,side.y);
+float multi = step(1.5,max(cells.x,cells.y));
+float lit = saturate(State.y*1.5);
+lit = lerp(lit,step(.716,rnd.z)*.66,multi*(1.-step(.01,lit)));
+float flip = rnd.y<.5 ? -1.0:1.0;
+float2 pos = (uv-.5)*float2(flip,1.0);
+ray.x *= flip;
+// Shallow reveal first, deeper offset for the furnishings. Fade into
+// the return wall at acute angles so the neighbouring room never leaks.
+float2 rear = .5+pos*.807 + ray*.172;
+float2 fore = .5+pos*.976 + ray*.053;
+float2 gap = abs(rear-.5);
+float inside = 1.-smoothstep(.47,.505,max(gap.x,gap.y));
+float pad = max(.016,exp2(mip)*1.1/1024.0);
+float2 tileUV = clamp(rear,pad,1.-pad);
+float3 wood = Texture2DSampleLevel(Plates,PlatesSampler,(slot+tileUV)*.25,mip).rgb;
+float4 silk = Texture2DSampleLevel(Plates,PlatesSampler,(slot+float2(0,2)+clamp(fore,pad,1.-pad))*.25,mip);
+float3 shadow = float3(.091,.049,.025)*(.7+1.8*rim);
+float3 interior = lerp(shadow,wood,inside);
+interior = lerp(interior,silk.rgb,silk.a);
+float edge = smoothstep(.001,.045,rim);
+float3 tint = lerp(float3(.97,.91,.79),float3(1.12,.82,.56),rnd.z);
+// Dust on the outside glass catches lamplight, particularly in the broad bays.
+float depth = lerp(1.,.54,multi);
+float3 glow = (interior*tint*(1.16+1.15*rnd.y)+float3(.082,.042,.019))*depth;
+float luma = dot(interior,float3(.26,.67,.07));
+float3 night = (.008+.074*luma)*float3(.52,.80,.97);
+// Broken highlights in hand-drawn glass. The outside reflection travels
+// across the panes with the view, independently of the two interior planes.
+float fres = pow(1.-wall,3.0);
+float2 ref = float2(look.x*.67+uv.x*.20,look.y+.15*uv.y);
+float wave = .012*sin(uv.y*34.+seed*.97)+.006*sin(uv.x*28.);
+float cut = frac(ref.x*3.8+wave);
+float shine = smoothstep(.60,.65,cut)*(1.-smoothstep(.74,.81,cut));
+float3 reflection = float3(.124,.181,.21)*(.12+fres*.65+shine*.163);
+float3 colour = lerp(night,glow,lit)+reflection;
+float lintel = smoothstep(.03,.16,uv.y);
+colour *= .66+.34*lintel;
+float mullion = smoothstep(.004,.015,abs(uv.x-.5))*smoothstep(.009,.019,abs(uv.y-.27));
+float surround = lerp(.54+.46*edge,edge*lerp(.17,1.,mullion),multi);
+return colour*surround;
