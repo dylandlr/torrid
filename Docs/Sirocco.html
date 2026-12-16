@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid · The dry season</title>
+<style>
+*{box-sizing:border-box}body{background:#121716;color:#f5ebd7;font:16px/1.52 'Segoe UI',sans-serif;width:min(1280px,93vw);margin:0 auto 45px}header,footer,nav,.bar{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header,footer{padding:19px 0;border-bottom:1px solid #525747}footer{border-top:1px solid #525747;border-bottom:none}strong{letter-spacing:.32em}a,small{color:#e6c38c}a{text-underline-offset:4px}h1,h2{font:normal clamp(32px,4.2vw,56px)/1 Georgia;margin:.7em 0 .3em}h2{font-size:34px}p{max-width:75ch;color:#c7cec4;margin:0 0 1.1em}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:19px;margin:18px 0 34px}figure{margin:0}img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#1a211f}figcaption{font:22px Georgia;padding:10px 0 4px}small{letter-spacing:.065em;font-size:12px}button{font:inherit;color:inherit;border:1px solid #596052;padding:8px 14px;background:transparent;cursor:pointer}button[aria-pressed=true],button:hover{color:#122321;background:#dbbf88}
+.pair{display:grid;grid-template-columns:1fr 1.77778fr;gap:17px;margin:18px 0 26px}.pair img{aspect-ratio:auto}.pair a:first-child img{aspect-ratio:1;height:100%}.pair a:last-child img{aspect-ratio:16/9;height:100%}nav{justify-content:start;gap:8px}.right{display:flex;gap:18px;flex-wrap:wrap}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pair{grid-template-columns:1fr}button{font-size:14px}figcaption{font-size:19px}.pair a:first-child img{height:auto}}
+#repeatView{margin-bottom:25px;border-top:1px solid #525747;padding-top:17px}
+#tileWindow{width:100%;height:clamp(220px,35vw,476px);background-color:#1a211f;background-position:50% 50%;margin:14px 0}
+select{color:inherit;background:#121716;border:1px solid #596052;padding:7px;font:inherit}
+#repeatView label{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input{accent-color:#d5b56f}
+</style>
+<header><strong>TORRID</strong><span>GREATER VEY &nbsp; / &nbsp; MATERIAL LIBRARY</span><span class="right"><a href="Districts.html">Compare city builds</a><a href="../Previews/City/Walk.mp4">Walk the line</a></span></header>
+<main><h1>The dry season</h1>
+<p>Eight surfaces for a city that trades in water. Switch between the source pigments and the maps used by Unreal. Open any sample at full resolution.</p>
+<div class="bar"><nav id="modes"></nav><small>2048 × 2048 &nbsp; / &nbsp; EACH MAP</small></div>
+<div id="deck" class="grid"></div>
+<p id="note"></p>
+<section id="repeatView" aria-label="Seam inspection">
+<div class="bar"><label>Inspect joins <select id="material"></select></label>
+<label>Tile width <input id="width" type="range" min="128" max="2048" value="384" step="32"><output id="pixels" for="width"></output></label>
+<a id="inspect"></a></div>
+<div id="tileWindow" role="img"></div>
+<p>The four corners meet at the center. Switch maps above to check the same join in color, relief and masks. The district photographs show the final tint and lighting.</p></section>
+<h2>Reading the line</h2><p>Vey’s public works have a pictorial alphabet. The fossil marks the furnaces, the towers stand for trade, the kite rides a hot updraft and the prism signals a supply of clean water.</p>
+<div class="grid" id="plates"></div>
+<h2>The storm cicada</h2>
+<p>The keepers of the pressure mains hang bronze insects above the rails. Their wings echo the shape of the roof trusses. This casting has 50,000 triangles and three original texture maps. At Kettle Mile two wardens peel away from the pressure roost and lead ten smaller machines into the air. <a href="../Previews/City/Flight.mp4">Watch the flight with sound</a>.</p>
+<div class="pair"><a href="../Art/Sirocco/Keeper.png"><img loading="lazy" alt="Enamel cicada reference" src="../Art/Sirocco/Keeper.png"></a><a href="../Previews/City/Hall00.png"><img loading="lazy" alt="The paired cicadas above the Kettle Mile rails" src="../Previews/City/Hall00.png"></a></div>
+<nav><a href="../Art/Sirocco/Cicada.glb" download>Original GLB</a> · <a href="../Art/Sirocco/Native/SM_Vey_Cicada.fbx" download>Blender export</a> · <a href="../Art/Sirocco/Native/T_Vey_Cicada_Base.png">Color</a> · <a href="../Art/Sirocco/Native/T_Vey_Cicada_Normal.png">Normal</a> · <a href="../Art/Sirocco/Native/T_Vey_Cicada_MR.png">Metal and roughness</a></nav>
+</main><footer><span>fal · Blender 5.3 · Unreal Engine 5.9</span><a href="../Art/Sirocco/Receipts.json">Source records</a><a href="AshWindows.md">Build notes</a></footer>
+<script>
+const get=id=>document.getElementById(id),art='../Art/Sirocco/'
+const tiles={Lime:'Lime render',Oxide:'Verdigris',Travertine:'Travertine',Cedar:'Cedar',Sail:'Sailcloth',Damask:'Moth brocade',Setts:'Basalt setts',Flags:'Sandstone'}
+function item(slot,file,label,link,caption){
+ const f=document.createElement('figure'),a=document.createElement('a'),i=document.createElement('img'),t=document.createElement('figcaption')
+ i.loading='lazy';i.src=a.href=art+file+'.png';i.alt=label;t.textContent=label
+ a.append(i);f.append(a,t)
+ if(link){const l=document.createElement('a');l.href='Districts.html#hall'+link;l.textContent=caption;f.append(l)}
+ get(slot).append(f)
+}
+const modes=[['Source','','Original fal pigment studies, generated from text.'],['Base color','B','Periodic color textures. The material adjusts each surface to the district palette in Unreal.'],['Normal','N','Tangent-space normals inferred from the pigment detail at two scales.'],['Packed masks','ORM','Red stores local occlusion, green roughness, and blue a metallic multiplier. These maps are estimates derived from the image.']]
+const locationsByFinish={Lime:['26','Orchard street'],Oxide:['18','Pressure risers'],Travertine:['17','Arcade'],Cedar:['24','Watchmaker'],Sail:['07','Nine Courts'],Damask:['21','Playhouse'],Setts:['00','Kettle Mile'],Flags:['14','White Steps']}
+for(const [key,label] of Object.entries(tiles))get('material').add(new Option(label,key))
+get('material').value='Setts'
+let currentMap=1
+function repeatTile(){
+ const name=get('material').value, [mode,key]=modes[currentMap], w=get('width').value
+ const [id,label]=locationsByFinish[name]
+ get('inspect').href='Districts.html#hall'+id
+ get('inspect').textContent='In Unreal · '+label
+ get('pixels').textContent=w+' px'
+ const sheet=get('tileWindow')
+ sheet.style.backgroundImage='url("'+art+(key?'T_Dust_'+name+'_'+key:name)+'.png")'
+ sheet.style.backgroundSize=w+'px '+w+'px'
+ sheet.style.backgroundPosition='calc(50% + '+(w/2)+'px) calc(50% + '+(w/2)+'px)'
+ sheet.setAttribute('aria-label',tiles[name]+' · '+mode+' tiles')
+}
+get('material').onchange=get('width').oninput=repeatTile
+function display(index){
+ currentMap=index
+ repeatTile()
+ const [,key,caption]=modes[index]
+ get('note').textContent=caption;get('deck').replaceChildren()
+ Array.from(get('modes').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+ for(const [file,label] of Object.entries(tiles))item('deck',key?'T_Dust_'+file+'_'+key:file,label)
+}
+modes.forEach(([label],k)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>display(k);get('modes').append(b)})
+display(1)
+for(const row of [['Shell','Kilns','03','Cold Foundry'],['Spire','Exchange','04','Tower Exchange'],['Kite','High line','14','White Steps'],['Well','Aqueduct','08','Glass Hill']])item('plates',...row)
+</script></html>

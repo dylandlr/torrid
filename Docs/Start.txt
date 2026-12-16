@@ -1,0 +1,132 @@
+TORRID    /    THE LAST RAIN
+
+Extract the whole archive to a writable folder on a 64-bit Windows PC
+with DirectX 12. Keep the Engine and Torrid folders beside Torrid.exe.
+Open Torrid.exe to play offline.
+
+Choose Story files to select one of three independent saves. Choose
+New story and a trade. Iona is on your left when you reach the Exchange.
+Hold Q or LB to bring up the compass and points of interest.
+
+                            Keyboard and mouse       Controller
+Walk and look               WASD and mouse           Left and right sticks
+Run / crouch                Shift / left Ctrl        RB / hold left stick
+Interact or talk            E or left click          A
+Journal or street map       J                        Y
+Personal effects            I                        X
+Change quest or record      R                        D-pad right
+City lift / return down     C                        D-pad left
+Island ferry                B                        D-pad down
+House lift                  L                        D-pad up
+Ninth Bell in Exchange      V                        D-pad up
+Trial above Brassworks      V                        View
+Raise or lower camera       P                        Press right stick
+Back or pause               Esc                      B or Menu
+Skip a film                 Space                    A
+
+THE SIX WARDS
+
+After choosing a trade, walk in the Exchange and press C or D-pad left.
+You arrive on Bell Street. Follow it north from the lift. Look for one
+blue zero in each of the six wards. Open the map to see doors and record
+numbers. Choose the reply below each record to add it to your findings.
+On the map, press Tab or Y to see Residents of Vey. Use W or S or the
+D-pad to pick a name. Press Enter or A to follow or stop following.
+Close the map with J or B. Face a resident to talk. Press R or D-pad
+right to track records again. The directory lists all 22 residents.
+Select an open enquiry and press G or LB to resume tracking the case.
+Open the journal upstairs to see a floor plan and reread discoveries.
+
+UPSTAIRS
+
+Look for a brass call button inside the front door. Fourteen house
+lifts serve 19 upper rooms. Lower the camera and press L or D-pad up
+near the entrance. Pick a floor by name and press Enter or A. Upstairs,
+hold Q or LB to look for a clue. Choose "Leave it as you found it" to
+keep the discovery. Use L or D-pad up again to change floors.
+
+Press C or D-pad left once to come down. At street level, the same
+shortcut takes you back to the Exchange.
+
+For six optional cases, talk to Nessa, Pavi, Corin, Elva, Rusk or Sela.
+You can bring them evidence you found before you met them.
+
+Choose Bridge in a house lift to cross above the street. The three
+pairs of addresses are 07 and 02, 11 and 06, and 13 and 09. Walk to
+the far doors and press E or A to call the lift at the other end.
+
+THE SIX ISLANDS
+
+Lower the camera in the Exchange or wards. Press B on the keyboard or
+D-pad down on a controller to take the ferry to Net Wharf. Seven bridges
+link the islands. While on foot outside, B or D-pad down takes you back
+to Bell Street. C or D-pad left also works.
+
+Open the harbour chart with J or Y. Use A / D or Tab to change sections,
+W / S to browse and Enter to track. On a controller use the D-pad and A.
+Close with J or controller B. On foot, R cycles the eight main contacts.
+
+Islands      Find Vale and ask about the tram depot. Gather signatures
+             from any three of Iven, Dita, Sol, Rue and Brack.
+Addresses    Track one of 24 rooms. Face the numbered brass post and
+             press E or controller A. L marks the nearest address or
+             enters it when close. Inside, examine the counter, keep
+             a copy and use C or D-pad left to return to the street.
+People       Check where the 22 residents are working and who they know.
+Favours      Follow six personal cases. For The Blue Score, ask Ludo
+             about music lessons and find Viri of the Tide Hounds.
+
+STEAM CABS AND CANAL LAUNCHES
+
+On foot outdoors on an island, call the local vehicle with the camera
+lowered. You take the controls at the road or waterway.
+
+                            Keyboard                 Controller
+Dispatch a cab              F                        D-pad up
+Dispatch a launch           H                        View
+Accelerate / reverse        W / S                    RT / LT
+Steer                       A / D                    Left stick
+Brake                       Space                    RB
+Look to the sides           Left / right arrows      Right stick
+Change view                 P                        Press right stick
+Sound the horn              Q                        LB
+Park or moor and get out    E                        A
+
+Try driving south from Net Wharf to City Hall. Watch the district name,
+brake and press E or controller A to arrive on foot. Each new destination
+earns one copper when you come from another district. Cab and launch
+fares count separately. Twelve counters sell goods or services for one
+copper each. Look in Addresses for prices and what you already own.
+
+GREATER VEY
+
+Press M on foot in the Exchange or Six Wards. M again takes you back.
+On controller hold the right stick button and press Y. In the streets
+press J for the tram map. Up and Down choose a stop. E travels.
+F calls a steam cab near the road. WASD drives, Space brakes, F parks.
+Approach a shop entrance and press E. Walk to the lift to choose a floor.
+C returns to the street. Look down at the brass cover at Kettle Mile.
+E opens the sewer. Follow blue lights deeper and amber lights back up.
+
+THE NINTH BELL
+
+Select The Ninth Bell on the title screen to practice. Use V or D-pad up
+in the Exchange to earn the story reward. For three optional trials,
+take a house lift at addresses 07, 08 or 09 in the Brassworks. From
+any upper floor, press V or View to start. Use the same control to
+leave. View is the small button left of the controller's centre button.
+
+Settings offers a still head movement option, navigation preferences
+and a switch for automatic films.
+
+The game saves after decisions. F5 and F9 save and load your active file
+while walking. Choose Save and quit from the pause menu before closing.
+After an ending you can return to your last decision.
+
+GreaterVey.html shows the tram stops across the outer city.
+Islands.html plots harbour walks, shows all 24 plans and plays eight voices.
+Atlas.html shows 18 floor plans, upstairs photographs and 95 stops on
+residents' routes. Choose an address or select Follow a resident.
+FieldGuide.html covers controls, routes and optional hints.
+Vey.html includes a map, city history and spoilers for all seven endings.
+Credits.md lists the music, art, voices and tools.

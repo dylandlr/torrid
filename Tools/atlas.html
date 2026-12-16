@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Six Wards · Street atlas of Vey</title>
+<style>
+@font-face{font-family:Pro;src:url('@@SERIF@@')}
+@font-face{font-family:Ex;src:url('@@SANS@@')}
+*{box-sizing:border-box} :root{--ink:#f4ead7;--tan:#d9b477;--faint:#a6b3b4;--line:#354349;--bg:#10191e;--blue:#77ddd5;color-scheme:dark}
+body{width:100%;margin:0;background:var(--bg);color:var(--ink);font:16px Ex,Arial,sans-serif;display:grid;grid-template-columns:clamp(315px,27.5vw,442px) 1fr;height:100dvh;overflow:hidden}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;padding:0}
+button:focus-visible,select:focus-visible,#stage:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button:hover{color:#ffe4b3}aside{min-width:0;position:relative;z-index:2;background:linear-gradient(160deg,#162329,var(--bg) 65%);border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin;scrollbar-color:#455057 var(--bg);padding:clamp(21px,2.45vw,42px);display:flex;flex-direction:column}
+#brand,.micro,.sub,.spine{font:12px/1.4 Ex,Arial;letter-spacing:.18em;text-transform:uppercase;color:var(--tan)}
+#brand{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:21px}
+#brand svg{width:38px} h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(38px,3.35vw,57px)/.99 Pro,Georgia;letter-spacing:-.022em}p{font:20px/1.25 Pro,Georgia;color:#dddcd2;margin:10px 0 19px}
+#intro{font-size:19px}h3{color:var(--tan);font:normal 22px/1.2 Pro,serif;margin:14px 0 5px;border-top:1px solid var(--line);padding-top:11px}
+#places button{display:flex;align-items:center;width:100%;text-align:left;gap:12px;line-height:1.8;font-size:16px}
+#places button span{font-size:13px;color:#90a3a7;font-variant-numeric:tabular-nums}
+#places button:is(.lit,:hover) span{color:var(--blue)}#places button:is(.lit,:hover){color:#fff2bb}
+#places button::after{content:'↗';margin-left:auto;font:18px Arial;color:var(--blue);opacity:0}#places button:is(.lit,:hover)::after{opacity:1}
+#info{display:flex;flex-direction:column;flex-grow:1}#info[hidden],*[hidden]{display:none!important}
+#back{font-size:15px;color:var(--faint);text-align:left;margin-bottom:28px}
+#ward{margin-bottom:12px}#role{color:var(--faint);margin:10px 0 18px}#detail{font-size:22px}
+#things{line-height:1.7;list-style:none;padding:0;margin:8px 0 24px}
+#things li:before{content:'—';margin-right:12px;color:var(--tan)}
+#directions{padding-top:19px;border-top:1px solid var(--line)}
+#mode{display:flex;background:#e3c38c;color:#13252c;align-items:center;justify-content:space-between;padding:12px 16px;font-size:16px;min-height:46px;margin-bottom:16px}
+#mode:hover{background:#f3d7a3}#switch{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:18px;border-top:1px solid var(--line);font-size:15px;color:var(--faint)}
+main{min-width:0;position:relative;overflow:hidden;background-color:#091217;background-image:linear-gradient(#778e9110 1px,transparent 1px),linear-gradient(90deg,#778e9110 1px,transparent 1px);background-size:32px 32px}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+#stage.drag{cursor:grabbing}
+#map{position:absolute;transform-origin:0 0;outline:1px solid #a7834e77;box-shadow:0 12px 85px #03090e;will-change:transform}
+#plate,#marks,#path{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+#plate{background:#172127}
+#marks>*{position:absolute;white-space:nowrap;transform:translate(-50%,-50%)}
+#marks button{font:bold 12px Ex,Arial;font-variant-numeric:tabular-nums;pointer-events:auto;width:27px;height:27px;border:1px solid #ffe0a3;background:#152227;color:#ffeaca;display:grid;place-items:center;border-radius:50%;box-shadow:0 0 0 2px #0c1014cc,0 2px 8px #000}
+#marks button:is(.lit,:hover,:focus-visible){background:#fdd999;color:#142833;border-color:#fff;z-index:4;box-shadow:0 0 0 3px #051d23,0 0 18px #ffdc8d}
+#marks .road{font:11px Ex,Arial;text-transform:uppercase;letter-spacing:.13em;text-shadow:0 1px 2px #000,0 0 3px #000;background:#09181bbd;color:#ffeed5;padding:1px 5px}
+#marks .vertical{transform:translate(-50%,-50%) rotate(-90deg)}
+#marks .pin{background:#13242a;color:var(--blue);padding:4px 9px;font-size:14px;box-shadow:0 0 0 1px var(--blue)}
+.tip{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);background:#0d181d;z-index:20;padding:5px 11px;font:18px Pro,Georgia;pointer-events:none;color:var(--ink);border:1px solid var(--line);width:max-content}
+#tool,#compass,#scale,#labels,#view{position:absolute;background:#0b151aee;box-shadow:0 0 0 1px #31434b}
+#view{top:20px;left:20px;padding:8px 14px;pointer-events:none}
+#compass{right:20px;top:20px;background:none;box-shadow:none;filter:drop-shadow(0 1px 1px black);text-align:center;font:15px Pro;pointer-events:none}
+#compass svg{display:block;width:28px}
+#scale{bottom:20px;left:20px;font-size:13px;color:#dfd9c9;text-align:center;padding:6px 12px;pointer-events:none}
+#ruler{margin:3px 0 0;height:6px;border:1px solid;border-top:none}
+#tool{bottom:20px;right:20px;display:flex;flex-direction:column}
+#tool button{display:grid;place-items:center;width:42px;height:41px;font:22px/1 Arial}
+#tool button+button{border-top:1px solid #34464c}
+#tool button:hover,#labels:hover{background:#27353d}
+#labels{bottom:20px;right:75px;font-size:14px;min-height:41px;padding:0 14px}
+#jump{display:none}
+@media(max-height:825px) and (min-width:761px){
+aside{padding:21px 25px}#brand{padding-bottom:10px;margin-bottom:14px}#places button{line-height:1.52;font-size:15px}h3{margin-top:10px;padding-top:7px;font-size:20px}#back{margin-bottom:15px}
+#detail{font-size:20px}#things{margin-bottom:15px}#directions{padding-top:14px}}
+@media(max-width:760px){#scale{max-width:105px}#ruler{max-width:85px}body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}aside{padding:12px 18px;max-height:36dvh;border:0;border-bottom:1px solid var(--line)}#brand,#places,#intro,#back,#role{display:none}#jump{display:block;width:100%;background:#15272f;color:var(--tan);border-bottom:1px solid #61767a;padding:6px;font-size:16px;margin:0 0 8px}h1,h2{font-size:28px}#detail,#directions p{font-size:18px;margin:6px 0}#things{margin:6px 0 10px;line-height:1.4;font-size:14px}#mode{order:-1;padding:5px 9px;min-height:33px;font-size:15px;margin:0 0 9px}#switch{padding:9px 0}#ward{display:none}#view{font-size:10px;left:9px;top:8px}#compass{right:12px;top:6px}#compass svg{width:20px}#scale{bottom:9px;left:9px}#tool{right:9px;bottom:9px}#tool button{width:36px;height:36px}#labels{right:53px;bottom:9px;min-height:36px}#marks .road{font-size:9px;letter-spacing:.03em}#marks button{width:24px;height:24px}}
+#peopleOpen{display:block;margin:13px 0 9px;color:var(--blue);font-size:16px}
+#who{font:20px Pro,Georgia;width:100%;border-block:1px solid var(--line);background:var(--bg);padding:10px 3px;margin:12px 0}
+#return{font-size:15px;color:var(--faint);margin-bottom:20px}
+#timeBar{display:flex;justify-content:space-between;align-items:center;gap:9px}
+#timeBar output{font-size:13px;font-variant-numeric:tabular-nums;color:var(--faint)}
+#run{color:var(--blue);font-size:15px;min-height:30px}
+#seek{width:100%;margin:11px 0 14px;accent-color:var(--tan);cursor:ew-resize}
+#duty{font:normal 24px/1.1 Pro,Georgia;min-height:2.2em;margin:0 0 18px}
+#stops button{display:flex;align-items:baseline;gap:13px;padding:12px 0;text-align:left;border-top:1px solid var(--line);width:100%;font-size:16px;line-height:1.32}
+#stops span{font-size:13px;color:var(--tan);font-variant-numeric:tabular-nums}
+#stops [aria-current=true]{color:var(--blue)}
+#people small{display:block;font:14px/1.45 Ex,Arial;color:var(--faint);margin-top:18px}
+#walker{position:absolute;width:11px;height:11px;border-radius:50%;background:#ffcf69;box-shadow:0 0 0 2px #17222b,0 0 0 4px #ffebbd,0 0 0 6px #162327,0 1px 7px #0e110e;transform:translate(-50%,-50%);pointer-events:none}
+#marks button.stop{width:21px;height:21px;font-size:12px;border:1px solid #81e2d8;color:#acfff0;background:#081d24}
+@media(max-width:760px){#peopleOpen{margin:8px 0 1px}#return{margin:1px 0 8px}#people h2{display:none}#who{margin:1px 0 6px;padding:5px 0;font-size:18px}#seek{margin:6px 0 10px}#duty{font-size:20px;margin:0 0 6px;min-height:1.2em}#stops button{font-size:14px;padding:8px 0}}
+#approach{display:flex;align-items:center;color:var(--tan);font-size:15px;padding:4px 0 14px;justify-content:space-between;text-align:left}
+#approach:hover,#photos button:hover{color:white}
+#photos{color:var(--ink);background:#0f181c;max-width:min(96vw,1290px);width:100%;border:0;padding:clamp(12px,2.1vw,28px);max-height:96dvh;margin:auto;font-family:Ex,Arial,sans-serif}
+#photos::backdrop{background:#070e11ed}
+#photos header,#photos footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#photos header{margin-bottom:14px}
+#picture{display:block;max-height:65dvh;max-width:100%;object-fit:contain;margin:auto}
+#building{font:clamp(25px,4vw,42px)/1.1 Pro,serif;margin:0}
+#photos button{min-height:40px;color:var(--tan)}
+#photos footer{margin-top:14px;flex-wrap:wrap}
+#floors{margin:0 0 19px}
+#floors button,#workerRoom{display:block;text-align:left;color:var(--blue);font:20px/1.18 Pro,Georgia;min-height:40px}
+#floors span{font:13px Ex,Arial;color:var(--tan);margin-right:13px}
+#workerRoom{margin:14px 0 0}
+#viewer{display:flex;flex-wrap:wrap;gap:4px 24px;margin:4px 0 12px;border-bottom:1px solid var(--line)}
+#viewer button{border-bottom:2px solid transparent;color:var(--faint);font-size:15px}
+#viewer [aria-pressed=true]{border-color:var(--tan);color:var(--ink)}
+#follow{color:var(--blue)!important}
+#placard,#caption{font-size:14px;color:var(--faint);line-height:1.3;margin:.55em 0 0}
+#caption{margin-top:14px}
+#picture{max-height:57dvh}
+@media(max-width:760px){#approach{padding:4px 0 10px;order:-1}#photos footer{font-size:15px;gap:5px}#closePhoto{font-size:15px}#viewer{gap:0 15px}#viewer button{font-size:14px}#picture{max-height:48dvh}#floors{margin-bottom:10px}#floors button{font-size:18px;min-height:35px}#follow{order:-1;width:100%;text-align:left}}
+</style>
+<aside id="guide">
+<div id="brand"><svg viewBox="0 0 42 40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 1v38M4 21h34M8 27h26M14 33h14M32 21a11 11 0 0 0-22 0M6 17A16 16 0 0 1 36 17"/></svg>TORRID &nbsp; / &nbsp; Atlas of Vey</div>
+<select id="jump" aria-label="Choose an address"><option value="">All addresses</option></select>
+<section id="index"><h1>The Six Wards</h1><button id="peopleOpen">Follow a resident &nbsp; ↗</button><p id="intro">Choose an address to follow the walk from the Exchange and look inside.</p><nav id="places" aria-label="Buildings by district"></nav></section>
+<section id="info" hidden><button id="back">← &nbsp; All addresses</button><div class="micro" id="ward"></div><h2 id="name"></h2><div id="role"></div>
+<button id="mode"></button>
+<button id="approach">Street view and objects <span aria-hidden="true">↗</span></button>
+<section id="floors"><div class="micro">Upstairs</div><div id="rooms"></div></section>
+<p id="detail"></p>
+<div class="micro">Inside</div><ul id="things"></ul>
+<div id="directions"><div class="micro" id="distance"></div><p id="walk"></p></div>
+<div id="switch"><button id="prev">← &nbsp; Previous</button><span id="page"></span><button id="next">Next &nbsp; →</button></div></section>
+<section id="people" hidden>
+<button id="return">← &nbsp; All addresses</button>
+<h2>Working Vey</h2>
+<select id="who" aria-label="Choose a resident"></select>
+<div id="timeBar"><button id="run" aria-pressed="false">Play at 4×</button><output id="stamp" for="seek"></output></div>
+<input id="seek" type="range" aria-label="Time on this route" step="0.01" min="0" value="0">
+<p id="duty"></p><div id="stops"></div>
+<button id="workerRoom" hidden></button>
+<small>Choose a stop to see it on the map. These are the routes people take when left to themselves. In the game they wait while you speak and make room for passers-by.</small>
+</section>
+</aside>
+<main aria-label="Street and room plans">
+<div id="stage" tabindex="0" aria-label="Use plus and minus to zoom, arrow keys to pan and zero to fit. Escape goes back.">
+<div id="map"><img id="plate" alt="" draggable="false"><svg id="path" aria-hidden="true"></svg><div id="marks"></div><span id="walker" hidden></span></div>
+</div>
+<div id="view" class="micro"></div>
+<div id="compass" aria-label="North is up">N<svg viewBox="0 0 30 46"><path fill="#fff1cc" d="M1 39L15 2v29z"/><path fill="#c5a16a" d="M29 39L15 2v29z"/></svg></div>
+<div id="scale"><span></span><div id="ruler"></div></div>
+<button id="labels" aria-pressed="true">Hide labels</button>
+<div id="tool"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit map" aria-label="Fit map"><svg viewBox="0 0 20 20" width="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7V1h6m6 0h6v6m0 6v6h-6m-6 0H1v-6"/></svg></button></div>
+</main>
+<dialog id="photos" aria-labelledby="building">
+<header><div><h2 id="building"></h2><p id="placard"></p></div><button id="closePhoto" autofocus>Close</button></header>
+<nav id="viewer" aria-label="Views at this address"><button id="street">Street</button><button id="objects">Objects</button><button id="level1">First floor</button><button id="level2">Second floor</button></nav>
+<img id="picture" alt="" aria-describedby="caption">
+<p id="caption" aria-live="polite"></p>
+<footer><button id="lastPhoto">← Previous</button><button id="follow" hidden></button><button id="nextPhoto">Next →</button></footer>
+</dialog>
+<script>
+const rows=@@ADDRESSES@@, plates=@@PLATES@@;
+const $=id=>document.getElementById(id), stage=$('stage'), frame=$('map'), marks=$('marks');
+const n=i=>('0'+(i+1)).slice(-2), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let active=-1,room=false,ratio=1,m=1,dx=0,dy=0,show=true,W=80,H=100,drag=null;
+function el(tag,root,label,klass=''){
+  const v=document.createElement(tag); v.textContent=label;v.className=klass;root.append(v);return v
+}
+function visit(i,plan=false){location.hash=i<0?'wards':n(i)+(plan?'/plan':'')}
+function light(i,on){
+  for(const item of document.querySelectorAll('[data-index="'+i+'"]'))item.classList.toggle('lit',on||i===active)
+}
+function link(button,i){
+  button.dataset.index=i;button.onclick=()=>visit(i);
+  button.onmouseenter=button.onfocus=()=>light(i,true);button.onmouseleave=button.onblur=()=>light(i,false)
+}
+rows.forEach((r,i)=>{
+  if(!(i%3)) el('h3',$('places'),r.ward);
+  const a=el('button',$('places'),'');el('span',a,n(i));a.append(r.name);link(a,i);
+  el('option',$('jump'),n(i)+'   '+r.name).value=n(i)
+});
+$('jump').onchange=e=>visit(+e.target.value-1);
+$('back').onclick=()=>visit(-1); $('mode').onclick=()=>visit(active,!room);
+$('prev').onclick=()=>visit((active+17)%18,room); $('next').onclick=()=>visit((active+1)%18,room);
+const locals=@@PEOPLE@@;
+let selected=-1, playing=false, stamp=0, clock=0, raf=0;
+const mm=t=>Math.floor(t/60)+'∶'+String(Math.floor(t%60)).padStart(2,'0');
+const selectWorker=i=>{location.hash='round-'+n(i)};
+$('peopleOpen').onclick=()=>selectWorker(0);
+$('return').onclick=()=>visit(-1);
+$('who').onchange=e=>selectWorker(+e.target.value);
+locals.forEach((r,i)=>{
+  el('option',$('who'),r.name+'   /   '+r.trade).value=i;
+  let elapsed=0;
+  for(const leg of r.legs){
+    leg.start=elapsed;
+    leg.cum=[0];
+    const points=leg.path;
+    for(let j=1;j<points.length;++j)leg.cum.push(leg.cum[j-1]+Math.hypot(points[j][0]-points[j-1][0],points[j][1]-points[j-1][1]));
+    leg.length=leg.cum.at(-1);
+    leg.ease=Math.min(.78,40*leg.length/r.speed);
+    leg.move=100*leg.length/r.speed+leg.ease;
+    elapsed+=leg.move+leg.wait;
+  }
+  r.end=elapsed
+});
+function timeAt(t){
+  const r=locals[selected];
+  if(!r)return;
+  clock=t>=r.end?0:t;
+  $('seek').value=clock;
+  const label=mm(clock)+' / '+mm(r.end);
+  if($('stamp').textContent!==label){
+    $('stamp').textContent=label;
+    $('seek').setAttribute('aria-valuetext',label)
+  }
+  let j=0;
+  while(j+1<r.legs.length&&clock>=r.legs[j+1].start)j++;
+  const leg=r.legs[j], elapsed=clock-leg.start-leg.wait;
+  const text=elapsed<0?leg.work:r.travel;
+  if($('duty').textContent!==text)$('duty').textContent=text;
+  if($('stops').dataset.now!==String(j)){
+    $('stops').dataset.now=j;
+    [...$('stops').children].forEach((b,k)=>b.setAttribute('aria-current',k===j))
+  }
+  let dist=0, speed=r.speed/100;
+  if(elapsed>0){
+    const end=leg.move-elapsed, ease=leg.ease;
+    dist=elapsed<ease?.5*speed*elapsed*elapsed/ease:end<ease?leg.length-.5*speed*end*end/ease:speed*(elapsed-.5*ease);
+  }
+  let h=1;
+  while(h<leg.cum.length-1 && leg.cum[h]<dist)++h;
+  const t0=(dist-leg.cum[h-1])/(leg.cum[h]-leg.cum[h-1]);
+  const pt=leg.path[h-1].map((v,k)=>v+t0*(leg.path[h][k]-v));
+  put($('walker'),...pt)
+}
+function halt(){
+  playing=false;cancelAnimationFrame(raf);
+  $('run').textContent='Play at 4×';$('run').setAttribute('aria-pressed','false')
+}
+function tickShift(now){
+  if(!playing)return;
+  timeAt((clock+Math.max(0,now-stamp)*.004)%locals[selected].end);
+  stamp=now;raf=requestAnimationFrame(tickShift)
+}
+$('run').onclick=()=>{
+  if(playing){halt();return}
+  playing=true;$('run').textContent='Pause';$('run').setAttribute('aria-pressed','true');
+  stamp=performance.now();raf=requestAnimationFrame(tickShift)
+};
+$('seek').oninput=()=>{halt();timeAt(+$('seek').value)};
+function mark(j){halt();timeAt(locals[selected].legs[j].start)}
+function plot(r){
+  $('who').value=selected;$('seek').max=r.end;
+  $('stops').replaceChildren();delete $('stops').dataset.now;
+  r.legs.forEach((l,i)=>{
+    const b=el('button',$('stops'),'');el('span',b,mm(l.start));b.append(l.home>=0?rows[l.home].name:l.work);
+    b.onclick=()=>mark(i)
+  });
+  timeAt(r.lead)
+}
+const photos=@@PHOTOS@@, lofts=@@LOFTS@@;
+const rooms=rows.flatMap(r=>r.upper).sort((a,b)=>a.index-b.index);
+const byResident=new Map(rooms.filter(u=>u.resident>=0).map(u=>[u.resident,u]));
+let shown=0,detailView='street',upstairs=null,followAfter=-1;
+function showStreet(i,mode='street'){
+  shown=(i+rows.length)%rows.length;
+  const place=rows[shown],photo=photos[shown];
+  upstairs=place.upper.find(u=>'level'+u.level===mode)||null;
+  const object=mode==='objects';
+  detailView=upstairs||object?mode:'street';
+  const label=upstairs?upstairs.name:object?photo.label:'Street view';
+  $('building').textContent=place.name;
+  $('placard').textContent=n(shown)+'   /   '+place.ward+'   ·   '+place.street;
+  $('picture').src=upstairs?lofts[upstairs.index]:object?photo.object:photo.front;
+  $('picture').alt=upstairs?label+' upstairs at '+place.name:object?label+' inside '+place.name:'Entrance to '+place.name+' on '+place.street;
+  $('caption').textContent=upstairs?
+    label+'   ·   '+upstairs.item+(upstairs.title?'   ·   '+upstairs.title:''):
+    label+'   ·   '+(object?'Blender':'Unreal Engine');
+  $('level1').hidden=place.upper.length<1;
+  $('level2').hidden=place.upper.length<2;
+  for(const b of $('viewer').children)b.setAttribute('aria-pressed',b.id===detailView);
+  const resident=locals[upstairs?.resident];
+  $('follow').hidden=!resident;
+  $('follow').textContent=resident?'Follow '+resident.name+'’s route   ↗':'';
+  $('lastPhoto').textContent=upstairs?'← Previous room':'← Previous address';
+  $('nextPhoto').textContent=upstairs?'Next room →':'Next address →'
+}
+function showRoom(u){showStreet(u.home,'level'+u.level)}
+function openRoom(u){halt();showRoom(u);$('photos').showModal()}
+function stepPhoto(dir){
+  if(upstairs)showRoom(rooms[(upstairs.index+dir+rooms.length)%rooms.length]);
+  else showStreet(shown+dir,detailView)
+}
+$('approach').onclick=()=>{showStreet(active);$('photos').showModal()};
+$('lastPhoto').onclick=()=>stepPhoto(-1);
+$('nextPhoto').onclick=()=>stepPhoto(1);
+for(const b of $('viewer').children)b.onclick=()=>showStreet(shown,b.id);
+$('follow').onclick=()=>{followAfter=upstairs.resident;closePlate()};
+$('closePhoto').onclick=closePlate;
+$('photos').oncancel=e=>{e.preventDefault();closePlate()};
+function closePlate(){
+  $('photos').close();
+  if(followAfter>=0){selectWorker(followAfter);followAfter=-1}
+  else if(shown!==active&&active>=0)visit(shown,room)
+};
+function locate(){
+  halt();
+  const id=location.hash.match(/^#round-([0-9]{2})$/);
+  selected=id&&locals[+id[1]-1]?+id[1]-1:-1;
+  const upper=byResident.get(selected);
+  $('workerRoom').hidden=!upper;
+  if(upper){
+    $('workerRoom').textContent=upper.name+'   ↗';
+    $('workerRoom').onclick=()=>openRoom(upper)
+  }
+  const worker=locals[selected];
+  $('people').hidden=$('walker').hidden=!worker;
+  $('jump').hidden=!!worker;
+  const hit=location.hash.match(/^#(0[1-9]|1[0-8])(\/plan)?$/);
+  active=hit?+hit[1]-1:-1;room=!!hit?.[2];
+  const r=rows[active];
+  $('info').hidden=!r;$('index').hidden=!!r||!!worker;$('jump').value=r?n(active):'';
+  $('view').textContent=worker?worker.name+'’s route':room?'Ground floor':r?'Route from lift':'Street plan';
+  document.title=(worker?worker.name:r?r.name:'The Six Wards')+' · Atlas of Vey';
+  if(r){
+    $('ward').textContent=n(active)+'   /   '+r.ward;
+    $('name').textContent=r.name;$('role').textContent=r.trade;
+    $('mode').textContent=room?'Show route':'View floor plan';el('span',$('mode'),room?'↖':'↗');
+    $('detail').textContent=r.detail;
+    $('floors').hidden=!r.upper.length;
+    $('rooms').replaceChildren();
+    for(const u of r.upper){
+      const b=el('button',$('rooms'),'');
+      el('span',b,n(u.level-1));b.append(u.name+'   ↗');
+      b.onclick=()=>openRoom(u)
+    }
+    $('things').replaceChildren();r.objects.forEach(s=>el('li',$('things'),s));
+    $('distance').textContent=r.metres+' m from the lift';
+    $('walk').textContent='Go north on Bell Street. Turn '+(r.door[0]<0?'left':'right')+' onto '+r.street+'. Look for the entrance on the '+(r.center[1]>r.door[1]?'north':'south')+' side.';
+    $('page').textContent=n(active)+'  /  18'
+  }
+  $('guide').scrollTop=0;
+  W=room?13:80; H=room?13:100;
+  $('plate').alt=room?r.name+' ground floor, north up':'Six wards of Vey, looking down from above the rooftops with upper storeys removed';
+  $('plate').src=plates[room?active+1:0];
+  const route=$('path');route.setAttribute('viewBox','0 0 '+W+' '+H);route.replaceChildren();
+  if(worker)plot(worker);
+  if(worker||(r&&!room)){
+    const course=worker?worker.legs.flatMap(k=>k.path):r.course;
+    for(const [colour,width] of [['#001d27',6],['#7ffff0',3]]){
+      const trail=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+      const style={points:course.map(([x,y])=>[x+40,50-y].join(',')).join(' '),fill:'none',stroke:colour,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round','vector-effect':'non-scaling-stroke'};
+      for(const key in style)trail.setAttribute(key,style[key]);
+      route.append(trail)
+    }
+  }
+  fit()
+}
+function put(node,x,y){
+  node.style.left=(50+x/W*100)+'%';node.style.top=(50-y/H*100)+'%';return node
+}
+function street(text,x,y,vertical=false){
+  put(el('span',marks,text,'road'+(vertical?' vertical':'')),x,y)
+}
+function pins(){
+  marks.replaceChildren();if(!show)return;
+  if(selected>=0){
+    const route=locals[selected];
+    route.legs.forEach((l,i)=>{
+      const b=put(el('button',marks,i+1,'stop'),...l.path[0]);
+      b.setAttribute('aria-label',l.work);b.title=l.work;b.onclick=()=>mark(i)
+    });
+    return
+  }
+  const r=rows[active];
+  if(room){
+    function pin(p,s){put(el('span',marks,s,'pin'),p[0]-r.center[0],p[1]-r.center[1])}
+    pin(r.door,'Entrance');pin(r.focus,'Record');return
+  }
+  rows.forEach((h,i)=>{
+    const b=put(el('button',marks,n(i),i===active?'lit':''),...h.center);
+    b.setAttribute('aria-label',n(i)+' · '+h.name);link(b,i);
+    b.onmouseenter=b.onfocus=()=>{light(i,true); if(!b.firstChild.nextSibling)el('span',b,h.name,'tip')};
+    b.onmouseleave=b.onblur=()=>{light(i,false);b.querySelector('span')?.remove()}
+  });
+  for(const [k,y] of [32,0,-32].entries()){
+    const names=['Hospital Reach','Shuttle Row','Fare Street'];
+    street(names[k],r&&r.center[0]>0?-19:19,y);
+    if(m>12){
+      street(['Splint Lane','Pin Alley','Linn Lane'][k],-19.5,y+8,true);
+      street(['Pollen Cut',"Pip’s Passage","Notary’s Cut"][k],19.5,y-8,true)
+    }
+  }
+  if(m>6.4)street('Bell Street',0,16,true);
+  if(m>10){street('Wake Walk',-36.2,-15,true);street('The Sun Promenade',36.2,16,true)}
+  put(el('span',marks,'Lift','pin'),0,-47)
+}
+function render(){
+  const sw=stage.clientWidth,sh=stage.clientHeight;
+  m=Math.min((sw-24)/W,Math.max(80,sh-64)/H)*ratio;
+  dx=clamp(dx,-Math.max(0,(m*W-sw)/2+26),Math.max(0,(m*W-sw)/2+26));
+  dy=clamp(dy,-Math.max(0,(m*H-sh)/2+26),Math.max(0,(m*H-sh)/2+26));
+  frame.style.width=(W*m)+'px';frame.style.height=(H*m)+'px';
+  frame.style.transform='translate('+((sw-W*m)/2+dx)+'px,'+((sh-H*m)/2+dy)+'px)';
+  const len=[20,10,5,2,1,.5,.25,.1].find(v=>v*m<84)||.1;
+  $('ruler').style.width=(len*m)+'px';$('scale').firstElementChild.textContent=len+' m'
+}
+function fit(){ratio=1;dx=dy=0;render();pins()}
+function zoom(z,x=0,y=0){
+  const next=clamp(ratio*z,1,room?5:10);
+  dx=x-(x-dx)*next/ratio;dy=y-(y-dy)*next/ratio;ratio=next;render();pins()
+}
+$('labels').onclick=()=>{show=!show;$('labels').setAttribute('aria-pressed',show);$('labels').textContent=show?'Hide labels':'Show labels';pins()};
+$('plus').onclick=()=>zoom(1.55);$('minus').onclick=()=>zoom(1/1.55);$('fit').onclick=fit;
+stage.addEventListener('wheel',e=>{
+  e.preventDefault();const rect=stage.getBoundingClientRect();
+  zoom(Math.exp(-clamp(e.deltaY,-200,200)*.0024),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2)
+},{passive:false});
+stage.onpointerdown=e=>{
+  if(e.button||e.target.closest('button'))return;
+  drag=[e.pointerId,e.clientX-dx,e.clientY-dy];stage.setPointerCapture(e.pointerId);stage.classList.add('drag')
+};
+stage.onpointermove=e=>{if(drag?.[0]===e.pointerId){dx=e.clientX-drag[1];dy=e.clientY-drag[2];render()}};
+stage.onlostpointercapture=()=>{drag=null;stage.classList.remove('drag')};
+document.addEventListener('keydown',e=>{
+  if($('photos').open){
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();stepPhoto(e.key==='ArrowRight'?1:-1)}
+    return
+  }
+  if(e.target.tagName==='INPUT'&&e.key!=='Escape')return;
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
+  if(e.key==='Escape'){visit(room?active:-1);return}
+  if(e.key==='+'||e.key==='=')zoom(1.45);
+  else if(e.key==='-')zoom(1/1.45);
+  else if(e.key==='0')fit();
+  else if(e.key.startsWith('Arrow')&&stage.contains(e.target)){
+    e.preventDefault();dx+=e.key==='ArrowLeft'?60:e.key==='ArrowRight'?-60:0;
+    dy+=e.key==='ArrowUp'?60:e.key==='ArrowDown'?-60:0;render()
+  }
+});
+window.onhashchange=locate;
+new ResizeObserver(()=>{render();pins()}).observe(stage);
+locate();
+</script></html>

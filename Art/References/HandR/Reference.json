@@ -1,0 +1,71 @@
+{
+  "zip_sha256": "fc36df100a0951bf9235d4de5eb2d5cbf0f03dc6e0795be71d06d471a9b1daca",
+  "files": {
+    "Hand-R.blend": "37dba08efbc04f05e1aa911eb7ad92fde7d67ff85f2a056af91e7f4bc179cba2",
+    "Hand-R.glb": "9d6e184cddcf60a050131d4d6fe93d301116a8d4266dd50bef35ff8be21ce3c7",
+    "Studio.png": "8a2b725429cc36117fcf6a66c0dbc062c76d9aa18f9d1b776132ed5a4e39c7fe",
+    "Palm.png": "f7936c8d38b293320221885369958ab952bbf5f7daf0a9fd0c7dc1e9ccd452b9",
+    "Detail.png": "24cf8979cc87d18ea51a164ca17ce73d389309d703fea21bebcf09401853bacb",
+    "Open.png": "45e93134f38737e461b68ce9563475757f3b4c2ac121e34ef8c1d25e33441a06",
+    "Maps/Albedo.png": "51be02bbd7a12257e98479283deb2d48ebda2604ec182002b51e1bcd8aedf795",
+    "Maps/Roughness.png": "bebd445bbcc76b8efa375242fa2e8f4c31712d38b5a8d7558b267f1a49b9436b",
+    "Maps/Normal.png": "c7eff00f134cd438c8537ce18349444681e2db1588c355d39bf9520a84fd05cd"
+  },
+  "triangles": 56416,
+  "bones": [
+    [
+      "Forearm.R",
+      "Hand.R",
+      "Index.Metacarpal.R",
+      "Index.01.R",
+      "Index.02.R",
+      "Index.03.R",
+      "Little.Metacarpal.R",
+      "Little.01.R",
+      "Little.02.R",
+      "Little.03.R",
+      "Middle.Metacarpal.R",
+      "Middle.01.R",
+      "Middle.02.R",
+      "Middle.03.R",
+      "Ring.Metacarpal.R",
+      "Ring.01.R",
+      "Ring.02.R",
+      "Ring.03.R",
+      "Thumb.01.R",
+      "Thumb.02.R",
+      "Thumb.03.R"
+    ]
+  ],
+  "clips": [],
+  "sizes": {
+    "Studio.png": [
+      1872,
+      1800
+    ],
+    "Palm.png": [
+      1280,
+      1600
+    ],
+    "Detail.png": [
+      1680,
+      1190
+    ],
+    "Open.png": [
+      1264,
+      1580
+    ],
+    "Maps/Albedo.png": [
+      4096,
+      4096
+    ],
+    "Maps/Roughness.png": [
+      4096,
+      4096
+    ],
+    "Maps/Normal.png": [
+      4096,
+      4096
+    ]
+  }
+}

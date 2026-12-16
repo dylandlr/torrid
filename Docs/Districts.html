@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid · Along the water line</title>
+<style>
+*{box-sizing:border-box}body{width:min(1340px,94%);margin:0 auto 55px;background:#101614;color:#f0ebdb;font:16px/1.45 "Segoe UI",sans-serif}
+header,nav,footer,.split{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{border-bottom:1px solid #37514c;padding:17px 0 12px;font-size:14px;color:#afc4be}strong{letter-spacing:.32em;color:#ffdfac}
+nav{gap:6px;justify-content:flex-start;margin:22px 0 8px}button,select{font:inherit;padding:8px 13px;background:transparent;color:#e7ece0;border:1px solid #425c53;cursor:pointer;max-width:100%;border-radius:2px}
+button:hover,button[aria-pressed=true]{color:#ffe6b5;background:#2e423b;border-color:#89a596}select{background:#18221f}a{color:#efcb91}
+h1{font:normal clamp(30px,4.5vw,52px)/1.17 Georgia;margin:12px 0 17px}small{color:#f8ce8e;letter-spacing:.12em}p{color:#c2cdc2;max-width:72ch}
+#compare{margin:10px 0;color:#c2cdc2;font-size:14px}#compare[hidden]{display:none}#stage{position:relative;aspect-ratio:16/9;background:#18221f;isolation:isolate;--divider:45%}
+#stage img,#slide{position:absolute;inset:0;width:100%;height:100%;margin:0}#old{clip-path:inset(0 calc(100% - var(--divider)) 0 0)}
+#rule{position:absolute;top:0;bottom:0;width:2px;background:#f4dfb3;left:var(--divider)}
+#rule:after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:4px 8px;border-radius:100%;background:#e9d6b8;color:#222}
+#slide{cursor:ew-resize;opacity:0;touch-action:pan-y}#stage:focus-within{outline:2px solid #f4dfb3}
+.tag{position:absolute;top:10px;background:#121a18e0;padding:5px 12px;font-size:13px;color:#f8f2e5}.right{right:10px}.left{left:10px}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,46%),1fr));gap:10px;margin:15px 0 30px}#list button{text-align:left;padding:5px;font-size:14px}
+#list img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;margin-bottom:4px}footer{border-top:1px solid #37514c;padding:16px 0 0;color:#a8bbaf;font-size:14px}
+@media(max-width:650px){body{font-size:14px}button{padding:7px 9px}.split{gap:7px}header{gap:6px}#title{margin-bottom:4px}#stage{margin-top:10px}}
+</style>
+<header><strong>TORRID</strong><span>Greater Vey &nbsp; / &nbsp; Along the water line</span><span><a href="StormFlight.html">Storm cicadas</a> &nbsp; / &nbsp; <a href="../Previews/City/Walk.mp4">Walking tour</a> &nbsp; / &nbsp; <a href="../Previews/City/Meetings.mp4">Trade meetings</a></span></header>
+<nav id="groups"></nav>
+<div class="split"><h1 id="title"></h1><div><button id="prev" aria-label="Previous view">←</button> <select id="pick" aria-label="Location"></select> <button id="next" aria-label="Next view">→</button></div></div>
+<div id="stage"><img id="now" alt=""><div id="pair" hidden><img id="old" alt=""><div id="rule"></div><span class="tag left">Earlier</span><span class="tag right">Current</span><input type="range" id="slide" value="45" aria-label="Visible portion of earlier build"></div></div>
+<div class="split" id="compare"><div><button id="before">Earlier</button> <button id="split">Compare</button> <button id="after">Current</button></div><span>Drag the divider to compare releases</span></div>
+<div class="split"><p id="caption"></p><a id="full" target="_blank">Full resolution</a></div>
+<div id="list"></div>
+<footer><span>In the game, press U outdoors for the nearest tram stop. Use J to travel.</span><a href="Reeds.html">Meet the workers</a><a href="Sirocco.html">Materials</a><a href="SurfaceReview.html">Review the models</a></footer>
+<script>
+const rows=[["Kettle Mile", "City/Hall00.png", "Sirocco/Before/Hall00.png", "The paired brass cicadas come alive near the pressure dial. Stand under the roost for a few seconds to watch their first flight."], ["Old Chimes", "City/Hall01.png", "Sirocco/Before/Hall01.png", "The Sable Court arch stands out in the open. Behind it, the towers rise through a veil of salt dust."], ["The Rushes", "City/Hall02.png", "Sirocco/Before/Hall02.png", "Look up from the apothecary windows to the copper bells between the broken rows of shade cloth."], ["Cold Foundry", "City/Hall03.png", "Sirocco/Before/Hall03.png", "A fossil spirals into a furnace on the enamel crest. Daylight reaches the shops between the steel ties."], ["Tower Exchange", "City/Hall04.png", "Sirocco/Before/Hall04.png", "The three towers on the station sign repeat the stepped forms of the exchange buildings."], ["High Narrows", "City/Hall05.png", "Sirocco/Before/Hall05.png", "The high strip of daylight is framed by a stepped sheet-metal roof."], ["Crane Orchard", "City/Hall06.png", "Sirocco/Before/Hall06.png", "A row of bells hangs above the broad approach to the orchard."], ["The Nine Courts", "City/Hall07.png", "Sirocco/Before/Hall07.png", "Striped ochre and red canvas leaves bands of sun on the road."], ["Glass Hill", "City/Hall08.png", "Sirocco/Before/Hall08.png", "A pale fluted roof covers the narrower lane. The aqueduct emblem here also marks the hospital line."], ["Toll End", "City/Hall09.png", "Sirocco/Before/Hall09.png", "A sheltered row of counters runs alongside the dark blue canopy."], ["Westing Yard", "City/Hall10.png", "Sirocco/Before/Hall10.png", "The exposed trusses let full light through to the paving below."], ["Tern Gardens", "City/Hall11.png", "Sirocco/Before/Hall11.png", "Blue cloth and steeply pitched awnings shade the garden approach."], ["Blue Hospital", "City/Hall12.png", "Sirocco/Before/Hall12.png", "Broad bays of blue-green and ivory canvas shelter the hospital frontage."], ["Kiln Bank", "City/Hall13.png", "Sirocco/Before/Hall13.png", "Brick shop bays and open trusses lead to the copper works."], ["White Steps", "City/Hall14.png", "Sirocco/Before/Hall14.png", "The narrowest part of the approach sits in the shadow of the upper storeys."], ["The Salt Apron", "City/Hall15.png", "Sirocco/Before/Hall15.png", "Beyond the last stop, the salt shelf meets the basalt walls of the basin."], ["Apartments", "City/Hall16.png", "Sirocco/Before/Hall16.png", "The tenant meters share the wall with a single clock. Follow the red runner to the lift."], ["Arcade", "City/Hall17.png", "Sirocco/Before/Hall17.png", "Pairs of ceramic displays frame the entry to the arcade."], ["Works", "City/Hall18.png", "Sirocco/Before/Hall18.png", "The pressure risers pass above the corridor. Red wheels mark the bleed valves."], ["Offices", "City/Hall19.png", "Sirocco/Before/Hall19.png", "Pneumatic tubes carry claim slips between the receipt desk and the numbered boxes."], ["Infirmary", "City/Hall20.png", "Sirocco/Before/Hall20.png", "The ward keeps its lights behind opal glass. Enamel crosses hang over the recovery bays."], ["Playhouse", "City/Hall21.png", "Sirocco/Before/Hall21.png", "Velvet curtains, woven moths and rows of footlights lead to an artificial eclipse."], ["Market", "City/Hall22.png", "Sirocco/Before/Hall22.png", "Cloth samples hang in long strips underneath overlapping green and red shades."], ["Hotel", "City/Hall23.png", "Sirocco/Before/Hall23.png", "The key board is beside the desk. A roof of frosted panes lights the planters."], ["Kettle side street", "City/Hall24.png", "Sirocco/Before/Hall24.png", "The watchmaker faces a line of shops extending to the base of the office towers."], ["Foundry side street", "City/Hall25.png", "Sirocco/Before/Hall25.png", "The ironworks side street runs between a public square and a row of narrow gables."], ["Orchard side street", "City/Hall26.png", "Sirocco/Before/Hall26.png", "The street opens out onto a crossing. A cart and a row of shop signs mark the left pavement."], ["Toll End side street", "City/Hall27.png", "Sirocco/Before/Hall27.png", "Late sunlight reaches one side of this avenue while the opposite pavement stays in shadow."], ["Orr & Finch", "Reeds/Orr.png", "Sirocco/Before/Orr.png", "Drag across the picture to compare the previous build with the new one."], ["Nine Reeds", "Reeds/Reeds.png", "Sirocco/Before/Reeds.png", "Drag across the picture to compare the previous build with the new one."], ["Witness gallery", "Reeds/Gallery.png", "Sirocco/Before/Gallery.png", "Drag across the picture to compare the previous build with the new one."], ["Private assay", "Reeds/Assay.png", "Sirocco/Before/Assay.png", "Drag across the picture to compare the previous build with the new one."], ["Pipe fitters", "Reeds/Pipes.png", "Sirocco/Before/Pipes.png", "Drag across the picture to compare the previous build with the new one."], ["Linen press", "Reeds/Linen.png", "Sirocco/Before/Linen.png", "Drag across the picture to compare the previous build with the new one."], ["Night shift", "Reeds/Dorm.png", "Sirocco/Before/Dorm.png", "Drag across the picture to compare the previous build with the new one."], ["Return tank", "Reeds/Tank.png", "Sirocco/Before/Tank.png", "Drag across the picture to compare the previous build with the new one."], ["Testing bench", "Reeds/Workshop.png", "Sirocco/Before/Workshop.png", "Drag across the picture to compare the previous build with the new one."], ["Claims counter", "Reeds/Exchange.png", "Sirocco/Before/Exchange.png", "Drag across the picture to compare the previous build with the new one."]],el=id=>document.getElementById(id),groups=[['Tram stops',0,16],['Side streets',24,28],['Buildings',16,24],['Quest shops',28,38]],path=p=>'../Previews/'+p
+const slug=i=>rows[i][1].split('/').pop().slice(0,-4).toLowerCase()
+let pos=0,first=0,last=0
+const opening=rows.findIndex((r,i)=>slug(i)===location.hash.slice(1).toLowerCase())
+function select(i){
+ pos=i
+ if(location.hash!=='#'+slug(i))location.hash=slug(i)
+ const [n,file,old,desc]=rows[i]
+ el('now').src=path(file);el('now').alt=n
+ el('title').textContent=n;el('caption').textContent=desc;el('full').href=path(file)
+ el('pair').hidden=el('compare').hidden=!old
+ if(old){el('old').src=path(old);el('old').alt=n+' in the prior build'}
+ el('pick').value=i
+ Array.from(el('list').children).forEach((b,j)=>b.setAttribute('aria-pressed',j+first===pos))
+}
+function group(k,at){
+ const [label,a,b]=groups[k]
+ first=a;last=b;el('pick').replaceChildren();el('list').replaceChildren()
+ Array.from(el('groups').children).forEach((btn,i)=>btn.setAttribute('aria-pressed',i===k))
+ for(let i=a;i<b;i++){
+  const [name,url]=rows[i];el('pick').add(new Option(name,i))
+  const button=document.createElement('button'),pic=new Image()
+  pic.src=path(url);pic.alt='';button.append(pic,name)
+  button.onclick=()=>{select(i);el('title').scrollIntoView()}
+  el('list').append(button)
+ }
+ select(at??a)
+}
+groups.forEach(([label],k)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>group(k);el('groups').append(b)})
+el('prev').onclick=()=>select(pos===first?last-1:pos-1)
+el('next').onclick=()=>select(pos===last-1?first:pos+1)
+el('pick').onchange=()=>select(+el('pick').value)
+function divide(n){
+ el('slide').value=n
+ el('stage').style.setProperty('--divider',n+'%')
+ el('pair').querySelector('.left').hidden=n<15
+ el('pair').querySelector('.right').hidden=n>85
+ el('rule').hidden=n==0||n==100
+}
+el('slide').oninput=()=>divide(+el('slide').value)
+el('before').onclick=()=>divide(100)
+el('split').onclick=()=>divide(45)
+el('after').onclick=()=>divide(0)
+function openView(i){
+ const section=groups.findIndex(([,a,b])=>i>=a&&i<b)
+ if(section<0)group(0)
+ else group(section,i)
+}
+window.addEventListener('hashchange',()=>{
+ const i=rows.findIndex((r,j)=>slug(j)===location.hash.slice(1).toLowerCase())
+ if(i>=0&&i!==pos)openView(i)
+})
+openView(opening)
+</script></html>

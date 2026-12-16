@@ -1,0 +1,81 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Vey · Sluice</title>
+<style>
+*{box-sizing:border-box}body{background:#111516;color:#eae5da;font:15px/1.5 'Segoe UI',sans-serif;margin:auto;width:min(94%,1460px);padding:22px 0 42px}a,small{color:#eeb67d}small{text-transform:uppercase;letter-spacing:.18em}header,section,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,section,footer{justify-content:space-between}h1{font:normal clamp(22px,2.55vw,38px)/1.15 Georgia;margin:15px 0}button,select{background:#1b2121;border:1px solid #48504e;color:inherit;padding:9px 13px;border-radius:3px;font:inherit;cursor:pointer;max-width:100%}select{max-width:min(310px,85vw)}button:hover,button[aria-pressed=true]{border-color:#efb67f;color:#efb67f}
+figure{margin:12px 0;overflow:hidden;background:black;position:relative;aspect-ratio:16/9;width:min(100%,118vh);margin-inline:auto;--x:40%}figure>*{position:absolute;inset:0}img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:var(--pivot,50%) 43%}figure.zoom img{transform:scale(1.89)}#before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}#bar{left:var(--x);border-left:2px solid #ffdab1}#bar:before{content:"↔";position:absolute;top:50%;transform:translate(-52%,-50%);background:#ffdab1;color:#111516;border-radius:50%;font-size:22px;text-align:center;width:36px;line-height:36px}
+b{background:#0e1111df;font-size:12px;font-weight:600;letter-spacing:.06em;padding:7px 14px;inset:12px auto auto 12px}b:last-of-type{left:auto;right:12px}input{width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}figure:focus-within{outline:2px solid #eeb67d}p{color:#c5c7c1;margin:8px 0 14px}footer{padding-top:12px;border-top:1px solid #424948}#meter{color:#bbbdb6;font-variant-numeric:tabular-nums}a{text-underline-offset:4px}
+#timeline{display:flex;gap:14px;align-items:center;margin:10px auto 19px;width:min(100%,118vh)}#time{flex:1;accent-color:#dcb48b;opacity:1;height:22px;cursor:pointer;min-width:50px}#frame{font-variant-numeric:tabular-nums}#play{width:85px}#timeline[hidden]{display:none}#notice{color:#edc294}figure img{background:#111516}button:focus-visible{outline:2px solid #eeb67d}
+b.ui{top:40%}#left[hidden],#right[hidden]{display:none}#bar{pointer-events:none}figure{margin-top:14px}nav{row-gap:6px}#left,#right{pointer-events:none}#bar.hide{display:none}#note{max-width:90ch}a:hover{color:white}</style>
+<header><small>Torrid &nbsp; / &nbsp; Greater Vey &nbsp; / &nbsp; Dunborne</small><nav><a href=index.html>Live production room</a><a href=Wells.html>Nine Wells</a><a href=listen.html>Sound review</a></nav></header>
+<section><h1>The pressure falls</h1><nav><label for=scene>View</label><select id=scene>
+<option value=wide>Valve and floats</option><option value=close>Gears and needle</option><option value=transfer>Blender and Unreal</option><option value=hud>In play</option><option value=rooms>Entry halls</option><option value=match>Editor and Windows</option></select></nav></section>
+<section><nav><label for=ref id=label>Compare with</label><select id=ref></select></nav>
+<span id=notice role=status></span><span id=meter></span></section>
+<figure><div><img id=final alt="Current game"></div><div id=before><img id=prior alt="Earlier version"></div><div id=bar></div><b id=left></b><b id=right></b><input type=range min=0 max=100 value=0 aria-label="Before and after split"></figure>
+
+<div id=timeline><button id=play>Play</button><input type=range min=0 max=71 value=40 id=time aria-label="Camera frame"><span id=frame>41 / 72</span></div>
+<footer><nav><button id=old>Before</button><button id=both>Split</button><button id=now>After</button></nav><nav><a id=a target=_blank>Open left</a><a id=b target=_blank>Open right</a><a href="SluiceChecks.json">Build checks</a><a href="ValveProof.json">Motion checks</a><a href="SluiceAudio.json">Audio checks</a></nav></footer>
+<p id=note></p>
+<footer><nav><a href=SluiceFine.mp4>Watch both angles with sound</a><a href="../../Art/Lathe/Sluice.blend">Blender file</a><a href="../../Content/AudioSource/PortPiston.wav">Piston cue</a></nav><nav><a href="../../Builds/Sluice/Windows/Test%20the%20Valve%20Fine.cmd">Start inside Dunborne</a><a href="../../Saved/Studio/Pavement/InputSharp/Saved/Screenshots/Pressure029.png">1080p HUD</a><a href="../../Builds/Sluice/Windows/Controls.txt">Controls</a></nav></footer>
+<script>
+const $=id=>document.getElementById(id),scene=$('scene'),ref=$('ref'),fig=document.querySelector('figure'),cut=fig.querySelector('input'),timeline=$('time'),base='../../Saved/Studio/',d=base+'Pavement/',hist=['Dunborne Cooperative','Tide Almanacs','Harborne Ironmongery','Rain Exchange','Medical College','Grand Palace','Night Bazaar','Fay’s Suites']
+
+let frame=19,playing=false,revision=0,timer=0
+function wipe(v){cut.value=v;$('bar').classList.toggle('hide',v==0||v==100);fig.style.setProperty('--x',v+'%');$('left').hidden=v<14;$('right').hidden=v>86}
+function stop(){playing=false;clearTimeout(timer);$('play').textContent='Play'}
+
+function paths(){
+ const r=ref.value,n=String(frame).padStart(3,'0'),film=(tag,i=n)=>d+'Lathe'+tag+'/Saved/Lathe/Approach'+String(i).padStart(3,'0')+'.jpg'
+ switch(scene.value){
+ case 'transfer':return [base+'frames/Blender/Sluice_'+r+'.png',film('LiveGlass',r)]
+ case 'rooms':return ['LatheReadyRooms','LatheLiveValveRooms'].map(t=>d+t+'/Saved/Screenshots/Hall'+r+'.png')
+ case 'hud':return ['InputTrial','InputLive'].map(t=>d+t+'/Saved/Screenshots/Pressure'+r+'.png')
+ case 'match':return r==='initial'?[film('Sluice'),film('LiveValve')]:[film(r),film('Live'+r)]
+ case 'close':return [film(r),film('LiveQuartz')]
+ default:return [film(r),film('LiveGlass')]
+ }
+}
+async function show(){
+ const token=++revision,urls=paths(),start=performance.now()
+ const imgs=urls.map(url=>{let img=new Image;img.src=url;return img})
+ try{await Promise.all(imgs.map(i=>i.decode()))}catch(e){if(token===revision){stop();$('notice').textContent='Frame unavailable'}return}
+ if(token!==revision)return
+ $('notice').textContent=''
+ for(const [i,id] of ['prior','final'].entries()){
+   const old=$(id),next=imgs[i];next.id=id;next.alt=old.alt;old.replaceWith(next)
+   $(i?'b':'a').href=urls[i]
+ }
+ timeline.value=frame;$('frame').textContent=String(frame+1).padStart(2,'0')+' / 72'
+ if(playing)timer=setTimeout(()=>{if(!playing)return;frame=(frame+1)%72;show()},Math.max(0,1000/24-(performance.now()-start)))
+}
+
+function take(){
+ stop()
+ const s=scene.value, motion=['wide','close','match'].includes(s)
+ $('timeline').hidden=!motion
+ $('meter').textContent=motion?'1280 × 720    /    24 fps':s==='transfer'?'Cycles    /    Windows':'1600 × 900'
+ $('left').textContent=({transfer:'Cycles',hud:'First layout',rooms:'Nine Wells',match:'Editor'})[s]||ref.selectedOptions[0].text
+ $('right').textContent=s==='hud'?'Revised layout':'Sluice · Windows'
+ for(const k of ['left','right'])$(k).classList.toggle('ui',s==='hud')
+ $('note').textContent=({wide:'Watch the off-centre grip. The wheel opens first. Both floats fall, three lamps go dark and the needle overshoots as the line fills again.',close:'The brass gear drives the smaller pinion twice as fast in the opposite direction. Look below the pinion for the connecting rod and sliding plunger.',match:'Compare the texture on the black dial and the green enamel. The first run and its repeat diverged around frame 31. The Build checks link has the results for every frame.',transfer:'Compare the positions of the needle, plunger and red wheel. The Cycles bench uses separate geometry and studio lights. The game adds the surrounding pipes and the engraved plate.',hud:'The first reading crossed the wheel. The new one sits under the address. E or the lower face button releases pressure. C leaves the building.',rooms:'Eight entrance checks from the two Windows releases. Dunborne has the working mechanism. The other seven views check for unintended changes.'})[s]
+ wipe(s==='wide'||s==='close'?0:50)
+ show()
+}
+function setup(){
+ const s=scene.value,opts=({wide:{LiveWide:'Earlier streaming',DriveWide:'First wheel',GuideWide:'Editor preview'},close:{LiveValve:'Earlier streaming',Drive:'First wheel',Guide:'Editor preview'},transfer:{'00':'At rest','19':'Pressure released','45':'Refilling'},match:{Quartz:'Streaming · every frame',Chert:'Repeat · every frame',initial:'First run · every other frame',Steam:'Repeat · every other frame',Porcelain:'All used textures loaded'},hud:{'029':'Ready','049':'Keyboard','105':'Controller','136':'Street','165':'Re-entry'}})[s]||Object.fromEntries(hist.map((x,i)=>[16+i,x]))
+ ref.replaceChildren();for(const [value,name] of Object.entries(opts))ref.add(new Option(name,value))
+ if(s==='transfer')ref.value='19'
+ if(s==='hud')ref.value='049'
+ if(s==='match')frame=30
+ $('label').textContent=({match:'Capture',hud:'Input',rooms:'Entrance',transfer:'Phase'})[s]||'Compare with'
+ take()
+}
+scene.onchange=setup;ref.onchange=take;cut.oninput=()=>wipe(cut.value)
+$('play').onclick=()=>{if(playing){stop();return}playing=true;$('play').textContent='Pause';show()}
+timeline.oninput=()=>{stop();frame=Number(timeline.value);show()}
+$('old').onclick=()=>wipe(100);$('both').onclick=()=>wipe(50);$('now').onclick=()=>wipe(0)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+const query=new URLSearchParams(location.search)
+if([...scene.options].some(o=>o.value===query.get('scene')))scene.value=query.get('scene')
+setup()
+if(query.get('play')==='1'&&!$('timeline').hidden)$('play').click()
+</script></html>

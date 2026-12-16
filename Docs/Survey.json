@@ -1,0 +1,182 @@
+[
+  {
+    "id": "ward00",
+    "trade": "Hospital ward",
+    "detail": "The aisle between the beds gives Rem a straight run to the door. He spends his breaks on Hospital Reach practising the turn that comes next.",
+    "objects": [
+      "Brass-railed beds",
+      "Striped privacy curtains",
+      "Jade cross"
+    ]
+  },
+  {
+    "id": "ward01",
+    "trade": "Night prescriptions",
+    "detail": "The apothecary knows which bend in the river turns a stomach. Pilots call in before their first crossing for a twist of mint.",
+    "objects": [
+      "Four jade bottles",
+      "Gold-capped vials",
+      "Cobalt crest"
+    ]
+  },
+  {
+    "id": "ward02",
+    "trade": "Burial records",
+    "detail": "Apprentices learn each name twice, once in chalk on a practice slate and once by calling it across the water.",
+    "objects": [
+      "Brass-handled coffins",
+      "Black urns on marble stands",
+      "Velvet hanging"
+    ]
+  },
+  {
+    "id": "ward03",
+    "trade": "Seed loans",
+    "detail": "A handful out in spring, two back in autumn. One boy who came up from the ferry could sort eleven kinds of bean on his first morning.",
+    "objects": [
+      "Seven tagged plants",
+      "Six doorway barrels",
+      "Labelled drawers"
+    ]
+  },
+  {
+    "id": "ward04",
+    "trade": "Fruit nursery",
+    "detail": "Look for two colours of fruit on the same tree. A gardener here can point to the branch that started a family orchard across the river.",
+    "objects": [
+      "Mother tree",
+      "Round stone planter",
+      "Two rows of potted shrubs"
+    ]
+  },
+  {
+    "id": "ward05",
+    "trade": "Garden dinners",
+    "detail": "The last bowl waits for the boat. The cook has learnt to judge a delay at the landing by the skin forming on the broth.",
+    "objects": [
+      "Arched oven",
+      "Bronze fruit bowls",
+      "Shelves of small bottles"
+    ]
+  },
+  {
+    "id": "ward06",
+    "trade": "Bell casting",
+    "detail": "Tovan can tell a ward bell by the burr it sends through a brass rail. His predecessor used to put a tooth to it.",
+    "objects": [
+      "Gold-banded bell",
+      "Iron clapper",
+      "Glowing crucibles"
+    ]
+  },
+  {
+    "id": "ward07",
+    "trade": "Bell crew training",
+    "detail": "All six wards send pupils here for the Ninth Bell drill. For days afterwards the children skip rope to the same uneven count.",
+    "objects": [
+      "Twin brass gears",
+      "Stacked wooden crates",
+      "Shelf of bound books"
+    ]
+  },
+  {
+    "id": "ward08",
+    "trade": "Municipal timekeeping",
+    "detail": "Bero has a wager riding on a single minute. His opponent paints the hours on sundials and has brought a mathematician into it.",
+    "objects": [
+      "Three pendulum clocks",
+      "Wall of bronze gears",
+      "Brass-braced desk"
+    ]
+  },
+  {
+    "id": "ward09",
+    "trade": "Cloth dyeing",
+    "detail": "Viri warns visitors to mind their elbows. Brush the wet blue with a sleeve and you’ll be dyeing other people’s clothes for days.",
+    "objects": [
+      "Iron-bound dye vats",
+      "Long stirring poles",
+      "Hanging cloth samples"
+    ]
+  },
+  {
+    "id": "ward10",
+    "trade": "Writing lessons",
+    "detail": "Anet teaches children on the roll here. Down on Fare Street she offers a dozen letters for a penny to anyone who stops.",
+    "objects": [
+      "Board of ivory crosses",
+      "School desks",
+      "Coloured rolls"
+    ]
+  },
+  {
+    "id": "ward11",
+    "trade": "River laundry",
+    "detail": "Every Monday Ossa boils the ferry linen. The grey silt left in the pot takes a print as neatly as sealing wax.",
+    "objects": [
+      "Marble wash troughs",
+      "Curved bronze taps",
+      "Two lines of sheets"
+    ]
+  },
+  {
+    "id": "ward12",
+    "trade": "Sail weaving",
+    "detail": "At home between crossings, Hessa Reed could work a column of figures and leave the whole tabletop clear for supper.",
+    "objects": [
+      "Half-woven sail",
+      "Barrels of split reeds",
+      "Stacks of folded linen"
+    ]
+  },
+  {
+    "id": "ward13",
+    "trade": "Ferry tickets",
+    "detail": "Odo Linn makes sure a pilot can sort a pocketful of fares by touch. After dark you want both eyes on the water.",
+    "objects": [
+      "Six brass ticket boxes",
+      "Marble-faced clock",
+      "Timetable boards"
+    ]
+  },
+  {
+    "id": "ward14",
+    "trade": "Pilots’ supper",
+    "detail": "Two cups to a plate at every table. At suppertime the pilots save a seat with a clear view of the street.",
+    "objects": [
+      "Round supper tables",
+      "Pairs of bronze cups",
+      "Stacked barrels"
+    ]
+  },
+  {
+    "id": "ward15",
+    "trade": "Weights and registers",
+    "detail": "Osric used to give every applicant for a desk the same problem. How many people can travel on a single ticket with no name on it?",
+    "objects": [
+      "Brass balances",
+      "Salt in bronze pans",
+      "Jade crest"
+    ]
+  },
+  {
+    "id": "ward16",
+    "trade": "Relief payments",
+    "detail": "A cashier soon learns which families want their empty pay packets back. A good sharp fold at one end makes a bow fit for the river.",
+    "objects": [
+      "Round iron vault door",
+      "Brass-handled drawers",
+      "Shelves of ledgers"
+    ]
+  },
+  {
+    "id": "ward17",
+    "trade": "Public petitions",
+    "detail": "Look along the benches for the papers people leave behind. A neighbour will often sit down beside a stranger to help with the wording.",
+    "objects": [
+      "Notes on wooden pews",
+      "Row of altar candles",
+      "Velvet hangings"
+    ]
+  }
+]

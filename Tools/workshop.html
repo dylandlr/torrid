@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file:; style-src 'unsafe-inline'; font-src 'self' file:">
+<title>The Measure of Water · TORRID art workshop</title>
+<style>
+:root{color-scheme:dark;--ink:#101715;--paper:#f3e6ca;--vein:#b8b6a6;--gold:#dfb377;--fern:#9fc7b7;--rule:#3a433e;--s:Georgia,'Times New Roman',serif;--m:Consolas,monospace;--u:'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}body,h1,h2,h3,p,figure{margin:0}body{background:var(--ink);color:var(--paper);font:16px/1.55 var(--u)}.wrap{width:min(91%,1540px);margin-inline:auto}header,nav,.line,footer,.rack{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+header{padding:25px 0;border-bottom:1px solid var(--rule)}a{text-underline-offset:.28em;color:var(--gold)}a:hover{color:white}.wordmark{font:26px var(--s);letter-spacing:.19em;text-decoration:none;color:var(--paper)}.cap,small,.tab,.tag{font:12px/1.4 var(--m);letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}nav a,.quiet,.tiny,footer{font:14px/1.55 var(--u);color:var(--vein)}nav a{text-decoration:none}nav{gap:24px}
+section{padding:clamp(44px,5.1vw,88px) 0;border-bottom:1px solid var(--rule)}h1,h2,h3{font-family:var(--s);font-weight:400;line-height:1.04;text-wrap:balance}h1{font-size:clamp(55px,5.9vw,103px);letter-spacing:-.054em;margin:20px 0 26px}h2{font-size:clamp(36px,3.6vw,60px);letter-spacing:-.037em;margin:10px 0 18px}h3{font-size:clamp(28px,2.4vw,42px);letter-spacing:-.02em;margin:24px 0 13px}em{color:var(--gold);font-weight:400}
+.lead{font:clamp(19px,1.44vw,25px)/1.45 var(--s);color:#dacbb0;max-width:52ch}.body{max-width:61ch;color:var(--vein);line-height:1.62}p+p{margin-top:14px}button,input,select{font:inherit}button{color:inherit;text-align:left;border:0;background:transparent;cursor:pointer;padding:0}button:hover{color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}img,video{display:block;width:100%;height:auto}video{background:#0a100f}
+.front{display:grid;grid-template-columns:4fr 6.3fr;align-items:center;gap:5%;padding-top:4vw}.front video{aspect-ratio:1.6}.front .quiet{margin-top:22px;max-width:41ch}.front .cap{color:var(--fern)}figcaption{margin-top:13px;display:flex;gap:10px 16px;align-items:baseline;justify-content:space-between;color:var(--vein);font-size:14px;flex-wrap:wrap}figcaption a{font:13px var(--m)}
+.linkline{display:flex;gap:12px 23px;flex-wrap:wrap;margin-top:24px;font-size:15px}.intro{display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:end;margin:0 0 32px}.intro .body{padding-bottom:14px}.wide{aspect-ratio:2.625;object-fit:cover}
+.pair{display:grid;grid-template-columns:1.04fr 1fr;gap:5%;align-items:center;margin-top:52px}.pair video{aspect-ratio:16/9;object-fit:contain}.pair h2{margin-top:12px}
+.spread{display:grid;grid-template-columns:1.6fr 1fr;gap:5%;align-items:center}#plate{aspect-ratio:16/9;object-fit:cover}.strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;margin-top:28px}.strip button{border-bottom:2px solid transparent;padding-bottom:8px;color:var(--vein);font:13px var(--m)}.strip img{aspect-ratio:16/9;object-fit:cover;opacity:.68;margin:0 0 9px}.strip button[aria-pressed=true]{color:var(--gold);border-bottom-color:var(--gold)}.strip button:hover img,.strip button[aria-pressed=true] img{opacity:1}
+.tabs{display:flex;gap:22px;flex-wrap:wrap}.tab{color:var(--vein);padding:9px 0 12px;border-bottom:2px solid transparent;letter-spacing:.07em}.tab[aria-pressed=true]{color:var(--gold);border-bottom-color:var(--gold)}
+.materials{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:23px 0 30px}.materials img{aspect-ratio:1;object-fit:cover;margin-bottom:14px}.materials b{font:20px/1.1 var(--s)}.materials a{color:var(--paper);text-decoration:none}.materials small{display:block;margin:8px 0;color:var(--vein);letter-spacing:.05em}.materials p{font-size:14px;line-height:1.4}
+input,select{border:1px solid #56605a;background:#111b18;color:var(--paper);border-radius:0;padding:10px 12px;min-width:0;max-width:100%;width:100%}input::placeholder{color:#a2a397}
+label{display:block;flex:1;min-width:142px}label span{display:block;margin-bottom:6px}.rack{margin:20px 0 14px;align-items:end}.rack label:first-child{flex:2}.rule{border-bottom:1px solid var(--rule)}
+details{border-bottom:1px solid var(--rule)}summary{padding:14px 5px;list-style:none;cursor:pointer;display:grid;grid-template-columns:110px 44px 19% 1fr 22px;gap:14px;align-items:baseline}summary::-webkit-details-marker{display:none}summary:after{content:'+';font:20px var(--s);justify-self:end;color:var(--gold)}details[open] summary:after{content:'−'}summary:hover{background:#18221e}.tag{letter-spacing:.02em;overflow-wrap:anywhere}summary .dim{color:var(--vein);font-size:14px}summary span{min-width:0;overflow-wrap:anywhere}.id{color:var(--fern);font:14px var(--m);overflow-wrap:anywhere}
+.inside{padding:0 4% 22px 128px;max-width:1100px;overflow-wrap:anywhere}.inside b{color:var(--paper);font-weight:500}.inside p{color:var(--vein);font-size:15px}.inside small{display:block;margin:18px 0 3px}
+#stats{font:14px var(--m);color:var(--fern);margin:20px 0 12px}.rowFoot{margin:26px 0}.rowFoot button{border:1px solid var(--gold);font:15px var(--u);padding:10px 20px;color:var(--gold)}.rowFoot button[hidden]{display:none}
+footer{padding:30px 0 70px}.swatch{display:inline-block;width:12px;height:12px;background:var(--gold);border-radius:50%;margin-right:8px}.tiny{font-size:13px}.note{border-left:2px solid var(--gold);padding:0 0 0 19px;margin-top:26px;color:#c4c7b8;font:17px/1.55 var(--s)}.listtip{color:var(--vein);font-size:14px;max-width:850px;margin-bottom:19px}
+@media(max-width:960px){.front,.pair,.intro,.spread{grid-template-columns:1fr;gap:24px}.front{padding-top:44px}.front h1 br{display:none}.strip{grid-template-columns:repeat(4,minmax(0,1fr))}.materials{grid-template-columns:repeat(3,minmax(0,1fr))}.inside{padding-left:8px}.pair{margin-top:42px}.intro .body{padding:0}.front .quiet{max-width:60ch}.front h1{font-size:clamp(46px,8.8vw,84px)}header{row-gap:12px}.intro{gap:8px}nav{gap:16px}.tabs{gap:8px 16px}}
+@media(max-width:640px){.front h1 br{display:block}.wrap{width:90%}summary{grid-template-columns:1fr 38px 40% 12px;gap:6px 10px}summary .label{grid-area:2/1/3/4}summary:after{grid-column:4;grid-row:1/3}summary .dim{font-size:12px}.rack{display:grid;grid-template-columns:1fr 1fr;gap:9px}.rack label{min-width:0}.rack label:first-child{grid-column:1/3}.materials{grid-template-columns:repeat(2,minmax(0,1fr))}.strip{gap:7px}.strip button,.tab{font-size:11px}nav{gap:8px 16px}h1{margin:14px 0 20px}.line{gap:9px}.front video{object-fit:contain}.note{margin-top:14px}.wide{aspect-ratio:auto}}
+[hidden]{display:none!important}
+#compare .intro>* ,#prices label{min-width:0}#prices input{width:100%;min-width:0}#compare .spread>*{min-width:0}#wipe{background:#0a0e0c;position:relative;overflow:hidden}#wipe #anchor{width:100%;height:auto;display:block}#incoming,#incoming img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#incoming img{background:#090e0b}#seam{position:absolute;top:0;bottom:0;width:1px;background:#fff2ca}#divide{border:0;padding:6px 0;accent-color:var(--gold);cursor:ew-resize}#divide:disabled{visibility:hidden}#prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 15px}#prices label{font-size:14px}#prices input,#painting{margin-top:6px;font-size:15px;padding-inline:8px}#painting::file-selector-button{background:var(--gold);color:#101715;border:0;margin-right:12px;padding:6px 8px}.brief{margin-top:26px}.brief summary .label{grid-column:2/-2}.brief p{margin:8px 0 28px}#pilotLinks{margin-top:15px}
+</style></head>
+<body id="top"><div class="wrap">
+<header><a class="wordmark" href="#top">TORRID</a><nav><a href="#street">Ash Stairs</a><a href="#motion">Hands</a><a href="#film">Trailer</a><a href="#finishes">Materials</a><a href="#index">Catalogue</a><a href="#compare">Compare</a><a href="ArtDirection.md">Plan ↗</a></nav></header>
+<main>
+<section class="front">
+<div><div class="cap">Vey &nbsp; / &nbsp; Art workshop &nbsp; · &nbsp; 01</div>
+<h1>The measure<br> <em>of water</em></h1>
+<p class="lead">Crick listens to a pipe by tapping it with a brass spoon. Under Ash Stairs, the pipe answers a moment too soon.</p>
+<p class="quiet">Walk through Kettle Mile in Unreal with working hands and a clockwork inspector. The <a href="AshStairs.html">five-stop visit</a> adds three explorable shops and new hand materials. The portable game uses its earlier art.</p>
+<div class="linkline"><a href="AshStairs.html">Visit Ash Stairs ↗</a><a href="#streetfilm">First camera test ↓</a><a href="#index">Production list ↓</a><a href="GreaterVey.html">Tram atlas ↗</a></div></div>
+<figure><video controls playsinline poster="../Previews/Crick.jpg" preload="none" src="../Previews/Crick.mp4" aria-label="Crick tapping the pressure fitting"></video>
+<figcaption><span>01 &nbsp; Crick, pressure inspector &nbsp; / &nbsp; 6 s · sound</span><span><a href="../Art/Crick.blend">Blender</a> &nbsp; <a href="../Previews/Crick.glb">3D model</a></span></figcaption></figure></section>
+<section id="streetfilm"><div class="pair" style="margin-top:0"><figure><video controls playsinline poster="../Previews/HandCamera.jpg" preload="none" src="../Previews/HandCamera.mp4" aria-label="Live hands and Crick on Kettle Mile"></video><figcaption><span>Unreal 5.9 &nbsp; / &nbsp; 11.5 s · separate sound mix</span><a href="../Previews/HandCamera.mp4">Open film</a></figcaption></figure><div><div class="cap">Kettle Mile &nbsp; / &nbsp; Editor preview</div><h2>The knock comes first</h2><p class="body">Walk seven metres from the corner. A white enamel machine crouches beside the kerb, listening to the pipe. Raise a hand to catch a bead of water. Turn over the pear pip. This first movement test predates the shop fit-out. The five-stop visit adds a clue at each landmark.</p><div class="linkline"><a href="HandCamera.md">Controls and checks ↗</a><a href="../Play%20Hands%20Workshop.cmd">Editor launcher</a></div></div></div></section>
+<section id="street"><div class="intro"><div><div class="cap">02 &nbsp; / &nbsp; Kettle Mile</div><h2>A street with three landlords</h2></div>
+<p class="body">The Salt Hall needs a broad counter. Mira Lockley sells measures from a deep glazed bay. The watch repairer needs a tall, narrow face that catches the light. Keep the same height between floors and change what happens at the pavement.</p></div>
+<figure><a href="../Previews/AshStairsRow.jpg"><img class="wide" alt="Salt arcade, water measures and a gabled clock shop at Ash Stairs" src="../Previews/AshStairsRow.jpg"></a>
+<figcaption><span>Three linked assemblies &nbsp; / &nbsp; Blender study</span><span><a href="../Previews/GreaterVey.jpg">Current game</a> &nbsp; <a href="../Previews/AshStairs.jpg">Detail</a> &nbsp; <a href="../Art/AshStairs.blend">Blender</a></span></figcaption></figure>
+<div class="pair" id="motion"><figure><video controls playsinline poster="../Previews/HandsRig.jpg" preload="none" src="../Previews/HandsRig.mp4" aria-label="First-person hand movement test"></video>
+<figcaption><span>03 &nbsp; Paired hand study &nbsp; / &nbsp; motion prototype</span><a href="../Art/HandsRig.blend">Blender</a></figcaption></figure>
+<div><div class="cap">First person &nbsp; / &nbsp; 60 Hz rig</div><h2>One seed, two hands</h2>
+<p class="body">The right index stops above a seed in the left palm. A wet crease appears where the pip rests. This gesture sets the scale for the hands, the moving cloth and the little pearwood recess in the cuff.</p>
+<p id="rigline" class="quiet"></p><div class="linkline"><a href="#index" id="goClips">Motion list ↓</a><a href="FirstPerson.md">Rig and contact tests ↗</a></div></div></div></section>
+<section id="film"><div class="spread"><figure><a id="showframe" href="../Art/Reference/escapement.jpg"><img id="plate" alt="Frame from The Price of Rain" src="../Art/Reference/escapement.jpg"></a></figure><div>
+<div class="cap">The Price of Rain &nbsp; / &nbsp; <span id="time"></span></div><h2 id="shot"></h2><p class="body" id="detail"></p>
+<p class="note" id="role"></p><div class="linkline"><a id="viewfilm" href="../Previews/ThePriceOfRain.mp4">View in trailer ↗</a><a href="../Art/Reference/Cut.json">Frame record</a></div>
+</div></div><div class="strip" id="stills" aria-label="Choose a shot"></div></section>
+<section id="finishes"><div class="line"><div><div class="cap">04 &nbsp; / &nbsp; Surface library</div><h2>Salt, heat and touch</h2></div><div class="tabs" id="channels"><button class="tab" data-c="B" aria-pressed="true">Base colour</button><button class="tab" data-c="NDX">Normal</button><button class="tab" data-c="ORM">Occlusion · Roughness · Metal</button></div></div>
+<div id="tiles" class="materials"></div><p class="body">Each tile has three 1024 × 1024 maps. The centimetre measure is the width of one physical repeat. Open any swatch to inspect the source. The six materials are in the Unreal editor under <code>/Game/Workshop/Drought</code>.</p>
+</section>
+<section id="index"><div class="intro"><div><div class="cap">05 &nbsp; / &nbsp; Production register</div><h2>What goes into Vey</h2></div>
+<p class="body">Search by place, trade, gesture or material. Open a row for fit, variations, source code or the exact brief. Each row covers an asset or assembly that can serve many addresses. The table records planned work, including prototypes.</p></div>
+<div id="pages" class="tabs rule"><button class="tab" data-page="parts" aria-pressed="true">Components</button><button class="tab" data-page="clips">Animation</button><button class="tab" data-page="jobs">Future generation</button><button class="tab" data-page="models">Mesh survey</button></div>
+<div class="rack">
+<label><span class="cap">Search</span><input id="find" type="search" placeholder="Try pear, lift or Salt Fish"></label>
+<label id="prio"><span class="cap">Priority</span><select id="phase"><option value="">Every phase</option><option value="P0">P0 · Pilot</option><option value="P1">P1 · Street</option><option value="P2">P2 · Interiors</option><option value="P3">P3 · Rare</option></select></label>
+<label id="groups"><span class="cap" id="facet">Craft</span><select id="type"></select></label>
+<label id="families"><span class="cap">Family</span><select id="family"><option value="">Every family</option><option value="CityKits">City</option><option value="Clockworks">Clockworks</option><option value="PlayerKits">Player and cast</option></select></label>
+</div>
+<p id="stats" role="status"></p><div class="listtip" id="hint"></div><div class="rule"></div><div id="results"></div>
+<div class="rowFoot"><button id="more">Next 30</button></div>
+<p class="quiet">Original planning register. <a href="AshStairs.html#cost">Review the funded results</a> and their costs before commissioning another batch.</p>
+<div class="linkline"><a href="ArtDirection.md">Production plan</a><a href="CityKits.md">City kit</a><a href="Clockworks.md">Machines and folklore</a><a href="../Art/Generation.json">Generation briefs</a><a href="../Art/Survey.csv">Section data</a><a href="BuildReport.md">Windows build report</a></div>
+</section><section id="compare">
+<div class="line"><div><div class="cap">06 &nbsp; / &nbsp; First commissions</div><h2>Hold the silhouette</h2></div>
+<div class="tabs" id="pilots"><button class="tab" data-id="A01" aria-pressed="true">A01 · Paired hands</button><button class="tab" data-id="A04" aria-pressed="false">A04 · Ash Stairs</button></div></div>
+<div class="spread" style="margin-top:26px"><div>
+<div id="wipe"><img id="anchor" src="../Previews/HandsRig.jpg" alt="Original composition"><div id="incoming"></div><i id="seam" hidden></i></div>
+<figcaption><span id="anchorName"></span><span id="resolution" role="status">Original only</span></figcaption>
+<input id="divide" type="range" min="0" max="100" value="50" disabled aria-label="Reveal candidate from the left">
+</div><div>
+<p class="lead" id="passRule"></p>
+<p class="quiet" style="margin:14px 0">Choose a local PNG, JPEG or WebP. Slide to compare the proposal on the left with the original on the right. The frame stays at its original proportions. Files stay on this device.</p>
+<label><span class="cap">Candidate image</span><input type="file" id="painting" accept="image/png,image/jpeg,image/webp"></label>
+<button class="tab" style="margin-top:12px" id="restore">Clear comparison</button>
+<div class="linkline" id="pilotLinks"></div>
+</div></div>
+<details class="brief"><summary><span class="id" id="briefid"></span><span class="label">Read the full art brief</span></summary><p class="body" id="pilotText"></p></details>
+<div class="intro" style="margin-top:36px"><div><h3 style="margin-top:0">First round estimate</h3><p class="body">Enter a new budget and a maximum price per study in US dollars. We hold at least 20% for revisions and round fractional cents up for each job. The hands get first priority. Blank quotes stay out.</p><div class="linkline"><a href="../Previews/FirstCommissions.zip" download>Both briefs and inputs · ZIP</a><a href="../Art/QuoteTemplate.csv">Quote sheet</a><a href="ArtDirection.md">Review order</a></div></div>
+<div><div id="prices"><label>Budget<input id="fund" inputmode="decimal" autocomplete="off" placeholder="0.00"></label><label>Hands<input id="qa01" inputmode="decimal" autocomplete="off" placeholder="Unquoted"></label><label>Shop<input id="qa04" inputmode="decimal" autocomplete="off" placeholder="Unquoted"></label></div>
+<p class="lead" role="status" id="estimate"></p><p class="quiet" id="rest"></p><p class="quiet">Local estimate only. Nothing is sent or ordered.</p>
+</div></div>
+</section></main><footer><span>TORRID &nbsp; / &nbsp; The Last Rain &nbsp; · &nbsp; Local studio copy</span><a href="#top">Back to top ↑</a></footer></div>
+<script>
+'use strict'
+const D=WORKDATA, $=id=>document.getElementById(id)
+function esc(v){return String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s])}
+function link(file,title){return '<a href="../'+encodeURI(file).replace(/"/g,'%22')+'">'+esc(title||file)+'</a>'}
+function frame(i){
+ const f=D.frames[i]
+ $('time').textContent='00:'+String(f.second).padStart(2,'0')+' · '+f.role
+ $('shot').textContent=f.title
+ $('plate').alt=f.title+' from The Price of Rain'
+ $('showframe').href=$('plate').src='../Art/Reference/'+f.code+'.jpg'
+ $('viewfilm').href='../Previews/ThePriceOfRain.mp4#t='+f.second
+ $('detail').textContent=f.note
+ $('role').textContent=D.links[i]
+ ;[...$('stills').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+}
+D.frames.forEach((f,i)=>{
+ let b=document.createElement('button')
+ b.innerHTML='<img alt="" src="../Art/Reference/'+f.code+'.jpg">00:'+String(f.second).padStart(2,'0')
+ b.title=f.title
+ b.setAttribute('aria-label',f.title+' at '+f.second+' seconds')
+ b.onclick=()=>frame(i)
+ $('stills').append(b)
+})
+frame(0)
+$('rigline').textContent=Object.keys(D.rig.actions).length+' actions blocked out of '+D.clips.length+' planned. '+D.rig.bones+' bones. The skin, fingernails, folds and contact poses still need a production pass.'
+function tile(kind){
+ $('tiles').innerHTML=D.tiles.map(t=>{
+ let src='../Art/Drought/T_'+t.code+'_'+kind+'.png'
+ return '<figure><a href="'+src+'"><img src="'+src+'" alt="'+esc(t.name+' '+kind)+'"><b>'+esc(t.name)+'</b></a><small>'+t.period_cm+' cm repeat</small><p class="quiet">'+esc(t.use)+'</p></figure>'
+ }).join('')
+ ;[...$('channels').children].forEach(b=>b.setAttribute('aria-pressed',kind===b.dataset.c))
+}
+for(const b of $('channels').children)b.onclick=()=>tile(b.dataset.c)
+tile('B')
+let page='parts',number=30
+const key={parts:'method',jobs:'kind',clips:'mode'}
+const labels={generate:'3D candidate',model:'Model by hand',procedural:'Procedural'}
+const byId=new Map(D.parts.map(r=>[r.id,r]))
+const block=(label,body)=>'<small>'+esc(label)+'</small><p>'+body+'</p>'
+const textBlock=(l,b)=>block(l,esc(b))
+function result(r){
+ let a,b,c,d,more
+ if(page==='parts'){
+  a=r.id;b=r.priority;c=r.kit;d=r.part
+  more=textBlock('Method',labels[r.method])+textBlock('Fit',r.fit)+textBlock('Finish',r.material)+textBlock('Variation',r.variation)+block('Placement reference',link(r.source))
+ }else if(page==='jobs'){
+  a=r.id;b=r.priority;c=r.kind;d=byId.get(r.asset).part
+  more=textBlock(r.kind==='raw 3D'?'Reconstruction brief':'Art brief',r.prompt)+textBlock('Check before continuing',r.accept)+textBlock('Prerequisites',r.asset+' · '+(r.depends.length?'Review and accept '+r.depends.join(', '):'Use the local references')+(r.optional?' · Optional':'')+' · Planning baseline')
+  if(r.references.length)more+=block('References',r.references.map(p=>link(p.path,p.id+' · '+p.role)).join(' &nbsp; '))
+ }else if(page==='clips'){
+  a=r.clip_id;b=r.priority;c=r.mode+' · '+r.duration_ms+' ms';d=r.condition
+  const q=D.rig.actions[a]
+  more=textBlock('Study',q?'Blender action, '+q.frames+' frames at 60 Hz':'Planned')+textBlock('Pose progression',r.start_pose+' → '+r.key_pose+' → '+r.exit_pose)+textBlock('Accent',r.accent_ms+' ms · '+r.accent)+textBlock('Attachment and interruption',r.anchor+' · '+r.interrupt)+block('Gameplay source',link('Source/Torrid/'+r.source)+' · '+esc(r.function))
+ }else{
+  a=r.file.split('.')[0];b=r.parts;c=r.sections+' sections';d=r.triangles.toLocaleString('en-US')+' triangles'
+  more=textBlock('Zero UV area',r.uv.toLocaleString('en-US')+' at source precision · '+r.half.toLocaleString('en-US')+' after half-precision simulation')+textBlock('Density',r.low+' textured sections below 512 pixels per metre by area-weighted median.')+block('Mesh detail',link('Art/Survey.csv','Open the section list'))
+ }
+ return '<details><summary><span class="id">'+esc(a)+'</span><span class="tag">'+esc(b)+'</span><span class="dim">'+esc(c)+'</span><span class="label">'+esc(d)+'</span></summary><div class="inside">'+more+'</div></details>'
+}
+function filter(reset=true){
+ if(reset)number=30
+ const term=$('find').value.toLowerCase().trim()
+ const rows=D[page].filter(r=>{
+  if(page!=='models' && $('phase').value && r.priority!==$('phase').value)return false
+  if(page==='parts' && $('family').value && r.family!==$('family').value)return false
+  if(page!=='models' && $('type').value && r[key[page]]!==$('type').value)return false
+  return !term||(Object.values(r).join(' ')+' '+(page==='jobs'?byId.get(r.asset).part:'')).toLowerCase().includes(term)
+ })
+ $('stats').textContent=rows.length+' of '+D[page].length+' matched · '+Math.min(number,rows.length)+' shown'
+ $('results').innerHTML=rows.length?rows.slice(0,number).map(result).join(''):'<p class="note">Nothing matched. Try a shorter phrase or select every phase.</p>'
+ $('more').hidden=rows.length<=number
+ $('more').textContent='Show '+Math.min(30,Math.max(0,rows.length-number))+' more'
+}
+function select(next){
+ page=next
+ for(const b of $('pages').children)b.setAttribute('aria-pressed',next===b.dataset.page)
+ $('hint').textContent=D.hints[page]
+ $('find').value=$('phase').value=$('family').value=''
+ $('groups').hidden=$('prio').hidden=page==='models'
+ $('families').hidden=page!=='parts'
+ $('find').placeholder={parts:'Try pear, lift or Salt Fish',clips:'Try listen, cache or toll',jobs:'Try cuff, salt or heron',models:'Try Streets or Mara'}[page]
+ $('facet').textContent={parts:'Craft',clips:'Playback',jobs:'Output'}[page]||''
+ const options=page==='models'?[]:[...new Set(D[page].map(r=>r[key[page]]))].sort()
+ $('type').innerHTML='<option value="">All</option>'+options.map(v=>'<option value="'+esc(v)+'">'+esc(labels[v]||v)+'</option>').join('')
+ filter()
+}
+for(const b of $('pages').children)b.onclick=()=>select(b.dataset.page)
+$('goClips').onclick=()=>select('clips')
+for(const name of ['find','phase','type','family'])$(name).oninput=()=>filter()
+$('more').onclick=()=>{number+=30;filter(false)}
+select('parts')
+
+let paintSeq=0
+function clearPainting(){
+ paintSeq++
+ $('painting').value=''
+ $('incoming').replaceChildren()
+ $('seam').hidden=true
+ $('divide').disabled=true
+ $('resolution').textContent='Original only'
+}
+function divide(){
+ const x=$('divide').value
+ $('seam').style.left=x+'%'
+ $('incoming').style.clipPath='inset(0 '+(100-x)+'% 0 0)'
+}
+function changePilot(id){
+ clearPainting()
+ const job=D.jobs.find(j=>j.id===id),pose=job.references[0]
+ for(const b of $('pilots').children)b.setAttribute('aria-pressed',b.dataset.id===id)
+ $('anchor').src='../'+pose.path
+ $('anchor').alt=id==='A01'?'Blender seed pose':'Mira Lockley shop assembly'
+ $('anchorName').textContent=id+' · '+pose.role
+ $('passRule').textContent=job.accept
+ $('briefid').textContent=id
+ $('pilotText').textContent=job.prompt
+ $('pilotLinks').innerHTML=job.references.map(r=>link(r.path,r.id+' ↗')).join('')
+}
+async function previewPaint(f){
+ const token=++paintSeq
+ if(!f)return
+ const fail=()=>{if(token===paintSeq){clearPainting();$('resolution').textContent='Choose a readable PNG, JPEG or WebP.'}}
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type))return fail()
+ const url=URL.createObjectURL(f)
+ try{
+  const img=new Image()
+  img.alt='Local proposal'
+  const loaded=n=>new Promise((resolve,reject)=>{
+   if(n.complete && n.naturalWidth)return resolve()
+   n.addEventListener('load',resolve,{once:true})
+   n.addEventListener('error',reject,{once:true})
+  })
+  img.src=url
+  await Promise.all([loaded(img),loaded($('anchor'))])
+  if(token!==paintSeq)return
+  const w=img.naturalWidth,h=img.naturalHeight,a=$('anchor')
+  $('resolution').textContent=w+' × '+h+(Math.min(w,h)<1024?' · Short edge below 1K':'')+(w*a.naturalHeight!==h*a.naturalWidth?' · Frame differs':'')
+  $('incoming').replaceChildren(img)
+  $('seam').hidden=false
+  $('divide').disabled=false
+  $('divide').value=50
+  divide()
+ }catch(e){fail()}finally{URL.revokeObjectURL(url)}
+}
+$('painting').onchange=e=>previewPaint(e.target.files[0])
+$('divide').oninput=divide
+$('restore').onclick=clearPainting
+for(const b of $('pilots').children)b.onclick=()=>changePilot(b.dataset.id)
+changePilot('A01')
+function readUsd(id,isCap=false){
+ const s=$(id).value.trim()
+ if(!s)return 0
+ if(!/^(?:\d{1,9}(?:\.\d*)?|\.\d+)$/.test(s))throw Error()
+ const [whole,dec='']=s.split('.')
+ if(isCap&&dec.length>2)throw Error()
+ const cents=Number(whole)*100+Number((dec+'00').slice(0,2))+Number(/[1-9]/.test(dec.slice(2)))
+ if(!isCap&&!cents)throw Error()
+ return cents
+}
+function estimate(){
+ const usd=c=>'$'+(c/100).toFixed(2)
+ try{
+ const gross=readUsd('fund',true),limit=Math.floor(gross*4/5),jobs=[]
+ let available=limit
+ for(const id of ['A01','A04']){
+  const cost=readUsd('q'+id.toLowerCase())
+  if(cost&&cost<=available){available-=cost;jobs.push(id)}
+ }
+ $('estimate').textContent=jobs.length?jobs.join(' + ')+' · '+usd(limit-available)+' maximum':'No quoted study fits yet.'
+ $('rest').textContent=usd(gross-limit)+' held for revisions · '+usd(available)+' unassigned'
+ }catch(e){
+ $('estimate').textContent='Use dollars and cents for the budget and positive prices for quotes.'
+ $('rest').textContent=''
+ }
+}
+for(const id of ['fund','qa01','qa04'])$(id).oninput=estimate
+estimate()
+</script></body></html>

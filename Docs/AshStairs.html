@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Five readings · TORRID</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#111715;color:#f0e3c9;width:min(89%,1410px);font:16px/1.56 'Segoe UI',sans-serif;--line:#35403c;--gold:#e2b879}a{color:var(--gold);text-underline-offset:5px}a:hover{color:white}header,nav,.row,footer{display:flex;justify-content:space-between;align-items:baseline;gap:10px 24px;flex-wrap:wrap}header,footer{padding:24px 0;font-size:.87rem}header{border-bottom:1px solid var(--line)}nav a,header a{text-decoration:none}header strong{letter-spacing:.24em;font:1.3rem Georgia;letter-spacing:.21em}h1,h2,h3{font-weight:400;font-family:Georgia,serif;line-height:1.03;margin:0}h1{font-size:clamp(58px,7.2vw,118px);letter-spacing:-.059em}h2{font-size:clamp(40px,4.4vw,82px);letter-spacing:-.044em;margin:0 0 30px}h3{font-size:clamp(26px,2vw,39px);letter-spacing:-.025em;margin:19px 0 10px}em,small,button:hover{color:var(--gold)}small{display:block;text-transform:uppercase;font:12px/1.55 Consolas,monospace;letter-spacing:.14em;margin-bottom:14px}p{max-width:60ch;color:#b9bfb4}section{padding:clamp(36px,5vw,80px) 0;border-bottom:1px solid var(--line)}.opening,.pair,.shelf{display:grid;grid-template-columns: .84fr 1.62fr;gap:4.5%;align-items:center}.pair{grid-template-columns:1.33fr 1fr}.shelf{grid-template-columns:repeat(3,1fr);gap:22px;align-items:start}video,img{display:block;width:100%;height:auto}.cinema,.shot{aspect-ratio:16/9;object-fit:cover}.lead{font:clamp(20px,1.6vw,27px)/1.39 Georgia;color:#dfd2b8}figure{margin:0}figcaption,.fine{font-size:.88rem;color:#abb2a7;margin-top:12px}button{background:none;border:0;cursor:pointer;border-bottom:2px solid transparent;padding:9px 0;color:#b6b9ae;font:inherit}button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}.tabs{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:23px}#scene{margin-bottom:12px}#place{margin-top:12px}.shelf p{margin-top:8px}.shelf img{aspect-ratio:16/9;object-fit:cover}summary{color:var(--gold);cursor:pointer;margin:19px 0}#parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:19px}#parts img{aspect-ratio:1;object-fit:cover}#parts a{font-size:14px}.large{font:2.45rem Georgia;color:var(--gold)}.link{display:inline-block;margin:12px 18px 0 0}details[open]{padding-bottom:12px}
+@media(max-width:920px){.opening,.pair{grid-template-columns:1fr;gap:28px}.shelf{grid-template-columns:1fr;gap:32px}.shelf article{max-width:680px}.intro{max-width:650px}.opening h1 br{display:none}nav{gap:10px 16px}section{padding:42px 0}#parts{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}}
+</style></head>
+<body><header><strong>TORRID</strong><nav><a href="#places">Five stops</a><a href="#work">Shops</a><a href="#finish">Hands</a><a href="#cost">Cost</a><a href="Workshop.html">Art workshop ↗</a></nav></header>
+<main><section class="opening"><div class="intro"><small>Vey &nbsp; / &nbsp; A street visit</small><h1>Five <br><em>readings</em></h1><p class="lead">A machine taps the water main on Ash Stairs. Something inside has answered it a moment too soon.</p>
+<p>Open <a href="../Builds/AshStairs/Windows/Play%20Ash%20Stairs.cmd">Play Ash Stairs</a> in the Windows folder or use the <a href="../Play%20Ash%20Stairs.cmd">Unreal 5.9 editor shortcut</a>. Use the number keys outdoors to move between the five stops. Hold <b>Q</b> at each one. The last reading changes with the count.</p>
+<p class="fine">This visit keeps its own temporary progress. <a href="SurfaceReview.html">Compare the new surfaces</a> or hold the right mouse button on foot. The film shows the earlier materials. The <a href="../Builds/Torrid-Ash-Stairs-Windows.zip">Windows edition</a> includes a separate launcher for the visit.</p></div>
+<figure><video class="cinema" controls playsinline preload="metadata" src="../Previews/AshWalk.mp4" poster="../Previews/AshMira.jpg" aria-label="An Unreal visit to Ash Stairs"></video><figcaption class="row"><span>Unreal 5.9 &nbsp; · &nbsp; 17 s &nbsp; · &nbsp; Scripted camera and separate mix</span><a href="../Previews/AshWalk.mp4">Open film</a></figcaption></figure></section>
+<section id="places"><small>01 &nbsp; / &nbsp; Field notes</small><h2>Follow the water</h2>
+<div class="tabs" id="taps"></div><div class="pair"><figure><a id="still" href="../Previews/AshStreet.jpg"><img id="scene" class="shot" src="../Previews/AshStreet.jpg" alt="Ash Stairs in Kettle Mile"></a></figure><div aria-live="polite"><small id="where"></small><h3 id="place"></h3><p id="story" class="lead"></p><p id="spot"></p></div></div>
+<p class="fine">Move with WASD. Hold Shift to run. Use H to inspect the pip, F8 to hide your hands and J for the tram map. The five shortcuts put you at observation points. Tram arrivals can be some distance away. Use M to leave the city visit.</p></section>
+<section id="work"><small>02 &nbsp; / &nbsp; Behind the shutters</small><h2>Three shops on one stair</h2>
+<div class="shelf" id="shops"></div>
+<p class="fine">Use E at each door. Use E at the lift, select a floor and press E again. C takes you back outside. The thresholds have individual fixtures. Upper levels use the existing room system. The displays are fixed scenery.</p></section>
+<section class="pair" id="finish"><div><a href="../Art/FirstPerson/Finish/Palms.jpg"><img src="../Art/FirstPerson/Finish/Palms.jpg" alt="Both hands, palms and backs in Blender"></a><div class="fine">Blender &nbsp; / &nbsp; Bind-pose material check</div></div><div><small>03 &nbsp; / &nbsp; At arm’s length</small><h2>Two sides of a hand</h2><p>The palm and knuckles shared texture coordinates. A second projection now separates them before the joints move. The 4K atlas adds nail beds, pads, calluses and healed marks. A pair of 2K maps carries the smaller surface detail.</p><a class="link" href="../Previews/AshView_seed.jpg">In Unreal</a><a class="link" href="../Art/Commissions/A01.png">Study</a><a class="link" href="../Art/Commissions/A02.png">Turnaround</a></div></section>
+<section id="cost"><small>04 &nbsp; / &nbsp; Studio account</small><div class="pair"><div><h2>What we kept</h2><p>The shop painting changed the door. We kept the carpenter’s measurements. The first saltbush came back as a machine on a plinth. A second study gave us a woody crown, then we removed stray geometry around its roots.</p>
+<a class="link" href="../Art/Commissions/A04.png">Shop study</a><a class="link" href="../Art/Commissions/S05.png">Rejected plant</a><a class="link" href="../Art/Commissions/S05b.png">Revised plant</a></div>
+<div><div class="large">$6.17 <span style="font-size:1.2rem">estimated of $50</span></div><p>Twenty images reported $1.61 in usage. Twelve 3D conversions were quoted at $0.38 each. About $43.83 remains against the project cap. This is an estimate, separate from the account statement.</p><a href="AshStairs.md">Production and test notes</a></div></div>
+<details><summary>View the twelve reference images and original 3D files</summary><p class="fine">Original fal files before fitting. Each image opens its full-size reference. The links below open the textured GLBs. Unreal now uses native static meshes with original 2K material maps. <a href="SurfaceReview.html">Compare the surfaces</a>.</p><div id="parts"></div></details></section></main>
+<footer><span>TORRID &nbsp; / &nbsp; The Last Rain</span><a href="GreaterVey.html">Regional atlas</a><a href="ArtDirection.md">Production plan</a></footer><script>
+const e=id=>document.getElementById(id)
+const locations=[
+['Street','Kettle Mile','Ash Stairs','Crick stops here to take a reading. Its patched shoulder lets the spoon reach the last low pipe on the street.','Look at the small white pressure inspector by Mira Lockley. Hold Q as the brass spoon approaches the pipe.'],
+['Pilot','Old Chimes','The ferry roll','Forty-three marks appear below the dedication. A thumb has polished the lip of the bowl.','From the tram, cross the road to the cloth plaza. The two cleats on the memorial face the banks of the old crossing.'],
+['Glass','Glass Hill','Tide House','The cuttlefish survived the public aquarium. The pressure gauge under it still carries a crescent of witness glass.','From the tram, head south to the junction and then southwest into the tide-clock park. Count the long marks around the dial.'],
+['Condenser','Cold Foundry','Orchard Return','The workers cast the housing around an old pear frame. The fork in the wood is still there in the bronze.','Look southwest of the junction beyond the works. The condenser stands on skids outside the cloth hall.'],
+['Orchard','Salt Apron','The last root','Salt collects where moisture once rose through the rock. The old tree has become almost indistinguishable from stone.','Walk toward the wind-cut outcrop near the tram landing. The mineral line at the root is darker than the wood above it.']]
+function stopAt(n){
+ const [img,where,name,story,spot]=locations[n]
+ e('scene').src=e('still').href='../Previews/Ash'+img+'.jpg'
+ e('scene').alt=name+' in the Unreal visit'
+ e('where').textContent='Key '+(n+1)+'  /  '+where
+ e('place').textContent=name
+ e('story').textContent=story
+ e('spot').textContent=spot
+ Array.from(e('taps').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+}
+locations.forEach((d,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'   '+d[1];b.onclick=()=>stopAt(i);e('taps').append(b)})
+stopAt(0)
+for(const [shop,a,b,t,caption] of [
+ ['The Salt Hall','Salt','Assay','Two floors','A split fish on a trestle marks the sample room. A warm lamp under a block of halite reveals the fork of a buried root.'],
+ ['Mira Lockley','Clay','Pear','Four floors','The chipped pitcher rests on a scale. Behind red curtains, a single crystalline pear is suspended for sale as Lot XVIII.'],
+ ['E. Linn & Sons','Wings','Bell','Three floors','The winged drinking bowl sits below a clock. At the repair bench one dial is missing a hand. The tools have been laid out in order.']]){
+ const art=document.createElement('article')
+ art.innerHTML='<a href="../Previews/Ash'+a+'.jpg"><img alt="'+shop+' outside" src="../Previews/Ash'+a+'.jpg"></a><h3>'+shop+'</h3><small>'+t+'</small><p>'+caption+'</p><a href="../Previews/Ash'+b+'.jpg"><img alt="'+shop+' inside" src="../Previews/Ash'+b+'.jpg"></a>'
+ e('shops').append(art)
+}
+const items=[["Winged basin","S01","G_AS_05"],["Salt fish","S02","G_ST_23"],["Pitcher","S03","G_NM_06"],["Basalt","S04b","G_SA_02"],["Saltbush","S05b","G_VG_01"],["Pear stump","S06b","G_PC_04"],["Foundry bell","S07","G_CLK_CHIME"],["Ferry pilot","S08","G_SP_07"],["Cuttlefish","S09","G_HQ_05"],["Crystal pear","S10","G_HK_05"],["Condenser","S11","G_CLK_MOULD"],["Halite","A08b","G_CLK_BLISTER"]]
+for(const [name,source,code] of items){
+ const box=document.createElement('div'),base='../Art/Commissions/'
+ box.innerHTML='<a href="'+base+source+'.png"><img src="'+base+source+'.png" alt="'+name+'"></a><a href="'+base+code+'.glb">'+name+' · GLB</a>'
+ e('parts').append(box)
+}
+</script></body></html>

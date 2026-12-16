@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid · Surface studies</title>
+<style>
+*{box-sizing:border-box}body{background:#111714;color:#f5e9d4;font:16px/1.5 "Segoe UI",sans-serif;margin:auto;width:min(1220px,93%);padding:18px 0 52px}
+header,.tools,.paging,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header,footer{font-size:13px;color:#b9c4bc;padding:12px 0;border-bottom:1px solid #435049}header b{font:600 19px Georgia;letter-spacing:.28em;color:#ede1c4}footer{border:0;border-top:1px solid #435049;margin-top:30px}
+a{color:#f0c692;text-underline-offset:4px}h1{font:normal clamp(32px,4vw,58px)/1.06 Georgia;letter-spacing:-.028em;margin:9px 0 11px}
+.tools{margin:18px 0 14px}.mode{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+button,select{background:#141b18;color:#ede7d9;border:1px solid #505e55;padding:9px 14px;font:inherit;border-radius:3px;cursor:pointer;max-width:100%}button[aria-pressed=true]{background:#edd2a0;border-color:#edd2a0;color:#101512}button:hover,select:hover{border-color:#edc38d}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #9bdac9;outline-offset:2px}
+small{color:#d4b88b;font-size:12px;letter-spacing:.15em;text-transform:uppercase}
+.view{margin:0;position:relative;aspect-ratio:16/9;background:#0b0f0e;isolation:isolate;overflow:hidden;--cut:44%}
+.view img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#divider{position:absolute;height:100%;width:2px;background:#ffebc5;left:var(--cut);box-shadow:0 0 6px black;pointer-events:none}
+#divider:after{content:"↔";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffebc5;border-radius:50%;padding:3px 9px;color:#222;font-size:20px}
+#slide{position:absolute;inset:0;height:100%;width:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.view:focus-within{outline:2px solid #e0b783;outline-offset:3px}
+.tag{position:absolute;top:12px;padding:5px 11px;color:white;font-size:13px;background:#0e1413de;pointer-events:none}
+#left{left:12px}#right{right:12px}.single #slide,.single #divider,.single #left,.single #before{display:none}
+.row{margin:12px 0}.row p{margin:0;color:#d9d4c4;max-width:730px}
+#info{margin:14px 0 0;color:#b4c5bb;font-size:14px}.links{display:flex;gap:17px;flex-wrap:wrap;font-size:14px}
+#strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:19px 0}
+#strip button{padding:2px;font-size:13px;text-align:left;background:none;color:#dccfb6;border-color:transparent}
+#strip img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:4px}
+#strip [aria-pressed=true],#strip button:hover{border-color:#d6a66a;color:white}#strip span{padding-left:4px}
+@media(max-width:760px){#strip{grid-template-columns:repeat(3,minmax(0,1fr))}.mode button,select,button{font-size:14px;padding:8px 10px}.tools{gap:10px}.tag{font-size:11px;top:5px;padding:2px 6px}#left{left:5px}#right{right:5px}#strip button{font-size:12px}header{font-size:12px}}
+</style></head><body>
+<header><b>TORRID</b><span>Vey &nbsp; / &nbsp; Surface studies &nbsp; · &nbsp; Unreal 5.9</span></header>
+<main>
+<div class="tools"><div><small id="place"></small><h1 id="title"></h1></div>
+<div class="paging"><button id="prev" aria-label="Previous object">←</button><select id="pick" aria-label="Object"></select><button id="next" aria-label="Next object">→</button></div></div>
+<div class="view" id="frame"><img id="after" alt=""><img id="before" alt=""><div id="divider"></div>
+<input type="range" min="0" max="100" value="44" id="slide" aria-label="Percentage of original view visible">
+<span class="tag" id="left">Blender</span><span class="tag" id="right">Native</span></div>
+<div class="row"><div class="mode"><button data-mode="split">Blender / game</button><button data-mode="Blender">Blender</button><button data-mode="Before">Previous</button><button data-mode="After">Native</button><button data-mode="Windows">Windows build</button></div>
+<div class="links"><a id="open" target="_blank">Full size</a><a id="source">Original GLB</a></div></div>
+<div class="row"><p id="notes" aria-live="polite"></p></div>
+<p id="info">Drag to compare the original GLB in Blender under studio lights with the packaged game at 1600 × 900. The cameras use the same angles. The saltbush retains loose twigs in Blender. Previous and Native show the two Unreal editor material passes.</p>
+<div id="strip"></div></main>
+<footer><span>12 static meshes &nbsp; · &nbsp; 36 original 2048 × 2048 maps &nbsp; · &nbsp; 583,530 triangles</span><a href="AshStairs.html">Visit guide</a></footer>
+<script>
+const entries=[
+['S03','Mended pitcher','Mira Lockley','Follow the crack between the staples. The blue glaze carries small scratches all the way to the handle.'],
+['S01','Winged basin','E. Linn & Sons','Check the feathers and the inside of the bowl. In the previous view a steel tread pattern crosses both surfaces.'],
+['S02','Salt fish','The Salt Hall','Look for the contrast between the thin ribs, the painted eye and the cut edge of the skin.'],
+['S08','Ferry pilot','Old Chimes','Check the folds at the elbows and the shadow around the mouth. The memorial has a painted clay finish.'],
+['S09','Cuttlefish','Glass Hill','Trace the green enamel and the fine metal edge around the eye. The display sits on a brass cap.'],
+['S11','Condenser','Cold Foundry','Look for the narrow branches cut into the central door and the change of metal around the pipework.'],
+['S06','Orchard stump','Salt Apron','The split wood reveals a pale mineral layer above the roots. The blocky outline is part of the source mesh.'],
+['S04','Basalt','Salt Apron','The native stone has broad planes with very little fine grain. The detail in the surrounding soil is a separate material.'],
+['S05','Saltbush','Salt Apron','Follow the small curling branches against the pale trunk. The plant keeps only branches connected to the root.'],
+['A08','Halite sample','The Salt Hall','Look for the branching dark inclusions in the pink salt. The sample is opaque.'],
+['S10','Crystal pear','Mira Lockley','The warm fracture on the right and the shadow under the stem belong to the original painted surface.'],
+['S07','Workshop bell','E. Linn & Sons','Look for the small maker’s stamp at the centre of the bell and the red repair to its right.']]
+const models={"S01":"G_AS_05.glb","S02":"G_ST_23.glb","S03":"G_NM_06.glb","S04":"G_SA_02.glb","S05":"G_VG_01.glb","S06":"G_PC_04.glb","S07":"G_CLK_CHIME.glb","S08":"G_SP_07.glb","S09":"G_HQ_05.glb","S10":"G_HK_05.glb","S11":"G_CLK_MOULD.glb","A08":"G_CLK_BLISTER.glb"}
+const el=id=>document.getElementById(id)
+let current=0,mode='split'
+const file=(v,code)=>'../Previews/Surfaces/'+v+'/'+code+'.png'
+function show(i){
+ current=(i+entries.length)%entries.length
+ const [code,label,place,note]=entries[current]
+ el('title').textContent=label
+ el('place').textContent=String(current+1).padStart(2,'0')+' / 12   ·   '+place
+ el('notes').textContent=note
+ el('pick').selectedIndex=current
+ el('frame').classList.toggle('single',mode!=='split')
+ el('before').src=file('Blender',code)
+ el('before').alt=label+' in Blender'
+ el('after').src=file(mode==='split'?'Windows':mode,code)
+ el('after').alt=label+(mode==='Blender'?' in Blender':' in Unreal')
+ el('open').href=el('after').src
+ el('source').href='../Art/Commissions/'+models[code]
+ el('right').textContent=({'Before':'Previous','Blender':'Blender','Windows':'Windows build','split':'Windows build'})[mode]||'Native'
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)))
+ Array.from(el('strip').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===current)))
+}
+entries.forEach(([id,title],i)=>{
+ el('pick').add(new Option(title,id))
+ const b=document.createElement('button'),img=new Image(),label=document.createElement('span')
+ img.src=file('Windows',id);img.alt='';label.textContent=title;b.append(img,label)
+ b.onclick=()=>{show(i);el('title').scrollIntoView({block:'start'})}
+ el('strip').appendChild(b)
+})
+el('slide').oninput=()=>el('frame').style.setProperty('--cut',el('slide').value+'%')
+el('pick').onchange=()=>show(el('pick').selectedIndex)
+el('prev').onclick=()=>show(current-1)
+el('next').onclick=()=>show(current+1)
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;show(current)})
+show(0)
+</script></body></html>

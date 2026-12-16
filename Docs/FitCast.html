@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Face registration · Torrid</title>
+<style>
+body{margin:3vw auto;width:94%;max-width:1300px;color:#ece8de;background:#111413;font:16px/1.6 system-ui}h1{font:normal 3rem Georgia;margin:.3em 0}a,output{color:#dfc697}label{display:block;margin:1em 0}section{display:grid;grid-template-columns:1fr 1fr;gap:2vw}canvas{display:block;background:#252721;width:100%;cursor:crosshair}input,button,select,textarea{accent-color:#eeb57a;background:#212622;color:inherit;padding:.6em;font:inherit;border:1px solid #666c62;max-width:100%;box-sizing:border-box}button,select{cursor:pointer}button:hover{border-color:#fff}button:disabled{opacity:.45}input[type=file]{display:block;width:100%}textarea{width:100%;font:14px/1.5 monospace}p{max-width:88ch;color:#babeb6}small{margin-left:1em}output{display:block;margin:1rem 0;font-size:1.15em}div{min-width:0}@media(max-width:700px){section{display:block}}
+</style>
+<a href="Cast.html">Residents of Vey</a>
+<h1>Face registration</h1>
+<p>Choose the two PNGs below. On each image, mark the same seven points in order. Start at the pupil on your left. Use the center line for the remaining features. Files stay on this computer.</p>
+<section>
+<div><label>Model · select the 1200 × 600 Fit image<input type="file" accept="image/png" id="f0"></label><canvas width="600" height="600" id="c0"></canvas><output id="o0"></output><button id="u0">Undo point</button></div>
+<div><label>Portrait · square, without glasses<input type="file" accept="image/png" id="f1"></label><canvas width="520" height="520" id="c1"></canvas><output id="o1"></output><button id="u1">Undo point</button></div>
+</section>
+<h2>Profile</h2>
+<p>Use an unused asset ID. Depth is the distance toward the viewer in centimetres at which the face begins to blend. Check it against the depth map before building. Adjust wardrobe fit, curls and acting in the JSON.</p>
+<label>Asset ID <input id="asset" value="Resident01" maxlength="40"> &nbsp; Depth <input id="dep" type="number" step=".1" min=".1" max="21" value="5.3"> &nbsp; <input type="checkbox" id="grey"> Grey curls &nbsp; <input type="checkbox" id="spec"> Wire frames</label>
+<textarea rows="12" readonly id="profile" aria-label="Generated role profile"></textarea>
+<button id="copy" disabled>Select profile</button><small>Copy the entry into Art/Cast/Roles.json and separate entries with a comma.</small>
+<script>
+const el=id=>document.getElementById(id)
+const marks=['Leftmost pupil','Rightmost pupil','Nose tip','Lip seam','Chin','Brow line','Hairline']
+const points=[[],[]], images=[null,null]
+function fit(a,b){
+ const values=p=>[Math.round((p[0][0]+p[1][0])/2),Math.round((p[0][1]+p[1][1])/2),Math.round((p[1][0]-p[0][0])/2),...p.slice(2).map(q=>q[1])]
+ const [center,eyes,pitch,nose,mouth,chin,brow,forehead]=values(a)
+ const portrait=values(b)
+ for(const [x,y,w,n,m,c,r,f] of [values(a),portrait]){
+   if(!(w>0&&f<r&&r<y&&y<n&&n<m&&m<c))throw Error('Check landmark order and pupil direction.')
+ }
+ return {center,eyes,pitch,nose,mouth,chin,brow,forehead,portrait}
+}
+function update(){
+ let result=el('profile'),id=el('asset').value
+ el('copy').disabled=true
+ if(points.some(p=>p.length<7)){result.value='Mark all seven points on each image.';return}
+ try{
+  if(!/^[A-Za-z][A-Za-z0-9_]{1,39}$/.test(id))throw Error('Use 2–40 letters, digits and underscores, starting with a letter.')
+  const data={...fit(...points),depth:Number(el('dep').value),armSplit:17,blinks:[.94,3.26,6.81],turn:1,seed:811,grey:el('grey').checked,glasses:el('spec').checked,facePlate:id,tint:[6,2,-3],reach:8,hairCount:950}
+  result.value=JSON.stringify({[id]:data},null,2).slice(2,-2)
+  el('copy').disabled=false
+ }catch(e){result.value=e.message}
+}
+function draw(i){
+ const c=el('c'+i),ctx=c.getContext('2d'),img=images[i],p=points[i],w=c.width
+ ctx.clearRect(0,0,w,w)
+ if(img){
+   ctx.drawImage(img,i?0:600,0,img.height,img.height,0,0,w,w)
+   for(const [j,[x,y]] of p.entries()){
+     ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.strokeStyle='black';ctx.lineWidth=4;ctx.stroke()
+     ctx.lineWidth=2;ctx.strokeStyle='#8fffe7';ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.fillText(j+1,x+6,y-5)
+   }
+ }
+ el('o'+i).value=!img?'Choose an image':p.length===7?'Points recorded':(p.length+1)+' / 7 · '+marks[p.length]
+ el('u'+i).disabled=!p.length
+ update()
+}
+for(const i of [0,1]){
+ const f=el('f'+i),c=el('c'+i)
+ f.onchange=async()=>{
+   if(!f.files[0])return
+   points[i]=[];images[i]=null;draw(i)
+   try{
+     const im=await createImageBitmap(f.files[0])
+     if(i?(im.width!==im.height||im.width<1024):(im.width!==1200||im.height!==600))throw Error('Check the image dimensions')
+     images[i]=im;draw(i)
+   }catch(e){el('o'+i).value=e.message}
+ }
+ c.onclick=e=>{
+   if(!images[i]||points[i].length===7)return
+   const r=c.getBoundingClientRect()
+   points[i].push([Math.round((e.clientX-r.left)*c.width/r.width),Math.round((e.clientY-r.top)*c.width/r.height)])
+   draw(i)
+ }
+ el('u'+i).onclick=()=>{points[i].pop();draw(i)}
+ draw(i)
+}
+for(const key of ['asset','dep','grey','spec'])el(key).oninput=update
+el('copy').onclick=()=>{el('profile').focus();el('profile').select()}
+</script></html>

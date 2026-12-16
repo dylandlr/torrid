@@ -1,0 +1,390 @@
+    int HallTick=0;
+    // Exercise the normal keyboard, pad and exit paths in a dedicated review process.
+    int ValveKeyFrame=0;
+    TWeakObjectPtr<UProceduralMeshComponent> RetiredHand;
+    void CheckValveKeys(APlayerController* PC)
+    {
+        const int F=ValveKeyFrame++;
+        auto Tap=[&](int First,FKey Key)
+        {
+            if(F==First || F==First+2)
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key,F==First?IE_Pressed:IE_Released,F==First?1.f:0.f));
+        };
+        auto Bad=[&](const TCHAR* S){UE_LOG(LogTemp,Error,TEXT("VEY VALVE INPUT failed %d %s"),F,S);FPlatformMisc::RequestExit(false);};
+        Tap(36,EKeys::E);Tap(96,EKeys::Gamepad_FaceButton_Bottom);Tap(124,EKeys::C);Tap(144,EKeys::E);
+        if(F==29 || F==49 || F==105 || F==136 || F==165)
+        {
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Pressure%03d.png"),F),true,false);
+        }
+        if(F==30)
+        {
+            if(!AtWell()){Bad(TEXT("reach"));return;}
+            RetiredHand=Meters[0].Arm;
+        }
+        if(F==49 || F==109)
+        {
+            if(!AtWell() || Meters[0].Age>.8 || Meters[0].Level>.5 || Meters[1].Age<9.){Bad(TEXT("input"));return;}
+            UE_LOG(LogTemp,Display,TEXT("VEY VALVE INPUT %s level %.5f"),F==49?TEXT("keyboard"):TEXT("pad"),Meters[0].Level);
+        }
+        if(F==136 && (Floor>=0 || Meters.Num() || (RetiredHand.IsValid() && RetiredHand->IsRegistered())))
+            {Bad(TEXT("exit"));return;}
+        if(F==170)
+        {
+            if(Floor!=0 || Meters.Num()!=2 || Meters[0].Age<9. || RetiredHand.Get()==Meters[0].Arm){Bad(TEXT("rebuild"));return;}
+            UE_LOG(LogTemp,Display,TEXT("VEY VALVE INPUT PASS release, exit, return"));
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+    // Isolated editor review. Walk from the public aisle into a close inspection
+    // of a real installed collector. The room is streamed by the normal doorway.
+    int LatheTick=0;
+    void LatheFilm()
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        auto Fail=[](const TCHAR* Why){UE_LOG(LogTemp,Error,TEXT("VEY LATHE %s"),Why);FPlatformMisc::RequestExit(false);};
+        if(FParse::Param(FCommandLine::Get(),TEXT("LatheRooms")))
+        {
+            if(!LatheTick++)HallTick=16*43;
+            if(HallTick<24*43){HallCheck();return;}
+            UE_LOG(LogTemp,Display,TEXT("VEY LATHE ROOMS PASS"));FPlatformMisc::RequestExit(false);return;
+        }
+        const int Frame=LatheTick++-36;
+        if(Frame==-36)
+        {
+            HallTick=16*43;HallCheck();
+            if(Floor!=0 || !Room.CaseLight.IsSet()){Fail(TEXT("missing collector"));return;}
+            IFileManager::Get().MakeDirectory(*(FPaths::ProjectSavedDir()/TEXT("Lathe")),true);
+            // The delegate captures no actor or world references and lives for this test process only.
+            UGameViewportClient::OnScreenshotCaptured().AddLambda([](int32 Width,int32 Height,const TArray<FColor>& Pixels)
+            {
+                static int Serial=0;
+                const FString File=FPaths::ProjectSavedDir()/TEXT("Lathe")/FString::Printf(TEXT("Approach%03d.jpg"),Serial++);
+                if(Pixels.Num()!=Width*Height || !FImageUtils::SaveImageByExtension(*File,FImageView(Pixels.GetData(),Width,Height),95))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("VEY LATHE failed recording"));FPlatformMisc::RequestExit(false);
+                }
+            });
+        }
+        if(Frame>=72)
+        {
+            UE_LOG(LogTemp,Display,TEXT("VEY LATHE PASS 72"));FPlatformMisc::RequestExit(false);return;
+        }
+        const Z Hub=Room.CaseLight.GetValue()+Z(.591,.82,-.433);
+        const double T=FMath::Clamp(Frame/71.,0.,1.);
+        const double Ease=T*T*(3.-2.*T);
+        const Z Foot=Hub+Z(.84-1.26*Ease,-3.05+2.16*Ease,-.47+.016*FMath::Sin(17.*Ease));
+        if(!Allowed(V(Foot),true)){Fail(TEXT("blocked sightline"));return;}
+        const bool Trip=FParse::Param(FCommandLine::Get(),TEXT("ValveCheck"));
+        if(Trip)
+        {
+            if(Meters.Num()!=2 || Meters[0].Parts.Num()!=17){Fail(TEXT("meter assembly"));return;}
+            auto& Dial=Meters[0];
+            if(Frame<=0){Dial.Time=0.;Dial.Age=10.;Dial.Update(0.);}
+            if(Frame==0)
+            {
+                if(AtWell()){Fail(TEXT("valve at entrance"));return;}
+                In=V(Dial.Hub)-V(0.,2.13);Look=FRotator(7.,-90.,0.);
+                if(!Allowed(In,true) || AtWell()){Fail(TEXT("reach exclusion"));return;}
+                Look.Yaw=90.;
+                if(AtWell()!=&Dial){Fail(TEXT("reach"));return;}
+            }
+            if(Frame==9 || Frame==16)UseDoor();
+            if(Frame>=0)
+            {
+                const Z A=Dial.Rod->GetRelativeTransform().TransformPosition(Z(0.,0.,-17.));
+                const Z B=Dial.Slide->GetRelativeLocation();
+                const double Miss=V(A.X-B.X,A.Z-B.Z).Size();
+                const Z Tip=Dial.Arm->GetRelativeTransform().GetRotation().RotateVector(Z::ForwardVector);
+                const Z Crank=Dial.Pinion->GetRelativeTransform().GetRotation().RotateVector(Z::ForwardVector);
+                UE_LOG(LogTemp,Display,TEXT("VEY valve %d %.7f %.7f %.7f %.7f %.7f %.7f %d %.7f %.7f %.7f"),
+                    Frame,Dial.Level,Tip.X,Tip.Z,Crank.X,Crank.Z,Dial.Throw,Dial.Lit,Miss,Dial.Water->GetRelativeScale3D().Z,Meters[1].Age);
+                const double FloatZ=Dial.FloatBar->GetRelativeLocation().Z;
+                const Z Grip=Dial.Valve->GetRelativeTransform().TransformPosition(Z(13.8,0.,0.));
+                UE_LOG(LogTemp,Display,TEXT("VEY float %d %.6f %.6f %.6f"),Frame,FloatZ,Grip.X,Grip.Z);
+                if(Miss>.01 || Dial.Level<=0. || Dial.Level>=1.){Fail(TEXT("kinematics"));return;}
+            }
+        }
+        ReviewEye=Anchor+Foot*100.;
+        ReviewAim=(Hub+Z(-.23+.37*Ease,0.,-.18+.11*Ease)-Foot).Rotation();
+        ReviewFov=66.f;
+        if(FParse::Param(FCommandLine::Get(),TEXT("ValveWide")))
+        {
+            ReviewEye=Anchor+(Hub+Z(0.,-3.25,-.47))*100.;
+            ReviewAim=(Anchor+(Hub-Z(0.,0.,.384))*100.-ReviewEye).Rotation();
+            ReviewFov=72.f;
+        }
+        if(Frame>=0)
+        {
+            UE_LOG(LogTemp,Display,TEXT("VEY approach %d %.4f %.4f %.4f"),Frame,Foot.X,Foot.Y,Foot.Z);
+            FScreenshotRequest::RequestScreenshot(true);
+        }
+    }
+    bool HallView(int StopId,int Pose)
+    {
+        Ride(StopId);
+        ReviewFov=0;
+        if(StopId==15)return true;
+        const auto& Tram=Stops[StopId];
+        const auto* B=Blocks.Find(FIntPoint(Tram.I,Tram.J));
+        if(!B || B->VaultHalf<=0.)return false;
+        V Dir=B->VaultAxis;
+        if(Pose==1)Dir=-Dir;
+        double Range=B->VaultHalf+(Pose==1?10.5:StopId%4? -5.:2.);
+        for(int J=0;J<18;J++)
+        {
+            V Test=B->VaultMid-Dir*Range+Left(Dir)*(StopId%3-1)*1.1;
+            if(Allowed(Test,false))
+            {
+                Here=Test;
+                Ground=Height(Here)+(OnWalk(Here)?.14:0.);
+                Look=Z(B->VaultMid-Test,FMath::Max(1.45,B->VaultRise*.56-1.64)).Rotation();
+                return true;
+            }
+            Range*=.91;
+        }
+        return false;
+    }
+    // A camera pass only. Inspect real traders on their assigned walks at the
+    // shared hold. No actors are teleported or added for this recording.
+    // A reproducible eye-level pass across real generated shop windows.
+    V WindowCentre=V::ZeroVector,WindowAxis=V::ZeroVector;
+    double WindowBase=0.;
+    void CabinetFilm(int LandingCut=-1)
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        const int Cut=LandingCut>=0?LandingCut:HallTick/88,Frame=LandingCut>=0?0:HallTick%88;
+        if(LandingCut<0)++HallTick;
+        if(Cut>=8){UE_LOG(LogTemp,Display,TEXT("VEY CABINET PASS"));FPlatformMisc::RequestExit(false);return;}
+        auto Fail=[&](const TCHAR* Why){UE_LOG(LogTemp,Error,TEXT("VEY CABINET FAIL %d %s"),Cut,Why);FPlatformMisc::RequestExit(false);};
+        if(!Frame)
+        {
+            if(!Cut && LandingCut<0)
+            {
+                IFileManager::Get().MakeDirectory(*(FPaths::ProjectSavedDir()/TEXT("Cabinet")),true);
+                UGameViewportClient::OnScreenshotCaptured().AddLambda([](int32 Width,int32 Height,const TArray<FColor>& Pixels)
+                {
+                    static int Serial=0;
+                    const FString File=FPaths::ProjectSavedDir()/TEXT("Cabinet")/FString::Printf(TEXT("Shop%03d.jpg"),Serial++);
+                    if(Pixels.Num()!=Width*Height || !FImageUtils::SaveImageByExtension(*File,FImageView(Pixels.GetData(),Width,Height),96))
+                    {UE_LOG(LogTemp,Error,TEXT("VEY CABINET failed recording"));FPlatformMisc::RequestExit(false);}
+                });
+            }
+            double Best=1.e20;
+            FLot ViewLot{};
+            for(int Try=0;Try<15 && Best>1.e19;++Try)
+            {
+                Ride((Cut*2+Try*7)%15);
+                for(auto& Pair:Blocks)
+                {
+                    auto& Parcel=Pair.Value;
+                    if(Parcel.LOD!=2)continue;
+                    FPen Inspector(Parcel);
+                    for(const FLot& L:Parcel.Lots)
+                    {
+                        if(L.Arcade)continue;
+                        const int T=TradeOf(L);
+                        const bool Book=T==1 || T==6 || T==8 || T==11 || T==14;
+                        const bool Fruit=T==1 || T==3 || T==5 || T==15;
+                        const bool Barrel=T==0 || T==4 || T==6 || T==8 || T==14;
+                        const bool Fit=Cut==0?L.Kind==4:Cut==1?L.Kind==1 && Book:
+                            Cut==2?L.Kind==6 && Fruit:Cut==3?L.Kind==6 && Barrel:
+                            Cut==4?L.Kind==1 && T==2:Cut==5?L.Kind==6 && !Barrel && !Fruit:
+                            Cut==6?L.Kind==1 && (T==4||T==5||T==12):L.Kind==1 && (T==0||T==3);
+                        if(!Fit)continue;
+                        FVeyShopBays Grid(L,VeyVentSide(Inspector,L));
+                        for(int S:{-1,1})
+                        {
+                            if(Grid.Reserved(S,0))continue;
+                            const V Aim=L.Front+L.X*S*(1.471+.5*Grid.Pitch);
+                            bool Free=true;
+                            for(int A=0;A<=16;++A)
+                            {
+                                const double F=A/16.;
+                                if(!Allowed(Aim+L.X*(1.32-2.64*F)-Left(L.X)*(1.94-.59*FMath::Sin(F*UE_PI)),false)){Free=false;break;}
+                            }
+                            if(!Free)continue;
+                            const double Score=(Aim-Here).SizeSquared()+FMath::Abs(Grid.Pitch-2.61)*20.+(L.Directory%1000)*.000001;
+                            if(Score<Best)
+                            {
+                                Best=Score;ViewLot=L;WindowCentre=Aim;WindowAxis=L.X;
+                                WindowBase=Height(L.Front)+.14;
+                            }
+                        }
+                    }
+                }
+            }
+            if(Best>1.e19){Fail(TEXT("no clear window"));return;}
+            Here=WindowCentre-Left(WindowAxis)*1.35;
+            for(auto& Pair:Blocks)VeyRestock(Pair.Value,Pawn,Here);
+            if(LandingCut>=0)
+            {
+                Ground=Height(Here)+.14;
+                Look=FRotator(-14.,Z(Left(WindowAxis),0.).Rotation().Yaw,0.);
+                UE_LOG(LogTemp,Display,TEXT("VEY interactive counter %d %s"),ViewLot.Directory,*Address(ViewLot));
+                return;
+            }
+            Ground=Height(Here)+.14;
+            UE_LOG(LogTemp,Display,TEXT("VEY showcase %d %d %d %s"),Cut,ViewLot.Directory,TradeOf(ViewLot),*Address(ViewLot));
+        }
+        const double T=FMath::Clamp((Frame-40.)/47.,0.,1.);
+        const double F=T*T*(3.-2.*T);
+        const V Cam=WindowCentre+WindowAxis*(1.32-2.64*F)-Left(WindowAxis)*(1.94-.59*FMath::Sin(F*UE_PI));
+        if(!Allowed(Cam,false)){Fail(TEXT("blocked"));return;}
+        ReviewEye=Anchor+Z(Cam-Shift,Height(Cam)+1.69)*100.;
+        ReviewAim=(Anchor+Z(WindowCentre-Shift,WindowBase+1.36)*100.-ReviewEye).Rotation();
+        ReviewFov=71.;
+        if(Frame>=40)
+        {
+            UE_LOG(LogTemp,Display,TEXT("VEY cabinet pose %d %d %.4f %.4f %.4f"),Cut,Frame,Cam.X,Cam.Y,WindowBase);
+            FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Cabinet%03d.jpg"),Cut*48+Frame-40),false,false);
+        }
+    }
+    void TradeFilm()
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        constexpr int Town[]={0,2,8,3};
+        constexpr int Courier[]={1,4,7,11};
+        const int Cut=HallTick/120,Frame=HallTick%120;
+        ++HallTick;
+        if(Cut>=4){UE_LOG(LogTemp,Display,TEXT("VEY TRADE PASS"));FPlatformMisc::RequestExit(false);return;}
+        if(!Frame)
+        {
+            if(!HallView(Town[Cut],0))FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if(Frame<3)return;
+        const int Lead=Courier[Cut];
+        const auto& Way=Paths[Lead];
+        const V Axis=(Way.Value-Way.Key).GetSafeNormal();
+        const V Mid=(Way.Key+Way.Value)*.5;
+        const double Len=(Way.Value-Way.Key).Size()*.5-.77;
+        if(Len<1.){UE_LOG(LogTemp,Error,TEXT("VEY no trade route"));FPlatformMisc::RequestExit(false);return;}
+        const double SpeedM=Pawn->Rounds[Lead].Speed*.01;
+        const double Span=Len/SpeedM+FMath::Min(.51,Len/(SpeedM*3.));
+        const double Period=2.*Span+10.4+Lead%5+2.85+.81*(Lead%4);
+        const double ShiftTime[]={.30,.74,.09,.54};
+        Pawn->Clock=float(Period*(1.-ShiftTime[Cut])+Span+1.85+(Frame-24)/24.);
+        const double T=FMath::Clamp((Frame-24)/95.,0.,1.);
+        // Inside the colonnade at the third stop, shoot from the pavement.
+        const bool Close=Cut==2;
+        const V Camera=Mid-Left(Axis)*(Close?1.45-.12*T:3.64-T*.33)+Axis*((T-.5)*(Close?.33:.89));
+        ReviewEye=Anchor+Z(Camera-Shift,Height(Camera)+1.57)*100.;
+        ReviewAim=(Anchor+Z(Mid-Shift,Height(Mid)+(Close?1.36:1.10))*100.-ReviewEye).Rotation();
+        ReviewFov=Close?86.:61.;
+        if(Frame==24)UE_LOG(LogTemp,Display,TEXT("VEY trade %d leader=%d length=%.2f"),Cut,Lead,Len);
+        if(Frame>=24)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Trade%04d.png"),Cut*96+Frame-24),true,false);
+    }
+    void StreetFilm()
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        constexpr int StopsToVisit[]={0,2,3,8,5};
+        const int Cut=HallTick/120,Frame=HallTick%120;
+        ++HallTick;
+        if(Cut>=5){UE_LOG(LogTemp,Display,TEXT("VEY FILM PASS"));FPlatformMisc::RequestExit(false);return;}
+        const int S=StopsToVisit[Cut];
+        if(Frame==0 && !HallView(S,Cut%2)){FPlatformMisc::RequestExit(false);return;}
+        if(Frame<24)return;
+        const auto& Tram=Stops[S];
+        const auto& Block=Blocks.FindChecked(FIntPoint(Tram.I,Tram.J));
+        const double T=(Frame-24)/95.;
+        const V D=Block.VaultAxis*(Cut%2?-1.:1.);
+        Step(D*(2.23/24.));
+        Ground=Height(Here)+(OnWalk(Here)?.14:0.);
+        const double Pan=FMath::SmoothStep(0.,1.,T);
+        Look.Yaw=Z(D,0).Rotation().Yaw+(Cut%2?1.:-1.)*(12.*Pan-6.);
+        Look.Pitch=(Cut==0?12.:5.)+(Cut==4?16.:9.)*Pan;
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Street%04d.png"),Cut*96+Frame-24),true,false);
+    }
+    void HallCheck()
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        const int Cut=HallTick/43,Phase=HallTick%43;
+        ++HallTick;
+        auto Fail=[](const TCHAR* What){UE_LOG(LogTemp,Error,TEXT("VEY HALL FAIL %s"),What);FPlatformMisc::RequestExit(false);};
+        if(!Phase)
+        {
+            if(Cut<16)
+            {
+                if(!HallView(Cut,Cut%2) || !Allowed(Here,false)){Fail(TEXT("access"));return;}
+                int Lots=0,Added=0,Near=0,Tris=0;
+                for(auto& Pair:Blocks)
+                {
+                    Lots+=Pair.Value.Lots.Num();Tris+=Pair.Value.Count;
+                    if(Pair.Value.LOD==2)Near++;
+                    for(const auto& Parcel:Pair.Value.Lots)if(Parcel.Number>=960 && !Parcel.Arcade)Added++;
+                }
+                UE_LOG(LogTemp,Display,TEXT("VEY HALL %d %s blocks=%d lots=%d infill=%d close=%d triangles=%d"),Cut,Stops[Cut].Name,Blocks.Num(),Lots,Added,Near,Tris);
+                if(Cut==15)Look.Pitch=4;
+            }
+            else if(Cut<24)
+            {
+                int Kind=Cut-16;
+                bool Found=false;
+                Ride(0);
+                for(auto& Pair:Blocks)
+                {
+                    if(Pair.Value.LOD!=2)continue;
+                    for(auto& Parcel:Pair.Value.Lots)
+                    {
+                        if(Parcel.Kind!=Kind || Parcel.Arcade)continue;
+                        V ApproachAt=Parcel.Front-Left(Parcel.X)*1.41;
+                        if(!Allowed(ApproachAt,false))continue;
+                        Here=ApproachAt;
+                        if(Door()!=&Parcel)continue;
+                        UseDoor();
+                        if(Floor!=0 || !Allowed(In,true)){Fail(TEXT("room"));return;}
+                        if(FParse::Param(FCommandLine::Get(),TEXT("GuildAudit")))
+                        {
+                            UE_LOG(LogTemp,Display,TEXT("VEY Bounds %d %.5f %.5f %.5f %.5f"),Kind,Room.Bounds.Max.X,Room.Bounds.Max.Y,In.X,In.Y);
+                            UE_LOG(LogTemp,Display,TEXT("VEY Room mesh %d %d"),Kind,Suite.Count);
+                            for(const auto& Wall:Room.Walls)
+                                UE_LOG(LogTemp,Display,TEXT("VEY Wall %d %.5f %.5f %.5f %.5f"),Kind,Wall.Min.X,Wall.Min.Y,Wall.Max.X,Wall.Max.Y);
+                        }
+                        Found=true;
+                        Look.Pitch=2.;
+                        UE_LOG(LogTemp,Display,TEXT("VEY HALL interior %d %s"),Kind,*Address(Home));
+                        break;
+                    }
+                    if(Found)break;
+                }
+                if(!Found){Fail(TEXT("room type"));return;}
+            }
+            else if(Cut<28)
+            {
+                const int StopId=(Cut-24)*3;
+                Ride(StopId);
+                const auto& Tram=Stops[StopId];
+                auto& Block=Blocks.FindChecked(FIntPoint(Tram.I,Tram.J));
+                double Best=0.;
+                for(int K=0;K<Block.Edge.Num();K++)
+                {
+                    V A=Block.Site+Block.Edge[K],D=Block.Site+Block.Edge[(K+1)%Block.Edge.Num()]-A;
+                    V Axis=D.GetSafeNormal();
+                    if(FMath::Abs(Dot(Axis,Block.VaultAxis))>.86 || D.Size()<=Best)continue;
+                    V Start=A+Axis*4.8;
+                    if(!Allowed(Start,false))continue;
+                    Here=Start;Best=D.Size();
+                    Ground=Height(Here)+(OnWalk(Here)?.14:0.);
+                    Look=FRotator(Cut%2?15.:9.,Z(Axis,0).Rotation().Yaw+13.,0.);
+                }
+                if(!Best){Fail(TEXT("street"));return;}
+            }
+            else
+            {
+                UE_LOG(LogTemp,Display,TEXT("VEY HALL PASS 16 districts 8 occupancies 4 side streets"));
+                FPlatformMisc::RequestExit(false);return;
+            }
+        }
+        if(Phase==36 && Cut<16)
+        {
+            int Active=0;
+            for(const auto& P:Paths)if(P.Key!=P.Value)++Active;
+            if(auto* Body=Pawn->Shapes.FindRef(TEXT("Pil0T")).Get())
+            {
+                UE_LOG(LogTemp,Display,TEXT("VEY WALKERS %d active=%d visible=%d delta=%s"),Cut,Active,int(Body->IsVisible()),*(Body->GetComponentLocation()-Anchor-Z(Here-Shift,Ground)*100.).ToString());
+            }
+            else UE_LOG(LogTemp,Display,TEXT("VEY WALKERS %d active=%d missing"),Cut,Active);
+        }
+        if(Phase==37)
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Hall%02d.png"),Cut),true,false);
+    }

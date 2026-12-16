@@ -1,0 +1,14 @@
+TORRID    /    THE BELL BELOW    /    SABLE
+
+Brine and Marl    /    Ash Stairs character development build
+
+O    Close-up with hood off. Press again for a front view.
+Hold right mouse in close-up for eye detail.
+N    Call out across the lift shaft.
+X    Play the second line once the first has finished.
+Z    Call for silence as Brine or ask for the lamp as Marl. Use front view to see the full gesture.
+F6   First person, rear and front views.
+F4   Cycle hood, open face and the thermal layer outside the close-up.
+F7   Inspect a hand. F3   Reach. E   Interact.
+WASD to move, Shift to sprint. Look down to see your feet. F8 hides the study.
+The character and outfit choices are local to this visit.

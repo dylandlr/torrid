@@ -1,0 +1,82 @@
+TORRID    THE LAST RAIN
+ASH STAIRS    /    WINDOWS DEVELOPMENT BUILD
+
+Extract the entire archive into a writable folder. Keep the Engine and
+Torrid subfolders together. Run Play Ash Stairs.cmd for the five-stop visit.
+Run Torrid.exe for the main story. The story uses separate saves.
+
+The visit starts on Kettle Mile. Look for the white pressure inspector.
+WASD to move, mouse to look, Shift to run. Use E by a door to enter.
+Hold the right mouse button on foot to inspect an object at close range.
+Use E at the lift, up or down to choose a floor, then E again. C returns
+you to the street. J opens the tram map. M leaves the regional visit.
+
+THE COPPER WORKS
+
+Look for a bronze sun above the footpath near the tram halls. Step up to
+the green cistern beside it and face the tap. G draws water. At a shop
+counter, face the red register and press G to check the till. On a pad
+use X for either action. These actions do not change money or inventory.
+
+Press F on the road to call a steam cab, or use F beside a parked one.
+Use W and S for forward and reverse, A and D to steer and Space to brake.
+Press F to park and step out where the pavement is clear. On a controller
+use D-pad up, the left stick and A. See Gallery/Copper/Copper.mp4 for
+an 18-second tour of the water point, shop counter and coach.
+
+THE WATER LINE
+
+Press U on foot outside to visit the nearest tram stop. J opens the map.
+Use the arrow keys to choose a district and E to travel. Press U again
+after arrival to face the hall. The Salt Apron has an open platform.
+
+STORM CICADAS
+
+Press U on foot in Kettle Mile. Press T for the loupe near the pressure
+roost. Hold right mouse or LT for the gear train. T or Esc returns
+to walking. The 8 cm wardens lead ten scouts
+down the rails. Look for them in Crane Orchard, Westing Yard and Tern
+Gardens as well. A second flight takes about a minute or two.
+See StormFlight.html for the films and mechanism study.
+
+WORKING AUTOMATA
+
+K cycles through nearby machines. Follow the bearing, approach the machine
+or the tap beneath the heron, then press G for a priority job. Stay nearby
+through the next exchange. Find the mole through the grate in the street.
+Press R to inspect your selected machine and R again to remove its casing.
+Orbit with the arrows, hold right mouse to zoom and press Esc to return.
+On a controller use D-pad down to locate, X for priority and RS for the loupe.
+D-pad right opens the inspection view and toggles the casing. Use the right
+stick to orbit, LT to magnify and B to return.
+
+Browse Districts.html for the photographic guide and street films.
+Residents stop to confer and show goods along the shopfronts. These
+encounters are ambient activity. The claim quest begins inside Orr & Finch.
+
+ONE LITRE SHORT
+
+Press 6 outside for Orr & Finch. Walk to the front door, press E, then
+walk forward to the scale and press E to take the claim. Press C to exit.
+At Nine Reeds next door (Y outdoors), repeat at the test bench to take
+the phial. Bring it back to Nib at the scale. The claim lasts for this
+visit. Both buildings have working lifts near the front doors.
+
+Press 1 through 5 outdoors to jump directly to the five listening points.
+    1   Ash Stairs          /   The pipe
+    2   Old Chimes          /   The ferry pilot
+    3   Glass Hill          /   The aquarium post
+    4   Cold Foundry        /   The condenser
+    5   Salt Apron          /   The stump
+
+Hold Q at each place. The fifth reading reveals the connection. Your trail
+lasts for this visit. H inspects the seed. F8 hides the study arms.
+7, 8, 9 and 0 preview poses. The display pieces are fixed scenery.
+
+This is a work in progress. The five-stop trail and the new first-person
+arms are available in the Ash Stairs visit. The regular story and the
+older guides retain the original art and controls. No sign-in or fal key
+is needed for play.
+
+Open Five Readings.html in a browser for the local illustrated field guide.
+See Credits.md and NOTICES.txt for credits and third-party notices.

@@ -1,0 +1,519 @@
+#include "Tide.h"
+#include "Misc/Paths.h"
+#include "TideAudio.h"
+#include "Components/PointLightComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "ProceduralMeshComponent.h"
+#include "UnrealClient.h"
+
+namespace Chimes
+{
+    const TCHAR* Gear[]={TEXT("Starling"),TEXT("Sunbell"),TEXT("Crescent"),TEXT("Mallet")};
+    const TCHAR* Names[]={TEXT("Starling"),TEXT("Sunbell"),TEXT("Crescent"),TEXT("Vesper")};
+    const TCHAR* Acts[]={TEXT("Starshot"),TEXT("Fanburst"),TEXT("CrescentArc"),TEXT("IronPeal")};
+    const TCHAR* Arts[]={TEXT("Still"),TEXT("Toll"),TEXT("Slip")};
+    const TCHAR* Spells[]={TEXT("StillHour"),TEXT("FullToll"),TEXT("SlipWind")};
+    constexpr float Delay[]={.215f,.64f,.39f,.83f};
+    constexpr float Cost[]={40,55,16};
+    FString Id(const TCHAR* Prefix,int I){return FString(Prefix)+FString::FromInt(I);}
+}
+
+void ATidePawn::BellSound(const TCHAR* Key)
+{
+    if(!bTest) Sound->Cue(Key);
+#if WITH_EDITOR
+    if(Shot==TEXT("Reel") && Frame>=1152)
+        UE_LOG(LogTemp,Display,TEXT("NINTH SYNC %d %s"),Frame-1152,Key);
+#endif
+}
+
+void ATidePawn::StartBell(bool Practice)
+{
+    if(!Shapes.Contains(TEXT("Warden0"))) return;
+    auto ReturnAt=Bell.Active?Bell.Home:Position;
+    auto ReturnView=Bell.Active?Bell.Facing:View;
+    Bell=FBellRun();
+    Bell.Active=true; Bell.Practice=Practice;
+    Bell.Workshop=Practice?0:WorkshopTrial();
+    Bell.Home=ReturnAt; Bell.Facing=ReturnView;
+    if(!Practice)
+    {
+        if(Has(TEXT("medic"))) Bell.Flasks++;
+        if(!Bell.Workshop && Has(TEXT("chime1"))) Bell.Drops++;
+        if(!Bell.Workshop && Has(TEXT("chime2"))) Bell.Flasks++;
+        if(!Bell.Workshop && Has(TEXT("chime3"))) Bell.Life+=15;
+        if(Has(TEXT("clerk"))) Bell.Drops++;
+        if(Has(TEXT("rigger"))) Bell.Life+=20;
+    }
+    Position={-1345,0,167};View={7,0,0};
+    Momentum=FVector2D::ZeroVector;
+    Focus=INDEX_NONE;Tip=0;Quiet=0;
+    Page(EPage::Walk);
+    if(!bTest) Sound->SetTrial(true);
+    BellSound(TEXT("TrialIntro"));
+    BellSound(TEXT("BellDrive"));
+    Bell.Music=12;
+    Bell.Hint=TEXT("Break three flights of clock moths. Evade the red charge.");
+    if(Bell.Workshop==1)Bell.Hint=TEXT("Counterpoint   /   Moths dive in pairs.");
+    if(Bell.Workshop==2)Bell.Hint=TEXT("The spindle   /   Watch the crossing orbits.");
+    if(Bell.Workshop==3)Bell.Hint=TEXT("Lost seconds   /   Every flight quickens.");
+    Bell.HintTime=3.3f;
+}
+
+void ATidePawn::LeaveBell()
+{
+    bool Practice=Bell.Practice, Won=Bell.Result==1;
+    if(!bTest) Sound->SetTrial(false);
+    Bell.Active=false;
+    Position=Bell.Home;View=Bell.Facing;
+    Momentum=FVector2D::ZeroVector;
+    BellRender(Position,View);
+    Page(Practice?EPage::Title:EPage::Walk);
+    if(!Practice && Won)
+    {
+        if(Bell.Workshop)
+        {
+            Marks.Add(FString::Printf(TEXT("chime%d"),Bell.Workshop));
+            Refresh();Checkpoint();
+            Notification=Bell.Workshop==1?TEXT("Counterpoint   /   Extra dew at the Ninth Bell"):
+                Bell.Workshop==2?TEXT("The spindle   /   Extra flask at the Ninth Bell"):
+                TEXT("Lost seconds   /   More life at the Ninth Bell");
+            NotifyTime=6;return;
+        }
+        Marks.Add(TEXT("ninth")); Marks.Add(TEXT("primed"));
+        Refresh(); Checkpoint();Notification=TEXT("Bell seal earned. Basin pump primed."); NotifyTime=5;
+    }
+}
+
+void ATidePawn::BellControl(float Dt,APlayerController* PC)
+{
+    auto Key=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
+    if(Key(EKeys::V)||Key(EKeys::Gamepad_Special_Left)){LeaveBell();return;}
+    if(Bell.Result)
+    {
+        if(Key(EKeys::Enter)||Key(EKeys::Gamepad_FaceButton_Bottom)||Key(EKeys::Escape))
+        {
+            if(Bell.Result<0 && !Key(EKeys::Escape)) StartBell(Bell.Practice);
+            else LeaveBell();
+        }
+        return;
+    }
+    if(Key(EKeys::Escape)||Key(EKeys::Gamepad_Special_Right))
+    {
+        Bell.Paused=!Bell.Paused;
+        if(!bTest) Sound->SetTrialPaused(Bell.Paused);
+        return;
+    }
+    if(Bell.Paused)return;
+    MoveInCourt(Dt);
+    Position.X=FMath::Clamp(Position.X,-1490.,-1000.);
+    Position.Y=FMath::Clamp(Position.Y,-245.,245.);
+    Focus=INDEX_NONE;
+    int Cmd=0;
+    FKey Numbers[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+    for(int i=0;i<4;i++) if(Key(Numbers[i])) Cmd=i+1;
+    if(Key(EKeys::MouseScrollUp)||Key(EKeys::Gamepad_FaceButton_Top)) Cmd=1+(Bell.Weapon+1)%4;
+    if(Key(EKeys::MouseScrollDown)) Cmd=1+(Bell.Weapon+3)%4;
+    if(Key(EKeys::F)||Key(EKeys::Gamepad_FaceButton_Left)) Cmd=5;
+    if(Key(EKeys::RightMouseButton)||Key(EKeys::Gamepad_LeftTrigger)) Cmd=6;
+    if(Key(EKeys::SpaceBar)||Key(EKeys::Gamepad_FaceButton_Bottom)) Cmd=7;
+    if(Key(EKeys::H)||Key(EKeys::Gamepad_DPad_Down)) Cmd=8;
+    if(Key(EKeys::G)||Key(EKeys::Gamepad_DPad_Up)) Cmd=9;
+    BellStep(Dt,Cmd,PC->IsInputKeyDown(EKeys::LeftMouseButton)||PC->IsInputKeyDown(EKeys::Gamepad_RightTrigger));
+}
+
+void ATidePawn::BellStep(float Dt,int Command,bool Strike)
+{
+    using namespace Chimes;
+    auto& B=Bell;
+    if(!B.Active || B.Result || B.Paused)return;
+    B.Time+=Dt;
+    for(auto* Time:{&B.Lock,&B.Shot,&B.Hit,&B.Cast,&B.Freeze,&B.Dodge,&B.Drink,&B.Damage,&B.Swap,&B.Shard,&B.HintTime,&B.Music})
+        *Time=FMath::Max(0.f,*Time-Dt);
+    if(B.Music==0){BellSound(TEXT("BellDrive"));B.Music=12;}
+    B.Flux=FMath::Min(100.f,B.Flux+Dt*(Has(TEXT("ninth"))&&!B.Practice?11.f:7.f));
+    auto Hint=[&](const TCHAR* S){B.Hint=S;B.HintTime=1.36f;};
+    if(Command>=1 && Command<=4 && B.Weapon!=Command-1)
+    {
+        B.Weapon=Command-1; B.Swap=.24f;B.Shot=0;BellSound(TEXT("Chamber"));
+    }
+    if(Command==8 || Command==9)
+    {
+        int& Units=Command==8?B.Flasks:B.Drops;
+        float& Stat=Command==8?B.Life:B.Flux;
+        float Limit=Command==8 && !B.Practice && Has(TEXT("rigger"))?120:100;
+        if(!Units) Hint(TEXT("No doses left"));
+        else if(Stat>=Limit) Hint(TEXT("Already full"));
+        else if(B.Drink==0)
+        {
+            --Units; B.Item=Command-8;B.Drink=.62f;
+            BellSound(B.Item?TEXT("ChargeDew"):TEXT("Flask"));
+            Stat=FMath::Min(Limit,Stat+(B.Item?65:48));
+        }
+    }
+    bool Shock=false;
+    if(Command>=5 && Command<=7 && !B.Cast)
+    {
+        int K=Command-5;
+        if(K==1 && B.Next>0) Hint(TEXT("Wait for the next flight."));
+        else if(B.Flux<Cost[K]) Hint(B.Drops?TEXT("Low charge. Take a drop of dew."):TEXT("Wait for charge to recover."));
+        else
+        {
+            B.Power=K;B.Flux-=Cost[K]; B.Cast=.55f;BellSound(Spells[K]);
+            if(K==0) B.Freeze=3;
+            if(K==1) Shock=true;
+            if(K==2)
+            {
+                B.Dodge=.48f;
+                double Dir=FMath::Abs(Momentum.Y)>30?FMath::Sign(Momentum.Y):(Position.Y>0?-1.:1.);
+                Position.Y=FMath::Clamp(Position.Y+Dir*159,-240.,240.);
+            }
+        }
+    }
+    if(B.Next>0)
+    {
+        B.Next-=Dt;
+        if(B.Next<=0)
+        {
+            ++B.Wave;B.WaveTime=0;
+            if(B.Wave==2) BellSound(TEXT("TrialRise"));
+            if(B.Wave==3) BellSound(TEXT("TrialBoss"));
+            for(int i=0;i<=B.Wave;i++)
+            {
+                auto& M=B.Moths[i]; M=FBellMoth();
+                M.Health=M.Max=i==3?320:72+16*B.Wave;
+                M.At=FVector(-465-26*i,(i-B.Wave*.5)*258,305+(i%2)*66);
+                M.Wind=B.Workshop==1?2.54f+1.76f*(i/2)+.19f*(i%2):2.3f+.97f*i;M.Mode=1;
+            }
+        }
+        return;
+    }
+    float Step=B.Freeze>0?.045f*Dt:Dt;
+    B.WaveTime+=Step;
+    int Alive=0; B.Focus=-1;
+    double Best=1e6;
+    float Dist[4]={},Miss[4]={};
+    for(int i=0;i<4;i++)
+    {
+        auto& M=B.Moths[i];
+        if(M.Health<=0)continue;
+        M.Flash=FMath::Max(0.f,M.Flash-Dt);
+        M.Wind-=Step*(B.Workshop==3 && M.Mode==1?1.f+.16f*B.Wave:1.f);
+        float Phase=B.WaveTime*1.48f+i*2.1f;
+        if(M.Mode==1)
+        {
+            FVector To(-705-50*FMath::Cos(Phase),(i-B.Wave*.5)*177+103*FMath::Sin(Phase),240+71*FMath::Cos(Phase*1.16f));
+            if(B.Workshop==2)
+                To=FVector(-695-102*FMath::Cos(Phase),314*FMath::Sin(Phase*.94+i),247+94*FMath::Sin(Phase*1.64));
+            M.At=FMath::VInterpTo(M.At,To,Step,2);
+            if(M.Wind<=0){M.Mode=2;M.Target=Position;M.Wind=.95f;BellSound(TEXT("MothCall"));}
+        }
+        else if(M.Mode==2)
+        {
+            M.At.Z+=Step*19;
+            if(M.Wind<=0){M.Mode=3;M.Wind=.57f;}
+        }
+        else if(M.Mode==3)
+        {
+            M.At=FMath::Lerp(M.At,M.Target+FVector(91,0,9),double(FMath::Min(1.f,Step/FMath::Max(Step,M.Wind+Step))));
+            if(M.Wind<=0)
+            {
+                if(!B.Dodge && (Position-M.Target).Size2D()<107)
+                {
+                    B.Life=FMath::Max(0.f,B.Life-(i==3?26:15));B.Damage=.34f;
+                    BellSound(TEXT("StrikeGlass"));
+                }
+                M.Mode=4;M.Wind=.85f;
+            }
+        }
+        else if(M.Wind<=0){M.Mode=1;M.Wind=2.45f+.34f*i;}
+        FVector D=M.At-Position;
+        Dist[i]=D.Size();
+        double Along=D.Dot(View.Vector());
+        Miss[i]=Along>0?(D-View.Vector()*Along).Size():9999;
+        if(Miss[i]<(i==3?80:49) && Miss[i]<Best){Best=Miss[i];B.Focus=i;}
+        ++Alive;
+    }
+    const bool Fire=Strike && B.Lock==0 && B.Swap==0 && B.Drink==0;
+    if(Fire)
+    {
+        B.Lock=Delay[B.Weapon]; B.Shot=B.Lock;
+        BellSound(Acts[B.Weapon]);
+        B.Impact=B.Focus<0?Position+View.Vector()*1030:B.Moths[B.Focus].At;
+    }
+    for(int i=0;i<4;i++)
+    {
+        auto& M=B.Moths[i]; if(M.Health<=0)continue;
+        float Hit=Shock?61:0;
+        if(Fire)
+        {
+            if(B.Weapon==0 && B.Focus==i)Hit+=32;
+            if(B.Weapon==1 && Miss[i]<68+Dist[i]*.17f) Hit+=Dist[i]<355?96:43;
+            if(B.Weapon==2 && Dist[i]<315 && Miss[i]<180) Hit+=124;
+            if(B.Weapon==3 && Dist[i]<247) Hit+=183;
+        }
+        if(Hit==0)continue;
+        B.Hit=.15f;M.Flash=.16f;M.Health-=Hit;
+        if(M.Health<=0)
+        {
+            --Alive;++B.Kills;B.Burst=M.At;B.Shard=.46f;
+            B.Flux=FMath::Min(100.f,B.Flux+11);BellSound(TEXT("BreakWing"));
+        }
+        else
+        {
+            if(Shock||B.Weapon>=2){M.Mode=1;M.Wind=2.3f;}
+            BellSound(TEXT("Shard"));
+        }
+    }
+    if(!Alive && B.Wave<3)
+    {
+        B.Focus=-1;
+        B.Next=1.45f;
+    }
+    if(B.Life<=0 || (!Alive && B.Wave==3))
+    {
+        B.Result=B.Life<=0?-1:1;
+        if(!bTest) Sound->SetTrial(false);
+        BellSound(B.Result==1?TEXT("TrialWin"):TEXT("TrialFall"));
+    }
+}
+
+void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
+{
+    using namespace Chimes;
+    auto& B=Bell;
+    auto Show=[&](FString Key,bool On,FVector P,FRotator Rot,FVector Scale)
+    {
+        auto* C=Shapes.FindRef(Key).Get();
+        if(!C) return;
+        bool Visible=On&&B.Active&&B.Result==0;
+        if(C->IsVisible()!=Visible)C->SetVisibility(Visible);
+        if(Visible)
+        {
+            C->SetRelativeLocationAndRotation(P,Rot);
+            C->SetRelativeScale3D(Scale);
+        }
+    };
+    for(int i=0;i<4;i++)
+    {
+        auto& M=B.Moths[i];
+        bool On=M.Health>0;
+        float Size=(i==3?1.6f:1.f)*(1+M.Flash)*(M.Mode==4?.76f:1);
+        FRotator Rot=(M.At-At).Rotation();
+        Rot.Roll=FMath::Sin(B.WaveTime*3+i)*11+M.Flash*130;
+        Show(Id(TEXT("Warden"),i),On,M.At,Rot,FVector(Size));
+        float Flap=FMath::Sin(B.WaveTime*14+i)*44;
+        Show(Id(TEXT("WingL"),i),On,M.At,Rot+FRotator(0,0,Flap),FVector(Size));
+        Show(Id(TEXT("WingR"),i),On,M.At,Rot-FRotator(0,0,Flap),FVector(Size));
+        Show(Id(TEXT("Tell"),i),On && M.Mode==2,M.At-Rot.Vector()*26,Rot+FRotator(0,0,B.Time*170),FVector(Size*(1.12f+M.Wind*1.8f)));
+    }
+    float Progress=B.Shot/Delay[B.Weapon];
+    float Swing=FMath::Sin(UE_PI*Progress);
+    float Bob=Prefs[3]?0:FMath::Sin(B.Time*5)*.7f+FMath::Sin(Distance*.034)*.9f;
+    bool Hand=B.Weapon>=2;
+    FVector P(41-6*Progress,21+Bob,-13+Bob-17*FMath::Sin(B.Swap/.24f*UE_PI));
+    FRotator Pose(4+11*Progress,-13,-8+Bob);
+    if(Hand)
+    {
+        P=FVector(49,26-Swing*37,-22+Bob+Swing*9);
+        Pose=FRotator(-25-38*Swing,-6+27*Swing,16-81*Swing);
+    }
+    FVector HandAt=At+Angle.RotateVector(P);
+    for(int i=0;i<4;i++) Show(Gear[i],B.Weapon==i,HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
+    for(int i=0;i<2;++i)
+    {
+        float U=1-B.Drink/.62f;
+        FVector Here=At+Angle.RotateVector(FVector(43-18*U,-20+14*U,-31+26*FMath::Sin(U*UE_PI)));
+        Show(i?TEXT("Dew"):TEXT("Tonic"),i==B.Item && B.Drink>0,Here,Angle+FRotator(0,0,-70*U),FVector(.81));
+    }
+    float Pulse=1-B.Cast/.55f;
+    for(int i=0;i<3;i++)
+        Show(Arts[i],B.Power==i && B.Cast>0,At+Angle.Vector()*(66+Pulse*252),Angle+FRotator(0,0,Pulse*132),FVector(.12+Pulse*2.1));
+    for(int i=0;i<18;i++)
+    {
+        FVector A,Z;
+        bool On=false;
+        if(i<3)
+        {
+            On=!Hand && B.Shot>Delay[B.Weapon]-.082f && (i==0 || B.Weapon==1);
+            A=HandAt+Angle.RotateVector({30,-7,4});
+            Z=B.Impact+Angle.RotateVector({0,i==1?-89.:i==2?89.:0.,i?20.:0.});
+        }
+        else
+        {
+            On=B.Shard>0;
+            float T=.46f-B.Shard;
+            FVector V=FRotator(47*FMath::Sin(i*5.f),137.5*i,0).Vector()*(175+19*i);
+            A=B.Burst+V*T-FVector(0,0,290*T*T);
+            Z=A+V*B.Shard*.11;
+        }
+        Show(Id(TEXT("Trace"),i),On,A,(Z-A).Rotation(),FVector(1.35,(Z-A).Size()*.01,1.35));
+    }
+    if(FlashLight)
+    {
+        FlashLight->SetRelativeLocation(B.Shard>.28f?B.Burst:HandAt+Angle.Vector()*65);
+        FlashLight->SetLightColor(B.Shard>.28f||B.Weapon%2?FLinearColor(1,.24f,.055f):FLinearColor(.1f,.75f,1));
+        FlashLight->SetIntensity(B.Active&&!B.Result?180+2000*Progress*Progress+1100*B.Cast+1100*B.Shard:0);
+    }
+}
+
+void ATideHUD::BellHUD()
+{
+    using namespace Chimes;
+    auto& B=P->Bell;
+    FLinearColor White(.95f,.9f,.78f),Amber(1,.62f,.23f),Blue(.19f,.95f,1),Dark(.003f,.005f,.009f),Red(1,.18f,.07f);
+    float C=W*.5f,M=H*.5f;
+    if(B.Result || B.Paused)
+    {
+        Wash(0,0,W,H,Dark,.98f,.56f);
+        Text(B.Paused?(B.Workshop==1?TEXT("Counterpoint"):B.Workshop==2?TEXT("The spindle"):B.Workshop==3?TEXT("Lost seconds"):TEXT("The Ninth Bell")):B.Result<0?TEXT("The clock falls silent"):TEXT("The bell rings true"),122,M-143,60,White,2);
+        Text(FString::Printf(TEXT("%d of 9 clock moths broken"),B.Kills),124,M-42,26,Amber,2);
+        if(B.Result>0&&!B.Practice)Text(B.Workshop?TEXT("Return to the workshop to collect your Ninth Bell bonus."):TEXT("Return to keep the bell seal and prime the basin pump."),124,M+7,25,White,2);
+        Text(B.Paused?(P->bPad?TEXT("Menu   Resume      View   Leave"):TEXT("Esc   Resume        V   Leave")):
+            B.Result<0?(P->bPad?TEXT("A   Retry       View   Leave"):TEXT("Enter   Retry       V   Leave")):
+            P->bPad?TEXT("A   Return"):TEXT("Enter   Return"),124,M+100,23,White);
+        return;
+    }
+    Wash(0,0,W,143,Dark,.85f,0,true);
+    Wash(0,H-202,W,202,Dark,0,.96f,true);
+    if(B.Damage>0) Wash(0,0,W,H,Red,.92f*B.Damage,0,true);
+    if(B.Freeze>0) Wash(0,0,W,H,Blue,.16f,0,true);
+    Text(TEXT("The Ninth Bell"),48,27,32,White,2);
+    Text(FString::Printf(TEXT("Flight %d / 3      %d of 9"),FMath::Max(1,B.Wave),B.Kills),W-50,35,21,White,0,1);
+    if(B.HintTime>0) Text(B.Hint,C,43,23,White,2,.5f);
+    bool Danger=false;
+    for(int i=0;i<4;i++)
+    {
+        auto& T=B.Moths[i]; if(T.Health<=0)continue;
+        bool Charge=T.Mode==2||T.Mode==3;
+        Danger|=Charge;
+        FVector2D Pt;
+        if(!PlayerOwner->ProjectWorldLocationToScreen(T.At,Pt,true))continue;
+        Pt/=Unit;
+        if(Pt.X<41||Pt.X>W-41||Pt.Y<95||Pt.Y>H-124)continue;
+        float Y=Pt.Y-54;
+        Rect(Pt.X-36,Y,72,5,Dark);
+        Rect(Pt.X-36,Y,72*T.Health/T.Max,4,T.Flash>0?White:Charge?Red:Amber);
+    }
+    if(Danger)Text(P->bPad?TEXT("A   Slip"):TEXT("Space   Slip"),C,M+90,25,Red,0,.5f);
+    FLinearColor Mark=B.Hit?Red:B.Focus>=0?Blue:White;
+    for(int D:{-1,1})
+    {
+        Line(C+7*D,M,C+16*D,M,Mark,2);
+        Line(C,M+7*D,C,M+16*D,Mark,2);
+        if(B.Hit)for(int E:{-1,1})Line(C+9*D,M+9*E,C+19*D,M+19*E,White,2);
+    }
+    Text(FString::Printf(TEXT("Vitality  %.0f"),B.Life),49,H-132,21,White);
+    Rect(49,H-98,286,6,Dark);Rect(49,H-98,286*B.Life/(P->Has(TEXT("rigger"))&&!B.Practice?120:100),6,Amber);
+    Text(FString::Printf(TEXT("Charge  %.0f"),B.Flux),49,H-86,20,White);
+    Rect(49,H-53,286,5,Dark);Rect(49,H-53,2.86f*B.Flux,5,Blue);
+    Text(Names[B.Weapon],W-48,H-137,34,White,2,1);
+    Text(P->bPad?TEXT("Y   Cycle     RT   Attack"):TEXT("1 – 4   Switch      LMB   Attack"),W-48,H-85,19,White,0,1);
+    Text(P->bPad?FString::Printf(TEXT("Down   Tonic %d     Up   Dew %d"),B.Flasks,B.Drops):FString::Printf(TEXT("H   Tonic %d      G   Dew %d"),B.Flasks,B.Drops),W-48,H-51,18,Amber,0,1);
+    Text(B.Freeze>0?TEXT("Time held"):P->bPad?TEXT("X   Still 40       LT   Toll 55       A   Slip 16"):TEXT("F   Still 40       RMB   Toll 55       Space   Slip 16"),C,H-88,21,B.Freeze>0?Blue:White,0,.5f);
+    Text(P->bPad?TEXT("Menu   Pause"):TEXT("Esc   Pause"),C,H-49,16,White,0,.5f);
+}
+
+// The captured demo steers the actual pawn, never changes enemy health.
+void ATidePawn::BellDemo(int Step)
+{
+    float T=(Step-FMath::Clamp(Step-69,0,37)*.83f)/24.f;
+    Position.Y=98*FMath::Sin(T*1.68f);
+    Position.X=-1310+140*FMath::Sin(T*.81f);
+    int Target=-1;
+    for(int I=0;I<4;I++)
+        if(Bell.Moths[I].Health>0 && (Target<0||Bell.Moths[I].Mode>Bell.Moths[Target].Mode))Target=I;
+    if(Target>=0)View=FMath::RInterpTo(View,(Bell.Moths[Target].At-Position).Rotation(),1.f/24,11);
+    int Cmd=Step==61?3:Step==116?2:Step==177?6:Step==194?5:Step==212?9:Step==222?1:Step==248?7:0;
+    bool Strike=(Step>23 && Step<=31)||(Step>=102 && Step<110)||(Step>=122 && Step<155)||Step>218;
+    BellStep(1.f/24,Cmd,Strike);
+}
+
+void ATidePawn::BellTest()
+{
+    if(InputStep==0)
+    {
+        const FVector HomeAt=Position;
+        const FRotator HomeView=View;
+        Act(Options.Num()-2);
+        bool Entry=Bell.Active && Bell.Practice;
+        BellStep(.03f,6,false);
+        bool NoTarget=Bell.Flux==100 && Bell.Cast==0;
+        for(int i=0;i<2700 && !Bell.Result;i++) BellStep(.025f,0,false);
+        bool Fall=Bell.Result<0;
+        StartBell(true);
+        bool Retry=Bell.Active && !Bell.Result && Bell.Life==100 && Bell.Kills==0;
+        Bell.Life=35;Bell.Flux=10;
+        BellStep(.03f,8,false);
+        BellStep(.03f,9,false);
+        bool Heal=Bell.Flasks==1 && Bell.Life==83 && Bell.Drops==2;
+        for(int i=0;i<25;i++) BellStep(.03f,0,false);
+        BellStep(.03f,9,false);
+        bool Dew=Bell.Drops==1 && Bell.Flux>65;
+
+        Bell.Flux=100;
+        const float BeforeWind=Bell.Moths[0].Wind;
+        BellStep(.03f,5,false);
+        bool Still=Bell.Freeze>0 && Bell.Flux==60 && Bell.Moths[0].Wind<BeforeWind &&
+            Bell.Moths[0].Wind>BeforeWind-.003f;
+        const float Held=Bell.Freeze;
+        Bell.Paused=true;
+        for(int i=0;i<120;i++) BellStep(.03f,2,true);
+        bool PauseOK=Bell.Freeze==Held && Bell.Flux==60 && Bell.Weapon==0 &&
+            Bell.Moths[0].Health==88;
+        Bell.Paused=false;
+        for(int i=0;i<24;i++) BellStep(.03f,0,false);
+        Bell.Flux=100;
+        BellStep(.03f,6,false);
+        bool Toll=Bell.Flux==45 && Bell.Moths[0].Health==27 && Bell.Moths[1].Health==27;
+        for(int i=0;i<24;i++) BellStep(.03f,0,false);
+        Bell.Flux=100;
+        const double BeforeSlip=Position.Y;
+        BellStep(.03f,7,false);
+        bool Slip=Bell.Flux==84 && Bell.Dodge>0 && FMath::Abs(Position.Y-BeforeSlip)>150;
+        bool Gear=true;
+        for(int i=1;i<=4;i++)
+        {
+            BellStep(.03f,i,false);
+            Gear&=Bell.Weapon==i-1;
+        }
+        BellRender(Position,View);
+        auto VisibleKit=[this]()
+        {
+            int Count=0;
+            for(const auto& Item:Shapes)
+                if(Item.Value && Item.Value->ComponentHasTag(TEXT("NinthBell")) && Item.Value->IsVisible())
+                    ++Count;
+            return Count;
+        };
+        bool Clean=VisibleKit()>0;
+        LeaveBell();
+        UpdateVault(.03f);
+        Clean=Clean && VisibleKit()==0 && State==EPage::Title && !Bell.Active &&
+            Position.Equals(HomeAt) && View.Equals(HomeView) && !Has(TEXT("ninth"));
+        Marks.Add(TEXT("medic"));StartBell(false);
+        bool Bonus=Bell.Flasks==3;
+        for(int i=0;i<2000 && !Bell.Result;i++)
+        {
+            for(auto& M:Bell.Moths) if(M.Health>0){View=(M.At-Position).Rotation();break;}
+            BellStep(.033f,1,true);
+        }
+        bool Win=Bell.Result==1&&Bell.Kills==9;
+        LeaveBell();
+        bool Reward=Has(TEXT("ninth")) && Has(TEXT("primed")) && !bSaveError;
+        Marks.Reset();
+        Resume();
+        Reward=Reward && !bSaveError && Has(TEXT("ninth")) && Has(TEXT("primed")) &&
+            Has(TEXT("medic")) && State==EPage::Walk && Position.Equals(HomeAt) && View.Equals(HomeView);
+        bool Pass=Entry && Fall && Retry && Heal && Dew && Gear && Win && Reward && Bonus &&
+            NoTarget && Still && PauseOK && Toll && Slip && Clean;
+        UE_LOG(LogTemp,Display,TEXT("TORRID BELL %s defeat=%d heal=%d dew=%d gear=%d win=%d seal=%d entry=%d retry=%d bonus=%d noTarget=%d still=%d pause=%d toll=%d slip=%d cleanup=%d"),
+            Pass?TEXT("PASS"):TEXT("FAIL"),Fall,Heal,Dew,Gear,Win,Reward,Entry,Retry,Bonus,
+            NoTarget,Still,PauseOK,Toll,Slip,Clean);
+        StartBell(true);InputStep=1;
+    }
+    if(InputStep<=120){BellDemo(InputStep-1);InputStep++;return;}
+    if(InputStep++<133)return;
+    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots/Bell.png"),true,false);
+    bShotDone=true;InputTime=Clock;
+}

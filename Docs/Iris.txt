@@ -1,0 +1,12 @@
+TORRID    /    THE BELL BELOW    /    IRIS
+
+Brine and Marl    /    Ash Stairs character development build
+
+O    Close-up with hood off. Press again for a front view.
+N    Call out across the lift shaft.
+X    Play the second line once the first has finished.
+F6   First person, rear and front views.
+F4   Cycle hood, open face and the thermal layer outside the close-up.
+F7   Inspect a hand. F3   Reach. E   Interact.
+WASD to move, Shift to sprint. Look down to see your feet. F8 hides the study.
+The character and outfit choices are local to this visit.

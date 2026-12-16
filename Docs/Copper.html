@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copper · Ash Stairs · Torrid</title>
+<style>
+:root {
+    color-scheme:dark;
+    --paper:#f1eadc;
+    --quiet:#b9b7ae;
+    --copper:#edb383;
+    --rule:#43443f;
+    --ground:#141615;
+    --gap:clamp(12px,1.35vw,26px);
+    background:var(--ground);
+    color:var(--paper);
+    font:16px/1.45 "Segoe UI",system-ui,sans-serif;
+}
+* {box-sizing:border-box}
+body {margin:0 auto;padding:0 0 32px;width:min(93%,1840px,calc(221vh - 575px));min-width:min(93%,1060px)}
+a,button {color:inherit;text-decoration:none;font:inherit;touch-action:manipulation}
+button {cursor:pointer;background:none;border:none;padding:0}
+button:hover,a:hover {color:var(--copper)}
+:focus-visible {outline:2px solid var(--copper);outline-offset:4px}
+[hidden] {display:none!important}
+header,nav,section,figcaption,footer,.controls,.mode,.viewerBar {
+    display:flex;align-items:center;justify-content:space-between;gap:var(--gap);
+}
+header,footer {font-size:.88rem;color:var(--quiet)}
+header {padding:17px 0;border-bottom:1px solid var(--rule)}
+.brand {display:flex;align-items:baseline;gap:16px;line-height:1}
+.brand a:first-child {font:normal 1.42rem Georgia,serif;letter-spacing:.13em;color:var(--paper)}
+.brand a+a {border-left:1px solid var(--rule);padding-left:16px}
+.small,figcaption span:first-child,.number {
+    text-transform:uppercase;font-weight:600;font-size:.71rem;letter-spacing:.14em;
+}
+.small,.number,#watch {color:var(--copper)}
+#watch {display:flex;gap:.55rem;align-items:center;font-weight:600}
+#watch:hover {color:var(--paper)}
+#watch::before {content:"";width:0;height:0;border:solid transparent;border-width:6px 0 6px 10px;border-left-color:currentColor}
+section {margin:clamp(19px,3vh,40px) 0 22px;align-items:flex-end}
+h1 {font:normal clamp(36px,3.7vw,66px)/1.04 Georgia,serif;letter-spacing:-.037em;margin:5px 0 0}
+p {margin:0;color:var(--quiet)}
+#note {max-width:46ch;font-size:clamp(.92rem,1.1vw,1.07rem);padding-bottom:3px}
+.mode {gap:16px;font-size:.9rem;white-space:nowrap;color:var(--quiet);align-self:flex-end}
+.mode button {padding:6px 0;border-bottom:2px solid transparent}
+.mode [aria-pressed=true] {border-color:var(--copper);color:var(--paper)}
+#plates {
+    display:grid;grid-template-columns:32fr 9fr;gap:13px var(--gap);
+    grid-template-areas:"game reference" "game studio";
+}
+#plates.compare {
+    grid-template-columns:9fr 9fr 16fr;grid-template-areas:"reference studio game";align-items:start;
+}
+figure {margin:0;min-width:0;display:flex;flex-direction:column}
+#game {grid-area:game}
+#reference {grid-area:reference}
+#studio {grid-area:studio}
+.plate {
+    cursor:zoom-in;position:relative;width:100%;display:block;flex:none;background:#0d0e0e;
+    aspect-ratio:1;min-height:0;overflow:hidden;
+}
+.plate img {display:block;position:absolute;inset:0;object-fit:contain;width:100%;height:100%}
+#game .plate {aspect-ratio:16/9}
+#plates:not(.compare) #game .plate {flex:1 0 auto}
+.plate::after {content:"";position:absolute;inset:0;border:1px solid transparent}
+.plate:hover::after {border-color:var(--copper)}
+.plate em {display:none}
+.plate.failed {cursor:default}
+.failed img {display:none}
+.failed em {display:inline;font:normal .88rem system-ui;color:var(--quiet)}
+figcaption {gap:5px;flex-wrap:wrap;min-height:29px;padding:7px 0 0;font-size:.8rem}
+figcaption a,.source {color:var(--quiet);font-variant-numeric:tabular-nums}
+figcaption a::after,.source::after {content:" ↗"}
+#index {display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap);margin:20px 0 12px}
+#index a {display:flex;align-items:baseline;gap:.8em;padding:12px 0;border-top:2px solid var(--rule);color:var(--quiet)}
+#index a[aria-current=true],#index a:hover {color:var(--paper);border-color:var(--copper)}
+.number {font-variant-numeric:tabular-nums;color:inherit}
+#index [aria-current=true] .number {color:var(--copper)}
+footer {border-top:1px solid var(--rule);padding-top:15px;flex-wrap:wrap}
+footer p {max-width:70ch}
+.keys {font-size:.79rem}
+dialog {
+    color:var(--paper);background:#101211;border:0;padding:0;width:100%;max-width:none;
+    height:100dvh;max-height:none;margin:0;overflow:hidden;
+}
+dialog[open] {display:flex;flex-direction:column}
+dialog::backdrop {background:#101211}
+body:has(dialog[open]) {overflow:hidden}
+.viewerBar {padding:12px 2vw;min-height:60px;flex-wrap:wrap;flex:none;background:var(--ground)}
+.viewerBar .controls {font-size:.91rem;flex-wrap:wrap;gap:8px 20px}
+.viewerBar h2 {font:normal 1.3rem Georgia,serif;margin:0}
+.close {color:var(--copper);min-height:32px}
+#viewport {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;background:#0c0e0d}
+#large {display:block;margin:auto;flex:none;max-width:100%;max-height:100%;cursor:zoom-in}
+#viewport.native #large {max-width:none;max-height:none;cursor:grab;user-select:none}
+#viewport.native #large:active {cursor:grabbing}
+#viewer .mode {align-self:center}
+.turn {display:flex;align-items:center;gap:22px}
+.turn button {font-size:1.42rem;min-width:32px}
+video {width:100%;flex:1;min-height:0;background:black}
+@media(max-width:980px) {
+    section {display:grid;grid-template-columns:1fr auto;gap:10px 20px}
+    #note {grid-area:2/1/3/-1;max-width:none}
+    #index a {font-size:.91rem}
+    #plates {grid-template-columns:3fr 1fr}
+    #plates:not(.compare) #game .plate {aspect-ratio:16/9}
+    #plates:not(.compare) #game {align-self:start}
+    .number {display:none}
+    .keys {display:none}
+}
+@media(max-width:720px) {
+    .brand {gap:10px}.brand a+a {padding-left:10px}.brand a:first-child {font-size:1.1rem}
+    header nav a {display:none}
+    section {grid-template-columns:1fr;margin:18px 0 13px}
+    .mode {justify-content:flex-start}
+    .mode button {min-height:35px}
+    #plates,#plates.compare {grid-template-columns:1fr 1fr;grid-template-areas:"game game" "reference studio"}
+    #plates.compare {grid-template-areas:"reference studio" "game game"}
+    #index {grid-template-columns:1fr 1fr;gap:2px 16px}
+    .number {display:inline}
+    .viewerBar {padding:8px 4vw;gap:7px 16px}
+    .viewerBar .controls {width:100%;justify-content:space-between}
+    .viewerBar h2 {font-size:1.17rem}
+    #viewer .mode {gap:12px;font-size:.85rem}
+}
+</style>
+</head>
+<body>
+<header>
+    <div class="brand"><a href="GreaterVey.html">TORRID</a><a href="AshStairs.html">Ash Stairs</a></div>
+    <nav aria-label="Related work"><a href="Automata.html">Automata</a><button id="watch">Watch reel</button></nav>
+</header>
+<main>
+    <section aria-labelledby="subject" aria-live="polite">
+        <div><span class="small" id="folio">Copper</span><h1 id="subject">The steam cab</h1></div>
+        <div><p id="note"></p>
+        <nav aria-label="Casting files"><a class="source" id="blendFile" download>Blender scene</a>
+        <a class="source" id="glbFile" download>GLB model</a></nav></div>
+        <div class="mode" aria-label="Page layout" role="group">
+            <button id="city" aria-pressed="true">In the city</button>
+            <button id="side" aria-pressed="false">Compare</button>
+        </div>
+    </section>
+    <div id="plates">
+        <figure id="game"></figure>
+        <figure id="reference"></figure>
+        <figure id="studio"></figure>
+    </div>
+    <nav id="index" aria-label="Subjects">
+        <a href="#Coach"><span class="number">01</span>Steam cab</a>
+        <a href="#Font"><span class="number">02</span>Ration fountain</a>
+        <a href="#Registry"><span class="number">03</span>Adding machine</a>
+        <a href="#Ornament"><span class="number">04</span>Sun grille</a>
+    </nav>
+    <noscript>Enable JavaScript for comparisons or <a href="../Previews/Copper/Copper.mp4">open the film</a>.</noscript>
+</main>
+<footer>
+    <p>Each study pairs a fal reference with the Blender model and a frame from the Windows game. Camera angles and lighting vary.</p>
+    <span class="keys">← → Switch subjects &nbsp; · &nbsp; 1–4 Jump &nbsp; · &nbsp; Select an image to enlarge</span>
+</footer>
+<dialog id="viewer" aria-labelledby="viewerTitle">
+    <div class="viewerBar">
+        <h2 id="viewerTitle"></h2>
+        <div class="controls">
+            <button id="scale" aria-pressed="false">Actual pixels</button>
+            <a class="source" id="original" target="_blank" rel="noopener">Open original</a>
+            <button class="close" autofocus>Close ×</button>
+        </div>
+    </div>
+    <div id="viewport" tabindex="0" aria-label="Enlarged artwork"><img id="large" alt="" draggable="false"></div>
+    <div class="viewerBar">
+        <div class="mode" role="group" aria-label="Image stage">
+            <button data-for="reference">Reference</button>
+            <button data-for="studio">Blender</button>
+            <button data-for="game">In game</button>
+        </div>
+        <span class="keys" id="viewerHint">↑ ↓ Switch views &nbsp; · &nbsp; Esc Close</span>
+        <div class="turn">
+            <button id="previous" aria-label="Previous subject">←</button>
+            <span id="counter" class="small"></span>
+            <button id="next" aria-label="Next subject">→</button>
+        </div>
+    </div>
+</dialog>
+<dialog id="film" aria-labelledby="filmTitle">
+    <div class="viewerBar">
+        <h2 id="filmTitle">Copper &nbsp; / &nbsp; Ash Stairs</h2>
+        <div class="controls">
+            <a class="source" href="../Previews/Copper/Copper.mp4" rel="noopener" target="_blank">Open MP4</a>
+            <button class="close" autofocus>Close ×</button>
+        </div>
+    </div>
+    <video src="../Previews/Copper/Copper.mp4" preload="none" playsinline controls aria-label="Four studies in Greater Vey"></video>
+</dialog>
+<script>
+'use strict';
+const subjects = [
+    {id:'Coach', title:'The steam cab', field:'Transit',
+        detail:'Follow the ivory stripe around the blue cabin. The reference isolates the passenger body so you can check the window frames and roof vents before the running gear goes on.'},
+    {id:'Font', title:'The ration fountain', field:'Water supply',
+        detail:'A street gauge doubles as a drinking fountain. Look for the edge of the cream dial against the dark enamel, then follow the spout down to the bowl.'},
+    {id:'Registry', title:'The adding machine', field:'Interiors',
+        detail:'Mira Lockley keeps her auction slips behind the counter. Look closely at the gaps between the keys and the narrow brass trim around the red enamel case.'},
+    {id:'Ornament', title:'The sun grille', field:'Architecture',
+        detail:'A brass sun marks the sand filter on the street wall. Compare the relief of the face and the dark openings between the rays as the light changes.'}
+];
+const stages = {
+    reference:['fal reference', '../Art/Copper/'],
+    studio:['Blender', '../Art/Copper/Studio/'],
+    game:['Unreal · in game', '../Previews/Copper/']
+};
+const el = id => document.getElementById(id);
+const viewer = el('viewer'), film = el('film'), large = el('large'), viewport = el('viewport');
+const links = Array.from(document.querySelectorAll('#index a'));
+const switches = Array.from(viewer.querySelectorAll('[data-for]'));
+let current = -1, stage = 'game';
+const imagePath = key => stages[key][1] + subjects[current].id + '.png';
+const number = i => String(i+1).padStart(2,'0');
+function render() {
+    const item = subjects[current];
+    el('blendFile').href = stages.studio[1]+item.id+'.blend';
+    el('glbFile').href = stages.studio[1]+item.id+'.glb';
+    document.title = item.title + ' · Copper · Torrid';
+    el('folio').textContent = 'Copper   /   ' + number(current) + '   /   ' + item.field;
+    el('subject').textContent = item.title;
+    el('note').textContent = item.detail;
+    links.forEach((a,i)=>a.setAttribute('aria-current',String(i===current)));
+    for (const [key,[label]] of Object.entries(stages)) {
+        const button = document.createElement('button');
+        const img = new Image(), caption = document.createElement('figcaption');
+        const title = document.createElement('span'), link = document.createElement('a');
+        const missing = document.createElement('em');
+        missing.textContent = 'Image unavailable';
+        button.className = 'plate';
+        button.setAttribute('aria-label','Enlarge ' + item.title + ', ' + label);
+        button.onclick = ()=>show(key);
+        img.alt = item.title + ' · ' + label;
+        img.decoding = 'sync';
+        title.textContent = label;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.href = imagePath(key);
+        link.textContent = 'Original';
+        link.setAttribute('aria-label','Open original ' + label + ' image in a new tab');
+        img.onload = ()=>{link.textContent = img.naturalWidth + ' × ' + img.naturalHeight};
+        img.onerror = ()=>{
+            button.classList.add('failed');
+            button.disabled = true;
+            link.hidden = true;
+        };
+        img.src = imagePath(key);
+        button.append(img,missing);
+        caption.append(title,link);
+        el(key).replaceChildren(button,caption);
+    }
+    if (viewer.open) show(stage);
+}
+function select(i) {
+    const next = (i+subjects.length)%subjects.length;
+    if (next===current) return;
+    current = next;
+    // Replacing the hash keeps arrow-key browsing out of the back stack.
+    location.replace('#'+subjects[current].id);
+    render();
+}
+function fromHash() {
+    const i = Math.max(0,subjects.findIndex(item=>item.id.toLowerCase()===location.hash.slice(1).toLowerCase()));
+    if (i!==current) {current=i;render()}
+}
+function layout(compare) {
+    el('plates').classList.toggle('compare',compare);
+    el('city').setAttribute('aria-pressed',String(!compare));
+    el('side').setAttribute('aria-pressed',String(compare));
+}
+function scale(native,x=.5,y=.5) {
+    viewport.classList.toggle('native',native);
+    el('scale').setAttribute('aria-pressed',String(native));
+    el('scale').textContent = native ? 'Fit to screen' : 'Actual pixels';
+    el('viewerHint').textContent = native ? 'Drag to pan  ·  Click to fit' : '↑ ↓ Switch views  ·  Esc Close';
+    viewport.scrollLeft = x*large.clientWidth - viewport.clientWidth/2;
+    viewport.scrollTop = y*large.clientHeight - viewport.clientHeight/2;
+}
+function show(key) {
+    stage = key;
+    const title = subjects[current].title + ' · ' + stages[key][0];
+    el('viewerTitle').textContent = title;
+    el('counter').textContent = number(current)+' / 04';
+    large.alt = title;
+    large.src = imagePath(key);
+    el('original').href = imagePath(key);
+    switches.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.for===key)));
+    if (!viewer.open) viewer.showModal();
+    scale(false);
+}
+// Native touch scrolling stays available. Mouse users can drag a full-size
+// plate from any point instead of reaching for two independent scrollbars.
+let drag, moved = false;
+large.onpointerdown = event=>{
+    moved = false;
+    if (event.pointerType!=='mouse' || event.button!==0 || !viewport.classList.contains('native')) return;
+    drag = {x:event.clientX, y:event.clientY, left:viewport.scrollLeft, top:viewport.scrollTop};
+    large.setPointerCapture(event.pointerId);
+};
+large.onpointermove = event=>{
+    if (!drag) return;
+    const dx=drag.x-event.clientX, dy=drag.y-event.clientY;
+    moved = moved || Math.hypot(dx,dy)>4;
+    if (moved) viewport.scrollTo(drag.left+dx,drag.top+dy);
+};
+large.onlostpointercapture = ()=>{drag=null};
+large.onclick = event=>{
+    if (moved) return;
+    const box = large.getBoundingClientRect();
+    scale(!viewport.classList.contains('native'),(event.clientX-box.left)/box.width,(event.clientY-box.top)/box.height);
+};
+el('scale').onclick = ()=>scale(!viewport.classList.contains('native'));
+switches.forEach(b=>b.onclick=()=>show(b.dataset.for));
+el('city').onclick = ()=>layout(false);
+el('side').onclick = ()=>layout(true);
+el('previous').onclick = ()=>select(current-1);
+el('next').onclick = ()=>select(current+1);
+for (const dialog of [viewer,film]) dialog.querySelector('.close').onclick=()=>dialog.close();
+const video = film.querySelector('video');
+el('watch').onclick = ()=>{film.showModal();video.play().catch(()=>{})};
+film.onclose = ()=>video.pause();
+window.addEventListener('keydown',event=>{
+    if (film.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (/^[1-4]$/.test(event.key)) select(Number(event.key)-1);
+    else if (viewer.open && viewport.classList.contains('native') && event.key.startsWith('Arrow')) {
+        viewport.scrollBy(80*((event.key==='ArrowRight')-(event.key==='ArrowLeft')),
+                          80*((event.key==='ArrowDown')-(event.key==='ArrowUp')));
+    }
+    else if (event.key==='ArrowLeft' || event.key==='ArrowRight') select(current+(event.key==='ArrowLeft'?-1:1));
+    else if (viewer.open && (event.key==='ArrowUp' || event.key==='ArrowDown')) {
+        const keys = Object.keys(stages);
+        show(keys[(keys.indexOf(stage)+(event.key==='ArrowUp'?-1:1)+keys.length)%keys.length]);
+    } else return;
+    event.preventDefault();
+});
+window.addEventListener('hashchange',fromHash);
+fromHash();
+</script>
+</body>
+</html>

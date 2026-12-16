@@ -1,0 +1,69 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Vey · The shop windows</title>
+<style>
+*{box-sizing:border-box}body{background:#111516;color:#eae5da;font:15px/1.5 'Segoe UI',sans-serif;margin:auto;width:min(94%,1460px);padding:22px 0 42px}a,small{color:#eeb67d}small{text-transform:uppercase;letter-spacing:.18em}header,section,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,section,footer{justify-content:space-between}h1{font:normal clamp(22px,2.55vw,38px)/1.15 Georgia;margin:15px 0}button,select{background:#1b2121;border:1px solid #48504e;color:inherit;padding:9px 13px;border-radius:3px;font:inherit;cursor:pointer;max-width:100%}select{max-width:min(310px,85vw)}button:hover,button[aria-pressed=true]{border-color:#efb67f;color:#efb67f}
+figure{margin:12px 0;overflow:hidden;background:black;position:relative;aspect-ratio:16/9;width:min(100%,103vh);margin-inline:auto;--x:40%}figure>*{position:absolute;inset:0}img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:var(--pivot,50%) 43%}figure.zoom img{transform:scale(1.89)}#before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}#bar{left:var(--x);border-left:2px solid #ffdab1}#bar:before{content:"↔";position:absolute;top:50%;transform:translate(-52%,-50%);background:#ffdab1;color:#111516;border-radius:50%;font-size:22px;text-align:center;width:36px;line-height:36px}
+b{background:#0e1111df;font-size:12px;font-weight:600;letter-spacing:.06em;padding:7px 14px;inset:12px auto auto 12px}b:last-of-type{left:auto;right:12px}input{width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}figure:focus-within{outline:2px solid #eeb67d}p{color:#c5c7c1;margin:8px 0 14px}footer{padding-top:12px;border-top:1px solid #424948}#meter{color:#bbbdb6;font-variant-numeric:tabular-nums}a{text-underline-offset:4px}
+#timeline{display:flex;gap:14px;align-items:center;margin:10px auto 19px;width:min(100%,103vh)}#time{flex:1;accent-color:#dcb48b;opacity:1;height:22px;cursor:pointer;min-width:50px}#frame{font-variant-numeric:tabular-nums}#play{width:85px}#timeline[hidden]{display:none}#notice{color:#edc294}figure img{background:#111516}button:focus-visible{outline:2px solid #eeb67d}
+
+#bar{pointer-events:none}#view{max-width:90vw}#time{width:22vw}#slide{z-index:2}figure{touch-action:pan-y}figure b{inset:auto auto 16px 16px}figure b:last-of-type{right:16px}#note{max-width:82ch}#angle{width:115px}header{border-bottom:1px solid #434747;margin-bottom:16px}h1{margin:8px 0 16px}small{font-size:11px}footer{margin:20px 0}button:focus-visible{outline-offset:3px}#status{color:#f4c788} 
+</style>
+<header><div><small>VEy &nbsp; / &nbsp; street studies &nbsp; 04</small><h1>Through the shop window</h1></div>
+<nav><a href="index.html">Live studio</a> &nbsp; <a href="Mercer.mp4">Watch the film</a> &nbsp; <a href="../../Builds/Mercer/Windows/Walk%20the%20Shops.cmd">Visit the market</a></nav></header>
+<section><nav><select id=view aria-label="Comparison"><option>Original to Windows</option><option>First pass to Windows</option><option>Editor to Windows</option><option>Blender surface study</option></select>
+<button id=back aria-label="Previous window">‹</button><select id=place aria-label="Window"></select><button id=next aria-label="Next window">›</button></nav>
+<nav><button id=beforeBtn>Before</button><button id=splitBtn>Split</button><button id=afterBtn>After</button></nav></section>
+<figure id=stage><img id=after alt="Revised display"><img id=before alt="Previous display"><span id=bar></span><b id=left></b><b id=right></b><input type=range value=42 id=slide aria-label="Reveal original image"></figure>
+<div id=timeline><button id=play>Play</button><input id=time type=range min=0 max=383 value=96 aria-label="Browse all 384 frames"><span id=frame></span></div>
+<section><p id=note></p><span id=status role=status></span></section>
+<footer><nav><a id=a target=_blank>Left image</a> · <a id=b target=_blank>Right image</a> · <a href="../../Art/Cases/Mercer.blend">Blender scene</a></nav><span id=meter></span></footer>
+<script>
+const $=id=>document.getElementById(id),root='../../Saved/Studio/',view=$('view'),place=$('place'),time=$('time'),slide=$('slide')
+const proof=new URLSearchParams(location.search).has('preview')
+if(proof){
+ const links=document.querySelectorAll('header a')
+ links[1].href=root+'Pavement/Cases/Main/Pavement.mp4'
+ links[1].textContent='Editor film · silent'
+ links[2].hidden=true
+ view.options[0].textContent='Original to editor'
+ view.options[1].textContent='First pass to editor'
+ view.options[2].textContent='Preview to editor'
+}
+const windowsList=['Medical College','Tide Almanacs','Green Market','Tinned Pears','Chandlery','Merchants Hall','Dry Goods','Tea Rooms']
+const notes=['The medicine bottles have rolled lips, corks and a dispensary cross. Check the shoulder against the lit glass.','Follow the curve of the bindings and the cream page edges above the gilt straps.','Compare the pears at the near end of the crate. The square stalks and faceted highlights still show up close.','The hoops wrap around the staves. Check the brass fasteners against the timber.','Look for the wick between the tapered wax and the flame. The flame is still static.','Watch the label edges turn away as the camera passes the tea tins.','The woven rolls lean outwards. The dyed bands keep the same angle as the cloth.','Compare the raised rims in shadow. The same family of tins also appears in the Merchants Hall.']
+for(const [i,k] of windowsList.entries())place.add(new Option((i+1)+'  /  '+k,i))
+let timer=0,id=0
+function split(n){slide.value=n;$('stage').style.setProperty('--x',n+'%');$('left').hidden=n<17;$('right').hidden=n>83;$('bar').hidden=n==0||n==100}
+for(const [k,n] of [['beforeBtn',100],['splitBtn',50],['afterBtn',0]])$(k).onclick=()=>split(n)
+slide.oninput=()=>split(+slide.value)
+function stop(){clearTimeout(timer);timer=0;$('play').textContent='Play'}
+async function show(){
+ const mode=view.selectedIndex,blender=mode===3,frame=+time.value,i=Math.floor(frame/48),token=++id
+ const pair=blender?['Heavy','Light'].map(n=>root+'frames/Blender/Mercer_'+n+'.png'):[['Control','Turned',proof?'Seal':'Main'][mode],proof?'Main':'Live'].map(n=>root+'Pavement/Cases/'+n+'/Saved/Cabinet/Shop'+String(frame).padStart(3,'0')+'.jpg')
+ place.value=i
+ for(const el of [place,$('next'),$('back')])el.disabled=blender
+ $('timeline').hidden=blender
+ $('frame').textContent=String(frame+1).padStart(3,'0')+' / 384'
+ $('note').textContent=blender?'Both studies use the eight exported profiles. The engine uses its own lighting, materials and level of detail.':notes[i]
+ $('meter').textContent=blender?'Blender  /  source art':'UE 5.9   /   1280 × 720   /   fixed camera path'
+ $('left').textContent=['ORIGINAL','FIRST PASS',proof?'PREVIEW':'EDITOR','HEAVY GRAIN'][mode]
+ $('right').textContent=blender?'LIGHT GRAIN':proof?'MERCER  /  EDITOR':'MERCER  /  WINDOWS'
+ try{
+   const images=await Promise.all(pair.map(async url=>{const p=new Image;p.src=url;await p.decode();return p}))
+   if(token!==id)return
+   for(let j=0;j<2;j++){$(j?'after':'before').src=images[j].src;$(j?'b':'a').href=pair[j]}
+   $('status').textContent=''
+ }catch(e){if(token===id){stop();$('status').textContent='Image unavailable. Check the local capture folder.'}}
+}
+function jump(n){stop();time.value=(n+384)%384;show()}
+$('back').onclick=()=>jump(+time.value-48);$('next').onclick=()=>jump(+time.value+48)
+time.oninput=()=>jump(+time.value);place.onchange=()=>jump(+place.value*48+time.value%48)
+view.onchange=()=>{stop();show()}
+$('play').onclick=()=>{
+ if(timer){stop();return}
+ $('play').textContent='Pause'
+ const tick=async()=>{const at=performance.now();time.value=(+time.value+1)%384;await show();if(timer)timer=setTimeout(tick,Math.max(0,1000/24-performance.now()+at))}
+ timer=setTimeout(tick,1)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+split(42);show()
+</script></html>

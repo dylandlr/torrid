@@ -1,0 +1,30 @@
+TORRID    /    THE BELL BELOW    /    SLUICE
+
+Brine and Marl    /    Greater Vey development build
+
+Play Brine.cmd and Play Marl.cmd open a 1920 x 1080 window.
+The optional 4K launchers request 3840 x 2160 at 100% screen percentage.
+Use the standard launchers if a 4K window is too large for your desktop.
+
+This edition includes the full ElevenLabs effects library and the revised
+cooperative, exchange and hotel entrances. Keep this game directory together.
+
+Test the Valve.cmd opens a separate visit inside Pip C. Dunborne Cooperative.
+Stand facing the red wheel and press E or the bottom face button on a controller.
+The two floats drop together. The pointer and lamps follow the fall in line pressure.
+Wait for the spring to return before testing again. C returns to the street. 
+This is a local response at the instrument, with no change to city water supply.
+
+Character controls for the Brine and Marl launchers
+
+O    Close-up with hood off. Press again for a front view.
+Hold [ or ] in portrait view to inspect either profile. Release for the front view.
+Hold right mouse in close-up for eye detail. Hold the middle mouse button for the collar.
+N    Call out across the lift shaft.
+X    Play the second line once the first has finished.
+Z    Call for silence as Brine or ask for the lamp as Marl. Use front view to see the full gesture.
+F6   First person, rear and front views.
+F4   Cycle hood, open face and the thermal layer outside the close-up.
+F7   Inspect a hand. F3   Reach. E   Interact.
+WASD to move, Shift to sprint. Look down to see your feet. F8 hides the study.
+The character and outfit choices are local to this visit.

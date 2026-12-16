@@ -1,0 +1,64 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "TideAudio.generated.h"
+
+class UAudioComponent;
+class USoundWaveProcedural;
+
+UCLASS()
+class TORRID_API UTideAudio : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    FVector4 MouthPose(const FString& Node,float Seconds) const;
+    float Articulation(const FString& Node,float Seconds) const;
+    void StartScore();
+    // 0 exchange, 1 ferry, 2 Undercroft, 3 Quay, 4 Vey. Steps and listening follow the same index.
+    void SetLocation(int32 InLocation);
+    void Cue(const FString& Name);
+    void StormCall(bool Start,float Distance);
+    void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, float Pan);
+    void SetQuiet(bool bQuiet);
+    void SetMuted(bool bMuted);
+    void SetTrial(bool Active);
+    void SetTrialPaused(bool Paused);
+    void SetFinale(bool bFinale, bool bRain = false);
+
+protected:
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+    TMap<FString,TArray<FVector4f>> Gestures;
+    void LoadGestures();
+    float VolumePose(const FString& Node,float Seconds) const;
+    USoundWaveProcedural* MakeWave(const FString& Name, bool bRepeat, float Pan = 0.f, float Damping = 0.f);
+    UAudioComponent* StartLoop(const FString& Name, float Level, float Duration);
+    void RetireLoop(TWeakObjectPtr<UAudioComponent>& Loop, float Duration);
+    float ScoreLevel() const;
+    void Mix(float Duration);
+    void SpeechFinished(UAudioComponent* Finished);
+    void InterruptSpeech();
+    void StopCues();
+
+    // Each procedural voice has its own playback cursor. Voices share immutable WAV data.
+    TMap<FString, TSharedPtr<const TArray<uint8>, ESPMode::ThreadSafe>> Clips;
+    TWeakObjectPtr<UAudioComponent> Score;
+    TWeakObjectPtr<UAudioComponent> Weather;
+    TWeakObjectPtr<UAudioComponent> Speech;
+    TWeakObjectPtr<UAudioComponent> StormVoice;
+    TArray<TWeakObjectPtr<UAudioComponent>> Cues;
+    static constexpr int32 StreetCount = 22;
+    double StreetStepDue[StreetCount] = {};
+    double StreetWorkDue[StreetCount] = {};
+    uint8 StreetTakes[StreetCount*3] = {};
+    double FadeUntil = 0.0;
+    int32 Area = 0;
+    int32 Foot = 2;
+    bool bDialogueQuiet = false;
+    bool bMasterMuted = false;
+    bool bTrial = false;
+    bool bEnding = false;
+};

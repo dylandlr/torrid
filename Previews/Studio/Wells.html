@@ -1,0 +1,76 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Vey · Nine Wells</title>
+<style>
+*{box-sizing:border-box}body{background:#111516;color:#eae5da;font:15px/1.5 'Segoe UI',sans-serif;margin:auto;width:min(94%,1460px);padding:22px 0 42px}a,small{color:#eeb67d}small{text-transform:uppercase;letter-spacing:.18em}header,section,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,section,footer{justify-content:space-between}h1{font:normal clamp(22px,2.55vw,38px)/1.15 Georgia;margin:15px 0}button,select{background:#1b2121;border:1px solid #48504e;color:inherit;padding:9px 13px;border-radius:3px;font:inherit;cursor:pointer;max-width:100%}select{max-width:min(310px,85vw)}button:hover,button[aria-pressed=true]{border-color:#efb67f;color:#efb67f}
+figure{margin:12px 0;overflow:hidden;background:black;position:relative;aspect-ratio:16/9;width:min(100%,118vh);margin-inline:auto;--x:40%}figure>*{position:absolute;inset:0}img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:var(--pivot,50%) 43%}figure.zoom img{transform:scale(1.89)}#before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}#bar{left:var(--x);border-left:2px solid #ffdab1}#bar:before{content:"↔";position:absolute;top:50%;transform:translate(-52%,-50%);background:#ffdab1;color:#111516;border-radius:50%;font-size:22px;text-align:center;width:36px;line-height:36px}
+b{background:#0e1111df;font-size:12px;font-weight:600;letter-spacing:.06em;padding:7px 14px;inset:12px auto auto 12px}b:last-of-type{left:auto;right:12px}input{width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}figure:focus-within{outline:2px solid #eeb67d}p{color:#c5c7c1;margin:8px 0 14px}footer{padding-top:12px;border-top:1px solid #424948}#meter{color:#bbbdb6;font-variant-numeric:tabular-nums}a{text-underline-offset:4px}
+#timeline{display:flex;gap:14px;align-items:center;margin:10px auto 19px;width:min(100%,118vh)}#time{flex:1;accent-color:#dcb48b;opacity:1;height:22px;cursor:pointer;min-width:50px}#frame{font-variant-numeric:tabular-nums}#play{width:85px}#timeline[hidden]{display:none}#notice{color:#edc294}figure img{background:#111516}button:focus-visible{outline:2px solid #eeb67d}
+</style>
+<header><small>Torrid &nbsp; / &nbsp; Vey &nbsp; / &nbsp; Nine Wells</small><nav><a href=index.html>Production room</a><a href=Towers.html>Lobby fittings</a><a href=listen.html>Sound review</a></nav></header>
+<section><h1>Dunborne Cooperative</h1><nav><label for=scene>Study</label><select id=scene>
+<option value=walk>Unreal · Approach</option><option value=detail>Windows · Texture detail</option><option value=room>Unreal · Entry halls</option><option value=transfer>Blender · Windows</option><option value=bench>Blender · Copper blend</option><option value=repeat>Unreal · Repeat check</option></select></nav></section>
+<section><nav><label for=ref id=label>Compare with</label><select id=ref></select></nav>
+<span id=notice role=status></span><span id=meter>1280 × 720 &nbsp; / &nbsp; 24 fps</span></section>
+<figure><div><img id=final alt="Current game"></div><div id=before><img id=prior alt="Earlier version"></div><div id=bar></div><b id=left></b><b id=right></b><input type=range min=0 max=100 value=40 aria-label="Before and after split"></figure>
+
+<div id=timeline><button id=play>Play</button><input type=range min=0 max=71 value=40 id=time aria-label="Camera frame"><span id=frame>41 / 72</span></div>
+<footer><nav><button id=old>Before</button><button id=both>Split</button><button id=now>After</button></nav><nav><a id=a target=_blank>Open left</a><a id=b target=_blank>Open right</a><a href="../../Art/Lathe/T_NineWells.png">2K plate</a><a href="WellsWindows.json">Checks</a></nav></footer>
+<p id=note></p>
+<footer><nav><a href=NineWells.mp4>Watch the nine-second reel</a><a href="WellsAudio.json">Packaged audio</a><a href="README.md">Build notes</a></nav>
+<nav><span>Windows · 1080p</span><a href="../../Builds/NineWells/Windows/Play%20Marl%20Detail.cmd">Marl</a><a href="../../Builds/NineWells/Windows/Play%20Brine%20Detail.cmd">Brine</a><a href="../../Builds/NineWells/Windows/Controls.txt">Controls</a></nav></footer>
+<script>
+const $=id=>document.getElementById(id),scene=$('scene'),ref=$('ref'),fig=document.querySelector('figure'),cut=fig.querySelector('input'),timeline=$('time'),base='../../Saved/Studio/',d=base+'Pavement/',hist=['Dunborne Cooperative','Tide Almanacs','Harborne Ironmongery','Rain Exchange','Medical College','Grand Palace','Night Bazaar','Fay’s Suites']
+let frame=40,playing=false,revision=0,timer=0
+const walk={Original:'Original fittings',Turn:'Wrapped metal',Bead:'Rolled rim',PreviewRepeat:'Selected preview',Repeat:'Main game'}
+const notes={Original:'Follow the highlight on the left pipe, then watch the stepped rim and the nine gilt lease marks appear between the spokes.',Turn:'The curved pipes now share a continuous reflection. The stone-like surface in the middle led to a separate ceramic finish.',Bead:'A rolled lip shades the edge. Compare the plain centre against the enamel transfer, especially from frame 40.',PreviewRepeat:'Match the reflected light and the spacing of the marks in the preview and the game.',Repeat:'The same approach in the main editor game and the standalone build.'}
+function wipe(v){cut.value=v;fig.style.setProperty('--x',v+'%');$('left').hidden=v<14;$('right').hidden=v>86}
+function stop(){playing=false;clearTimeout(timer);$('play').textContent='Play'}
+function paths(){
+ const r=ref.value,n=String(frame).padStart(3,'0'),film=tag=>d+'Lathe'+tag+'/Saved/Lathe/Approach'+n+'.jpg'
+ if(scene.value==='detail')return [film(r),film('Ready')]
+ if(scene.value==='room')return ['TowerLive','LatheWindowsRooms'].map(t=>d+t+'/Saved/Screenshots/Hall'+r+'.png')
+ if(scene.value==='transfer')return [base+'frames/Blender/Wells_Final_'+r+'.png',film('Windows').replace(n+'.jpg',r.padStart(3,'0')+'.jpg')]
+ if(scene.value==='bench')return ['Bench','Oxide'].map(t=>base+'frames/Blender/Chase_'+t+'_'+r+'.png')
+ if(scene.value==='repeat')return r==='first'?[film('Kiln'),film('Main')]:[film('PreviewRepeat'),film('Repeat')]
+ return [film(r),film('Windows')]
+}
+async function show(){
+ const token=++revision,urls=paths(),start=performance.now()
+ const imgs=urls.map(url=>{let img=new Image;img.src=url;return img})
+ try{await Promise.all(imgs.map(i=>i.decode()))}catch(e){if(token===revision){stop();$('notice').textContent='Frame unavailable'}return}
+ if(token!==revision)return
+ $('notice').textContent=''
+ for(const [i,id] of ['prior','final'].entries()){
+   const old=$(id),next=imgs[i];next.id=id;next.alt=old.alt;old.replaceWith(next)
+   $(i?'b':'a').href=urls[i]
+ }
+ timeline.value=frame;$('frame').textContent=String(frame+1).padStart(2,'0')+' / 72'
+ if(playing)timer=setTimeout(()=>{if(!playing)return;frame=(frame+1)%72;show()},Math.max(0,1000/24-(performance.now()-start)))
+}
+function take(){
+ stop()
+ const s=scene.value,r=ref.value
+ $('left').textContent=s==='walk'?walk[r]:s==='detail'?ref.selectedOptions[0].text:s==='room'?'Original':s==='transfer'?'Cycles':s==='bench'?'Bench':'Preview'
+ $('right').textContent=s==='bench'?'34% blend':s==='repeat'?'Main game':s==='detail'?'Detail':'Windows'
+ $('timeline').hidden=s==='room'||s==='bench'||s==='transfer'
+ $('meter').textContent=s==='room'?'1600 × 900   /   entrance camera':s==='transfer'?'Cycles and Unreal   /   related angles':s==='bench'?'Cycles   /   matched angle':'1280 × 720   /   24 fps source'
+ $('note').textContent=s==='detail'?'Follow the right edge of the outer dial around frames 30 to 50. Detail requests high-resolution textures earlier. Full residency was a diagnostic test. Both launchers keep regular texture streaming enabled.':s==='transfer'?'Both renders use the same 2048 × 2048 enamel plate. The bench model and the in-game instrument have different geometry and lighting. Compare the transfer, edge reflections and gaps between the spokes.':s==='bench'?'The oxide map softens the copper. The stronger first attempt lost the green patches. These Cycles views use the lighter blend.':s==='room'?'Inspect the round lamps, pipes and small fittings. Only the cooperative uses the special lease plate.':s==='repeat'?'The initial runs diverged near the end of the move. The independent repeat passed the original comparison threshold. The cause remains open.':notes[r]
+ show()
+}
+function setup(){
+ const s=scene.value,opts=s==='walk'?walk:s==='detail'?{Windows:'Standard',Shown:'Full residency',Close:'Editor detail'}:(s==='bench'||s==='transfer')?{'00':'Entry','40':'Dial','71':'Detail'}:s==='repeat'?{first:'Initial run',second:'Repeat'}:Object.fromEntries(hist.map((x,i)=>[16+i,x]))
+ ref.replaceChildren();for(const [value,name] of Object.entries(opts))ref.add(new Option(name,value))
+ if(s==='bench')ref.value='71';if(s==='transfer')ref.value='40'
+ $('label').textContent=s==='walk'?'Compare with':s==='room'?'Entrance':(s==='bench'||s==='transfer')?'Angle':'Run'
+ take()
+}
+scene.onchange=setup;ref.onchange=take;cut.oninput=()=>wipe(cut.value)
+$('play').onclick=()=>{if(playing){stop();return}playing=true;$('play').textContent='Pause';show()}
+timeline.oninput=()=>{stop();frame=Number(timeline.value);show()}
+$('old').onclick=()=>wipe(100);$('both').onclick=()=>wipe(50);$('now').onclick=()=>wipe(0)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+const query=new URLSearchParams(location.search)
+if(['room','walk','detail','bench','transfer','repeat'].includes(query.get('scene')))scene.value=query.get('scene')
+if(query.has('frame'))frame=Math.min(71,Math.max(0,parseInt(query.get('frame'))||0))
+wipe(37);setup()
+if(query.get('play')==='1'&&!$('timeline').hidden)$('play').click()
+</script></html>

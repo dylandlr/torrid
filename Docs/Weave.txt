@@ -1,0 +1,13 @@
+TORRID    /    ASH STAIRS
+
+BRINE    •    MARL
+
+Run either shortcut from this folder to choose your character.
+W A S D to move. Shift to sprint. Look down to see the feet.
+F6 cycles rear, front and first-person views. Leave some space around you.
+In rear or front view, F4 cycles the hood, exposed face and fitted work layer.
+F7 examines the hand. F3 rehearses a reach. E also uses nearby objects.
+H inspects a seed. Hold Q to listen. F8 hides or restores the character.
+
+These development controls preview the character system. Outfit changes are temporary.
+

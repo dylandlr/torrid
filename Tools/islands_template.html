@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Six Islands · A pedestrian chart of Vey</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#111a1e;color:#f4eee0;font:16px/1.52 Georgia,serif;max-width:1300px;padding:24px 4% 36px}
+header,footer,.bar,.controls,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{border-bottom:1px solid #456068;padding-bottom:14px}
+footer{border:0;border-top:1px solid #456068;padding-top:18px;margin-top:22px;color:#c5cdc9}
+h1,h2{font-weight:400;line-height:1.08;letter-spacing:-.035em;margin:0}h1{font-size:clamp(36px,4vw,60px)}h2{font-size:clamp(32px,3.1vw,50px);margin:8px 0 10px}
+p{margin:8px 0 12px}a,button{color:#f4cf91;text-underline-offset:4px}a:hover,button:hover{color:white}
+a,button,select,.bar,.tag,.row,footer,.route{font:15px/1.45 'Segoe UI',Arial,sans-serif}
+.tag{font-size:12px;letter-spacing:.175em;text-transform:uppercase;color:#8dd4d2;font-weight:600}
+select,button{background:none;padding:7px 0;border:none;border-bottom:1px solid #6c807c;cursor:pointer}
+select{color:#fff4da;background:#111a1e;padding:5px}
+:focus-visible{outline:2px solid #fff2bc;outline-offset:4px}
+main{display:grid;grid-template-columns:1fr 1.03fr;gap:4%;margin:22px 0}
+#chart{display:block;background:#0d3841;width:100%;font:44px Georgia,serif;text-anchor:middle;margin:0 0 12px}
+.bank{fill:#24373d;stroke:#639496;stroke-width:2}.lanes{stroke:#395257;stroke-width:38}
+#walls{fill:#59716f;stroke:#738981;stroke-width:1;opacity:.82}
+#links{stroke:#82938a;stroke-width:47;fill:none}
+.place{cursor:pointer}.hit{fill:transparent;stroke-width:4}.place:hover .hit,.place:focus-visible .hit{stroke:#afe3de}
+.place text{fill:#fff4dc;stroke:#213039;stroke-linejoin:round;stroke-width:12;paint-order:stroke}
+.place .worker{font:34px 'Segoe UI',sans-serif;fill:#bde3df}
+.place[aria-pressed=true] .hit{stroke:#fac879;fill:#ffc67813}.place[aria-pressed=true] text{fill:#ffcf82}
+.place circle{fill:#9bc6c6;stroke:#11232b;stroke-width:5}.place[aria-pressed=true] circle{fill:#ffc678;r:19}
+#route{stroke:#ffc678;stroke-width:10;stroke-linejoin:round;fill:none;stroke-dasharray:19 6}
+.route,footer{font-size:14px;color:#bbcecc}
+#picture{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover;background:#253940}
+#detail{min-width:0}.bar{margin-top:9px}.bar button{border-bottom:0;padding:6px 0}
+blockquote{margin:10px 0;color:#c2ded9;font-size:18px;font-style:italic}
+aside{border-top:1px solid #456068;padding-top:18px;margin-top:14px}
+.row strong{font-weight:500;font-size:18px;color:#f7cd88}#job{color:#b5cac7;margin-left:8px}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+@media(max-width:760px){body{max-width:550px;padding:18px 16px}main{display:flex;flex-direction:column;gap:20px}header{gap:14px}aside{padding-top:12px}.controls{gap:7px}#chart{max-height:48vh}footer{align-items:start}}
+h3{font-size:26px;font-weight:400;line-height:1.15;margin:12px 0}
+section{min-width:0}section[id]{scroll-margin-top:14px}
+#directory,#travel{border-top:1px solid #456068;padding-top:18px;margin:24px 0}
+#directory{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.03fr);gap:22px 4%}
+#chooseRoom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+#address{width:100%;max-width:100%;font-size:16px;padding:9px 0;text-overflow:ellipsis}
+#local{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin-top:8px}
+#local button{display:block;text-align:left;line-height:1.3;padding:12px 2px;min-width:0;color:#efeada}
+#local button[aria-pressed=true]{color:#ffcf82;border-color:#ffcf82}
+#local small{display:block;margin-bottom:4px;color:#b4d8d5;font-size:12px;letter-spacing:.05em}
+#inside,#plan{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#0c2a31}
+#plan{max-height:360px}
+[hidden]{display:none!important}
+#roomTitle{font-size:clamp(26px,3vw,40px)}#roomBar{margin:0 0 9px}
+details{border-top:1px solid #344951;padding:10px 0;margin-top:10px}
+summary{font:16px/1.6 'Segoe UI',Arial,sans-serif;color:#f4cf91;cursor:pointer}
+#offer{padding:13px 0}#offer .row{gap:4px}#price{font-size:14px;color:#9dd8d3}
+#directions{margin:12px 0 6px;color:#f4eee0}
+#people{display:grid;grid-template-columns:1fr 1.03fr;gap:12px 4%}
+#people blockquote{font-size:16px}
+#people audio{max-width:100%;height:34px}
+#travel table{width:100%;border-collapse:collapse;text-align:left;font:15px/1.38 'Segoe UI',Arial,sans-serif}
+#travel th,#travel td{padding:7px 8px 7px 0;border-bottom:1px solid #344951;vertical-align:top}
+#travel th{font-weight:500;color:#9dd8d3}
+@media(max-width:760px){#directory,#people{grid-template-columns:minmax(0,1fr)}#travel table{font-size:14px}#local{gap:2px 8px}#travel th,#travel td{padding:6px 6px 6px 0}nav{gap:12px}}
+
+</style></head>
+<body><header><div><div class="tag">Torrid &nbsp; / &nbsp; Vey harbour</div><h1>The Six Islands</h1></div>
+<nav><a href="#directory">Addresses</a><a href="#travel">Transport &amp; crews</a><a href="Atlas.html">Six Wards</a><a href="FieldGuide.html">Guide</a><a href="Vey.html#the-six-islands">Chronicle</a></nav></header>
+<main>
+<section aria-label="Walking routes">
+<svg id="chart" viewBox="0 0 1000 1000" aria-label="Choose a destination on the islands. North is up.">
+<defs><pattern id="water" width="28" height="20" patternUnits="userSpaceOnUse"><path d="M1 8h14m-2 10h12" stroke="#26525a" stroke-width="2"/></pattern></defs>
+<rect width="1000" height="1000" fill="url(#water)"/>
+<path id="links" d="M448,160h104 M448,500h104 M448,840h104 M240,299v62 M760,299v62 M240,639v62 M760,639v62"/>
+BANKS_HERE<g id="walls">WALLS_HERE</g>
+<polyline id="route"/><g id="places">LABELS_HERE</g>
+</svg>
+<div class="controls"><label for="start">Walk from &nbsp;<select id="start"></select></label><span class="tag" id="distance"></span></div>
+<p class="route" aria-live="polite" id="via"></p>
+<p class="route">Choose an island to trace a route. North is up. Distances run between the central crossings. The ferry lands at the east end of Net Wharf. Names refer to home districts. Use People in the game to locate anyone on the move.</p>
+</section>
+<section id="detail" aria-live="polite">
+<img width="1152" height="648" id="picture" alt="">
+<div class="bar"><span class="tag" id="trade"></span><button id="view">Second view ↗</button></div>
+<h2 id="name"></h2><p id="description"></p>
+<div class="row"><div><strong id="actor"></strong><span id="job"></span></div><button id="listen">▶ Listen</button></div>
+<audio id="speech" preload="metadata"></audio><blockquote id="quote"></blockquote>
+<aside><div class="tag">The Old Tram Depot</div><p>Ask three workers to sign the petition, then bring it to Vale. You can visit the islands in any order.</p></aside>
+</section></main>
+<section id="directory" aria-label="Harbour address book">
+<div>
+<div class="tag">24 interiors &nbsp; / &nbsp; Twelve shop counters</div>
+<h2 id="area"></h2>
+<label for="address" class="route">Choose an address anywhere in the harbour</label>
+<select id="address"></select>
+<div id="local" aria-label="Four addresses on this island"></div>
+<p id="directions" class="route"></p>
+<p class="route">In the game, choose Addresses on the chart. Face the numbered brass post and press E to enter. Examine the counter and keep a copy. Press C to return outside.</p>
+<details id="favour"><summary id="caseName"></summary>
+<p id="caseRoute"></p><button id="caseDoor"></button></details>
+</div>
+<div aria-live="polite">
+<div class="bar" id="roomBar"><span id="roomNumber" class="tag"></span><button id="togglePlan"></button></div>
+<img id="inside" width="576" height="324" alt="">
+<svg id="plan" role="img" aria-label="Floor plan showing furniture, entrance and counter" hidden></svg>
+<h3 id="roomTitle"></h3>
+<p class="route" id="roomFor"></p>
+<div id="offer"><div class="row"><strong id="stock"></strong><span id="price"></span></div><p id="effect"></p></div>
+<details id="record"><summary id="titleRecord"></summary><p id="recordBody"></p></details>
+</div>
+</section>
+<section id="travel" aria-label="Getting around">
+<div class="tag">Fares &amp; favours</div>
+<h2>Road, canal and crew</h2>
+<p>On foot, open J and use A or D to change sections. Browse with W or S and press Enter to track. People shows where residents are now. Choose Favours for the six cases and The Blue Score.</p>
+<details><summary>Drive a steam cab or pilot a launch</summary>
+<p>Lower the camera outdoors on an island. Call a vehicle and take the controls. Try the road south from Net Wharf to City Hall. Brake when the district name changes, then get out.</p>
+<table><thead><tr><th>Action</th><th>Keyboard</th><th>Controller</th></tr></thead>
+<tbody><tr><td>Call a cab</td><td>F</td><td>D-pad up</td></tr>
+<tr><td>Call a launch</td><td>H</td><td>View</td></tr>
+<tr><td>Accelerate or reverse</td><td>W / S</td><td>RT / LT</td></tr>
+<tr><td>Steer</td><td>A / D</td><td>Left stick</td></tr>
+<tr><td>Brake</td><td>Space</td><td>RB</td></tr>
+<tr><td>Look either side</td><td>← / →</td><td>Right stick</td></tr>
+<tr><td>Change view</td><td>P</td><td>Press right stick</td></tr>
+<tr><td>Horn</td><td>Q</td><td>LB</td></tr>
+<tr><td>Park or moor</td><td>E</td><td>A</td></tr></tbody></table>
+<p>Earn one copper on your first arrival in each district from another island. The cab and the launch pay separately. Each of the twelve shop offers costs one copper. You can read every record for free.</p>
+</details>
+<details id="gangs"><summary>The Gilt Crows, the Tide Hounds and The Blue Score</summary>
+<p>Each personal case earns one copper and gives one crew your support. Choose the same crew twice and visit its hall on Freight Cut to collect an upgrade. You can earn both.</p>
+<div id="people"></div>
+<p>Ask Ludo about his wife’s music lessons. Take the idea to Viri and bring her ribbon back to Ludo. Catch up with Viri after the rehearsal. <a href="Vey.html#the-gilt-crows-and-the-tide-hounds">Read the history of the crews</a></p>
+</details></section>
+<footer><span>From the Exchange or the wards, take the ferry with B. Use J for the chart, R to switch contacts and E to talk.</span><a href="Start.txt">Controls</a></footer>
+<script>
+const places=DATA_HERE;
+const by=id=>document.getElementById(id),start=by('start'),sound=by('speech'),listen=by('listen'),groups=[...document.querySelectorAll('.place')];
+let end=0,frame=0;
+function plot(){
+ let at=+start.value,metres=0,path=[at];
+ while(at!==end){
+   if(Math.floor(at/2)!==Math.floor(end/2)){at+=at<end?2:-2;metres+=34}
+   else{at=end;metres+=52}
+   path.push(at)
+ }
+ by('route').setAttribute('points',path.map(i=>[240+520*(i%2),160+340*Math.floor(i/2)].join(',')).join(' '));
+ by('distance').textContent=metres?metres+' m · '+(path.length-1)+(path.length===2?' bridge':' bridges'):'Same island';
+ by('via').textContent=path.map(i=>places[i].name).join('   →   ');
+}
+function show(){
+ const p=places[end];by('picture').src=p.images[frame];by('picture').alt=p.name+' in Torrid, view '+(frame+1);
+ by('view').textContent=frame?'First view ↙':'Second view ↗'
+}
+function choose(i,id=4*i){
+ sound.pause();end=i;frame=0;const p=places[i];show();plot();
+ groups.forEach((el,n)=>el.setAttribute('aria-pressed',String(i===n)));
+ for(const k of ['trade','name','job','actor'])by(k).textContent=p[k];
+ by('quote').textContent='“'+p.quote+'”';by('description').textContent=p.about;
+ sound.src=p.audio;listen.textContent='▶ Listen';district(i,id)
+}
+groups.forEach((g,i)=>{
+ start.add(new Option(places[i].name,i));g.onclick=()=>choose(i);
+ g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose(i)}}
+});
+by('view').onclick=()=>{frame=1-frame;show()};start.onchange=plot;
+listen.onclick=async()=>{if(!sound.paused){sound.pause();return}const i=end;try{await sound.play()}catch{if(end===i)listen.textContent='Retry audio'}};
+sound.onplay=()=>listen.textContent='Ⅱ Pause';sound.onpause=()=>listen.textContent='▶ Listen';
+const rooms=places.flatMap(p=>p.rooms);
+let currentRoom=0,planOpen=false;
+
+const put=(id,value)=>{by(id).textContent=value};
+function floor(room){
+ const svg=by('plan'),plan=room.plan,[width,height]=plan.size;
+ const cx=width/2,cy=height/2,h=height+1,w=h*16/9;
+ svg.replaceChildren();
+ svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));
+ function mark(kind,attrs,text){
+   const part=document.createElementNS('http://www.w3.org/2000/svg',kind);
+   for(const [k,v] of Object.entries(attrs))part.setAttribute(k,v);
+   if(text)part.textContent=text;
+   svg.append(part)
+ }
+ mark('rect',{width,height,fill:'#23383d',stroke:'#84a29c','stroke-width':.085});
+ for(const [x,y,w,h] of plan.walls)mark('rect',{x,y,width:w,height:h,fill:'#57716f'});
+ const [x,y]=plan.start,[u,v]=plan.desk;
+ mark('path',{d:'M'+x+' '+y+'L'+u+' '+v,stroke:'#ffd391','stroke-width':.075,'stroke-dasharray':'.28 .13'});
+ for(const [ax,ay,label,fill] of [[x,y,'You enter','#9ddedb'],[u,v,'Record','#ffd391']]){
+   mark('circle',{cx:ax,cy:ay,r:.23,fill});
+   mark('text',{x:ax+.44,y:ay+.18,fill,'font-size':.54,'font-family':'Segoe UI, sans-serif',stroke:'#15232a','stroke-width':.1,'paint-order':'stroke'},label)
+ }
+ svg.setAttribute('aria-label',room.name+' floor plan. Walk straight ahead from the entrance to the record.')
+}
+function toggleView(showPlan){
+ planOpen=showPlan;by('plan').toggleAttribute('hidden',!planOpen);by('inside').hidden=planOpen;
+ put('togglePlan',planOpen?'Interior view':'Floor plan');
+ by('togglePlan').hidden=!rooms[currentRoom].image
+}
+function selectRoom(id){
+ const item=rooms[id];
+ if(item.zone!==end){choose(item.zone,id);return}
+ currentRoom=id;
+ by('address').value=id;
+ Array.from(by('local').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===id%4)));
+ const face=item.y>0?'north':'south',direction=item.x>0?'east':'west';
+ put('directions','From the central crossing, walk '+Math.abs(item.x)+' m '+direction+' and face '+face+'. Look for post '+item.number+'.');
+ put('roomNumber','Post '+item.number+'   /   '+places[end].name);
+ put('roomTitle',item.name);
+ put('titleRecord','Read the record · '+item.title);
+ by('record').open=false;put('recordBody',item.note);
+ const tie=places.find(p=>p.favour.room===id);
+ put('roomFor',tie?'Evidence for '+tie.favour.name+' · '+tie.actor:'');
+ by('roomFor').hidden=!tie;
+ by('offer').hidden=!item.offer;
+ if(item.offer){
+   put('stock',item.offer.label);put('price',item.offer.price);
+   put('effect',item.offer.gift?'Support the '+item.name+' twice to collect this here. '+item.offer.effect:item.offer.effect)
+ }
+ if(item.image){by('inside').src=item.image;by('inside').alt='Inside '+item.name+' in Torrid'}
+ floor(item);toggleView(!item.image)
+}
+function district(i,id){
+ const p=places[i],job=p.favour,target=rooms[job.room];
+ put('area',p.name);by('local').replaceChildren();
+ p.rooms.forEach((r,j)=>{
+   const b=document.createElement('button'),hint=document.createElement('small');
+   hint.textContent=r.number+'   /   '+(r.offer?r.offer.price:'Record');
+   b.append(hint,r.name);b.onclick=()=>selectRoom(4*i+j);by('local').append(b)
+ });
+ by('favour').open=false;
+ put('caseName','Follow '+p.actor+' · '+job.name);
+ put('caseRoute','Speak to '+p.actor+', then ask '+job.witness+'. Keep a copy of the '+target.title.toLowerCase()+' and return to '+p.actor+'. You can collect it in advance.'+(i===2||job.witness==='Vale'?' With Vale, ask about the orchestra or the crane.':''));
+ put('caseDoor','Find '+target.number+' · '+target.name+' on '+places[target.zone].name+' →');
+ by('caseDoor').onclick=()=>{start.value=i;choose(target.zone,job.room);by('address').focus()};
+ selectRoom(id)
+}
+for(const p of places){
+ const group=document.createElement('optgroup');group.label=p.name;
+ for(const r of p.rooms)group.append(new Option(r.number+' · '+r.name+(r.offer?' / '+r.offer.label:''),+r.number-1));
+ by('address').append(group)
+}
+by('address').onchange=()=>selectRoom(+by('address').value);
+by('togglePlan').onclick=()=>toggleView(!planOpen);
+for(const member of places[5].crew){
+ const holder=document.createElement('div'),voice=document.createElement('audio');
+ const title=document.createElement('h3'),quote=document.createElement('blockquote'),button=document.createElement('button');
+ const hall=rooms.find(r=>r.name===member.side);
+ title.textContent=member.name+' · '+member.side;
+ quote.textContent='“'+member.quote+'”';
+ voice.controls=true;voice.preload='metadata';voice.src=member.audio;voice.setAttribute('aria-label','Listen to '+member.name);
+ button.textContent='Visit '+hall.number+' · '+hall.offer.label+' →';
+ button.onclick=()=>{selectRoom(+hall.number-1);by('address').focus()};
+ holder.append(title,quote,voice,document.createElement('br'),button);by('people').append(holder)
+}
+document.addEventListener('play',e=>document.querySelectorAll('audio').forEach(a=>{if(a!==e.target)a.pause()}),true);
+choose(0);
+</script>
+</body></html>

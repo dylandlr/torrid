@@ -1,0 +1,52 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Torrid · Sound review</title>
+<style>
+:root{color-scheme:dark}body{margin:4vh auto;max-width:1050px;padding:0 5%;background:#101516;color:#e7e5de;font:16px/1.55 'Segoe UI',sans-serif}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+small{font:13px Consolas,monospace;letter-spacing:.1em;color:#edb878;text-transform:uppercase}h1,h2{font:normal clamp(34px,5vw,58px) Georgia,serif;margin:0 0 18px;letter-spacing:-.04em}h2{font-size:36px;margin:12px 0 6px}a,button{color:inherit;text-underline-offset:6px;text-decoration-color:#84765d}p,footer{color:#afbfbf}nav{justify-content:start}button{cursor:pointer;border:1px solid #516063;background:transparent;font:inherit;padding:8px 14px}button:hover,button[aria-pressed=true]{border-color:#d6aa70;color:#ffc584;background:#292621}main{border-block:1px solid #414e4f;margin:18px 0;padding:18px 0 24px}audio{display:block;width:100%;margin:18px 0 12px}#bank{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:6px 14px}#bank button{text-align:left;border-width:0 0 1px;padding:9px 6px}footer{margin:32px 0}
+#search{max-width:100%;background:#171e1f;border:1px solid #536465;border-radius:3px;color:inherit;font:inherit;padding:10px 14px;width:min(390px,78vw)}#matches{color:#b5bfbc;font-size:14px}#query{display:flex;align-items:center;gap:18px;margin:0 0 18px;flex-wrap:wrap}
+</style>
+<header><small>Torrid &nbsp; / &nbsp; Audio</small><a href=index.html>Production room</a></header>
+<h1>Sound review</h1>
+<p><span id=count></span> effects from recorded Unreal sessions. Choose a cue, then switch takes. The first two buttons play the original and replacement at their stored levels. The third jumps into the continuous 48 kHz engine recording.</p>
+<main><small id=counter></small><h2 id=title></h2>
+<nav><button data-source=old>Original</button><button data-source=current>ElevenLabs master</button><button data-source=mix>Unreal mix</button></nav>
+<audio controls preload=metadata id=player></audio>
+<div id=note aria-live=polite></div></main>
+<div id=query><input type=search id=search aria-label="Filter sounds" placeholder="Search effects, materials or actions"><button id=recent aria-pressed=false>Latest 18</button><span id=matches aria-live=polite></span></div><section id=bank aria-label="Effect list"></section>
+<footer><a href=AudioProof.json>Switch and bells</a><a href=OpalAudioProof.json>Movement and atmosphere</a><a href=FoundryProof.json>Service automata</a><a href=BazaarProof.json>Street market</a><a href=QuayProof.json>Harbour</a><a href=TradesProof.json>Merchant actions</a><a href=CisternProof.json>City mechanisms</a><a href=EchoProof.json>Listening pulses</a><a href=ResonanceProof.json>New arrangements</a><a href=SoundRelease.json>Playback audit</a><a href=SoundInventory.json>Audit</a><span>Speech and music excluded</span></footer>
+<script src=listen.js></script><script>
+const $=s=>document.querySelector(s),audio=$('audio'),nav=[...document.querySelectorAll('nav button')]
+$('#count').textContent=cues.length
+const descriptions={"Chamber":"Clasp, short brass detent and a trailing link","CrescentArc":"Drawn cloth, air sweep and a high glass edge","Fanburst":"Pressure knock, wick flare and staggered flutter","Flask":"Stopper, air release and two close water gulps","FullToll":"Descending bell, bronze overtones and pressure return","IronPeal":"Struck plate with iron body and a spring tail","Shard":"Split crystal, brittle tick and scattered chips","SlipWind":"Reverse air intake and a falling close pass","Starshot":"Glass snap, descending swept whistle and air","StillHour":"Reverse draw, locking pawl and long harmonic freeze","StrikeGlass":"Heavy knock, glassy lip and loose fragments","WalkCasters1":"Uneven wheel, brass shim and rolling joint","WalkCasters2":"Wheel return with a second tread and loose spindle","Pulse":"Cistern listening pulse in the open court.","PulseQuay":"The quay answers the pulse with a higher glass overtone.","PulseStone":"A second, deeper voice of the cistern reverberates off stone.","PulseDeck":"The ferry deck returns a close wooden reflection.","MothCall":"Short mechanical chirr of a clockwork moth."}
+let take='current',cue=cues.find(c=>c.name===decodeURIComponent(location.hash.slice(1)))||cues.find(c=>c.name==='FullToll')||cues[0],version=0
+function openCue(play){
+ const current=++version
+ audio.pause()
+ $('#title').textContent=({WardHammer:'Forge hammer',WorksDew:'Roof condenser',WorksPorter:'Cargo porter',WorksMole:'Pipe inspection mole',StormWings:'Storm cicadas'})[cue.name]||cue.name.replace(/([a-z])([A-Z0-9])/g,'$1 $2')
+ $('#counter').textContent='Cue '+(cues.indexOf(cue)+1)+' / '+cues.length
+ nav.forEach(b=>b.setAttribute('aria-pressed',b.dataset.source===take))
+ document.querySelectorAll('#bank button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===cue.name))
+ $('#note').textContent=take==='mix'?'Starting just before '+cue.start.toFixed(2)+' s. Playback continues into the next cue where available.':take==='current'&&descriptions[cue.name]?descriptions[cue.name]:take==='current'&&cue.name==='Lift'?'A ratchet engages above the lower cable rattle. The latch closes after the cable stops.':take==='current'&&cue.name==='Alarm'?'Two pitched pressure calls, with short reflections from both sides of the street.':take==='current'&&cue.name==='Gate'?'The iron gate settles onto the stop at three seconds.':cue.name.startsWith('StepQuay')&&take==='current'?'Boot and sole hit first. Water follows at 31, 58 or 44 milliseconds, with a short wall reflection.':/^(Step(?!Deck)|WalkBoot|WalkHeel)/.test(cue.name)?'The replacement layers other ElevenLabs contacts with a reflection chosen for the surface.':cue.name==='WardHammer'&&take==='current'?'Two strikes share a short, low metal resonance and a reflection from the workshop wall.':cue.name==='WorksPorter'&&take==='current'?'The recorded clamp excites a damped metal frame during the porter’s two steps and final latch.':'Isolated source file'
+ audio.onloadedmetadata=()=>{
+   if(current!==version)return
+   if(take==='mix')audio.currentTime=Math.max(0,cue.start-.10)
+ }
+ audio.src=cue[take]
+ if(play)audio.play().catch(()=>{if(current===version)$('#note').textContent='Press play to listen.'})
+}
+for(let c of cues){let b=document.createElement('button');b.textContent=c.name;b.onclick=()=>{cue=c;openCue(true)};$('#bank').append(b)}
+nav.forEach(b=>b.onclick=()=>{take=b.dataset.source;openCue(true)})
+function filter(){
+ const q=$('#search').value.toLowerCase().replace(/\s+/g,''), latest=$('#recent').getAttribute('aria-pressed')==='true'
+ let n=0
+ for(let b of document.querySelectorAll('#bank button')){
+   const key=b.textContent,desc=descriptions[key]||''
+   b.hidden=(latest&&!desc)||!(key+' '+desc).toLowerCase().replace(/\s+/g,'').includes(q)
+   if(!b.hidden)n++
+ }
+ $('#matches').textContent=n+' of '+cues.length+' effects'
+}
+$('#search').oninput=filter
+$('#recent').onclick=()=>{$('#recent').setAttribute('aria-pressed',String($('#recent').getAttribute('aria-pressed')!=='true'));filter()}
+filter();openCue(false)
+</script></html>

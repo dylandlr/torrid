@@ -1,0 +1,23 @@
+TORRID    /    THE BELL BELOW    /    NINE WELLS
+
+Brine and Marl    /    Greater Vey development build
+
+Play Brine.cmd and Play Marl.cmd open a 1920 x 1080 window.
+The optional 4K launchers request 3840 x 2160 at 100% screen percentage.
+Use the standard launchers if a 4K window is too large for your desktop.
+
+This edition includes the full ElevenLabs effects library and the revised
+cooperative, exchange and hotel entrances. The enamel meter at Dunborne
+is a decorative fixture. Keep the game directory together when moving it.
+
+O    Close-up with hood off. Press again for a front view.
+Hold [ or ] in portrait view to inspect either profile. Release for the front view.
+Hold right mouse in close-up for eye detail. Hold the middle mouse button for the collar.
+N    Call out across the lift shaft.
+X    Play the second line once the first has finished.
+Z    Call for silence as Brine or ask for the lamp as Marl. Use front view to see the full gesture.
+F6   First person, rear and front views.
+F4   Cycle hood, open face and the thermal layer outside the close-up.
+F7   Inspect a hand. F3   Reach. E   Interact.
+WASD to move, Shift to sprint. Look down to see your feet. F8 hides the study.
+The character and outfit choices are local to this visit.

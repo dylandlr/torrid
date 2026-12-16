@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Residents of Vey · Torrid</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111413;color:#eae6d9;font:16px/1.55 system-ui,sans-serif}
+main{margin:auto;max-width:1520px;padding:0 4vw 6vw}header,nav,footer,.under{display:flex;align-items:baseline;justify-content:space-between;gap:1em;flex-wrap:wrap}
+header,footer{padding:1.5rem 0;color:#d5bd8e;letter-spacing:.18em;font-size:.74rem;text-transform:uppercase}header{border-bottom:1px solid #594f3f}
+h1,h2{font:400 clamp(2.4rem,5.6vw,6.6rem)/1.05 Georgia,serif;letter-spacing:-.045em;margin:.45em 0 .4em}h2{font-size:clamp(2rem,3.3vw,4rem);margin-top:1.2em}
+button,a{background:none;color:inherit;font:inherit;border:none;cursor:pointer;padding:0;text-decoration-thickness:1px;text-underline-offset:5px}
+a:hover,button:hover{color:#fff}nav{margin-bottom:1rem}button{color:#a5aca5;padding:.4em 0;border-bottom:2px solid transparent;margin-right:1.2em}button[aria-pressed=true]{color:#ffdaa1;border-color:currentColor}
+img,video{display:block;width:100%}#hero{display:block;background:#212320}#hero img{aspect-ratio:16/9;object-fit:contain}
+.under,figcaption,p{font-size:.94rem;color:#b7bbb5;margin:1em 0}.under{padding-bottom:1.6em;border-bottom:1px solid #494b43}.links{display:flex;gap:1.3em;color:#ebd3af}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2rem}figure{margin:0}.grid img{aspect-ratio:1;object-fit:cover}.grid figure:last-child img{object-position:center}
+p{max-width:74ch}footer{border-top:1px solid #494b43;margin-top:4rem}
+@media(max-width:680px){.grid{grid-template-columns:1fr 1fr}figure:last-child{grid-column:span 2}button{margin-right:.75em}nav{font-size:.88rem}}
+</style>
+<main>
+<header><span>Torrid &nbsp; / &nbsp; The Last Rain</span><span>Nine Reeds &nbsp; · &nbsp; Greater Vey</span></header>
+<h1>Residents of Vey</h1>
+<nav><div id="who"><button data-name="Sef" aria-pressed="true">Sef Linn</button><button data-name="Mara">Mara</button></div>
+<div id="which"><button data-view="Game" aria-pressed="true">Portrait</button><button data-view="Turn">Profile</button><button data-view="Lids">Blink</button><button data-view="Counter">At work</button></div></nav>
+<a id="hero" href="../Previews/Cast/SefGame.png"><img id="still" alt="Sef in the Windows build" src="../Previews/Cast/SefGame.png"></a>
+<div class="under"><span id="caption" aria-live="polite"></span><span class="links"><a id="blend">Blender master</a><a id="glb">Animated GLB</a></span></div>
+<h2>From the portrait to the shop</h2>
+<div class="grid"><figure><a id="plate"><img alt="Identity reference"></a><figcaption>01 &nbsp; Original fal portrait</figcaption></figure>
+<figure><a id="studio"><img alt="Cycles render"></a><figcaption>02 &nbsp; Blender · studio light</figcaption></figure>
+<figure><a id="game"><img alt="In-game face detail"></a><figcaption>03 &nbsp; Windows · cropped to the face</figcaption></figure></div>
+<p id="note"></p>
+<h2>Two readings</h2>
+<video controls preload="metadata" poster="../Previews/Cast/MaraGame.png" src="../Previews/Cast/Cast.mp4"></video>
+<p>Both takes use the working shop in the Windows build. The original recordings were aligned to the captured frames for this reel. Jaw and lip motion follow the energy of the recording. The conversation at the bench uses its own written dialogue.</p>
+<footer><a href="FitCast.html">Fit a resident</a><a href="Cast.md">Production guide</a><a href="../Previews/Cast/Parity.json">Editor and Windows measurements</a><a href="../Art/Cast/Roles.json">Fit profiles</a></footer>
+</main>
+<script>
+const el=k=>document.getElementById(k)
+let person='Sef',view='Game'
+function show(){
+ const path='../Previews/Cast/'+person, art='../Art/Cast/'+person
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.name===person||b.dataset.view===view))
+ el('hero').href=el('still').src=path+view+'.png'
+ el('still').alt=person+' in Nine Reeds, '+view
+ el('caption').textContent=(person==='Sef'?'Sef Linn · Quest appearance':'Mara · Camera test')+'  /  Windows development build · 1920 × 1080'
+ for(const k of ['blend','glb'])el(k).href=art+'/'+person+'.'+k
+ for(const [id,src] of [['plate',art+'.png'],['studio',path+'Portrait.png'],['game',path+'Game.png']])el(id).href=el(id).firstElementChild.src=src
+ el('note').textContent=person==='Sef'?'Sef wears the work coat and teal scarf from the original figure. Look for the scar below his eye and the loose curls at the temples.':'Mara wears a fitted wire frame. The skin comes from a second portrait without spectacles so the rims only appear once when she turns.'
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{person=b.dataset.name||person;view=b.dataset.view||view;show()})
+show()
+</script></html>

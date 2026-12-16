@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Municipal automata · Torrid</title>
+<style>
+*{box-sizing:border-box}html{background:#151719;color:#f2e9db;font:17px/1.55 system-ui;color-scheme:dark}
+body{width:min(1450px,92vw);margin:auto;padding:32px 0 75px}
+header,nav,aside,footer{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;justify-content:space-between}
+header,footer{border-block:1px solid #585855;padding:14px 0}
+a{color:#efc491;text-underline-offset:5px;text-decoration-thickness:1px}a:hover{color:white}
+h1,h2{font:normal clamp(45px,6.3vw,98px)/1 Georgia,serif;letter-spacing:-.042em;margin:27px 0 17px}
+h2{font-size:clamp(32px,4vw,61px);margin:8px 0 19px}
+p{max-width:71ch;color:#c7c7c0;margin:.6em 0 1.3em}
+small,b,figcaption{color:#ddbc8b;font:600 12px/1.5 system-ui;letter-spacing:.13em;text-transform:uppercase}
+article{border-top:1px solid #585855;padding:35px 0;margin-top:28px}
+figure{min-width:0;margin:0}figcaption{padding:10px 0 15px}
+img,video{display:block;width:100%;height:auto}
+video{background:#0c0d0e}aside{font-size:15px;color:#d1cabc}
+.grid,.pair,.intro{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pair{grid-template-columns:1fr 1fr}.intro{grid-template-columns:1.65fr 1fr;gap:40px;align-items:center;margin-bottom:34px}
+input{accent-color:#cf9755}button{background:none;color:#efc491;border:0;padding:5px 0;font:inherit;cursor:pointer}
+button:hover{color:white}summary{cursor:pointer;margin:12px 0;color:#f2d4ab}
+@media(max-width:820px){.grid,.intro,.pair{display:block}article{padding:20px 0}nav{gap:6px 16px}.intro{margin-bottom:18px}}
+</style>
+<header id="top"><b>Torrid &nbsp; / &nbsp; Water Office</b><nav><a href="#Dew">Rain heron</a><a href="#Sweep">Brass gleaner</a><a href="#Porter">Parcel owl</a><a href="#Mole">Sluice mole</a></nav></header>
+<h1>Municipal automata</h1>
+<div class="intro"><div><video id="reel" controls playsinline preload="metadata" poster="../Previews/Foundry/SweepUE.png" src="../Previews/Foundry/Foundry.mp4"></video>
+<nav><button onclick="let v=document.querySelector('#reel');v.currentTime=0;v.play()">00s &nbsp; Rain heron</button><button onclick="let v=document.querySelector('#reel');v.currentTime=6;v.play()">06s &nbsp; Brass gleaner</button><button onclick="let v=document.querySelector('#reel');v.currentTime=12;v.play()">12s &nbsp; Parcel owl</button><button onclick="let v=document.querySelector('#reel');v.currentTime=18;v.play()">18s &nbsp; Sluice mole</button></nav></div>
+<div><small>01 — 04 &nbsp; / &nbsp; Unreal Engine</small>
+<p>Four working machines in the Windows build of Ash Stairs. The film switches between the casing and its running mechanism. The service sounds were mixed back into the capture.</p>
+<p>Press <strong>K</strong> to choose a machine, then <strong>R</strong> to inspect it. Press <strong>R</strong> again to remove or replace the casing. Orbit with the arrows, hold right mouse for detail and leave with <strong>Esc</strong>. Find the mole below a street grate.</p>
+<p>On a controller use D-pad down to select, D-pad right to inspect, the right stick to orbit, LT for detail and B to leave.</p></div></div>
+<figure><a href="../Previews/Foundry/Collection.png"><img loading="lazy" alt="Studio lineup of the four GLBs and an exposed movement" src="../Previews/Foundry/Collection.png"></a><figcaption>Blender studio &nbsp; / &nbsp; Models enlarged individually for comparison</figcaption></figure>
+<details open><summary>What the images show</summary>
+<p>The left plate is the supplied fal artwork. The two square views beside it are Cycles renders of the actual rig. The wide views are Windows captures. Open any image to examine the surface.</p>
+<p>One illustration gives no view behind the shell. The backs, joints, bearing clearances and gear assemblies are interpretations. The four housings retain the original 50,000 painted faces each. The 4K material maps combine recovered front detail with interpolated source textures, material masks and fine relief.</p></details>
+<details><summary>Running the rigs</summary>
+<p>Open a Blender 5.3 file and press Space. Frame 0 is the presentation pose. Hide the Casing collection in the Outliner to study the movement. Switch off its camera icon to exclude it from a render. The winding shaft drives the mechanism over 240 frames at 60 fps. The exported GLBs carry the same four-second movement as rigid node animation, with Casing and Clockwork branches.</p>
+<p>A spring load and governor in Unreal set the rate of the winding shaft. The two toothed wheels, rocker, rod, crosshead and spring follow constrained motion. The outer joints use the same shaft angle. This is a kinematic simulation with speed and load changes. The game does not solve contact forces between individual teeth. The service chassis and work tools are separate game components.</p></details>
+<article id="Dew"><small>01 &nbsp; / &nbsp; 20 to 20 teeth &nbsp; · &nbsp; 1× output</small>
+<h2>Rain heron</h2><p>The roof collector lowers its beak when the pressure changes. The neck turns at three bearings and the two wing covers lift away from the tank. The long beak and neck were posed from a front-facing casting.</p>
+<div class="grid"><figure><a href="../Art/Service/Dew.png"><img loading="lazy" alt="Rain heron, Supplied reference" src="../Art/Service/Dew.png"></a><figcaption>Supplied reference</figcaption></figure><figure><a href="../Previews/Foundry/Dew.png"><img loading="lazy" alt="Rain heron, Blender · Casing" src="../Previews/Foundry/Dew.png"></a><figcaption>Blender · Casing</figcaption></figure><figure><a href="../Previews/Foundry/DewDrive.png"><img loading="lazy" alt="Rain heron, Blender · Gear train" src="../Previews/Foundry/DewDrive.png"></a><figcaption>Blender · Gear train</figcaption></figure></div>
+<div class="pair"><figure><a href="../Previews/Foundry/DewUE.png"><img loading="lazy" alt="Rain heron, Unreal · Casing" src="../Previews/Foundry/DewUE.png"></a><figcaption>Unreal · Casing</figcaption></figure><figure><a href="../Previews/Foundry/DewDriveUE.png"><img loading="lazy" alt="Rain heron, Unreal · Gear train" src="../Previews/Foundry/DewDriveUE.png"></a><figcaption>Unreal · Gear train</figcaption></figure></div>
+<aside><span>100,145 triangles &nbsp; · &nbsp; 16 moving groups &nbsp; · &nbsp; 3 × 4096² PBR</span>
+<nav><a href="../Art/Service/Rigged/Dew.blend">Editable Blender rig</a><a href="../Art/Service/Rigged/Dew.glb">Animated GLB</a></nav></aside></article>
+<article id="Sweep"><small>02 &nbsp; / &nbsp; 27 to 18 teeth &nbsp; · &nbsp; 1.5× output</small>
+<h2>Brass gleaner</h2><p>The visor tilts and the amber optics look down at the load as the scoop moves. A faster output shaft drives three cycles for every two turns at the input. Reflected light in the amber glass changes with the view.</p>
+<div class="grid"><figure><a href="../Art/Service/Sweep.png"><img loading="lazy" alt="Brass gleaner, Supplied reference" src="../Art/Service/Sweep.png"></a><figcaption>Supplied reference</figcaption></figure><figure><a href="../Previews/Foundry/Sweep.png"><img loading="lazy" alt="Brass gleaner, Blender · Casing" src="../Previews/Foundry/Sweep.png"></a><figcaption>Blender · Casing</figcaption></figure><figure><a href="../Previews/Foundry/SweepDrive.png"><img loading="lazy" alt="Brass gleaner, Blender · Gear train" src="../Previews/Foundry/SweepDrive.png"></a><figcaption>Blender · Gear train</figcaption></figure></div>
+<div class="pair"><figure><a href="../Previews/Foundry/SweepUE.png"><img loading="lazy" alt="Brass gleaner, Unreal · Casing" src="../Previews/Foundry/SweepUE.png"></a><figcaption>Unreal · Casing</figcaption></figure><figure><a href="../Previews/Foundry/SweepDriveUE.png"><img loading="lazy" alt="Brass gleaner, Unreal · Gear train" src="../Previews/Foundry/SweepDriveUE.png"></a><figcaption>Unreal · Gear train</figcaption></figure></div>
+<aside><span>97,930 triangles &nbsp; · &nbsp; 14 moving groups &nbsp; · &nbsp; 3 × 4096² PBR</span>
+<nav><a href="../Art/Service/Rigged/Sweep.blend">Editable Blender rig</a><a href="../Art/Service/Rigged/Sweep.glb">Animated GLB</a></nav></aside></article>
+<article id="Porter"><small>03 &nbsp; / &nbsp; 18 to 36 teeth &nbsp; · &nbsp; 0.5× output</small>
+<h2>Parcel owl</h2><p>A reduction gear slows the head to a single sweep. The two wicker panniers swing individually on their brackets. The lenses are opal glass. The baskets, straps and hand plate follow the generated casting.</p>
+<div class="grid"><figure><a href="../Art/Service/Porter.png"><img loading="lazy" alt="Parcel owl, Supplied reference" src="../Art/Service/Porter.png"></a><figcaption>Supplied reference</figcaption></figure><figure><a href="../Previews/Foundry/Porter.png"><img loading="lazy" alt="Parcel owl, Blender · Casing" src="../Previews/Foundry/Porter.png"></a><figcaption>Blender · Casing</figcaption></figure><figure><a href="../Previews/Foundry/PorterDrive.png"><img loading="lazy" alt="Parcel owl, Blender · Gear train" src="../Previews/Foundry/PorterDrive.png"></a><figcaption>Blender · Gear train</figcaption></figure></div>
+<div class="pair"><figure><a href="../Previews/Foundry/PorterUE.png"><img loading="lazy" alt="Parcel owl, Unreal · Casing" src="../Previews/Foundry/PorterUE.png"></a><figcaption>Unreal · Casing</figcaption></figure><figure><a href="../Previews/Foundry/PorterDriveUE.png"><img loading="lazy" alt="Parcel owl, Unreal · Gear train" src="../Previews/Foundry/PorterDriveUE.png"></a><figcaption>Unreal · Gear train</figcaption></figure></div>
+<aside><span>100,917 triangles &nbsp; · &nbsp; 12 moving groups &nbsp; · &nbsp; 3 × 4096² PBR</span>
+<nav><a href="../Art/Service/Rigged/Porter.blend">Editable Blender rig</a><a href="../Art/Service/Rigged/Porter.glb">Animated GLB</a></nav></aside></article>
+<article id="Mole"><small>04 &nbsp; / &nbsp; 36 to 18 teeth &nbsp; · &nbsp; 2× output</small>
+<h2>Sluice mole</h2><p>The two red stopcocks turn about angled spindles. Green sights track the valve cycle at double the winding speed. The casting places the nose and grille slightly differently from the illustration.</p>
+<div class="grid"><figure><a href="../Art/Service/Mole.png"><img loading="lazy" alt="Sluice mole, Supplied reference" src="../Art/Service/Mole.png"></a><figcaption>Supplied reference</figcaption></figure><figure><a href="../Previews/Foundry/Mole.png"><img loading="lazy" alt="Sluice mole, Blender · Casing" src="../Previews/Foundry/Mole.png"></a><figcaption>Blender · Casing</figcaption></figure><figure><a href="../Previews/Foundry/MoleDrive.png"><img loading="lazy" alt="Sluice mole, Blender · Gear train" src="../Previews/Foundry/MoleDrive.png"></a><figcaption>Blender · Gear train</figcaption></figure></div>
+<div class="pair"><figure><a href="../Previews/Foundry/MoleUE.png"><img loading="lazy" alt="Sluice mole, Unreal · Casing" src="../Previews/Foundry/MoleUE.png"></a><figcaption>Unreal · Casing</figcaption></figure><figure><a href="../Previews/Foundry/MoleDriveUE.png"><img loading="lazy" alt="Sluice mole, Unreal · Gear train" src="../Previews/Foundry/MoleDriveUE.png"></a><figcaption>Unreal · Gear train</figcaption></figure></div>
+<aside><span>98,271 triangles &nbsp; · &nbsp; 14 moving groups &nbsp; · &nbsp; 3 × 4096² PBR</span>
+<nav><a href="../Art/Service/Rigged/Mole.blend">Editable Blender rig</a><a href="../Art/Service/Rigged/Mole.glb">Animated GLB</a></nav></aside></article>
+<footer><b>Ash Stairs &nbsp; / &nbsp; Greater Vey</b><a href="#top">Back to the recording</a></footer></html>

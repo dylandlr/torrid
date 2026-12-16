@@ -1,0 +1,16 @@
+using UnrealBuildTool;
+public class Torrid : ModuleRules
+{
+    public Torrid(ReadOnlyTargetRules target) : base(target)
+    {
+        // Explicit runtime allowlist. Keep source models, receipts and credentials out.
+        if (target.Type == TargetType.Game && target.Configuration != UnrealTargetConfiguration.Shipping)
+        {
+            foreach (string file in new [] {"AshRow.study","Crick.study","Crick.pcm"})
+                RuntimeDependencies.Add("$(ProjectDir)/Art/" + file, StagedFileType.UFS);
+
+        }
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        PublicDependencyModuleNames.AddRange(new string[]{"Core","CoreUObject","Engine","InputCore","Json","ProceduralMeshComponent","Slate","SlateCore","ImageWrapper","ImageCore","RHI"});
+    }
+}

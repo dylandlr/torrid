@@ -1,0 +1,455 @@
+// Opt-in movement and contact study. No saved progress or story events.
+#include "Tide.h"
+#include "TideAudio.h"
+#include "InputKeyEventArgs.h"
+#include "ProceduralMeshComponent.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWaveProcedural.h"
+#include "Serialization/MemoryReader.h"
+#include "Misc/FileHelper.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
+#if WITH_EDITOR
+#include "Animation/AnimData/IAnimationDataModel.h"
+#endif
+#include "Components/PoseableMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/Texture2D.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInterface.h"
+#include "UnrealClient.h"
+
+bool TorridThroughLoupe(const ATidePawn* P);
+void TorridFrameArcade(ATidePawn* P,int T);
+void TorridCheckSites(ATidePawn* P,int N);
+void TorridReviewProp(ATidePawn* P,int N);
+namespace VeyHands
+{
+#include "HandProps.inl"
+#include "ClockworkStudy.inl"
+
+static const FString& PlayerEdition()
+{
+    static const FString Edition=[](){
+        FString Key;
+        if(FParse::Value(FCommandLine::Get(),TEXT("RiggerEdition="),Key)&&Key.Len()>=2&&Key.Len()<=32&&FChar::IsAlpha(Key[0]))
+        {
+            for(const TCHAR Char:Key)if(!FChar::IsAlnum(Char)&&Char!=TEXT('_'))return FString(TEXT("Rigger"));
+            return Key;
+        }
+        return FString(TEXT("Rigger"));
+    }();
+    return Edition;
+}
+
+struct FTake
+{
+    TArray<TArray<FTransform>> Tracks;
+    int Frames=0;
+    double End() const {return (Frames-1)/60.;}
+    bool Read(USkeletalMesh* Mesh,const TCHAR* Name,bool Player=false)
+    {
+        const FString Path=Player?FString::Printf(TEXT("/Game/Workshop/Player/%s/A_Rigger_%s.A_Rigger_%s"),*PlayerEdition(),Name,Name):FString::Printf(TEXT("/Game/Workshop/FirstPerson/A_FP_%s.A_FP_%s"),Name,Name);
+        auto* Sequence=LoadObject<UAnimSequence>(nullptr,*Path);
+        if(!Sequence || Sequence->GetSkeleton()!=Mesh->GetSkeleton())return false;
+#if WITH_EDITOR
+        const auto* Model=Sequence->GetDataModel();
+        if(!Model)return false;
+        Frames=Model->GetNumberOfKeys();
+        TArray<FName> Names;
+        Model->GetBoneTrackNames(Names);
+        const auto& Ref=Mesh->GetRefSkeleton();
+        if(Frames<2 || Names.Num()<30)return false;
+        for(int I=0;I<Ref.GetNum();I++)
+        {
+            const auto Bone=Ref.GetBoneName(I);
+            auto& Track=Tracks.AddDefaulted_GetRef();
+            if(Names.Contains(Bone))Model->GetBoneTrackTransforms(Bone,Track);
+            if(!Track.Num())Track.Add(Ref.GetRefBonePose()[I]);
+            if(Track.Num()!=1 && Track.Num()!=Frames)return false;
+            for(const auto& T:Track)if(T.ContainsNaN())return false;
+        }
+#else
+        // The packaged game has compressed tracks, without the source model.
+        // Reconstruct the 60 Hz authoring timeline also used by the prop cues.
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const auto& Skeleton=Sequence->GetSkeleton()->GetReferenceSkeleton();
+        const double Length=Sequence->GetPlayLength();
+        Frames=FMath::RoundToInt(60.*Length)+1;
+        if(Frames<2 || Frames>3600)return false;
+        for(int I=0;I<Ref.GetNum();I++)
+        {
+            int32 Index=Skeleton.FindBoneIndex(Ref.GetBoneName(I));
+            if(Index==INDEX_NONE)return false;
+            auto& Track=Tracks.AddDefaulted_GetRef();
+            Track.Reserve(Frames);
+            for(int K=0;K<Frames;++K)
+            {
+                FTransform T=Ref.GetRefBonePose()[I];
+                FAnimExtractContext Time(Length*K/(Frames-1),false);
+                Sequence->GetBoneTransform(T,FSkeletonPoseBoneIndex(Index),Time,false);
+                if(T.ContainsNaN() || !T.GetRotation().IsNormalized())return false;
+                Track.Add(T);
+            }
+        }
+#endif
+        UE_LOG(LogTemp,Display,TEXT("TORRID STUDY clip %s %d frames, %d tracks"),Name,Frames,Tracks.Num());
+        return true;
+    }
+    FTransform At(int Joint,double Seconds) const
+    {
+        const auto& T=Tracks[Joint];
+        if(T.Num()==1)return T[0];
+        double F=FMath::Clamp(Seconds*60.,0.,double(Frames-1));
+        int A=FMath::FloorToInt(F);
+        FTransform R;
+        R.Blend(T[A],T[FMath::Min(A+1,Frames-1)],float(F-A));
+        return R;
+    }
+};
+
+#include "PlayerRigger.inl"
+struct FViewer
+{
+    FRigger Rigger;
+    TWeakObjectPtr<ATidePawn> Owner;
+    TWeakObjectPtr<UPoseableMeshComponent> Body;
+    TWeakObjectPtr<UStaticMeshComponent> Seed,Bead;
+    TWeakObjectPtr<UPointLightComponent> Fill;
+    TStrongObjectPtr<UTideSlot> Scratch;
+    FTake Takes[13];
+    FInspector Inspector;
+    TArray<FTransform> Before;
+    FVector Last=FVector::ZeroVector;
+    FQuat Facing=FQuat::Identity;
+    FVector Shift=FVector(5,0,-5);
+    FQuat Tilt=FQuat::Identity;
+    bool Film=false;
+    int LastTake=-1;
+    FVector FirstAt=FVector::ZeroVector;
+    int Used=0;
+    double Travel=0.;
+    bool Failed=false,Check=false,Enabled=true;
+    double Age=0,Blend=1;
+    int Which=0,Step=0;
+    const TCHAR* Name(int I)const
+    {
+        static const TCHAR* Labels[]={TEXT("breath"),TEXT("walk"),TEXT("run"),TEXT("listen_open"),TEXT("listen_wait"),
+            TEXT("listen_release"),TEXT("seed"),TEXT("bell_rest"),TEXT("still"),TEXT("toll"),TEXT("slip")};
+        if(I==11)return TEXT("examine");
+        if(I==12)return TEXT("reach");
+        return Labels[I];
+    }
+    bool Begin(ATidePawn* P)
+    {
+        Check=FParse::Param(FCommandLine::Get(),TEXT("HandsQA"));
+        Film=FParse::Param(FCommandLine::Get(),TEXT("HandsFilm"));
+        Owner=P;
+        auto* Mesh=Rigger.Active?FRigger::Asset(TEXT("Hands")):LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/FirstPerson/SK_Hands.SK_Hands"));
+        if(!Mesh)return false;
+        const auto& Ref=Mesh->GetRefSkeleton();
+        int L=Ref.FindBoneIndex(TEXT("hand_L")),R=Ref.FindBoneIndex(TEXT("hand_R"));
+        if(L<0||R<0||Ref.GetNum()!=51)return false;
+        for(int I=0;I<(Rigger.Active?13:11);I++)
+        {
+            const TCHAR* Gait[]={TEXT("rest"),TEXT("stride"),TEXT("dash")};
+            bool Fresh=Rigger.Active&&(I<3||I>=11);
+            if(!Takes[I].Read(Mesh,Fresh&&I<3?Gait[I]:Name(I),Fresh))return false;
+        }
+        auto Bind=[&](int I)
+        {
+            FTransform M=Ref.GetRefBonePose()[I];
+            while((I=Ref.GetParentIndex(I))!=INDEX_NONE)M=M*Ref.GetRefBonePose()[I];
+            return M.GetLocation();
+        };
+        FVector Across=Bind(R)-Bind(L);
+        Facing=FQuat(FVector::UpVector,UE_DOUBLE_HALF_PI-FMath::Atan2(Across.Y,Across.X));
+        UE_LOG(LogTemp,Display,TEXT("TORRID STUDY bind %s %s yaw %.2f"),*Bind(L).ToString(),*Bind(R).ToString(),Facing.Rotator().Yaw);
+        auto* Rig=NewObject<UPoseableMeshComponent>(P,TEXT("WorkshopHands"));
+        Body=Rig;
+        Rig->SetSkinnedAssetAndUpdate(Mesh);
+        Rig->SetupAttachment(P->Eye);
+        Rig->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Rig->SetCastShadow(false);
+        Rig->SetBoundsScale(3.f);
+        Rig->SetRelativeLocationAndRotation(Shift,Facing);
+        Rig->SetGenerateOverlapEvents(false);
+        Rig->RegisterComponent();
+        if(Rig->BoneSpaceTransforms.Num()!=Ref.GetNum())return false;
+        if(Rigger.Active&&!Rigger.Init(P,Rig))return false;
+        auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
+        {
+            auto* Obj=NewObject<UStaticMeshComponent>(P,FName(Key));
+            Obj->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+            Obj->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,Surface));
+            Obj->SetupAttachment(P->Eye);
+            Obj->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Obj->SetGenerateOverlapEvents(false);
+            Obj->SetCastShadow(false);Obj->SetVisibility(false);Obj->RegisterComponent();
+            return Obj;
+        };
+        Seed=Prop(TEXT("PearPip"),TEXT("/Game/Workshop/Drought/M_Drought_Scion.M_Drought_Scion"));
+        Bead=Prop(TEXT("Sweat"),TEXT("/Game/Workshop/Drought/M_Drought_Kiln.M_Drought_Kiln"));
+        auto* Source=NewObject<UPointLightComponent>(P,TEXT("WorkshopBounce"));
+        Source->SetupAttachment(P->Eye);
+        Source->SetRelativeLocation(FVector(25,-26,19));
+        Source->SetAttenuationRadius(83.f);
+        Source->SetCastShadows(false);
+        Source->SetIntensity(65);
+        Source->SetLightColor(FLinearColor(1,.84f,.7f));
+        Source->RegisterComponent();Fill=Source;
+        Scratch.Reset(NewObject<UTideSlot>());
+        Last=P->Eye->GetComponentLocation();
+        return true;
+    }
+    void Play(int I)
+    {
+        if(I==Which)return;
+        Before=Body->BoneSpaceTransforms;
+        Which=I;Age=0;Blend=0;
+    }
+    void Draw(int Action,double Seconds,float Dt)
+    {
+        auto& Pose=Body->BoneSpaceTransforms;
+        for(int I=0;I<Pose.Num();I++)
+        {
+            const auto M=Takes[Action].At(I,Seconds);
+            if(Blend>=1. || Before.Num()!=Pose.Num())Pose[I]=M;
+            else Pose[I].Blend(Before[I],M,float(Blend*Blend*(3.-2.*Blend)));
+        }
+        Blend=FMath::Min(1.,Blend+double(Dt)*8.5);
+        // Hands enter the frame on deliberate actions. Bring the eye above the palm
+        // to show the seed, leaving the forward sight line clear during traversal.
+        float Load=float(FMath::Clamp(FMath::Min(Seconds,Takes[Action].End()-Seconds)*3.,0.,1.));
+        Load=Load*Load*(3.f-2.f*Load);
+        double Inspect=Action==6?Load:0.;
+        double Lower=Action==0?8.9:Action==1?7.8:Action==2?6.8:0.;
+        if(Rigger.Active&&Action<3)
+        {
+            const double LookDown=FMath::SmoothStep(43.,81.,-Body->GetAttachParent()->GetComponentRotation().Pitch);
+            Lower=(Action==0?6.4:Action==1?4.4:2.85)+4.6*LookDown;
+        }
+        const FVector Aim(5.-Inspect*4.,0.,3.-Lower-Inspect*10.2-(Action==11?4.:0.));
+        FQuat Angle=FRotator(14.*Inspect,0,0).Quaternion();
+        const double Amount=Check?1.:1.-FMath::Exp(-16.*double(Dt));
+        Shift=FMath::Lerp(Shift,Aim,Amount);
+        Tilt=FQuat::Slerp(Tilt,Angle,Amount);
+        Body->SetRelativeLocationAndRotation(Shift,Tilt*Facing);
+        Body->MarkRefreshTransformDirty();
+        Body->RefreshBoneTransforms();
+        Body->MarkRenderDynamicDataDirty();
+        FVector Centre=FVector::ZeroVector,Axis=FVector::UpVector;
+        double Radius=0,Half=0;
+        bool Show=Action<11 && SampleHandProp(Action,FMath::RoundToInt(Seconds*60.),Centre,Axis,Radius,Half) && Blend>=.95;
+        Seed->SetVisibility(Show && Action==6);
+        Bead->SetVisibility(Show && Action!=6);
+        if(Show)
+        {
+            auto* Obj=Action==6?Seed.Get():Bead.Get();
+            Obj->SetRelativeLocationAndRotation(Tilt.RotateVector(Centre)+Shift,Tilt*FQuat::FindBetweenNormals(FVector::UpVector,Axis.GetSafeNormal()));
+            Obj->SetRelativeScale3D(FVector(Radius,Radius,Half)*.02);
+        }
+    }
+    void Test(ATidePawn* P,float Dt)
+    {
+        // Deterministic poses in the running district. Let auto exposure settle.
+        P->bClean=true;
+        if(Step<75){++Step;Draw(0,.25,Dt);return;}
+        const int Shot=(Step-75)/7;
+        if(Shot>=11 && Step<75+7*11+8*16 && FParse::Param(FCommandLine::Get(),TEXT("AshCheck")))
+        {
+            int Cut=Step-(75+7*11);
+            int N=Cut/16<5?(1+Cut/16)%5:Cut/16;
+            if(N<5)
+            {
+                auto* PC=P->GetWorld()->GetFirstPlayerController();
+                const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
+                const int Phase=Cut%16;
+                if(PC && (Phase==0 || Phase==1 || Phase==5 || Phase==8))
+                {
+                    const bool Down=Phase==0 || Phase==5;
+                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(Phase<=1?Keys[N]:EKeys::Q,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
+                }
+                if(Phase==11 && N==0)TorridCheckSites(P,0);
+            }
+            else if(Cut%16==0)TorridCheckSites(P,N);
+            Draw(0,1.,Dt);
+            if(Cut%16==12)
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Site%d.png"),N),true,false);
+            ++Step;
+            return;
+        }
+        constexpr int DetailStart=75+7*11+8*16;
+        if(Step>=DetailStart && Step<DetailStart+12*60 && FParse::Param(FCommandLine::Get(),TEXT("AshDetails")))
+        {
+            const int N=(Step-DetailStart)/60;
+            const int Phase=(Step-DetailStart)%60;
+            if(Phase==0)TorridReviewProp(P,N);
+            if(N==0 && (Phase==4 || Phase==18))
+                P->GetWorld()->GetFirstPlayerController()->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::RightMouseButton,Phase==4?IE_Pressed:IE_Released,Phase==4?1.f:0.f));
+            Body->SetVisibility(false);Fill->SetVisibility(false);Seed->SetVisibility(false);Bead->SetVisibility(false);
+            if(Phase==56)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Detail%02d.png"),N),true,false);
+            ++Step;return;
+        }
+        if(Shot>=11)
+        {
+            if(!FScreenshotRequest::IsScreenshotRequested())
+            {
+                UE_LOG(LogTemp,Display,TEXT("TORRID STUDY PASS 11 camera poses"));
+                FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
+        const double Times[]={1.,.28,.15,.275,1.35,.11,.8333,1.2,.25,.25,.25};
+        Draw(Shot,Times[Shot],Dt);
+        if((Step-75)%7==5)
+        {
+            if(FScreenshotRequest::IsScreenshotRequested())return;
+            auto L=Body->GetBoneTransformByName(TEXT("hand_L"),EBoneSpaces::ComponentSpace).GetLocation();
+            FVector Local=(Tilt*Facing).RotateVector(L)+Shift;
+            UE_LOG(LogTemp,Display,TEXT("TORRID STUDY shot %s wrist %s"),Name(Shot),*Local.ToString());
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Hands_%s.png"),Name(Shot)),true,false);
+        }
+        ++Step;
+    }
+    void Record(ATidePawn* P,APlayerController* PC)
+    {
+        P->bClean=true;
+        const int Index=Step-60;
+        auto Sim=[&](int N,FKey K,bool Down)
+        {
+            if(Index==N)PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
+        };
+        const bool Gallery=FParse::Param(FCommandLine::Get(),TEXT("AshStairs"));
+        const int End=Gallery?408:276;
+        if(Gallery)
+        {
+            if(Index>=-57)TorridFrameArcade(P,FMath::Clamp(Index+1,0,407));
+            Sim(37,EKeys::H,true);Sim(39,EKeys::H,false);
+            Sim(332,EKeys::Q,true);Sim(391,EKeys::Q,false);
+        }
+        else
+        {
+        // The normal movement and preview controls consume these events.
+        Sim(3,EKeys::W,true);Sim(25,EKeys::LeftShift,true);Sim(44,EKeys::LeftShift,false);Sim(52,EKeys::W,false);
+        Sim(53,EKeys::Right,true);Sim(60,EKeys::Right,false);
+        Sim(53,EKeys::Down,true);Sim(65,EKeys::Down,false);
+        Sim(58,EKeys::Q,true);Sim(107,EKeys::Q,false);
+        Sim(126,EKeys::H,true);Sim(128,EKeys::H,false);
+        Sim(176,EKeys::Seven,true);Sim(178,EKeys::Seven,false);
+        Sim(199,EKeys::Eight,true);Sim(201,EKeys::Eight,false);
+        Sim(224,EKeys::Nine,true);Sim(226,EKeys::Nine,false);
+        Sim(247,EKeys::Zero,true);Sim(249,EKeys::Zero,false);
+        }
+        if(Index==0)FirstAt=P->Eye->GetComponentLocation();
+        if(Index>=0 && Index<End)
+        {
+            Used|=1<<Which;
+            Travel=FMath::Max(Travel,FVector::Dist2D(FirstAt,P->Eye->GetComponentLocation()));
+            if(LastTake!=Which)
+            {
+                UE_LOG(LogTemp,Display,TEXT("TORRID HAND MOTION frame %d %s"),Index,Name(Which));
+                LastTake=Which;
+            }
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Motion%04d.png"),Index),true,false);
+        }
+        if(Index>=End && !FScreenshotRequest::IsScreenshotRequested())
+        {
+            UE_LOG(LogTemp,Display,TEXT("TORRID HAND MOTION finished mask %d travel %.1f cm"),Used,Travel);
+            FPlatformMisc::RequestExit(false);
+        }
+        ++Step;
+    }
+    void Update(ATidePawn* P,APlayerController* PC,float Dt)
+    {
+        if(!Body.IsValid() || !Fill.IsValid() || !Seed.IsValid() || !Bead.IsValid())return;
+        if(Film){Record(P,PC);Dt=1.f/24.f;}
+        const FVector At=P->Eye->GetComponentLocation();
+        double Speed=FVector::Dist2D(At,Last)/FMath::Max(double(Dt),.001);
+        Last=At;
+        bool Cab=false;
+        if(P->Region){P->SaveRegion(Scratch.Get());Cab=Scratch->BoroughCab>=0;}
+        Inspector.Animate(P,Scratch.Get(),Dt);
+        auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
+        if(Press(EKeys::F8))Enabled=!Enabled;
+        bool Visible=Enabled && !TorridThroughLoupe(P) && P->State==EPage::Walk && !P->bCamera && !P->bInventory && !P->bFilm && !P->Bell.Active && !P->Driving() && !P->Sailing() && !Cab;
+        bool Full=false;
+        if(Rigger.Active)
+        {
+            if(Rigger.Tailored&&Press(EKeys::F4)&&P->RiggerView)Rigger.Dress=(Rigger.Dress+1)%3;
+            if(Rigger.Tailored&&Visible&&P->RiggerView==3)Rigger.Dress=1;
+            if(Rigger.Tailored&&Visible&&Press(EKeys::N))Rigger.Expression.Speak(P);
+            if(Rigger.Iris&&Rigger.Tailored&&Visible&&Press(EKeys::X))Rigger.Expression.Speak(P,true);
+            if(Rigger.Livery&&Rigger.Tailored&&Visible&&Press(EKeys::Z)&&Rigger.Expression.Age<0.)
+            {
+                Rigger.Expression.Speak(P,false,true);
+                if(Rigger.Expression.Age==0.)Rigger.CueAge=0.;
+            }
+            const double Feet=Rigger.Travel(P,Dt,Visible);
+            if(P->Region&&P->RiggerGrounded)Speed=Feet;
+            Full=Rigger.Located&&P->RiggerView!=0;
+        }
+        Body->SetVisibility(Visible&&!Full);Fill->SetVisibility(Visible&&!Full);
+        if(!Visible){Seed->SetVisibility(false);Bead->SetVisibility(false);Which=0;Age=0;Blend=1;return;}
+        if(Check){Test(P,Dt);return;}
+        const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
+        const bool Move=Speed>8. && Speed<900.;
+        const int Locomotion=Move?(Speed>399.?2:1):0;
+        if(Rigger.Active&&Press(EKeys::F7)){Play(11);}
+        else if(Rigger.Active&&(Press(EKeys::E)||(Rigger.Tailored&&Press(EKeys::F3)))){Play(12);}
+        else if(Press(EKeys::H))Play(6);
+        else if(Press(EKeys::Seven))Play(8);
+        else if(Press(EKeys::Eight))Play(9);
+        else if(Press(EKeys::Nine))Play(10);
+        else if(Press(EKeys::Zero))Play(7);
+        else if(Which>=6 && Age<Takes[Which].End() && !Listen){}
+        else if(Listen)
+        {
+            if(Which!=3 && Which!=4)Play(3);
+            if(Which==3 && Age>=Takes[3].End())Play(4);
+        }
+        else if(Which==3 || Which==4)Play(5);
+        else if(Which!=5 || Age>=Takes[5].End())Play(Locomotion);
+        Age+=FMath::Min(.08,double(Dt));
+        if(Which<3 || Which==4)Age=FMath::Fmod(Age,Takes[Which].End());
+        if(Rigger.Active&&Rigger.Located&&Which>=1&&Which<=2)
+            Age=Rigger.Phase*Takes[Which].End();
+        if(Rigger.Active&&Rigger.Located)Rigger.Pose(P,Which,Age,Dt);
+        Draw(Which,Age,Dt);
+        if(Full){Seed->SetVisibility(false);Bead->SetVisibility(false);}
+        if(Rigger.Active&&Rigger.Review)Rigger.Proof(P,PC,Which);
+    }
+};
+static TUniquePtr<FViewer> Preview;
+static void Tick(UWorld* World,ELevelTick Type,float Delta)
+{
+    if(!World||World->WorldType!=EWorldType::Game||Type==LEVELTICK_PauseTick)return;
+    auto* PC=World->GetFirstPlayerController();
+    auto* P=PC?Cast<ATidePawn>(PC->GetPawn()):nullptr;
+    if(!P||!P->HasActorBegunPlay()||!P->Eye)return;
+    if(!Preview || Preview->Owner.Get()!=P)
+    {
+        Preview=MakeUnique<FViewer>();
+        if(Preview->Rigger.Active&&Preview->Rigger.Review)
+        {
+            // Only the offscreen capture drives the controller directly. Don't record desktop input.
+            if(auto* Viewport=World->GetGameViewport())Viewport->SetIgnoreInput(true);
+            PC->FlushPressedKeys();
+        }
+        if(!Preview->Begin(P))
+        {
+            Preview->Failed=true;
+            UE_LOG(LogTemp,Error,TEXT("TORRID STUDY failed to load paired hand assets"));
+            if(Preview->Check||Preview->Rigger.Review)FPlatformMisc::RequestExit(false);
+        }
+    }
+    if(!Preview->Failed)Preview->Update(P,PC,Delta);
+}
+}

@@ -1,0 +1,104 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Vey · The shade exchanges</title>
+<style>
+*{box-sizing:border-box}body{background:#111516;color:#eae5da;font:15px/1.5 'Segoe UI',sans-serif;margin:auto;width:min(94%,1460px);padding:22px 0 42px}a,small{color:#eeb67d}small{text-transform:uppercase;letter-spacing:.18em}header,section,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,section,footer{justify-content:space-between}h1{font:normal clamp(22px,2.55vw,38px)/1.15 Georgia;margin:15px 0}button,select{background:#1b2121;border:1px solid #48504e;color:inherit;padding:9px 13px;border-radius:3px;font:inherit;cursor:pointer;max-width:100%}select{max-width:min(310px,85vw)}button:hover,button[aria-pressed=true]{border-color:#efb67f;color:#efb67f}
+figure{margin:12px 0;overflow:hidden;background:black;position:relative;aspect-ratio:16/9;width:min(100%,118vh);margin-inline:auto;--x:40%}figure>*{position:absolute;inset:0}img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:var(--pivot,50%) 43%}figure.zoom img{transform:scale(1.89)}#before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}#bar{left:var(--x);border-left:2px solid #ffdab1}#bar:before{content:"↔";position:absolute;top:50%;transform:translate(-52%,-50%);background:#ffdab1;color:#111516;border-radius:50%;font-size:22px;text-align:center;width:36px;line-height:36px}
+b{background:#0e1111df;font-size:12px;font-weight:600;letter-spacing:.06em;padding:7px 14px;inset:12px auto auto 12px}b:last-of-type{left:auto;right:12px}input{width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}figure:focus-within{outline:2px solid #eeb67d}p{color:#c5c7c1;margin:8px 0 14px}footer{padding-top:12px;border-top:1px solid #424948}#meter{color:#bbbdb6;font-variant-numeric:tabular-nums}a{text-underline-offset:4px}
+#timeline{display:flex;gap:14px;align-items:center;margin:10px auto 19px;width:min(100%,118vh)}#time{flex:1;accent-color:#dcb48b;opacity:1;height:22px;cursor:pointer;min-width:50px}#frame{font-variant-numeric:tabular-nums}#play{width:85px}#timeline[hidden]{display:none}#notice{color:#edc294}figure img{background:#111516}button:focus-visible{outline:2px solid #eeb67d}
+b.ui{top:40%}#left[hidden],#right[hidden]{display:none}#bar{pointer-events:none}figure{margin-top:14px}nav{row-gap:6px}#left,#right{pointer-events:none}#bar.hide{display:none}#note{max-width:90ch}a:hover{color:white}canvas{width:100%;height:100%}figure{width:min(100%,123vh);margin:14px auto}#timeline{width:min(100%,123vh)}video[hidden],[hidden]{display:none!important}h1{font-size:clamp(24px,2.8vw,46px)}#place{font-family:Georgia,serif;font-size:20px;font-weight:400}header a,footer a{color:#c4cfc8}button{font-size:14px;padding:7px 13px}#note{max-width:90ch;margin:15px 0 22px}#nav{margin-bottom:9px}#quality{font-size:13px;color:#bdc7c1}#chapters{gap:0;flex:1;min-width:280px}#chapters button{flex:1;white-space:nowrap;border-width:0 0 2px 0;border-radius:0;background:transparent}button:hover,a:hover{color:#ffd097}#status{color:#e6b684}#time{width:100%;height:20px}#topnav{border-bottom:1px solid #3b4544;padding-bottom:14px}#foot{margin-top:22px}select{padding:7px 11px}#left,#right{font-weight:400}#place{margin:0}#frame{min-width:62px}@media(max-width:720px){#chapters button{font-size:12px;padding:6px}#chapters{flex-wrap:wrap}#timeline{flex-wrap:wrap}header{gap:6px}#time{flex-basis:100%}}</style>
+<header id=topnav><small>Torrid &nbsp; / &nbsp; Greater Vey</small><nav><a href="index.html">Live production room</a><a href="Valve.html">Dunborne</a><a href="listen.html">Sound review</a></nav></header>
+<section><h1>The shade exchanges</h1><nav><label for="scene">Study</label><select id=scene>
+<option value=street>Districts &amp; side streets</option><option value=walk>Five walks in motion</option><option value=joint>Iron supports</option><option value=cloth>Blender print tests</option><option value=match>Unreal editor &amp; Windows</option><option value=inside>Eight entrance checks</option></select></nav></section>
+<section id=nav><nav id=choices><button id=back aria-label="Previous view">←</button><select id=ref aria-label="Choose view"></select><button id=next aria-label="Next view">→</button></nav><nav id=chapters hidden></nav><span id=quality></span></section>
+<figure><canvas id=pane width=1600 height=900 aria-label="Image comparison"></canvas><div id=bar></div><b id=left></b><b id=right></b><input id=cut type=range min=0 max=100 value=38 aria-label="Before and after divider"></figure>
+<video id=film muted playsinline hidden preload=none></video>
+<div id=timeline hidden><button id=play>Play</button><button id=minus aria-label="Back one frame">−1</button><button id=plus aria-label="Forward one frame">+1</button><input type=range min=0 max=479 step=1 value=0 id=time aria-label="Walking frame"><span id=frame></span><select id=rate aria-label="Playback speed"><option value=1>1×</option><option value=.5>½×</option><option value=.25>¼×</option></select></div>
+<section><nav><button id=old>Before</button><button id=both>Split</button><button id=now>After</button></nav><span id=status role=status></span><nav><a id=a target=_blank>Left original</a><a id=b target=_blank>Right original</a><a href="Exchanges.mp4">Watch with sound ↗</a></nav></section>
+<p id=note></p>
+<footer id=foot><nav><a href="../../Builds/Canopy/Windows/Walk%20the%20Exchanges.cmd">Play on Windows</a><a href="../../Builds/Canopy/Windows/Controls.txt">Controls</a><a href="../../Art/Canopy/PrintHall.blend">Blender workshop</a></nav><nav><a href="CanopyProof.json">Image checks</a><a href="CanopyAudio.json">Audio checks</a><a href="README.md">Notes</a></nav></footer>
+<script>
+const $=s=>document.getElementById(s),f=$('film'),cv=$('pane'),ctx=cv.getContext('2d'),scene=$('scene'),ref=$('ref'),cut=$('cut'),clock=$('time')
+const route=['Kettle Mile','Old Chimes','The Rushes','Cold Foundry','Tower Exchange','High Narrows','Crane Orchard','The Nine Courts','Glass Hill','Toll End','Westing Yard','Tern Gardens','Blue Hospital','Kiln Bank','White Steps','The Salt Apron','Dunborne Cooperative','Tide Almanacs','Harborne Ironmongery','Rain Exchange','Medical College','Grand Palace','Night Bazaar','Fay’s Suites','Kettle Mile · side street','Cold Foundry · side street','Crane Orchard · side street','Toll End · side street']
+const five=[0,2,3,8,5],base='../../Saved/Studio/',still=(s,i)=>base+'Pavement/'+s+'/Saved/Screenshots/Hall'+String(i).padStart(2,'0')+'.png'
+const walk=()=>scene.value==='walk'
+let pair=[],token=0,serial=0,stamp=0
+function draw(){
+ const p=+cut.value, x=Math.round(p*16)
+ $('bar').classList.toggle('hide',p===0||p===100)
+ $('left').hidden=p<16;$('right').hidden=p>84
+ cv.parentElement.style.setProperty('--x',p+'%')
+ if(walk()?f.readyState<2:pair.length!==2)return
+ const source=(i,start,width)=>{
+   if(!width)return
+   if(walk())ctx.drawImage(f,i*1600+start,0,width,900,start,0,width,900)
+   else {let im=pair[i],k=im.naturalWidth/1600;ctx.drawImage(im,start*k,0,width*k,im.naturalHeight,start,0,width,900)}
+ }
+ source(0,0,x);source(1,x,1600-x)
+}
+function mark(i){
+ if(!walk())return
+ serial=Math.max(0,Math.min(479,i));clock.value=serial
+ $('frame').textContent=String(serial+1).padStart(3,'0')+' / 480'
+ for(const [j,btn] of [...$('chapters').children].entries())btn.setAttribute('aria-pressed',String(j===Math.floor(serial/96)))
+ draw()
+}
+function seek(i){f.pause();serial=Math.max(0,Math.min(479,i));f.currentTime=(serial+.04)/24;clock.value=serial}
+function tick(){
+ if(f.paused||!walk())return
+ const n=++stamp
+ if(f.requestVideoFrameCallback)f.requestVideoFrameCallback((_,m)=>{if(n===stamp&&walk()){mark(Math.round(m.mediaTime*24));tick()}})
+ else requestAnimationFrame(()=>{if(n===stamp&&walk()){mark(Math.floor(f.currentTime*24));tick()}})
+}
+f.onplaying=()=>{$('play').textContent='Pause';tick()}
+f.onpause=()=>{stamp++;$('play').textContent='Play'}
+f.onseeked=()=>mark(Math.floor(f.currentTime*24))
+f.onloadeddata=()=>{if(walk()){$('status').textContent='';mark(0)}}
+f.onerror=()=>{$('status').textContent='Open the two original films to compare this browser’s playback.'}
+$('play').onclick=()=>{if(!f.paused)f.pause();else{if(f.ended||serial===479)f.currentTime=0;f.play().catch(()=>{$('status').textContent='Playback unavailable'})}}
+clock.oninput=()=>seek(+clock.value);$('minus').onclick=()=>seek(serial-1);$('plus').onclick=()=>seek(serial+1)
+$('rate').onchange=()=>{f.playbackRate=+$('rate').value}
+for(const [j,i] of five.entries()){
+ let b=document.createElement('button');b.textContent=route[i];b.onclick=()=>seek(j*96);$('chapters').append(b)
+}
+
+async function load(){
+ const id=++token,s=scene.value,i=+ref.value
+ $('status').textContent='Loading…'
+ $('left').textContent=({joint:'First pass',cloth:['Plain weave','Heavy dye'][i],match:'Main editor'})[s]||'Sluice'
+ $('right').textContent=s==='cloth'?'Faded dye':'Canopy'
+ $('quality').textContent=walk()?'24 fps   /   20 seconds':s==='cloth'?'Cycles   /   1280 × 720':'Unreal   /   1600 × 900'
+ const notes={street:'Drag across the roof. The border follows each bolt of cloth, leaving the central vents open. The foundry uses uncovered ironwork. The Salt Apron is the open desert control.',joint:'Inspect the ends of the diagonal struts. Each iron knee now anchors to the measured arch above the column. The hems stop at the supporting ribs.',inside:'These interiors should remain unchanged. The entrance check also sampled both approaches to each door and the paths to the exit and lift.',match:'Compare the main editor with the packaged game at the same camera position. Small differences in surface detail can occur as textures stream in.',cloth:'The storm cicada, cistern, sunrise and salt bloom are printed over the same handwoven linen. Faded dye leaves the folds visible in both sunlight and shade.',walk:'Both game builds follow the same camera directions in one synchronized film. Drag across the picture while playing, or pause and step by one frame. The comparison is silent. Watch with sound opens the scored Canopy edit.'}
+ $('note').textContent=notes[s]
+ if(walk()){
+    $('a').href='SluiceCrossing.mp4';$('b').href='CanopyCrossing.mp4'
+    if(!f.getAttribute('src')){f.src='CanopyPair.mp4';f.preload='auto';f.load()}
+    else{$('status').textContent='';draw()}
+    return
+ }
+ let urls=s==='cloth'?[i?'Deep':'Plain','Faded'].map(n=>base+'frames/Blender/Suncloth_'+n+'.png'):[still(s==='match'?'ShadeMain':s==='joint'?'ShadeLinen':'ShadeBase',i),still('ShadeCity',i)]
+ try{
+    const imgs=await Promise.all(urls.map(src=>new Promise((yes,no)=>{const im=new Image;im.onload=()=>yes(im);im.onerror=no;im.src=src})))
+    if(token!==id)return
+    pair=imgs;$('a').href=urls[0];$('b').href=urls[1];$('status').textContent='';draw()
+ }catch(e){if(token===id)$('status').textContent='Frame unavailable'}
+}
+function setup(){
+ f.pause()
+ const s=scene.value
+ $('timeline').hidden=$('chapters').hidden=!walk()
+ $('choices').hidden=walk()
+ const ids=s==='cloth'?[0,1]:s==='joint'?[6,5,7,10,0,8,2]:route.map((_,i)=>i).filter(i=>s==='match'||(s==='inside'?(i>=16&&i<24):(i<16||i>=24)))
+ ref.replaceChildren(...ids.map(i=>new Option(s==='cloth'?['Bare weave','Strong ink'][i]:route[i],i)))
+ if(s==='street')ref.value='8'
+ if(s==='match')ref.value='6'
+ if(s==='cloth')ref.value='1'
+ cut.value=s==='cloth'?50:36
+ load()
+}
+ref.onchange=load;scene.onchange=setup;cut.oninput=draw
+for(const [id,n] of [['old',100],['both',50],['now',0]])$(id).onclick=()=>{cut.value=n;draw()}
+for(const [id,n] of [['back',-1],['next',1]])$(id).onclick=()=>{ref.selectedIndex=(ref.selectedIndex+n+ref.length)%ref.length;load()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)f.pause()})
+const q=new URLSearchParams(location.search)
+if([...scene.options].some(o=>o.value===q.get('scene')))scene.value=q.get('scene')
+setup()
+</script></html>
