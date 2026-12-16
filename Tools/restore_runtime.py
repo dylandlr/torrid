@@ -68,9 +68,11 @@ def main():
     for name,info in data['archives'].items():
         if not re.fullmatch(r'Torrid-(?:Hand-R|Runtime-\d+)\.zip',name):raise ValueError(name)
         if args.hand_only and name!='Torrid-Hand-R.zip':continue
+        release=info.get('tag',tag)
+        if not re.fullmatch('[a-z0-9-]+',release):raise ValueError('Unknown release')
         files=info['files']
         if args.check_archives:
-            path=fetch(name,info,tag,args.archives)
+            path=fetch(name,info,release,args.archives)
             with zipfile.ZipFile(path) as z:
                 if sorted(z.namelist())!=sorted(files):raise ValueError('Unexpected archive layout '+name)
                 for q,h in files.items():
@@ -86,7 +88,7 @@ def main():
                 if args.verify:raise FileNotFoundError(q)
                 missing.append(q)
             if missing:
-                path=fetch(name,info,tag,args.archives)
+                path=fetch(name,info,release,args.archives)
                 with zipfile.ZipFile(path) as z:
                     for q in missing:
                         p=target(q)

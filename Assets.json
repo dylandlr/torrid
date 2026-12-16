@@ -1393,6 +1393,18 @@
         "Art/Crick.study": "48af85f22dd7a53337e97e8f99baac1e9283bfa9af1d537e8bf75fa5262db91a",
         "Art/Crick.pcm": "8f9a23ebe2ea3253205da906551be291c3192b16ded4a60f903b76d1df75c5d5"
       }
+    },
+    "Torrid-Runtime-20.zip": {
+      "tag": "rill-1",
+      "size": 36043799,
+      "sha256": "e4e76c6a845dff10edf269533438eff1b6ec28abe8a11a20406549fda94d9056",
+      "files": {
+        "Content/Workshop/Rill/Ember/Albedo.uasset": "8a5ed76593193d3ed21790f976f9b3c200504eeaed6c642c1f5a16172eb15466",
+        "Content/Workshop/Rill/Ember/M_Palm.uasset": "92631eda789e2c961e96834319e8b6a65e163c3f7b9c7a7e2eb72f7482c196d0",
+        "Content/Workshop/Rill/Ember/Normal.uasset": "8b78994132eb1e2ad58e7a8ddcc520bbebb1b0a0cb65216f10fd580ddce9e227",
+        "Content/Workshop/Rill/Ember/Roughness.uasset": "62e1eba9d057846507cd2abcd8920716e0a8637f64926d496c7d17e102622653",
+        "Content/Workshop/Rill/Ember/SK_Ember.uasset": "76393bce5368a962728f2880a0c8f3b94f51e6c0e6a5754c4fe9b8afb44f0a6c"
+      }
     }
   }
 }

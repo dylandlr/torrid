@@ -1,0 +1,201 @@
+{
+  "runs": {
+    "Control": {
+      "module": "f72cd8ad01608649c8989a93e4c5749b082bbf610c9a65033d8ee64916312a52",
+      "frames": 480,
+      "models": [],
+      "log": "7b3cbe4a4bac233806be4944b0a9e2a99dce9f7fce092b660dbc485a2d576953"
+    },
+    "Ember": {
+      "module": "1ba691f2dec1c6df131db3e3fc456c74828ac0ec8f4d82601788a594aeed8300",
+      "frames": 480,
+      "models": [
+        "Ember paired bind 51 / M_Palm"
+      ],
+      "log": "a16eb5b671b674db12255b0967eed2138e39ff6e212611eda6a894a40b60c36b"
+    },
+    "Portable": {
+      "module": "1ba691f2dec1c6df131db3e3fc456c74828ac0ec8f4d82601788a594aeed8300",
+      "frames": 480,
+      "models": [
+        "Ember paired bind 51 / M_Palm"
+      ],
+      "log": "78f1eef3cb0abb33709ac95c3b36821fed65f68cb2bf76047f1751517f23fc0a"
+    },
+    "WindowsControl": {
+      "module": "f53357c28178f8147317a49b63ee84ab507a4310c27271f20b902d75fceb3558",
+      "frames": 480,
+      "models": [],
+      "log": "07a34e800e4f67b3eb4489ad6ea93e253c104c808c79724a276bc30c9bd1a85d"
+    },
+    "Windows": {
+      "module": "f53357c28178f8147317a49b63ee84ab507a4310c27271f20b902d75fceb3558",
+      "frames": 480,
+      "models": [
+        "Ember paired bind 51 / M_Palm"
+      ],
+      "log": "a20a796c2805209859e5f332a58cb7f670cac3db4aa0ce1a3e3847e8af631590"
+    },
+    "MarlControl": {
+      "module": "f53357c28178f8147317a49b63ee84ab507a4310c27271f20b902d75fceb3558",
+      "frames": 480,
+      "models": [],
+      "log": "b2e31f5fc982af1af9025d546f5a2ac2a7b4848f57739d1e7d1f8f536a501b61"
+    },
+    "Marl": {
+      "module": "f53357c28178f8147317a49b63ee84ab507a4310c27271f20b902d75fceb3558",
+      "frames": 480,
+      "models": [
+        "Ember paired bind 51 / M_Palm"
+      ],
+      "log": "57d1c7ea5250846407c4a77c09d582f6d4412112a3f9f6e88e7dee27fbe2ee2b"
+    }
+  },
+  "frames": {
+    "A_Rigger_dash": 39,
+    "A_Rigger_examine": 175,
+    "A_Rigger_reach": 47,
+    "A_Rigger_rest": 217,
+    "A_Rigger_stride": 57,
+    "seed": 97
+  },
+  "self_intersections": 0,
+  "mask": 6271,
+  "input_samples": 80,
+  "movie": "87e85c27fe51c6dc0d0b356105f0349e50cc1f39bb7978dce68a7d646ad5f06c",
+  "fit": {
+    "source": "2df5894aa8143b66e60c2c34faf1b242eed1ee2d56cb8bdddbe2c083c8d5c542",
+    "fbx": "75dbaf0efeb6721cb70beb7ddf6008936bb620e2800fe213e0d324a151415164",
+    "vertices": 56420,
+    "triangles": 112832,
+    "motion": {
+      "Bind": {
+        "pairs": 0,
+        "zones": []
+      },
+      "A_Rigger_rest1": {
+        "pairs": 0,
+        "zones": []
+      },
+      "A_Rigger_examine44": {
+        "pairs": 0,
+        "zones": []
+      },
+      "A_Rigger_examine77": {
+        "pairs": 0,
+        "zones": []
+      },
+      "A_Rigger_examine122": {
+        "pairs": 0,
+        "zones": []
+      },
+      "A_Rigger_reach17": {
+        "pairs": 0,
+        "zones": []
+      },
+      "A_Rigger_reach23": {
+        "pairs": 0,
+        "zones": []
+      },
+      "A_Rigger_reach29": {
+        "pairs": 0,
+        "zones": []
+      },
+      "seed1": {
+        "pairs": 0,
+        "zones": []
+      },
+      "seed7": {
+        "pairs": 0,
+        "zones": []
+      },
+      "seed51": {
+        "pairs": 0,
+        "zones": []
+      },
+      "seed85": {
+        "pairs": 0,
+        "zones": []
+      },
+      "seed91": {
+        "pairs": 0,
+        "zones": []
+      },
+      "seed97": {
+        "pairs": 0,
+        "zones": []
+      },
+      "A_Rigger_dash12": {
+        "pairs": 0,
+        "zones": []
+      }
+    }
+  },
+  "mean_absolute_RGB_error_0_to_255": {
+    "reference": "Ember",
+    "regions_xyxy": {
+      "96": [
+        425,
+        306,
+        674,
+        581
+      ],
+      "109": [
+        411,
+        300,
+        681,
+        574
+      ],
+      "126": [
+        366,
+        337,
+        675,
+        553
+      ],
+      "170": [
+        428,
+        318,
+        994,
+        617
+      ],
+      "210": [
+        334,
+        406,
+        925,
+        714
+      ],
+      "464": [
+        700,
+        375,
+        1025,
+        640
+      ]
+    },
+    "measurements": {
+      "Control": {
+        "96": 6.5529,
+        "109": 5.9624,
+        "126": 3.95,
+        "170": 7.6023,
+        "210": 3.3229,
+        "464": 1.3044
+      },
+      "Portable": {
+        "96": 0.0,
+        "109": 0.0,
+        "126": 0.0,
+        "170": 0.0,
+        "210": 0.0,
+        "464": 0.0
+      },
+      "Windows": {
+        "96": 0.1812,
+        "109": 0.2334,
+        "126": 0.1561,
+        "170": 0.1059,
+        "210": 0.1018,
+        "464": 0.2468
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 // Opt-in movement and contact study. No saved progress or story events.
 #include "Tide.h"
+#include "Misc/PackageName.h"
 #include "TideAudio.h"
 #include "InputKeyEventArgs.h"
 #include "ProceduralMeshComponent.h"
@@ -153,6 +154,33 @@ struct FViewer
         Film=FParse::Param(FCommandLine::Get(),TEXT("HandsFilm"));
         Owner=P;
         auto* Mesh=Rigger.Active?FRigger::Asset(TEXT("Hands")):LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/FirstPerson/SK_Hands.SK_Hands"));
+        // The archive supplies one mesh for both sleeves. No changes to the
+        // existing skeleton, authored prop sockets or third-person wardrobe.
+        if(Rigger.Active && Mesh && !FParse::Param(FCommandLine::Get(),TEXT("OriginalHands")))
+        {
+            const FString Model(TEXT("Ember"));
+            const FString Root=FString::Printf(TEXT("/Game/Workshop/Rill/%s/SK_%s"),*Model,*Model);
+            if(FPackageName::DoesPackageExist(Root))
+            {
+                const FString Path=Root+TEXT(".SK_")+Model;
+                USkeletalMesh* Pair=LoadObject<USkeletalMesh>(nullptr,*Path);
+                if(!Pair || Mesh->GetSkeleton()!=Pair->GetSkeleton())return false;
+                const auto& Former=Mesh->GetRefSkeleton();
+                const auto& Current=Pair->GetRefSkeleton();
+                if(Current.GetNum()!=Former.GetNum() || Pair->GetMaterials().Num()!=1 || !Pair->GetMaterials()[0].MaterialInterface)return false;
+                for(int32 I=0;I<Former.GetNum();++I)
+                {
+                    if(Former.GetBoneName(I)!=Current.GetBoneName(I)||Former.GetParentIndex(I)!=Current.GetParentIndex(I)
+                        || !Former.GetRefBonePose()[I].Equals(Current.GetRefBonePose()[I],.001))
+                    {
+                        UE_LOG(LogTemp,Error,TEXT("RILL bind mismatch at %s"),*Former.GetBoneName(I).ToString());
+                        return false;
+                    }
+                }
+                Mesh=Pair;
+                UE_LOG(LogTemp,Display,TEXT("RILL HANDS %s paired bind %d / %s"),*Model,Current.GetNum(),*Pair->GetMaterials()[0].MaterialInterface->GetName());
+            }
+        }
         if(!Mesh)return false;
         const auto& Ref=Mesh->GetRefSkeleton();
         int L=Ref.FindBoneIndex(TEXT("hand_L")),R=Ref.FindBoneIndex(TEXT("hand_R"));
@@ -183,6 +211,7 @@ struct FViewer
         Rig->SetGenerateOverlapEvents(false);
         Rig->RegisterComponent();
         if(Rig->BoneSpaceTransforms.Num()!=Ref.GetNum())return false;
+        if(Rigger.Active)Rig->PrestreamTextures(30.f,false);
         if(Rigger.Active&&!Rigger.Init(P,Rig))return false;
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
