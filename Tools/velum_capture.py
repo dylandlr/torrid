@@ -22,13 +22,22 @@ def windows_control(edition):
 
 def run(tag):
     allowed={'--tessera','--nacre','--marl','--hd','--windows','--control','--main','--oriel',
-             '--relay','--sharp','--witness','--read','--glint','--cold','--uhd'}
-    unknown=set(sys.argv[2:])-allowed
+             '--relay','--sharp','--witness','--read','--glint','--cold','--uhd','--folio','--legacy-wrist','--lapis','--detail','--gesso'}
+    sky=[v for v in sys.argv[2:] if re.fullmatch(r'--sky=\d{1,2}(?:\.\d+)?',v)]
+    gesso='--gesso' in sys.argv
+    lapis=gesso or '--lapis' in sys.argv
+    detail='--detail' in sys.argv
+    assert len(sky)<=1 and (not sky or lapis and 0<=float(sky[0][6:])<=36)
+    assert not detail or lapis
+    legacy_wrist='--legacy-wrist' in sys.argv
+    assert not legacy_wrist or (lapis or '--folio' in sys.argv) and not sky
+    unknown=set(sys.argv[2:])-allowed-set(sky)
     if unknown:raise ValueError(f'Unknown capture flags {sorted(unknown)}')
-    glint='--glint' in sys.argv
+    folio=lapis or '--folio' in sys.argv
+    glint=folio or '--glint' in sys.argv
     tessera='--tessera' in sys.argv or glint
     nacre=tessera or '--nacre' in sys.argv
-    series='Tessera' if tessera else 'Nacre' if nacre else 'Velum'
+    series='Folio' if folio else 'Tessera' if tessera else 'Nacre' if nacre else 'Velum'
     folder_root=studio.S/series
     assert __debug__ and re.fullmatch('[a-zA-Z0-9]+',tag)
     edition='Marl' if '--marl' in sys.argv else 'Brine'
@@ -47,13 +56,16 @@ def run(tag):
     cmd=[str(exe),str(project/'Torrid.uproject'),'-game','-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)','-LocalDataCachePath='+str(R/'Saved/HandPreviewCache')]
     module=project/'Binaries/Win64/UnrealEditor-Torrid.dll'
     if windows:
-        module=R/'Builds'/('Glint' if glint else series if nacre else 'Oriel' if '--oriel' in sys.argv else 'Relay' if '--relay' in sys.argv else 'Velum')/'Windows/Torrid/Binaries/Win64/Torrid.exe'
+        module=R/'Builds'/('Gesso' if gesso else 'Lapis' if lapis else 'Folio' if folio else 'Glint' if glint else series if nacre else 'Oriel' if '--oriel' in sys.argv else 'Relay' if '--relay' in sys.argv else 'Velum')/'Windows/Torrid/Binaries/Win64/Torrid.exe'
         cmd=[str(module)]
     cmd+=['-AshStairs','-WideCity','-HandsStudy','-Rigger','-RiggerFilm','-RiggerEdition='+edition,'-Weave','-Iris','-Livery','-Ochre','-usefixedtimestep','-fps=24','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-NoSteam','-NoScreenMessages','-RenderOffscreen','-windowed',f'-ResX={width}',f'-ResY={height}','-ForceRes','-Unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4','-UserDir='+str(user),'-AbsLog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
     if nacre and not windows:cmd.insert(-1,'-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False')
     if '--sharp' in sys.argv:cmd[-1]+=',r.DepthOfFieldQuality 0,r.AntiAliasingMethod 1,r.MotionBlurQuality 0'
     if not tessera or old:cmd+=['-LegacyCuffs']
     if old and not tessera:cmd+=['-EmberHands' if nacre else '-LegacyFocus']
+    if detail:cmd+=['-FolioSamples']
+    if sky:cmd+=['-FolioSky='+sky[0][6:]]
+    if legacy_wrist:cmd+=['-LegacyWrist']
     if '--cold' in sys.argv:cmd+=['-LegacyWarmup']
     if tessera and '--witness' in sys.argv:cmd+=['-GaugeWitness']
     before=D/(edition+('Control' if windows else 'EditorControl'))/'Saved/Screenshots'
@@ -66,10 +78,17 @@ def run(tag):
     if uhd:
         # Independent native-resolution view. Match inputs only against the same binary.
         before=folder_root/'BrineFullHD/Saved/Screenshots'
+    if folio:
+        assert windows and not old and '--sharp' not in sys.argv
+        base='Native4K' if uhd else 'BrineFullHD' if edition=='Brine' else 'MarlMarket'
+        ref=studio.S/'Tessera'/base
+        if not (ref/'Result.json').is_file():ref=folder_root/(base+'Control')
+        before=ref/'Saved/Screenshots'
     labels={34:'Look down',45:'Stride',96:'Open hand',109:'Close',126:'Knuckles',170:'Seed',210:'Listen',263:'Run',328:'Body check',464:'Reach'}
+    if folio:labels.update({115:'Profile',123:'Wrist turn',128:'Nail plates',135:'Release'})
     if tessera and not old and (before.parents[1]/'Result.json').is_file():
         fixture=json.loads((before.parents[1]/'Result.json').read_bytes())
-        assert fixture['size']==([1920,1080] if uhd else [width,height]) and fixture['edition']==edition, 'Check baseline dimensions and player'
+        assert fixture['size']==([1920,1080] if uhd and not folio else [width,height]) and fixture['edition']==edition, 'Check baseline dimensions and player'
     seen=set()
     module_hash=digest(module)
     def report():
@@ -80,12 +99,12 @@ def run(tag):
                 with Image.open(p) as im:im.verify()
             except (OSError,SyntaxError):continue
             seen.add(i)
-            studio.event('Unreal',tag+' / '+label,'Scripted player input, '+edition+f' at {width} × {height}.',p,'Reference' if old else 'Review',(before/p.name) if not old and not uhd and (before/p.name).is_file() else None)
-        studio.job('Unreal',series+' / '+tag,'Camera inspection, sprint and prop contact. '+edition,'running',len(list(folder.glob('Rigger????.png'))),480)
+            studio.event('Unreal',tag+' / '+label,'Scripted player input, '+edition+f' at {width} × {height}.',p,'Reference' if old or legacy_wrist else 'Review',(before/p.name) if not (old or legacy_wrist) and (not uhd or folio) and (before/p.name).is_file() else None)
+        studio.job('Unreal',series+' / '+tag,'Camera inspection, sprint and prop contact. '+edition,'running',len(list(folder.glob('Rigger????.png'))),33 if detail else 480)
     if '--read' not in sys.argv:
         assert shutil.disk_usage(R).free>(17 if uhd else 4)*1024**3
         user.mkdir(parents=True,exist_ok=False)
-        studio.job('Unreal',series+' / '+tag,'Loading fixed-input route','running',0,480)
+        studio.job('Unreal',series+' / '+tag,'Loading fixed-input route','running',0,33 if detail else 480)
         start=time.monotonic()
         with subprocess.Popen(cmd,cwd=module.parent if windows else project,creationflags=subprocess.CREATE_NO_WINDOW) as proc:
             try:
@@ -123,22 +142,33 @@ def run(tag):
                 got={name:(size,mips,srgb) for f,m,name,size,mips,srgb in maps if f==j and m==mat}
                 names=['Albedo','Normal','Roughness'] if not base else [base+n for n in ('Base','Normal','Masks')]
                 assert got=={n:('4096x4096','13/13',str(int(n==names[0]))) for n in names},(j,mat,got)
-    if not old:
+    if folio:
+        arc=re.findall(r'FOLIO wrist (\d+) key ([\d.]+) pitch ([\d.]+)',t)
+        if lapis and not legacy_wrist:
+            field=float(re.search(r'FOLIO sky ([\d.]+)',t)[1])
+            assert abs(field-(float(sky[0][6:]) if sky else 28 if gesso else 8))<.001
+        if legacy_wrist:assert not arc and 'FOLIO sky ' not in t
+        else:
+            pitch=[float(v) for i,k,v in arc if int(i)<149]
+            assert len(pitch)>=10 and min(pitch)<3 and max(pitch)==30 and all(0<=v<=30 for v in pitch)
+            print('arc',len(pitch),max(pitch),flush=True)
+    if not old and not legacy_wrist:
         ref=json.loads((before.parents[1]/'Result.json').read_text())
-        if uhd:assert module_hash==ref['module']
+        if uhd and not folio:assert module_hash==ref['module']
         assert mask==ref['mask'] and samples==ref['samples'] and poses==ref['poses']
     assert len(samples)==len(poses)==80 and all(mask&(1<<k) for k in [0,1,2,6,11,12])
     assert {int(x.split()[4]) for x in samples}=={0,1,2}
     assert {int(x.split()[2]) for x in poses}=={0,1,2}
     files=sorted(folder.glob('Rigger????.png'))
-    assert len(files)==480 and module_hash==digest(module)
-    for i,p in enumerate(files):
+    indices=[96,*range(114,142),170,210,460,464] if detail else list(range(480))
+    assert len(files)==len(indices) and module_hash==digest(module)
+    for i,p in zip(indices,files):
         assert p.name==f'Rigger{i:04d}.png'
         with Image.open(p) as im:
             assert im.size==(width,height)
             if nacre and i in (96,126):check_hand_pixels(i,im)
             if i in labels:assert max(ImageStat.Stat(im).stddev[:3])>18
-    data=dict(size=[width,height],edition=edition,tag=tag,module=module_hash,mask=mask,samples=samples,poses=poses,frames=[digest(p) for p in files],log=digest(log),maps=re.findall(r'VELUM map (.*)',t),models=re.findall(r'RILL HANDS (.*)',t))
+    data=dict(size=[width,height],edition=edition,tag=tag,module=module_hash,mask=mask,samples=samples,poses=poses,frames={str(i):digest(p) for i,p in zip(indices,files)} if detail else [digest(p) for p in files],log=digest(log),maps=re.findall(r'VELUM map (.*)',t),models=re.findall(r'RILL HANDS (.*)',t))
     studio.write(user/'Result.json',json.dumps(data,indent=1))
-    studio.job('Unreal',series+' / '+tag,'480 frames and 80 input samples checked','done',480,480)
+    studio.job('Unreal',series+' / '+tag,f'{len(files)} screenshots and 80 input samples checked','done',len(files),len(files))
 if __name__=='__main__':run(sys.argv[1])

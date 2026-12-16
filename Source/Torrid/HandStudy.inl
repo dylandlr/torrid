@@ -124,6 +124,8 @@ struct FViewer
     TWeakObjectPtr<UPoseableMeshComponent> Body;
     TWeakObjectPtr<UStaticMeshComponent> Seed,Bead;
     TWeakObjectPtr<UPointLightComponent> Fill;
+    TWeakObjectPtr<UPointLightComponent> SkylightBounce;
+    float SkyStrength=28.f,LastBounce=0.f;
     TStrongObjectPtr<UTideSlot> Scratch;
     const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
     double StreamTime=0.,Lift=0.,Turn=0.;
@@ -253,6 +255,8 @@ struct FViewer
         const auto& Ref=Mesh->GetRefSkeleton();
         int L=Ref.FindBoneIndex(TEXT("hand_L")),R=Ref.FindBoneIndex(TEXT("hand_R"));
         if(L<0||R<0||Ref.GetNum()!=51)return false;
+        StudyWrist=L;
+        StudyShoulder=Ref.FindBoneIndex(TEXT("clavicle_L"));
         for(int I=0;I<(Rigger.Active?13:11);I++)
         {
             const TCHAR* Gait[]={TEXT("rest"),TEXT("stride"),TEXT("dash")};
@@ -303,6 +307,24 @@ struct FViewer
         Source->SetIntensity(65);
         Source->SetLightColor(FLinearColor(1,.84f,.7f));
         Source->RegisterComponent();Fill=Source;
+        if(Rigger.Active&&Focus&&WristArc)
+        {
+            // Short-range sky reflection on the raised hand. Keep the market
+            // exposure and the authored ambient light unchanged.
+            FParse::Value(FCommandLine::Get(),TEXT("FolioSky="),SkyStrength);
+            SkyStrength=FMath::Clamp(SkyStrength,0.f,36.f);
+            auto* Sky=NewObject<UPointLightComponent>(P,TEXT("HandSkyBounce"));
+            Sky->SetupAttachment(P->Eye);
+            Sky->SetRelativeLocation(FVector(7,-8,-2.5));
+            Sky->SetAttenuationRadius(37.f);
+            Sky->SetCastShadows(false);
+            Sky->SetSpecularScale(.18f);
+            Sky->SetLightColor(FLinearColor(.09f,.26f,1.f));
+            Sky->SetIntensity(0.f);
+            Sky->RegisterComponent();
+            SkylightBounce=Sky;
+            UE_LOG(LogTemp,Display,TEXT("FOLIO sky %.3f"),SkyStrength);
+        }
         Scratch.Reset(NewObject<UTideSlot>());
         Last=P->Eye->GetComponentLocation();
         return true;
@@ -312,6 +334,45 @@ struct FViewer
         if(I==Which)return;
         Before=Body->BoneSpaceTransforms;
         Which=I;Age=0;Blend=0;
+    }
+    // Draw the left hand back toward neutral as the fingers open. The action
+    // already contains the individual finger keys and the forearm twist.
+    int32 StudyWrist=INDEX_NONE,StudyShoulder=INDEX_NONE;
+    const bool WristArc=!FParse::Param(FCommandLine::Get(),TEXT("LegacyWrist"));
+    void InspectWrist(double Seconds,const FQuat& View,bool Study)
+    {
+        if(!WristArc||StudyWrist==INDEX_NONE||StudyShoulder==INDEX_NONE)return;
+        const double Key=1.+60.*Seconds;
+        const double Weight=Study?FMath::SmoothStep(95.,121.,Key)*FMath::SmoothStep(0.,23.,157.-Key):0.;
+        if(SkylightBounce.IsValid())
+        {
+            // Ease out with the pose when an input interrupts inspection.
+            const float Bounce=Study?float(Weight):LastBounce;
+            if(Study)LastBounce=Bounce;
+            const float T=float(Blend);
+            SkylightBounce->SetIntensity(Bounce*SkyStrength*(Study?1.f:1.f-T*T*(3.f-2.f*T)));
+            if(!Study&&T>=1.f)LastBounce=0.f;
+        }
+        if(Weight<=0.)return;
+        auto& Local=Body->BoneSpaceTransforms;
+        const auto& Bones=Body->GetSkinnedAsset()->GetRefSkeleton();
+        auto ParentView=[&](int32 Joint)
+        {
+            FQuat Q=FQuat::Identity;
+            for(int32 I=Bones.GetParentIndex(Joint);I!=INDEX_NONE;I=Bones.GetParentIndex(I))
+                Q=Local[I].GetRotation()*Q;
+            return (View*Q).GetNormalized();
+        };
+        // Express the pitch in the animated parent's frame, preserving the
+        // wrist pivot and every child's local key. Lower the shoulder slightly
+        // as the near fingertips rise. Leave the other arm and lens alone.
+        const FQuat Basis=ParentView(StudyWrist);
+        const FQuat Tip=FRotator(30.*Weight,0.,0.).Quaternion();
+        auto& WristPose=Local[StudyWrist];
+        WristPose.SetRotation((Basis.Inverse()*Tip*Basis*WristPose.GetRotation()).GetNormalized());
+        Local[StudyShoulder].AddToTranslation(ParentView(StudyShoulder).UnrotateVector(FVector(0.,0.,-1.8*Weight)));
+        if(Rigger.Review&&Rigger.Frame%2==0)
+            UE_LOG(LogTemp,Display,TEXT("FOLIO wrist %d key %.3f pitch %.3f"),Rigger.Frame,Key,30.*Weight);
     }
     void Draw(int Action,double Seconds,float Dt)
     {
@@ -354,6 +415,7 @@ struct FViewer
         const FVector Wrist(31.,-7.,-7.);
         const FQuat Raise=FRotator(38.*Lift+22.*Turn,-27.*Turn,0.).Quaternion();
         const FVector Offset=Wrist-Raise.RotateVector(Wrist)+FVector(-12.,2.7,.45)*Lift+FVector(-1.,.4,-.45)*Turn;
+        if(Rigger.Active)InspectWrist(Seconds,Raise*Tilt*Facing,Study&&Body->IsVisible());
         Body->SetRelativeLocationAndRotation(Shift+Offset,Raise*Tilt*Facing);
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
@@ -510,6 +572,7 @@ struct FViewer
             Full=Rigger.Located&&P->RiggerView!=0;
         }
         Body->SetVisibility(Visible&&!Full);Fill->SetVisibility(Visible&&!Full);
+        if(SkylightBounce.IsValid())SkylightBounce->SetVisibility(Visible&&!Full);
         if(!Visible){Seed->SetVisibility(false);Bead->SetVisibility(false);Which=0;Age=0;Blend=1;return;}
         if(Check){Test(P,Dt);return;}
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);

@@ -7,6 +7,7 @@ struct FRigger
 {
     bool Active=FParse::Param(FCommandLine::Get(),TEXT("Rigger"));
     bool Review=FParse::Param(FCommandLine::Get(),TEXT("RiggerFilm"));
+    bool WristSamples=FParse::Param(FCommandLine::Get(),TEXT("FolioSamples"));
     TWeakObjectPtr<USkeletalMeshComponent> Cuffs;
     TWeakObjectPtr<UPointLightComponent> Bounce,PortraitFill,WindowGlint;
     float GlintPower=84.f;
@@ -468,7 +469,8 @@ struct FRigger
         {
             Seen|=1u<<Action;
             if(Frame%6==0)UE_LOG(LogTemp,Display,TEXT("RIGGER frame %d action %d view %d move %.3f run %.3f phase %.3f"),Frame,Action,P->RiggerView,Move,Run,Phase);
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Rigger%04d.png"),Frame),true,false);
+            if(!WristSamples||Frame==96||(Frame>=114&&Frame<=141)||Frame==170||Frame==210||Frame==460||Frame==464)
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Rigger%04d.png"),Frame),true,false);
         }
         else if(Frame>=EndFrame)
         {

@@ -43,3 +43,27 @@ Use `python -B "$skill/scripts/compare_maps.py" --pair source.png returned.png -
 For two registered renders under identical lights, run `python -B "$skill/scripts/pixels.py" reference.png returned.png mask.png --report difference.json` with Pillow and NumPy. Supply an object mask from the reference (white foreground, cutoff 128). Use a separate silhouette test if the candidate extends past the mask. Compare the same display transform and bit depth. The script measures absolute RGB errors from 0 to 255. It is unsuitable for different camera angles, changed lights or relit game captures. For those, review the corresponding features directly.
 
 During a cold editor capture, wait for shader completion. Even a valid material and fully resident textures can be accompanied by a temporary checkerboard. Reject wrong colors or flat regions in a known visible patch before accepting the run. Calibrate that check per asset and scene.
+
+## Screen coverage
+
+Identify a small, locally flat feature such as a rivet, seam or nail. Select at least three well-spaced surface samples in a stable vertex group or UV patch. Avoid seams, mirrored islands and hidden duplicates. Use the same samples on the evaluated mesh at every pose. Use corresponding landmarks if topology has changed.
+
+Import `feature_view` from the skill scripts directory. Supply perspective camera coordinates with +X right, +Y forward and +Z up. Supply normals in that same basis. For a standard Blender camera use the following conversion with a centered lens, square pixels, horizontal sensor fit and no crop. Supply the actual rendered width and height in pixels. Keep object scale in the transform. Apply camera scale first.
+
+```python
+import math, bpy
+from feature_view import feature_view
+mesh = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+to_eye = camera.matrix_world.inverted() @ mesh.matrix_world
+to_normal = to_eye.to_3x3().inverted().transposed()
+def axes(v):
+    return (v.x, -v.z, v.y)
+vertices = [mesh.data.vertices[i] for i in patch_indices]
+view = feature_view([axes(to_eye @ v.co) for v in vertices],
+                    [axes(to_normal @ v.normal) for v in vertices],
+                    width, height, math.degrees(camera.data.angle_x))
+```
+
+Facing is the dot product with the direction toward the eye. A value near zero means a grazing angle. The two spans measure the sample cloud along its principal screen axes in pixels. They depend on the samples and lens. The inside flag checks frame bounds only. Check actual occlusion, near clipping, distortions, temporal filtering and shading in the rendered frame. Retain the other camera and the original pose as controls. Check the pose again in a packaged game.
+
+Run `python -B -m unittest discover -s .agents/skills/unreal-import-fidelity/scripts` for local regression checks.
