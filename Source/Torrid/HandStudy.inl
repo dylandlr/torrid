@@ -191,7 +191,9 @@ struct FViewer
         // existing skeleton, authored prop sockets or third-person wardrobe.
         if(Rigger.Active && Mesh && !FParse::Param(FCommandLine::Get(),TEXT("OriginalHands")))
         {
-            const FString Model(TEXT("Ember"));
+            const bool UseNacre=!FParse::Param(FCommandLine::Get(),TEXT("EmberHands"))
+                && FPackageName::DoesPackageExist(TEXT("/Game/Workshop/Rill/Nacre/SK_Nacre"));
+            const FString Model(UseNacre?TEXT("Nacre"):TEXT("Ember"));
             const FString Root=FString::Printf(TEXT("/Game/Workshop/Rill/%s/SK_%s"),*Model,*Model);
             if(FPackageName::DoesPackageExist(Root))
             {

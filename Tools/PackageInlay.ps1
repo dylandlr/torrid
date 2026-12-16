@@ -1,4 +1,4 @@
-param([switch]$SkipBuild, [switch]$SkipCook,[ValidateSet('Inlay','Oriel','Velum','Relay')][string]$Edition='Inlay')
+param([switch]$SkipBuild, [switch]$SkipCook,[ValidateSet('Inlay','Oriel','Velum','Relay','Nacre')][string]$Edition='Inlay')
 $ErrorActionPreference = "Stop"
 $Root = Split-Path $PSScriptRoot
 $Engine = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:\Program Files\Epic Games\UE_5.9' }

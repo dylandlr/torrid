@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid · Hand study</title>
+<style>
+:root{color-scheme:dark;--gold:#e6b882;--rule:#48433e}*{box-sizing:border-box}body{margin:0 auto;padding:30px 4vw 7vw;max-width:1680px;background:#141514;color:#efe9df;font:16px/1.5 system-ui,sans-serif}
+a{color:var(--gold);text-underline-offset:4px}nav,header,.row,.switch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}nav{font-size:13px;border-bottom:1px solid var(--rule);padding-bottom:18px}small,h3{font:600 12px/1.6 system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}h1,h2{font:normal clamp(34px,4vw,64px)/1.1 Georgia,serif;letter-spacing:-.025em;margin:0}header{margin:26px 0 16px}h2{font-size:clamp(28px,3vw,40px);margin:42px 0 16px}p{color:#c6c1b7;max-width:80ch}
+button{font:inherit;font-size:14px;border:0;border-bottom:2px solid transparent;color:#bcb5a8;background:none;cursor:pointer;padding:8px 4px}button[aria-pressed=true],button:hover{color:#ffe2ba;border-color:var(--gold)}
+.compare{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin:12px 0}.compare img,.triplet img,video{width:100%;display:block}figure{margin:0}figcaption{margin:7px 0;color:#c5bfb3;font-size:13px}.stage{position:relative;aspect-ratio:16/9;background:#202527;overflow:hidden;--pct:30%}.stage img{position:absolute;inset:0}.old{clip-path:inset(0 calc(100% - var(--pct)) 0 0)}.stage:after{content:'';position:absolute;left:var(--pct);top:0;bottom:0;border-left:1px solid white;pointer-events:none}.stage span{position:absolute;top:8px;left:10px;padding:3px 8px;background:#111c;color:white;font-size:12px}.stage span+span{left:auto;right:10px}
+#ref{object-fit:contain;position:absolute;height:100%;background:#1c272d}.ref{position:relative;aspect-ratio:8/9}input{width:100%;accent-color:var(--gold);cursor:ew-resize;margin:10px 0}.triplet{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.two img{width:100%}section{border-top:1px solid var(--rule);margin-top:32px}video{max-height:80vh}footer{margin-top:24px;font-size:14px}
+@media(max-width:780px){.compare,.triplet,.two{grid-template-columns:1fr}.ref{aspect-ratio:16/8}.switch{gap:6px}header{margin-top:15px}}
+</style>
+<nav><a href="index.html">← Production room</a><small>Torrid &nbsp; / &nbsp; First person</small><a href="../../Docs/Nacre.md">Method and limits</a></nav>
+<header><h1>The hands of Vey</h1><div class="switch" id="actors"><button data-actor="Brine">Brine</button><button data-actor="Marl">Marl</button></div></header>
+<div class="row"><small>Hand R &nbsp; / &nbsp; Windows game</small>
+<div class="switch" id="shots"><button data-shot="126">Knuckles</button><button data-shot="96">Palm</button><button data-shot="170">Seed</button><button data-shot="464">Reach</button></div></div>
+<div class="compare">
+<figure><div class="ref"><img id="ref" alt="Supplied right-hand study"></div><figcaption id="label"></figcaption></figure>
+<figure><div class="stage" id="stage"><img id="now" alt="Revised hands in the game"><img id="old" class="old" alt="Earlier hands in the same frame"><span>Relay • before</span><span>Nacre • after</span></div>
+<input id="divider" aria-label="Percentage of previous Windows frame shown" type="range" min="0" max="100" value="30">
+<div class="row"><button id="prior">Show before</button><a id="full" target="_blank" rel="noopener">Open full frame</a><button id="next">Show after</button></div></figure>
+</div>
+<p>Slide across the same moment in two Windows builds. The reference shows the artist’s right hand. The player raises the mirrored left hand in a lit street. Compare the nails, folds and veins with the reference in view.</p>
+<section><h2>Where the fit changed</h2>
+<div class="switch" id="studies"><button data-view="">Nail profiles</button><button data-view="Back">Back of hand</button><button data-view="Palm">Palm</button></div>
+<div class="triplet">
+<figure><img id="source" alt="Original model in Blender"><figcaption>Hand R · original</figcaption></figure>
+<figure><img id="ember" alt="Old fit in Blender"><figcaption>Ember · earlier fit</figcaption></figure>
+<figure><img id="nacre" alt="New fit in Blender"><figcaption>Nacre · revised fit</figcaption></figure></div>
+<p>Blender Cycles with matching light directions. The camera follows landmarks on each model. The new fit retains the player’s finger spacing and restores the profile of each nail.</p></section>
+<section><h2>Did Unreal keep the surface?</h2><div class="two">
+<figure><img src="../../Docs/Nacre/Nacre.webp" alt="Fitted surface"><figcaption>Before import · Blender</figcaption></figure>
+<figure><img src="../../Docs/Nacre/Returned.webp" alt="Returned surface"><figcaption>Mesh exported back from Unreal · Blender</figcaption></figure></div>
+<p>Both renders use the same camera and Blender shader. The average channel difference across 247,742 selected skin pixels was 0.22 on a 0–255 scale. The game uses a different lighting model, visible in the comparison above.</p></section>
+<section><h2>In motion</h2><video controls playsinline preload="metadata" poster="../../Docs/Nacre/BrineAfter126.webp" src="../../Docs/Nacre/Inspection.mp4"></video><p>Brine · Windows capture · 1920 × 1080 · 24 fps · silent</p></section>
+<footer><a href="../../Docs/Nacre/Transfer.json">Mesh measurements</a> &nbsp; · &nbsp; <a href="../../Docs/Nacre/Game.json">Game checks</a> &nbsp; · &nbsp; <a href="../../Docs/Nacre/Light.json">Color samples</a></footer>
+<script>
+const el=id=>document.getElementById(id),base='../../Docs/Nacre/';
+let actor='Brine',shot='126',study='';
+function split(x){el('divider').value=x;el('stage').style.setProperty('--pct',x+'%')}
+function update(){
+ const ref={'126':'Detail','96':'Palm','170':'Studio','464':'Open'}[shot];
+ el('ref').src=base+'HandR'+ref+'.webp';el('label').textContent='Artist reference · '+ref;
+ el('old').src=base+actor+'Before'+shot+'.webp';el('now').src=base+actor+'After'+shot+'.webp';el('full').href=el('now').src;
+ for(const name of ['Source','Ember','Nacre'])el(name.toLowerCase()).src=base+name+study+'.webp';
+ for(const [key,value] of [['actor',actor],['shot',shot],['view',study]])
+  for(const b of document.querySelectorAll('[data-'+key+']'))b.setAttribute('aria-pressed',b.dataset[key]===value);
+}
+for(const b of document.querySelectorAll('[data-actor]'))b.onclick=()=>{actor=b.dataset.actor;update()};
+for(const b of document.querySelectorAll('[data-shot]'))b.onclick=()=>{shot=b.dataset.shot;update()};
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{study=b.dataset.view;update()};
+el('divider').oninput=e=>split(e.target.value);el('prior').onclick=()=>split(100);el('next').onclick=()=>split(0);update()
+</script>
+</html>

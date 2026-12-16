@@ -1,0 +1,124 @@
+"""Build an additive first person skin in UE using the existing immutable bind."""
+import unreal as ue
+from pathlib import Path
+import sys,os,json,hashlib
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import materials as mat
+from materials import ED,GRAPH,MP,TC,TOOLS,props,save
+base=Path(__file__).resolve().parents[1]/'Art'
+variant='Nacre'
+mat.DEST=dest='/Game/Workshop/Rill/'+variant
+src=base/'Rill'/variant
+name='SK_'+variant
+path=src/(name+'.fbx')
+verify='-checknacre' in ue.SystemLibrary.get_command_line().lower()
+if not verify:
+    report=json.loads((src/'Fit.json').read_text())
+    assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
+    sweep=json.loads((base.parent/'Saved/Studio/Rill/NacreFull.json').read_text())
+    assert sum(map(len,sweep.values()))==632 and not any(y for x in sweep.values() for y in x.values())
+    if not ED.does_directory_exist(dest):ED.make_directory(dest)
+def read(path,kind):
+    obj=ED.load_asset(path)
+    if not isinstance(obj,kind):raise ValueError((path,kind,obj))
+    return obj
+
+def fbx(name,path,bind=None):
+    target=dest+'/'+name
+    kind=ue.SkeletalMesh if name.startswith('SK_') else ue.AnimSequence
+    if ED.does_asset_exist(target) or verify:return read(target,kind)
+    opt=ue.FbxImportUI()
+    skin=kind==ue.SkeletalMesh
+    props(opt,automated_import_should_detect_type=False,import_as_skeletal=True,
+        import_mesh=skin,import_animations=not skin,create_physics_asset=False,
+        import_materials=False,import_textures=False,override_full_name=True,
+        mesh_type_to_import=(ue.FBXImportType.FBXIT_SKELETAL_MESH if skin else ue.FBXImportType.FBXIT_ANIMATION))
+    if skin:
+        if bind:props(opt,skeleton=bind)
+        obj=opt.get_editor_property('skeletal_mesh_import_data')
+        props(obj,vertex_color_import_option=ue.VertexColorImportOption.REPLACE,import_morph_targets=False,
+              normal_import_method=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS,
+              convert_scene=True,convert_scene_unit=True,use_t0_as_ref_pose=False)
+    else:
+        props(opt,skeleton=bind)
+        obj=opt.get_editor_property('anim_sequence_import_data')
+        props(obj,use_default_sample_rate=False,custom_sample_rate=60,remove_redundant_keys=False,
+              import_bone_tracks=True,convert_scene=True,convert_scene_unit=True)
+    job=props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=dest,destination_name=name,
+              factory=ue.FbxFactory(),automated=True,replace_existing=False,save=True,options=opt)
+    TOOLS.import_asset_tasks([job])
+    ue.log('TORRID_ARMS_LOAD '+name+' '+str([i.get_name() for i in job.get_objects()]))
+    return read(target,kind)
+
+
+
+skeleton=read('/Game/Workshop/FirstPerson/SK_Hands',ue.SkeletalMesh).get_editor_property('skeleton')
+tex={}
+for tag,comp in [('Albedo',TC.TC_BC7),('Normal',TC.TC_NORMALMAP),('Roughness',TC.TC_MASKS)]:
+    t=read('/Game/Workshop/Rill/Ember/'+tag,ue.Texture2D)
+    assert t.get_editor_property('compression_settings')==comp
+    assert t.blueprint_get_size_x()==t.blueprint_get_size_y()==4096
+    assert t.get_editor_property('srgb')==(tag=='Albedo')
+    if tag=='Normal':assert t.get_editor_property('flip_green_channel')
+    tex[tag]=t
+usage=ue.MaterialUsage.MATUSAGE_SKELETAL_MESH
+if not verify:
+    m=mat.Material('M_Nacre')
+    mode=ue.MaterialSamplerType
+    props(m.asset,shading_model=ue.MaterialShadingModel.MSM_SUBSURFACE)
+    albedo=m.node('TextureSample',-1400,-600,texture=tex['Albedo'])
+    tint=m.node('VertexColor',-1400,-890)
+    rgb=m.binary('Multiply',-970,-620,albedo,tint)
+    # Calibrate the fitted tint for Torrid's amber key and film curve.
+    # Keep the three source textures and all other characters' lighting untouched.
+    dermis=m.binary('Multiply',-618,-730,rgb,m.rgb(-984,-854,(.715,.695,1.02)))
+    n=m.node('TextureSample',-980,510,texture=tex['Normal'],sampler_type=mode.SAMPLERTYPE_NORMAL)
+    norm=m.binary('Multiply',-596,495,n,m.rgb(-920,855,(1.04,1.04,1.)))
+    m.outputs[MP.MP_NORMAL]=m.node('Normalize',-378,490)
+    mat.wire(norm,m.outputs[MP.MP_NORMAL])
+    r=m.node('TextureSample',-1410,-154,texture=tex['Roughness'],sampler_type=mode.SAMPLERTYPE_MASKS)
+    rough=m.channel(r,-990,-19,'r')
+    m.outputs[MP.MP_ROUGHNESS]=rough
+    m.outputs[MP.MP_SPECULAR]=m.node('Constant',-318,-164,r=.375)
+    # The source paint already encodes smoother nail plates. Suppress scattering there.
+    skin=m.node('Saturate',-420,179)
+    mat.wire(m.binary('Multiply',-620,179,m.binary('Subtract',-838,179,rough,.37),10),skin)
+    plate=m.binary('Multiply',-610,-1001,rgb,m.rgb(-915,-1137,(.85,.85,1.18)))
+    m.outputs[MP.MP_BASE_COLOR]=m.binary('LinearInterpolate',-285,-682,plate,dermis)
+    mat.wire(skin,m.outputs[MP.MP_BASE_COLOR],'Alpha')
+    scatter=m.binary('Multiply',-661,-427,dermis,m.rgb(-961,-348,(.27,.16,.12)))
+    m.outputs[MP.MP_SUBSURFACE_COLOR]=m.binary('Multiply',-311,-403,scatter,skin)
+    m.outputs[MP.MP_OPACITY]=m.binary('LinearInterpolate',-221,191,m.node('Constant',-477,318,r=1.),.88)
+    mat.wire(skin,m.outputs[MP.MP_OPACITY],'Alpha')
+    m.commit()
+    GRAPH.set_base_material_usage(m.asset,usage,True)
+    props(m.asset,two_sided=False)
+    save(m.asset)
+surface=read(dest+'/M_Nacre',ue.Material)
+assert GRAPH.has_material_usage(surface,usage)
+if verify:
+    assert not GRAPH.recompile_material(surface)
+    assert set(GRAPH.get_material_used_textures(surface))==set(tex.values())
+mesh=fbx(name,path,skeleton)
+assert mesh.get_editor_property('skeleton')==skeleton
+editor=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
+keys=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
+settings=editor.get_lod_build_settings(mesh,0)
+ue.log('NACRE_LOD '+str(settings))
+if not verify:
+    props(settings,**keys)
+    editor.set_lod_build_settings(mesh,0,settings)
+else:
+    for k,value in keys.items():assert settings.get_editor_property(k)==value,k
+    assert surface.get_editor_property('shading_model')==ue.MaterialShadingModel.MSM_SUBSURFACE
+c=ue.SkeletalMeshComponent()
+c.set_skinned_asset_and_update(mesh)
+assert c.get_num_bones()==51,c.get_num_bones()
+slots=mesh.get_editor_property('materials')
+assert len(slots)==1
+if verify:assert slots[0].get_editor_property('material_interface')==surface
+else:
+    slots[0]=props(slots[0].copy(),material_interface=surface)
+    props(mesh,materials=slots)
+    save(mesh)
+ue.log('NACRE_OK '+str(editor.get_num_verts(mesh,0))+' vertices, 51 bones, three original 4K maps')

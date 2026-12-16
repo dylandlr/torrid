@@ -1461,6 +1461,15 @@
         "Content/Workshop/Listener/T_Listener_Shell_MR.uasset": "7b1820ebba97502d3a05050e4336a967042c6b73a700a7d9e43f2c1aad9d39e7",
         "Content/Workshop/Listener/T_Listener_Shell_Normal.uasset": "b344fca408e4f61daf46a18fe234cab890da87839b65fdd669be8b0d83699c42"
       }
+    },
+    "Torrid-Runtime-25.zip": {
+      "tag": "nacre-1",
+      "size": 9304916,
+      "sha256": "cdbee8aa405fb44f1fb2d11058692ec0d1c6efc90e33fc4e4bf7f9cd2e81b09b",
+      "files": {
+        "Content/Workshop/Rill/Nacre/M_Nacre.uasset": "a611df1fd2f26d56518b2b475276fd1de2a2cd43b3105670cba69894567428c3",
+        "Content/Workshop/Rill/Nacre/SK_Nacre.uasset": "9fa72b4d29467df2e021f62eec0baa23aa0c52ccc87f4f365447317bad204663"
+      }
     }
   }
 }

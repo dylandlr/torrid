@@ -1,0 +1,27 @@
+# Re-exporting a base mesh for review
+
+These helpers target UE 5.9 with the Python plugin and Blender 5.3. Run from the project root. Supply the actual project, editor, mesh path, Blender executable and export. Save each test under a unique name if you need to retain earlier outputs. The UE helper replaces its own inspection FBX and JSON under Saved/ImportReview for a repeated asset path.
+
+```powershell
+$skill = (Resolve-Path .agents/skills/unreal-import-fidelity).Path
+$project = (Resolve-Path Torrid.uproject).Path
+$env:IMPORT_REVIEW_ASSETS = '/Game/Workshop/Rill/Nacre/SK_Nacre'
+& $editor $project -run=pythonscript "-script=$skill/scripts/export_review.py" -nullrhi -unattended -NoP4 -NoSplash
+if ($LASTEXITCODE) { throw 'Inspect the Unreal log' }
+$d = 'Saved/ImportReview'
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python "$skill/scripts/corners.py" -- Art/Rill/Nacre/SK_Nacre.fbx "$d/Fit.npy" "$d/Workshop__Rill__Nacre__SK_Nacre.fbx" "$d/Game.npy"
+if ($LASTEXITCODE) { throw 'Inspect the Blender log' }
+python -B "$skill/scripts/compare.py" "$d/Fit.npy" "$d/Game.npy" --size 4096 4096 --report "$d/Comparison.json"
+```
+
+Use space-separated /Game paths for a batch. UE records the LOD settings and material slots. Null RHI and material instances can leave maps unresolved. Check them in a rendered process. The returned FBX is editor data and cannot establish cooked precision or texture quality.
+
+The extractor handles FBX and local GLB/glTF with conventional metric units. It compares mesh coordinates in Blender world space, ignoring named collision objects. Match axes, root transform, bind pose and visible objects first. It reads UV0 and the first color attribute. The external Python needs NumPy and SciPy. Give the actual texture width and height. UV error uses the larger per-axis discrepancy at each corner. Missing data appears as null. A missing required attribute is a failure.
+
+The comparator pairs triangles by centroid and chooses corner order by spatial error. An ambiguous match or changed count exits with code 2. Exit code 0 means the measurements ran. Review the values against the asset's scale and screen coverage. Check unexpected winding changes, lost attributes, split shading and UV offsets on visible details. An intentional topology change, overlapping faces, additional UV channels, morphs, skin weights and tangent handedness require separate checks.
+
+## Pixel check
+
+For two registered renders under identical lights, run `python -B "$skill/scripts/pixels.py" reference.png returned.png mask.png --report difference.json` with Pillow and NumPy. Supply an object mask from the reference (white foreground, cutoff 128). Use a separate silhouette test if the candidate extends past the mask. Compare the same display transform and bit depth. The script measures absolute RGB errors from 0 to 255. It is unsuitable for different camera angles, changed lights or relit game captures. For those, review the corresponding features directly.
+
+During a cold editor capture, wait for shader completion. Even a valid material and fully resident textures can be accompanied by a temporary checkerboard. Reject wrong colors or flat regions in a known visible patch before accepting the run. Calibrate that check per asset and scene.
