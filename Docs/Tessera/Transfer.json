@@ -1,0 +1,97 @@
+{
+  "geometry": {
+    "triangles": [
+      20604,
+      20604
+    ],
+    "texture_size": [
+      4096,
+      4096
+    ],
+    "assignments": [
+      {
+        "source": "M_Tessera_Braid",
+        "returned": "M_Tessera_Braid",
+        "triangles": 1676
+      },
+      {
+        "source": "M_Tessera_Piping",
+        "returned": "M_Tessera_Piping",
+        "triangles": 7360
+      },
+      {
+        "source": "M_Tessera_Leather",
+        "returned": "M_Tessera_Leather",
+        "triangles": 1440
+      },
+      {
+        "source": "M_Tessera_Brass",
+        "returned": "M_Tessera_Brass",
+        "triangles": 9968
+      },
+      {
+        "source": "M_Tessera_Cistern",
+        "returned": "M_Tessera_Cistern",
+        "triangles": 128
+      },
+      {
+        "source": "M_Tessera_Pointer",
+        "returned": "M_Tessera_Pointer",
+        "triangles": 32
+      }
+    ],
+    "changed_material_faces": 0,
+    "reversed_faces": 0,
+    "position_mm": {
+      "median": 3.0025079877194063e-05,
+      "p95": 3.0025080383837852e-05,
+      "max": 3.002508178198747e-05
+    },
+    "uv0_texels": {
+      "median": 0.0,
+      "p95": 0.000244140625,
+      "max": 0.000244140625
+    },
+    "normal_degrees": {
+      "median": 0.0,
+      "p95": 0.0034235133025856215,
+      "max": 0.0872546947537295
+    },
+    "rgba_available": [
+      true,
+      true
+    ],
+    "vertex_rgba_linear": {
+      "median": 0.0051430463790893555,
+      "p95": 0.006540417671203613,
+      "max": 0.008897781372070312
+    }
+  },
+  "blender": {
+    "pixels": 387382,
+    "mean_abs_rgb": 0.4405393126164871,
+    "p95": 1.0,
+    "peak": 129.0,
+    "mean_rgb": [
+      [
+        140.96676923553494,
+        123.23988724308306,
+        101.3852269852497
+      ],
+      [
+        140.67614912412037,
+        122.88178077453263,
+        101.23473470631056
+      ]
+    ],
+    "mask_disagreement": 54
+  },
+  "frames_clear": {
+    "A_Rigger_dash": 39,
+    "A_Rigger_examine": 175,
+    "A_Rigger_reach": 47,
+    "A_Rigger_rest": 217,
+    "A_Rigger_stride": 57,
+    "seed": 97
+  }
+}

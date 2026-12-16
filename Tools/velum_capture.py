@@ -21,14 +21,24 @@ def windows_control(edition):
     return studio.S/'Nacre'/(edition+'ControlWindows')
 
 def run(tag):
-    nacre='--nacre' in sys.argv
-    series='Nacre' if nacre else 'Velum'
+    allowed={'--tessera','--nacre','--marl','--hd','--windows','--control','--main','--oriel',
+             '--relay','--sharp','--witness','--read','--glint','--cold','--uhd'}
+    unknown=set(sys.argv[2:])-allowed
+    if unknown:raise ValueError(f'Unknown capture flags {sorted(unknown)}')
+    glint='--glint' in sys.argv
+    tessera='--tessera' in sys.argv or glint
+    nacre=tessera or '--nacre' in sys.argv
+    series='Tessera' if tessera else 'Nacre' if nacre else 'Velum'
     folder_root=studio.S/series
     assert __debug__ and re.fullmatch('[a-zA-Z0-9]+',tag)
     edition='Marl' if '--marl' in sys.argv else 'Brine'
     width,height=(1920,1080) if '--hd' in sys.argv else (1280,720)
     windows='--windows' in sys.argv
     old='--control' in sys.argv
+    uhd='--uhd' in sys.argv
+    if uhd:
+        assert windows and glint and edition=='Brine' and not old and '--hd' not in sys.argv
+        width,height=3840,2160
     project=R if nacre or '--main' in sys.argv else P
     user=folder_root/tag
     exe=Path(os.environ.get('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
@@ -37,16 +47,29 @@ def run(tag):
     cmd=[str(exe),str(project/'Torrid.uproject'),'-game','-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)','-LocalDataCachePath='+str(R/'Saved/HandPreviewCache')]
     module=project/'Binaries/Win64/UnrealEditor-Torrid.dll'
     if windows:
-        module=R/'Builds'/('Nacre' if nacre else 'Oriel' if '--oriel' in sys.argv else 'Relay' if '--relay' in sys.argv else 'Velum')/'Windows/Torrid/Binaries/Win64/Torrid.exe'
+        module=R/'Builds'/('Glint' if glint else series if nacre else 'Oriel' if '--oriel' in sys.argv else 'Relay' if '--relay' in sys.argv else 'Velum')/'Windows/Torrid/Binaries/Win64/Torrid.exe'
         cmd=[str(module)]
     cmd+=['-AshStairs','-WideCity','-HandsStudy','-Rigger','-RiggerFilm','-RiggerEdition='+edition,'-Weave','-Iris','-Livery','-Ochre','-usefixedtimestep','-fps=24','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-NoSteam','-NoScreenMessages','-RenderOffscreen','-windowed',f'-ResX={width}',f'-ResY={height}','-ForceRes','-Unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4','-UserDir='+str(user),'-AbsLog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
     if nacre and not windows:cmd.insert(-1,'-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False')
     if '--sharp' in sys.argv:cmd[-1]+=',r.DepthOfFieldQuality 0,r.AntiAliasingMethod 1,r.MotionBlurQuality 0'
-    if old:cmd+=['-EmberHands' if nacre else '-LegacyFocus']
+    if not tessera or old:cmd+=['-LegacyCuffs']
+    if old and not tessera:cmd+=['-EmberHands' if nacre else '-LegacyFocus']
+    if '--cold' in sys.argv:cmd+=['-LegacyWarmup']
+    if tessera and '--witness' in sys.argv:cmd+=['-GaugeWitness']
     before=D/(edition+('Control' if windows else 'EditorControl'))/'Saved/Screenshots'
     if nacre:
         before=(windows_control(edition) if windows else folder_root/(edition+'Control'))/'Saved/Screenshots'
+    if tessera:
+        baseline=studio.S/'Nacre'/(edition+('Windows' if windows else 'Tint'))
+        if not (baseline/'Result.json').is_file():baseline=folder_root/(edition+'Control'+('Windows' if windows else ''))
+        before=baseline/'Saved/Screenshots'
+    if uhd:
+        # Independent native-resolution view. Match inputs only against the same binary.
+        before=folder_root/'BrineFullHD/Saved/Screenshots'
     labels={34:'Look down',45:'Stride',96:'Open hand',109:'Close',126:'Knuckles',170:'Seed',210:'Listen',263:'Run',328:'Body check',464:'Reach'}
+    if tessera and not old and (before.parents[1]/'Result.json').is_file():
+        fixture=json.loads((before.parents[1]/'Result.json').read_bytes())
+        assert fixture['size']==([1920,1080] if uhd else [width,height]) and fixture['edition']==edition, 'Check baseline dimensions and player'
     seen=set()
     module_hash=digest(module)
     def report():
@@ -57,10 +80,10 @@ def run(tag):
                 with Image.open(p) as im:im.verify()
             except (OSError,SyntaxError):continue
             seen.add(i)
-            studio.event('Unreal',tag+' / '+label,'Scripted player input, '+edition+f' at {width} × {height}.',p,'Reference' if old else 'Review',(before/p.name) if not old and (before/p.name).is_file() else None)
+            studio.event('Unreal',tag+' / '+label,'Scripted player input, '+edition+f' at {width} × {height}.',p,'Reference' if old else 'Review',(before/p.name) if not old and not uhd and (before/p.name).is_file() else None)
         studio.job('Unreal',series+' / '+tag,'Camera inspection, sprint and prop contact. '+edition,'running',len(list(folder.glob('Rigger????.png'))),480)
     if '--read' not in sys.argv:
-        assert shutil.disk_usage(R).free>3*1024**3
+        assert shutil.disk_usage(R).free>(17 if uhd else 4)*1024**3
         user.mkdir(parents=True,exist_ok=False)
         studio.job('Unreal',series+' / '+tag,'Loading fixed-input route','running',0,480)
         start=time.monotonic()
@@ -81,17 +104,28 @@ def run(tag):
     samples=re.findall('RIGGER frame (.*)',t)
     poses=re.findall('WEAVE sample (.*)',t)
     print('mask',mask,'samples',len(samples),'fits',len(poses),flush=True)
-    model,material=('Nacre','M_Nacre') if nacre and not old else ('Ember','M_Palm')
+    model,material=('Nacre','M_Nacre') if nacre and (tessera or not old) else ('Ember','M_Palm')
     assert f'RILL HANDS {model} paired bind 51 / {material}' in t
     if not old and '--sharp' not in sys.argv:
         maps=re.findall(r'VELUM map (\d+) (\w+) (\w+) (\d+x\d+) mips (\d+/\d+) srgb (\d)',t)
+        surfaces=[('M_Patina_Leather','Grain'),('M_Patina_Brass','Alloy')]
+        if tessera:
+            if glint and '--cold' not in sys.argv:
+                assert 'GLINT warm 18/18 maps' in t
+            assert 'TESSERA fitted SK_Tessera / 12 pointer keys' in t
+            pace=re.findall(r'TESSERA pace (\d+) input ([\d.]+) dial ([\d.]+)',t)
+            assert len(pace)>40 and all(0<=float(x[2])<=1 for x in pace)
+            print('pace range',min(float(x[2]) for x in pace),max(float(x[2]) for x in pace))
+            assert max(float(x[2]) for x in pace)>.25
+            surfaces=[('M_Tessera_'+tag,stem) for tag,stem in [('Leather','Grain'),('Brass','Alloy'),('Braid','Braid'),('Piping','Weft'),('Cistern','Cistern'),('Pointer','Alloy')]]
         for j in ('96','126','464'):
-            for mat,base in [(material,''),('M_Patina_Leather','Grain'),('M_Patina_Brass','Alloy')]:
+            for mat,base in [(material,''),*surfaces]:
                 got={name:(size,mips,srgb) for f,m,name,size,mips,srgb in maps if f==j and m==mat}
                 names=['Albedo','Normal','Roughness'] if not base else [base+n for n in ('Base','Normal','Masks')]
                 assert got=={n:('4096x4096','13/13',str(int(n==names[0]))) for n in names},(j,mat,got)
     if not old:
         ref=json.loads((before.parents[1]/'Result.json').read_text())
+        if uhd:assert module_hash==ref['module']
         assert mask==ref['mask'] and samples==ref['samples'] and poses==ref['poses']
     assert len(samples)==len(poses)==80 and all(mask&(1<<k) for k in [0,1,2,6,11,12])
     assert {int(x.split()[4]) for x in samples}=={0,1,2}

@@ -1,0 +1,110 @@
+{
+  "earlier": [
+    {
+      "player": "Brine",
+      "resolution": [
+        1280,
+        720
+      ],
+      "sha256_log": "8fa8e31c906d3b2d8fd8adfd316384a2b8aee681c69f2078c40f08c10f196556",
+      "samples": 63,
+      "incomplete": [
+        {
+          "frame": 96,
+          "surface": "M_Nacre",
+          "texture": "Albedo",
+          "size": "4096x4096",
+          "resident": "12/13"
+        },
+        {
+          "frame": 96,
+          "surface": "M_Nacre",
+          "texture": "Roughness",
+          "size": "4096x4096",
+          "resident": "12/13"
+        },
+        {
+          "frame": 96,
+          "surface": "M_Tessera_Cistern",
+          "texture": "CisternNormal",
+          "size": "4096x4096",
+          "resident": "8/13"
+        },
+        {
+          "frame": 126,
+          "surface": "M_Nacre",
+          "texture": "Albedo",
+          "size": "4096x4096",
+          "resident": "12/13"
+        }
+      ]
+    },
+    {
+      "player": "Marl",
+      "resolution": [
+        1280,
+        720
+      ],
+      "sha256_log": "dd0aca0c100c7a0501daa8bf532d80bca807bd2f622503088f0bf008d6c00419",
+      "samples": 63,
+      "incomplete": [
+        {
+          "frame": 96,
+          "surface": "M_Nacre",
+          "texture": "Normal",
+          "size": "4096x4096",
+          "resident": "12/13"
+        },
+        {
+          "frame": 96,
+          "surface": "M_Nacre",
+          "texture": "Albedo",
+          "size": "4096x4096",
+          "resident": "12/13"
+        },
+        {
+          "frame": 96,
+          "surface": "M_Nacre",
+          "texture": "Roughness",
+          "size": "4096x4096",
+          "resident": "12/13"
+        }
+      ]
+    }
+  ],
+  "preloaded": {
+    "player": "Marl",
+    "resolution": [
+      1280,
+      720
+    ],
+    "sha256_log": "b2644cf2588162560ec445f5275036c7b9b90a21ad2400775e3eb0c2572fd366",
+    "samples": 63,
+    "incomplete": []
+  },
+  "sample": {
+    "frame": 96,
+    "player": "Marl",
+    "box": [
+      499,
+      365,
+      603,
+      434
+    ],
+    "max_rgb": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "note": "Both captures precede the review-only signal at frame 140."
+  }
+}

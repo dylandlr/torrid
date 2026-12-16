@@ -18,7 +18,25 @@ Use space-separated /Game paths for a batch. UE records the LOD settings and mat
 
 The extractor handles FBX and local GLB/glTF with conventional metric units. It compares mesh coordinates in Blender world space, ignoring named collision objects. Match axes, root transform, bind pose and visible objects first. It reads UV0 and the first color attribute. The external Python needs NumPy and SciPy. Give the actual texture width and height. UV error uses the larger per-axis discrepancy at each corner. Missing data appears as null. A missing required attribute is a failure.
 
-The comparator pairs triangles by centroid and chooses corner order by spatial error. An ambiguous match or changed count exits with code 2. Exit code 0 means the measurements ran. Review the values against the asset's scale and screen coverage. Check unexpected winding changes, lost attributes, split shading and UV offsets on visible details. An intentional topology change, overlapping faces, additional UV channels, morphs, skin weights and tangent handedness require separate checks.
+The comparator pairs triangles by centroid and chooses corner order by spatial error. An ambiguous match or changed count exits with code 2. Exit code 0 means the measurements ran. Review the values against the asset's scale and screen coverage. Check unexpected winding changes, lost attributes, split shading and UV offsets on visible details. An intentional topology change, overlapping faces, additional UV channels, morphs, bind transforms and tangent handedness require separate checks.
+
+## Skin weights
+
+For skeletal assets, run the comparator with `--skin`. Blender writes a sparse `.skin.npz` alongside the corner data. Check literal bone names first. If Unreal changed periods to underscores, inspect those renames and add `--ue-bone-names`. This mode rejects name collisions. Work with one rig at a time. It reads vertex groups matching the attached armature and checks the direct parents of weighted bones.
+
+Changed active bones, missing influences, changed parents and unweighted corners trigger review. Inspect weight sums and peak influence counts. Redistributed mass is half of the sum of absolute differences of normalized bone weights at each matched corner. A value of 0.01 means one percent of the influence moved. Choose a tolerance for the particular rig and test actual motion. The measurement excludes unweighted controls, retargeting, inverse bind matrices and morph targets.
+
+## Multi-material meshes
+
+The extractor writes a matching `.slots.json` next to each array. Add `--materials` to the comparator for a strict face-by-face name check. It follows spatial matches across reordered slots. Renames, lost assignments and swaps trigger exit code 2 with a source-to-return table. Review deliberate renames manually. Inspect null entries for missing materials. Equal face totals alone can hide a swap. The check compares assignments only. Still verify the live component and its shaders.
+
+When rebuilding a comparison scene, replace the returned slots in place using an explicit name mapping. Account for Blender's duplicate suffixes. Never clear all slots and append materials on a live mesh. Check the triangle counts again after rebinding. See `Tools/tessera_view.py` for an example.
+
+## Source textures
+
+Set `$env:IMPORT_REVIEW_TEXTURES` to space-separated /Game Texture2D paths without extensions. Run the editor command above with `export_maps.py` in place of `export_review.py`. It replaces its PNG exports inside `Saved/ImportReview/Textures`, following the original folder layout under /Game. For 8-bit RGB maps, compare the decoded pixels with the original and keep the correct color space, channel layout and normal orientation. Check alpha separately where used. This verifies editor source data. Use the runtime logs and screen captures for cooked texture sampling. Use a suitable format for HDR or nonstandard maps.
+
+Use `python -B "$skill/scripts/compare_maps.py" --pair source.png returned.png --report maps.json` for exact 8-bit PNG comparisons. Repeat `--pair` for additional maps. This reads grayscale as repeated RGB and supplies opaque alpha if absent. It checks dimensions and all four channels, including transparent regions. A difference exits with code 2. Verify any deliberate channel packing separately.
 
 ## Pixel check
 

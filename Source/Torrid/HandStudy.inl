@@ -142,6 +142,39 @@ struct FViewer
             if(auto* Surface=LoadObject<UMaterialInterface>(nullptr,*Path))Cuff->SetMaterial(Slot,Surface);
         }
     }
+    // Only during player setup. Queue the camera-facing maps before waiting on
+    // any one of them. Leave city streaming and the gameplay tick asynchronous.
+    void PrimeFirstPerson()
+    {
+        if (!Rigger.Patina || FParse::Param(FCommandLine::Get(),TEXT("LegacyWarmup")))return;
+        const double Started=FPlatformTime::Seconds();
+        TArray<UTexture2D*> NearMaps;
+        for(USkinnedMeshComponent* Piece:{static_cast<USkinnedMeshComponent*>(Body.Get()),static_cast<USkinnedMeshComponent*>(Rigger.Cuffs.Get())})
+        {
+            if(!Piece)continue;
+            for(UMaterialInterface* Material:Piece->GetMaterials())
+            {
+                if(!Material)continue;
+                TArray<UTexture*> UsedMaps;
+                Material->GetUsedTextures(UsedMaps);
+                for(UTexture* Tex:UsedMaps)
+                    if(auto* Map=Cast<UTexture2D>(Tex))NearMaps.AddUnique(Map);
+            }
+        }
+        for(UTexture2D* Map:NearMaps)
+        {
+            Map->SetForceMipLevelsToBeResident(30.f);
+            if(Map->IsStreamable() && !Map->HasPendingInitOrStreaming() && !Map->IsFullyStreamedIn())
+                Map->StreamIn(Map->GetNumMips(),true);
+        }
+        int32 Ready=0;
+        for(UTexture2D* Map:NearMaps)
+        {
+            if(!Map->IsFullyStreamedIn())Map->WaitForStreaming();
+            if(Map->GetNumResidentMips()==Map->GetNumMips())++Ready;
+        }
+        UE_LOG(LogTemp,Display,TEXT("GLINT warm %d/%d maps in %.1f ms"),Ready,NearMaps.Num(),(FPlatformTime::Seconds()-Started)*1000.);
+    }
     void ReportFocus() const
     {
         for(USkinnedMeshComponent* Piece:{static_cast<USkinnedMeshComponent*>(Body.Get()),static_cast<USkinnedMeshComponent*>(Rigger.Cuffs.Get())})
@@ -248,7 +281,7 @@ struct FViewer
         if(Rig->BoneSpaceTransforms.Num()!=Ref.GetNum())return false;
         if(Rigger.Active)Rig->PrestreamTextures(30.f,false);
         if(Rigger.Active&&!Rigger.Init(P,Rig))return false;
-        if(Rigger.Active&&Focus)DressCuffs();
+        if(Rigger.Active&&Focus){DressCuffs();PrimeFirstPerson();}
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
             auto* Obj=NewObject<UStaticMeshComponent>(P,FName(Key));
@@ -509,6 +542,7 @@ struct FViewer
             if(Rigger.Cuffs.IsValid())Rigger.Cuffs->PrestreamTextures(22.f,false);
         }
         Draw(Which,Age,Dt);
+        if(Rigger.Active)Rigger.PaceTick(Dt);
         if(Rigger.Review&&(Rigger.Frame==96||Rigger.Frame==126||Rigger.Frame==464))ReportFocus();
         if(Full){Seed->SetVisibility(false);Bead->SetVisibility(false);}
         if(Rigger.Active&&Rigger.Review)Rigger.Proof(P,PC,Which);

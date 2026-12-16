@@ -63,14 +63,15 @@ struct FRigger
     double Phase=0.,Time=0.,Move=0.,Run=0.,Heading=0.,WalkLength=0.,RunLength=0.;
     bool Located=false;
     int Frame=-80;
+#include "PaceMeter.inl"
     uint32 Seen=0;
     static USkeletalMesh* Asset(const TCHAR* Key)
     {
         return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/SK_Rigger_%s.SK_Rigger_%s"),*PlayerEdition(),Key,Key));
     }
-    USkeletalMeshComponent* Garment(ATidePawn* P,UPoseableMeshComponent* Lead,const TCHAR* Key)
+    USkeletalMeshComponent* Garment(ATidePawn* P,UPoseableMeshComponent* Lead,const TCHAR* Key,USkeletalMesh* Fitted=nullptr)
     {
-        auto* Mesh=Asset(Key);
+        auto* Mesh=Fitted?Fitted:Asset(Key);
         if(!Mesh||Mesh->GetSkeleton()!=Lead->GetSkinnedAsset()->GetSkeleton())return nullptr;
         auto* Piece=NewObject<USkeletalMeshComponent>(P);
         Piece->SetupAttachment(Lead);
@@ -127,7 +128,7 @@ struct FRigger
     }
     bool Init(ATidePawn* P,UPoseableMeshComponent* Arms)
     {
-        Cuffs=Garment(P,Arms,TEXT("Cuffs"));if(!Cuffs.IsValid())return false;
+        if(!FitCuffs(P,Arms))return false;
         auto* Mesh=Asset(TEXT("Legs"));if(!Mesh)return false;
         TArray<FString> Lines;
         if(!FFileHelper::LoadFileToStringArray(Lines,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Stride.txt"))))||Lines.Num()!=2)return false;

@@ -1,0 +1,398 @@
+[
+  {
+    "source": "Albedo.png",
+    "returned": "Albedo.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "d9fd3e5c9503cdd7c1cc9e9441b434fd18d07c4785bb4c38c518d9884d3ab7cf"
+  },
+  {
+    "source": "Normal.png",
+    "returned": "Normal.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "c7a922f0ed514d920162bef89bfa2ec55e2a73b84f5dd0a6efb7b910b54a4372"
+  },
+  {
+    "source": "Roughness.png",
+    "returned": "Roughness.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "f0d200336f6cccec762c44689c13918024232521a44f17e289093bf74f8fef56"
+  },
+  {
+    "source": "BraidBase.png",
+    "returned": "BraidBase.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "af0760d42e0c6c42f0257ea45c93cce1ca6a11b77c641caf7658cf5c06597df6"
+  },
+  {
+    "source": "BraidNormal.png",
+    "returned": "BraidNormal.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "6da98d165896ad04b1280fe59b54de3d9285fa9c35fd913d56ad200ffecd252b"
+  },
+  {
+    "source": "BraidMasks.png",
+    "returned": "BraidMasks.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "dca3d5b65cc399949772f4671d25f7eabc707332e63e28c3bae85d5e592a539c"
+  },
+  {
+    "source": "CisternBase.png",
+    "returned": "CisternBase.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "7a42509524122429df86ea4b379dd59e3ede83e6f145d5dfc02378124c5d7ec1"
+  },
+  {
+    "source": "CisternNormal.png",
+    "returned": "CisternNormal.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "5a6b0e3f72cd46c140abd715c1d2b915e19d3f819af610c1367cb4404caf04de"
+  },
+  {
+    "source": "CisternMasks.png",
+    "returned": "CisternMasks.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "e5f30b3ab1b4711d202a12c1fc73646cbd3ca150476cd239da718b73caf4038c"
+  },
+  {
+    "source": "WeftBase.png",
+    "returned": "WeftBase.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "8aedd549e5ca9fe7301c5cba7db0037322e716f16101032720e68effc60d2e58"
+  },
+  {
+    "source": "WeftNormal.png",
+    "returned": "WeftNormal.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "97e6cdde5d3e8c1d45f83b94e004c0c2b74783c9256aa789659ae12f20fa13b1"
+  },
+  {
+    "source": "WeftMasks.png",
+    "returned": "WeftMasks.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "432420be03049d4ef671ca774570c05d4aedced9f23642f2090d258712e2cc88"
+  },
+  {
+    "source": "AlloyBase.png",
+    "returned": "AlloyBase.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "7a1421544d5ec31d3f1577d11849d55124afdc2e0b31ebbabec9ce2ef1634cfb"
+  },
+  {
+    "source": "AlloyNormal.png",
+    "returned": "AlloyNormal.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "868fd2b732060c5d118d075bd1609f495894e3effda503bd7fd50d76d35c874f"
+  },
+  {
+    "source": "AlloyMasks.png",
+    "returned": "AlloyMasks.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "1848dfe0a3fe2b5a69f871fe2d5fe84a3c9d44bf900841ac728b08fac7a09528"
+  },
+  {
+    "source": "GrainBase.png",
+    "returned": "GrainBase.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "79dbacd3bff20860e030aedb1906195718594e957fa187e862d53bd0a78f3edf"
+  },
+  {
+    "source": "GrainNormal.png",
+    "returned": "GrainNormal.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "8196acb2f13eb0b00847418f76546c504fff843e261e82ff2b00def3f7bbf5f0"
+  },
+  {
+    "source": "GrainMasks.png",
+    "returned": "GrainMasks.png",
+    "sizes": [
+      [
+        4096,
+        4096
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "match": true,
+    "peak_rgba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_rgba_sha256": "159fe33352165f177056c15fa3559d10a365f4d0be1dd0349f55070379128062"
+  }
+]

@@ -1,0 +1,113 @@
+{
+  "module": "6b3391081ae83cb7c586ddf59924f9750a8667c80db7e36b84542771a1a5c5c7",
+  "preload_ms": 761.7,
+  "size": [
+    3840,
+    2160
+  ],
+  "frames": 480,
+  "crops": {
+    "96": [
+      1120,
+      368,
+      2280,
+      1800
+    ],
+    "126": [
+      1000,
+      272,
+      2280,
+      1800
+    ],
+    "128": [
+      1070,
+      416,
+      2280,
+      1820
+    ],
+    "170": [
+      930,
+      1420,
+      1770,
+      2160
+    ],
+    "460": [
+      2200,
+      1100,
+      3300,
+      2160
+    ]
+  },
+  "source_sha256": {
+    "96": "0178d43a81ee69ec3514db6eefb731f6d17dd9c1d46e588822fd911f4d21e6fd",
+    "126": "8107e68bd44e75f2f87d867741e42bda95167f9df912163c56389346f95c49dc",
+    "128": "d51fa669adba5f811f6479e3cc033b1b12a7ee54dfc2b732367d962479fd81b2",
+    "170": "3394d00d7fc737546afb9edfd55b8cacfc429f3ad4e570cc3f04b21530d23e83",
+    "460": "72953e446f5bbfdeed05bdd555e5fcd50505ce727672758999cdd306596dc4c6"
+  },
+  "maps": [
+    "96 M_Nacre Normal 4096x4096 mips 13/13 srgb 0 format 23",
+    "96 M_Nacre Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+    "96 M_Nacre Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+    "96 M_Tessera_Braid BraidNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "96 M_Tessera_Braid BraidBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "96 M_Tessera_Braid BraidMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "96 M_Tessera_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "96 M_Tessera_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "96 M_Tessera_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "96 M_Tessera_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "96 M_Tessera_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "96 M_Tessera_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "96 M_Tessera_Piping WeftNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "96 M_Tessera_Piping WeftBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "96 M_Tessera_Piping WeftMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "96 M_Tessera_Cistern CisternNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "96 M_Tessera_Cistern CisternBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "96 M_Tessera_Cistern CisternMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "96 M_Tessera_Pointer AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "96 M_Tessera_Pointer AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "96 M_Tessera_Pointer AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "126 M_Nacre Normal 4096x4096 mips 13/13 srgb 0 format 23",
+    "126 M_Nacre Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+    "126 M_Nacre Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+    "126 M_Tessera_Braid BraidNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "126 M_Tessera_Braid BraidBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "126 M_Tessera_Braid BraidMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "126 M_Tessera_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "126 M_Tessera_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "126 M_Tessera_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "126 M_Tessera_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "126 M_Tessera_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "126 M_Tessera_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "126 M_Tessera_Piping WeftNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "126 M_Tessera_Piping WeftBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "126 M_Tessera_Piping WeftMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "126 M_Tessera_Cistern CisternNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "126 M_Tessera_Cistern CisternBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "126 M_Tessera_Cistern CisternMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "126 M_Tessera_Pointer AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "126 M_Tessera_Pointer AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "126 M_Tessera_Pointer AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "464 M_Nacre Normal 4096x4096 mips 13/13 srgb 0 format 23",
+    "464 M_Nacre Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+    "464 M_Nacre Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+    "464 M_Tessera_Braid BraidNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "464 M_Tessera_Braid BraidBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "464 M_Tessera_Braid BraidMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "464 M_Tessera_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "464 M_Tessera_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "464 M_Tessera_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "464 M_Tessera_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "464 M_Tessera_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "464 M_Tessera_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "464 M_Tessera_Piping WeftNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "464 M_Tessera_Piping WeftBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "464 M_Tessera_Piping WeftMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "464 M_Tessera_Cistern CisternNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "464 M_Tessera_Cistern CisternBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "464 M_Tessera_Cistern CisternMasks 4096x4096 mips 13/13 srgb 0 format 5",
+    "464 M_Tessera_Pointer AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+    "464 M_Tessera_Pointer AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+    "464 M_Tessera_Pointer AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5"
+  ]
+}

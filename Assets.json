@@ -1470,6 +1470,26 @@
         "Content/Workshop/Rill/Nacre/M_Nacre.uasset": "a611df1fd2f26d56518b2b475276fd1de2a2cd43b3105670cba69894567428c3",
         "Content/Workshop/Rill/Nacre/SK_Nacre.uasset": "9fa72b4d29467df2e021f62eec0baa23aa0c52ccc87f4f365447317bad204663"
       }
+    },
+    "Torrid-Runtime-26.zip": {
+      "tag": "tessera-1",
+      "size": 132438648,
+      "sha256": "0fc92dbb6f25b5f1c5e0bbd9d6b8a85a15868cded38dc32edcf7c53769682eb9",
+      "files": {
+        "Content/Workshop/Tessera/BraidBase.uasset": "82c7113dc6fed0790cb35fcebfdc37747f48d3888ab58d247e458d87c4433e7f",
+        "Content/Workshop/Tessera/BraidMasks.uasset": "d1ffa2426bbec101eee70513a068782d55142ae0ae5c2bc6711421708a321464",
+        "Content/Workshop/Tessera/BraidNormal.uasset": "64e31630f770c468238d79c0fec791a2c7cbd41745f37ebfdab9f1bab33b962e",
+        "Content/Workshop/Tessera/CisternBase.uasset": "a0004c817f25b098c3e11d53e0128f4bd8a65d192b5b9e7c192cc0b49b1a3fd8",
+        "Content/Workshop/Tessera/CisternMasks.uasset": "2c91b3a9a0124acd243d12b362bedfcb55f537d69bbb970d81aa0c3ea9527fac",
+        "Content/Workshop/Tessera/CisternNormal.uasset": "665af5049e8953da4d993cf1ae3ae3c0bab6120b61fe3bf439bc08d69e570960",
+        "Content/Workshop/Tessera/M_Tessera_Braid.uasset": "651d77a7d77e8d8e7aa834682941ebe52cf0006ee132a3c270eeea0cef10492a",
+        "Content/Workshop/Tessera/M_Tessera_Brass.uasset": "5203b8fd40a27cb2cce6d2e20fa17d0f7dd81fcde736a942d19e26d22eecb327",
+        "Content/Workshop/Tessera/M_Tessera_Cistern.uasset": "4b66aff832a23bf692efa7f3a39fcfb145bdd75db159154c82242b65aa40bbfd",
+        "Content/Workshop/Tessera/M_Tessera_Leather.uasset": "c758f1083fa5995afabef2d27d42b25a576f9f962032645384cf7437de81b224",
+        "Content/Workshop/Tessera/M_Tessera_Piping.uasset": "fd0df82518bbb560fb0f7b33ef8f11d93339f99f26408e0d3085c248313afde6",
+        "Content/Workshop/Tessera/M_Tessera_Pointer.uasset": "c526008c30326bc2bfb769bbbd6feafb5a82528cc8cbc5ce6393124430e476a8",
+        "Content/Workshop/Tessera/SK_Tessera.uasset": "df6f113e9ce7743f914c470dc268fddf0631710d451da7c5cca79c22bded3619"
+      }
     }
   }
 }

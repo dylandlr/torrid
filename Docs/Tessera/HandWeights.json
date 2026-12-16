@@ -1,0 +1,70 @@
+{
+  "triangles": [
+    112832,
+    112832
+  ],
+  "texture_size": [
+    4096,
+    4096
+  ],
+  "skin": {
+    "weighted_bones": [
+      42,
+      42
+    ],
+    "lost": [],
+    "added": [],
+    "parent_changes": [],
+    "unweighted_corners": [
+      0,
+      0
+    ],
+    "peak_influences": [
+      4,
+      4
+    ],
+    "weight_sum_error": [
+      {
+        "median": 1.3969838619232178e-08,
+        "p95": 2.9802322387695312e-08,
+        "max": 4.470348358154297e-08
+      },
+      {
+        "median": 1.4202669262886047e-08,
+        "p95": 2.9802322387695312e-08,
+        "max": 4.470348358154297e-08
+      }
+    ],
+    "redistributed_mass": {
+      "median": 5.579546989084583e-06,
+      "p95": 1.2567217914193421e-05,
+      "max": 2.2055604434629075e-05
+    }
+  },
+  "reversed_faces": 0,
+  "position_mm": {
+    "median": 3.0025078272312315e-05,
+    "p95": 3.002507959862792e-05,
+    "max": 3.0025080081560874e-05
+  },
+  "uv0_texels": {
+    "median": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  },
+  "normal_degrees": {
+    "median": 0.0,
+    "p95": 1.2074182697257333e-06,
+    "max": 1.7075472925031877e-06
+  },
+  "rgba_available": [
+    true,
+    true
+  ],
+  "vertex_rgba_linear": {
+    "median": 0.00848311185836792,
+    "p95": 0.008851349353790283,
+    "max": 0.008897781372070312
+  },
+  "bone_names": "dots_to_underscores"
+}

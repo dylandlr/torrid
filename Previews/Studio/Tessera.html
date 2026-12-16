@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid · The canal rigger</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px clamp(14px,4vw,76px) 48px;max-width:1640px;color:#eee8da;background:#111514;font:16px/1.5 system-ui}
+header,nav,.row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline}
+header,.row{justify-content:space-between}
+a,small{color:#c5b694}a{text-underline-offset:4px}
+small{font:600 12px/2 system-ui;letter-spacing:.13em;text-transform:uppercase}
+h1{font:normal clamp(34px,5vw,58px)/1.1 Georgia,serif;margin:10px 0 20px}
+button,select{font:inherit;border:0;background:none;color:#a8b0aa;padding:7px 0;cursor:pointer}
+select{background:#111514;color:#ddd}
+button[aria-pressed=true],button:hover{color:#f1cc94;box-shadow:0 2px #c38256}
+nav{border-bottom:1px solid #404640;margin-bottom:16px}
+#frame{position:relative;overflow:hidden;background:#252b28;aspect-ratio:16/9;max-height:73vh;margin:auto;cursor:zoom-in}
+#frame.zoom{cursor:zoom-out}
+#frame img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;user-select:none;pointer-events:none}
+#layer{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+#edge{position:absolute;left:50%;height:100%;width:1px;background:white;opacity:.8}
+#line{width:100%;accent-color:#cca36c;cursor:ew-resize;margin:10px 0}
+#note{color:#b4bdb8;max-width:70ch;margin:12px 0 22px}
+#board{max-width:1120px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0}figure img{width:100%;display:block;max-height:64vh;object-fit:contain}figure a{display:grid;background:#191d1c;align-items:center;height:calc(100% - 36px)}figure a:hover{outline:1px solid #b3a184}figcaption{color:#beb6a6;margin-top:6px}
+video{width:100%;max-height:73vh;display:block;background:#090b0a}
+[hidden]{display:none!important}
+@media(max-width:740px){#board{grid-template-columns:1fr}nav{gap:4px 16px}button{font-size:14px}}
+</style>
+<header><small>Torrid &nbsp; / &nbsp; First person &nbsp; / &nbsp; Tessera</small>
+<div><a href="Nacre.html">Hand R study</a> &nbsp; <a href="index.html">Live studio</a></div></header>
+<header><h1>The canal rigger</h1><select aria-label="Character" id="actor"><option>Brine</option><option>Marl</option></select></header>
+<nav id="tabs" aria-label="Views"></nav>
+<section id="wipe">
+<div id="frame" role="button" tabindex="0" aria-label="Zoom the marked feature" aria-pressed="false">
+<img id="right" alt=""><div id="layer"><img id="left" alt=""></div><div id="edge"></div>
+</div>
+<input id="line" type="range" min="0" max="100" value="50" aria-label="How much of the left image is visible">
+<div class="row"><span id="start"></span><span id="end"></span></div>
+</section>
+<div id="board" hidden></div>
+<video id="film" hidden controls playsinline preload="none" poster="../../Docs/Tessera/BrineAfter170.webp" src="../../Docs/Tessera/Tessera.mp4"></video>
+<div class="row"><p id="note" aria-live="polite"></p><button id="zoom">Zoom detail</button></div>
+<small><a href="../../Docs/Tessera/Transfer.json">Mesh measurements</a> &nbsp; <a href="../../Docs/Tessera/Game.json">Windows results</a></small>
+<script>
+const el=id=>document.getElementById(id), path='../../Docs/Tessera/'
+const views=[
+ ['Reference','artist',0,0,'Hand R by the artist and the left hand in the 4K game. Inspect the finger creases, veins and nail edges. Open either image for full resolution.'],
+ ['Instrument',170,34,88,'The old stud and the working dial. Slide across the stitching or click the picture for a closer view.'],
+ ['Sleeve',460,68,86,'At full reach, follow the braid past the green piping. The former peach band came from the trim material.'],
+ ['Listen',210,33,75,'Check the lining against the underside of the wrist as the palm turns up.'],
+ ['Nails',126,42,40,'The same Nacre hands in both builds. Use the Hand R study for the earlier nail and skin changes.'],
+ ['Palm',96,44,45,'Check the skin near the cuff in the reserved open pose. Both builds use the same bind.'],
+ ['Hand study','study',0,0,'Original right hand and fitted hand in Blender, then the source detail and the left hand in the market. Pose and lighting differ.'],
+ ['4K details','native',0,0,'Brine at 3840 × 2160. Each detail is cropped from the original Windows frame. Open an image in its own tab to inspect individual pixels.'],
+ ['Blender return','return',50,50,'Same camera and materials in Blender, before and after Unreal export. Look at the edge of the bezel and the leather grain.'],
+ ['Mechanism','angles',0,0,'Two Blender angles with the pointer near the ends of its travel. The scale, screws and spindle stay fixed.'],
+ ['Dial test','test',34,88,'Marl at rest and with a forced full-scale test signal. The hand pose is identical. This override is only for testing.'],
+ ['Motion','video',0,0,'Uncut Brine inspection in the Windows build. 1080p at 24 fps, recorded without audio.']
+]
+let current=0,zoomed=false
+function slide(){
+ el('layer').style.clipPath='inset(0 '+(100-el('line').value)+'% 0 0)'
+ el('edge').style.left=el('line').value+'%'
+}
+function magnify(active){
+ zoomed=active
+ const [,,x,y]=views[current]
+ for(const img of [el('left'),el('right')]){
+  img.style.transformOrigin=x+'% '+y+'%'
+  img.style.transform=zoomed?'scale(2.65)':'none'
+ }
+ el('zoom').textContent=zoomed?'Full image':'Zoom detail'
+ el('frame').classList.toggle('zoom',zoomed)
+ el('frame').setAttribute('aria-pressed',zoomed)
+}
+function show(i){
+ current=i
+ const [title,kind,x,y,note]=views[i], actor=el('actor').value, game=typeof kind==='number'
+ const board=kind==='artist'||kind==='study'||kind==='angles'||kind==='native', video=kind==='video'
+ el('film').pause()
+ el('film').hidden=!video
+ el('board').hidden=!board
+ el('wipe').hidden=el('zoom').hidden=board||video
+ el('actor').hidden=!game&&kind!=='study'
+ el('note').textContent=note
+ Array.from(el('tabs').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ if(video)return
+ if(board){
+  const list=kind==='artist'?[['../Nacre/HandRDetail','Hand R · supplied studio render'],['Native128','Brine · native 4K gameplay crop']]:kind==='native'?[['Native126','Nail beds and veins'],['Native96','Palm lines'],['Native170','Pace gauge'],['Native460','Braid and piping']]:kind==='study'?[['../Nacre/SourceBack','Hand R · Blender'],['../Nacre/NacreBack','Character fit · Blender'],['../Nacre/HandRDetail','Hand R · artist detail'],[actor+'After126',actor+' · Windows']]:[['Low','Low reading'],['High','High reading']]
+  el('board').replaceChildren(...list.map(([file,label])=>{
+   const f=document.createElement('figure'),im=document.createElement('img'),cap=document.createElement('figcaption')
+   im.src=path+file+'.webp'
+   im.alt=cap.textContent=label
+   const link=document.createElement('a')
+   link.href=path+file+'.webp'
+   link.target='_blank'
+   link.rel='noopener'
+   link.append(im)
+   f.append(link,cap)
+   return f
+  }))
+  return
+ }
+ const [a,b,l,r]=game?[actor+'Before'+kind,actor+'After'+kind,'Nacre · '+actor,'Tessera · '+actor]:
+ kind==='test'?['MarlAfter170','Witness','Marl · rest','Marl · calibration']:['Center','Return','Blender · fitted','Blender · returned']
+ el('left').src=path+a+'.webp'
+ el('right').src=path+b+'.webp'
+ el('left').alt=el('start').textContent=l
+ el('right').alt=el('end').textContent=r
+ el('frame').style.aspectRatio=kind==='return'?'4/3':'16/9'
+ el('line').value=x
+ slide()
+ magnify(kind==='test'||kind===170||kind===460)
+}
+views.forEach(([title],i)=>{
+ const b=document.createElement('button')
+ b.textContent=title
+ b.onclick=()=>show(i)
+ el('tabs').append(b)
+})
+el('actor').onchange=()=>show(current)
+el('line').oninput=slide
+el('zoom').onclick=el('frame').onclick=()=>magnify(!zoomed)
+el('frame').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();magnify(!zoomed)}}
+show(0)
+</script>
+</html>
