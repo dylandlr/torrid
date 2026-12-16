@@ -1437,6 +1437,30 @@
         "Content/Workshop/Oriel/M_Lantern.uasset": "cc2319bacb2a690bd1d27a3200435af8d056d5787f8922108b950d7b7738c183",
         "Content/Workshop/Oriel/T_Lantern.uasset": "04d43b5890c51cca9a0613c5c1f4ed6d075c6e18427560c1bcef49ad20760640"
       }
+    },
+    "Torrid-Runtime-23.zip": {
+      "tag": "velum-1",
+      "size": 997001,
+      "sha256": "68f90c5bcabeb33bdffaa32bed2605fc30b1bb3c4901898bba901193eff314c4",
+      "files": {
+        "Content/AudioSource/VO_EX_SefQueue.wav": "56a771535d4ca724d2c76eccad3b3d6195fe18f9c43f6ba43f8634f4d67d6784",
+        "Content/AudioSource/VO_EX_SefTap.wav": "4c1b55d5bcd396ec5864613b7cb3839d95cc463d035050c38588b378dcb65257",
+        "Content/AudioSource/VO_EX_SefPail.wav": "b340f2115773228f0b0130174ddc498f4d29fe90303133dc9cd20376cea4a408"
+      }
+    },
+    "Torrid-Runtime-24.zip": {
+      "tag": "velum-1",
+      "size": 33876471,
+      "sha256": "604ddf8cdf2e018ea0e2aa434be439dca3788b8c477e8fa3322f7aba61262156",
+      "files": {
+        "Content/Workshop/Listener/A_Listener.uasset": "34127b9be4b7c736038d8b8cedef05af60480c2cc8f10eef79157f91e4be0aef",
+        "Content/Workshop/Listener/M_Listener_Shell.uasset": "1c43ed23ec70c03e423c401699b1fdc58a73fae00984373cb006eabbf385f45a",
+        "Content/Workshop/Listener/SK_Listener.uasset": "b2f03462c11c5d1057fa0e8963a80c1079db51d73ea983ded7229513a40785b1",
+        "Content/Workshop/Listener/SK_Listener_Skeleton.uasset": "5e63d258da506078982454ee4f6490a3b9c308547f83103401047a8cee18e784",
+        "Content/Workshop/Listener/T_Listener_Shell_Base.uasset": "7d9878cb0d84e3c2497ab499c83030ee6c822d7f674e85ee831f4ad308df2a3a",
+        "Content/Workshop/Listener/T_Listener_Shell_MR.uasset": "7b1820ebba97502d3a05050e4336a967042c6b73a700a7d9e43f2c1aad9d39e7",
+        "Content/Workshop/Listener/T_Listener_Shell_Normal.uasset": "b344fca408e4f61daf46a18fe234cab890da87839b65fdd669be8b0d83699c42"
+      }
     }
   }
 }

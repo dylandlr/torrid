@@ -34,7 +34,33 @@
         const FString Name=FString(bSpeaking?TEXT("A_Reply_"):TEXT("A_"))+Id;
         return LoadObject<UAnimSequence>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Cast/%s.%s"),*Name,*Name));
     }
-    double ReplyLeft=0.;
+#include "Listener.inl"
+    double ReplyLeft=0.,QueueDelay=-1.;
+    int32 StreetTake=0;
+    // Sef is talking down the queue as the player enters. Counter dialogue
+    // owns the voice channel from the moment the player asks for a reading.
+    void StreetVoice(double Delta)
+    {
+        if(QueueDelay<0.)return;
+        if(Floor!=0||Home.Arcade!=5||ReedCast.Num()!=2||AtWorks()||Receipt>0.||ReplyLeft>0.)
+        {
+            QueueDelay=-1.;
+            return;
+        }
+        if(MapOpen||HoldLift||Deliberate)return;
+        QueueDelay-=Delta;
+        if(QueueDelay>0.)return;
+        QueueDelay=-1.;
+        if(Pawn->Sound->HasSpeech())return;
+        const TCHAR* Clips[]={TEXT("VO_EX_SefQueue"),TEXT("VO_EX_SefTap"),TEXT("VO_EX_SefPail")};
+        const TCHAR* Lines[]={TEXT("Keep your place. I'll come down the line."),TEXT("Two knocks. Hear it? Air in the pipe."),TEXT("Leave the pail. She's coming back for it.")};
+        const int32 N=StreetTake;
+        StreetTake=(StreetTake+1)%3;
+        Pawn->Sound->Cue(Clips[N]);
+        Report=FString(TEXT("Sef Linn    /    "))+Lines[N];
+        Receipt=3.6;
+        UE_LOG(LogTemp,Display,TEXT("VELUM queue %s"),Clips[N]);
+    }
     void ReedPlayer(const TCHAR* KeyName,double X,double Y,double Yaw)
     {
         const bool bFitted=FCString::Strcmp(KeyName,TEXT("Sef"))==0;
@@ -56,6 +82,7 @@
         if(bFitted&&!CastTest&&!DressSef(C,ShopClothes)){UE_LOG(LogTemp,Error,TEXT("LOOM failed shop"));return;}
         C->PlayAnimation(Clip,true);
         ReedCast.Add(C);
+        if(bFitted&&!CastTest)QueueDelay=.72;
         UE_LOG(LogTemp,Display,TEXT("REEDS rig %s bones %d duration %.2f"),KeyName,C->GetNumBones(),Clip->GetPlayLength());
     }
     bool ReedSite(int Site,double Range=8.)
@@ -93,6 +120,7 @@
     }
     void Stamp()
     {
+        QueueDelay=-1.;
         const int Before=Claim;
         if(Home.Arcade==4)
         {
@@ -128,6 +156,8 @@
     }
     void UpdateItem(double Delta)
     {
+        StreetVoice(Delta);
+        DriveListener(Delta);
         if(ReplyLeft>0. && (ReplyLeft-=Delta)<=0. && Home.Arcade==5 && ReedCast.Num()==2)
             if(auto* Idle=ShopIdle())ReedCast.Last()->PlayAnimation(Idle,true);
         if(StampTime<=0 || Floor!=0 || Home.Arcade<4 || Suite.Exhibits.Num()<2)return;
@@ -146,6 +176,7 @@
     {
         if(FScreenshotRequest::IsScreenshotRequested())return;
         const int Cut=ReedTestFrame/68,Phase=ReedTestFrame%68;
+        if(ReviewListener(Cut,Phase))return;
         ++ReedTestFrame;
         const bool Rolling=FParse::Param(FCommandLine::Get(),TEXT("ReedMotion"));
         const int Length=Cut==3?96:Cut==6?144:Cut==7?192:0;

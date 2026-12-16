@@ -15,6 +15,7 @@ class TORRID_API UTideAudio : public UActorComponent
 public:
     FVector4 MouthPose(const FString& Node,float Seconds) const;
     float Articulation(const FString& Node,float Seconds) const;
+    bool HasSpeech() const { return Speech.IsValid(); }
     void StartScore();
     // 0 exchange, 1 ferry, 2 Undercroft, 3 Quay, 4 Vey. Steps and listening follow the same index.
     void SetLocation(int32 InLocation);

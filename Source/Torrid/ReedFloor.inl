@@ -209,7 +209,35 @@ static void ReedFloor(FPen& P,const FLot& L,int Level,FInside& Room,int Stage)
         for(int S:{-1,1})P.Box(S*2.34,4.44,.024,.041,2.67,.01,0xc39a51,4);
         // The return ledger is visible through the cashier's screen. Retain
         // the solid lower rail so the customer cannot enter the staff aisle.
-        P.Box(0,6.18,.442,5.76,.21,.884,Dye,4);
+        if(Orr)P.Box(0,6.18,.442,5.76,.21,.884,Dye,4);
+        else
+        {
+            // Return manifold behind the cashier. The pressure rail remains
+            // within the staffed bay, to the right of the claim and sample.
+            for(int J=-3;J<3;++J)
+            {
+                const double X=(J+.5)*.925;
+                P.Box(X,6.21,.442,.903,.13,.884,Verde,4);
+                P.Box(X,6.116,.437,.802,.072,.687,Ink,2);
+                for(int K=0;K<4;++K)
+                {
+                    const double U=X+(K-1.5)*.183;
+                    C.Turn({U,6.07,.125},{U,6.07,.77},.041,.041,K%2?Copper:Verde);
+                    for(double H:{.182,.699})C.Turn({U,6.07,H},{U,6.07,H+.047},.061,.061,Brass);
+                }
+            }
+            Table(.30,3.54,1.05,.56,.655);
+            P.Box(.30,3.54,.6625,1.044,.557,.015,Ink,2);
+            for(int S:{-1,1})
+            {
+                const double Y=3.54+.281*S;
+                C.Turn({-.224,Y,.669},{.824,Y,.669},.013,.013,Brass);
+                for(int K=0;K<=20;++K)
+                    P.Box(-.19+K*.049,Y,.648,.009,.024,K%5?.018:.041,Paper,2);
+            }
+            for(int K=0;K<5;++K)
+                C.Turn({.11+K*.095,3.815,.59},{.11+K*.095,3.948,.59},.022,.022,Copper);
+        }
         Room.Block(0,6.18,5.76,.21);
         for(int J=-3;J<=3;++J)
         {

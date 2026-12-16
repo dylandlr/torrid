@@ -125,6 +125,39 @@ struct FViewer
     TWeakObjectPtr<UStaticMeshComponent> Seed,Bead;
     TWeakObjectPtr<UPointLightComponent> Fill;
     TStrongObjectPtr<UTideSlot> Scratch;
+    const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
+    double StreamTime=0.,Lift=0.,Turn=0.;
+    void DressCuffs()
+    {
+        if(!Rigger.Patina||!Rigger.Cuffs.IsValid())return;
+        auto* Cuff=Rigger.Cuffs.Get();
+        for(int32 Slot=0;Slot<Cuff->GetNumMaterials();++Slot)
+        {
+            auto* Old=Cuff->GetMaterial(Slot);
+            if(!Old)continue;
+            const FString Label=Old->GetName();
+            const TCHAR* Kind=Label==TEXT("M_FP_Leather")?TEXT("Leather"):Label==TEXT("M_FP_Brass")?TEXT("Brass"):nullptr;
+            if(!Kind)continue;
+            const FString Path=FString::Printf(TEXT("/Game/Workshop/Player/%s/M_Patina_%s.M_Patina_%s"),*PlayerEdition(),Kind,Kind);
+            if(auto* Surface=LoadObject<UMaterialInterface>(nullptr,*Path))Cuff->SetMaterial(Slot,Surface);
+        }
+    }
+    void ReportFocus() const
+    {
+        for(USkinnedMeshComponent* Piece:{static_cast<USkinnedMeshComponent*>(Body.Get()),static_cast<USkinnedMeshComponent*>(Rigger.Cuffs.Get())})
+        {
+            if(!Piece)continue;
+            for(auto* M:Piece->GetMaterials())
+            {
+                if(!M)continue;
+                TArray<UTexture*> Maps;
+                M->GetUsedTextures(Maps);
+                for(auto* Tex:Maps)if(auto* T=Cast<UTexture2D>(Tex))
+                    UE_LOG(LogTemp,Display,TEXT("VELUM map %d %s %s %dx%d mips %d/%d srgb %d format %d"),
+                        Rigger.Frame,*M->GetName(),*T->GetName(),T->GetSizeX(),T->GetSizeY(),T->GetNumResidentMips(),T->GetNumMips(),int(T->SRGB),int(T->GetPixelFormat()));
+            }
+        }
+    }
     FTake Takes[13];
     FInspector Inspector;
     TArray<FTransform> Before;
@@ -213,6 +246,7 @@ struct FViewer
         if(Rig->BoneSpaceTransforms.Num()!=Ref.GetNum())return false;
         if(Rigger.Active)Rig->PrestreamTextures(30.f,false);
         if(Rigger.Active&&!Rigger.Init(P,Rig))return false;
+        if(Rigger.Active&&Focus)DressCuffs();
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
             auto* Obj=NewObject<UStaticMeshComponent>(P,FName(Key));
@@ -270,7 +304,22 @@ struct FViewer
         const double Amount=Check?1.:1.-FMath::Exp(-16.*double(Dt));
         Shift=FMath::Lerp(Shift,Aim,Amount);
         Tilt=FQuat::Slerp(Tilt,Angle,Amount);
-        Body->SetRelativeLocationAndRotation(Shift,Tilt*Facing);
+        // The movement is performed about the wrist, not the camera origin.
+        // Preserve the authored relative finger and cuff transforms.
+        // Let the turn lead the finger release. Ease out even if another
+        // action interrupts the examination midway through its arc.
+        const bool Study=Focus&&Action==11;
+        auto Envelope=[&](double Start,double End,double Out)
+        {
+            return Study?FMath::SmoothStep(Start,End,Seconds)*FMath::SmoothStep(0.,Out,Takes[11].End()-Seconds):0.;
+        };
+        const double Response=Check?1.:1.-FMath::Exp(-29.*double(Dt));
+        Lift=FMath::Lerp(Lift,Envelope(.04,.67,.58),Response);
+        Turn=FMath::Lerp(Turn,Envelope(1.53,2.01,.56),Response);
+        const FVector Wrist(31.,-7.,-7.);
+        const FQuat Raise=FRotator(38.*Lift+22.*Turn,-27.*Turn,0.).Quaternion();
+        const FVector Offset=Wrist-Raise.RotateVector(Wrist)+FVector(-12.,2.7,.45)*Lift+FVector(-1.,.4,-.45)*Turn;
+        Body->SetRelativeLocationAndRotation(Shift+Offset,Raise*Tilt*Facing);
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
         Body->MarkRenderDynamicDataDirty();
@@ -451,7 +500,14 @@ struct FViewer
         if(Rigger.Active&&Rigger.Located&&Which>=1&&Which<=2)
             Age=Rigger.Phase*Takes[Which].End();
         if(Rigger.Active&&Rigger.Located)Rigger.Pose(P,Which,Age,Dt);
+        if(Focus&&Rigger.Active&&!Full&&(StreamTime-=Dt)<=0.)
+        {
+            StreamTime=10.;
+            Body->PrestreamTextures(22.f,false);
+            if(Rigger.Cuffs.IsValid())Rigger.Cuffs->PrestreamTextures(22.f,false);
+        }
         Draw(Which,Age,Dt);
+        if(Rigger.Review&&(Rigger.Frame==96||Rigger.Frame==126||Rigger.Frame==464))ReportFocus();
         if(Full){Seed->SetVisibility(false);Bead->SetVisibility(false);}
         if(Rigger.Active&&Rigger.Review)Rigger.Proof(P,PC,Which);
     }

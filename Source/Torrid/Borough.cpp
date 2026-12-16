@@ -915,7 +915,9 @@ struct FRun
         for(auto* Layer:ShopClothes)Layer->DestroyComponent();
         ShopClothes.Reset();
         for(auto* Worker:ReedCast)Worker->DestroyComponent();
-        ReedCast.Reset();StampTime=0.;
+        if(Listener.IsValid())Listener->DestroyComponent();
+        Listener.Reset();
+        ReedCast.Reset();StampTime=0.;QueueDelay=-1.;
 #endif
         for(auto& Meter:Meters)Meter.Clear();
         Meters.Reset();
@@ -1250,7 +1252,7 @@ struct FRun
             Soft(Z(-206,238,200),FLinearColor(.68,.85,1.),5400,76,false);
             Soft(Z(-54,538,246),FLinearColor(1.,.66,.34),3900,46,false);
         }
-        if(Floor==0 && Home.Arcade>=4){ReedPlayer(Home.Arcade==4?TEXT("Nib"):TEXT("Sedge"),1.42,4.54,165.);if(Home.Arcade==5)ReedPlayer(TEXT("Sef"),-1.57,4.45,195.);}
+        if(Floor==0 && Home.Arcade>=4){ReedPlayer(Home.Arcade==4?TEXT("Nib"):TEXT("Sedge"),1.42,4.54,165.);if(Home.Arcade==5){ReedPlayer(TEXT("Sef"),-1.57,4.45,195.);MountListener();}}
 #endif
         if(!Under() && !(Home.Arcade>=4 && Floor==0))
         {

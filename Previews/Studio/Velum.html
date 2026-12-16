@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nine Reeds · Torrid</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:26px 4vw 70px;max-width:1400px;background:#151a19;color:#f5ead6;font:16px/1.52 system-ui,sans-serif}
+nav,.bar,.group{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav,.bar{justify-content:space-between}nav{border-bottom:1px solid #47504b;padding:0 0 18px}
+h1,h2{font:normal clamp(38px,5.3vw,74px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:.35em 0}h2{font-size:clamp(27px,3.1vw,47px)}
+a,small{color:#eac18a}small,nav{font:600 11px/1.5 system-ui;text-transform:uppercase;letter-spacing:.17em}
+p{max-width:65ch;color:#bec7c0;margin:10px 0 20px}
+button{font:inherit;cursor:pointer;color:#b6c2b9;border:0;border-bottom:2px solid transparent;padding:6px 0;background:none}
+button[aria-pressed=true],button:hover{color:#f0c688;border-color:currentColor}
+section{margin-top:46px}video,img{display:block;width:100%;height:auto;background:#0e1111}
+#compare{position:relative;aspect-ratio:16/9;--pos:42%;isolation:isolate;overflow:hidden;margin:17px 0 8px}
+#compare img{position:absolute;inset:0}#old{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+#compare:after{content:"";position:absolute;top:0;bottom:0;width:2px;background:#fff2d6;left:var(--pos);pointer-events:none}
+#compare input{position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize;margin:0;opacity:0}
+#compare:focus-within{outline:2px solid #efb872}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}figure{margin:0}figcaption{padding:10px 0;color:#b7c2bb;font:14px/1.5 system-ui}
+@media(max-width:740px){.pair{grid-template-columns:1fr}.group{gap:12px}button{font-size:14px}}
+</style></head><body>
+<nav><a href="index.html">← Production room</a><span>Torrid &nbsp; / &nbsp; Nine Reeds</span></nav>
+<h1>The rigger’s hands</h1>
+<p>Drag across the frame to compare the same input in two Windows builds. The inspection changes the reach and angle. The seed gesture keeps the original pose so you can judge the cuff on its own.</p>
+<div class="bar"><div class="group" id="cast"><button aria-pressed="true">Brine</button><button aria-pressed="false">Marl</button></div>
+<div class="group" id="poses"><button data-f="96" aria-pressed="true">Palm</button><button data-f="109">Curl</button><button data-f="126">Turn</button><button data-f="170">Seed</button><button data-f="210">Listen</button><button data-f="464">Reach</button></div></div>
+<div id="compare"><img id="live" alt="Updated Windows game"><img id="old" alt="Earlier Windows game"><input id="split" type="range" min="0" max="100" value="42" aria-label="Percentage of the original image visible"></div>
+<div class="bar"><small>Oriel · earlier</small><small id="shot">Frame 96</small><small>Velum · updated</small></div>
+<section class="pair"><figure><video id="hands" muted playsinline controls loop preload="metadata"></video><figcaption>Windows gameplay · F7, seed, listening · 24 fps</figcaption></figure>
+<figure><img id="study" src="../../Docs/Velum/Blender126.webp" alt="Blender lighting study"><figcaption>Blender · fitted skin under studio lighting. The white cuff is a material placeholder in this study.</figcaption></figure></section>
+<p><a href="../../Docs/Velum/Full.mp4">Watch the final Relay build at 1080p</a> &nbsp; · &nbsp; <a href="../../Docs/Velum/Full126.webp">Inspect the nail beds</a> &nbsp; · &nbsp; <a href="../../Docs/Velum/Full170.webp">Inspect the cuff</a></p>
+<section><small>Shop floor &nbsp; / &nbsp; 02</small><h2>The Cistern Listener</h2>
+<p>When Nib stamps the claim, the Listener crosses the testing bench. Sef returns the sealed phial and the mechanism reverses. Watch the foot pads as the weight changes sides.</p>
+<video controls muted playsinline loop preload="metadata" poster="../../Docs/Velum/Counter.webp" src="../../Docs/Velum/Relay.mp4"></video>
+<figcaption>Unreal · Relay Windows game · 24 fps</figcaption></section>
+<section class="pair"><figure><video controls muted playsinline loop preload="metadata" poster="../../Docs/Velum/Tripod7.webp" src="../../Docs/Velum/Listener.mp4"></video><figcaption>Blender · exported GLB played back for six strides</figcaption></figure>
+<figure><img loading="lazy" src="../../Docs/Velum/Concept.webp" alt="Blue enamel and copper water meter automaton"><figcaption>Original design reference · the sixth foot is behind the casing</figcaption></figure></section>
+<script>
+const q=id=>document.getElementById(id),root='../../Docs/Velum/';
+let who='Brine',f=96;
+function refresh(change){
+  q('old').src=root+who+'Control'+f+'.webp';q('live').src=root+who+'Live'+f+'.webp';
+  q('shot').textContent='Frame '+f;
+  if(change){q('hands').poster=root+who+'Live96.webp';q('hands').src=root+who+'.mp4'}
+  q('study').src=root+'Blender'+({96:51,109:83,126:126}[f]||126)+'.webp';
+}
+for(const group of ['cast','poses'])for(const btn of q(group).children)btn.onclick=()=>{
+  for(const b of q(group).children)b.setAttribute('aria-pressed',String(b===btn));
+  if(group==='cast')who=btn.textContent;else f=Number(btn.dataset.f);
+  refresh(group==='cast');
+}
+q('split').oninput=e=>q('compare').style.setProperty('--pos',e.target.value+'%');
+refresh(true);
+</script></body></html>

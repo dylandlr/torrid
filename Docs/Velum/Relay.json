@@ -1,0 +1,80 @@
+{
+  "Brine": {
+    "size": [
+      1920,
+      1080
+    ],
+    "module": "5ba7f0f70460b28919a1daf76cfea941c281147b52f1964c9045721a9de3fdbb",
+    "frames": 480,
+    "actions": 6271,
+    "samples": 80,
+    "maps": [
+      "96 M_Palm Normal 4096x4096 mips 13/13 srgb 0 format 23",
+      "96 M_Palm Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+      "96 M_Palm Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+      "96 M_Patina_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "96 M_Patina_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "96 M_Patina_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "96 M_Patina_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "96 M_Patina_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "96 M_Patina_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "126 M_Palm Normal 4096x4096 mips 13/13 srgb 0 format 23",
+      "126 M_Palm Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+      "126 M_Palm Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+      "126 M_Patina_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "126 M_Patina_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "126 M_Patina_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "126 M_Patina_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "126 M_Patina_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "126 M_Patina_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "464 M_Palm Normal 4096x4096 mips 13/13 srgb 0 format 23",
+      "464 M_Palm Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+      "464 M_Palm Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+      "464 M_Patina_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "464 M_Patina_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "464 M_Patina_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "464 M_Patina_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "464 M_Patina_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "464 M_Patina_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5"
+    ]
+  },
+  "Marl": {
+    "size": [
+      1280,
+      720
+    ],
+    "module": "5ba7f0f70460b28919a1daf76cfea941c281147b52f1964c9045721a9de3fdbb",
+    "frames": 480,
+    "actions": 6271,
+    "samples": 80,
+    "maps": [
+      "96 M_Palm Normal 4096x4096 mips 13/13 srgb 0 format 23",
+      "96 M_Palm Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+      "96 M_Palm Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+      "96 M_Patina_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "96 M_Patina_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "96 M_Patina_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "96 M_Patina_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "96 M_Patina_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "96 M_Patina_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "126 M_Palm Normal 4096x4096 mips 13/13 srgb 0 format 23",
+      "126 M_Palm Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+      "126 M_Palm Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+      "126 M_Patina_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "126 M_Patina_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "126 M_Patina_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "126 M_Patina_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "126 M_Patina_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "126 M_Patina_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "464 M_Palm Normal 4096x4096 mips 13/13 srgb 0 format 23",
+      "464 M_Palm Albedo 4096x4096 mips 13/13 srgb 1 format 56",
+      "464 M_Palm Roughness 4096x4096 mips 13/13 srgb 0 format 5",
+      "464 M_Patina_Leather GrainNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "464 M_Patina_Leather GrainBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "464 M_Patina_Leather GrainMasks 4096x4096 mips 13/13 srgb 0 format 5",
+      "464 M_Patina_Brass AlloyNormal 4096x4096 mips 13/13 srgb 0 format 23",
+      "464 M_Patina_Brass AlloyBase 4096x4096 mips 13/13 srgb 1 format 56",
+      "464 M_Patina_Brass AlloyMasks 4096x4096 mips 13/13 srgb 0 format 5"
+    ]
+  }
+}
