@@ -101,8 +101,13 @@ class Repo:
         except json.JSONDecodeError as e:
             raise Unparsed(f"{rel}: {e}")
 
+    # The gate's own contract and verdicts (Docs/AAA/) quote the evidence strings it searches for,
+    # so they must never count as evidence for themselves.
+    SELF = ("Docs/AAA/", "Saved/AAA/")
+
     def glob(self, pattern):
-        return sorted(str(p.relative_to(self.root)).replace("\\", "/") for p in self.root.glob(pattern) if p.is_file())
+        rels = (str(p.relative_to(self.root)).replace("\\", "/") for p in self.root.glob(pattern) if p.is_file())
+        return sorted(rel for rel in rels if not rel.startswith(self.SELF))
 
     def git(self, *args):
         try:
@@ -113,6 +118,19 @@ class Repo:
 
 
 # ---------------------------------------------------------------- helpers
+
+
+def strip_code(text):
+    """Remove // and /* */ comments and #if 0 ... #endif blocks, so disabled code never counts."""
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    return re.sub(r"^\s*#\s*if\s+0\b.*?^\s*#\s*endif[^\n]*", "", text, flags=re.S | re.M)
+
+
+def depth_at(text, pos):
+    """Brace depth of position pos inside text (0 = the function body's own level)."""
+    return text.count("{", 0, pos) - text.count("}", 0, pos)
+
 
 def req(cond, what):
     if not cond:
@@ -343,8 +361,10 @@ def ch11(r):
         return "Morning" if x < 1 / 3 else "Midday" if x < 2 / 3 else "Evening"
     seq = [phase(t) for t in (0, 239.9, 240, 479.9, 480)]
     code_ok = seq == ["Midday", "Midday", "Evening", "Evening", "Morning"] and logs
-    evidence = [p for p in r.glob("Docs/**/*") if p.endswith((".log", ".txt", ".json"))
-                and "MOTH market" in (r.root / p).read_text(encoding="utf-8", errors="replace")]
+    # A run log, not a quote: a .log or .txt holding the logged turn line for all three phases.
+    evidence = [p for p in r.glob("Docs/**/*") if p.endswith((".log", ".txt"))
+                and all(re.search(r"\bMOTH market " + ph + r"\b", (r.root / p).read_text(encoding="utf-8", errors="replace"))
+                        for ph in ("Morning", "Midday", "Evening"))]
     measured = f"phase at t=0/239.9/240/479.9/480 s: {seq}; 'MOTH market' logged at turns {logs}; unswitched-run logs in repo {len(evidence)}"
     if not code_ok:
         v, miss = DISPROVED, []
@@ -679,9 +699,14 @@ def en10(r):
     sig = req(re.search(r"static int VeyTowerFamily\(([^)]*)\)", tw), "VeyTowerFamily signature").group(1)
     fam = body(tw, r"static int VeyTowerFamily\([^)]*\)")
     neighbour = "," in sig or bool(re.search(r"Neighbo|Adjacent|Lots\[", fam))
-    lower = "lower floors of the towers are unchanged" in doc
-    return Result("EN-10", "environment", PROVED if neighbour and not lower else DISPROVED,
-                  f"family function inputs ({sig}); neighbour conflict pass {neighbour}; lower floors unchanged per Spindle.md {lower}",
+    # Gaps pass: a lattice crown style. Reported only. The frozen threshold needs a neighbour
+    # conflict pass, and the lattice repeats a style inside one 45 m cell and between some cells
+    # about 405 m apart, inside a 420 m street view.
+    lattice = bool(re.search(r"static int VeyTowerStyle\(const FLot& L\)", tw))
+    lower = bool(re.search(r"lower (floors?|storeys?|stories)[^.]{0,60}\b(repeat|unchanged|same)|(repeat|unchanged|same)[^.]{0,40}lower (floors?|storeys?|stories)", doc, re.I))
+    v = PROVED if neighbour and not lower else DISPROVED
+    return Result("EN-10", "environment", v,
+                  f"family function inputs ({sig}); neighbour conflict pass {neighbour}; lattice crown style {lattice}; lower floors unchanged per Spindle.md {lower}",
                   "0 adjacent same-family pairs via a neighbour conflict pass; lower floors vary",
                   [at(TOWERS, tw, "static int VeyTowerFamily"), at(DOC, doc, "lower floors")],
                   "Without a conflict pass adjacent repeats occur by seed chance; the view-shed enumeration is not in the repo.")
@@ -823,14 +848,14 @@ def au01(r):
     em = body(td, r"UAudioComponent\* UTideAudio::Emit\(")
     flags = {f: f in em for f in ("A.bSpatialize = true;", "SPATIALIZATION_Default", "A.bAttenuateWithLPF = true;",
                                    "A.bEnableOcclusion = true;", "A.bEnableReverbSend = true;")}
-    two_d = bool(re.search(r"\bCue\(|PlaySound2D|SpawnSound2D", a))
+    two_d = bool(re.search(r"Cue\(|PlaySound\w*\(|SpawnSound\w*\(|CreateSound2D\(", strip_code(a)))
     starts = {}
     for phase, packaged, rel, d in bench_runs(r):
         starts[rel.split("/")[-1]] = len(d.get("audioStarts", []))
-    ok = via and emit and all(flags.values()) and not two_d and len(loops) == 3
+    ok = via and emit and all(flags.values()) and not two_d and len(loops) >= 3  # every loop in MountMarketAudio, at least the original 3
     return Result("AU-01", "audio", PROVED if ok else DISPROVED,
                   f"loops {loops} (cart loop only when Cart exists); LoopOn->Emit {emit}; attenuation {sum(flags.values())}/5; 2D calls {two_d}; recorded starts {starts}",
-                  "3 of 3 loops (2 in the evening) on the spatial path; none 2D",
+                  "every market loop (at least the original 3; 2 in the evening) on the spatial path; none 2D",
                   [at(AUDIO, a, "StartLoop(TEXT"), at(TIDE, td, "UTideAudio::LoopOn"), at(TIDE, td, "A.bSpatialize = true;")])
 
 
@@ -868,6 +893,21 @@ def au08(r):
     music = re.findall(r'^\s*\{TEXT\("(\w+)"\), TEXT\("\w+"\), \{', table, re.M)
     sl = body(td, r"void UTideAudio::SetLocation\(int32 InLocation\)")
     guard_same_music = bool(re.search(r"Locations\[[^\]]+\]\.Music\s*==|Music\s*!=|SameMusic", sl))
+    # Later shape (gaps pass): a flag that is exactly "score playing && same Music", and a top-level
+    # "if (flag) { ... return; }" before the new StartLoop whose block starts and retires nothing.
+    if not guard_same_music:
+        code = strip_code(sl)
+        flag = re.search(r"const bool (\w+)\s*=\s*Score\.IsValid\(\)\s*&&\s*Score->IsPlaying\(\)\s*&&\s*"
+                         r"FCString::Strcmp\(\s*TidePcm::Locations\[Next\]\.Music\s*,\s*TidePcm::Locations\[Area\]\.Music\s*\)\s*==\s*0\s*;", code)
+        if flag:
+            start = code.find("StartLoop(TidePcm::Locations[Area].Music")
+            for ret in re.finditer(r"\bif\s*\(\s*" + flag.group(1) + r"\s*\)\s*\{([^{}]*)\}", code):
+                blk = ret.group(1)
+                if (re.search(r"\breturn\s*;", blk) and not re.search(r"StartLoop|RetireLoop|\bScore\s*=", blk)
+                        and depth_at(code, ret.start()) == 0 and not re.search(r"\bif\s*\([^()]*\)\s*$", code[:ret.start()])
+                        and start != -1 and ret.start() < start):
+                    guard_same_music = True
+                    break
     restarts = "StartLoop(TidePcm::Locations[Area].Music" in sl and "RetireLoop(Score" in sl and not guard_same_music
     same = len(music) > 5 and music[4] == music[5]
     v = DISPROVED if restarts else PROVED

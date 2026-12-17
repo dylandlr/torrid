@@ -54,6 +54,82 @@ class Fixture(unittest.TestCase):
         return res
 
 
+class LaterShapes(Fixture):
+    """Shapes introduced by the gaps pass. A real fix must pass, and a near-miss must still fail."""
+
+    GUARD = ("    const bool bSameSong = Score.IsValid() && Score->IsPlaying() &&\n"
+             "        FCString::Strcmp(TidePcm::Locations[Next].Music, TidePcm::Locations[Area].Music) == 0;\n")
+    OPEN = "    if (Next == Area && Score.IsValid() && Score->IsPlaying())\n    {\n        return;\n    }\n"
+
+    def test_same_song_guard_returns_before_restart(self):
+        self.edit(g.TIDE, self.OPEN, self.OPEN + self.GUARD + "    if (bSameSong)\n    {\n        Mix(.9f);\n        return;\n    }\n")
+        self.assertEqual(self.verdict(g.au08).verdict, g.PROVED)
+
+    def test_same_song_flag_without_early_return_still_restarts(self):
+        self.edit(g.TIDE, self.OPEN, self.OPEN + self.GUARD + "    (void)bSameSong;\n")
+        self.assertEqual(self.verdict(g.au08).verdict, g.DISPROVED)
+
+    def test_more_spatial_loops_still_pass(self):
+        self.edit(g.AUDIO, 'StartLoop(TEXT("WardLoom")', 'StartLoop(TEXT("SlipWind"),Mount,FVector::ZeroVector,.2f,false);\n    StartLoop(TEXT("WardLoom")')
+        self.assertEqual(self.verdict(g.au01).verdict, g.PROVED)
+
+    def test_gate_records_are_not_evidence(self):
+        (self.tmp / "Docs/AAA").mkdir(parents=True, exist_ok=True)
+        (self.tmp / "Docs/AAA/OldChimesContract.json").write_text('{"note": "MOTH market"}', encoding="utf-8")
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+
+    def test_quoted_phrase_elsewhere_is_not_a_run_log(self):
+        (self.tmp / "Docs/Notes").mkdir(parents=True, exist_ok=True)
+        (self.tmp / "Docs/Notes/copy.json").write_text('{"note": "MOTH market"}', encoding="utf-8")
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+
+    def test_run_log_with_all_three_turns_counts(self):
+        (self.tmp / "Docs/Spindle").mkdir(parents=True, exist_ok=True)
+        (self.tmp / "Docs/Spindle/Day.log").write_text(
+            "LogTemp: Display: MOTH market Midday\nLogTemp: Display: MOTH market Evening\nLogTemp: Display: MOTH market Morning\n", encoding="utf-8")
+        self.assertEqual(self.verdict(g.ch11).verdict, g.TESTED_ONLY)
+
+    LATTICE = ("static int VeyTowerStyle(const FLot& L)\n{\n"
+               "    const int Ix=FMath::FloorToInt(L.Front.X/45.),Iy=FMath::FloorToInt(L.Front.Y/45.);\n"
+               "    return ((Ix+10*Iy)%96+96)%96;\n}\n")
+
+    def test_lattice_crowns_are_not_a_neighbour_pass(self):
+        self.edit(g.TOWERS, "static int VeyTowerFamily(const FLot& L)", self.LATTICE + "static int VeyTowerFamily(const FLot& L)")
+        self.edit(g.DOC, "the lower floors of the towers are unchanged, ", "")
+        self.edit(g.DOC, "towers whose lower floors repeat, ", "")
+        self.assertEqual(self.verdict(g.en10).verdict, g.DISPROVED)
+
+    def test_reworded_lower_floor_admission_still_fails(self):
+        self.edit(g.TOWERS, "static int VeyTowerFamily(const FLot& L)", "static int VeyTowerFamily(const FLot& L,const FLot* Neighbour)")
+        self.edit(g.DOC, "the lower floors of the towers are unchanged", "the lower storeys still repeat")
+        self.edit(g.DOC, "towers whose lower floors repeat, ", "")
+        self.assertEqual(self.verdict(g.en10).verdict, g.DISPROVED)
+
+    def _broken_guard(self, guard_text):
+        self.edit(g.TIDE, self.OPEN, self.OPEN + guard_text)
+        return self.verdict(g.au08).verdict
+
+    def test_guard_in_comment_fails(self):
+        self.assertEqual(self._broken_guard(self.GUARD + "    // if (bSameSong) { return; }\n"), g.DISPROVED)
+
+    def test_guard_in_if0_fails(self):
+        self.assertEqual(self._broken_guard(self.GUARD + "#if 0\n    if (bSameSong)\n    {\n        return;\n    }\n#endif\n"), g.DISPROVED)
+
+    def test_flag_forced_false_fails(self):
+        bad = self.GUARD.replace("const bool bSameSong = ", "const bool bSameSong = false && ")
+        self.assertEqual(self._broken_guard(bad + "    if (bSameSong)\n    {\n        return;\n    }\n"), g.DISPROVED)
+
+    def test_restart_inside_guard_fails(self):
+        self.assertEqual(self._broken_guard(self.GUARD + "    if (bSameSong)\n    {\n        Score = StartLoop(TidePcm::Locations[Area].Music, ScoreLevel(), 1.f);\n        return;\n    }\n"), g.DISPROVED)
+
+    def test_unreachable_guard_fails(self):
+        self.assertEqual(self._broken_guard(self.GUARD + "    if (false) if (bSameSong)\n    {\n        return;\n    }\n"), g.DISPROVED)
+
+    def test_2d_cue_in_market_audio_fails(self):
+        self.edit(g.AUDIO, 'StartLoop(TEXT("WardLoom")', 'PlayCue(Bell,nullptr,nullptr);\n    StartLoop(TEXT("WardLoom")')
+        self.assertEqual(self.verdict(g.au01).verdict, g.DISPROVED)
+
+
 class CodeReadFamily(Fixture):
     """Exhaustive reads of committed source (gear ratio, phase table, keys, audio path)."""
 
@@ -237,6 +313,7 @@ class TowerFamily(Fixture):
     def test_neighbour_pass_good(self):
         self.edit(g.TOWERS, "static int VeyTowerFamily(const FLot& L)", "static int VeyTowerFamily(const FLot& L,const FLot* Neighbour)")
         self.edit(g.DOC, "the lower floors of the towers are unchanged", "the lower floors now vary")
+        self.edit(g.DOC, "towers whose lower floors repeat, ", "")
         self.assertEqual(self.verdict(g.en10).verdict, g.PROVED)
 
     def test_neighbour_pass_committed(self):
