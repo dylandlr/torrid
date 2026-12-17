@@ -22,17 +22,23 @@ def run(tag):
          '-usefixedtimestep','-fps=24','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-UserDir='+str(out),
          '-Abslog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
     if plain:cmd+=['-BareGardens']
-    wanted=range(12)
+    if '--plain-towers' in sys.argv:cmd+=['-PlainTowers']
+    phase=next((a.split('=')[1] for a in sys.argv if a.startswith('--phase=')),'Midday')
+    assert phase in ('Morning','Midday','Evening')
+    if phase!='Midday':cmd+=['-MarketPhase='+phase]
+    # Moth's trays hold three fish until evening leaves one, plus the pear weights on his balance.
+    fish={'Morning':3,'Midday':3,'Evening':1}[phase]
+    wanted=range(14)
     seen=set()
     def update():
-        for i in (0,3,4,6,8,9,10,11):
+        for i in (0,3,4,6,8,9,10,11,12,13):
             p=shots/f'Pitch{i:02d}.png'
             if i in seen or not p.exists():continue
             try:
                 with Image.open(p) as im:im.verify()
             except (OSError,SyntaxError):continue
             old=out.parent/('Before' if editor else 'Control')/'Saved/Screenshots'/p.name
-            studio.event('Unreal',tag+(' / water station' if i>=10 else ' / stalls'),f'Old Chimes, view {i+1}.',p,'Reference' if plain else 'Review',old if not plain and old.is_file() else None)
+            studio.event('Unreal',tag+(' / tram approach' if i==13 else ' / proprietor' if i==12 else ' / water station' if i>=10 else ' / stalls'),f'Old Chimes, view {i+1}.',p,'Reference' if plain else 'Review',old if not plain and old.is_file() else None)
             seen.add(i)
         studio.job('Unreal',edition+' / '+tag,'Old Chimes, the four trades','running',len(list(shots.glob('Pitch*.png'))),len(wanted))
     if '--read' not in sys.argv:
@@ -56,13 +62,26 @@ def run(tag):
     assert routes and int(routes[1])>=4 and int(routes[2])==58*int(routes[1])
     assert 'SPINDLE PASS receipts '+('0' if plain else '4') in t
     maps=re.findall(r'SPINDLE maps (.*)',t)
+    moth=re.findall(r'MOTH maps (.*)',t)
+    vendors=re.findall(r'MOTH vendors (.*)',t)
+    rig=re.findall(r'MOTH rig (.*)',t)
     if not plain:
-        assert len(maps)==36,len(maps)
+        assert len(maps)==27+3*(fish+1),len(maps)
         assert all(m.endswith('2048x2048 12/12') for m in maps),[m for m in maps if not m.endswith('2048x2048 12/12')]
         assert 'VEY textile M_Suncloth' in t
-        for index,ids in enumerate([['S02']*3,['S10','S03','S10'],['S03','S01','S03'],['S05','S09','S07']]):
+        # Orso Moth stands at his counter with every skin and oilskin map resident.
+        assert rig and 'MOTH greeting' in t and 'MOTH failed' not in t,rig
+        assert moth and all(m.split()[-1].split('/')[0]==m.split()[-1].split('/')[1] for m in moth),[m for m in moth if m.split()[-1].split('/')[0]!=m.split()[-1].split('/')[1]]
+        assert re.search(r'MOTH dressing phase \d+ faces \d+ castings \d+',t)
+        assert vendors and vendors[-1].startswith('15 ') and 'MOTH vendors failed' not in t,vendors
+        assert t.count('MOTH tally read')==1 and 'MOTH porter failed' not in t
+        porter=re.search(r'MOTH porter (.+?) speed ([\d.]+) path (\d+) samples clear (\d+)',t)
+        if phase=='Morning':assert porter and porter[3]==porter[4],porter and porter.groups()
+        else:assert not porter
+        for index,ids in enumerate([['S02']*fish+['S10'],['S10','S03','S10'],['S03','S01','S03'],['S05','S09','S07']]):
             names=sorted(s.split()[1] for s in maps if s.startswith(str(index)+' '))
             assert names==sorted(f'T_Vey_{v}_{j}' for v in ids for j in ('Base','Normal','MR')),names
+    else:assert not rig and not moth and not vendors,rig
     frames={}
     assert len(list(shots.glob('Pitch*.png')))==len(wanted)
     for i in wanted:
@@ -70,7 +89,7 @@ def run(tag):
         with Image.open(p) as im:
             assert im.size==res and ImageStat.Stat(im.convert('L')).stddev[0]>10
         frames[i]=hashlib.sha256(p.read_bytes()).hexdigest()
-    record=dict(frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
+    record=dict(phase=phase,porter=re.findall(r'MOTH porter (.*)',t),tally=t.count('MOTH tally read'),plainTowers='--plain-towers' in sys.argv,geometry=re.findall(r'SPINDLE geometry (.*)',t),dressing=re.findall(r'MOTH dressing (.*)',t),vendors=vendors,vendorMaps=re.findall(r'MOTH vendor map (.*)',t),frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,moth=moth,rig=rig,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
     studio.write(out/'Result.json',json.dumps(record,indent=1))
-    studio.job('Unreal',edition+' / '+tag,'Twelve views checked','done',12,12)
+    studio.job('Unreal',edition+' / '+tag,'Fourteen views checked','done',14,14)
 if __name__=='__main__':run(sys.argv[1])

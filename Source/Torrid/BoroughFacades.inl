@@ -818,6 +818,7 @@ static void VeyLedge(const FStreetElevation& F,double X,double H,double Width,do
 // Two to three floors of glazed bays and corniced pilasters, then narrow
 // banks of recessed glazing between continuous stone piers. Even a very high
 // wall still carries a band for each real, accessible storey in the building.
+#include "BoroughTowers.inl"
 static void BoroughLights(const FStreetElevation& F,const FLot& L,const FStreetLivery& C,
                            int Start,int Stop,int Side,int Detail,int Guild)
 {
@@ -825,7 +826,13 @@ static void BoroughLights(const FStreetElevation& F,const FLot& L,const FStreetL
     const bool Front=Side==0;
     int First=FMath::Max(1,Start);
     if(First>=Stop)return;
-    const int Count=FMath::Clamp(int(W/(2.16+.213*(L.Number%4))),3,Front?7:5);
+    int Count=FMath::Clamp(int(W/(2.16+.213*(L.Number%4))),3,Front?7:5);
+    // Tower trades read in their windows: paired slots on a condenser,
+    // porthole bands on a pressure head, blank banded walls on a store.
+    const int Family=VeyTowerFamily(L);
+    if(Family==TowerCondenser)Count=FMath::Clamp(int(W/1.25),6,12);
+    else if(Family==TowerPressure)Count=FMath::Clamp(int(W/1.7),4,9);
+    else if(Family==TowerStore)Count=FMath::Clamp(int(W/4.3),2,4);
     const double Pitch=(W-1.06)/Count;
     const int Variant=(L.Seed/17)%4;
     // The rail is a real projection at both street distances. One offset stack
@@ -872,6 +879,10 @@ static void BoroughLights(const FStreetElevation& F,const FLot& L,const FStreetL
             if((Floor+Side)%3==0)
                 F.Plane(((Floor+L.Number)%3-1)*W*.27,At+1.686,W*.138,1.673,.068,C.Lamp,2,.41);
         }
+        if(Family==TowerStore)for(int Floor=First;Floor<Stop;++Floor)
+            if(Floor%4)F.Plane(0,Floor*3.6+1.8,W*.9,3.55,.083,C.Wall);
+        if(Family==TowerPressure)for(int Floor=First;Floor<Stop;++Floor)
+            if(Floor%3)F.Plane(0,Floor*3.6+1.8,W*.9,3.55,.083,C.Stone,7);
         if(Fins)VeyFins(F,C,Z,Height,Side%2?-1:1,false);
         if(Front || Side==1)F.Plane(0,Stop*3.6-.163,W,.296,.286,C.Enamel,4);
         if(Start==0)F.Plane(0,3.524,W,.205,.083,0xC07C39,4);
@@ -967,6 +978,8 @@ static void BoroughLights(const FStreetElevation& F,const FLot& L,const FStreetL
     {
         const double H=Floor*3.6;
         F.Plane(0,H+.121,W-.014,1.183,.049,C.Wall);
+        if(Family==TowerStore && Floor%4){F.Plane(0,H+1.8,W-.9,3.55,.06,C.Wall);continue;}
+        if(Family==TowerPressure && Floor%3){F.Plane(0,H+1.8,W-.9,3.55,.06,C.Stone,7);continue;}
         const int Bay=(L.Number+Floor*19+Side*13)%Count;
         if((Floor+Side)%4==0 || Floor<17)
         {
@@ -1008,16 +1021,24 @@ void Facade(FPen& P,const FLot& L,int Detail)
     if(L.Seed%5<2)C.Wall=Plaster[Craft];
     if((L.Seed/31)%5<2)C.Enamel=Trim[Craft];
     const double W=L.Width,D=L.Depth,H=L.Floors*3.6;
-    const int Tiers=L.Floors>=24?3:L.Floors>=8?2:1;
-    const int Base=Tiers==1?L.Floors:FMath::Min(L.Floors-2,4+L.Seed%4);
-    const int Crown=L.Floors-FMath::Max(3,L.Floors/6);
+    int Tiers=L.Floors>=24?3:L.Floors>=8?2:1;
+    int Base=Tiers==1?L.Floors:FMath::Min(L.Floors-2,4+L.Seed%4);
+    int Crown=L.Floors-FMath::Max(3,L.Floors/6);
+    double Setback=1.;
+    // The tower trades set the massing: a slender stepped condenser, one
+    // high setback to a pressure shaft, a solid store, a light bell top.
+    const int Family=VeyTowerFamily(L);
+    if(Family==TowerCondenser){Tiers=3;Base=FMath::Min(L.Floors-7,6+L.Seed%3);Crown=L.Floors-FMath::Max(4,L.Floors/4);Setback=1.45;}
+    else if(Family==TowerPressure){Tiers=2;Base=L.Floors-FMath::Max(5,L.Floors/3);Setback=1.25;}
+    else if(Family==TowerStore){Tiers=1;Base=L.Floors;}
+    else if(Family==TowerBell){Tiers=2;Base=L.Floors-3;Setback=.55;}
     const int Form=VeyRoofForm(L);
     const bool HighWorks=(L.Kind==2 && L.Seed%3!=0) || (L.Floors>=12 && (L.Seed/7)%3==0)
                           || (L.Kind==4 && L.Seed%4==0);
     const bool Reservoir=HighWorks && (L.Kind==0 || L.Kind==4 || (L.Seed/13)%2==0);
     const int Offset=(Craft+L.Seed%6)%6;
     const FVector2D StreetOrigin=P.Base;
-    const double Inset=.072+.012*Form+.026*Dice.FRand();
+    const double Inset=(.072+.012*Form+.026*Dice.FRand())*Setback;
     static constexpr uint32 RoofPaint[]={0x286258,0x783F32,0x4E675F,0x95734D,0x42675D,0x7D533A};
     const uint32 Patina=RoofPaint[(L.Seed/131)%6];
     double LastWidth=W,LastDepth=D;
@@ -1106,7 +1127,11 @@ void Facade(FPen& P,const FLot& L,int Detail)
     P.Quad({-UpperW*.5,A0,Deck},{UpperW*.5,A0,Deck},{UpperW*.5,A1,Deck},{-UpperW*.5,A1,Deck},Patina,4);
     const bool Bell=!HighWorks && (Form==0 || Form==5);
     const double R=FMath::Min(UpperW,UpperD);
-    if(HighWorks)
+    if(Family!=TowerNone)
+    {
+        VeyTowerCrown(P,L,C,Patina,UpperW,UpperD,Deck,Detail,Family);
+    }
+    else if(HighWorks)
     {
         VeyHighWorks(P,L,C,Patina,UpperW,UpperD,Deck,Detail,Reservoir);
     }
@@ -1159,7 +1184,7 @@ void Facade(FPen& P,const FLot& L,int Detail)
     BoroughLane(P,L,C,Base*3.6);
     if(L.Kind==1 || L.Kind==6 || L.Number%6==0) BoroughLines(P,L);
 
-    if(HighWorks)return;
+    if(HighWorks || Family!=TowerNone)return;
     P.Base=RoofOrigin;
     if(Bell && UpperW>7.6 && UpperD>6.3)SaltCooler(P,L,UpperW,UpperD,Deck,true);
     for(int S:{-1,1})

@@ -30,6 +30,9 @@ public:
     // World positions and component-local offsets are in Unreal centimetres.
     void CueAt(const FString& Name, const FVector& WorldPosition);
     void CueOn(const FString& Name, USceneComponent* Parent, FVector Offset = FVector::ZeroVector);
+    // A looping voice on a component, spatialised like a cue in the machine or
+    // the passing space. The caller keeps the component and stops it.
+    UAudioComponent* LoopOn(const FString& Name, USceneComponent* Parent, FVector Offset, float Level, bool bMachine = true);
     void StormCall(USceneComponent* Leader);
     void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);
     void SetQuiet(bool bQuiet);

@@ -1,0 +1,24 @@
+{
+ "release": "spindle-1",
+ "repository": "dylandlr/torrid",
+ "films": [
+  {
+   "name": "OldChimes-Morning.mp4",
+   "source": "Saved/Studio/Westgate/Bench/Morning.mp4",
+   "bytes": 67336299,
+   "sha256": "6f2c08be03b63425d1d1c6f72d2c21cc3108a22b2006468d08635b05b882e947"
+  },
+  {
+   "name": "OldChimes-Midday.mp4",
+   "source": "Saved/Studio/Westgate/Bench/Midday.mp4",
+   "bytes": 67383623,
+   "sha256": "7aa8aa4356c49d6dba22c8876d458a7b4f5f92981b2e7a9b0d77d129d06ae237"
+  },
+  {
+   "name": "OldChimes-Evening.mp4",
+   "source": "Saved/Studio/Westgate/Bench/Evening.mp4",
+   "bytes": 67003471,
+   "sha256": "bfdd7c5d0c69f2186b26528724960585682ed505dd058522cb39e829224cf665"
+  }
+ ]
+}

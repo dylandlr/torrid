@@ -1,8 +1,23 @@
 // Spindle. Shaded concessions occupy the unused corners of garden blocks.
 // Local X follows the kerb, negative Y looks out to the street. Metres.
+// The market day runs in three phases. Old Chimes alone reads it while
+// building; the visitor sets it from the clock or the command line.
+enum EMarketPhase { MarketMorning, MarketMidday, MarketEvening };
+static int GMarketPhase=MarketMidday;
+static int CountFaces(const FPen& P)
+{
+    int Faces=0;
+    for(const auto& G:P.B)Faces+=G.Indices.Num()/3;
+    return Faces;
+}
 static void DressPitch(FPen& P,const FSpindle& Pitch)
 {
     const int Kind=Pitch.Trade,Seed=Pitch.Seed;
+    // Moth Salt Fish is dressed around a day's work. Everyone else keeps the guild kit.
+    const bool Moth=Pitch.Title.StartsWith(TEXT("Moth Salt Fish"));
+    const int Phase=Moth?GMarketPhase:MarketMidday;
+    const int FacesBefore=CountFaces(P);
+    int Castings=0;
     const bool Near=P.BlockData.LOD==2;
     const V Origin=Pitch.Centre,U=Pitch.Axis;
     constexpr uint32 Coal=0x242837,Brass=0xbd8540,Cream=0xf5dda2,Oak=0x663822;
@@ -44,7 +59,12 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
         for(double S:{-1.,1.})
         {
             const double Y=S<0?-1.95:.0;
-            ShadeBolt(P,{X,Y,H(X)},{T,Y,H(T)},1.95,(A+1.)*.5,(B+1.)*.5,5.65,Kind,
+            if(Moth && Phase==MarketEvening && S>0)
+            {
+                // Half rolled for the night. The bolt rests on the ridge beam.
+                if(K==0)D.Spun({-2.37,.19,H(0.)+.07},{2.37,.19,H(0.)+.07},.17,.17,Silk,5);
+            }
+            else ShadeBolt(P,{X,Y,H(X)},{T,Y,H(T)},1.95,(A+1.)*.5,(B+1.)*.5,5.65,Kind,
                 (K% (Steps/4)==0 && Kind!=3)?0xe1bf80:Silk,.77,.153,(Seed%29)*.73);
             const double Front=S*1.95;
             P.Beam({X,Front,H(X)},{T,Front,H(T)},.063,Brass);
@@ -175,6 +195,7 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
         const FRotator Rotation(0,Z(Left(U),0).Rotation().Yaw+Angle,0);
         const Z Pin=P.World({X,Y,Z0})*100.-Rotation.RotateVector(Foot*Scale);
         P.Exhibits.Add({Mesh,FTransform(Rotation,Pin,Z(Scale)),false});
+        ++Castings;
     };
     // Capped trays with a rolled rim. Alternate enamel scales with small goods.
     auto Tray=[&](double X,double R,uint32 C)
@@ -187,11 +208,23 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     const double Twist=(Seed%33)-16.;
     if(Kind==0)
     {
-        // Shallow zinc trays with pairs of upright brined fish.
+        // Shallow zinc trays with pairs of upright brined fish. Moth's trays
+        // run full in the morning and down to one fish and salt by evening.
         for(int N=-1;N<=1;++N)
         {
             Tray(N*.844,.388,0x668284);
-            Stock(TEXT("S02"),N*.844,0,Tall+.061,1.21-.12*N,Twist+N*24.+(N==1?180.:0.));
+            if(!Moth || Phase<MarketEvening || N==0)
+                Stock(TEXT("S02"),N*.844,0,Tall+.061,1.21-.12*N,Twist+N*24.+(N==1?180.:0.));
+            // Each casting is 50,000 triangles, so the morning's extra stock is
+            // paper-wrapped parcels tied with twine rather than more fish.
+            if(Moth && Phase==MarketMorning)for(int J=0;J<3;++J)
+            {
+                const double X=N*.844+(J-1)*.2+.05*FMath::Sin(N*3.+J),Y=.33+.03*J;
+                P.Box(X,Y,Tall+.1+.012*J,.17,.11,.07,J%2?0xd9c9a4:0xc9b893,8);
+                P.Beam({X,Y-.06,Tall+.14+.012*J},{X,Y+.06,Tall+.14+.012*J},.008,0x6b5a3c);
+            }
+            if(Moth && Phase==MarketEvening && N!=0)
+                D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
         }
     }
     else if(Kind==1)
@@ -225,6 +258,58 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
             if(K==4+Seed%4)Post(X,0,Base+.055,Base+.005,.117,.083,Coal);
         }
     }
+    if(!Moth)return;
+    // A day's work at the salt fish counter.
+    constexpr uint32 Stain=0x4a4f45,Salt=0xe9e3d3,Wet=0x5c574d,Ice=0xd6e6e9,Sack=0xa08a63,Ochre=0xcd973f;
+    // Brine rings and salt crust are decals now (Moth.inl, M_Brine_Decal and
+    // M_Salt_Decal over the counter top and the paving). The lighter band on
+    // the front lip where the baskets drag stays in the mesh.
+    for(double S:{-1.,1.})P.Face(0,S*.583,Tall-.014,2.2,.026,0xa88158,4);
+    // The swept walk behind the counter.
+    P.Basis(Origin,U,0,true);
+    D.Tile(0,1.75,.168,4.4,.5,0xcbb690,7);
+    if(Phase<MarketEvening)D.Tile(-3.3,.55,.168,.5,.9,Wet,7);
+    P.Basis(Origin,U,Level);
+    // Broom against the post, refuse basket by the other.
+    P.Beam({2.0,1.2,.18},{2.26,1.42,1.48},.03,Oak);
+    P.Box(2.0,1.2,.22,.1,.26,.1,0x8c7a55,4);
+    D.Flare(-1.95,1.0,.17,.62,.2,.26,0x8a6a3e,0.,12);
+    D.Flare(-1.95,1.0,.62,.65,.26,.27,Oak,0.,12);
+    P.Box(-1.95,1.0,.6,.3,.3,.08,0x6b7257,7);
+    P.Block(-1.95,1.0,.5,.5);
+    // Brass balance on the vendor side, pear weights in the near pan.
+    const double SX=.55,SY=.3;
+    D.Flare(SX,SY,Tall,Tall+.03,.09,.07,Brass,0.,12);
+    P.Beam({SX,SY,Tall+.02},{SX,SY,Tall+.46},.022,Brass);
+    P.Beam({SX-.27,SY,Tall+.44},{SX+.27,SY,Tall+.44},.016,Brass);
+    P.Beam({SX,SY,Tall+.46},{SX,SY,Tall+.56},.012,Brass);
+    for(double S:{-1.,1.})
+    {
+        const double PX=SX+S*.27;
+        for(int C=0;C<3;++C)
+        {
+            const double A=C*2.094;
+            P.Beam({PX+.07*FMath::Cos(A),SY+.07*FMath::Sin(A),Tall+.14},{PX,SY,Tall+.44},.004,Coal);
+        }
+        D.Flare(PX,SY,Tall+.12,Tall+.145,.095,.08,Brass,0.,16);
+    }
+    Stock(TEXT("S10"),SX-.27,SY,Tall+.145,.55,Twist+40.);
+    // Ochre patch sewn over a tear in the street valance.
+    P.Face(-.72,-1.962,H(-.72)-.09,.58,.13,Ochre,5);
+    for(int K=0;K<6;++K)P.Beam({-.98+K*.104,-1.966,H(-.72)-.155},{-.98+K*.104,-1.966,H(-.72)-.025},.006,Coal);
+    // The brine helper's frame. Its gear pair, crank and drum move at run time.
+    const double HX=1.12,HY=.28,HZ=Tall+.18;
+    P.Box(HX,HY+.06,Tall+.012,.3,.3,.024,Coal,7);
+    for(double S:{-1.,1.})P.Box(HX+S*.12,HY,HZ-.04,.024,.05,.2,Brass,1);
+    for(double S:{-1.,1.})P.Box(HX+S*.12,HY+.126,HZ-.04,.02,.04,.2,Brass,1);
+    D.Flare(HX,HY,HZ+.14,HZ+.24,.03,.08,Brass,0.,12);
+    P.Beam({HX+.13,HY+.126,HZ},{HX+.19,HY+.126,HZ},.012,Brass);
+    P.Box(HX+.2,HY+.126,HZ,.012,.07,.012,Brass,1);
+    P.Box(HX+.2,HY+.126,HZ,.012,.012,.07,Brass,1);
+    D.Tile(HX,HY-.02,Tall+.002,.34,.16,Wet,7);
+    // The ice porters' hand cart is a moving piece now (Porter.inl): walked
+    // in each morning, parked at the row end until evening.
+    UE_LOG(LogTemp,Display,TEXT("MOTH dressing phase %d faces %d castings %d"),Phase,CountFaces(P)-FacesBefore,Castings);
 }
 // The green ceramic funnels condense the last moisture of the night into
 // a stem tank. Bronze ribs and a rolled lip throw shade over the public tap.

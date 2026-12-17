@@ -36,6 +36,8 @@ namespace TidePcm
         {TEXT("Deck"), TEXT("PulseDeck"), {TEXT("StepDeck"), TEXT("StepDeck2"), TEXT("StepDeck3")}, .65f},
         {TEXT("Undercroft"), TEXT("PulseStone"), {TEXT("StepStone"), TEXT("StepStone2"), TEXT("StepStone3")}, .58f},
         {TEXT("Quay"), TEXT("PulseQuay"), {TEXT("StepQuay"), TEXT("StepQuay2"), TEXT("StepQuay3")}, .625f},
+        {TEXT("StreetSong"), TEXT("PulseQuay"), {TEXT("StepCourt3"),TEXT("StepQuay2"),TEXT("StepCourt2")}, .67f},
+        // Old Chimes market: the street song under the canopies of the row.
         {TEXT("StreetSong"), TEXT("PulseQuay"), {TEXT("StepCourt3"),TEXT("StepQuay2"),TEXT("StepCourt2")}, .67f}
     };
 
@@ -416,7 +418,8 @@ void UTideAudio::SetLocation(int32 InLocation)
     static constexpr FRoom Spaces[] = {
         {1.12f, .019f, .71f, .43f}, {.39f, .033f, .55f, .16f},
         {2.35f, .028f, .61f, .62f}, {.63f, .024f, .68f, .24f},
-        {.76f, .016f, .64f, .32f}
+        {.76f, .016f, .64f, .32f},
+        {.94f, .021f, .66f, .38f} // Old Chimes: cloth canopies over stone paving
     };
     static_assert(UE_ARRAY_COUNT(Spaces) == UE_ARRAY_COUNT(TidePcm::Locations));
     const FRoom& Room = Spaces[Area];
@@ -550,6 +553,20 @@ void UTideAudio::CueAt(const FString& Name, const FVector& WorldPosition)
 void UTideAudio::CueOn(const FString& Name, USceneComponent* Parent, FVector Offset)
 {
     if (IsValid(Parent) && Parent->IsRegistered()) PlayCue(Name, &Offset, Parent);
+}
+
+UAudioComponent* UTideAudio::LoopOn(const FString& Name, USceneComponent* Parent, FVector Offset, float Level, bool bMachine)
+{
+    if (bMasterMuted || Name.IsEmpty() || FPaths::GetCleanFilename(Name) != Name || !IsValid(Parent) || !Parent->IsRegistered())
+        return nullptr;
+    USoundWaveProcedural* Wave = MakeWave(Name, true, true);
+    UAudioComponent* Voice = Emit(Wave, bMachine ? ESpace::Machine : ESpace::Swarm, Offset, Parent, Level);
+    if (Voice)
+    {
+        Voice->bAutoDestroy = false;
+        Cues.Emplace(Voice);
+    }
+    return Voice;
 }
 
 void UTideAudio::PlayCue(const FString& Name, const FVector* Position, USceneComponent* Parent)

@@ -24,6 +24,203 @@ In the first editor pass, only three of the 36 texture observations had the full
 
 The [residency check](../.agents/skills/unreal-import-fidelity/scripts/residency.py) compares every sampled use, including repeated samples of shared textures. In the second editor test two pear textures were at 7/12. All 36 observations of the 21 distinct stock maps reached 12/12 in the packaged test. The [audit results](Spindle/Residency.json) include previously recorded hand, sleeve and crossing data. They are separate tests, with different maps, resolutions and camera paths. Loaded detail is only part of the visual result.
 
+### Orso Moth
+
+[Compare the counter](../Previews/Studio/Moth.html) · [Capture and residency data](Spindle/Moth.json)
+
+![Orso Moth at the Moth Salt Fish counter](Spindle/MothAfter.webp)
+
+The Moth Salt Fish pitch on the main charter parcel now has a permanent proprietor. Orso Moth stands 1.02 m behind the counter on the vendor side, facing the street, and works a fifteen-second reel of five three-second actions: weighing, wrapping, serving, acknowledging a customer and closing up. His body uses Brine's 64-bone skeleton with the 38 facial controls. The oilskin apron is a separate skeletal mesh that follows the body as a leader pose. Both reuse the compiled skin and clothing materials. The figure is attached to the streamed block for the parcel and is retired with it. The bare garden switch places nobody.
+
+When the player stands at his counter, the reel cuts to the greeting on the next shared rest between actions. Away from a customer the greeting is skipped two times in three. The salt fish stock and the docket are unchanged. His skin and apron maps are requested at full resolution within 24 m, with the same refresh rule as the stock. There is no daily routine yet; the game exposes no clock to drive one.
+
+The Windows test adds a thirteenth camera at conversation distance, 2.5 m from the street side at eye height, and checks that the proprietor exists on the current block, that the counter prompt reaches him, that a forced cut lands on the greeting segment, and that every observed skin and oilskin map is fully resident. The [Blender studies](../Saved/Studio/Moth/Blender) came from `Tools/moth_tailor.py` and `Tools/moth_look.py`; the import receipt is `Art/Moth/imported.json`.
+
+| Check (editor launcher, 1280 × 720) | Result |
+| --- | ---: |
+| Rig bound on the counter | 64 bones, 38 morphs, 6 garment layers, 15.00 s reel |
+| Old Chimes counters and walk samples | 34 counters, 1,972 positions |
+| Docket readings and tap | 4 / 4 receipts, tap reply |
+| Forced cut to the greeting | lands at 9.01 s |
+| Texture uses at the counter camera | 29 / 29 full chain, 29 distinct maps |
+| Counter camera, Control against Live | mean RGB difference 32.1 |
+
+Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. Still below the brief: no ice porter and no delivery discrepancy.
+
+### The counter and the market
+
+![The market day at the Moth Salt Fish counter](Spindle/MothMorning.webp)
+
+The Moth pitch alone is dressed around a day's work, in `DressPitch`. Brine rings and salt crust sit on the walnut rim, a lighter band runs along the front lip, runoff and crust mark the paving behind the counter, and a swept walk runs along the vendor side with the broom against one post and a refuse basket by the other. A brass balance stands on the vendor side with the pear-house weight casting in its near pan. An ochre patch is sewn over a tear in the street valance. The ice porters' hand cart stands at the western end of the pitch, clear of both walks, with sacking and ice on its bed. The brine helper on the counter is a 12-tooth pinion on a crank shaft driving a 24-tooth wheel on a ribbed salt drum under a hopper; both pieces are procedural meshes posed every frame from one shaft angle, with the frame, winding key and drip tray drawn into the block.
+
+Each fal casting is 50,000 triangles, so the dressing adds exactly one casting, the weights, and the morning's extra stock is paper-wrapped parcels rather than more fish. The count at LOD 2 is in the table below.
+
+The market day is a twelve-minute clock for the Old Chimes visitor, four minutes a phase: morning deliveries, midday trade, evening cleanup. `-MarketPhase=Morning|Midday|Evening` fixes it for matched captures. When the phase turns, the three charter parcels retire and build again with the new stock, cart and canopy; nothing else in the city, and no story time or save, is touched. In the morning the parcels stack behind full trays, the cart carries two ice blocks and Orso weighs and wraps. At midday he trades, serves and greets. In the evening one fish is left, salt is heaped in the empty trays, the vendor-side bolt is rolled onto the ridge, the cart is gone and he closes up.
+
+| Check (editor launcher, 1280 × 720) | Morning | Midday | Evening |
+| --- | ---: | ---: | ---: |
+| Dressing faces added at LOD 2 | 9,446 | 9,218 | 8,624 |
+| Castings at the pitch (50,000 triangles each) | 4 | 4 | 2 |
+| Added triangles at LOD 2, dressing and the one added casting | 59,446 | 59,218 | 58,624 |
+| Counters, walk samples, dockets, tap | 34 / 1,972 / 4 / pass | same | same |
+| Skin and garment uses at the counter camera | 29 / 29 full | 29 / 29 full | 29 / 29 full |
+| Counter camera, Control against Live, mean RGB | 33.1 | 32.9 | 32.2 |
+| Orso at the forced cut | greeting 9.01 s | greeting 9.01 s | greeting 9.01 s |
+
+Not verified: the day clock turning during play (only the command-line phases were captured), the cart from a close camera, the packaged game. Still below the brief: no ice porter walking the cart in, no delivery discrepancy, no clockwork helper beyond the brine drum, no sound for the helper or the cart, and stains that are flat tiles rather than decals.
+
+### Permanent vendors
+
+The other fifteen pitches on the main parcel have a proprietor each, at background tier, in `Vendors.inl`. The two fitted street rigs alternate by lease: Sef Linn's gait body with his boots, breeches, jacket, belt and silk, and Mara's body, each with its existing idle, standing 1.02 m behind the counter facing the street. Each is named from the sign. At the counter, the vendor turns to the player at 140 degrees a second and turns back when the player leaves. Orso stays the one unique face. The cost against the 2.4M-triangle district review threshold is in the table below. No new sculpts, no new textures.
+
+| Cost (editor launcher) | Figure |
+| --- | ---: |
+| Vendors seated | 15 (7 Sef, 8 Mara) |
+| Mesh LODs carried by the assets | 1 each, so the forced background LOD is the full mesh |
+| Triangles, Sef with clothes / Mara | 324,776 / 239,316 |
+| Triangles, all fifteen | 4,187,960, above the 2.4M district review threshold |
+| Distinct texture maps, all vendors | 24, 2K and 4K cloth plus 32×32 skin stubs |
+| Resident texture memory at the counter | 14.2 MB (84.3 MB at the full chain) |
+| Counter stock residency with the vendors present | 36 / 36 at 2K 12/12 after the tier change; one run at 9/12 before it |
+
+Not verified: how the two faces read at gameplay distance across fifteen counters, the packaged game. Still below the brief: two faces repeated across fifteen leases, no distinct inventory layouts or relationships between trades, the same idle for every Sef and every Mara, and no background crowd upgrade.
+
+### Vendor LODs
+
+Both street rigs carried a single LOD, so the first vendor pass drew 4,187,960 triangles. [`Tools/vendor_lods.py`](../Tools/vendor_lods.py), run through `Tools/VendorLods.ps1`, now adds two reduction LODs to `SK_EX_Sef`, his five garments and `SK_EX_Mara` with Unreal's skeletal reduction: LOD0 untouched, LOD1 asked for 35% of the triangles and LOD2 for 12%, the head, neck and hands weighted to survive, screen sizes 0.26 and 0.10 so a vendor behind a counter sits on LOD1 from about 6 m and on LOD2 from about 15 m at 1280 × 720. The settings live in a `LS_Vendors` asset beside the meshes. Content is not in the repository; the script, [the record](Spindle/VendorLods.json) and [the measurements](Spindle/VendorPerf.json) are. Vendors no longer force a LOD; screen size picks it.
+
+| Measure | Before LODs | After, screen-size LODs |
+| --- | ---: | ---: |
+| Vertices, Sef body / Mara body (LOD0 → LOD1 → LOD2) | 115,698 / 180,335 | 49,355 → 31,120 / 91,125 → 50,477 |
+| Fifteen vendors at LOD0 / LOD1 / LOD2 | 4,187,960 / same / same | 4,187,960 / 1,453,386 / 490,547 |
+| Frame time at the Moth camera, mean / p95 | 5.96 / 7.72 ms | 5.58 / 6.87 ms |
+| Frame time at the market centre, mean / p95 | 5.47 / 6.45 ms | 5.64 / 6.97 ms |
+| Exchange gallery, Sef and Mara at LOD0, 7 matched frames | — | mean RGB difference ≤ 0.027 |
+
+Not verified: LOD1 and LOD2 faces and hands under a close inspection camera (judged from the 6 m stall view only), the packaged game. The reducer kept more vertices than asked at LOD2 (about 27%, not 12%); a stricter pass is possible if the silhouette holds.
+
+### The skyline
+
+Every tall lot (17 floors and more) now belongs to one of four tower trades, chosen by its seed in [`BoroughTowers.inl`](../Source/Torrid/BoroughTowers.inl) and read by the façade generator for massing, window rhythm and crown. **Condensers** step three times to a slender top where a stem tank sits under a ring of green ceramic lobes that catch the night dew; their windows are paired narrow slots. **Pressure heads** make one high setback to a shaft that carries a riveted drum on four raking struts with its standpipe down the middle and a pale gauge on the drum; their windows come in porthole bands every third floor. **Salt and grain stores** rise as one solid mass with blank banded walls, a long stepped ridge, ventilator cowls and a hoist arm over the street with its loading door. **Bell houses** keep a light top under an open cage with the ration bell, a pyramid cap, the municipal red cloth down the front and the pale dial beneath. Each crown keeps a silhouette at the far tier and adds pieces only when near. `-PlainTowers` restores the old roofs for a matched control; the Windows test now adds a fourteenth camera, the Tram 02 approach along the row from the tram side with the towers behind the canopies; in this pass a passer-by stands in its foreground and the crowns touch the frame edge, so the row view is the better read until the camera is raised.
+
+| Measure | Figure |
+| --- | ---: |
+| Arrival geometry at the fish stall, old roofs (-PlainTowers) | 6,405,807 faces |
+| Arrival geometry with the tower families | 6,412,346 faces |
+| Increase | 0.102% (limit 3%) |
+| Tiers after (near / mid / far) | 6235633 / 127772 / 48941 |
+| Control vs Live mean RGB, Tram approach / Row / Stall / Overhead | 5.833 / 4.188 / 2.171 / 0.093 |
+
+Not verified: the families from street level inside the tower districts themselves, night, the packaged game. Still below the brief: the lower floors of the towers are unchanged, the hoist and the bell do not move, the red cloth does not hang or stir, and the four crowns are the same four everywhere a seed lands on them.
+
+### The benchmark
+
+[Open the benchmark page](../Previews/Studio/Benchmark.html) · Release [spindle-1](https://github.com/dylandlr/torrid/releases/tag/spindle-1): [OldChimes-Morning.mp4](https://github.com/dylandlr/torrid/releases/download/spindle-1/OldChimes-Morning.mp4) · [OldChimes-Midday.mp4](https://github.com/dylandlr/torrid/releases/download/spindle-1/OldChimes-Midday.mp4) · [OldChimes-Evening.mp4](https://github.com/dylandlr/torrid/releases/download/spindle-1/OldChimes-Evening.mp4) · [SHA256SUMS](https://github.com/dylandlr/torrid/releases/download/spindle-1/SHA256SUMS.txt)
+
+`-SpindleCheck -SpindleBench` runs a continuous five-minute route in [`Benchmark.inl`](../Source/Torrid/Benchmark.inl): the Tram 02 landing, the market row, Orso's counter, the ice cart, the pear house, the pottery, the instrument makers, a public tap and the skyline, with a four-and-a-half-second move between stops and a slow drift at each hold. At each counter it reads the docket; at the tap it works the valve. [`Tools/moth_bench.py`](../Tools/moth_bench.py) films the route at twelve frames a second from the editor launcher, pipes the frames straight into the encoder and keeps one still per stop. Each stop logs whether the standing spot is walkable and the counter solid, whether the prompt reaches the right trade, the receipts held, the resident texture uses in view, any engine fallback material, and the wall-clock frame time while the camera holds. The films are published in the GitHub release `spindle-1` (links below) with their SHA-256 manifest ([Films.json](Spindle/Films.json)); the stills, the per-stop records and the mixer readings are in `Docs/Spindle/Bench*.json`. The main-submix meter reads about 0.12 to 0.13 RMS at every stop in every phase: the street score dominates the level, so the meter proves the mix is live under the loops rather than isolating them.
+
+| Phase | Stop | Stand | Counter | Prompt | Receipts | Maps resident | Vendor maps | Fallback | Capture ms mean / p95 |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Morning deliveries | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 3 / 12 | 0 | 113.7 / 102.2 |
+| Morning deliveries | Market row | pass | pass | pass | 0 | 21 / 21 | 6 / 12 | 0 | 98.3 / 103.1 |
+| Morning deliveries | Orso's counter | pass | pass | pass | 1 | 50 / 50 | 6 / 12 | 0 | 97.5 / 103.8 |
+| Morning deliveries | Ice cart | pass | pass | pass | 1 | 15 / 15 | 0 / 0 | 0 | 96.9 / 102.8 |
+| Morning deliveries | Pear house | pass | pass | pass | 2 | 30 / 30 | 12 / 24 | 0 | 98.0 / 103.9 |
+| Morning deliveries | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 98.5 / 103.5 |
+| Morning deliveries | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 98.0 / 103.5 |
+| Morning deliveries | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.8 / 97.6 |
+| Morning deliveries | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 88.5 / 94.6 |
+| Midday trade | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 3 / 12 | 0 | 128.7 / 122.8 |
+| Midday trade | Market row | pass | pass | pass | 0 | 21 / 21 | 6 / 12 | 0 | 101.0 / 112.1 |
+| Midday trade | Orso's counter | pass | pass | pass | 1 | 50 / 50 | 6 / 12 | 0 | 98.6 / 103.2 |
+| Midday trade | Ice cart | pass | pass | pass | 1 | 15 / 15 | 0 / 0 | 0 | 98.5 / 102.6 |
+| Midday trade | Pear house | pass | pass | pass | 2 | 30 / 30 | 12 / 24 | 0 | 98.8 / 103.3 |
+| Midday trade | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 99.4 / 103.7 |
+| Midday trade | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 99.9 / 105.7 |
+| Midday trade | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 102.7 / 135.3 |
+| Midday trade | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 91.4 / 102.2 |
+| Evening cleanup, night | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 3 / 12 | 0 | 111.6 / 99.1 |
+| Evening cleanup, night | Market row | pass | pass | pass | 0 | 15 / 15 | 6 / 12 | 0 | 99.7 / 104.5 |
+| Evening cleanup, night | Orso's counter | pass | pass | pass | 1 | 44 / 44 | 6 / 12 | 0 | 100.1 / 105.3 |
+| Evening cleanup, night | Ice cart | pass | pass | pass | 1 | 9 / 9 | 0 / 0 | 0 | 98.1 / 104.7 |
+| Evening cleanup, night | Pear house | pass | pass | pass | 2 | 24 / 24 | 12 / 24 | 0 | 97.2 / 102.5 |
+| Evening cleanup, night | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 97.8 / 103.0 |
+| Evening cleanup, night | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 98.2 / 103.3 |
+| Evening cleanup, night | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.9 / 98.7 |
+| Evening cleanup, night | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 88.5 / 95.6 |
+
+`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks, so a fresh checkout must restore the runtime archives and then run `Tools/VendorLods.ps1` again, or the next runtime release must carry the LOD-bearing assets. Not verified: a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: no ice porter, no delivery discrepancy, two vendor faces, towers whose lower floors repeat, no audio on the route.
+
+### The ice porter and the tally
+
+Each morning **Wes Claywyn**, named from the register and not from any sign, hauls the hand cart in along the vendor walk from the western end of the row at the pace of Mara's hurry (1.11 m/s), parks it at the row end, carries a block to Orso's counter, shares a beat with him (his reel cuts to the greeting while she stands there), sets the block down by the refuse side of the counter and goes back the way she came. The cart is a moving piece now ([`Porter.inl`](../Source/Torrid/Porter.inl)): walked in each morning, parked through midday with its own collision block, gone by evening. Every walk position she uses is checked against the same rule as the residents when she is seated; the count is logged.
+
+At the Moth counter the docket key reads a fifth item once the docket is held: Orso's ice tally, paid for 240 litres against the porter's chit for 240 and a drum that took 190. It does not count towards the four trades; when the deduction fires it adds one line about the fifty litres that went up the same hill. The test reads the Moth counter twice and sees the tally exactly once.
+
+PORTER_TABLE
+
+Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
+
+### Decals and the approach camera
+
+The brine rings and salt crust are projected decals now: two 2K masks drawn locally by [`Tools/moth_masks.py`](../Tools/moth_masks.py) (ring and spill noise, crust speckle), imported and built into `M_Brine_Decal` and `M_Salt_Decal` by [`Tools/moth_decals.py`](../Tools/moth_decals.py) as deferred decals with a mask-driven opacity, a dark wet colour at low roughness and a pale dry one at high roughness. Four decal components cover the counter top and the paving behind it, with no triangles added. The Tram 02 approach camera stands 4.2 m up with a 13-degree pitch, so the crowns clear the frame and no passer-by fills the foreground.
+
+DECAL_TABLE
+
+Not verified: decals under the night sun, decal cost on the GPU (not measured), the packaged game. Still below the brief: the masks are procedural noise, not photographed salt; one ring pattern repeats on counter and paving.
+
+### Route audio
+
+The Old Chimes market plays three installed ElevenLabs masters, never regenerated, as looping emitters through the game's own spatial path from the spatial-audio pass: `UTideAudio::LoopOn`, a small public entry added for this, makes a mono point-source loop on a component and sends it through `Emit`, so each loop takes the machine attenuation space (inner and outer radii, the custom falloff, the low-pass with distance, occlusion traces on the visibility channel and the reverb send) or the wide passing space for the bed. The loom clatter sits on the brine helper's drum, the porters' works on the ice cart while it rolls, the still-hour bed over the counter. Old Chimes has its own reverb room, a sixth area in the location table (cloth canopies over stone paving, 0.94 s decay) that the visitor enters inside the charter parcels and leaves beyond them; the street room returns outside. The tap keeps its existing cue. [`MarketAudio.inl`](../Source/Torrid/MarketAudio.inl) holds the market side; the engine side is in `TideAudio.cpp`.
+
+**Dependency.** From this pass on, the Old Chimes branch depends on the spatial-audio branch (`claude/spatial-audio-tide`, commit 22f0dc0, merged in from main): the market loops call its `Emit` path and its area table.
+
+The benchmark logs each emitter's distance, state and the current room at every stop, and meters the main submix while each stop holds (RMS left and right), in the same record as the route. The engine mutes an unfocused game by default; the benchmark harness passes `-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0` for its own unattended run, and the spatial-audio test shot sets the same multiplier inside `MeasureSpatial`. The shipped game keeps the default mute. The SpatialAudio test shot on this machine's output reads left 12.716 / 0.000, right 0.000 / 12.716, distant 0.000 / 1.013, PASS (fix on `claude/spatial-audio-fix`, f1e97c1).
+
+| Phase | Loops started | At Orso's counter | At the Tram approach |
+| --- | ---: | --- | --- |
+| Morning | 3 | WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; room Old Chimes |
+| Midday | 3 | WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; room Old Chimes |
+| Evening | 2 | WardLoom 3.0m on 0.34; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; StillHour 16.9m on 0.16; room Old Chimes |
+
+Not verified: the mix by ear (the films are captured on the null mixer, which drives the emitters without a device), occlusion in practice (the street meshes carry no collision, so the traces find nothing), the packaged game. Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market, and the area switch restarts the street song at the market boundary because the area table ties music to room.
+
+### The packaged build
+
+`Tools/PackageInlay.ps1 -Edition Chimes` cooked and staged a Windows development build of this branch (full cook, 4.1 GB staged). `Tools/moth_package_dedupe.py` hard-links files that are byte-identical with the Westgate stage so the two editions share them; the project archives differ, so only the engine-side files were shared. The benchmark route ran on the packaged executable in all three phases (`moth_bench.py --windows=Chimes`), and `moth_bench_compare.py` decoded the same frame of each stop from the packaged and the editor films.
+
+Worst mean RGB difference 2.31 of 255 against a threshold of 4: pass. Every packaged stop kept its prompt, receipts and residency as in the editor runs.
+
+| Phase | Stop | Mean RGB difference | Capture ms editor / packaged |
+| --- | --- | ---: | ---: |
+| Morning | Tram 02 approach | 2.31 | 113.7 / 96.7 |
+| Morning | Market row | 1.82 | 98.3 / 95.4 |
+| Morning | Orso's counter | 1.93 | 97.5 / 95.0 |
+| Morning | Ice cart | 1.59 | 96.9 / 95.0 |
+| Morning | Pear house | 1.70 | 98.0 / 95.2 |
+| Morning | Pottery | 1.71 | 98.5 / 95.8 |
+| Morning | Instruments | 1.60 | 98.0 / 95.3 |
+| Morning | Public tap | 1.45 | 92.8 / 89.5 |
+| Morning | Skyline | 0.48 | 88.5 / 85.0 |
+| Midday | Tram 02 approach | 2.29 | 128.7 / 95.6 |
+| Midday | Market row | 1.82 | 101.0 / 95.0 |
+| Midday | Orso's counter | 1.97 | 98.6 / 95.3 |
+| Midday | Ice cart | 1.62 | 98.5 / 94.7 |
+| Midday | Pear house | 1.70 | 98.8 / 95.6 |
+| Midday | Pottery | 1.70 | 99.4 / 95.8 |
+| Midday | Instruments | 1.60 | 99.9 / 98.1 |
+| Midday | Public tap | 1.44 | 102.7 / 90.2 |
+| Midday | Skyline | 0.48 | 91.4 / 85.5 |
+| Evening | Tram 02 approach | 1.60 | 111.6 / 95.4 |
+| Evening | Market row | 1.81 | 99.7 / 95.0 |
+| Evening | Orso's counter | 2.01 | 100.1 / 95.2 |
+| Evening | Ice cart | 1.61 | 98.1 / 94.1 |
+| Evening | Pear house | 1.69 | 97.2 / 95.4 |
+| Evening | Pottery | 1.70 | 97.8 / 95.5 |
+| Evening | Instruments | 1.60 | 98.2 / 96.0 |
+| Evening | Public tap | 1.44 | 92.9 / 89.6 |
+| Evening | Skyline | 0.50 | 88.5 / 85.1 |
+
 ### Coverage and limits
 
 The [survey](../Tools/spindle_survey.py) builds a headless C++ harness from the production placement functions. It runs over the same parcel indices as the city census. It checks stall bounds, route endpoints, the gaps to streets and the separation of water canopies. The first design placed markets in all 13,033 garden parcels. The final rule gives a neighborhood one potential licensed parcel per 64 survey addresses. Only a garden can use that permit. Old Chimes has a separate three-parcel charter with the ice porters entering from the western frontage.
@@ -50,6 +247,9 @@ python -B Tools/spindle_survey.py
 ./Tools/PackageInlay.ps1 -Edition Westgate
 python -B Tools/spindle_capture.py Control --plain --westgate
 python -B Tools/spindle_capture.py Live --westgate
+python -B Tools/spindle_capture.py MothControl --plain --westgate --editor
+python -B Tools/spindle_capture.py MothLive --westgate --editor
+python -B Tools/moth_review.py --westgate --editor
 python -B Tools/carillon_capture.py Westgate --westgate
 python -B Tools/spindle_review.py --westgate
 python -B -m unittest discover -s .agents/skills/unreal-import-fidelity/scripts

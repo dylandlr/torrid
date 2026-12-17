@@ -1,0 +1,91 @@
+"""Film the five-minute Old Chimes benchmark route from the editor launcher and keep its per-stop checks.
+
+python -B Tools/moth_bench.py <Phase> [--night] [--windows=<Edition>]
+Encodes Saved/Studio/Westgate/Bench/<Phase>.mp4 at 12 fps from piped frames (each frame is
+deleted once encoded, except one still per stop), writes Docs/Spindle/Bench<Phase>.json and
+Docs/Spindle/Bench<Phase><Stop>.webp.
+"""
+import os,sys,re,time,json,hashlib,shutil,subprocess,tempfile
+from pathlib import Path
+from PIL import Image
+import studio
+from movies import executable
+R=studio.R
+RATE,SECONDS=12,300
+STOPS=['Tram','Row','Orso','Cart','Pear','Pottery','Instruments','Tap','Skyline']
+def run(phase):
+    assert phase in ('Morning','Midday','Evening')
+    night='--night' in sys.argv
+    edition=next((a.split('=')[1] for a in sys.argv if a.startswith('--windows=')),None)
+    out=studio.S/'Westgate/Bench'/(edition or '')
+    out.mkdir(parents=True,exist_ok=True)
+    film=out/f'{phase}.mp4'
+    docs=R/'Docs/Spindle'
+    root=Path(os.environ.get('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))
+    exe=root/'Engine/Binaries/Win64/UnrealEditor.exe'
+    assert shutil.disk_usage(R).free>3*1024**3,'Need room for the frame pipe'
+    with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'Bench{phase}_') as folder:
+        dest=Path(folder)
+        log=dest/'Run.log'
+        if edition:
+            exe=R/'Builds'/edition/'Windows/Torrid/Binaries/Win64/Torrid.exe'
+            cmd=[str(exe)]
+        else:cmd=[str(exe),str(R/'Torrid.uproject'),'-game','-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False']
+        cmd+=['-AshStairs','-WideCity','-SpindleCheck','-SpindleBench','-GuildAudit','-NoSteam','-NoScreenMessages','-RenderOffscreen','-windowed',
+             '-ResX=1280','-ResY=720','-ForceRes','-unattended','-AudioMixer','-AudioMixerPlatform=AudioMixerNull','-NoSplash','-NoLiveCoding','-NoP4',
+             '-usefixedtimestep',f'-fps={RATE}','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-UserDir='+str(dest),
+             '-Abslog='+str(log),'-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0','-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
+        cmd+=['-MarketPhase='+phase]  # fixed for a deterministic film; the clock still runs in play
+        if night:cmd+=['-MarketNight']
+        seq=dest/'Saved/Screenshots'
+        total=RATE*SECONDS
+        frames=[seq/('Bench%05d.png'%i) for i in range(total)]
+        stop=time.monotonic()+3600
+        enc=[str(executable()),'-v','error','-nostdin','-y','-framerate',str(RATE),'-f','image2pipe','-vcodec','png','-i','pipe:0',
+             '-threads','4','-c:v','libx264','-pix_fmt','yuv420p','-crf','21','-preset','fast','-movflags','+faststart',str(film)]
+        with subprocess.Popen(enc,stdin=subprocess.PIPE) as encoder:
+            with subprocess.Popen(cmd,cwd=exe.parent if edition else R,creationflags=subprocess.CREATE_NO_WINDOW) as play:
+                try:
+                    for i,path in enumerate(frames):
+                        while play.poll() is None and (i+3>=len(frames) or not frames[i+3].exists()):
+                            if time.monotonic()>stop:raise TimeoutError(path.name)
+                            time.sleep(.05)
+                        if not path.exists():break
+                        src=path.read_bytes()
+                        assert src.endswith(bytes.fromhex('49454e44ae426082')),path.name
+                        encoder.stdin.write(src)
+                        path.unlink()
+                    encoder.stdin.close()
+                    if play.wait(timeout=60):raise RuntimeError('Unreal benchmark failed')
+                    if encoder.wait(timeout=90):raise RuntimeError('Encoder failed')
+                finally:
+                    if play.poll() is None:play.terminate()
+                    if encoder.poll() is None:encoder.terminate()
+        text=log.read_text(errors='replace')
+        report=re.findall(r'BENCH stop (\d+) (.+?) frame (\d+) stand (\d) counter (\d) prompt (\d) receipts (\d) maps (\d+)/(\d+) vendors (\d+)/(\d+) fallback (\d+) ms ([\d.]+) p95 ([\d.]+) notice (.*)',text)
+        done=re.search(r'BENCH complete frames (\d+) receipts (\d)',text)
+        assert done and 'BENCH fail' not in text,(done,re.findall('BENCH fail.*',text))
+        errors=[l[:240] for l in text.splitlines() if re.search(': Error:|Ensure condition failed|Fatal error|Failed to compile Material',l) and 'httpserver' not in l]
+        assert not errors,errors[:3]
+    # Stills: decode one frame per stop out of the finished film.
+    stops=[]
+    for s in report:
+        index=int(s[0]);name=STOPS[index]
+        still=docs/f'Bench{phase}{name}{edition or ""}.webp'
+        at=(int(s[2])-1)/RATE-3. if index else 6.
+        subprocess.run([str(executable()),'-loglevel','error','-nostdin','-y','-ss',f'{max(at,0):.2f}','-i',str(film),'-frames:v','1',str(still.with_suffix('.png'))],check=True)
+        with Image.open(still.with_suffix('.png')) as im:im.convert('RGB').save(still,quality=92,method=5)
+        still.with_suffix('.png').unlink()
+        stops.append(dict(index=index,name=s[1],frame=int(s[2]),stand=s[3]=='1',counterSolid=s[4]=='1',prompt=s[5]=='1',receipts=int(s[6]),
+            mapsResident=int(s[7]),maps=int(s[8]),vendorResident=int(s[9]),vendorMaps=int(s[10]),fallback=int(s[11]),meanMs=float(s[12]),p95Ms=float(s[13]),notice=s[14].strip(),still=still.name))
+    audio={int(m[1]):m[2].strip() for m in re.finditer(r'BENCH audio (\d+) (.*)',text)}
+    mixer={int(m[1]):dict(buffers=int(m[2]),rmsLeft=float(m[3]),rmsRight=float(m[4])) for m in re.finditer(r'BENCH mixer (\d+) buffers (\d+) rms ([\d.]+) ([\d.]+)',text)}
+    starts=re.findall(r'MARKET audio start (\S+) level ([\d.]+) (?:spatial|machine) (\d) at ([\d.]+) s',text)
+    for s in stops:s['audio']=audio.get(s['index'],'');s['mixer']=mixer.get(s['index'])
+    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,
+        film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
+        module=hashlib.sha256((exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())
+    record['edition']=edition
+    studio.write(docs/f'Bench{phase}{edition or ""}.json',json.dumps(record,indent=1)+'\n')
+    print(phase,done[1],done[2],[(s['name'],s['prompt'],s['mapsResident'],s['maps'],s['meanMs']) for s in stops],flush=True)
+if __name__=='__main__':run(sys.argv[1])

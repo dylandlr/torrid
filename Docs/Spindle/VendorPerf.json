@@ -1,0 +1,60 @@
+{
+ "frameTimeMs": {
+  "BeforeMoth": {
+   "mean": 5.956,
+   "p95": 7.716,
+   "vendors": [
+    "15 triangles 4187960 maps 24 bytes 14176256"
+   ]
+  },
+  "BeforeCentre": {
+   "mean": 5.465,
+   "p95": 6.454,
+   "vendors": [
+    "15 triangles 4187960 maps 24 bytes 14176256"
+   ]
+  },
+  "AfterMoth": {
+   "mean": 5.465,
+   "p95": 6.812,
+   "vendors": [
+    "15 triangles 490547 maps 24 bytes 14176256"
+   ]
+  },
+  "AfterCentre": {
+   "mean": 5.387,
+   "p95": 6.46,
+   "vendors": [
+    "15 triangles 490547 maps 24 bytes 14176256"
+   ]
+  },
+  "LodMoth": {
+   "mean": 5.578,
+   "p95": 6.868,
+   "vendors": [
+    "15 triangles 490547 maps 24 bytes 14176256 near 1453386 full 4187960"
+   ]
+  },
+  "LodCentre": {
+   "mean": 5.635,
+   "p95": 6.965,
+   "vendors": [
+    "15 triangles 490547 maps 24 bytes 14176256 near 1453386 full 4187960"
+   ]
+  }
+ },
+ "note": "Before: single LOD. After: forced last LOD. Lod: screen-size LODs from LS_Vendors. Editor launcher, 1280x720, 450 warm frames.",
+ "exchange": {
+  "frames": 7,
+  "meanDelta": {
+   "Exchange0000": 0.006,
+   "Exchange0001": 0.008,
+   "Exchange0002": 0.0,
+   "Exchange0003": 0.0,
+   "Exchange0004": 0.009,
+   "Exchange0005": 0.027,
+   "Exchange0006": 0.0
+  },
+  "against": "BeforeLods"
+ }
+}

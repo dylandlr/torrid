@@ -1,7 +1,13 @@
+#include "Moth.inl"
+#include "Vendors.inl"
+#include "Porter.inl"
+#include "MarketAudio.inl"
+#include "Benchmark.inl"
     double StockRefresh=0.;
     V LastStocks=V(1.e7,1.e7);
     void FocusStock(bool Arrival=false)
     {
+        TendMoth();
         const double Now=FPlatformTime::Seconds();
         if(Floor>=0 || (!Arrival && Now<StockRefresh && (LastStocks-Here).SizeSquared()<25.))return;
         LastStocks=Here;StockRefresh=Now+2.7;
@@ -79,6 +85,8 @@
         if(VerdictAfter<=0.)
         {
             Notice=TEXT("The warden sells the market's water twice. His own meter erases the hill's share.");
+            if(Clippings.Contains(TEXT("spindle_tally")) || Pawn->Has(TEXT("spindle_tally")))
+                Notice+=TEXT("  The fifty litres missing from Moth's ice went up the same hill.");
             NoticeTime=7.;
         }
     }
@@ -93,6 +101,19 @@
             TEXT("Repaired the warden's meter. It runs backwards when the hill taps open.")};
         const int Before=Impressions();
         const FString Flag=FString::Printf(TEXT("spindle_docket_%d"),Stall->Trade);
+        // Orso's ice tally, read once after his docket. It does not count
+        // towards the four trades; it adds a line to the deduction.
+        const FString Tally=TEXT("spindle_tally");
+        if(Stall->Title.StartsWith(TEXT("Moth Salt Fish")) && (Clippings.Contains(Flag) || Pawn->Has(Flag)) && !Clippings.Contains(Tally) && !Pawn->Has(Tally))
+        {
+            Clippings.Add(Tally);
+            if(!Pawn->Marks.IsEmpty())Pawn->Marks.Add(Tally);
+            Notice=FString::Printf(TEXT("Ice tally     Paid for 240 litres. The porter's chit says 240. The drum took 190."));
+            NoticeTime=7.;
+            Pawn->Sound->Cue(TEXT("Chamber"));
+            UE_LOG(LogTemp,Display,TEXT("MOTH tally read"));
+            return true;
+        }
         Clippings.Add(Flag);
         if(!Pawn->Marks.IsEmpty())Pawn->Marks.Add(Flag);
         const int After=Impressions();
@@ -131,13 +152,15 @@
     }
     void CheckFair()
     {
+        if(BenchReview){RunBench();return;}
         if(FScreenshotRequest::IsScreenshotRequested())return;
         auto Fail=[](const TCHAR* Why){UE_LOG(LogTemp,Error,TEXT("SPINDLE fail %s"),Why);FPlatformMisc::RequestExit(false);};
         const int N=FairFrame++,Shot=N/38,F=N%38;
-        if(Shot==12)
+        if(Shot==14)
         {
             if(!EmptyFair && (VerdictAfter>0. || !Notice.Contains(TEXT("Cool and clear"))))
             {Fail(TEXT("tap reply"));return;}
+            if(!EmptyFair && !Orso.IsValid()){Fail(TEXT("proprietor"));return;}
             UE_LOG(LogTemp,Display,TEXT("SPINDLE PASS receipts %d"),Impressions());
             FPlatformMisc::RequestExit(false);return;
         }
@@ -165,6 +188,9 @@
                     }
                 }
                 UE_LOG(LogTemp,Display,TEXT("SPINDLE routes %d samples %d"),Total,PathsChecked);
+                int Faces[3]={};
+                for(const auto& Pair:Blocks)if(Pair.Value.LOD>=0)Faces[Pair.Value.LOD]+=Pair.Value.Count;
+                UE_LOG(LogTemp,Display,TEXT("SPINDLE geometry %d near %d mid %d far %d"),Faces[0]+Faces[1]+Faces[2],Faces[2],Faces[1],Faces[0]);
             }
             if(!EmptyFair && Shot==9 && (VerdictAfter>0. || !Notice.Contains(TEXT("sells the market")))){Fail(TEXT("deduction"));return;}
             if(!FindPitch(Shot%4)){Fail(TEXT("landing"));return;}
@@ -174,7 +200,27 @@
                 const bool Detected=NearPitch()!=nullptr;Look=Was;
                 if(Detected){Fail(TEXT("rear reach"));return;}
             }
-            if(Shot>=10)
+            if(Shot==13)
+            {
+                // The Tram 02 approach: arriving along the kerb from the tram side,
+                // looking back over the row with the towers behind the canopies.
+                const FSpindle* Stall=MothPitch();
+                if(!Stall || !TramApproach(*Stall)){Fail(TEXT("tram approach"));return;}
+                ReviewFov=74;
+            }
+            else if(Shot==12)
+            {
+                // The proprietor at conversation distance, from the street side.
+                const FSpindle* Stall=MothPitch();
+                if(!Stall){Fail(TEXT("moth pitch"));return;}
+                FocusPitch=*Stall;
+                Here=FocusPitch.Centre-Left(FocusPitch.Axis)*2.5;
+                Look=FRotator(-4.,Z(Left(FocusPitch.Axis),0).Rotation().Yaw,0.);
+                Stream(true);
+                if(!Allowed(Here,false)){Fail(TEXT("moth access"));return;}
+                if(!EmptyFair && (!Orso.IsValid() || OrsoStand!=Blocks.Find({-12,4})->Mesh)){Fail(TEXT("moth rig"));return;}
+            }
+            else if(Shot>=10)
             {
                 auto* Park=Blocks.Find({-12,4});
                 if(!Park || Park->Fans.IsEmpty()){Fail(TEXT("shelter"));return;}
@@ -192,7 +238,7 @@
                     if(Tap->Cycle!=0.){Fail(TEXT("valve"));return;}
                 }
             }
-            UE_LOG(LogTemp,Display,TEXT("SPINDLE frame %d %s %s %.4f"),Shot,Shot>=10?TEXT("Public tap"):*FocusPitch.Title,*Here.ToString(),Look.Yaw);
+            UE_LOG(LogTemp,Display,TEXT("SPINDLE frame %d %s %s %.4f"),Shot,Shot==13?TEXT("Tram 02 approach"):Shot>=10&&Shot<12?TEXT("Public tap"):*FocusPitch.Title,*Here.ToString(),Look.Yaw);
         }
         FocusStock();TickCopper(1./24.);ReviewDockets(1./24.);
         const V U=FocusPitch.Axis,W=Left(U);
@@ -217,15 +263,37 @@
             ReviewEye=EyeAt(Shot==8?7.:2.,Shot==8?-15.:-6.,Shot==8?14.7:1.78);
             ReviewAim=(EyeAt(Shot==8?-6.:-9.,Shot==8?6.:-1.7,1.9)-ReviewEye).Rotation();ReviewFov=85;
         }
-        else
+        else if(Shot<12)
         {
             ReviewEye=Shot==10?EyeAt(-4.6,-11.9,1.72):EyeAt(-.45,-3.39,1.52);
             ReviewAim=(EyeAt(Shot==10?0.:-.63,-.5,Shot==10?4.18:1.31)-ReviewEye).Rotation();ReviewFov=79;
+        }
+        else if(Shot==13)
+        {
+            ReviewEye=Anchor+Z(Here-Shift,Height(Here)+.14+TramEye)*100.;ReviewAim=Look;ReviewFov=74;
+        }
+        else
+        {
+            // Eye height across the counter. Orso stands 1.02 m behind it.
+            ReviewEye=EyeAt(.18,-2.5,1.66);ReviewAim=(EyeAt(0.,1.02,1.5)-ReviewEye).Rotation();ReviewFov=58;
+            if(F==23 && !EmptyFair && Orso.IsValid())
+            {
+                const FSpindle* Find=NearPitch();
+                if(!Find || !Find->Title.StartsWith(TEXT("Moth Salt Fish"))){Fail(TEXT("moth reach"));return;}
+                // Force the greeting from a known segment and confirm the cut lands on it.
+                Orso->SetPosition(2.99f,false);OrsoSegment=0.;TendMoth();
+                Orso->SetPosition(3.01f,false);TendMoth();
+                if(FMath::Floor(Orso->GetPosition()/MothAction)!=MothGreeting){Fail(TEXT("moth greeting"));return;}
+                UE_LOG(LogTemp,Display,TEXT("MOTH greeting %.2f helper %.3f phase %s"),Orso->GetPosition(),HelperTheta,MarketName(GMarketPhase));
+            }
         }
         if(F==35)
         {
             if(!EmptyFair && Shot<4)
             {
+                // The sample follows a settled arrival: the vendors' and Orso's maps
+                // can crowd the pool in the first second, so wait for the close stock again.
+                FocusStock(true);
                 auto* B=Blocks.Find({-12,4});
                 int Goods=0;
                 for(auto* Item:B->Exhibits)
@@ -239,7 +307,16 @@
                     for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
                         UE_LOG(LogTemp,Display,TEXT("SPINDLE maps %d %s %dx%d %d/%d"),Shot,*Map->GetName(),Map->GetSizeX(),Map->GetSizeY(),Map->GetNumResidentMips(),Map->GetNumMips());
                 }
-                if(Goods!=3){Fail(TEXT("inventory"));return;}
+                UE_LOG(LogTemp,Display,TEXT("SPINDLE goods %d %d"),Shot,Goods);
+                if(Goods<1 || Goods>8){Fail(TEXT("inventory"));return;}
+            }
+            if(!EmptyFair && Shot==12 && Orso.IsValid())
+            {
+                TArray<UTexture*> Maps;
+                MothTextures(Maps);
+                if(Maps.IsEmpty()){Fail(TEXT("moth maps"));return;}
+                for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
+                    UE_LOG(LogTemp,Display,TEXT("MOTH maps %d %s %dx%d %d/%d"),Shot,*Map->GetName(),Map->GetSizeX(),Map->GetSizeY(),Map->GetNumResidentMips(),Map->GetNumMips());
             }
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/
                 FString::Printf(TEXT("Pitch%02d.png"),Shot),true,false);

@@ -1,0 +1,82 @@
+    // Route audio for the Old Chimes market through the game's own spatial
+    // path (UTideAudio: positioned loops, the machine attenuation space with
+    // its low-pass, occlusion and reverb send, and a reverb room per area).
+    // Three installed ElevenLabs masters, never regenerated: the loom clatter
+    // on the brine helper's drum, the porters' works on the ice cart while it
+    // rolls, and the still-hour bed over the square. The tap keeps its cue.
+    struct FMarketLoop
+    {
+        FString Name;
+        TWeakObjectPtr<UAudioComponent> Voice;
+        float Level=1.f;
+    };
+    TArray<FMarketLoop> MarketLoops;
+    UPrimitiveComponent* MarketStand=nullptr;
+    bool MarketAudioFailed=false,MarketRoom=false;
+    // Off for the silent capture runs (-NoSound) as well as on request.
+    const bool MarketAudioOff=FParse::Param(FCommandLine::Get(),TEXT("NoMarketAudio")) || FParse::Param(FCommandLine::Get(),TEXT("NoSound"));
+    static constexpr int32 OldChimesArea=5,StreetArea=4;
+    void RetireMarketAudio()
+    {
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid()){Loop.Voice->Stop();Loop.Voice->DestroyComponent();}
+        MarketLoops.Reset();MarketStand=nullptr;
+        if(MarketRoom && Pawn && Pawn->Sound){Pawn->Sound->SetLocation(StreetArea);MarketRoom=false;}
+    }
+    bool StartLoop(const TCHAR* Name,USceneComponent* Mount,const Z& Offset,float Level,bool Machine)
+    {
+        UAudioComponent* Voice=Pawn->Sound?Pawn->Sound->LoopOn(Name,Mount,Offset,Level,Machine):nullptr;
+        if(!Voice)return false;
+        FMarketLoop& Loop=MarketLoops.AddDefaulted_GetRef();
+        Loop.Name=Name;Loop.Voice=Voice;Loop.Level=Level;
+        UE_LOG(LogTemp,Display,TEXT("MARKET audio start %s level %.2f machine %d at %.2f s"),Name,Level,Machine,FPlatformTime::Seconds()-MarketBorn);
+        return true;
+    }
+    void MountMarketAudio()
+    {
+        if(EmptyFair || MarketAudioOff || MarketAudioFailed || !Pawn->Sound)return;
+        const auto* B=Blocks.Find({-12,4});
+        const FSpindle* Stall=MothPitch();
+        if(!Stall || !B || !B->Mesh || !Orso.IsValid() || Helper.Num()!=2){if(MarketStand && (!B || MarketStand!=B->Mesh))RetireMarketAudio();return;}
+        if(MarketStand==B->Mesh)return;
+        RetireMarketAudio();
+        bool Ok=true;
+        // The brine helper: a loom's clatter stands in for its gear and drum rub.
+        Ok&=StartLoop(TEXT("WardLoom"),Helper[1],Z(0,0,0),.34f,true);
+        // The ice cart: the porters' works, silent until it rolls.
+        if(Cart)Ok&=StartLoop(TEXT("WorksPorter"),Cart,Z(0,0,40.),0.f,true);
+        // The square: a still-hour bed over the counter, on the wide passing space.
+        Ok&=StartLoop(TEXT("StillHour"),B->Mesh,Z(Stall->Centre-B->Site,Height(Stall->Centre)+2.5)*100.,.16f,false);
+        if(!Ok){MarketAudioFailed=true;RetireMarketAudio();UE_LOG(LogTemp,Warning,TEXT("MARKET audio unavailable"));return;}
+        MarketStand=B->Mesh;
+    }
+    void TendMarketAudio()
+    {
+        MountMarketAudio();
+        if(MarketLoops.IsEmpty() || !Pawn->Sound)return;
+        // The cart rolls only while the porter hauls it.
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksPorter"))
+            Loop.Voice->SetVolumeMultiplier(PorterStage==0?.5f:0.f);
+        // The market's own reverb room while the visitor stands in the charter
+        // parcels; the open street's room again beyond them.
+        const FSpindle* Stall=MothPitch();
+        if(!Stall)return;
+        const bool InMarket=(Here-Stall->Centre).Size()<70.;
+        if(InMarket!=MarketRoom)
+        {
+            MarketRoom=InMarket;
+            Pawn->Sound->SetLocation(InMarket?OldChimesArea:StreetArea);
+            UE_LOG(LogTemp,Display,TEXT("MARKET room %s"),InMarket?TEXT("Old Chimes"):TEXT("street"));
+        }
+    }
+    FString MarketAudioReport()const
+    {
+        FString Out;
+        const Z Ear=CopperEye();
+        for(const auto& Loop:MarketLoops)
+        {
+            if(!Loop.Voice.IsValid())continue;
+            const double Metres=Z::Dist(Ear,Loop.Voice->GetComponentLocation())/100.;
+            Out+=FString::Printf(TEXT("%s %.1fm %s %.2f; "),*Loop.Name,Metres,Loop.Voice->IsPlaying()?TEXT("on"):TEXT("off"),Loop.Voice->VolumeMultiplier);
+        }
+        return Out+FString::Printf(TEXT("room %s"),MarketRoom?TEXT("Old Chimes"):TEXT("street"));
+    }
