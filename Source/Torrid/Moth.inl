@@ -216,9 +216,39 @@
             }
         }
     }
+    // -SpindleCentre moves the visitor from the fish stall to the middle of
+    // the main parcel, looking back at it, for frame time at the market centre.
+    bool CentreStand=FParse::Param(FCommandLine::Get(),TEXT("SpindleCentre"));
+    void StandAtCentre()
+    {
+        if(!CentreStand)return;
+        const auto* B=Blocks.Find({-12,4});
+        const FSpindle* Stall=MothPitch();
+        if(!B || B->LOD!=2 || !Stall)return;
+        CentreStand=false;
+        const V Aim=(Stall->Centre-B->Site).GetSafeNormal();
+        Here=B->Site+Aim*(B->Pitches.Num()?2.:0.);
+        Look=FRotator(-6.,Z(Aim,0).Rotation().Yaw,0.);
+        Stream(true);
+        UE_LOG(LogTemp,Display,TEXT("MOTH centre %s %.1f"),*Here.ToString(),Look.Yaw);
+    }
+    // -MarketNight drops the sun to the horizon for the evening film. The
+    // story game's own light rig is untouched; this is the visitor only.
+    bool NightStand=FParse::Param(FCommandLine::Get(),TEXT("MarketNight"));
+    void NightLight()
+    {
+        if(!NightStand || !Pawn->Sun)return;
+        NightStand=false;
+        Pawn->Sun->SetRelativeRotation(FRotator(-5.,236.,0.));
+        Pawn->Sun->SetLightColor(FLinearColor(1.f,.46f,.22f));
+        Pawn->Sun->SetIntensity(Pawn->Sun->Intensity*.42f);
+        UE_LOG(LogTemp,Display,TEXT("MOTH night sun %s"),*Pawn->Sun->GetRelativeRotation().ToString());
+    }
     void TendMoth()
     {
         TurnMarket();
+        NightLight();
+        StandAtCentre();
         SeatMoth();
         TendVendors();
         if(!Orso.IsValid())return;

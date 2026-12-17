@@ -83,7 +83,21 @@ The other fifteen pitches on the main parcel have a proprietor each, at backgrou
 | Resident texture memory at the counter | 14.2 MB (84.3 MB at the full chain) |
 | Counter stock residency with the vendors present | 36 / 36 at 2K 12/12 after the tier change; one run at 9/12 before it |
 
-The triangle figure is the honest one: both street rigs carry a single LOD, so "background tier" here only lowers their texture requests, not their geometry. Generating mesh LODs for the two assets, or a lighter vendor body, is the next step before this ships. Not verified: how the two faces read at gameplay distance across fifteen counters, frame time with fifteen skinned figures, the packaged game. Still below the brief: two faces repeated across fifteen leases, no distinct inventory layouts or relationships between trades, the same idle for every Sef and every Mara, and no background crowd upgrade.
+Not verified: how the two faces read at gameplay distance across fifteen counters, the packaged game. Still below the brief: two faces repeated across fifteen leases, no distinct inventory layouts or relationships between trades, the same idle for every Sef and every Mara, and no background crowd upgrade.
+
+### Vendor LODs
+
+Both street rigs carried a single LOD, so the first vendor pass drew 4,187,960 triangles. [`Tools/vendor_lods.py`](../Tools/vendor_lods.py), run through `Tools/VendorLods.ps1`, now adds two reduction LODs to `SK_EX_Sef`, his five garments and `SK_EX_Mara` with Unreal's skeletal reduction: LOD0 untouched, LOD1 asked for 35% of the triangles and LOD2 for 12%, the head, neck and hands weighted to survive, screen sizes 0.26 and 0.10 so a vendor behind a counter sits on LOD1 from about 6 m and on LOD2 from about 15 m at 1280 × 720. The settings live in a `LS_Vendors` asset beside the meshes. Content is not in the repository; the script, [the record](Spindle/VendorLods.json) and [the measurements](Spindle/VendorPerf.json) are. Vendors no longer force a LOD; screen size picks it.
+
+| Measure | Before LODs | After, screen-size LODs |
+| --- | ---: | ---: |
+| Vertices, Sef body / Mara body (LOD0 → LOD1 → LOD2) | 115,698 / 180,335 | 49,355 → 31,120 / 91,125 → 50,477 |
+| Fifteen vendors at LOD0 / LOD1 / LOD2 | 4,187,960 / same / same | 4,187,960 / 1,453,386 / 490,547 |
+| Frame time at the Moth camera, mean / p95 | 5.96 / 7.72 ms | 5.58 / 6.87 ms |
+| Frame time at the market centre, mean / p95 | 5.47 / 6.45 ms | 5.64 / 6.97 ms |
+| Exchange gallery, Sef and Mara at LOD0, 7 matched frames | — | mean RGB difference ≤ 0.027 |
+
+Not verified: LOD1 and LOD2 faces and hands under a close inspection camera (judged from the 6 m stall view only), the packaged game. The reducer kept more vertices than asked at LOD2 (about 27%, not 12%); a stricter pass is possible if the silhouette holds.
 
 ### Coverage and limits
 

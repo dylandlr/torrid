@@ -15,16 +15,15 @@
     UPrimitiveComponent* VendorStand=nullptr;
     bool VendorsFailed=false;
     double VendorLast=0.;
-    int VendorTriangles=0;
+    int VendorTriangles=0,VendorNear=0,VendorFull=0;
     static double FacingYaw(V Direction){return Z(-Left(Direction),0).Rotation().Yaw;}
-    // Background tier: the last mesh LOD the asset carries, and texture
-    // requests as if the figure stood four times farther away. No prestream,
-    // so the counter stock keeps the streaming pool at a customer's arrival.
+    // Background tier: the reduction LODs from Tools/vendor_lods.py pick by
+    // screen size (LOD1 from about 6 m, LOD2 from about 15 m), and texture
+    // requests run as if the figure stood four times farther away. No
+    // prestream, so the counter stock keeps the streaming pool at arrival.
     static void BackgroundTier(USkeletalMeshComponent* C)
     {
         C->StreamingDistanceMultiplier=.25f;
-        const int Lods=C->GetNumLODs();
-        if(Lods>1)C->SetForcedLOD(Lods);
     }
     static int Faces(const USkeletalMesh* Mesh,int Lod)
     {
@@ -39,7 +38,7 @@
             for(auto* Layer:Vendor.Clothes)if(Layer)Layer->DestroyComponent();
             if(Vendor.Body.IsValid())Vendor.Body->DestroyComponent();
         }
-        Vendors.Reset();VendorStand=nullptr;VendorTriangles=0;
+        Vendors.Reset();VendorStand=nullptr;VendorTriangles=VendorNear=VendorFull=0;
     }
     void SeatVendors()
     {
@@ -105,15 +104,15 @@
             C->SetPosition(float(FMath::Fmod(double(Key(Item.Seed,11,3)%97)*.173,double(Clip->GetPlayLength()))),false);
             Vendor.Body=C;
             TArray<USkeletalMeshComponent*> Parts=Vendor.Clothes;Parts.Add(C);
-            int Shown=0,Full=0;
+            int Tier[3]={};
             for(auto* Part:Parts)
             {
                 const auto* Asset=Part->GetSkeletalMeshAsset();
-                Full+=Faces(Asset,0);
-                Shown+=Faces(Asset,FMath::Max(0,Part->GetNumLODs()-1));
+                for(int Lod=0;Lod<3;++Lod)Tier[Lod]+=Faces(Asset,FMath::Min(Lod,FMath::Max(0,Part->GetNumLODs()-1)));
             }
-            VendorTriangles+=Shown;
-            UE_LOG(LogTemp,Display,TEXT("MOTH vendor %s %s lods %d faces %d of %d"),*Item.Title,Her?TEXT("Mara"):TEXT("Sef"),C->GetNumLODs(),Shown,Full);
+            VendorTriangles+=Tier[2];
+            VendorNear+=Tier[1];VendorFull+=Tier[0];
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor %s %s lods %d faces %d/%d/%d"),*Item.Title,Her?TEXT("Mara"):TEXT("Sef"),C->GetNumLODs(),Tier[0],Tier[1],Tier[2]);
             for(auto* Part:Parts)for(int I=0;I<Part->GetNumMaterials();++I)if(auto* Material=Part->GetMaterial(I))
             {
                 TArray<UTexture*> Tiles;
@@ -130,7 +129,7 @@
             Bytes+=Map->CalcTextureMemorySizeEnum(TMC_AllMips);
             UE_LOG(LogTemp,Display,TEXT("MOTH vendor map %s %dx%d"),*Map->GetName(),Map->GetSizeX(),Map->GetSizeY());
         }
-        UE_LOG(LogTemp,Display,TEXT("MOTH vendors %d triangles %d maps %d bytes %lld"),Count,VendorTriangles,Maps.Num(),Bytes);
+        UE_LOG(LogTemp,Display,TEXT("MOTH vendors %d triangles %d maps %d bytes %lld near %d full %d"),Count,VendorTriangles,Maps.Num(),Bytes,VendorNear,VendorFull);
     }
     void TendVendors()
     {
