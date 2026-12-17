@@ -8,7 +8,22 @@
     UProceduralMeshComponent *Cart=nullptr,*IceCarried=nullptr,*IceLanded=nullptr;
     UPrimitiveComponent* PorterStand=nullptr;
     FTransform PorterFrame;
-    double PorterStart=0.,PorterSpeed=.56,PorterLast=0.;
+    double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.;
+    int PorterOverlaps=0,PorterWaits=0;
+    V PorterAt=V::ZeroVector;
+    // Anyone within reach ahead of her: the player, a resident on the street, or a vendor at a counter.
+    bool PorterBlocked(const V& At,const V& Forward)const
+    {
+        auto Ahead=[&](const V& Who,double Reach){const V D=Who-At;return D.Size()<Reach && Dot(D.GetSafeNormal(),Forward)>.5;};
+        if(Ahead(Here,1.1))return true;
+        for(const FVector& Person:Pawn->StreetPeople)
+        {
+            const V Who=V(Person.X,Person.Y)/100.+Shift;
+            if(Ahead(Who,1.0))return true;
+        }
+        for(const auto& Vendor:Vendors)if(Ahead(Vendor.Foot,.9))return true;
+        return false;
+    }
     int PorterStage=-1,PorterPhase=-1;
     bool PorterBeat=false,PorterFailed=false;
     FString PorterName;
@@ -169,6 +184,13 @@
         }
         // The rig looks down its local +Y like Brine's: a yaw of zero walks along +X.
         Porter->SetRelativeTransform(PorterPlace(X,Y,Yaw-90.));
+        if(Stall)
+        {
+            PorterAt=Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y;
+            // Overlap check against everyone, each frame she moves.
+            for(const FVector& Person:Pawn->StreetPeople){const V Who=V(Person.X,Person.Y)/100.+Shift;if((Who-PorterAt).Size()<.45)++PorterOverlaps;}
+            if((Here-PorterAt).Size()<.45)++PorterOverlaps;
+        }
         if(IceCarried)IceCarried->SetVisibility(Carrying);
         if(Pulling && Cart)Cart->SetRelativeTransform(PorterPlace(X-1.25,Y,90.));
     }
