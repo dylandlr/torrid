@@ -1,10 +1,29 @@
     FCopperCoach Coach;
+    int32 CoachRig=-1;
+    USceneComponent* CoachRigRoot=nullptr;
     V ParkAt=V::ZeroVector,ScoutAt=V(1.e8,1.e8);
     double ParkYaw=0.;
     bool IsParked=false;
     void ClearCoach()
     {
+        if(Pawn->Physics)Pawn->Physics->Unbind(CoachRig);
+        CoachRigRoot=nullptr;
         Coach.Clear();IsParked=false;ScoutAt=V(1.e8,1.e8);
+    }
+    // The cab's body rocks on its springs and its boiler breathes through the
+    // stack. Rebinds whenever the coach was rebuilt with another livery.
+    void DriveCoach()
+    {
+        if(!Pawn->Physics || !Coach.Root || !Coach.Platform.Mesh)return;
+        if(CoachRig>=0 && CoachRigRoot!=Coach.Root){Pawn->Physics->Unbind(CoachRig);CoachRigRoot=nullptr;}
+        if(CoachRig<0){CoachRig=Pawn->Physics->Bind(TEXT("SM_Cu_Coach"),Coach.Root,Coach.Platform.Mesh);CoachRigRoot=CoachRig>=0?Coach.Root:nullptr;}
+        if(CoachRig<0)return;
+        TideRig::FDrive D;
+        D.Work=FMath::Min(1.,FMath::Abs(Throttle)/16.4);
+        D.Motion=Throttle;
+        D.Crank=Coach.Angle[0];
+        D.Near=true;
+        Pawn->Physics->Drive(CoachRig,D);
     }
     bool CoachBlocks(V Q)const
     {
@@ -17,7 +36,10 @@
         if(!Cab || Floor>=0)return;
         IsParked=false;
         if(Coach.Build(Pawn,Chassis))
+        {
             Coach.Pose(Here,Shift,Look.Yaw);
+            DriveCoach();
+        }
         else
         {
             // Retain the legacy carriage on installations without this kit.
@@ -124,6 +146,8 @@
         if(!Coach.Build(Pawn,Closest(ParkAt)%6))return;
         IsParked=true;
         Coach.Pose(ParkAt,Shift,ParkYaw);
+        // A parked cab keeps its pilot light: the stack breathes while it waits.
+        DriveCoach();
     }
 #if !UE_BUILD_SHIPPING
     bool CoachCall()

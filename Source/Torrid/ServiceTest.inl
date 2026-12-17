@@ -86,6 +86,7 @@
         constexpr int Expected[]={2,4,4,5};
         if(Parts!=Expected[K] || !J.Chassis.Parts[FServiceChassis::Tool].IsValid())return TEXT("incomplete underframe");
         if(K==3 && (!J.Chassis.Lens.IsValid() || !J.Chassis.Lens->IsVisible()))return TEXT("inspection lamp");
+        if(Pawn->Physics && Pawn->Physics->Ready() && (J.Rig<0 || !Pawn->Physics->Healthy(J.Rig)))return TEXT("rig physics");
         if(CheckPerson && (K!=3 || Floor==102))
         {
             constexpr int Attendants[]={15,18,6,3};
@@ -252,6 +253,7 @@
                 if(ServiceIdle[K].Equals(Gear->GetRelativeTransform(),1.e-5)){Fail(TEXT("no articulated motion"));return;}
                 if(K && (J.Position-ServiceOrigin[K]).Size()<.21){Fail(TEXT("stationary transport"));return;}
                 UE_LOG(LogTemp,Display,TEXT("VEY service route %d %d person=%d work=%.3f"),Cut,K,J.Person,J.Work);
+                if(Pawn->Physics && J.Rig>=0)UE_LOG(LogTemp,Display,TEXT("VEY service rig %d %d %s"),Cut,K,*Pawn->Physics->Report(J.Rig));
             }
         }
         if(F==Probe-1)

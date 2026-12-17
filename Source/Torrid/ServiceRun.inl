@@ -16,6 +16,7 @@
         for(auto& J:Jobs)
         {
             if(J.Active && J.Kind<3 && J.Person>=0)Paths[J.Person].Key=Paths[J.Person].Value=V::ZeroVector;
+            if(Pawn->Physics)Pawn->Physics->Unbind(J.Rig);
             J.Drive.Release();
             J.Chassis.Clear();
             if(J.Bounce)J.Bounce->DestroyComponent();
@@ -62,6 +63,10 @@
             J.Bounce->RegisterComponent();
         }
         J.Chassis.Build(K,Pawn,J.Root);
+        // Opt the casting into the rig physics: the body rocks on its underframe,
+        // the boiler vents and bursts, steam leaves the ports in the profile.
+        if(Pawn->Physics)J.Rig=Pawn->Physics->Bind(FString::Printf(TEXT("SM_Vey_%s"),Id),J.Root,J.Body);
+        J.LastRun=0.;
         constexpr double Seconds[]={14.,17.,19.,21.};
         J.Period=Seconds[K];
         J.Time=(.06+.161*K)*J.Period;
@@ -93,6 +98,14 @@
             Dial.Box(Tap.X,Tap.Y,Tap.Z-.528,.017,.023,.32,0xD4FFFF,1,.09);
             Dial.Finish(Pawn,V::ZeroVector);
             J.Float=Valve.Mesh;J.Float->AttachToComponent(J.Root,FAttachmentTransformRules::SnapToTargetIncludingScale);
+            // Condensate drips from the mouth of the gravity line onto the gauge.
+            if(Pawn->Physics && J.Rig>=0)
+            {
+                TideRig::FPort Drip;
+                Drip.Kind=TideRig::FPort::Drip;Drip.At=Tap+Z(0.,0.,.02);Drip.Dir=-Z::UpVector;
+                Drip.Rate=1.1;Drip.Size=.01;Drip.Speed=.1;Drip.Life=1.2;Drip.Spread=.1;
+                Pawn->Physics->AddPort(J.Rig,Drip);
+            }
         }
         UE_LOG(LogTemp,Display,TEXT("VEY service %s person %d floor %d range %.1f"),Id,J.Person,Floor,(J.B-(Floor<0?Here:In)).Size());
     }
@@ -129,6 +142,18 @@
             J.Body->SetRelativeLocationAndRotation(Z(0,0,Rise[K]+Vibration),FRotator(Bow[K]*J.Work,180.,Vibration*.72));
             J.Chassis.Pose(J.Time,J.Work,Run);
             AdvanceTrain(J,Dt,(P>.05 && P<.28) || (P>.7 && P<.95)?1.:0.);
+            if(Pawn->Physics && J.Rig>=0)
+            {
+                // The pose above is the rest the mount rocks about. Travel speed
+                // comes from the distance the wheels rolled, the crank from the gear train.
+                TideRig::FDrive D;
+                D.Work=J.Work;
+                D.Motion=Dt>1.e-4?(Run-J.LastRun)/Dt:0.;
+                D.Crank=J.Drive.Phase;
+                D.Near=J.Drive.Detailed;
+                Pawn->Physics->Drive(J.Rig,D);
+            }
+            J.LastRun=Run;
             if(J.Float)J.Float->SetRelativeLocation(Z(0,0,J.Work*22.));
             if(Old<.34 && P>=.34 && ((Floor<0?Here:In)-J.B).Size()<7.)
             {
