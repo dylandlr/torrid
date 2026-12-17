@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "updated": "2026-12-17T19:40:00Z",
+  "agents": ["codex", "claude-code", "gemini"],
+  "rules": "Docs/ProjectRoom/HANDOFF.md",
+  "board": "Project Room artifact on claude.ai (Custom view)",
+  "items": [
+    {
+      "id": "old-chimes-gaps",
+      "title": "Old Chimes gaps pass",
+      "owner": "claude-code",
+      "state": "working",
+      "branch": "claude/old-chimes-gaps",
+      "base": "6a5dd3063d3a9b1547eeba6ac80d3f805712ffc4",
+      "head": null,
+      "claimed": "2026-12-17T18:25:00Z",
+      "heartbeat": "2026-12-17T19:08:00Z",
+      "next": "Eight distinct vendor faces from existing sculpts, scored on the matched market cameras.",
+      "remaining": [
+        "vendor face variety",
+        "tower crown and base variety",
+        "animate hoist, bell mechanisms and red municipal cloth",
+        "ice porter collision avoidance",
+        "market audio density and score ducking",
+        "play the two rendered Fish Audio takes through the TideAudio Emit path",
+        "fix the skyline standing-spot check",
+        "re-run captures, metered films and the packaged build"
+      ],
+      "resume": "Continue the Torrid Old Chimes gaps pass on branch claude/old-chimes-gaps (base 6a5dd30). Work the remaining list in order, one commit each. Fish Audio for voices, ElevenLabs for effects, fal for images, Blender for geometry. No new spending: Art/Moth/Orso_Count.wav and Art/Moth/Porter_Ice.wav are already rendered and paid for. Never push to main. End by reporting what is still short of the bar and what you did not verify."
+    },
+    {
+      "id": "project-room",
+      "title": "Project Room dashboard",
+      "owner": "claude-code",
+      "state": "working",
+      "branch": "claude/project-thread-m49roh",
+      "base": "6a5dd3063d3a9b1547eeba6ac80d3f805712ffc4",
+      "head": null,
+      "claimed": "2026-12-17T18:48:00Z",
+      "heartbeat": "2026-12-17T19:40:00Z",
+      "next": "Keep the artifact in step with main, the releases and this file.",
+      "resume": "The Project Room is a claude.ai artifact (Custom view). It is a static snapshot: refresh it from main, the releases, the project threads and the media on the production machine."
+    },
+    {
+      "id": "tower-crowns",
+      "title": "Tower crown and base variety",
+      "owner": null,
+      "state": "unclaimed",
+      "needs": ["blender", "unreal", "production machine"],
+      "starts": "BoroughTowers.inl",
+      "done": "No view from the nine benchmark stops repeats a crown, scored on matched cameras."
+    },
+    {
+      "id": "market-clock-motion",
+      "title": "Moving hoist, bell and cloth",
+      "owner": null,
+      "state": "unclaimed",
+      "needs": ["unreal", "production machine"],
+      "starts": "the market clock actors in Spindle.inl",
+      "done": "Two full cycles recorded at game speed with no part lost or sliding."
+    },
+    {
+      "id": "porter-avoidance",
+      "title": "Ice porter collision avoidance",
+      "owner": null,
+      "state": "unclaimed",
+      "needs": ["unreal", "production machine"],
+      "starts": "the porter route added in d5cd596",
+      "done": "One morning run with no interpenetration and a clear return aisle."
+    },
+    {
+      "id": "market-audio",
+      "title": "Market audio density",
+      "owner": null,
+      "state": "unclaimed",
+      "needs": ["existing ElevenLabs effects, no spend"],
+      "starts": "TideAudio Emit path and the market reverb room",
+      "done": "The meter shows market loops above the floor at every stop, the score ducks, the street song does not restart."
+    },
+    {
+      "id": "skyline-standing-spot",
+      "title": "Skyline standing-spot check",
+      "owner": null,
+      "state": "unclaimed",
+      "needs": ["unreal", "production machine"],
+      "starts": "the skyline stop of the benchmark route",
+      "done": "The standing-spot check passes in all three market phases."
+    },
+    {
+      "id": "sef-fish-take",
+      "title": "Sef Fish take over the importer limit",
+      "owner": null,
+      "state": "blocked",
+      "blocked_on": "dyl",
+      "note": "The take runs 3.66 s against a 3.6 s importer limit. Trim, split, or raise the limit."
+    },
+    {
+      "id": "citywide-step-1",
+      "title": "Citywide rollout, ground contact",
+      "owner": null,
+      "state": "unclaimed",
+      "needs": ["blender", "unreal", "production machine"],
+      "starts": "Kettle Mile and Blue Hospital",
+      "done": "One corner passes inspection at 0.5, 2 and 10 m in sun, shade and low side light."
+    }
+  ]
+}
