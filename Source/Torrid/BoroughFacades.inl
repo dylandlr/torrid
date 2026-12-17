@@ -1130,6 +1130,7 @@ void Facade(FPen& P,const FLot& L,int Detail)
     if(Family!=TowerNone)
     {
         VeyTowerCrown(P,L,C,Patina,UpperW,UpperD,Deck,Detail,Family);
+        if(Detail==2)VeyTowerEntrance(P,L,C,W,Family);
     }
     else if(HighWorks)
     {
