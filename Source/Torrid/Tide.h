@@ -169,7 +169,7 @@ public:
     int32 WorkshopTrial() const {return Upstairs() && !OnBridge() && Uppers[FloorIndex].Home/3==2?Uppers[FloorIndex].Home-5:0;}
     void StartBell(bool Practice);
     void LeaveBell();
-    void BellSound(const TCHAR* Key);
+    void BellSound(const TCHAR* Key, const FVector* Impact = nullptr);
     void BellStep(float Dt,int Command,bool Strike);
     void BellControl(float Dt,APlayerController* PC);
     void BellRender(const FVector& At,const FRotator& Angle);
@@ -276,6 +276,7 @@ public:
     void DriverTour();
     void CityTour();
     void ShowFleet();
+    void FleetSound(bool bHorn);
     void SetHarbourMeshes();
     void IslandTraffic();
     void IslandJournal();

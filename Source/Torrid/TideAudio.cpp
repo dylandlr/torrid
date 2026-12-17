@@ -7,6 +7,13 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundWaveProcedural.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/ReverbEffect.h"
+#if !UE_BUILD_SHIPPING
+#include "AudioDevice.h"
+#include "ISubmixBufferListener.h"
+#include "Engine/World.h"
+#endif
 
 namespace TidePcm
 {
@@ -43,6 +50,7 @@ namespace TidePcm
         return Name == TEXT("Rain");
     }
 
+    const FName RoomTag(TEXT("TorridAcoustics"));
     const FName MarketTag(TEXT("TorridMarket"));
     const FName FinaleTag(TEXT("TorridFinale"));
     const FName ListenTag(TEXT("TorridListen"));
@@ -238,7 +246,7 @@ float UTideAudio::VolumePose(const FString& Node,float Seconds) const
     return Vowel*FMath::SmoothStep(.012f,.167f,FMath::Sqrt(4*Sum/(End-Start)));
 }
 
-USoundWaveProcedural* UTideAudio::MakeWave(const FString& Name, bool bRepeat, float Pan, float Damping)
+USoundWaveProcedural* UTideAudio::MakeWave(const FString& Name, bool bRepeat, bool bPointSource)
 {
     auto& Clip = Clips.FindOrAdd(Name);
     if (!Clip)
@@ -258,28 +266,31 @@ USoundWaveProcedural* UTideAudio::MakeWave(const FString& Name, bool bRepeat, fl
     }
 
     const int32 Frames = (Clip->Num() - TidePcm::HeaderBytes) / TidePcm::FrameBytes;
-    // Never pan a cached master. Two walkers may trigger the same take
-    // from opposite directions while a previous instance is still playing.
+    // A point source has one signal. The mixer derives speaker gains from the
+    // current listener transform every buffer. Keep the stereo master intact for
+    // UI, listening, voice analysis and any non-positional use of the same take.
     auto Data = Clip;
-    if (Pan != 0.f || Damping != 0.f)
+    int32 Start = TidePcm::HeaderBytes;
+    if (bPointSource)
     {
-        auto Positioned = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>(*Clip);
-        int16* PCM = reinterpret_cast<int16*>(Positioned->GetData() + TidePcm::HeaderBytes);
-        const float GainL = FMath::Sqrt(1.f - Pan);
-        const float GainR = FMath::Sqrt(1.f + Pan);
-        float Sample = 0.f;
-        for (int32 I = 0; I < Frames; ++I)
+        auto& Mono = MonoClips.FindOrAdd(Name);
+        if (!Mono)
         {
-            // Walk files are dual-mono. Attenuate high frequencies gradually
-            // as the contact recedes across the square.
-            Sample += (1.f - Damping) * (float(PCM[2*I]) - Sample);
-            PCM[2*I]   = int16(FMath::Clamp(Sample * GainL, -32767.f, 32767.f));
-            PCM[2*I+1] = int16(FMath::Clamp(Sample * GainR, -32767.f, 32767.f));
+            auto Bytes = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>();
+            Bytes->SetNumUninitialized(Frames * sizeof(int16));
+            const auto* Input = reinterpret_cast<const int16*>(Clip->GetData() + Start);
+            auto* Output = reinterpret_cast<int16*>(Bytes->GetData());
+            for (int32 I = 0; I < Frames; ++I)
+            {
+                Output[I] = int16((int32(Input[I*2]) + Input[I*2+1]) / 2);
+            }
+            Mono = Bytes;
         }
-        Data = Positioned;
+        Data = Mono;
+        Start = 0;
     }
     USoundWaveProcedural* Wave = NewObject<USoundWaveProcedural>();
-    Wave->NumChannels = 2;
+    Wave->NumChannels = bPointSource ? 1 : 2;
     Wave->SetSampleRate(TidePcm::Rate);
     Wave->SetNumFrames(Frames);
     Wave->Duration = static_cast<float>(Frames) / TidePcm::Rate;
@@ -293,7 +304,7 @@ USoundWaveProcedural* UTideAudio::MakeWave(const FString& Name, bool bRepeat, fl
     // time and wrap within the same request, even halfway through a render buffer.
     // No file access or game-thread object references on the audio render thread.
     Wave->OnSoundWaveProceduralUnderflow.BindLambda(
-        [Data, Offset = TidePcm::HeaderBytes, bRepeat]
+        [Data, Start, Offset = Start, bRepeat]
         (USoundWaveProcedural* Stream, int32 Samples) mutable
         {
             int32 Remaining = FMath::Max(8192, Samples * 2);
@@ -305,7 +316,7 @@ USoundWaveProcedural* UTideAudio::MakeWave(const FString& Name, bool bRepeat, fl
                     {
                         return;
                     }
-                    Offset = TidePcm::HeaderBytes;
+                    Offset = Start;
                 }
                 const int32 Count = FMath::Min(Remaining, Data->Num() - Offset);
                 Stream->QueueAudio(Data->GetData() + Offset, Count);
@@ -399,6 +410,25 @@ void UTideAudio::SetLocation(int32 InLocation)
     TidePcm::FadeGroup(Cues,TEXT("Trade"),.28f);
     TidePcm::FadeGroup(Cues, TidePcm::StreetTag, .095f);
     Area = Next;
+    // Short, dry returns in open air. The stone vault has a longer, darker tail.
+    struct FRoom { float Decay, Delay, HighRatio, Wet; };
+    static constexpr FRoom Spaces[] = {
+        {1.12f, .019f, .71f, .43f}, {.39f, .033f, .55f, .16f},
+        {2.35f, .028f, .61f, .62f}, {.63f, .024f, .68f, .24f},
+        {.76f, .016f, .64f, .32f}
+    };
+    static_assert(UE_ARRAY_COUNT(Spaces) == UE_ARRAY_COUNT(TidePcm::Locations));
+    const FRoom& Room = Spaces[Area];
+    if (Rooms.IsEmpty()) Rooms.SetNum(UE_ARRAY_COUNT(Spaces));
+    if (!Rooms[Area])
+    {
+        auto* Effect = NewObject<UReverbEffect>(this);
+        Effect->DecayTime = Room.Decay;
+        Effect->ReflectionsDelay = Room.Delay;
+        Effect->DecayHFRatio = Room.HighRatio;
+        Rooms[Area] = Effect;
+    }
+    UGameplayStatics::ActivateReverbEffect(this, Rooms[Area], TidePcm::RoomTag, 0.f, Room.Wet, .65f);
     InterruptSpeech();
     TidePcm::FadeGroup(Cues, TidePcm::ListenTag, .21f);
     const float Duration = 1.26f;
@@ -436,7 +466,92 @@ void UTideAudio::SpeechFinished(UAudioComponent* Finished)
     }
 }
 
+UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, const FVector& Position,
+                                  USceneComponent* Parent, float Level, float Pitch)
+{
+    // Inner and outer radii in cm, then low-pass cutoff at the outer edge.
+    // The trial's warning must carry across the arena, even behind the player.
+    struct FRange { float Inner, Outer, Cutoff; };
+    static constexpr FRange Ranges[] = {
+        {165,  800, 4800}, // sole
+        {135,  900, 5400}, // hand tool
+        {230, 1600, 5800}, // machinery
+        {300, 2600, 7300}, // bell / horn
+        {420, 4200, 4900}, // passing swarm
+        {460, 2100, 7900}, // combat
+        {420, 1900, 8500}, // in-world speech
+    };
+    static_assert(UE_ARRAY_COUNT(Ranges) == int32(ESpace::Count));
+    if (!Wave || Position.ContainsNaN() || (Parent && (!IsValid(Parent) || !Parent->IsRegistered())))
+        return nullptr;
+
+    const int32 Index = int32(Space);
+    if (Profiles.IsEmpty()) Profiles.SetNum(UE_ARRAY_COUNT(Ranges));
+    USoundAttenuation* Profile = Profiles[Index].Get();
+    if (!Profile)
+    {
+        Profile = NewObject<USoundAttenuation>(this);
+        Profiles[Index] = Profile;
+        const FRange& Range = Ranges[Index];
+        auto& A = Profile->Attenuation;
+        A.bSpatialize = true;
+        A.SpatializationAlgorithm = SPATIALIZATION_Default;
+        A.NonSpatializedRadiusStart = 72.f;
+        A.NonSpatializedRadiusEnd = 15.f;
+        A.bAttenuate = true;
+        A.AttenuationShape = EAttenuationShape::Sphere;
+        A.AttenuationShapeExtents = FVector(Range.Inner, 0, 0);
+        A.FalloffDistance = Range.Outer - Range.Inner;
+        A.DistanceAlgorithm = EAttenuationDistanceModel::Custom;
+        auto* Curve = A.CustomAttenuationCurve.GetRichCurve();
+        Curve->AddKey(0.f, 1.f);
+        Curve->AddKey(.25f, .65f);
+        Curve->AddKey(.55f, .32f);
+        Curve->AddKey(.85f, .09f);
+        Curve->AddKey(1.f, 0.f);
+        A.bAttenuateWithLPF = true;
+        A.bEnableLogFrequencyScaling = true;
+        A.LPFRadiusMin = Range.Inner;
+        A.LPFRadiusMax = Range.Outer;
+        A.LPFFrequencyAtMin = 20000.f;
+        A.LPFFrequencyAtMax = Range.Cutoff;
+        A.bEnableOcclusion = true;
+        A.OcclusionTraceChannel = ECC_Visibility;
+        A.bUseComplexCollisionForOcclusion = false;
+        A.OcclusionLowPassFilterFrequency = 2400.f;
+        A.OcclusionVolumeAttenuation = .56f;
+        A.OcclusionInterpolationTime = .14f;
+        A.bEnableReverbSend = true;
+        A.ReverbSendMethod = EReverbSendMethod::Linear;
+        A.ReverbDistanceMin = Range.Inner;
+        A.ReverbDistanceMax = Range.Outer;
+        A.ReverbWetLevelMin = .035f;
+        A.ReverbWetLevelMax = .17f;
+    }
+    Wave->AttenuationSettings = Profile;
+    if (Parent)
+        return UGameplayStatics::SpawnSoundAttached(Wave, Parent, NAME_None, Position,
+            EAttachLocation::KeepRelativeOffset, true, Level, Pitch, 0.f, Profile);
+    return UGameplayStatics::SpawnSoundAtLocation(this, Wave, Position, FRotator::ZeroRotator,
+                                                   Level, Pitch, 0.f, Profile);
+}
+
 void UTideAudio::Cue(const FString& Name)
+{
+    PlayCue(Name, nullptr, nullptr);
+}
+
+void UTideAudio::CueAt(const FString& Name, const FVector& WorldPosition)
+{
+    PlayCue(Name, &WorldPosition, nullptr);
+}
+
+void UTideAudio::CueOn(const FString& Name, USceneComponent* Parent, FVector Offset)
+{
+    if (IsValid(Parent) && Parent->IsRegistered()) PlayCue(Name, &Offset, Parent);
+}
+
+void UTideAudio::PlayCue(const FString& Name, const FVector* Position, USceneComponent* Parent)
 {
     if (bMasterMuted || Name.IsEmpty() || FPaths::GetCleanFilename(Name) != Name ||
         TidePcm::IsLoop(Name))
@@ -474,10 +589,10 @@ void UTideAudio::Cue(const FString& Name)
         Id = TidePcm::Locations[Area].Listen;
     }
 
-    USoundWaveProcedural* Wave = MakeWave(Id, false);
+    USoundWaveProcedural* Wave = MakeWave(Id, false, Position != nullptr);
     if (!Wave && Id != Name)
     {
-        Wave = MakeWave(Name, false);
+        Wave = MakeWave(Name, false, Position != nullptr);
     }
     if (!Wave)
     {
@@ -510,7 +625,11 @@ void UTideAudio::Cue(const FString& Name)
         TidePcm::FadeGroup(Cues, Group, .11f);
     }
     const float Pitch = bStep ? FMath::FRandRange(.922f, 1.078f) : 1.f;
-    if (UAudioComponent* Voice = UGameplayStatics::SpawnSound2D(this, Wave, Level, Pitch))
+    const bool bSignal = Name == TEXT("Chime") || Name == TEXT("PortHorn") || Name == TEXT("PortWhistle");
+    const ESpace Space = bSpeech ? ESpace::Voice : bTrial ? ESpace::Battle : bSignal ? ESpace::Bell : ESpace::Machine;
+    UAudioComponent* Voice = Position ? Emit(Wave, Space, *Position, Parent, Level, Pitch)
+                                      : UGameplayStatics::SpawnSound2D(this, Wave, Level, Pitch);
+    if (Voice)
     {
         if (bTrial || Group==TEXT("TrialCall"))
             Voice->ComponentTags.Add(TEXT("TrialAudio"));
@@ -534,15 +653,15 @@ void UTideAudio::Cue(const FString& Name)
     }
 }
 
-void UTideAudio::StormCall(bool Start,float Distance)
+void UTideAudio::StormCall(USceneComponent* Leader)
 {
     if(StormVoice.IsValid())StormVoice->FadeOut(.22f,0.f);
     StormVoice.Reset();
-    if(!Start || bMasterMuted || bDialogueQuiet || Speech.IsValid() || Area!=4)return;
-    if(auto* Wave=MakeWave(TEXT("StormWings"),false))
+    if(!IsValid(Leader) || bMasterMuted || bDialogueQuiet || Speech.IsValid() || Area!=4)return;
+    if(auto* Wave=MakeWave(TEXT("StormWings"),false,true))
     {
-        const float Gain=.47f*(1.f-.64f*FMath::Clamp(Distance/25.f,0.f,1.f));
-        if(auto* Voice=UGameplayStatics::SpawnSound2D(this,Wave,Gain))
+        Cues.RemoveAllSwap([](const auto& Item) { return !Item.IsValid(); });
+        if(auto* Voice=Emit(Wave, ESpace::Swarm, FVector::ZeroVector, Leader, .56f))
         {
             Voice->ComponentTags.Add(TidePcm::StreetTag);
             Voice->StopDelayed(Wave->Duration+.08f);
@@ -552,13 +671,13 @@ void UTideAudio::StormCall(bool Start,float Distance)
         }
     }
 }
-void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, float Pan)
+void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact)
 {
     static_assert(StreetCount == UE_ARRAY_COUNT(TidePcm::Residents));
     const float Reach = AtWork ? 9.f : 8.f;
     if (bMasterMuted || Area != 4 || bTrial || bEnding || bDialogueQuiet || Speech.IsValid() ||
         Resident < 0 || Resident >= int32(UE_ARRAY_COUNT(TidePcm::Residents)) ||
-        !(Meters >= 0.f && Meters < Reach) || !FMath::IsFinite(Pan))
+        !(Meters >= 0.f && Meters < Reach) || Contact.ContainsNaN())
     {
         return;
     }
@@ -593,20 +712,13 @@ void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meter
     const int32 Alternate = (Counter++ + Resident) & 1;
     const int32 Take = AtWork ? Alternate + 1 : 2*Alternate + (Left ? 1 : 2);
     const FString Id = FString::Printf(TEXT("Walk%s%d"), AtWork ? Profile.Trade : Profile.Sole, Take);
-    const float Distance = FMath::Max(0.f, Meters - .8f);
-    const float RollOff = (1.f - FMath::SmoothStep(Reach*.55f, Reach, Meters)) /
-                          FMath::Sqrt(1.f + .275f * Distance * Distance);
-    const float Level = (AtWork ? .351f : .312f) * RollOff;
-    if (Level < .009f)
-    {
-        return;
-    }
-    USoundWaveProcedural* Wave = MakeWave(Id, false, FMath::Clamp(Pan, -1.f, 1.f),
-                                          .58f * Distance / Reach);
+    // Meters is only a scheduling hint. The engine owns the full distance curve.
+    const float Level = AtWork ? .351f : .312f;
+    USoundWaveProcedural* Wave = MakeWave(Id, false, true);
     if (Wave)
     {
         const float Pitch = (AtWork ? 1.f : Profile.Pitch) * FMath::FRandRange(.979f, 1.021f);
-        if (UAudioComponent* Voice = UGameplayStatics::SpawnSound2D(this, Wave, Level, Pitch))
+        if (UAudioComponent* Voice = Emit(Wave, AtWork ? ESpace::Work : ESpace::Step, Contact, nullptr, Level, Pitch))
         {
             Voice->ComponentTags.Add(TidePcm::StreetTag);
             Voice->StopDelayed(Wave->Duration / Pitch + .08f);
@@ -689,6 +801,121 @@ void UTideAudio::SetMuted(bool bMuted)
     }
 }
 
+#if !UE_BUILD_SHIPPING
+// Run with -game -TideTest=SpatialAudio and an audio device. Exercise the real
+// mixer components, including simultaneous stereo and mono uses of one file.
+bool UTideAudio::VerifySpatial(const FVector& Listener)
+{
+    SetMuted(false);
+    const FVector Left = Listener - FVector(0, 215, 0);
+    const FVector Right = Listener + FVector(0, 215, 0);
+    auto* Rig = NewObject<USceneComponent>(GetOwner());
+    Rig->SetWorldLocation(Left);
+    Rig->RegisterComponent();
+    Cue(TEXT("Chime"));
+    auto* Stereo = Cues.IsEmpty() ? nullptr : Cues.Last().Get();
+    CueOn(TEXT("Chime"), Rig);
+    auto* Moving = Cues.IsEmpty() ? nullptr : Cues.Last().Get();
+    CueAt(TEXT("PortPiston"), Left);
+    auto* Fixed = Cues.IsEmpty() ? nullptr : Cues.Last().Get();
+    const auto* A = Moving ? Moving->GetAttenuationSettingsToApply() : nullptr;
+    const auto* Original = Stereo ? Cast<USoundWaveProcedural>(Stereo->GetSound()) : nullptr;
+    const auto* Point = Moving ? Cast<USoundWaveProcedural>(Moving->GetSound()) : nullptr;
+    bool Pass = Original && Point && Original->NumChannels == 2 && Point->NumChannels == 1 &&
+        Original->Duration == Point->Duration && Moving->IsPlaying() && Moving->bAllowSpatialization &&
+        A && A->bSpatialize && A->bAttenuate && A->bAttenuateWithLPF && A->bEnableOcclusion &&
+        Moving->GetAttachParent() == Rig && Moving->GetComponentLocation().Equals(Left);
+    UE_LOG(LogTemp,Display,TEXT("TORRID SPATIAL stereo=%d point=%d playing=%d spatial=%d attached=%d location=%d initial=%d"),
+        Original ? Original->NumChannels : -1, Point ? Point->NumChannels : -1,
+        Moving && Moving->IsPlaying(), Moving && Moving->bAllowSpatialization,
+        Moving && Moving->GetAttachParent() == Rig, Moving && Moving->GetComponentLocation().Equals(Left), Pass);
+    Rig->SetWorldLocation(Right);
+    Pass &= Moving && Moving->GetComponentLocation().Equals(Right) && Fixed &&
+            Fixed->GetComponentLocation().Equals(Left);
+    UE_LOG(LogTemp,Display,TEXT("TORRID SPATIAL moved=%d fixed=%d"),
+        Moving && Moving->GetComponentLocation().Equals(Right), Fixed && Fixed->GetComponentLocation().Equals(Left));
+    for (int32 I = 0; I < int32(ESpace::Count); ++I)
+    {
+        auto* Voice = Emit(MakeWave(TEXT("WalkHeel1"), false, true), ESpace(I), Right, nullptr, .01f);
+        const auto* Settings = Voice ? Voice->GetAttenuationSettingsToApply() : nullptr;
+        if (!Settings)
+        {
+            UE_LOG(LogTemp,Warning,TEXT("TORRID SPATIAL missing profile %d"),I);
+            Pass = false;
+            continue;
+        }
+        const float Near = Settings->AttenuationShapeExtents.X;
+        const float Span = Settings->FalloffDistance;
+        const float Half = Settings->Evaluate(FTransform::Identity, FVector(Near + .5f*Span, 0, 0));
+        const float Inside = Settings->Evaluate(FTransform::Identity, FVector::ZeroVector);
+        const float Outside = Settings->Evaluate(FTransform::Identity, FVector(Near + Span + 1, 0, 0));
+        UE_LOG(LogTemp,Display,TEXT("TORRID SPATIAL profile %d near %.3f mid %.3f far %.3f"), I, Inside, Half, Outside);
+        Pass &= Inside > .99f && Half > .1f && Half < .7f && Outside < .001f;
+        Voice->Stop();
+    }
+    SetMuted(true);
+    Rig->DestroyComponent();
+    return Pass && Cues.IsEmpty();
+}
+
+// Collect only energy totals from this game's stereo output. No sample capture,
+// disk writes or calls back into game objects on the mixer thread.
+class FTideStereoMeter final : public ISubmixBufferListener
+{
+public:
+    std::atomic<int32> Window{-1};
+    double Energy[3][2] = {};
+    std::atomic<int32> Completed{-1};
+    void OnNewSubmixBuffer(const USoundSubmix*, float* Data, int32 Count, int32 Channels, int32, double) override
+    {
+        const int32 Index = Window.load();
+        if (Index >= 0 && Index < 3 && Channels == 2)
+        {
+            for (int32 I = 0; I < Count; ++I)
+                Energy[Index][I & 1] += FMath::Square(double(Data[I]));
+        }
+        Completed.store(Index);
+    }
+};
+
+bool UTideAudio::MeasureSpatial(int32 Phase, const FVector& Listener, const FVector& Right)
+{
+    auto* Device = GetWorld()->GetAudioDeviceRaw();
+    if (!Device) return false;
+    if (Phase == 0)
+    {
+        StereoMeter = MakeShared<FTideStereoMeter, ESPMode::ThreadSafe>();
+        Device->RegisterSubmixBufferListener(StereoMeter.ToSharedRef(), Device->GetMainSubmixObject());
+        // VerifySpatial has stopped all earlier cues and muted the score.
+        bMasterMuted = false;
+        return true;
+    }
+    if (!StereoMeter) return false;
+    if (Phase <= 3)
+    {
+        const float Distance[] = {-230.f, 230.f, 1050.f};
+        StereoMeter->Window.store(Phase-1);
+        CueAt(TEXT("PortPiston"), Listener + Right * Distance[Phase-1]);
+        return true;
+    }
+    if (Phase == 4)
+    {
+        StereoMeter->Window.store(3);
+        return true;
+    }
+    Device->UnregisterSubmixBufferListener(StereoMeter.ToSharedRef(), Device->GetMainSubmixObject());
+    // The mixer must have observed the closed window before reading its totals.
+    if (StereoMeter->Completed.load() != 3) return false;
+    const auto& E = StereoMeter->Energy;
+    UE_LOG(LogTemp,Display,TEXT("TORRID SPATIAL left %.5f/%.5f right %.5f/%.5f distant %.5f/%.5f"),
+        E[0][0], E[0][1], E[1][0], E[1][1], E[2][0], E[2][1]);
+    const bool Pass = E[0][0] > 2.*E[0][1] && E[1][1] > 2.*E[1][0] &&
+                      E[2][1] > .000001 && E[2][1] < .45*E[1][1];
+    StereoMeter.Reset();
+    return Pass;
+}
+#endif
+
 void UTideAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     StopCues();
@@ -702,6 +929,8 @@ void UTideAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
     }
     Score.Reset();
     Weather.Reset();
+    UGameplayStatics::DeactivateReverbEffect(this, TidePcm::RoomTag);
+    MonoClips.Reset();
     Clips.Reset();
     Super::EndPlay(EndPlayReason);
 }

@@ -946,7 +946,7 @@ struct FRun
     {
         ClearCoach();
         ClearRoom();
-        Pawn->Sound->StormCall(false,0.f);
+        Pawn->Sound->StormCall(nullptr);
         for(auto& Pair:Blocks)Pair.Value.Retire();
         Blocks.Reset();
     }
@@ -1237,7 +1237,7 @@ struct FRun
     {
         ResetViewHistory();
         Home=L;ClearRoom();Floor=(Level>=101 && Level<=104)?Level:FMath::Clamp(Level,0,L.Floors-1);
-        Pawn->Sound->StormCall(false,0.f);
+        Pawn->Sound->StormCall(nullptr);
         for(auto& Pair:Blocks)Pair.Value.Mesh->SetVisibility(false,true);
         FPen Pen(Suite);Suite.LOD=2;
 #if !UE_BUILD_SHIPPING
@@ -1497,7 +1497,7 @@ struct FRun
             if(Meter->Age>=2.4)
             {
                 Meter->Age=0.;
-                Pawn->Sound->Cue(TEXT("PortPiston"));
+                Pawn->Sound->CueOn(TEXT("PortPiston"),Meter->Wheel);
             }
             return;
         }

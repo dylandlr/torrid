@@ -18,9 +18,13 @@ namespace Chimes
     FString Id(const TCHAR* Prefix,int I){return FString(Prefix)+FString::FromInt(I);}
 }
 
-void ATidePawn::BellSound(const TCHAR* Key)
+void ATidePawn::BellSound(const TCHAR* Key, const FVector* Impact)
 {
-    if(!bTest) Sound->Cue(Key);
+    if(!bTest)
+    {
+        if(Impact) Sound->CueAt(Key,*Impact);
+        else Sound->Cue(Key);
+    }
 #if WITH_EDITOR
     if(Shot==TEXT("Reel") && Frame>=1152)
         UE_LOG(LogTemp,Display,TEXT("NINTH SYNC %d %s"),Frame-1152,Key);
@@ -206,7 +210,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
             if(B.Workshop==2)
                 To=FVector(-695-102*FMath::Cos(Phase),314*FMath::Sin(Phase*.94+i),247+94*FMath::Sin(Phase*1.64));
             M.At=FMath::VInterpTo(M.At,To,Step,2);
-            if(M.Wind<=0){M.Mode=2;M.Target=Position;M.Wind=.95f;BellSound(TEXT("MothCall"));}
+            if(M.Wind<=0){M.Mode=2;M.Target=Position;M.Wind=.95f;BellSound(TEXT("MothCall"),&M.At);}
         }
         else if(M.Mode==2)
         {
@@ -221,7 +225,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
                 if(!B.Dodge && (Position-M.Target).Size2D()<107)
                 {
                     B.Life=FMath::Max(0.f,B.Life-(i==3?26:15));B.Damage=.34f;
-                    BellSound(TEXT("StrikeGlass"));
+                    BellSound(TEXT("StrikeGlass"),&M.At);
                 }
                 M.Mode=4;M.Wind=.85f;
             }
@@ -257,12 +261,12 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         if(M.Health<=0)
         {
             --Alive;++B.Kills;B.Burst=M.At;B.Shard=.46f;
-            B.Flux=FMath::Min(100.f,B.Flux+11);BellSound(TEXT("BreakWing"));
+            B.Flux=FMath::Min(100.f,B.Flux+11);BellSound(TEXT("BreakWing"),&M.At);
         }
         else
         {
             if(Shock||B.Weapon>=2){M.Mode=1;M.Wind=2.3f;}
-            BellSound(TEXT("Shard"));
+            BellSound(TEXT("Shard"),&M.At);
         }
     }
     if(!Alive && B.Wave<3)

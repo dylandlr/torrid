@@ -382,7 +382,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     }
     if((Press(EKeys::F)||Press(EKeys::Gamepad_DPad_Up)) && R.Floor<0 && !R.MapOpen)
     {
-        if(R.Dispatch()){SetHarbourMeshes();Sound->Cue(TEXT("PortWhistle"));Checkpoint();}
+        if(R.Dispatch()){SetHarbourMeshes();Sound->CueOn(TEXT("PortWhistle"),R.Coach.Root,Z(0.,0.,190.));Checkpoint();}
         else {Notification=TEXT("Call a steam cab from the road");NotifyTime=3;}
         return true;
     }
@@ -392,7 +392,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         double CabTurn=Held(EKeys::D)-Held(EKeys::A)+PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
         R.Motor(Dt,FMath::Clamp(Gas,-1.,1.),FMath::Clamp(CabTurn,-1.,1.),Held(EKeys::SpaceBar)||Held(EKeys::Gamepad_FaceButton_Bottom));
         if((R.Chuff-=Dt)<=0 && FMath::Abs(R.Throttle)>.2)
-        {Sound->Cue(TEXT("PortPiston"));R.Chuff=.46-.017*FMath::Abs(R.Throttle);}
+        {Sound->CueOn(TEXT("PortPiston"),R.Coach.Root,Z(-149.6,0.,156.));R.Chuff=.46-.017*FMath::Abs(R.Throttle);}
         return true;
     }
     if(Chart && !R.HoldLift && R.Floor<0)

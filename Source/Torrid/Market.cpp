@@ -179,7 +179,7 @@ void ATidePawn::MarketMove(float Dt,FVector2D Start,FVector2D& Next,bool bListen
     if(Alert<=0) Attention=FMath::Clamp(Attention+Dt*Change,0.f,1.f);
     if(Attention>=.999f && Alert<=0)
     {
-        Sound->Cue(TEXT("Alarm"));
+        Sound->CueAt(TEXT("Alarm"),Quayside::Loc(10,20,4.93));
         Notification=TEXT("HERON ALERT   /   CROUCH OR HOLD Q");
         NotifyTime=3.7f;
         Alert=5.5f;

@@ -226,7 +226,6 @@ void ATidePawn::PoseCitizens(float Dt)
         if(Islands())IslandPeople(Dt);
         else AdvanceRounds(Dt);
     }
-    const FVector CameraRight=FRotator(0,View.Yaw+90.,0).Vector();
     for(int32 I=0;I<Count;++I)
     {
         const auto& Route=Islands()?IslandRounds[I]:Rounds[I];
@@ -339,15 +338,6 @@ void ATidePawn::PoseCitizens(float Dt)
         const bool WorkCue=P.Work>.5 && Cycle>=.42 && TaskPhase[I]>=0 && TaskPhase[I]<.42;
         const bool LeftStep=A>=.5 && StepPhase[I]<.5;
         const bool StepCue=StepPhase[I]>=0 && P.Walk>.55 && (LeftStep || A+.5<StepPhase[I]);
-        if((WorkCue || StepCue) && Metres<9. && State==EPage::Walk && (Region || VisibleAcrossStreet(P.Base)))
-        {
-            const double Pan=FVector::DotProduct(CameraRight,-Look.GetSafeNormal2D());
-            Sound->StreetFoley(I,WorkCue,LeftStep,float(Metres),float(Pan));
-#if !UE_BUILD_SHIPPING || WITH_EDITOR
-            if(bTest && Shot==TEXT("Reel") && PreRoll==0 && Frame>=0 && FParse::Param(FCommandLine::Get(),TEXT("RoundsTour")))
-                UE_LOG(LogTemp,Display,TEXT("TORRID CONTACT %d %d %d %d %.3f %.3f"),Frame,I,int(WorkCue),int(LeftStep),Metres,Pan);
-#endif
-        }
         StepPhase[I]=float(A);
         TaskPhase[I]=P.Stationary?float(Cycle):-1.f;
         const double Phase=2.*UE_PI*A;
@@ -558,6 +548,19 @@ void ATidePawn::PoseCitizens(float Dt)
                 const double Curl=FMath::Clamp(17.8+2.82*Side*Drift+2.91*Breath-11.52*Express+1.7*Voice+5.81*Assist,3.,28.);
                 if(Bound) PoseHand(Bound->Get(),Rest,Side,Carry?35.+.42*Breath+1.25*Contact:Curl,Carry?0.:Express+.33*Assist);
             }
+        }
+        if((WorkCue || StepCue) && Metres<9. && State==EPage::Walk && (Region || VisibleAcrossStreet(P.Base)))
+        {
+            // Pin a contact to the planted sole or the prop at the gesture beat.
+            const auto& Foot=Feet[LeftStep?0:1];
+            const FVector Local=WorkCue?ItemGrip:Foot.Ankle+Foot.Heel.RotateVector(FVector(6.,0.,-7.7));
+            Sound->StreetFoley(I,WorkCue,LeftStep,float(Metres),P.Base+World.RotateVector(Local*S));
+#if !UE_BUILD_SHIPPING || WITH_EDITOR
+            const FVector CameraRight=FRotator(0,View.Yaw+90.,0).Vector();
+            const double Pan=FVector::DotProduct(CameraRight,-Look.GetSafeNormal2D());
+            if(bTest && Shot==TEXT("Reel") && PreRoll==0 && Frame>=0 && FParse::Param(FCommandLine::Get(),TEXT("RoundsTour")))
+                UE_LOG(LogTemp,Display,TEXT("TORRID CONTACT %d %d %d %d %.3f %.3f"),Frame,I,int(WorkCue),int(LeftStep),Metres,Pan);
+#endif
         }
     }
 }

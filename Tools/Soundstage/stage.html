@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid • Listening room</title>
+<style>
+:root{color-scheme:dark;--gold:#e9ba7b;--chalk:#f1e9d8}
+body{background:#15181a;color:var(--chalk);font:16px/1.5 system-ui;max-width:870px;margin:5vh auto;padding:0 5vw}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+header,footer{letter-spacing:.17em;font:12px monospace;color:var(--gold);border-bottom:1px solid #514c44;padding:.9em 0}
+footer{border:0;border-top:1px solid #514c44;letter-spacing:.04em}
+h1{font:normal clamp(42px,8vw,78px) Georgia;margin:.45em 0 .1em}
+p{color:#bbb9af;margin:0 0 1em}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:2em;align-items:center}
+@media(max-width:660px){main{display:block}canvas{max-height:34vh}}
+canvas{width:100%;object-fit:contain}
+label{display:flex;gap:10px;align-items:center;margin:1.1em 0}
+input{accent-color:var(--gold);min-width:0}input[type=range]{flex:1}
+button,select{font:inherit;border:1px solid #817460;background:none;padding:.45em 1em;color:var(--chalk);cursor:pointer}
+button{background:var(--gold);color:#17191a;min-width:8em}button:disabled{opacity:.65}
+select{background:#15181a;margin-left:auto}
+#caption{min-height:3em;text-align:center;font:italic 21px Georgia;color:var(--gold)}
+progress{flex:1;height:5px;accent-color:var(--gold)}
+output{font-variant-numeric:tabular-nums}
+</style>
+<header><span>TORRID &nbsp; / &nbsp; SOUND DEPARTMENT</span><span>HEADPHONE STUDY</span></header>
+<h1 id="title"></h1><p>Turn toward the brass whistle. Follow the swarm over the quay.</p>
+<div class="row"><button id="play">Listen</button><progress id="time" value="0"></progress><output id="clock">0.0 s</output></div>
+<main>
+<canvas width="520" height="520" id="map" aria-label="Top view of listener and active sound sources"></canvas>
+<section>
+<label>Facing <input type="range" id="yaw" min="-180" max="180" value="0"><output id="degrees">0°</output></label>
+<label>Room <select id="rooms"></select></label>
+<label><input type="checkbox" id="wall"> Close the iron shutter</label>
+<label>Speech <input type="range" id="Dialogue" min="0" max="100" value="100"></label>
+<label>Effects <input type="range" id="Effects" min="0" max="100" value="100"></label>
+<label>Score <input type="range" id="Music" min="0" max="100" value="100"></label>
+<label>Output <input type="range" id="output" min="0" max="100" value="65"></label>
+</section>
+</main>
+<div id="caption" aria-live="polite"></div>
+<footer><span>HRTF &nbsp; / &nbsp; STEREO</span><span id="status">Ready</span></footer>
+<script>
+"use strict";
+const {scene,params,clips,text}=/*DATA*/null;
+const $=s=>document.getElementById(s), ui=$('play'), duration=scene.frames/44100;
+$('title').textContent=scene.title;
+$('time').max=duration;
+for(const r in params.rooms) $('rooms').add(new Option(r,r,false,r===scene.room));
+const ctx=$('map').getContext('2d'), tau=Math.PI*2;
+let ac, start, frame, active=false, buffers={}, buses={}, master, reverb, sources=[];
+function sample(points,t) {
+  let i=1;
+  while(i<points.length && t>=points[i][0])i++;
+  const a=points[i-1], b=points[i];
+  if(!b)return a.slice(1);
+  const w=Math.max(0,(t-a[0])/(b[0]-a[0]));
+  return a.slice(1).map((v,j)=>v+w*(b[j+1]-v));
+}
+function point(path,t){return sample(path.map(a=>a.length===4?[...a,0]:a),t)}
+function room(){
+  if(!ac||!master)return;
+  const [decay,delay,hi,wet]=params.rooms[$('rooms').value], rate=ac.sampleRate;
+  const ir=ac.createBuffer(2,Math.ceil((decay+delay)*rate),rate);
+  let seed=8621;
+  for(let c=0;c<2;c++){
+    const x=ir.getChannelData(c);let energy=0, low=0;
+    for(let i=Math.ceil(delay*rate);i<x.length;i++){
+      seed=Math.imul(1664525,seed)+1013904223>>>0;
+      const n=seed/2147483648-1, t=(i/rate-delay)/decay;
+      low+=.3*(n-low);
+      x[i]=low*.001**t+(n-low)*.001**(t/hi);energy+=x[i]*x[i];
+    }
+    for(let i=0;i<x.length;i++)x[i]*=wet/Math.sqrt(energy);
+  }
+  const last=reverb, node=ac.createConvolver(), level=ac.createGain();
+  node.normalize=false;node.buffer=ir;node.connect(level).connect(master);
+  level.gain.value=0;level.gain.setTargetAtTime(1,ac.currentTime,.06);
+  reverb={node,level};
+  for(const s of sources)if(s.send)s.send.connect(node);
+  if(last){
+    last.level.gain.setTargetAtTime(0,ac.currentTime,.06);
+    const old=sources.slice();
+    setTimeout(()=>{for(const s of old)if(s.send)s.send.disconnect(last.node);last.node.disconnect();last.level.disconnect()},450);
+  }
+}
+function route(key,bus,at,level){
+  const src=ac.createBufferSource(), gain=ac.createGain();
+  src.buffer=buffers[key];gain.gain.value=level;src.connect(gain);
+  const item={key,src,gain,at,end:at+src.buffer.duration,bus};
+  sources.push(item);
+  if(bus==='Music') gain.connect(buses.Music);
+  else{
+    const filter=ac.createBiquadFilter(), pan=ac.createPanner(), send=ac.createGain();
+    pan.panningModel='HRTF';pan.rolloffFactor=0;
+    filter.type='lowpass';filter.Q.value=-3;
+    gain.connect(filter).connect(pan).connect(buses[bus]);
+    filter.connect(send).connect(reverb.node);
+    Object.assign(item,{filter,pan,send});
+  }
+  return item;
+}
+function paint(t){
+  const angle=+$('yaw').value*Math.PI/180, now=ac?.currentTime||0;
+  $('degrees').textContent=$('yaw').value+'°';
+  ctx.clearRect(0,0,520,520);
+  ctx.save();ctx.translate(260,260);
+  for(const r of [55,115,180,241]){
+    ctx.strokeStyle='#3a4141';ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.stroke();
+  }
+  ctx.rotate(angle);ctx.fillStyle='#e9ba7b';ctx.beginPath();
+  ctx.moveTo(0,-18);ctx.lineTo(-8,10);ctx.lineTo(8,10);ctx.fill();ctx.restore();
+  if(!active)return;
+  const set=(p,v)=>p.setTargetAtTime(v,now,.024);
+  set(ac.listener.forwardX,Math.sin(angle));set(ac.listener.forwardZ,-Math.cos(angle));
+  let duck=1,line='';
+  for(const s of sources)if(s.bus==='Dialogue'){
+    duck=Math.min(duck,sample([[s.at-.19,1],[s.at,.33],[s.end,.33],[s.end+.64,1]],t)[0]);
+    if(t>=s.at&&t<s.end)line=text[s.key];
+  }
+  if($('caption').textContent!==line)$('caption').textContent=line;
+  const wall=$('wall').checked;
+  for(const s of sources){
+    const trim=+$(s.bus).value/100;
+    if(s.bus==='Music'){
+      const weight=scene.music[s.key].dynamic?sample(scene.intensity,t)[0]:1;
+      set(s.gain.gain,trim*weight*duck);continue;
+    }
+    if(t>s.end||t<s.at-.12)continue;
+    const [x,y,z,w]=point(s.path,t-s.at), d=100*Math.hypot(x,y,z);
+    const [inner,outer,cut]=params.spaces[s.space], u=Math.min(1,Math.max(0,(d-inner)/(outer-inner)));
+    const occ=wall?1:w, drop=s.bus==='Effects' ? .55+.45*duck : 1;
+    set(s.gain.gain,trim*drop*s.scale*sample(params.curve,u)[0]*(1-.44*occ));
+    set(s.filter.frequency,Math.min(20000*(cut/20000)**u,20000*.12**occ));
+    set(s.send.gain,.035+.135*u);
+    set(s.pan.positionX,y);set(s.pan.positionY,z);set(s.pan.positionZ,-x);
+    if(t>=s.at){
+      const k=234/(5+d/100), a=260+y*k, b=260-x*k;
+      ctx.fillStyle=s.bus==='Dialogue'?'#e9ba7b':'#97c6c3';ctx.beginPath();ctx.arc(a,b,6,0,tau);ctx.fill();
+      ctx.font='17px system-ui';ctx.textAlign=a>350?'right':'left';ctx.fillText(s.key+'  '+(d/100).toFixed(1)+' m',a+(a>350?-12:12),b-8);
+    }
+  }
+  set(master.gain,+$('output').value/100*Math.max(0,Math.min(1,(duration-t)/.8,t/.12)));
+  $('time').value=t;$('clock').textContent=t.toFixed(1)+' s';
+}
+function tick(){
+  const t=Math.max(0,ac.currentTime-start);
+  if(t>=duration){stop();return}
+  paint(t);frame=requestAnimationFrame(tick);
+}
+function stop(){
+  cancelAnimationFrame(frame);active=false;
+  for(const s of sources)s.src.stop();
+  sources=[];ac.close();ac=null;reverb=null;buffers={};buses={};master=null;
+  ui.textContent='Replay';$('caption').textContent='';$('status').textContent='Stopped';paint(0);
+}
+async function play(){
+  if(active){stop();return}
+  ui.disabled=true;
+  try{
+    ac=new AudioContext({sampleRate:44100});
+    await ac.resume();$('status').textContent='Preparing cues';
+    await Promise.all(Object.entries(clips).map(async ([key,b64])=>{
+      const pcm=await ac.decodeAudioData(Uint8Array.from(atob(b64),v=>v.charCodeAt(0)).buffer);
+      if(Object.hasOwn(scene.music,key)){buffers[key]=pcm;return}
+      const mono=ac.createBuffer(1,pcm.length,pcm.sampleRate);
+      mono.copyToChannel(pcm.getChannelData(0),0);buffers[key]=mono;
+    }));
+    master=ac.createGain();master.gain.value=0;
+    const guard=ac.createDynamicsCompressor();guard.threshold.value=-5;guard.knee.value=4;guard.ratio.value=16;
+    master.connect(guard).connect(ac.destination);
+    for(const key of ['Music','Dialogue','Effects']){buses[key]=ac.createGain();buses[key].connect(master)}
+    room();
+    for(const key in scene.music)route(key,'Music',0,0);
+    for(const [at,key,space,db,path] of scene.events){
+      const s=route(key,space==='Voice'?'Dialogue':'Effects',at,0);
+      Object.assign(s,{path,space,scale:10**(db/20)});
+    }
+    start=ac.currentTime+.12;
+    for(const s of sources)s.src.start(start+s.at);
+    active=true;ui.textContent='Stop';$('status').textContent='Playing';tick();
+  }catch(err){if(ac)stop();$('status').textContent=String(err)}
+  finally{ui.disabled=false}
+}
+ui.onclick=play;$('yaw').oninput=()=>{if(!active)paint(0)};$('rooms').onchange=room;
+document.addEventListener('visibilitychange',()=>{if(active&&document.hidden)stop()});
+paint(0);
+</script></html>

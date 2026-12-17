@@ -133,7 +133,7 @@
             if(Old<.34 && P>=.34 && ((Floor<0?Here:In)-J.B).Size()<7.)
             {
                 constexpr const TCHAR* Sounds[]={TEXT("WorksDew"),TEXT("WorksSweep"),TEXT("WorksPorter"),TEXT("WorksMole")};
-                Pawn->Sound->Cue(Sounds[K]);
+                Pawn->Sound->CueOn(Sounds[K],J.Body);
             }
             if(J.Priority && Old<.47 && P>=.47)
             {
@@ -159,7 +159,7 @@
         constexpr const TCHAR* Orders[]={TEXT("Flush the salt from the condenser"),TEXT("Sort the pump teeth from the sweepings"),
             TEXT("Mark the clinic parcel urgent"),TEXT("Test the bypass for leaks")};
         Notice=Orders[K];NoticeTime=3.;
-        Pawn->Sound->Cue(TEXT("Lift"));
+        Pawn->Sound->CueOn(TEXT("Lift"),J.Body);
     }
     FString Directions()const
     {
