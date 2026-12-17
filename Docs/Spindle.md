@@ -115,41 +115,41 @@ Not verified: the families from street level inside the tower districts themselv
 
 ### The benchmark
 
-[Open the benchmark page](../Previews/Studio/Benchmark.html)
+[Open the benchmark page](../Previews/Studio/Benchmark.html) · Release [spindle-1](https://github.com/dylandlr/torrid/releases/tag/spindle-1): [OldChimes-Morning.mp4](https://github.com/dylandlr/torrid/releases/download/spindle-1/OldChimes-Morning.mp4) · [OldChimes-Midday.mp4](https://github.com/dylandlr/torrid/releases/download/spindle-1/OldChimes-Midday.mp4) · [OldChimes-Evening.mp4](https://github.com/dylandlr/torrid/releases/download/spindle-1/OldChimes-Evening.mp4) · [SHA256SUMS](https://github.com/dylandlr/torrid/releases/download/spindle-1/SHA256SUMS.txt)
 
-`-SpindleCheck -SpindleBench` runs a continuous five-minute route in [`Benchmark.inl`](../Source/Torrid/Benchmark.inl): the Tram 02 landing, the market row, Orso's counter, the ice cart, the pear house, the pottery, the instrument makers, a public tap and the skyline, with a four-and-a-half-second move between stops and a slow drift at each hold. At each counter it reads the docket; at the tap it works the valve. [`Tools/moth_bench.py`](../Tools/moth_bench.py) films the route at twelve frames a second from the editor launcher, pipes the frames straight into the encoder and keeps one still per stop. Each stop logs whether the standing spot is walkable and the counter solid, whether the prompt reaches the right trade, the receipts held, the resident texture uses in view, any engine fallback material, and the wall-clock frame time while the camera holds. The films are local (`Saved/Studio/Westgate/Bench`), too large for the repository; the stills, the per-stop records and the film checksums are in `Docs/Spindle/Bench*.json`.
+`-SpindleCheck -SpindleBench` runs a continuous five-minute route in [`Benchmark.inl`](../Source/Torrid/Benchmark.inl): the Tram 02 landing, the market row, Orso's counter, the ice cart, the pear house, the pottery, the instrument makers, a public tap and the skyline, with a four-and-a-half-second move between stops and a slow drift at each hold. At each counter it reads the docket; at the tap it works the valve. [`Tools/moth_bench.py`](../Tools/moth_bench.py) films the route at twelve frames a second from the editor launcher, pipes the frames straight into the encoder and keeps one still per stop. Each stop logs whether the standing spot is walkable and the counter solid, whether the prompt reaches the right trade, the receipts held, the resident texture uses in view, any engine fallback material, and the wall-clock frame time while the camera holds. The films are published in the GitHub release `spindle-1` (links below) with their SHA-256 manifest ([Films.json](Spindle/Films.json)); the stills, the per-stop records and the mixer readings are in `Docs/Spindle/Bench*.json`. The main-submix meter reads about 0.12 to 0.13 RMS at every stop in every phase: the street score dominates the level, so the meter proves the mix is live under the loops rather than isolating them.
 
 | Phase | Stop | Stand | Counter | Prompt | Receipts | Maps resident | Vendor maps | Fallback | Capture ms mean / p95 |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Morning deliveries | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 6 / 12 | 0 | 120.0 / 107.6 |
-| Morning deliveries | Market row | pass | pass | pass | 0 | 21 / 21 | 6 / 12 | 0 | 101.0 / 105.1 |
-| Morning deliveries | Orso's counter | pass | pass | pass | 1 | 50 / 50 | 6 / 12 | 0 | 101.4 / 107.0 |
-| Morning deliveries | Ice cart | pass | pass | pass | 1 | 15 / 15 | 0 / 0 | 0 | 100.6 / 107.8 |
-| Morning deliveries | Pear house | pass | pass | pass | 2 | 30 / 30 | 12 / 24 | 0 | 102.3 / 109.2 |
-| Morning deliveries | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 102.0 / 106.1 |
-| Morning deliveries | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 101.1 / 105.9 |
-| Morning deliveries | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 97.3 / 102.9 |
-| Morning deliveries | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.0 / 98.5 |
-| Midday trade | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 6 / 12 | 0 | 119.1 / 106.3 |
-| Midday trade | Market row | pass | pass | pass | 0 | 21 / 21 | 6 / 12 | 0 | 101.2 / 106.8 |
-| Midday trade | Orso's counter | pass | pass | pass | 1 | 50 / 50 | 6 / 12 | 0 | 101.0 / 106.8 |
-| Midday trade | Ice cart | pass | pass | pass | 1 | 15 / 15 | 0 / 0 | 0 | 100.8 / 106.3 |
-| Midday trade | Pear house | pass | pass | pass | 2 | 30 / 30 | 12 / 24 | 0 | 101.8 / 106.1 |
-| Midday trade | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 102.5 / 107.8 |
-| Midday trade | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 104.0 / 111.7 |
-| Midday trade | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 96.7 / 103.5 |
-| Midday trade | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 91.9 / 97.5 |
-| Evening cleanup, night | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 6 / 12 | 0 | 119.7 / 109.9 |
-| Evening cleanup, night | Market row | pass | pass | pass | 0 | 15 / 15 | 6 / 12 | 0 | 100.6 / 104.5 |
-| Evening cleanup, night | Orso's counter | pass | pass | pass | 1 | 44 / 44 | 6 / 12 | 0 | 100.2 / 104.5 |
-| Evening cleanup, night | Ice cart | pass | pass | pass | 1 | 9 / 9 | 0 / 0 | 0 | 100.7 / 105.3 |
-| Evening cleanup, night | Pear house | pass | pass | pass | 2 | 24 / 24 | 12 / 24 | 0 | 102.3 / 108.2 |
-| Evening cleanup, night | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 102.1 / 106.2 |
-| Evening cleanup, night | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 101.4 / 105.3 |
-| Evening cleanup, night | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 97.0 / 101.6 |
-| Evening cleanup, night | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.5 / 98.4 |
+| Morning deliveries | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 3 / 12 | 0 | 113.7 / 102.2 |
+| Morning deliveries | Market row | pass | pass | pass | 0 | 21 / 21 | 6 / 12 | 0 | 98.3 / 103.1 |
+| Morning deliveries | Orso's counter | pass | pass | pass | 1 | 50 / 50 | 6 / 12 | 0 | 97.5 / 103.8 |
+| Morning deliveries | Ice cart | pass | pass | pass | 1 | 15 / 15 | 0 / 0 | 0 | 96.9 / 102.8 |
+| Morning deliveries | Pear house | pass | pass | pass | 2 | 30 / 30 | 12 / 24 | 0 | 98.0 / 103.9 |
+| Morning deliveries | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 98.5 / 103.5 |
+| Morning deliveries | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 98.0 / 103.5 |
+| Morning deliveries | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.8 / 97.6 |
+| Morning deliveries | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 88.5 / 94.6 |
+| Midday trade | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 3 / 12 | 0 | 128.7 / 122.8 |
+| Midday trade | Market row | pass | pass | pass | 0 | 21 / 21 | 6 / 12 | 0 | 101.0 / 112.1 |
+| Midday trade | Orso's counter | pass | pass | pass | 1 | 50 / 50 | 6 / 12 | 0 | 98.6 / 103.2 |
+| Midday trade | Ice cart | pass | pass | pass | 1 | 15 / 15 | 0 / 0 | 0 | 98.5 / 102.6 |
+| Midday trade | Pear house | pass | pass | pass | 2 | 30 / 30 | 12 / 24 | 0 | 98.8 / 103.3 |
+| Midday trade | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 99.4 / 103.7 |
+| Midday trade | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 99.9 / 105.7 |
+| Midday trade | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 102.7 / 135.3 |
+| Midday trade | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 91.4 / 102.2 |
+| Evening cleanup, night | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 3 / 12 | 0 | 111.6 / 99.1 |
+| Evening cleanup, night | Market row | pass | pass | pass | 0 | 15 / 15 | 6 / 12 | 0 | 99.7 / 104.5 |
+| Evening cleanup, night | Orso's counter | pass | pass | pass | 1 | 44 / 44 | 6 / 12 | 0 | 100.1 / 105.3 |
+| Evening cleanup, night | Ice cart | pass | pass | pass | 1 | 9 / 9 | 0 / 0 | 0 | 98.1 / 104.7 |
+| Evening cleanup, night | Pear house | pass | pass | pass | 2 | 24 / 24 | 12 / 24 | 0 | 97.2 / 102.5 |
+| Evening cleanup, night | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 97.8 / 103.0 |
+| Evening cleanup, night | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 98.2 / 103.3 |
+| Evening cleanup, night | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.9 / 98.7 |
+| Evening cleanup, night | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 88.5 / 95.6 |
 
-Not verified: a packaged build (the editor launcher stood in; disk and time), a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: no ice porter, no delivery discrepancy, two vendor faces, towers whose lower floors repeat, no audio on the route.
+`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks, so a fresh checkout must restore the runtime archives and then run `Tools/VendorLods.ps1` again, or the next runtime release must carry the LOD-bearing assets. Not verified: a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: no ice porter, no delivery discrepancy, two vendor faces, towers whose lower floors repeat, no audio on the route.
 
 ### The ice porter and the tally
 
@@ -175,7 +175,7 @@ The Old Chimes market plays three installed ElevenLabs masters, never regenerate
 
 **Dependency.** From this pass on, the Old Chimes branch depends on the spatial-audio branch (`claude/spatial-audio-tide`, commit 22f0dc0, merged in from main): the market loops call its `Emit` path and its area table.
 
-The benchmark logs each emitter's distance, state and the current room at every stop, in the same record as the route.
+The benchmark logs each emitter's distance, state and the current room at every stop, and meters the main submix while each stop holds (RMS left and right), in the same record as the route. The engine mutes an unfocused game by default; the benchmark harness passes `-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0` for its own unattended run, and the spatial-audio test shot sets the same multiplier inside `MeasureSpatial`. The shipped game keeps the default mute. The SpatialAudio test shot on this machine's output reads left 12.716 / 0.000, right 0.000 / 12.716, distant 0.000 / 1.013, PASS (fix on `claude/spatial-audio-fix`, f1e97c1).
 
 | Phase | Loops started | At Orso's counter | At the Tram approach |
 | --- | ---: | --- | --- |

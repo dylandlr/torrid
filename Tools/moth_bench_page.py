@@ -13,6 +13,8 @@ def build():
     assert records,'No benchmark records'
     rows=[]
     cards=[]
+    release=json.loads((DOCS/'Release.json').read_text(encoding='utf-8')) if (DOCS/'Release.json').is_file() else None
+    films={f['name'].split('-')[1].split('.')[0]:f for f in json.loads((DOCS/'Films.json').read_text(encoding='utf-8'))['films']} if (DOCS/'Films.json').is_file() else {}
     for key,title,night in PHASES:
         rec=records.get(key)
         if not rec:continue
@@ -20,7 +22,9 @@ def build():
         for s in rec['stops']:
             rows.append((title,s))
         stills=''.join(f'<figure><img loading="lazy" src="../../Docs/Spindle/{html.escape(s["still"])}" alt="{html.escape(s["name"])}"><figcaption>{html.escape(s["name"])}</figcaption></figure>' for s in rec['stops'])
-        cards.append(f'<section><h2>{html.escape(title)}</h2><p>{rec["frames"]} frames at {rec["rate"]} fps, {rec["seconds"]} s, {rec["receipts"]} / 4 receipts. Film <code>{html.escape(rec["film"])}</code>, {rec["filmBytes"]//1048576} MB, kept locally.</p><div class="stills">{stills}</div></section>')
+        film=films.get(key)
+        link=(f'<a href="https://github.com/dylandlr/torrid/releases/download/{release["tag"]}/{html.escape(film["name"])}">{html.escape(film["name"])}</a> ({film["bytes"]//1048576} MB, SHA-256 <code>{film["sha256"][:16]}…</code>, release <a href="{html.escape(release["url"])}">{release["tag"]}</a>)' if release and film else f'<code>{html.escape(rec["film"])}</code>, {rec["filmBytes"]//1048576} MB, kept locally')
+        cards.append(f'<section><h2>{html.escape(title)}</h2><p>{rec["frames"]} frames at {rec["rate"]} fps, {rec["seconds"]} s, {rec["receipts"]} / 4 receipts. Film {link}.</p><div class="stills">{stills}</div></section>')
     def cell(ok):return '<td class="ok">pass</td>' if ok else '<td class="bad">fail</td>'
     table=['<table><thead><tr><th>Phase</th><th>Stop</th><th>Standing spot</th><th>Counter solid</th><th>Prompt</th><th>Receipts</th><th>Maps resident</th><th>Vendor maps</th><th>Fallback</th><th>Capture ms mean / p95</th><th>Notice</th></tr></thead><tbody>']
     md=['| Phase | Stop | Stand | Counter | Prompt | Receipts | Maps resident | Vendor maps | Fallback | Capture ms mean / p95 |','| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |']

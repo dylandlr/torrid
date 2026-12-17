@@ -1,0 +1,15 @@
+{
+ "tag": "spindle-1",
+ "url": "https://github.com/dylandlr/torrid/releases/tag/spindle-1",
+ "assets": [
+  "OldChimes-Evening.mp4",
+  "OldChimes-Midday.mp4",
+  "OldChimes-Morning.mp4",
+  "SHA256SUMS.txt"
+ ],
+ "verified": [
+  "OldChimes-Morning.mp4",
+  "OldChimes-Midday.mp4",
+  "OldChimes-Evening.mp4"
+ ]
+}
