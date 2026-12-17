@@ -12,6 +12,9 @@ Config per character under Art/Pipeline/Hair/<Name>.json (see Brine.json). Stage
             every shell vertex outward and counting strand hits, and covered vertices are pulled to
             the sampled scalp radius minus `depth`. No forehead, brow, lash, ear or lower-face
             vertex is eligible. Replaces the per-edition hand-tuned tuck regions.
+  plait     optional `plait` block: a three-ply crown braid (staggered plies, alternating
+            crossings) replaces the wave law on the batch with `plait.rows` rows; selected
+            positions follow `period`/`start`/`count`, the rest of that batch keeps its comb.
   cards     LOD cards: strands are clustered by root azimuth/elevation into `cards` wide ribbons
             for a reduced mesh (returned as geometry; the caller decides the LOD slot).
   groom     Alembic curves of the strand centrelines for Unreal's Groom importer. The HairStrands
@@ -107,6 +110,53 @@ def strands(cfg,bank,roots,samples,scalp,rng):
     twist=rng.uniform(-st['twist'],st['twist'],(n,1))+.27*np.sin(phase+t*5.4)
     return ribbon(path,width,twist,cfg['centre']),path
 
+PLAIT=dict(rows=11,period=664,start=304,count=720,per_segment=30,plies=3,advance=1.028,offset=-.014,
+           theta_scale=.131,theta_shift=3.33,theta_jitter=.005,forward=(.596,.029),across=(.805,1.18,11.),
+           relief=(.536,.271,.266,.044),crown=(1.49,.49,1.44),width=(.048,.067),twist_jitter=.38)
+
+def plait_select(cfg,n):
+    """Positions in a strand batch of `n` that belong to the plait (the rest keep their comb)."""
+    p={**PLAIT,**cfg.get('plait',{})}
+    pos=np.arange(n)%p['period']
+    sel=pos>=p['start']
+    assert int(sel.sum())==p['count'],(int(sel.sum()),p['count'])
+    return sel
+
+def plait(cfg,u,scalp,rng):
+    """Three-ply plait laid over the crown: plies staggered by a third of a turn, the outermost ply
+    changing at each crossing so it alternates over and under. Parameterised from ochre_hair.marl
+    (the shipped Ochre braid) so that law runs for any head; returns ribbons (m,rows,2,3), centre
+    paths (m,rows,3) and a per-sample shade (m,rows) for the dye. Consumes rng in the same order as
+    the original so a matching seed reproduces it exactly."""
+    p={**PLAIT,**cfg.get('plait',{})}
+    m=len(u)
+    segment=np.arange(m)//p['per_segment']
+    ply=segment%p['plies']
+    section=segment//p['plies']
+    side=((np.arange(m)%p['per_segment'])/(p['per_segment']-1.)-.5)[:,None]
+    phase=.75*pi+(section[:,None]+u*p['advance']+p['offset'])*pi
+    skew=.14*np.sin(.23*section[:,None]+u*3.4)
+    theta=(phase-.75*pi-ply[:,None]*2*pi/p['plies']-p['theta_shift']*pi)*p['theta_scale']
+    theta=theta+rng.uniform(-p['theta_jitter'],p['theta_jitter'],(m,1))
+    fw=p['forward'];forward=fw[0]+fw[1]*np.cos(theta*2.)
+    d=unit(np.stack((np.sin(theta),-forward,np.cos(theta)),axis=-1))
+    cross=unit(np.cross(d,np.gradient(d,axis=1)))
+    b=side+.028*np.sin(u*5.+section[:,None])
+    ac=p['across'];across=ac[0]*np.sin(phase)+b*ac[1]
+    d=unit(d+cross*(across/ac[2])[...,None])
+    rl=p['relief'];relief=rl[0]+rl[1]*np.sin(2.*phase)-rl[2]*(2.*b)**2
+    relief=relief+rng.uniform(-rl[3],rl[3],(m,1))
+    cr=p['crown'];relief=relief-cr[2]*(1.-smooth((cr[0]-np.abs(theta))/cr[1]))
+    path=scalp.point(d,relief)
+    for _ in range(2):path[:,1:-1]=.2*path[:,:-2]+.6*path[:,1:-1]+.2*path[:,2:]
+    w=rng.uniform(p['width'][0],p['width'][1],(m,1))*(.77+.23*np.sin(u*pi))
+    w=w*(.63+.37*np.sin(u*pi)**.45)
+    w=w*(.32+.68*smooth((1.32-np.abs(theta))/.28))
+    verts=ribbon(path,w,skew+.47*b+rng.uniform(-p['twist_jitter'],p['twist_jitter'],(m,1)),cfg['centre'])
+    shade=(1.17-.61*(2*b)**2)*(.72+.32*np.sin(2*phase))
+    shade=shade*(.41+.59*smooth((1.31-np.abs(theta))/.25))
+    return verts,path,shade
+
 def coverage(shell_points,shell_dirs,strand_tree,reach=6.):
     """Fraction of rays from shell vertices (outward) that meet a strand within `reach` cm."""
     from mathutils import Vector as V
@@ -172,8 +222,20 @@ def run(cfg,source,object_name,out):
     rng=np.random.default_rng(cfg['seed'])
     report={'name':cfg['name'],'banks':{}}
     all_paths=[];all_widths=[]
+    dye=mesh.color_attributes.get('Base') if 'plait' in cfg else None
+    colour=read(dye.data,'color',4) if dye is not None else None
     for ix,t in batches(mesh,cfg['slot']):
-        if t.shape[1]!=cfg['rows']:continue
+        if 'plait' in cfg and t.shape[1]==cfg['plait'].get('rows',PLAIT['rows']):
+            sel=plait_select(cfg,len(ix));ids=ix[sel]
+            verts,paths,shade=plait(cfg,t[sel],scalp,rng)
+            co[ids]=verts
+            if colour is not None:
+                base=np.maximum(colour[ids,:3].max(axis=(1,2)),np.array([.055,.014,.008]))
+                colour[ids,:3]=(base[:,None,:]*shade[:,:,None])[:,:,None,:]
+            all_paths.append(paths);all_widths.append(length(verts[:,:,1]-verts[:,:,0]))
+            report['banks']['plait']=int(sel.sum())
+            continue
+        if cfg.get('rows') is None or t.shape[1]!=cfg['rows']:continue
         n=len(ix);signed=(co[ix[:,0]].mean(1)[:,0]<0)
         for bank,m in (('left',signed),('right',~signed)):
             if not m.any():continue
@@ -196,7 +258,9 @@ def run(cfg,source,object_name,out):
     changed=np.any(co!=basis,axis=1);delta=co[changed]-basis[changed]
     for key in keys:
         xyz=read(key.data);xyz[changed]+=delta;key.data.foreach_set('co',xyz.ravel())
-    mesh.vertices.foreach_set('co',read(keys[0].data).ravel());mesh.update()
+    mesh.vertices.foreach_set('co',read(keys[0].data).ravel())
+    if colour is not None:dye.data.foreach_set('color',colour.ravel())
+    mesh.update()
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     lod=cards(paths,widths,cfg['cards'],cfg['centre'])
     np.savez_compressed(out/'HairCards.npz',cards=lod)

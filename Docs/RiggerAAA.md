@@ -32,6 +32,6 @@ normals), then the verify pass. Receipt: Art/Player/Oakum/Verified.json; seam re
 
 - The hood and boot relief is derived from painted luminance, not a sculpted bake.
 - The seam layer is LOD0 only and heavier than Patina's thread layer; it needs its own reduction or a stitch-count cap per garment.
-- No Atelier retarget: the Atelier edition drives the 61-bone Cast skeleton, the rigger is 64 bones, so its hand clips still come from the HandsRig recording.
+- Atelier retarget written, not yet run: `Tools/atelier_retarget.py` moves the Atelier hand chain (hand and 15 digits per side, or the arm with `--chain arm`) from the 61-bone Cast skeleton to the 64-bone player rig by name, rest-relative in armature space, leaving the player-only metacarpals, toes, patellae and flaps at rest. `Tools/test_atelier_retarget.py` checks the bone map and the transfer. Until it runs on the PC and the clips are layered in PlayerRigger, the hand clips still come from the HandsRig recording.
 - The Signal gesture (Livery cape) is not built for Oakum.
 - Content/Art are gitignored: Art/Player/Oakum (FBX, maps, Rigger.blend) needs a release asset.

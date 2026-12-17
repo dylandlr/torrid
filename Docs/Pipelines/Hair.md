@@ -32,7 +32,11 @@ loses 2,826 px and gains 136, Silhouette.json). This is the head that edition Bi
 
 Marl: the run under `Marl.json` is a study only and is **not** used. The pipeline has one strand law, the swept wave, so
 Marl's crown plait came out as waves and the shell pull reached 3.58 cm where her braid mass sits (now capped by `max_pull`).
-A `plait` guide type (the three-strand crossing of `ochre_hair.marl`) is the missing piece before Marl can go through it.
+The `plait` guide type now exists: a `plait` block in the config (`rows`, `period`, `start`, `count`, plus optional law
+parameters, defaults in `hair.PLAIT`) lays the three-ply crown braid with staggered plies and alternating crossings on the
+batch with `plait.rows` rows, and darkens buried crossovers in the `Base` colour. It is a parameterised port of
+`ochre_hair.marl`, and `test_pipelines.py` checks it reproduces that function exactly for the same seed. `Marl.json` uses
+it with `rows: null`, so no wave comb runs on her. The Marl run itself (matched views in Blender and Unreal) is still to do.
 
 ## What the game uses
 

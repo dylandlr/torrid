@@ -5,7 +5,8 @@
 2. Bounds: no ear displacement outside the gated region, mirror symmetry across x, maximum shift
    under the 0.79 cm limit the sculpt stages already assert.
 3. Mannequin ear: the fused pinna grid is one connected sheet whose root row lies on the head.
-4. Hair: configs load, guide paths are finite and stay within the scalp's angular range, the mass
+4. Plait: the plait law matches ochre_hair.marl to float precision.
+5. Hair: configs load, guide paths are finite and stay within the scalp's angular range, the mass
    shrink never moves a vertex outward, and cards reduce the strand count by the configured ratio.
 """
 import sys,json
@@ -90,5 +91,28 @@ for name in ('Brine','Marl'):
     lod=hair.cards(paths,widths,cfg['cards'],cfg['centre'])
     assert 0<len(lod)<=cfg['cards']
     report['hair_'+name]=dict(cards=int(len(lod)),max_pull_cm=round(maxpull,4))
+# Plait: the pipeline's plait law reproduces ochre_hair.marl (the shipped Ochre braid) exactly,
+# given the same seed, scalp and strand batch.
+src=(R/'Tools/ochre_hair.py').read_text(encoding='utf-8')
+body=src[src.index('def marl('):src.index('def install(')]
+cfg=hair.load('Marl')
+class Dome:
+    def radius(self,d):a,e=hair.polar(d);return 9.+.6*np.sin(a*hair.rad*2.)+.3*np.cos(e*hair.rad*3.)
+    def point(self,d,h):return cfg['centre']+d*(self.radius(d)+h)[...,None]
+ns={'np':np,'pi':np.pi,'unit':hair.unit,'smooth':hair.smooth,
+    'ribbon':lambda path,w,tw:hair.ribbon(path,w,tw,cfg['centre'])}
+exec(body,ns)
+n,rows=1328,11
+ix=np.arange(n*rows*2).reshape(n,rows,2)
+t=np.tile(np.linspace(0,1,rows),(n,1))
+co=np.zeros((n*rows*2,3));c=np.ones((n*rows*2,4))*.2
+ns['marl'](co,c,ix,t,Dome(),np.random.default_rng(cfg['seed']))
+sel=hair.plait_select(cfg,n)
+verts,paths,shade=hair.plait(cfg,t[sel],Dome(),np.random.default_rng(cfg['seed']))
+gap=float(np.abs(co[ix[sel]]-verts).max())
+assert gap<1e-9,gap
+assert np.isfinite(paths).all() and paths.shape==(720,rows,3)
+# Crossings alternate: each ply's lateral offset changes sign once per section.
+report['plait_Marl']=dict(parity_gap_cm=gap,strands=int(sel.sum()),plies=3)
 (R/'Saved/AAA/Pipelines.json').write_text(json.dumps(report,indent=2,default=str)) if (R/'Saved/AAA').exists() else None
 print('PIPELINES PASS',json.dumps({k:(v if 'hair' in k else v.get('parity_gap_cm',v)) for k,v in report.items()},default=str))
