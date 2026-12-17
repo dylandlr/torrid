@@ -107,7 +107,9 @@ copper coach (`CopperCoachRun.inl`, `SM_Cu_Coach`, exhaust on the existing
 Tuning rule of thumb: gain tails off as `1 - P/(2.5 BurstAt)`, so with work
 cycling the valve opens about once or twice per work cycle and pressure never
 reaches zero. `python -B Tools/test_physics.py` prints the measured range for
-every profile at 30, 60 and 144 Hz.
+every profile at 30, 60 and 144 Hz; `--offline` gives the same rows in seconds
+from the Python port, so a profile can be tuned on any machine. The port leaves out
+puff positions, wind and sound, and the C++ `-PhysicsCheck` stays authoritative.
 
 ## Steam material
 
@@ -120,6 +122,7 @@ Content is gitignored, so a fresh checkout runs the import once.
 ## Tests
 
 ```
+python -B Tools/test_physics.py --offline       # Python port of the self-test, no Unreal (Tools/physics_model.py)
 python -B Tools/test_physics.py                 # -PhysicsCheck in the editor executable
 python -B Tools/test_physics.py --service       # plus the service route check and its rig lines
 python -B Tools/test_physics.py --standalone Builds/<Name>/Windows
