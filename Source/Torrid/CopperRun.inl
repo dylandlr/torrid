@@ -31,7 +31,7 @@
     {
         if(D.Cycle<2.42)return;
         D.Cycle=0.;
-        Pawn->Sound->Cue(D.Flow?TEXT("PortPiston"):TEXT("Lift"));
+        Pawn->Sound->CueAt(D.Flow?TEXT("PortPiston"):TEXT("Lift"),D.Body->Bounds.Origin);
         Notice=D.Flow?TEXT("Cistern water     /     Cool and clear"):TEXT("Till balanced     /     No shortage");
         NoticeTime=2.36;
     }

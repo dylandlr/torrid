@@ -5,6 +5,8 @@
 #include "UnrealClient.h"
 #include "ProceduralMeshComponent.h"
 #include "TideCinema.h"
+#include "TideAudio.h"
+#include "Camera/CameraComponent.h"
 // Optional unattended run. Exercise the same choice, save and interaction paths with a separate slot.
 void ATidePawn::SnapTest()
 {
@@ -17,6 +19,18 @@ void ATidePawn::SnapTest()
         return;
     }
     if(Clock<.5) return;
+#if !UE_BUILD_SHIPPING
+    if(Shot==TEXT("SpatialAudio"))
+    {
+        if(Clock<InputTime)return;
+        if(InputStep==0) bClean=Sound->VerifySpatial(Eye->GetComponentLocation());
+        bClean &= Sound->MeasureSpatial(InputStep,Eye->GetComponentLocation(),Eye->GetRightVector());
+        if(++InputStep<=5){InputTime=Clock+.86f;return;}
+        UE_LOG(LogTemp,Display,TEXT("TORRID SPATIAL %s"),bClean?TEXT("PASS"):TEXT("FAIL"));
+        bShotDone=true; InputTime=Clock;
+        return;
+    }
+#endif
     if(Shot==TEXT("Frontages"))
     {
         if(Clock<InputTime || FScreenshotRequest::IsScreenshotRequested())return;

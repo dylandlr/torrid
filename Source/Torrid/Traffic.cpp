@@ -59,8 +59,8 @@ void ATidePawn::Board(int32 Id)
     if(Driving() && N/2==1)View.Yaw=Side<0?0.:180.;
     Notification=Sailing()?TEXT("Canal licence     /     Moor by another island for a fare"):TEXT("Steam cab     /     Complete a trip to another district");
     NotifyTime=6;Tip=10;
-    Sound->Cue(Sailing()?TEXT("PortHorn"):TEXT("PortWhistle"));
     ShowFleet();
+    FleetSound(true);
     Checkpoint();
 }
 
@@ -124,12 +124,21 @@ void ATidePawn::Pilot(float Dt,float Throttle,float Helm,bool Brake)
         }
     }
     if(Stalled && NotifyTime<.3f){Notification=Boat?TEXT("Shallow water   /   Reverse and turn"):TEXT("Way blocked   /   Brake or reverse");NotifyTime=1.7f;}
+    ShowFleet();
     if((EnginePulse-=Dt)<=0 && FMath::Abs(DriveSpeed)>12.f)
     {
-        Sound->Cue(Boat?TEXT("PortPaddle"):TEXT("PortPiston"));
+        FleetSound(false);
         EnginePulse=(Boat?.58f:.43f)-.23f*FMath::Clamp(FMath::Abs(DriveSpeed)/Top,0.f,1.f);
     }
-    ShowFleet();
+}
+
+void ATidePawn::FleetSound(bool bHorn)
+{
+    const bool Boat=Sailing();
+    const FString Key=Boat?FString::Printf(TEXT("WdsBoat%d"),Vehicle-6):FString::Printf(TEXT("WdsCab%d"),Vehicle);
+    const TCHAR* Clip=bHorn?(Boat?TEXT("PortHorn"):TEXT("PortWhistle")):(Boat?TEXT("PortPaddle"):TEXT("PortPiston"));
+    const FVector Local=bHorn?FVector(110,0,194):Boat?FVector(-190,0,43):FVector(-110,0,90);
+    Sound->CueOn(Clip,Shapes.FindRef(Key).Get(),Local);
 }
 
 void ATidePawn::ShowFleet()

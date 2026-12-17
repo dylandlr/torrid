@@ -56,7 +56,7 @@
         const TCHAR* Lines[]={TEXT("Keep your place. I'll come down the line."),TEXT("Two knocks. Hear it? Air in the pipe."),TEXT("Leave the pail. She's coming back for it.")};
         const int32 N=StreetTake;
         StreetTake=(StreetTake+1)%3;
-        Pawn->Sound->Cue(Clips[N]);
+        Pawn->Sound->CueOn(Clips[N],ReedCast[1],Z(6.,0.,154.));
         Report=FString(TEXT("Sef Linn    /    "))+Lines[N];
         Receipt=3.6;
         UE_LOG(LogTemp,Display,TEXT("VELUM queue %s"),Clips[N]);

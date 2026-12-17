@@ -22,7 +22,7 @@
             if(Cab && !C.Arrived && Dist<422500.){C.Arrived=true;C.Wind();}
             if(C.Advance(Dt) && Dist<1000000.)
             {
-                Pawn->Sound->Cue(TEXT("Chime"));
+                Pawn->Sound->CueOn(TEXT("Chime"),C.Bird);
                 if(FParse::Param(FCommandLine::Get(),TEXT("CarillonCheck")))
                     UE_LOG(LogTemp,Display,TEXT("CARILLON cue %.4f"),C.Age);
             }

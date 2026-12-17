@@ -146,12 +146,17 @@ bool ATidePawn::VaultAction(const FString& Key)
         if(Key.StartsWith(Stem) && Key.Len()==Stem.Len()+1 && FChar::IsDigit(Key[Stem.Len()]))
         {
             for(int i=0;i<4;i++) Marks.Remove(Stem+FString::FromInt(i));
-            Sound->Cue(TEXT("Gate"));
+            const TCHAR* WheelKey=Stem==TEXT("sun")?TEXT("WestWheel"):TEXT("EastWheel");
+            Sound->CueOn(TEXT("Gate"),Shapes.FindRef(WheelKey).Get());
             Marks.Add(Key);
             Marks.Remove(TEXT("tested"));
             return true;
         }
-    if(Key==TEXT("westopen")||Key==TEXT("eastopen")||Key==TEXT("span")) Sound->Cue(TEXT("Gate"));
+    if(Key==TEXT("westopen")||Key==TEXT("eastopen")||Key==TEXT("span"))
+    {
+        const TCHAR* Gate=Key==TEXT("span")?TEXT("VaultBridge"):Key==TEXT("westopen")?TEXT("WestGate"):TEXT("EastGate");
+        Sound->CueOn(TEXT("Gate"),Shapes.FindRef(Gate).Get());
+    }
     if(Key==TEXT("bookread")||Key==TEXT("seed")) Sound->Cue(TEXT("Chime"));
     return false;
 }

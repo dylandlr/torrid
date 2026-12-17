@@ -153,7 +153,7 @@ struct FStormRig
             if(Delay>0.){Pose(0.,Dt);return;}
             ++Cycle;
             Elapsed=0.;
-            Sound->StormCall(true,float(Distance));
+            Sound->StormCall(Flock[0].Part[0]);
             UE_LOG(LogTemp,Display,TEXT("VEY flight depart %d cycle %d"),Site,Cycle);
         }
         Elapsed+=Dt;

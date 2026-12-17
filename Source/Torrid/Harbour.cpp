@@ -185,7 +185,7 @@ bool ATidePawn::HarbourControl(APlayerController* PC,float Dt)
     if(Press(EKeys::F9) && bCanResume){Resume();return true;}
     if(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom)||Press(EKeys::F)||Press(EKeys::H)){Park();return true;}
     if(Press(EKeys::P)||Press(EKeys::Gamepad_RightThumbstick)){bBonnet=!bBonnet;SteerLook=0;}
-    if(Press(EKeys::Q)||Press(EKeys::Gamepad_LeftShoulder))Sound->Cue(Sailing()?TEXT("PortHorn"):TEXT("PortWhistle"));
+    if(Press(EKeys::Q)||Press(EKeys::Gamepad_LeftShoulder))FleetSound(true);
     auto Key=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     auto Axis=[PC](FKey K){const float A=PC->GetInputAnalogKeyState(K);return FMath::Abs(A)>.15f?A:0.f;};
     const float Gas=Key(EKeys::W)-Key(EKeys::S)+Axis(EKeys::Gamepad_LeftY)+Axis(EKeys::Gamepad_RightTriggerAxis)-Axis(EKeys::Gamepad_LeftTriggerAxis);
