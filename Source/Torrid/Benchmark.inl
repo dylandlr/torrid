@@ -35,7 +35,7 @@
         if(Stop.Trade==-1)
         {
             if(!MothPitch() || !TramApproach(*MothPitch()))return false;
-            Eye=Anchor+Z(Here-Shift,Height(Here)+.14+1.64)*100.;Aim=Look;Fov=74.f;
+            Eye=Anchor+Z(Here-Shift,Height(Here)+.14+TramEye)*100.;Aim=Look;Fov=74.f;
             return true;
         }
         const FSpindle* Moth=MothPitch();

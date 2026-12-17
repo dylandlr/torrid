@@ -74,6 +74,10 @@ def run(tag):
         assert moth and all(m.split()[-1].split('/')[0]==m.split()[-1].split('/')[1] for m in moth),[m for m in moth if m.split()[-1].split('/')[0]!=m.split()[-1].split('/')[1]]
         assert re.search(r'MOTH dressing phase \d+ faces \d+ castings \d+',t)
         assert vendors and vendors[-1].startswith('15 ') and 'MOTH vendors failed' not in t,vendors
+        assert t.count('MOTH tally read')==1 and 'MOTH porter failed' not in t
+        porter=re.search(r'MOTH porter (.+?) speed ([\d.]+) path (\d+) samples clear (\d+)',t)
+        if phase=='Morning':assert porter and porter[3]==porter[4],porter and porter.groups()
+        else:assert not porter
         for index,ids in enumerate([['S02']*fish+['S10'],['S10','S03','S10'],['S03','S01','S03'],['S05','S09','S07']]):
             names=sorted(s.split()[1] for s in maps if s.startswith(str(index)+' '))
             assert names==sorted(f'T_Vey_{v}_{j}' for v in ids for j in ('Base','Normal','MR')),names
@@ -85,7 +89,7 @@ def run(tag):
         with Image.open(p) as im:
             assert im.size==res and ImageStat.Stat(im.convert('L')).stddev[0]>10
         frames[i]=hashlib.sha256(p.read_bytes()).hexdigest()
-    record=dict(phase=phase,plainTowers='--plain-towers' in sys.argv,geometry=re.findall(r'SPINDLE geometry (.*)',t),dressing=re.findall(r'MOTH dressing (.*)',t),vendors=vendors,vendorMaps=re.findall(r'MOTH vendor map (.*)',t),frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,moth=moth,rig=rig,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
+    record=dict(phase=phase,porter=re.findall(r'MOTH porter (.*)',t),tally=t.count('MOTH tally read'),plainTowers='--plain-towers' in sys.argv,geometry=re.findall(r'SPINDLE geometry (.*)',t),dressing=re.findall(r'MOTH dressing (.*)',t),vendors=vendors,vendorMaps=re.findall(r'MOTH vendor map (.*)',t),frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,moth=moth,rig=rig,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
     studio.write(out/'Result.json',json.dumps(record,indent=1))
     studio.job('Unreal',edition+' / '+tag,'Fourteen views checked','done',14,14)
 if __name__=='__main__':run(sys.argv[1])

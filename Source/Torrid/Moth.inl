@@ -124,9 +124,40 @@
         HelperTheta=FMath::Fmod(HelperTheta+Dt*(1.15+.3*FMath::Sin(HelperTheta)),4.*UE_TWO_PI);
         PoseHelper();
     }
+    // Brine and salt as projected decals: one pair over the counter top, one
+    // pair over the paving behind it. No triangles; two 2K masks.
+    TArray<UDecalComponent*> Stains;
+    void DressDecals(const FSpindle& Stall,const FBrick& B)
+    {
+        auto* Brine=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Workshop/Moth/M_Brine_Decal.M_Brine_Decal"));
+        auto* Salt=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Workshop/Moth/M_Salt_Decal.M_Salt_Decal"));
+        if(!Brine || !Salt){UE_LOG(LogTemp,Error,TEXT("MOTH decals missing"));return;}
+        const FTransform Frame(FRotator(0,Z(Stall.Axis,0).Rotation().Yaw,0),Z(Stall.Centre-B.Site,Height(Stall.Centre))*100.);
+        auto Lay=[&](UMaterialInterface* Material,double X,double Y,double H,double W,double D,double Depth,double Turn,int Order)
+        {
+            auto* Decal=NewObject<UDecalComponent>(Pawn);
+            Decal->SetupAttachment(B.Mesh);
+            Decal->SetDecalMaterial(Material);
+            Decal->DecalSize=Z(Depth*50.,W*50.,D*50.);
+            Decal->SortOrder=Order;
+            Decal->SetFadeScreenSize(.002f);
+            Decal->SetRelativeTransform(FTransform(FRotator(-90.,Turn,0.),Z(X,Y,H)*100.)*Frame);
+            Decal->RegisterComponent();
+            Stains.Add(Decal);
+        };
+        const double Tall=.938;
+        Lay(Brine,0.,0.,Tall+.02,2.5,1.02,.2,0.,10);
+        Lay(Salt,0.,.02,Tall+.02,2.5,1.02,.2,180.,11);
+        Lay(Brine,.3,.95,.19,1.7,.8,.1,37.,10);
+        Lay(Salt,-.2,1.05,.19,3.2,.6,.1,205.,11);
+        UE_LOG(LogTemp,Display,TEXT("MOTH decals %d"),Stains.Num());
+    }
     void RetireMoth()
     {
+        for(auto* Decal:Stains)if(Decal)Decal->DestroyComponent();
+        Stains.Reset();
         RetireVendors();
+        RetirePorter();
         for(auto* Piece:Helper)if(Piece)Piece->DestroyComponent();
         Helper.Reset();
         for(auto* Layer:OrsoClothes)if(Layer)Layer->DestroyComponent();
@@ -193,6 +224,7 @@
         C->SetPosition(float(Key(Stall->Seed,7,41)%15),false);
         Orso=C;OrsoStand=B->Mesh;OrsoMaps=0.;
         BuildHelper(*Stall,*B);
+        DressDecals(*Stall,*B);
         UE_LOG(LogTemp,Display,TEXT("MOTH rig %s bones %d morphs %d layers %d duration %.2f at %s yaw %.1f"),
             *Stall->Title,C->GetNumBones(),Body->GetMorphTargets().Num(),OrsoClothes.Num(),Reel->GetPlayLength(),*Foot.ToString(),Yaw);
     }
@@ -245,14 +277,16 @@
         UE_LOG(LogTemp,Display,TEXT("MOTH night sun %s"),*Pawn->Sun->GetRelativeRotation().ToString());
     }
     // The arrival along the kerb from the tram side: sixteen metres up the
-    // row on the street side, looking back along it with the crowns in frame.
+    // row on the street side, the eye raised to 4.2 m so the crowns clear the
+    // frame and no passer-by fills the foreground.
+    static constexpr double TramEye=4.2;
     bool TramApproach(const FSpindle& Stall)
     {
         for(double Step:{0.,2.,-2.,4.,-4.,6.})
         {
             Here=Stall.Centre+Stall.Axis*(16.+Step)-Left(Stall.Axis)*5.2;
             if(!Allowed(Here,false))continue;
-            Look=FRotator(9.,Z(-Stall.Axis,0).Rotation().Yaw,0.);
+            Look=FRotator(13.,Z(-Stall.Axis,0).Rotation().Yaw,0.);
             Stream(true);
             return true;
         }
@@ -265,6 +299,7 @@
         StandAtCentre();
         SeatMoth();
         TendVendors();
+        TendPorter();
         if(!Orso.IsValid())return;
         TurnHelper();
         const double Now=FPlatformTime::Seconds();
@@ -287,7 +322,7 @@
         // at midday, closing up in the evening. Every cut happens on the
         // shared rest between actions, so no limb jumps.
         const FSpindle* Near=NearPitch();
-        const bool Customer=Near && Near->Title==OrsoPitch.Title;
+        const bool Customer=(Near && Near->Title==OrsoPitch.Title) || PorterBeat;
         const double At=Orso->GetPosition();
         const double Segment=FMath::Floor(At/MothAction);
         if(OrsoSegment<0.)OrsoSegment=Segment;

@@ -16,13 +16,14 @@
    "receipts": 0,
    "mapsResident": 9,
    "maps": 9,
-   "vendorResident": 6,
+   "vendorResident": 3,
    "vendorMaps": 12,
    "fallback": 0,
-   "meanMs": 119.12,
-   "p95Ms": 106.26,
+   "meanMs": 117.18,
+   "p95Ms": 103.41,
    "notice": "",
-   "still": "BenchMiddayTram.webp"
+   "still": "BenchMiddayTram.webp",
+   "audio": "WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; wet 0.57"
   },
   {
    "index": 1,
@@ -37,10 +38,11 @@
    "vendorResident": 6,
    "vendorMaps": 12,
    "fallback": 0,
-   "meanMs": 101.19,
-   "p95Ms": 106.75,
+   "meanMs": 102.3,
+   "p95Ms": 107.22,
    "notice": "",
-   "still": "BenchMiddayRow.webp"
+   "still": "BenchMiddayRow.webp",
+   "audio": "WardLoom 2.8m on 0.34; WorksPorter 4.4m on 0.00; StillHour 2.4m on 0.16; wet 0.72"
   },
   {
    "index": 2,
@@ -55,10 +57,11 @@
    "vendorResident": 6,
    "vendorMaps": 12,
    "fallback": 0,
-   "meanMs": 101.02,
-   "p95Ms": 106.81,
+   "meanMs": 101.64,
+   "p95Ms": 106.88,
    "notice": "1 / 4     No ice delivered. The meltwater cart went up to th",
-   "still": "BenchMiddayOrso.webp"
+   "still": "BenchMiddayOrso.webp",
+   "audio": "WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; wet 0.72"
   },
   {
    "index": 3,
@@ -73,10 +76,11 @@
    "vendorResident": 0,
    "vendorMaps": 0,
    "fallback": 0,
-   "meanMs": 100.75,
-   "p95Ms": 106.32,
+   "meanMs": 101.11,
+   "p95Ms": 105.57,
    "notice": "1 / 4     No ice delivered. The meltwater cart went up to th",
-   "still": "BenchMiddayCart.webp"
+   "still": "BenchMiddayCart.webp",
+   "audio": "WardLoom 4.5m on 0.34; WorksPorter 3.5m on 0.00; StillHour 3.6m on 0.16; wet 0.72"
   },
   {
    "index": 4,
@@ -91,10 +95,11 @@
    "vendorResident": 12,
    "vendorMaps": 24,
    "fallback": 0,
-   "meanMs": 101.85,
-   "p95Ms": 106.13,
+   "meanMs": 102.98,
+   "p95Ms": 108.97,
    "notice": "2 / 4     Paid for twelve barrels. All twelve arrived full o",
-   "still": "BenchMiddayPear.webp"
+   "still": "BenchMiddayPear.webp",
+   "audio": "WardLoom 6.6m on 0.34; WorksPorter 10.8m on 0.00; StillHour 7.6m on 0.16; wet 0.72"
   },
   {
    "index": 5,
@@ -109,10 +114,11 @@
    "vendorResident": 12,
    "vendorMaps": 24,
    "fallback": 0,
-   "meanMs": 102.54,
-   "p95Ms": 107.83,
+   "meanMs": 102.29,
+   "p95Ms": 106.12,
    "notice": "3 / 4     A fresh kiln seal on every barrel. The warden lent",
-   "still": "BenchMiddayPottery.webp"
+   "still": "BenchMiddayPottery.webp",
+   "audio": "WardLoom 13.2m on 0.34; WorksPorter 17.5m on 0.00; StillHour 14.3m on 0.16; wet 0.72"
   },
   {
    "index": 6,
@@ -127,10 +133,11 @@
    "vendorResident": 9,
    "vendorMaps": 21,
    "fallback": 0,
-   "meanMs": 103.98,
-   "p95Ms": 111.66,
+   "meanMs": 102.18,
+   "p95Ms": 106.06,
    "notice": "The warden sells the market's water twice. His own meter era",
-   "still": "BenchMiddayInstruments.webp"
+   "still": "BenchMiddayInstruments.webp",
+   "audio": "WardLoom 78.3m on 0.34; StillHour 79.4m on 0.16; wet 0.12"
   },
   {
    "index": 7,
@@ -145,10 +152,11 @@
    "vendorResident": 0,
    "vendorMaps": 0,
    "fallback": 0,
-   "meanMs": 96.67,
-   "p95Ms": 103.45,
+   "meanMs": 97.01,
+   "p95Ms": 103.16,
    "notice": "Cistern water     /     Cool and clear",
-   "still": "BenchMiddayTap.webp"
+   "still": "BenchMiddayTap.webp",
+   "audio": "WardLoom 92.6m on 0.34; StillHour 93.3m on 0.16; wet 0.12"
   },
   {
    "index": 8,
@@ -164,13 +172,47 @@
    "vendorMaps": 0,
    "fallback": 0,
    "meanMs": 91.9,
-   "p95Ms": 97.46,
+   "p95Ms": 97.61,
    "notice": "Cistern water     /     Cool and clear",
-   "still": "BenchMiddaySkyline.webp"
+   "still": "BenchMiddaySkyline.webp",
+   "audio": "WardLoom 62.6m on 0.34; StillHour 63.4m on 0.16; wet 0.12"
   }
  ],
+ "audioStarts": [
+  [
+   "WardLoom",
+   "0.34",
+   "1",
+   "6.22"
+  ],
+  [
+   "WorksPorter",
+   "0.00",
+   "1",
+   "6.22"
+  ],
+  [
+   "StillHour",
+   "0.16",
+   "0",
+   "6.22"
+  ],
+  [
+   "WardLoom",
+   "0.34",
+   "1",
+   "240.18"
+  ],
+  [
+   "StillHour",
+   "0.16",
+   "0",
+   "240.18"
+  ]
+ ],
  "film": "Saved/Studio/Westgate/Bench/Midday.mp4",
- "filmBytes": 70227265,
- "filmSha": "4bb00ad1b115b572a8bc36979b997f8fcc0f69af09e6018dcf361e993ac7ad29",
- "module": "d9c7e2b6e3681707371c6cdf84575a725afdb240e7f56e8151fb4962bb8ed0fe"
+ "filmBytes": 67102048,
+ "filmSha": "4c57ef73b130b5a7284cb0a6e26250301e17866cae2e3e79997289ba91bb9579",
+ "module": "b795addd0066b6ee0efd9647c51df7bb0447e50c9de28cef37ccecb07f00616e",
+ "edition": null
 }

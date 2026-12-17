@@ -1,5 +1,6 @@
 #include "Moth.inl"
 #include "Vendors.inl"
+#include "Porter.inl"
 #include "Benchmark.inl"
     double StockRefresh=0.;
     V LastStocks=V(1.e7,1.e7);
@@ -83,6 +84,8 @@
         if(VerdictAfter<=0.)
         {
             Notice=TEXT("The warden sells the market's water twice. His own meter erases the hill's share.");
+            if(Clippings.Contains(TEXT("spindle_tally")) || Pawn->Has(TEXT("spindle_tally")))
+                Notice+=TEXT("  The fifty litres missing from Moth's ice went up the same hill.");
             NoticeTime=7.;
         }
     }
@@ -97,6 +100,19 @@
             TEXT("Repaired the warden's meter. It runs backwards when the hill taps open.")};
         const int Before=Impressions();
         const FString Flag=FString::Printf(TEXT("spindle_docket_%d"),Stall->Trade);
+        // Orso's ice tally, read once after his docket. It does not count
+        // towards the four trades; it adds a line to the deduction.
+        const FString Tally=TEXT("spindle_tally");
+        if(Stall->Title.StartsWith(TEXT("Moth Salt Fish")) && (Clippings.Contains(Flag) || Pawn->Has(Flag)) && !Clippings.Contains(Tally) && !Pawn->Has(Tally))
+        {
+            Clippings.Add(Tally);
+            if(!Pawn->Marks.IsEmpty())Pawn->Marks.Add(Tally);
+            Notice=FString::Printf(TEXT("Ice tally     Paid for 240 litres. The porter's chit says 240. The drum took 190."));
+            NoticeTime=7.;
+            Pawn->Sound->Cue(TEXT("Chamber"));
+            UE_LOG(LogTemp,Display,TEXT("MOTH tally read"));
+            return true;
+        }
         Clippings.Add(Flag);
         if(!Pawn->Marks.IsEmpty())Pawn->Marks.Add(Flag);
         const int After=Impressions();
@@ -253,7 +269,7 @@
         }
         else if(Shot==13)
         {
-            ReviewEye=Anchor+Z(Here-Shift,Height(Here)+.14+1.64)*100.;ReviewAim=Look;ReviewFov=74;
+            ReviewEye=Anchor+Z(Here-Shift,Height(Here)+.14+TramEye)*100.;ReviewAim=Look;ReviewFov=74;
         }
         else
         {

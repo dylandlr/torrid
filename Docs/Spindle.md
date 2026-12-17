@@ -151,6 +151,35 @@ Not verified: the families from street level inside the tower districts themselv
 
 Not verified: a packaged build (the editor launcher stood in; disk and time), a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: no ice porter, no delivery discrepancy, two vendor faces, towers whose lower floors repeat, no audio on the route.
 
+### The ice porter and the tally
+
+Each morning **Wes Claywyn**, named from the register and not from any sign, hauls the hand cart in along the vendor walk from the western end of the row at the pace of Mara's hurry (1.11 m/s), parks it at the row end, carries a block to Orso's counter, shares a beat with him (his reel cuts to the greeting while she stands there), sets the block down by the refuse side of the counter and goes back the way she came. The cart is a moving piece now ([`Porter.inl`](../Source/Torrid/Porter.inl)): walked in each morning, parked through midday with its own collision block, gone by evening. Every walk position she uses is checked against the same rule as the residents when she is seated; the count is logged.
+
+At the Moth counter the docket key reads a fifth item once the docket is held: Orso's ice tally, paid for 240 litres against the porter's chit for 240 and a drum that took 190. It does not count towards the four trades; when the deduction fires it adds one line about the fifty litres that went up the same hill. The test reads the Moth counter twice and sees the tally exactly once.
+
+| Check | Result |
+| --- | ---: |
+| Walk positions checked against the resident rule | 56 / 56 clear |
+| Pace (Mara's hurry, 1.0028 m a cycle) | 1.11 m/s |
+| Tally read at the Moth counter in the Windows test | once |
+| Morning film | 3,600 frames, 4 / 4 receipts, porter's walk in the row and counter stops |
+
+Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
+
+### Decals and the approach camera
+
+The brine rings and salt crust are projected decals now: two 2K masks drawn locally by [`Tools/moth_masks.py`](../Tools/moth_masks.py) (ring and spill noise, crust speckle), imported and built into `M_Brine_Decal` and `M_Salt_Decal` by [`Tools/moth_decals.py`](../Tools/moth_decals.py) as deferred decals with a mask-driven opacity, a dark wet colour at low roughness and a pale dry one at high roughness. Four decal components cover the counter top and the paving behind it, with no triangles added. The Tram 02 approach camera stands 4.2 m up with a 13-degree pitch, so the crowns clear the frame and no passer-by fills the foreground.
+
+| Check | Result |
+| --- | ---: |
+| Decal components at the Moth pitch | 4 (two over the counter, two over the paving) |
+| Masks | 2 × 2048², drawn locally, reimported on every run of the script |
+| Triangles added | 0 |
+| Orso residency at the counter camera | 29 / 29 |
+| Tram 02 approach, Control vs Live mean RGB (old roofs vs towers) | 8.2 |
+
+Not verified: decals under the night sun, decal cost on the GPU (not measured), the packaged game. Still below the brief: the masks are procedural noise, not photographed salt; one ring pattern repeats on counter and paving.
+
 ### Coverage and limits
 
 The [survey](../Tools/spindle_survey.py) builds a headless C++ harness from the production placement functions. It runs over the same parcel indices as the city census. It checks stall bounds, route endpoints, the gaps to streets and the separation of water canopies. The first design placed markets in all 13,033 garden parcels. The final rule gives a neighborhood one potential licensed parcel per 64 survey addresses. Only a garden can use that permit. Old Chimes has a separate three-parcel charter with the ice porters entering from the western frontage.

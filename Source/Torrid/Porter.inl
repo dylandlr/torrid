@@ -1,0 +1,174 @@
+    // The ice porter. Each morning she walks the hand cart in along the vendor
+    // walk from the western end of the row, parks it at the row end, carries
+    // a block to Orso's counter, shares a beat with him, and goes back the way
+    // she came. Midday the cart stands parked; evening it is gone. She wears
+    // Mara's street rig with its own walk and gesture; her name comes from the
+    // register and not from any sign. Her tally is the fifth readable item.
+    TWeakObjectPtr<USkeletalMeshComponent> Porter;
+    UProceduralMeshComponent *Cart=nullptr,*IceCarried=nullptr,*IceLanded=nullptr;
+    UPrimitiveComponent* PorterStand=nullptr;
+    FTransform PorterFrame;
+    double PorterStart=0.,PorterSpeed=.56,PorterLast=0.;
+    int PorterStage=-1,PorterPhase=-1;
+    bool PorterBeat=false,PorterFailed=false;
+    FString PorterName;
+    UAnimSequence *PorterWalk=nullptr,*PorterGesture=nullptr;
+    static constexpr double CartX=-3.3,CartY=.45,WalkY=2.47,FarX=-27.;
+    FString PorterRegisterName()const
+    {
+        const int Page=Key(-12,4,977)%65536;
+        return FString::Printf(TEXT("%s %s%s"),RegisterNames::Given[Page%64],RegisterNames::Roots[(Page/64)%32],RegisterNames::Ends[Page/2048]);
+    }
+    // Pitch-local metres to a block-relative transform, like the brine helper.
+    FTransform PorterPlace(double X,double Y,double Yaw,double H=0.)const
+    {
+        return FTransform(FRotator(0,Yaw,0),Z(X,Y,H)*100.)*PorterFrame;
+    }
+    void RetirePorter()
+    {
+        for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
+        if(Porter.IsValid())Porter->DestroyComponent();
+        Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;
+    }
+    UProceduralMeshComponent* PorterPiece(TFunctionRef<void(FPen&)> Draw,UPrimitiveComponent* Parent)
+    {
+        FBrick Blank;FPen Pen(Blank);
+        Draw(Pen);
+        Pen.Finish(Pawn,V::ZeroVector);
+        auto* Piece=Blank.Mesh;
+        Piece->AttachToComponent(Parent,FAttachmentTransformRules::SnapToTargetIncludingScale);
+        Piece->SetCullDistance(4200.f);
+        return Piece;
+    }
+    static void DrawCart(FPen& P)
+    {
+        constexpr uint32 Oak=0x663822,Coal=0x242837,Brass=0xbd8540,Sack=0xa08a63,Ice=0xd6e6e9;
+        FKerbDetail D(P,11);
+        P.Box(0,0,.62,.72,1.5,.08,Oak,4);
+        for(double S:{-1.,1.})P.Box(S*.34,0,.78,.05,1.5,.24,0x714d39,4);
+        P.Box(0,.75,.78,.72,.05,.24,0x714d39,4);
+        for(double S:{-1.,1.})
+        {
+            D.Spun({S*.43,-.35,.36},{S*.38,-.35,.36},.36,.36,Coal,7);
+            D.Spun({S*.44,-.35,.36},{S*.37,-.35,.36},.07,.07,Brass,1);
+            P.Beam({S*.3,-.75,.74},{S*.3,-1.5,.98},.03,Oak);
+            P.Beam({S*.3,.7,.17},{S*.3,.7,.6},.04,Coal);
+        }
+        P.Beam({-.43,-.35,.36},{.43,-.35,.36},.03,Coal);
+        P.Beam({-.3,-1.5,.98},{.3,-1.5,.98},.03,Oak);
+        P.Box(-.1,.25,.74,.3,.42,.16,Sack,5);
+        P.Box(.16,-.1,.69,.22,.2,.06,Ice,7);
+    }
+    static void DrawIce(FPen& P,double Size)
+    {
+        P.Box(0,0,Size*.5,Size*1.3,Size,Size,0xd6e6e9,7);
+        P.Box(0,0,Size*.5,Size*1.34,Size*.2,Size*1.04,0x8a6a3e,5);
+    }
+    void SeatPorter()
+    {
+        if(EmptyFair || PorterFailed)return;
+        const auto* B=Blocks.Find({-12,4});
+        const FSpindle* Stall=MothPitch();
+        if(!Stall || !B || !B->Mesh){if(Porter.IsValid() || PorterStand)RetirePorter();return;}
+        if(PorterStand==B->Mesh && PorterPhase==GMarketPhase)return;
+        RetirePorter();
+        PorterPhase=GMarketPhase;PorterStand=B->Mesh;
+        PorterFrame=FTransform(FRotator(0,Z(Stall->Axis,0).Rotation().Yaw,0),Z(Stall->Centre-B->Site,Height(Stall->Centre))*100.);
+        PorterName=PorterRegisterName();
+        if(GMarketPhase==MarketEvening)return;
+        // The cart: parked at the row end at midday, walked in each morning.
+        Cart=PorterPiece([](FPen& P){DrawCart(P);},B->Mesh);
+        const bool Morning=GMarketPhase==MarketMorning;
+        Cart->SetRelativeTransform(PorterPlace(Morning?FarX-1.25:CartX,Morning?WalkY:CartY,Morning?90.:0.));
+        if(!Morning){ParkCart();return;}
+        auto* Body=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/SK_EX_Mara.SK_EX_Mara"));
+        PorterWalk=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/A_EX_Mara_hurry.A_EX_Mara_hurry"));
+        PorterGesture=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/A_EX_Mara_indicate.A_EX_Mara_indicate"));
+        if(!Body || !PorterWalk || !PorterGesture || Body->GetSkeleton()!=PorterWalk->GetSkeleton() || Body->GetSkeleton()!=PorterGesture->GetSkeleton())
+        {
+            PorterFailed=true;
+            UE_LOG(LogTemp,Error,TEXT("MOTH porter failed binding"));
+            return;
+        }
+        // Mara's hurry covers 1.0028 m a cycle in the gait register.
+        PorterSpeed=1.0028/FMath::Max(.3,double(PorterWalk->GetPlayLength()));
+        auto* C=NewObject<USkeletalMeshComponent>(Pawn);
+        C->SetupAttachment(B->Mesh);
+        C->SetRelativeTransform(PorterPlace(FarX,WalkY,0.));
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        C->SetCanEverAffectNavigation(false);
+        C->SetSkeletalMesh(Body);
+        C->SetCastShadow(true);
+        C->RegisterComponent();
+        C->StreamingDistanceMultiplier=.5f;
+        C->PlayAnimation(PorterWalk,true);
+        Porter=C;
+        IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
+        IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
+        PorterStart=FPlatformTime::Seconds();PorterLast=PorterStart;PorterStage=0;
+        // Every walk position she will use, checked against the same rule as the residents.
+        int Samples=0,Clear=0;
+        auto Check=[&](double X,double Y)
+        {
+            ++Samples;
+            if(Allowed(Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y,false))++Clear;
+            else UE_LOG(LogTemp,Display,TEXT("MOTH porter blocked at %.2f %.2f"),X,Y);
+        };
+        for(double X=FarX;X<=CartX;X+=.5)Check(X,WalkY);
+        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);
+        UE_LOG(LogTemp,Display,TEXT("MOTH porter %s speed %.2f path %d samples clear %d"),*PorterName,PorterSpeed,Samples,Clear);
+    }
+    void ParkCart()
+    {
+        if(!Cart)return;
+        Cart->SetRelativeTransform(PorterPlace(CartX,CartY,0.));
+        auto* B=Blocks.Find({-12,4});
+        const FSpindle* Stall=MothPitch();
+        if(B && Stall)B->Solid.Add({Stall->Centre+Stall->Axis*CartX+Left(Stall->Axis)*CartY,Stall->Axis,V(.95*.5+.22,1.75*.5+.22)});
+    }
+    void TendPorter()
+    {
+        SeatPorter();
+        if(!Porter.IsValid() || PorterStage<0)return;
+        const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-PorterLast,.25),T=Now-PorterStart;
+        PorterLast=Now;
+        const double Haul=(CartX-FarX)/PorterSpeed;        // walk in with the cart
+        const double Carry=(CartX+1.35)/PorterSpeed*1.2;   // from the cart to the counter
+        const double Beat=4.5;
+        const double Stages[]={Haul,Haul+1.5,Haul+1.5+Carry,Haul+1.5+Carry+Beat,Haul+1.5+Carry+Beat+Carry,Haul+1.5+Carry+Beat+Carry+Haul};
+        int Stage=0;
+        while(Stage<6 && T>=Stages[Stage])++Stage;
+        auto Walking=[&](bool On)
+        {
+            if(Porter->GetAnimationMode()!=EAnimationMode::AnimationSingleNode)return;
+            auto* Want=On?PorterWalk:PorterGesture;
+            if(Porter->AnimationData.AnimToPlay!=Want){Porter->PlayAnimation(Want,true);}
+        };
+        double X=FarX,Y=WalkY,Yaw=0.;
+        bool Pulling=false,Carrying=true;
+        if(Stage==0){X=FMath::Lerp(FarX,CartX,T/Haul);Pulling=true;Walking(true);}
+        else if(Stage==1){X=CartX;Y=FMath::Lerp(WalkY,1.95,(T-Stages[0])/1.5);Yaw=90.;Walking(false);}
+        else if(Stage==2){X=FMath::Lerp(CartX,-1.35,(T-Stages[1])/Carry);Y=1.95;Walking(true);}
+        else if(Stage==3){X=-1.35;Y=1.95;Yaw=-40.;Walking(false);Carrying=false;PorterBeat=true;}
+        else if(Stage==4){X=FMath::Lerp(-1.35,CartX,(T-Stages[3])/Carry);Y=1.95;Yaw=180.;Walking(true);Carrying=false;PorterBeat=false;}
+        else if(Stage==5){X=FMath::Lerp(CartX,FarX,(T-Stages[4])/Haul);Y=WalkY;Yaw=180.;Walking(true);Carrying=false;}
+        else {Porter->SetVisibility(false,true);PorterStage=-1;UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left"),*PorterName);return;}
+        if(Stage!=PorterStage)
+        {
+            if(Stage==1 && Cart)ParkCart();
+            if(Stage==3 && !IceLanded)
+            {
+                if(auto* B=Blocks.Find({-12,4}))
+                {
+                    IceLanded=PorterPiece([](FPen& P){DrawIce(P,.26);},B->Mesh);
+                    IceLanded->SetRelativeTransform(PorterPlace(-1.25,.3,0.,.938));
+                }
+            }
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter %s stage %d at %.1f s"),*PorterName,Stage,T);
+            PorterStage=Stage;
+        }
+        // The rig looks down its local +Y like Brine's: a yaw of zero walks along +X.
+        Porter->SetRelativeTransform(PorterPlace(X,Y,Yaw-90.));
+        if(IceCarried)IceCarried->SetVisibility(Carrying);
+        if(Pulling && Cart)Cart->SetRelativeTransform(PorterPlace(X-1.25,Y,90.));
+    }

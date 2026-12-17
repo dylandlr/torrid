@@ -261,23 +261,12 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     if(!Moth)return;
     // A day's work at the salt fish counter.
     constexpr uint32 Stain=0x4a4f45,Salt=0xe9e3d3,Wet=0x5c574d,Ice=0xd6e6e9,Sack=0xa08a63,Ochre=0xcd973f;
-    // Brine rings on the walnut rim, salt crust along the tray lips, and a
-    // lighter band on the front lip where the baskets drag.
-    for(int K=0;K<7;++K)
-    {
-        const double X=-1.1+K*.37+.11*FMath::Sin(K*2.3+Seed),Y=-.18+.24*FMath::Cos(K*1.7+Seed);
-        D.Tile(X,Y,Tall+.003,.21+.08*(K%3),.14+.05*(K%2),Stain,4);
-    }
-    for(int K=0;K<9;++K)
-    {
-        const double A=K*.7+Seed;
-        D.Tile(.844*((K%3)-1)+.41*FMath::Cos(A),.41*FMath::Sin(A),Tall+.004,.07,.05,Salt,7);
-    }
+    // Brine rings and salt crust are decals now (Moth.inl, M_Brine_Decal and
+    // M_Salt_Decal over the counter top and the paving). The lighter band on
+    // the front lip where the baskets drag stays in the mesh.
     for(double S:{-1.,1.})P.Face(0,S*.583,Tall-.014,2.2,.026,0xa88158,4);
-    // Runoff and crust on the paving behind the counter, and a swept walk.
+    // The swept walk behind the counter.
     P.Basis(Origin,U,0,true);
-    D.Tile(.3,.95,.168,1.6,.7,Wet,7);
-    for(int K=0;K<12;++K)D.Tile(-1.9+K*.33,1.05+.2*FMath::Sin(K*1.3),.169,.12,.09,Salt,7);
     D.Tile(0,1.75,.168,4.4,.5,0xcbb690,7);
     if(Phase<MarketEvening)D.Tile(-3.3,.55,.168,.5,.9,Wet,7);
     P.Basis(Origin,U,Level);
@@ -318,31 +307,8 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     P.Box(HX+.2,HY+.126,HZ,.012,.07,.012,Brass,1);
     P.Box(HX+.2,HY+.126,HZ,.012,.012,.07,Brass,1);
     D.Tile(HX,HY-.02,Tall+.002,.34,.16,Wet,7);
-    // The ice porters' hand cart stands at the row end until evening.
-    if(Phase<MarketEvening)
-    {
-        const double CX=-3.3,CY=.45;
-        P.Box(CX,CY,.62,.72,1.5,.08,Oak,4);
-        for(double S:{-1.,1.})P.Box(CX+S*.34,CY,.78,.05,1.5,.24,0x714d39,4);
-        P.Box(CX,CY+.75,.78,.72,.05,.24,0x714d39,4);
-        for(double S:{-1.,1.})
-        {
-            D.Spun({CX+S*.43,.1,.36},{CX+S*.38,.1,.36},.36,.36,Coal,7);
-            D.Spun({CX+S*.44,.1,.36},{CX+S*.37,.1,.36},.07,.07,Brass,1);
-            P.Beam({CX+S*.3,-.3,.74},{CX+S*.3,-1.05,.98},.03,Oak);
-            P.Beam({CX+S*.3,1.15,.17},{CX+S*.3,1.15,.6},.04,Coal);
-        }
-        P.Beam({CX-.43,.1,.36},{CX+.43,.1,.36},.03,Coal);
-        P.Beam({CX-.3,-1.05,.98},{CX+.3,-1.05,.98},.03,Oak);
-        P.Box(CX-.1,CY+.25,.74,.3,.42,.16,Sack,5);
-        if(Phase==MarketMorning)
-        {
-            P.Box(CX+.17,CY-.2,.73,.26,.3,.14,Ice,7);
-            P.Box(CX+.12,CY+.6,.72,.24,.24,.12,Ice,7);
-        }
-        else P.Box(CX+.16,CY-.1,.69,.22,.2,.06,Ice,7);
-        P.Block(CX,CY,.95,1.75);
-    }
+    // The ice porters' hand cart is a moving piece now (Porter.inl): walked
+    // in each morning, parked at the row end until evening.
     UE_LOG(LogTemp,Display,TEXT("MOTH dressing phase %d faces %d castings %d"),Phase,CountFaces(P)-FacesBefore,Castings);
 }
 // The green ceramic funnels condense the last moisture of the night into

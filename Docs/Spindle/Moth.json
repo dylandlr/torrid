@@ -3,7 +3,7 @@
     1280,
     720
   ],
-  "module": "d9c7e2b6e3681707371c6cdf84575a725afdb240e7f56e8151fb4962bb8ed0fe",
+  "module": "b795addd0066b6ee0efd9647c51df7bb0447e50c9de28cef37ccecb07f00616e",
   "editor": true,
   "rig": [
     "Moth Salt Fish bones 64 morphs 38 layers 6 duration 15.00 at X=-1328.287 Y=310.356 yaw -96.4"
@@ -49,7 +49,7 @@
     "unexpected": [],
     "incomplete": []
   },
-  "meanDelta": 32.761,
+  "meanDelta": 32.847,
   "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
   "studies": {
     "ReturnFace": "97c2e652e1ccdf5bc2162a5ed8f060dd1481137403a56a2a1061c43d17ea150d",
@@ -58,7 +58,7 @@
     "FitWork": "f209a61d0542ebf7bf87526ac7bc3bc5c84e101abae6110b4c894d428a19928c"
   },
   "dressing": [
-    "phase 1 faces 9218 castings 4"
+    "phase 1 faces 8696 castings 4"
   ],
   "vendors": [
     "15 triangles 490547 maps 24 bytes 14176256 near 1453386 full 4187960"
@@ -92,7 +92,7 @@
   "phases": {
     "Morning": {
       "dressing": [
-        "phase 0 faces 9446 castings 4"
+        "phase 0 faces 8912 castings 4"
       ],
       "maps": [
         "12 T_Loom_Twill_Normal 2048x2048 12/12",
@@ -126,11 +126,11 @@
         "12 FoldMasks 4096x4096 13/13"
       ],
       "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
-      "meanDelta": 33.006
+      "meanDelta": 33.079
     },
     "Evening": {
       "dressing": [
-        "phase 2 faces 8624 castings 2"
+        "phase 2 faces 8566 castings 2"
       ],
       "maps": [
         "12 T_Loom_Twill_Normal 2048x2048 12/12",
@@ -164,22 +164,22 @@
         "12 FoldMasks 4096x4096 13/13"
       ],
       "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
-      "meanDelta": 32.09
+      "meanDelta": 32.171
     }
   },
   "skyline": {
-    "geometryBefore": 6405807,
-    "geometryAfter": 6412346,
+    "geometryBefore": 6405285,
+    "geometryAfter": 6411824,
     "increasePercent": 0.102,
     "tiers": {
-      "before": "6405807 near 6233713 mid 125570 far 46524",
-      "after": "6412346 near 6235633 mid 127772 far 48941"
+      "before": "6405285 near 6233191 mid 125570 far 46524",
+      "after": "6411824 near 6235111 mid 127772 far 48941"
     },
     "meanDelta": {
-      "Tram": 5.833,
+      "Tram": 8.195,
       "Overhead": 0.093,
-      "Row": 4.188,
-      "Stall": 2.171
+      "Row": 4.186,
+      "Stall": 2.169
     }
   }
 }

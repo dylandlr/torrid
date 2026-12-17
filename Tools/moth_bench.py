@@ -1,6 +1,6 @@
 """Film the five-minute Old Chimes benchmark route from the editor launcher and keep its per-stop checks.
 
-python -B Tools/moth_bench.py <Phase> [--night]
+python -B Tools/moth_bench.py <Phase> [--night] [--windows=<Edition>]
 Encodes Saved/Studio/Westgate/Bench/<Phase>.mp4 at 12 fps from piped frames (each frame is
 deleted once encoded, except one still per stop), writes Docs/Spindle/Bench<Phase>.json and
 Docs/Spindle/Bench<Phase><Stop>.webp.
@@ -16,7 +16,8 @@ STOPS=['Tram','Row','Orso','Cart','Pear','Pottery','Instruments','Tap','Skyline'
 def run(phase):
     assert phase in ('Morning','Midday','Evening')
     night='--night' in sys.argv
-    out=studio.S/'Westgate/Bench'
+    edition=next((a.split('=')[1] for a in sys.argv if a.startswith('--windows=')),None)
+    out=studio.S/'Westgate/Bench'/(edition or '')
     out.mkdir(parents=True,exist_ok=True)
     film=out/f'{phase}.mp4'
     docs=R/'Docs/Spindle'
@@ -26,9 +27,12 @@ def run(phase):
     with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'Bench{phase}_') as folder:
         dest=Path(folder)
         log=dest/'Run.log'
-        cmd=[str(exe),str(R/'Torrid.uproject'),'-game','-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False',
-             '-AshStairs','-WideCity','-SpindleCheck','-SpindleBench','-GuildAudit','-NoSteam','-NoScreenMessages','-RenderOffscreen','-windowed',
-             '-ResX=1280','-ResY=720','-ForceRes','-unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4',
+        if edition:
+            exe=R/'Builds'/edition/'Windows/Torrid/Binaries/Win64/Torrid.exe'
+            cmd=[str(exe)]
+        else:cmd=[str(exe),str(R/'Torrid.uproject'),'-game','-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False']
+        cmd+=['-AshStairs','-WideCity','-SpindleCheck','-SpindleBench','-GuildAudit','-NoSteam','-NoScreenMessages','-RenderOffscreen','-windowed',
+             '-ResX=1280','-ResY=720','-ForceRes','-unattended','-AudioMixer','-AudioMixerPlatform=AudioMixerNull','-NoSplash','-NoLiveCoding','-NoP4',
              '-usefixedtimestep',f'-fps={RATE}','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-UserDir='+str(dest),
              '-Abslog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
         if phase!='Midday':cmd+=['-MarketPhase='+phase]
@@ -40,7 +44,7 @@ def run(phase):
         enc=[str(executable()),'-v','error','-nostdin','-y','-framerate',str(RATE),'-f','image2pipe','-vcodec','png','-i','pipe:0',
              '-threads','4','-c:v','libx264','-pix_fmt','yuv420p','-crf','21','-preset','fast','-movflags','+faststart',str(film)]
         with subprocess.Popen(enc,stdin=subprocess.PIPE) as encoder:
-            with subprocess.Popen(cmd,cwd=R,creationflags=subprocess.CREATE_NO_WINDOW) as play:
+            with subprocess.Popen(cmd,cwd=exe.parent if edition else R,creationflags=subprocess.CREATE_NO_WINDOW) as play:
                 try:
                     for i,path in enumerate(frames):
                         while play.poll() is None and (i+3>=len(frames) or not frames[i+3].exists()):
@@ -67,16 +71,20 @@ def run(phase):
     stops=[]
     for s in report:
         index=int(s[0]);name=STOPS[index]
-        still=docs/f'Bench{phase}{name}.webp'
+        still=docs/f'Bench{phase}{name}{edition or ""}.webp'
         at=(int(s[2])-1)/RATE-3. if index else 6.
         subprocess.run([str(executable()),'-loglevel','error','-nostdin','-y','-ss',f'{max(at,0):.2f}','-i',str(film),'-frames:v','1',str(still.with_suffix('.png'))],check=True)
         with Image.open(still.with_suffix('.png')) as im:im.convert('RGB').save(still,quality=92,method=5)
         still.with_suffix('.png').unlink()
         stops.append(dict(index=index,name=s[1],frame=int(s[2]),stand=s[3]=='1',counterSolid=s[4]=='1',prompt=s[5]=='1',receipts=int(s[6]),
             mapsResident=int(s[7]),maps=int(s[8]),vendorResident=int(s[9]),vendorMaps=int(s[10]),fallback=int(s[11]),meanMs=float(s[12]),p95Ms=float(s[13]),notice=s[14].strip(),still=still.name))
-    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,
+    audio={int(m[1]):m[2].strip() for m in re.finditer(r'BENCH audio (\d+) (.*)',text)}
+    starts=re.findall(r'MARKET audio start (\S+) level ([\d.]+) spatial (\d) at ([\d.]+) s',text)
+    for s in stops:s['audio']=audio.get(s['index'],'')
+    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,
         film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
-        module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())
-    studio.write(docs/f'Bench{phase}.json',json.dumps(record,indent=1)+'\n')
+        module=hashlib.sha256((exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())
+    record['edition']=edition
+    studio.write(docs/f'Bench{phase}{edition or ""}.json',json.dumps(record,indent=1)+'\n')
     print(phase,done[1],done[2],[(s['name'],s['prompt'],s['mapsResident'],s['maps'],s['meanMs']) for s in stops],flush=True)
 if __name__=='__main__':run(sys.argv[1])
