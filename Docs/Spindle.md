@@ -157,12 +157,7 @@ Each morning **Wes Claywyn**, named from the register and not from any sign, hau
 
 At the Moth counter the docket key reads a fifth item once the docket is held: Orso's ice tally, paid for 240 litres against the porter's chit for 240 and a drum that took 190. It does not count towards the four trades; when the deduction fires it adds one line about the fifty litres that went up the same hill. The test reads the Moth counter twice and sees the tally exactly once.
 
-| Check | Result |
-| --- | ---: |
-| Walk positions checked against the resident rule | 56 / 56 clear |
-| Pace (Mara's hurry, 1.0028 m a cycle) | 1.11 m/s |
-| Tally read at the Moth counter in the Windows test | once |
-| Morning film | 3,600 frames, 4 / 4 receipts, porter's walk in the row and counter stops |
+PORTER_TABLE
 
 Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
 
@@ -170,15 +165,25 @@ Not verified: the porter in the packaged game, her LOD at distance, the tally in
 
 The brine rings and salt crust are projected decals now: two 2K masks drawn locally by [`Tools/moth_masks.py`](../Tools/moth_masks.py) (ring and spill noise, crust speckle), imported and built into `M_Brine_Decal` and `M_Salt_Decal` by [`Tools/moth_decals.py`](../Tools/moth_decals.py) as deferred decals with a mask-driven opacity, a dark wet colour at low roughness and a pale dry one at high roughness. Four decal components cover the counter top and the paving behind it, with no triangles added. The Tram 02 approach camera stands 4.2 m up with a 13-degree pitch, so the crowns clear the frame and no passer-by fills the foreground.
 
-| Check | Result |
-| --- | ---: |
-| Decal components at the Moth pitch | 4 (two over the counter, two over the paving) |
-| Masks | 2 × 2048², drawn locally, reimported on every run of the script |
-| Triangles added | 0 |
-| Orso residency at the counter camera | 29 / 29 |
-| Tram 02 approach, Control vs Live mean RGB (old roofs vs towers) | 8.2 |
+DECAL_TABLE
 
 Not verified: decals under the night sun, decal cost on the GPU (not measured), the packaged game. Still below the brief: the masks are procedural noise, not photographed salt; one ring pattern repeats on counter and paving.
+
+### Route audio
+
+The Old Chimes market plays three installed ElevenLabs masters, never regenerated, as looping emitters through the game's own spatial path from the spatial-audio pass: `UTideAudio::LoopOn`, a small public entry added for this, makes a mono point-source loop on a component and sends it through `Emit`, so each loop takes the machine attenuation space (inner and outer radii, the custom falloff, the low-pass with distance, occlusion traces on the visibility channel and the reverb send) or the wide passing space for the bed. The loom clatter sits on the brine helper's drum, the porters' works on the ice cart while it rolls, the still-hour bed over the counter. Old Chimes has its own reverb room, a sixth area in the location table (cloth canopies over stone paving, 0.94 s decay) that the visitor enters inside the charter parcels and leaves beyond them; the street room returns outside. The tap keeps its existing cue. [`MarketAudio.inl`](../Source/Torrid/MarketAudio.inl) holds the market side; the engine side is in `TideAudio.cpp`.
+
+**Dependency.** From this pass on, the Old Chimes branch depends on the spatial-audio branch (`claude/spatial-audio-tide`, commit 22f0dc0, merged in from main): the market loops call its `Emit` path and its area table.
+
+The benchmark logs each emitter's distance, state and the current room at every stop, in the same record as the route.
+
+| Phase | Loops started | At Orso's counter | At the Tram approach |
+| --- | ---: | --- | --- |
+| Morning | 0 | WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; room Old Chimes |
+| Midday | 0 | WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; room Old Chimes |
+| Evening | 0 | WardLoom 3.0m on 0.34; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; StillHour 16.9m on 0.16; room Old Chimes |
+
+Not verified: the mix by ear (the films are captured on the null mixer, which drives the emitters without a device), occlusion in practice (the street meshes carry no collision, so the traces find nothing), the packaged game. Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market, and the area switch restarts the street song at the market boundary because the area table ties music to room.
 
 ### Coverage and limits
 

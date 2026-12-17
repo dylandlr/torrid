@@ -5,6 +5,7 @@
     // blocks read the phase while they build.
     static constexpr double MarketDay=720.;
     double MarketStart=FPlatformTime::Seconds()-MarketDay/3.;
+    double MarketBorn=FPlatformTime::Seconds();
     int MarketFixed=ReadMarketPhase();
     static int ReadMarketPhase()
     {
@@ -154,6 +155,7 @@
     }
     void RetireMoth()
     {
+        RetireMarketAudio();
         for(auto* Decal:Stains)if(Decal)Decal->DestroyComponent();
         Stains.Reset();
         RetireVendors();
@@ -302,6 +304,7 @@
         TendPorter();
         if(!Orso.IsValid())return;
         TurnHelper();
+        TendMarketAudio();
         const double Now=FPlatformTime::Seconds();
         // The stock on the counters streams first; his maps follow once it is settled.
         if((OrsoPitch.Centre-Here).Size()<24. && Now>=OrsoMaps && StockRefresh-Now>.5)

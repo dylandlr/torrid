@@ -35,7 +35,7 @@ def run(phase):
              '-ResX=1280','-ResY=720','-ForceRes','-unattended','-AudioMixer','-AudioMixerPlatform=AudioMixerNull','-NoSplash','-NoLiveCoding','-NoP4',
              '-usefixedtimestep',f'-fps={RATE}','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-UserDir='+str(dest),
              '-Abslog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
-        if phase!='Midday':cmd+=['-MarketPhase='+phase]
+        cmd+=['-MarketPhase='+phase]  # fixed for a deterministic film; the clock still runs in play
         if night:cmd+=['-MarketNight']
         seq=dest/'Saved/Screenshots'
         total=RATE*SECONDS

@@ -1,6 +1,7 @@
 #include "Moth.inl"
 #include "Vendors.inl"
 #include "Porter.inl"
+#include "MarketAudio.inl"
 #include "Benchmark.inl"
     double StockRefresh=0.;
     V LastStocks=V(1.e7,1.e7);

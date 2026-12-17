@@ -19,11 +19,11 @@
    "vendorResident": 3,
    "vendorMaps": 12,
    "fallback": 0,
-   "meanMs": 117.18,
-   "p95Ms": 103.41,
+   "meanMs": 116.19,
+   "p95Ms": 104.58,
    "notice": "",
    "still": "BenchMiddayTram.webp",
-   "audio": "WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; wet 0.57"
+   "audio": "WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; room Old Chimes"
   },
   {
    "index": 1,
@@ -38,11 +38,11 @@
    "vendorResident": 6,
    "vendorMaps": 12,
    "fallback": 0,
-   "meanMs": 102.3,
-   "p95Ms": 107.22,
+   "meanMs": 100.5,
+   "p95Ms": 106.35,
    "notice": "",
    "still": "BenchMiddayRow.webp",
-   "audio": "WardLoom 2.8m on 0.34; WorksPorter 4.4m on 0.00; StillHour 2.4m on 0.16; wet 0.72"
+   "audio": "WardLoom 2.8m on 0.34; WorksPorter 4.4m on 0.00; StillHour 2.4m on 0.16; room Old Chimes"
   },
   {
    "index": 2,
@@ -57,11 +57,11 @@
    "vendorResident": 6,
    "vendorMaps": 12,
    "fallback": 0,
-   "meanMs": 101.64,
-   "p95Ms": 106.88,
+   "meanMs": 100.32,
+   "p95Ms": 106.74,
    "notice": "1 / 4     No ice delivered. The meltwater cart went up to th",
    "still": "BenchMiddayOrso.webp",
-   "audio": "WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; wet 0.72"
+   "audio": "WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; room Old Chimes"
   },
   {
    "index": 3,
@@ -76,11 +76,11 @@
    "vendorResident": 0,
    "vendorMaps": 0,
    "fallback": 0,
-   "meanMs": 101.11,
-   "p95Ms": 105.57,
+   "meanMs": 100.68,
+   "p95Ms": 108.24,
    "notice": "1 / 4     No ice delivered. The meltwater cart went up to th",
    "still": "BenchMiddayCart.webp",
-   "audio": "WardLoom 4.5m on 0.34; WorksPorter 3.5m on 0.00; StillHour 3.6m on 0.16; wet 0.72"
+   "audio": "WardLoom 4.5m on 0.34; WorksPorter 3.5m on 0.00; StillHour 3.6m on 0.16; room Old Chimes"
   },
   {
    "index": 4,
@@ -95,11 +95,11 @@
    "vendorResident": 12,
    "vendorMaps": 24,
    "fallback": 0,
-   "meanMs": 102.98,
-   "p95Ms": 108.97,
+   "meanMs": 102.99,
+   "p95Ms": 109.97,
    "notice": "2 / 4     Paid for twelve barrels. All twelve arrived full o",
    "still": "BenchMiddayPear.webp",
-   "audio": "WardLoom 6.6m on 0.34; WorksPorter 10.8m on 0.00; StillHour 7.6m on 0.16; wet 0.72"
+   "audio": "WardLoom 6.6m on 0.34; WorksPorter 10.8m on 0.00; StillHour 7.6m on 0.16; room Old Chimes"
   },
   {
    "index": 5,
@@ -114,11 +114,11 @@
    "vendorResident": 12,
    "vendorMaps": 24,
    "fallback": 0,
-   "meanMs": 102.29,
-   "p95Ms": 106.12,
+   "meanMs": 104.56,
+   "p95Ms": 113.31,
    "notice": "3 / 4     A fresh kiln seal on every barrel. The warden lent",
    "still": "BenchMiddayPottery.webp",
-   "audio": "WardLoom 13.2m on 0.34; WorksPorter 17.5m on 0.00; StillHour 14.3m on 0.16; wet 0.72"
+   "audio": "WardLoom 13.2m on 0.34; WorksPorter 17.5m on 0.00; StillHour 14.3m on 0.16; room Old Chimes"
   },
   {
    "index": 6,
@@ -133,11 +133,11 @@
    "vendorResident": 9,
    "vendorMaps": 21,
    "fallback": 0,
-   "meanMs": 102.18,
-   "p95Ms": 106.06,
+   "meanMs": 101.07,
+   "p95Ms": 106.69,
    "notice": "The warden sells the market's water twice. His own meter era",
    "still": "BenchMiddayInstruments.webp",
-   "audio": "WardLoom 78.3m on 0.34; StillHour 79.4m on 0.16; wet 0.12"
+   "audio": "WardLoom 78.3m on 0.34; WorksPorter 81.7m on 0.00; StillHour 79.4m on 0.16; room street"
   },
   {
    "index": 7,
@@ -152,11 +152,11 @@
    "vendorResident": 0,
    "vendorMaps": 0,
    "fallback": 0,
-   "meanMs": 97.01,
-   "p95Ms": 103.16,
+   "meanMs": 96.03,
+   "p95Ms": 101.58,
    "notice": "Cistern water     /     Cool and clear",
    "still": "BenchMiddayTap.webp",
-   "audio": "WardLoom 92.6m on 0.34; StillHour 93.3m on 0.16; wet 0.12"
+   "audio": "WardLoom 92.6m on 0.34; WorksPorter 94.1m on 0.00; StillHour 93.3m on 0.16; room street"
   },
   {
    "index": 8,
@@ -171,48 +171,17 @@
    "vendorResident": 0,
    "vendorMaps": 0,
    "fallback": 0,
-   "meanMs": 91.9,
-   "p95Ms": 97.61,
+   "meanMs": 92.11,
+   "p95Ms": 100.51,
    "notice": "Cistern water     /     Cool and clear",
    "still": "BenchMiddaySkyline.webp",
-   "audio": "WardLoom 62.6m on 0.34; StillHour 63.4m on 0.16; wet 0.12"
+   "audio": "WardLoom 62.6m on 0.34; WorksPorter 64.6m on 0.00; StillHour 63.4m on 0.16; room Old Chimes"
   }
  ],
- "audioStarts": [
-  [
-   "WardLoom",
-   "0.34",
-   "1",
-   "6.22"
-  ],
-  [
-   "WorksPorter",
-   "0.00",
-   "1",
-   "6.22"
-  ],
-  [
-   "StillHour",
-   "0.16",
-   "0",
-   "6.22"
-  ],
-  [
-   "WardLoom",
-   "0.34",
-   "1",
-   "240.18"
-  ],
-  [
-   "StillHour",
-   "0.16",
-   "0",
-   "240.18"
-  ]
- ],
+ "audioStarts": [],
  "film": "Saved/Studio/Westgate/Bench/Midday.mp4",
- "filmBytes": 67102048,
- "filmSha": "4c57ef73b130b5a7284cb0a6e26250301e17866cae2e3e79997289ba91bb9579",
- "module": "b795addd0066b6ee0efd9647c51df7bb0447e50c9de28cef37ccecb07f00616e",
+ "filmBytes": 67103510,
+ "filmSha": "0460312cceaec2e59ef96d6836f9d0b4d1ecfaabc29856f3d6807586513254d1",
+ "module": "6fa49e138a96c3bcefda6ee5a3678a70fc352900c4655282d9b99b4808dcdb80",
  "edition": null
 }
