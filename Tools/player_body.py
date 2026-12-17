@@ -318,6 +318,19 @@ if tailored:
             for f in range(start,end):obj.data.polygons[f].material_index=1
     # The complete foundation lives on its own. Extract exposed skin for masked outfits.
     base=anatomy(rig,parts,spec,twill)
+    if spec.get('masked'):
+        # A masked cut keeps its filter hood on. The hood encloses the whole head, so
+        # every foundation skin face above its hem is removed and the two surfaces never
+        # fight. Skin at the open hem and the neck below it stays.
+        hood=bpy.data.objects['SK_Rigger_Hood']
+        hem=min(v.co.z for v in hood.data.vertices)+float(spec.get('masked_hem_cm',1.5))
+        bm=bmesh.new();bm.from_mesh(base.data)
+        covered=[f for f in bm.faces if f.material_index==1 and f.calc_center_median().z>=hem]
+        culled=len(covered)
+        bmesh.ops.delete(bm,geom=covered,context='FACES')
+        bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+        bm.to_mesh(base.data);bm.free();base.data.update()
+        print('MASKED foundation faces culled under the hood',culled,'hem',round(hem,2),flush=True)
     if (D/'Head.glb').is_file():
         # Replace the mannequin face, retaining the underlying shirt and all limb controls.
         # Preserve all UV islands of the retopologized head and the armature's rest space.
@@ -345,12 +358,20 @@ if tailored:
         face=base.copy();face.data=base.data.copy()
         face.name=face.data.name='SK_Rigger_Face'
         S.collection.objects.link(face)
+        # Masked cuts keep the hood on, so the separate head mesh is the neck
+        # stub under the collar. It is taken out of the foundation so the two never overlap.
+        crown=hem-6. if spec.get('masked') else 145.5
         bm=bmesh.new();bm.from_mesh(face.data)
-        bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index!=1 or f.calc_center_median().z<145.5],context='FACES')
+        bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index!=1 or f.calc_center_median().z<crown],context='FACES')
         bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
         bm.to_mesh(face.data);bm.free()
         face.data.materials.pop(index=0)
         face.data.update()
+        if spec.get('masked'):
+            bm=bmesh.new();bm.from_mesh(base.data)
+            bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index==1 and f.calc_center_median().z>=crown],context='FACES')
+            bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+            bm.to_mesh(base.data);bm.free();base.data.update()
         assert len(face.data.materials)==1 and face.data.materials[0].name=='VeyFace'
         parts.append(face)
     for o in (face,base):o.hide_render=True
@@ -485,6 +506,7 @@ if tailored:
     clip('Reach',46,0)
     clip('Examine',174,0)
     report.update(anatomy=spec['anatomy'],schema=2)
+    (R/'Content/Models'/(edition+'Tailored.txt')).write_text('anatomy '+spec['anatomy']+(' masked' if spec.get('masked') else '')+'\n')
     for o in (face,base):o.hide_set(True)
 rig.animation_data.action=bpy.data.actions['A_Rigger_Walk']
 S.frame_start=1;S.frame_end=56;S.frame_set(1)

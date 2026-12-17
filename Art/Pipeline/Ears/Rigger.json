@@ -1,0 +1,15 @@
+{
+  "centre": [
+    7.02,
+    -0.99,
+    163.36
+  ],
+  "strength": 0.9,
+  "mannequin": {
+    "height": 5.9,
+    "width": 3.1,
+    "protrusion": 1.45,
+    "root_span": 4.6
+  },
+  "sockets": {}
+}

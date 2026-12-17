@@ -5,6 +5,8 @@
 #include "ProceduralMeshComponent.h"
 #include "Serialization/MemoryReader.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Animation/AnimSequence.h"
 
 namespace Figures
 {
@@ -536,6 +538,26 @@ void ATidePawn::InitFigures()
     Add(this,TEXT("Mara"),{-510,730,10},51,1.04f,true);
     Add(this,TEXT("Keeper"),{1450,0,-6796},0,1,true);
     Add(this,TEXT("Heron"),{-390,0,460},0,1.1f,true);
+    // Prefer the rebuilt skinned heron when its content is present; the .tide shell stays as the fallback.
+    if(auto* Skin=FParse::Param(FCommandLine::Get(),TEXT("HeronShell"))?nullptr:LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Heron/SK_Heron.SK_Heron")))
+    {
+        auto* C=NewObject<USkeletalMeshComponent>(this);
+        C->SetupAttachment(GetRootComponent());
+        C->SetMobility(EComponentMobility::Movable);
+        C->SetSkinnedAssetAndUpdate(Skin);
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        C->SetCanEverAffectNavigation(false);
+        C->SetCastShadow(true);
+        C->SetBoundsScale(2.f);
+        C->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+        C->RegisterComponent();
+        HeronMesh=C;
+        HeronClips.Reset();
+        for(const TCHAR* Clip:{TEXT("Flap"),TEXT("Glide"),TEXT("Alert"),TEXT("Settle"),TEXT("Perch"),TEXT("Scan")})
+            HeronClips.Add(LoadObject<UAnimSequence>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Heron/A_Heron_%s.A_Heron_%s"),Clip,Clip)));
+        if(People.Num()==5) People[4]->SetVisibility(false);
+        UE_LOG(LogTemp,Display,TEXT("TORRID HERON skinned %d bones %d clips"),C->GetNumBones(),HeronClips.Num());
+    }
     for(int J:{-1,1})
     {
         Add(this,TEXT("Mother"),{-920,570.*J,-6700},32*J);
@@ -647,6 +669,23 @@ void ATidePawn::PoseFigures(float Dt)
         FlyYaw=FMath::RadiansToDegrees(FMath::Atan2(-239*FMath::Sin(Orbit),565*FMath::Cos(Orbit)))+180;
     }
     Bird->SetRelativeLocationAndRotation(Path,FRotator(-8*FMath::Cos(T*1.6f),FlyYaw,10+5*FMath::Sin(T)));
+    if(HeronMesh)
+    {
+        // Clip choice follows the market state: diverted birds settle, an alarm raises the wings,
+        // otherwise the orbit alternates a stroke loop with glides. The eye fills with attention.
+        const bool Asleep=bMarket&&Has(TEXT("heronsleep"));
+        const int32 Want=Asleep?3:(bMarket&&Alert>0)?2:(FMath::Fmod(Clock,9.f)<5.6f?0:1);
+        if(Want!=HeronClip&&HeronClips.IsValidIndex(Want)&&HeronClips[Want])
+        {
+            HeronClip=Want;
+            HeronMesh->PlayAnimation(HeronClips[Want],true);
+            HeronMesh->SetPlayRate(Want==0?1.15f:1.f);
+        }
+        // The skinned bird is authored nose along -Y in Blender, so it faces the shell's yaw after a half turn.
+        HeronMesh->SetRelativeLocationAndRotation(Path+FVector(0,0,Asleep?0:-30),FRotator(Asleep?0:-6*FMath::Cos(T*1.6f),FlyYaw+180,Asleep?0:6*FMath::Sin(T)));
+        const float Fill=Asleep?0.f:FMath::Clamp(bMarket?(Alert>0?1.f:Attention):.15f,0.f,1.f);
+        HeronMesh->SetScalarParameterValueOnMaterials(TEXT("Alert"),Fill);
+    }
     float Stroke=FMath::Sin(A);
     FVector Axis=Bird->GetRightVector();
     float Fold=19*Stroke*Stroke;

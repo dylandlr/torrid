@@ -45,6 +45,19 @@ static const FString& PlayerEdition()
             for(const TCHAR Char:Key)if(!FChar::IsAlnum(Char)&&Char!=TEXT('_'))return FString(TEXT("Rigger"));
             return Key;
         }
+        // The default canal rigger can be redirected to a later cut of the same character
+        // by a one-line Models/RiggerDefault.txt, so launchers without an edition keep working.
+        FString Redirect;
+        if(FFileHelper::LoadFileToString(Redirect,*(FPaths::ProjectContentDir()/TEXT("Models/RiggerDefault.txt"))))
+        {
+            Redirect.TrimStartAndEndInline();
+            if(Redirect.Len()>=2&&Redirect.Len()<=32&&FChar::IsAlpha(Redirect[0]))
+            {
+                bool Clean=true;
+                for(const TCHAR Char:Redirect)if(!FChar::IsAlnum(Char)&&Char!=TEXT('_'))Clean=false;
+                if(Clean)return Redirect;
+            }
+        }
         return FString(TEXT("Rigger"));
     }();
     return Edition;

@@ -17,7 +17,8 @@ struct FRigger
     TArray<TWeakObjectPtr<USkeletalMeshComponent>> Layers;
     FTake Loc[6];
     bool Livery=FParse::Param(FCommandLine::Get(),TEXT("Livery"));
-    bool Ochre=FParse::Param(FCommandLine::Get(),TEXT("Ochre"));
+    bool Bistre=FParse::Param(FCommandLine::Get(),TEXT("Bistre"));
+    bool Ochre=Bistre||FParse::Param(FCommandLine::Get(),TEXT("Ochre"));
     bool Sienna=Ochre||FParse::Param(FCommandLine::Get(),TEXT("Sienna"));
     bool Patina=Sienna||FParse::Param(FCommandLine::Get(),TEXT("Patina"));
     bool Umber=Patina||FParse::Param(FCommandLine::Get(),TEXT("Umber"));
@@ -46,7 +47,11 @@ struct FRigger
         }
     }
     double CueAge=-1.,CueWeight=0.,TurnLoad=0.,PitchLoad=0.;
-    bool Tailored=FParse::Param(FCommandLine::Get(),TEXT("Weave"));
+    // A cut built on the anatomical foundation says so with Models/<Edition>Tailored.txt,
+    // so the base body, body gestures and cloth are used without the -Weave switch.
+    bool Tailored=FParse::Param(FCommandLine::Get(),TEXT("Weave"))||FPaths::FileExists(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt")));
+    // A masked cut never shows its head: the hood stays on in every fitting view.
+    bool Masked=[](){FString Marker;return FFileHelper::LoadFileToString(Marker,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt"))))&&Marker.Contains(TEXT("masked"));}();
     TWeakObjectPtr<USkeletalMeshComponent> Foundation,Portrait;
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
@@ -147,6 +152,11 @@ struct FRigger
             auto* Layer=Garment(P,Base,Name);if(!Layer)return false;
             Layers.Add(Layer);
         }
+        // Cuts with a sewn seam layer (welts and stitches on their own skinned mesh) wear it over the garments.
+        if(FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/SK_Rigger_Seams"),*PlayerEdition())))
+        {
+            if(auto* Sewn=Garment(P,Base,TEXT("Seams")))Layers.Add(Sewn);
+        }
         if(Tailored)
         {
             Foundation=Garment(P,Base,TEXT("Base"));
@@ -154,7 +164,8 @@ struct FRigger
             const TCHAR* FaceAsset=TEXT("Face");
             if(HasFace)
             {
-                if(Ochre) FaceAsset=TEXT("Ochre");
+                if(Bistre) FaceAsset=TEXT("Bistre");
+                else if(Ochre) FaceAsset=TEXT("Ochre");
                 else if(Sienna) FaceAsset=TEXT("Sienna");
                 else if(Patina) FaceAsset=TEXT("Patina");
                 else if(Umber) FaceAsset=TEXT("Umber");
@@ -291,7 +302,7 @@ struct FRigger
                 for(int j=0;j<Layers.Num();++j)
                 {
                     // Hands remain visible in all three fits. The last layer is the hood.
-                    bool On=Fitting?j==7:(j!=8||Dress==0);
+                    bool On=Fitting?(j==7||(Masked&&j==8)):(j!=8||Dress==0||Masked);
                     Layers[j]->SetVisibility(On);Layers[j]->SetCastShadow(On);
                 }
                 Legs->SetCastShadow(!Fitting);
