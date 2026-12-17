@@ -22,17 +22,17 @@ def run(tag):
          '-usefixedtimestep','-fps=24','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-UserDir='+str(out),
          '-Abslog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
     if plain:cmd+=['-BareGardens']
-    wanted=range(12)
+    wanted=range(13)
     seen=set()
     def update():
-        for i in (0,3,4,6,8,9,10,11):
+        for i in (0,3,4,6,8,9,10,11,12):
             p=shots/f'Pitch{i:02d}.png'
             if i in seen or not p.exists():continue
             try:
                 with Image.open(p) as im:im.verify()
             except (OSError,SyntaxError):continue
             old=out.parent/('Before' if editor else 'Control')/'Saved/Screenshots'/p.name
-            studio.event('Unreal',tag+(' / water station' if i>=10 else ' / stalls'),f'Old Chimes, view {i+1}.',p,'Reference' if plain else 'Review',old if not plain and old.is_file() else None)
+            studio.event('Unreal',tag+(' / proprietor' if i==12 else ' / water station' if i>=10 else ' / stalls'),f'Old Chimes, view {i+1}.',p,'Reference' if plain else 'Review',old if not plain and old.is_file() else None)
             seen.add(i)
         studio.job('Unreal',edition+' / '+tag,'Old Chimes, the four trades','running',len(list(shots.glob('Pitch*.png'))),len(wanted))
     if '--read' not in sys.argv:
@@ -56,13 +56,19 @@ def run(tag):
     assert routes and int(routes[1])>=4 and int(routes[2])==58*int(routes[1])
     assert 'SPINDLE PASS receipts '+('0' if plain else '4') in t
     maps=re.findall(r'SPINDLE maps (.*)',t)
+    moth=re.findall(r'MOTH maps (.*)',t)
+    rig=re.findall(r'MOTH rig (.*)',t)
     if not plain:
         assert len(maps)==36,len(maps)
         assert all(m.endswith('2048x2048 12/12') for m in maps),[m for m in maps if not m.endswith('2048x2048 12/12')]
         assert 'VEY textile M_Suncloth' in t
+        # Orso Moth stands at his counter with every skin and oilskin map resident.
+        assert rig and 'MOTH greeting' in t and 'MOTH failed' not in t,rig
+        assert moth and all(m.split()[-1].split('/')[0]==m.split()[-1].split('/')[1] for m in moth),[m for m in moth if m.split()[-1].split('/')[0]!=m.split()[-1].split('/')[1]]
         for index,ids in enumerate([['S02']*3,['S10','S03','S10'],['S03','S01','S03'],['S05','S09','S07']]):
             names=sorted(s.split()[1] for s in maps if s.startswith(str(index)+' '))
             assert names==sorted(f'T_Vey_{v}_{j}' for v in ids for j in ('Base','Normal','MR')),names
+    else:assert not rig and not moth,rig
     frames={}
     assert len(list(shots.glob('Pitch*.png')))==len(wanted)
     for i in wanted:
@@ -70,7 +76,7 @@ def run(tag):
         with Image.open(p) as im:
             assert im.size==res and ImageStat.Stat(im.convert('L')).stddev[0]>10
         frames[i]=hashlib.sha256(p.read_bytes()).hexdigest()
-    record=dict(frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
+    record=dict(frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,moth=moth,rig=rig,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
     studio.write(out/'Result.json',json.dumps(record,indent=1))
-    studio.job('Unreal',edition+' / '+tag,'Twelve views checked','done',12,12)
+    studio.job('Unreal',edition+' / '+tag,'Thirteen views checked','done',13,13)
 if __name__=='__main__':run(sys.argv[1])

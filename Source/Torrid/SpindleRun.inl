@@ -1,7 +1,9 @@
+#include "Moth.inl"
     double StockRefresh=0.;
     V LastStocks=V(1.e7,1.e7);
     void FocusStock(bool Arrival=false)
     {
+        TendMoth();
         const double Now=FPlatformTime::Seconds();
         if(Floor>=0 || (!Arrival && Now<StockRefresh && (LastStocks-Here).SizeSquared()<25.))return;
         LastStocks=Here;StockRefresh=Now+2.7;
@@ -134,10 +136,11 @@
         if(FScreenshotRequest::IsScreenshotRequested())return;
         auto Fail=[](const TCHAR* Why){UE_LOG(LogTemp,Error,TEXT("SPINDLE fail %s"),Why);FPlatformMisc::RequestExit(false);};
         const int N=FairFrame++,Shot=N/38,F=N%38;
-        if(Shot==12)
+        if(Shot==13)
         {
             if(!EmptyFair && (VerdictAfter>0. || !Notice.Contains(TEXT("Cool and clear"))))
             {Fail(TEXT("tap reply"));return;}
+            if(!EmptyFair && !Orso.IsValid()){Fail(TEXT("proprietor"));return;}
             UE_LOG(LogTemp,Display,TEXT("SPINDLE PASS receipts %d"),Impressions());
             FPlatformMisc::RequestExit(false);return;
         }
@@ -174,7 +177,19 @@
                 const bool Detected=NearPitch()!=nullptr;Look=Was;
                 if(Detected){Fail(TEXT("rear reach"));return;}
             }
-            if(Shot>=10)
+            if(Shot==12)
+            {
+                // The proprietor at conversation distance, from the street side.
+                const FSpindle* Stall=MothPitch();
+                if(!Stall){Fail(TEXT("moth pitch"));return;}
+                FocusPitch=*Stall;
+                Here=FocusPitch.Centre-Left(FocusPitch.Axis)*2.5;
+                Look=FRotator(-4.,Z(Left(FocusPitch.Axis),0).Rotation().Yaw,0.);
+                Stream(true);
+                if(!Allowed(Here,false)){Fail(TEXT("moth access"));return;}
+                if(!EmptyFair && (!Orso.IsValid() || OrsoStand!=Blocks.Find({-12,4})->Mesh)){Fail(TEXT("moth rig"));return;}
+            }
+            else if(Shot>=10)
             {
                 auto* Park=Blocks.Find({-12,4});
                 if(!Park || Park->Fans.IsEmpty()){Fail(TEXT("shelter"));return;}
@@ -192,7 +207,7 @@
                     if(Tap->Cycle!=0.){Fail(TEXT("valve"));return;}
                 }
             }
-            UE_LOG(LogTemp,Display,TEXT("SPINDLE frame %d %s %s %.4f"),Shot,Shot>=10?TEXT("Public tap"):*FocusPitch.Title,*Here.ToString(),Look.Yaw);
+            UE_LOG(LogTemp,Display,TEXT("SPINDLE frame %d %s %s %.4f"),Shot,Shot>=10&&Shot<12?TEXT("Public tap"):*FocusPitch.Title,*Here.ToString(),Look.Yaw);
         }
         FocusStock();TickCopper(1./24.);ReviewDockets(1./24.);
         const V U=FocusPitch.Axis,W=Left(U);
@@ -217,10 +232,25 @@
             ReviewEye=EyeAt(Shot==8?7.:2.,Shot==8?-15.:-6.,Shot==8?14.7:1.78);
             ReviewAim=(EyeAt(Shot==8?-6.:-9.,Shot==8?6.:-1.7,1.9)-ReviewEye).Rotation();ReviewFov=85;
         }
-        else
+        else if(Shot<12)
         {
             ReviewEye=Shot==10?EyeAt(-4.6,-11.9,1.72):EyeAt(-.45,-3.39,1.52);
             ReviewAim=(EyeAt(Shot==10?0.:-.63,-.5,Shot==10?4.18:1.31)-ReviewEye).Rotation();ReviewFov=79;
+        }
+        else
+        {
+            // Eye height across the counter. Orso stands 1.02 m behind it.
+            ReviewEye=EyeAt(.18,-2.5,1.66);ReviewAim=(EyeAt(0.,1.02,1.5)-ReviewEye).Rotation();ReviewFov=58;
+            if(F==23 && !EmptyFair && Orso.IsValid())
+            {
+                const FSpindle* Find=NearPitch();
+                if(!Find || !Find->Title.StartsWith(TEXT("Moth Salt Fish"))){Fail(TEXT("moth reach"));return;}
+                // Force the greeting from a known segment and confirm the cut lands on it.
+                Orso->SetPosition(2.99f,false);OrsoSegment=0.;TendMoth();
+                Orso->SetPosition(3.01f,false);TendMoth();
+                if(FMath::Floor(Orso->GetPosition()/MothAction)!=MothGreeting){Fail(TEXT("moth greeting"));return;}
+                UE_LOG(LogTemp,Display,TEXT("MOTH greeting %.2f"),Orso->GetPosition());
+            }
         }
         if(F==35)
         {
@@ -240,6 +270,14 @@
                         UE_LOG(LogTemp,Display,TEXT("SPINDLE maps %d %s %dx%d %d/%d"),Shot,*Map->GetName(),Map->GetSizeX(),Map->GetSizeY(),Map->GetNumResidentMips(),Map->GetNumMips());
                 }
                 if(Goods!=3){Fail(TEXT("inventory"));return;}
+            }
+            if(!EmptyFair && Shot==12 && Orso.IsValid())
+            {
+                TArray<UTexture*> Maps;
+                MothTextures(Maps);
+                if(Maps.IsEmpty()){Fail(TEXT("moth maps"));return;}
+                for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
+                    UE_LOG(LogTemp,Display,TEXT("MOTH maps %d %s %dx%d %d/%d"),Shot,*Map->GetName(),Map->GetSizeX(),Map->GetSizeY(),Map->GetNumResidentMips(),Map->GetNumMips());
             }
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/
                 FString::Printf(TEXT("Pitch%02d.png"),Shot),true,false);
