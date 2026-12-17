@@ -3,7 +3,7 @@
     1280,
     720
   ],
-  "module": "44ac171b18ed4fc530f1744f06bbe8b94244d85896b1e97ee8d39c439e14873f",
+  "module": "d9c7e2b6e3681707371c6cdf84575a725afdb240e7f56e8151fb4962bb8ed0fe",
   "editor": true,
   "rig": [
     "Moth Salt Fish bones 64 morphs 38 layers 6 duration 15.00 at X=-1328.287 Y=310.356 yaw -96.4"
@@ -49,7 +49,7 @@
     "unexpected": [],
     "incomplete": []
   },
-  "meanDelta": 32.858,
+  "meanDelta": 32.761,
   "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
   "studies": {
     "ReturnFace": "97c2e652e1ccdf5bc2162a5ed8f060dd1481137403a56a2a1061c43d17ea150d",
@@ -61,7 +61,7 @@
     "phase 1 faces 9218 castings 4"
   ],
   "vendors": [
-    "15 triangles 4187960 maps 24 bytes 14176256"
+    "15 triangles 490547 maps 24 bytes 14176256 near 1453386 full 4187960"
   ],
   "vendorMaps": [
     "T_Sef_Coat_Normal 32x32",
@@ -126,7 +126,7 @@
         "12 FoldMasks 4096x4096 13/13"
       ],
       "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
-      "meanDelta": 33.091
+      "meanDelta": 33.006
     },
     "Evening": {
       "dressing": [
@@ -164,7 +164,22 @@
         "12 FoldMasks 4096x4096 13/13"
       ],
       "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
-      "meanDelta": 32.176
+      "meanDelta": 32.09
+    }
+  },
+  "skyline": {
+    "geometryBefore": 6405807,
+    "geometryAfter": 6412346,
+    "increasePercent": 0.102,
+    "tiers": {
+      "before": "6405807 near 6233713 mid 125570 far 46524",
+      "after": "6412346 near 6235633 mid 127772 far 48941"
+    },
+    "meanDelta": {
+      "Tram": 5.833,
+      "Overhead": 0.093,
+      "Row": 4.188,
+      "Stall": 2.171
     }
   }
 }

@@ -1,5 +1,6 @@
 #include "Moth.inl"
 #include "Vendors.inl"
+#include "Benchmark.inl"
     double StockRefresh=0.;
     V LastStocks=V(1.e7,1.e7);
     void FocusStock(bool Arrival=false)
@@ -134,10 +135,11 @@
     }
     void CheckFair()
     {
+        if(BenchReview){RunBench();return;}
         if(FScreenshotRequest::IsScreenshotRequested())return;
         auto Fail=[](const TCHAR* Why){UE_LOG(LogTemp,Error,TEXT("SPINDLE fail %s"),Why);FPlatformMisc::RequestExit(false);};
         const int N=FairFrame++,Shot=N/38,F=N%38;
-        if(Shot==13)
+        if(Shot==14)
         {
             if(!EmptyFair && (VerdictAfter>0. || !Notice.Contains(TEXT("Cool and clear"))))
             {Fail(TEXT("tap reply"));return;}
@@ -169,6 +171,9 @@
                     }
                 }
                 UE_LOG(LogTemp,Display,TEXT("SPINDLE routes %d samples %d"),Total,PathsChecked);
+                int Faces[3]={};
+                for(const auto& Pair:Blocks)if(Pair.Value.LOD>=0)Faces[Pair.Value.LOD]+=Pair.Value.Count;
+                UE_LOG(LogTemp,Display,TEXT("SPINDLE geometry %d near %d mid %d far %d"),Faces[0]+Faces[1]+Faces[2],Faces[2],Faces[1],Faces[0]);
             }
             if(!EmptyFair && Shot==9 && (VerdictAfter>0. || !Notice.Contains(TEXT("sells the market")))){Fail(TEXT("deduction"));return;}
             if(!FindPitch(Shot%4)){Fail(TEXT("landing"));return;}
@@ -178,7 +183,15 @@
                 const bool Detected=NearPitch()!=nullptr;Look=Was;
                 if(Detected){Fail(TEXT("rear reach"));return;}
             }
-            if(Shot==12)
+            if(Shot==13)
+            {
+                // The Tram 02 approach: arriving along the kerb from the tram side,
+                // looking back over the row with the towers behind the canopies.
+                const FSpindle* Stall=MothPitch();
+                if(!Stall || !TramApproach(*Stall)){Fail(TEXT("tram approach"));return;}
+                ReviewFov=74;
+            }
+            else if(Shot==12)
             {
                 // The proprietor at conversation distance, from the street side.
                 const FSpindle* Stall=MothPitch();
@@ -208,7 +221,7 @@
                     if(Tap->Cycle!=0.){Fail(TEXT("valve"));return;}
                 }
             }
-            UE_LOG(LogTemp,Display,TEXT("SPINDLE frame %d %s %s %.4f"),Shot,Shot>=10&&Shot<12?TEXT("Public tap"):*FocusPitch.Title,*Here.ToString(),Look.Yaw);
+            UE_LOG(LogTemp,Display,TEXT("SPINDLE frame %d %s %s %.4f"),Shot,Shot==13?TEXT("Tram 02 approach"):Shot>=10&&Shot<12?TEXT("Public tap"):*FocusPitch.Title,*Here.ToString(),Look.Yaw);
         }
         FocusStock();TickCopper(1./24.);ReviewDockets(1./24.);
         const V U=FocusPitch.Axis,W=Left(U);
@@ -238,6 +251,10 @@
             ReviewEye=Shot==10?EyeAt(-4.6,-11.9,1.72):EyeAt(-.45,-3.39,1.52);
             ReviewAim=(EyeAt(Shot==10?0.:-.63,-.5,Shot==10?4.18:1.31)-ReviewEye).Rotation();ReviewFov=79;
         }
+        else if(Shot==13)
+        {
+            ReviewEye=Anchor+Z(Here-Shift,Height(Here)+.14+1.64)*100.;ReviewAim=Look;ReviewFov=74;
+        }
         else
         {
             // Eye height across the counter. Orso stands 1.02 m behind it.
@@ -257,6 +274,9 @@
         {
             if(!EmptyFair && Shot<4)
             {
+                // The sample follows a settled arrival: the vendors' and Orso's maps
+                // can crowd the pool in the first second, so wait for the close stock again.
+                FocusStock(true);
                 auto* B=Blocks.Find({-12,4});
                 int Goods=0;
                 for(auto* Item:B->Exhibits)
