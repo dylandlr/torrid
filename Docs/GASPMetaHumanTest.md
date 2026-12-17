@@ -29,17 +29,26 @@ MetaHuman don't drop in for free:
 - "Atelier" (`Art/Motion/Editions/Atelier/`) is Torrid's own hand-animation
   edition built by `Tools/BuildPerformance.ps1`, separate from this test.
 
-## Engine/version compatibility (checked 2026-12-17)
+## Engine/version compatibility (checked 2026-12-17, verified on Fab/Epic docs directly)
 
 - Torrid's `EngineAssociation` is **5.9** (`Torrid.uproject`).
-- Epic's own blog confirms GASP was updated through UE 5.8. There is no public
-  confirmation yet that the Fab listing has a 5.9-verified build; this has to
-  be checked directly in the Epic/Fab launcher on DylPC before import, and the
-  project may need the "allow newer engine version" override if Fab still
-  lists 5.8 as the ceiling.
-- Mesh to MetaHuman and MetaHuman Creator are current built-in UE plugins;
-  Epic's docs don't call out a 5.9-specific blocker, but this still needs a
-  live check once the editor opens, same as GASP.
+- **Confirmed**: Epic's official "Game Animation Sample" Fab listing lists
+  supported Unreal Engine versions **5.4 - 5.9** (last updated 2026-12-10), so
+  GASP itself is fine on Torrid's engine. No override needed.
+- Mesh to MetaHuman is a current built-in MetaHuman plugin; Epic's docs carry
+  no version ceiling, and note that as of UE 5.6 the identity is finished
+  in-engine with "Conform from Identity" in the MetaHuman Character asset
+  editor rather than the old MetaHuman Creator web app. Nothing here blocks
+  5.9.
+- **Caveat found**: a third-party Fab asset, "QuickMotion - Instant GASP
+  Character Setup" (not Epic's), automates exactly the retarget-bridge step
+  below for arbitrary skeletons (MetaHuman, Mixamo, Blender/Rigify, custom
+  bone names, by mesh shape not bone names) and generates a working IK
+  Retargeter + Blueprint in one click. Useful if hand-building the retargeter
+  turns out slow. It is pinned to **"UE 5.8 only"** as of this check, so it
+  is a maybe, not the plan: build the retargeter by hand first, and only
+  reach for QuickMotion if its own 5.9 support lands or Torrid is tested on
+  5.8 in parallel.
 
 ## Isolation plan
 
@@ -55,10 +64,10 @@ MetaHuman don't drop in for free:
 
 ## Steps (need the Unreal Editor on DylPC — queued)
 
-1. Open Torrid in editor on DylPC, install GASP from Fab into a disposable
-   test project first (not Torrid directly) to confirm the 5.9 install even
-   works before touching the real project.
-2. If it opens clean on 5.9, migrate only the GASP content needed for
+1. Open Torrid in editor on DylPC, add GASP from Fab into a disposable test
+   project first (not Torrid directly) as a sanity check, since Fab lists
+   5.9 support but no one has run it on this specific 5.9 build yet.
+2. Once confirmed, migrate only the GASP content needed for
    locomotion (Motion Matching database, Chooser assets, AnimBP, Manny anim
    data) into `Content/Workshop/GASPTest/` in Torrid.
 3. Build an IK Retargeter: Torrid's Oakum Rigger skeleton (61/64 bone, custom)
