@@ -79,7 +79,7 @@ def run(phase):
         stops.append(dict(index=index,name=s[1],frame=int(s[2]),stand=s[3]=='1',counterSolid=s[4]=='1',prompt=s[5]=='1',receipts=int(s[6]),
             mapsResident=int(s[7]),maps=int(s[8]),vendorResident=int(s[9]),vendorMaps=int(s[10]),fallback=int(s[11]),meanMs=float(s[12]),p95Ms=float(s[13]),notice=s[14].strip(),still=still.name))
     audio={int(m[1]):m[2].strip() for m in re.finditer(r'BENCH audio (\d+) (.*)',text)}
-    starts=re.findall(r'MARKET audio start (\S+) level ([\d.]+) spatial (\d) at ([\d.]+) s',text)
+    starts=re.findall(r'MARKET audio start (\S+) level ([\d.]+) (?:spatial|machine) (\d) at ([\d.]+) s',text)
     for s in stops:s['audio']=audio.get(s['index'],'')
     record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,
         film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
