@@ -239,6 +239,22 @@
                 }
             }
             UE_LOG(LogTemp,Display,TEXT("SPINDLE frame %d %s %s %.4f"),Shot,Shot==13?TEXT("Tram 02 approach"):Shot>=10&&Shot<12?TEXT("Public tap"):*FocusPitch.Title,*Here.ToString(),Look.Yaw);
+            // Crowns in this view: towers within 420 m in a 100-degree cone, counted by trade and style.
+            {
+                const V Gaze=V(Look.Vector());
+                TMap<int,int> Seen;int Towers=0,Duplicates=0;
+                for(const auto& Pair:Blocks)for(const auto& Lot:Pair.Value.Lots)
+                {
+                    const int Family=VeyTowerFamily(Lot);
+                    if(Family<0)continue;
+                    const V Delta=Lot.Front-Here;
+                    if(Delta.Size()>420. || Dot(Delta.GetSafeNormal(),Gaze)<.64)continue;
+                    ++Towers;
+                    int& Count=Seen.FindOrAdd(Family*96+VeyTowerStyle(Lot));
+                    if(Count++)++Duplicates;
+                }
+                UE_LOG(LogTemp,Display,TEXT("SPINDLE crowns %d towers %d duplicates %d kinds %d"),Shot,Towers,Duplicates,Seen.Num());
+            }
         }
         FocusStock();TickCopper(1./24.);ReviewDockets(1./24.);
         const V U=FocusPitch.Axis,W=Left(U);
