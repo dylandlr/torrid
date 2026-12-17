@@ -221,6 +221,20 @@ Worst mean RGB difference 2.31 of 255 against a threshold of 4: pass. Every pack
 | Evening | Public tap | 1.44 | 92.9 / 89.6 |
 | Evening | Skyline | 0.50 | 88.5 / 85.1 |
 
+### Vendor heads
+
+The row had two faces. `Tools/vendor_heads.py` derives more from the Sef and Mara cast sculpts in background Blender: one smooth deformation of the head (skull width, jaw depth, nose, brow ridge, cheek fullness, chin) applied to the rest mesh and carried onto the face bones, so lids, lips and teeth travel with the flesh. Weights, UVs, materials and the rest of the body are untouched. The recipes live in `Art/Vendors/recipes.json`; each export is digested into `Art/Vendors/cuts.json`.
+
+It took three rounds, judged on matched Workbench portraits (`Tools/vendor_portraits.py`, front and three-quarter, same camera for every head) and on two figures: the mean head shift from the source in millimetres (distinctness at 2.5 m) and whether the mouth stayed closed.
+
+| Round | Recipes | Mean shift | Result |
+|---|---|---|---|
+| 1 | subtle (skull .92 to 1.09, nose .8 to 1.35) | 0.4 to 1.4 mm | too close to the source at the counter distance |
+| 2 | amplified (skull .82 to 1.2, nose .55 to 1.95, chin −1.6 to 2.2) | 0.9 to 3.1 mm | V2, V3 and V5 split the mouth where the jaw ramp crossed the lips |
+| 3 | round 2 with the lips held and the jaw ramp started under them | 0.15 to 2.6 mm | mouths intact on all twelve; kept |
+
+Eight heads ship (`Art/Vendors/chosen.json`): V1, V2, V4 and V5 of each actor, the four with the largest shift that read as different people side by side. V3 and V6 are kept as rejects with their scores in `Art/Vendors/climb.json`. `Tools/import_vendor_heads.py` imports them on the street skeletons with the cast materials, `Tools/vendor_lods.py` gives them the same screen-size LODs as the source rigs, and `Vendors.inl` picks one per pitch by seed and place in the row; a derived Sef wears the sculpt's own coat, so the loom garments stay off him. A missing head keeps the source rig.
+
 ### Coverage and limits
 
 The [survey](../Tools/spindle_survey.py) builds a headless C++ harness from the production placement functions. It runs over the same parcel indices as the city census. It checks stall bounds, route endpoints, the gaps to streets and the separation of water canopies. The first design placed markets in all 13,033 garden parcels. The final rule gives a neighborhood one potential licensed parcel per 64 survey addresses. Only a garden can use that permit. Old Chimes has a separate three-parcel charter with the ice porters entering from the western frontage.
