@@ -9,7 +9,10 @@ vertex colour carries the tint and the opacity, the UV carries a 0..1 square.
 This material turns that square into a soft radial disc, fades it where it
 meets geometry and takes no texture, so no paid asset is involved.
 """
+import sys
+from pathlib import Path
 import unreal as ue
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import materials as mat
 from materials import ED, GRAPH, MP, TOOLS, props, wire, save
 

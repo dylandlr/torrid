@@ -48,7 +48,7 @@ switches below turn parts off.
 | Switch | Effect |
 | --- | --- |
 | `-NoRigPhysics` | Layer off entirely. Bind returns -1. |
-| `-NoSteam` | Sway and boiler still run, no particles are emitted. |
+| `-NoVapour` | Sway and boiler still run, no particles are emitted. (`-NoSteam` is the existing Steam-platform switch every tool passes, so it is deliberately not used.) |
 | `-PhysicsCheck` | Runs `SelfTest()` and exits (not in Shipping). |
 
 ## Binding a model

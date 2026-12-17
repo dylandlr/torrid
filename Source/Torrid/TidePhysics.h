@@ -130,7 +130,7 @@ private:
     TArray<FRig> Rigs;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Vapour;
     UPROPERTY(Transient) TArray<TObjectPtr<UProceduralMeshComponent>> Clouds;
-    bool bLoaded=false,bNoSteam=false,bOff=false,bWarnedMaterial=false;
+    bool bLoaded=false,bNoVapour=false,bOff=false,bWarnedMaterial=false;
     double Now=0.;
     void LoadProfiles();
     bool ReadProfile(const TSharedPtr<class FJsonObject>& Row,TideRig::FProfile& Out) const;

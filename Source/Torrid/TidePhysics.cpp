@@ -48,7 +48,7 @@ void UTidePhysics::BeginPlay()
 {
     Super::BeginPlay();
     bOff=FParse::Param(FCommandLine::Get(),TEXT("NoRigPhysics"));
-    bNoSteam=bOff || FParse::Param(FCommandLine::Get(),TEXT("NoSteam"));
+    bNoVapour=bOff || FParse::Param(FCommandLine::Get(),TEXT("NoVapour"));
     LoadProfiles();
 #if !UE_BUILD_SHIPPING
     if(FParse::Param(FCommandLine::Get(),TEXT("PhysicsCheck")))
@@ -198,7 +198,7 @@ void UTidePhysics::LoadProfiles()
         Profiles.Add(MoveTemp(P));
     }
     bLoaded=true;
-    UE_LOG(LogTemp,Display,TEXT("TORRID PHYSICS %d profiles%s"),Profiles.Num(),bNoSteam?TEXT(", steam off"):TEXT(""));
+    UE_LOG(LogTemp,Display,TEXT("TORRID PHYSICS %d profiles%s"),Profiles.Num(),bNoVapour?TEXT(", vapour off (-NoVapour)"):TEXT(""));
 }
 
 bool UTidePhysics::HasProfile(const FString& Model) const
@@ -211,7 +211,7 @@ bool UTidePhysics::HasProfile(const FString& Model) const
 
 UMaterialInstanceDynamic* UTidePhysics::VapourMaterial()
 {
-    if(Vapour || bNoSteam)return Vapour;
+    if(Vapour || bNoVapour)return Vapour;
     auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Workshop/Steam/M_Steam.M_Steam"));
     if(!Base)
     {
@@ -492,7 +492,7 @@ void UTidePhysics::Simulate(FRig& R,double Dt,const FVector& Accel,const FTransf
     R.Seconds+=Dt;
     const double Work=R.In.Work,Motion=R.In.Motion;
     const double EyeMetres=Frame?FVector::Dist(Frame->GetLocation(),Eye)*.01:1.e6;
-    const bool Near=R.In.Near && EyeMetres<RenderMetres && !bNoSteam;
+    const bool Near=R.In.Near && EyeMetres<RenderMetres && !bNoVapour;
     const bool Audible=Near && EyeMetres<CueMetres && Audio && Frame && R.Root.IsValid();
 
     // The mount and the boiler at a fixed rate.
@@ -747,6 +747,8 @@ bool UTidePhysics::SelfTest()
     using namespace TideRig;
     if(!Ready()){UE_LOG(LogTemp,Error,TEXT("TORRID PHYSICS no profiles to test"));return false;}
     bool Pass=true;
+    // The offline test always simulates emission, whatever the launch switches say.
+    TGuardValue<bool> VapourOn(bNoVapour,false);
     const double Rates[]={30.,60.,144.};
     for(int32 Index=0;Index<Profiles.Num();Index++)
     {
