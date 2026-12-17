@@ -34,7 +34,7 @@ def run(phase):
         cmd+=['-AshStairs','-WideCity','-SpindleCheck','-SpindleBench','-GuildAudit','-NoSteam','-NoScreenMessages','-RenderOffscreen','-windowed',
              '-ResX=1280','-ResY=720','-ForceRes','-unattended','-AudioMixer','-AudioMixerPlatform=AudioMixerNull','-NoSplash','-NoLiveCoding','-NoP4',
              '-usefixedtimestep',f'-fps={RATE}','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-UserDir='+str(dest),
-             '-Abslog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
+             '-Abslog='+str(log),'-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0','-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
         cmd+=['-MarketPhase='+phase]  # fixed for a deterministic film; the clock still runs in play
         if night:cmd+=['-MarketNight']
         seq=dest/'Saved/Screenshots'
@@ -79,8 +79,9 @@ def run(phase):
         stops.append(dict(index=index,name=s[1],frame=int(s[2]),stand=s[3]=='1',counterSolid=s[4]=='1',prompt=s[5]=='1',receipts=int(s[6]),
             mapsResident=int(s[7]),maps=int(s[8]),vendorResident=int(s[9]),vendorMaps=int(s[10]),fallback=int(s[11]),meanMs=float(s[12]),p95Ms=float(s[13]),notice=s[14].strip(),still=still.name))
     audio={int(m[1]):m[2].strip() for m in re.finditer(r'BENCH audio (\d+) (.*)',text)}
+    mixer={int(m[1]):dict(buffers=int(m[2]),rmsLeft=float(m[3]),rmsRight=float(m[4])) for m in re.finditer(r'BENCH mixer (\d+) buffers (\d+) rms ([\d.]+) ([\d.]+)',text)}
     starts=re.findall(r'MARKET audio start (\S+) level ([\d.]+) (?:spatial|machine) (\d) at ([\d.]+) s',text)
-    for s in stops:s['audio']=audio.get(s['index'],'')
+    for s in stops:s['audio']=audio.get(s['index'],'');s['mixer']=mixer.get(s['index'])
     record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,
         film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
         module=hashlib.sha256((exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())

@@ -7,6 +7,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundWaveProcedural.h"
+#include "Misc/App.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/ReverbEffect.h"
 #if !UE_BUILD_SHIPPING
@@ -883,13 +884,22 @@ public:
     std::atomic<int32> Window{-1};
     double Energy[3][2] = {};
     std::atomic<int32> Completed{-1};
-    void OnNewSubmixBuffer(const USoundSubmix*, float* Data, int32 Count, int32 Channels, int32, double) override
+    std::atomic<int32> SeenChannels{0}, SeenRate{0}, Buffers{0};
+    double Total = 0.;
+    void OnNewSubmixBuffer(const USoundSubmix*, float* Data, int32 Count, int32 Channels, int32 Rate, double) override
     {
+        SeenChannels.store(Channels); SeenRate.store(Rate); Buffers.fetch_add(1);
+        for (int32 I = 0; I < Count; ++I) Total += FMath::Square(double(Data[I]));
         const int32 Index = Window.load();
-        if (Index >= 0 && Index < 3 && Channels == 2)
+        // The main submix carries the device's channel count. Read the front
+        // pair whatever the layout, so a surround output does not meter silence.
+        if (Index >= 0 && Index < 3 && Channels >= 2)
         {
-            for (int32 I = 0; I < Count; ++I)
-                Energy[Index][I & 1] += FMath::Square(double(Data[I]));
+            for (int32 I = 0; I + 1 < Count; I += Channels)
+            {
+                Energy[Index][0] += FMath::Square(double(Data[I]));
+                Energy[Index][1] += FMath::Square(double(Data[I + 1]));
+            }
         }
         Completed.store(Index);
     }
@@ -902,6 +912,10 @@ bool UTideAudio::MeasureSpatial(int32 Phase, const FVector& Listener, const FVec
     if (Phase == 0)
     {
         StereoMeter = MakeShared<FTideStereoMeter, ESPMode::ThreadSafe>();
+        // An unattended window never has focus, and the engine mutes the mix
+        // for an unfocused game by default. Measure at full level regardless.
+        FApp::SetUnfocusedVolumeMultiplier(1.f);
+        UE_LOG(LogTemp, Display, TEXT("TORRID SPATIAL focus %d unfocused volume %.2f"), FApp::HasFocus(), FApp::GetUnfocusedVolumeMultiplier());
         Device->RegisterSubmixBufferListener(StereoMeter.ToSharedRef(), Device->GetMainSubmixObject());
         // VerifySpatial has stopped all earlier cues and muted the score.
         bMasterMuted = false;
@@ -912,7 +926,20 @@ bool UTideAudio::MeasureSpatial(int32 Phase, const FVector& Listener, const FVec
     {
         const float Distance[] = {-230.f, 230.f, 1050.f};
         StereoMeter->Window.store(Phase-1);
+        // The cue list compacts as voices expire, so find the new voice by
+        // identity rather than by position.
+        TSet<UAudioComponent*> Known;
+        for (const auto& C : Cues) if (C.IsValid()) Known.Add(C.Get());
         CueAt(TEXT("PortPiston"), Listener + Right * Distance[Phase-1]);
+        UAudioComponent* Voice = nullptr;
+        for (const auto& C : Cues) if (C.IsValid() && !Known.Contains(C.Get())) Voice = C.Get();
+        USoundWaveProcedural* Wave = Voice ? Cast<USoundWaveProcedural>(Voice->Sound) : nullptr;
+        FVector Ear = FVector::ZeroVector; bool Spatialized = false;
+        if (Voice) Spatialized = Voice->bAllowSpatialization;
+        UE_LOG(LogTemp, Display, TEXT("TORRID SPATIAL cue %d voice %d playing %d at %s duration %.3f channels %d submix %s spatial %d muted %d quiet %d listener %s"),
+            Phase, Voice != nullptr, Voice && Voice->IsPlaying(), Voice ? *Voice->GetComponentLocation().ToString() : TEXT("-"),
+            Wave ? Wave->Duration : -1.f, Wave ? Wave->NumChannels : 0, Wave && Wave->SoundSubmixObject ? TEXT("custom") : TEXT("main"),
+            Spatialized, bMasterMuted, bDialogueQuiet, *Listener.ToString());
         return true;
     }
     if (Phase == 4)
@@ -924,6 +951,8 @@ bool UTideAudio::MeasureSpatial(int32 Phase, const FVector& Listener, const FVec
     // The mixer must have observed the closed window before reading its totals.
     if (StereoMeter->Completed.load() != 3) return false;
     const auto& E = StereoMeter->Energy;
+    UE_LOG(LogTemp,Display,TEXT("TORRID SPATIAL meter buffers %d channels %d rate %d total %.6f"),
+        StereoMeter->Buffers.load(), StereoMeter->SeenChannels.load(), StereoMeter->SeenRate.load(), StereoMeter->Total);
     UE_LOG(LogTemp,Display,TEXT("TORRID SPATIAL left %.5f/%.5f right %.5f/%.5f distant %.5f/%.5f"),
         E[0][0], E[0][1], E[1][0], E[1][1], E[2][0], E[2][1]);
     const bool Pass = E[0][0] > 2.*E[0][1] && E[1][1] > 2.*E[1][0] &&

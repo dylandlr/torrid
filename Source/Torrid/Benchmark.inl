@@ -9,6 +9,34 @@
         {TEXT("Tram 02 approach"),0.,-1},{TEXT("Market row"),28.,-2},{TEXT("Orso's counter"),58.,0},
         {TEXT("Ice cart"),98.,-3},{TEXT("Pear house"),122.,1},{TEXT("Pottery"),152.,2},
         {TEXT("Instruments"),182.,3},{TEXT("Public tap"),214.,-4},{TEXT("Skyline"),250.,-5}};
+    // Sums the main submix while a stop holds: the route's own mixer recording.
+    struct FBenchMeter : public ISubmixBufferListener
+    {
+        std::atomic<int32> Buffers{0};
+        double Left=0.,Right=0.;
+        std::atomic<bool> Open{false};
+        void OnNewSubmixBuffer(const USoundSubmix*,float* Data,int32 Count,int32 Channels,int32,double) override
+        {
+            if(!Open.load() || Channels<2)return;
+            Buffers.fetch_add(1);
+            for(int32 I=0;I+1<Count;I+=Channels){Left+=FMath::Square(double(Data[I]));Right+=FMath::Square(double(Data[I+1]));}
+        }
+        const FString& GetListenerName() const override { static const FString Name(TEXT("OldChimesBench")); return Name; }
+    };
+    TSharedPtr<FBenchMeter,ESPMode::ThreadSafe> BenchMeter;
+    void BenchMeterOn(bool On)
+    {
+        auto* Device=Pawn->GetWorld()->GetAudioDeviceRaw();
+        if(!Device)return;
+        if(!BenchMeter)
+        {
+            FApp::SetUnfocusedVolumeMultiplier(1.f);
+            BenchMeter=MakeShared<FBenchMeter,ESPMode::ThreadSafe>();
+            Device->RegisterSubmixBufferListener(BenchMeter.ToSharedRef(),Device->GetMainSubmixObject());
+        }
+        if(!On){BenchMeter->Open.store(false);return;}
+        BenchMeter->Left=BenchMeter->Right=0.;BenchMeter->Buffers.store(0);BenchMeter->Open.store(true);
+    }
     int BenchFrame=0,BenchStopAt=-1;
     double BenchWall=0.;
     TArray<double> BenchTimes;
@@ -130,6 +158,12 @@
         UE_LOG(LogTemp,Display,TEXT("BENCH stop %d %s frame %d stand %d counter %d prompt %d receipts %d maps %d/%d vendors %d/%d fallback %d ms %.2f p95 %.2f notice %s"),
             Index,Stop.Name,BenchFrame,Stand,Solid,Prompt,Impressions(),Resident,Maps,VendorResident,VendorMaps,Fallback,Mean,P95,*Notice.Left(60));
         UE_LOG(LogTemp,Display,TEXT("BENCH audio %d %s"),Index,*MarketAudioReport());
+        if(BenchMeter)
+        {
+            BenchMeter->Open.store(false);
+            const int32 N=BenchMeter->Buffers.load();
+            UE_LOG(LogTemp,Display,TEXT("BENCH mixer %d buffers %d rms %.5f %.5f"),Index,N,N?FMath::Sqrt(BenchMeter->Left/N/256.):0.,N?FMath::Sqrt(BenchMeter->Right/N/256.):0.);
+        }
         BenchTimes.Reset();
     }
     void RunBench()
@@ -158,6 +192,7 @@
             if(!BenchStand(Index,BenchEyeB,BenchAimB,BenchFovB)){Fail(BenchRoute[Index].Name);return;}
             if(BenchFirst){BenchEyeA=BenchEyeB;BenchAimA=BenchAimB;BenchFovA=BenchFovB;BenchFirst=false;}
             UE_LOG(LogTemp,Display,TEXT("BENCH arrive %d %s %s"),Index,BenchRoute[Index].Name,*Here.ToString());
+            BenchMeterOn(true);
         }
         FocusStock();TickCopper(1./BenchRate);ReviewDockets(1./BenchRate);
         const FBenchStop& Stop=BenchRoute[Index];

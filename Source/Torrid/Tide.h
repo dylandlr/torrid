@@ -9,6 +9,9 @@
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Components/DecalComponent.h"
 #include "Components/AudioComponent.h"
+#include "AudioDevice.h"
+#include "ISubmixBufferListener.h"
+#include "Misc/App.h"
 #include "Tide.generated.h"
 
 class UCameraComponent;
