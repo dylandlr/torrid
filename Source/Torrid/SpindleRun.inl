@@ -1,4 +1,5 @@
 #include "Moth.inl"
+#include "Vendors.inl"
     double StockRefresh=0.;
     V LastStocks=V(1.e7,1.e7);
     void FocusStock(bool Arrival=false)

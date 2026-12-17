@@ -3,7 +3,7 @@
     1280,
     720
   ],
-  "module": "f538b29d67f018abc54f6767b55c269f65b4973143a3d7fdfe3164abfd459020",
+  "module": "44ac171b18ed4fc530f1744f06bbe8b94244d85896b1e97ee8d39c439e14873f",
   "editor": true,
   "rig": [
     "Moth Salt Fish bones 64 morphs 38 layers 6 duration 15.00 at X=-1328.287 Y=310.356 yaw -96.4"
@@ -49,12 +49,122 @@
     "unexpected": [],
     "incomplete": []
   },
-  "meanDelta": 32.885,
+  "meanDelta": 32.858,
   "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
   "studies": {
     "ReturnFace": "97c2e652e1ccdf5bc2162a5ed8f060dd1481137403a56a2a1061c43d17ea150d",
     "ReturnServe": "c28dd148e2edbe997ad15d4d18d8d51086d17df74718c73a29f3b003a5bb7fa6",
     "ReturnBack": "0156cc32845b02aaab7374af27fb4b11672e876d95bf537e53749b35bb557934",
     "FitWork": "f209a61d0542ebf7bf87526ac7bc3bc5c84e101abae6110b4c894d428a19928c"
+  },
+  "dressing": [
+    "phase 1 faces 9218 castings 4"
+  ],
+  "vendors": [
+    "15 triangles 4187960 maps 24 bytes 14176256"
+  ],
+  "vendorMaps": [
+    "T_Sef_Coat_Normal 32x32",
+    "T_Sef_Coat_Base 32x32",
+    "T_Sef_Coat_MR 32x32",
+    "T_Loom_Twill_Normal 2048x2048",
+    "T_Loom_Twill_Base 2048x2048",
+    "T_Loom_Twill_MR 2048x2048",
+    "T_Loom_Cicada_Normal 32x32",
+    "T_Loom_Cicada_Base 32x32",
+    "T_Loom_Cicada_MR 32x32",
+    "T_Sef_Skin_Normal 32x32",
+    "T_Sef_Skin_Base 32x32",
+    "T_Sef_Skin_MR 32x32",
+    "T_Sef_Wire_Normal 32x32",
+    "T_Sef_Wire_Base 32x32",
+    "T_Sef_Wire_MR 32x32",
+    "T_Mara_Coat_Normal 32x32",
+    "T_Mara_Coat_Base 32x32",
+    "T_Mara_Coat_MR 32x32",
+    "T_Mara_Skin_Normal 32x32",
+    "T_Mara_Skin_Base 32x32",
+    "T_Mara_Skin_MR 32x32",
+    "T_Mara_Wire_Normal 32x32",
+    "T_Mara_Wire_Base 32x32",
+    "T_Mara_Wire_MR 32x32"
+  ],
+  "phases": {
+    "Morning": {
+      "dressing": [
+        "phase 0 faces 9446 castings 4"
+      ],
+      "maps": [
+        "12 T_Loom_Twill_Normal 2048x2048 12/12",
+        "12 T_Loom_Twill_Base 2048x2048 12/12",
+        "12 T_Loom_Twill_MR 2048x2048 12/12",
+        "12 T_Rigger_Boot_Base 2048x2048 12/12",
+        "12 T_Rigger_Boot_MR 2048x2048 12/12",
+        "12 T_Rigger_Ochre_Base 2048x2048 12/12",
+        "12 T_Rigger_Ochre_MR 2048x2048 12/12",
+        "12 T_Selvedge_NDX 1024x1024 11/11",
+        "12 T_Selvedge_B 1024x1024 11/11",
+        "12 T_Selvedge_ORM 1024x1024 11/11",
+        "12 T_Scion_NDX 1024x1024 11/11",
+        "12 T_Scion_B 1024x1024 11/11",
+        "12 T_Scion_ORM 1024x1024 11/11",
+        "12 T_Kiln_NDX 1024x1024 11/11",
+        "12 T_Kiln_B 1024x1024 11/11",
+        "12 T_Kiln_ORM 1024x1024 11/11",
+        "12 T_Dermis_NDX 2048x2048 12/12",
+        "12 T_Palm_BR 4096x4096 13/13",
+        "12 T_Dermis_CRM 2048x2048 12/12",
+        "12 SkinNormal 4096x4096 13/13",
+        "12 SkinBase 4096x4096 13/13",
+        "12 SkinMasks 4096x4096 13/13",
+        "12 StromaBase 4096x4096 13/13",
+        "12 VeilBase 4096x4096 13/13",
+        "12 StrandNormal 4096x4096 13/13",
+        "12 StrandMasks 4096x4096 13/13",
+        "12 FoldNormal 4096x4096 13/13",
+        "12 FoldBase 4096x4096 13/13",
+        "12 FoldMasks 4096x4096 13/13"
+      ],
+      "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
+      "meanDelta": 33.091
+    },
+    "Evening": {
+      "dressing": [
+        "phase 2 faces 8624 castings 2"
+      ],
+      "maps": [
+        "12 T_Loom_Twill_Normal 2048x2048 12/12",
+        "12 T_Loom_Twill_Base 2048x2048 12/12",
+        "12 T_Loom_Twill_MR 2048x2048 12/12",
+        "12 T_Rigger_Boot_Base 2048x2048 12/12",
+        "12 T_Rigger_Boot_MR 2048x2048 12/12",
+        "12 T_Rigger_Ochre_Base 2048x2048 12/12",
+        "12 T_Rigger_Ochre_MR 2048x2048 12/12",
+        "12 T_Selvedge_NDX 1024x1024 11/11",
+        "12 T_Selvedge_B 1024x1024 11/11",
+        "12 T_Selvedge_ORM 1024x1024 11/11",
+        "12 T_Scion_NDX 1024x1024 11/11",
+        "12 T_Scion_B 1024x1024 11/11",
+        "12 T_Scion_ORM 1024x1024 11/11",
+        "12 T_Kiln_NDX 1024x1024 11/11",
+        "12 T_Kiln_B 1024x1024 11/11",
+        "12 T_Kiln_ORM 1024x1024 11/11",
+        "12 T_Dermis_NDX 2048x2048 12/12",
+        "12 T_Palm_BR 4096x4096 13/13",
+        "12 T_Dermis_CRM 2048x2048 12/12",
+        "12 SkinNormal 4096x4096 13/13",
+        "12 SkinBase 4096x4096 13/13",
+        "12 SkinMasks 4096x4096 13/13",
+        "12 StromaBase 4096x4096 13/13",
+        "12 VeilBase 4096x4096 13/13",
+        "12 StrandNormal 4096x4096 13/13",
+        "12 StrandMasks 4096x4096 13/13",
+        "12 FoldNormal 4096x4096 13/13",
+        "12 FoldBase 4096x4096 13/13",
+        "12 FoldMasks 4096x4096 13/13"
+      ],
+      "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
+      "meanDelta": 32.176
+    }
   }
 }

@@ -126,6 +126,7 @@
     }
     void RetireMoth()
     {
+        RetireVendors();
         for(auto* Piece:Helper)if(Piece)Piece->DestroyComponent();
         Helper.Reset();
         for(auto* Layer:OrsoClothes)if(Layer)Layer->DestroyComponent();
@@ -219,6 +220,7 @@
     {
         TurnMarket();
         SeatMoth();
+        TendVendors();
         if(!Orso.IsValid())return;
         TurnHelper();
         const double Now=FPlatformTime::Seconds();

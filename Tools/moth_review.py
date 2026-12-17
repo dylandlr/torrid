@@ -54,7 +54,7 @@ def export():
     assert report['passed'],report
     record=dict(size=live['size'],module=live['module'],editor='--editor' in sys.argv or live['size']==[1280,720],
         rig=live['rig'],maps=observed,residency=report,meanDelta=round(delta,3),stop=live['stops'][12],studies=studies,
-        dressing=live.get('dressing'),phases=phases)
+        dressing=live.get('dressing'),vendors=live.get('vendors'),vendorMaps=live.get('vendorMaps'),phases=phases)
     studio.write(out/'Moth.json',json.dumps(record,indent=2)+'\n')
     print(edition,live['rig'],report['uses'],report['fullyResident'],round(delta,3))
 if __name__=='__main__':export()

@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/SaveGame.h"
 #include "Dom/JsonObject.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "Tide.generated.h"
 
 class UCameraComponent;

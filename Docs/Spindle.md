@@ -45,7 +45,45 @@ The Windows test adds a thirteenth camera at conversation distance, 2.5 m from t
 | Texture uses at the counter camera | 29 / 29 full chain, 29 distinct maps |
 | Counter camera, Control against Live | mean RGB difference 32.1 |
 
-Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. Still below the brief: no ice porter, no delivery discrepancy, no dressed counter around him, no clockwork helper, and no morning, midday or evening phases.
+Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. Still below the brief: no ice porter and no delivery discrepancy.
+
+### The counter and the market
+
+![The market day at the Moth Salt Fish counter](Spindle/MothMorning.webp)
+
+The Moth pitch alone is dressed around a day's work, in `DressPitch`. Brine rings and salt crust sit on the walnut rim, a lighter band runs along the front lip, runoff and crust mark the paving behind the counter, and a swept walk runs along the vendor side with the broom against one post and a refuse basket by the other. A brass balance stands on the vendor side with the pear-house weight casting in its near pan. An ochre patch is sewn over a tear in the street valance. The ice porters' hand cart stands at the western end of the pitch, clear of both walks, with sacking and ice on its bed. The brine helper on the counter is a 12-tooth pinion on a crank shaft driving a 24-tooth wheel on a ribbed salt drum under a hopper; both pieces are procedural meshes posed every frame from one shaft angle, with the frame, winding key and drip tray drawn into the block.
+
+Each fal casting is 50,000 triangles, so the dressing adds exactly one casting, the weights, and the morning's extra stock is paper-wrapped parcels rather than more fish. The count at LOD 2 is in the table below.
+
+The market day is a twelve-minute clock for the Old Chimes visitor, four minutes a phase: morning deliveries, midday trade, evening cleanup. `-MarketPhase=Morning|Midday|Evening` fixes it for matched captures. When the phase turns, the three charter parcels retire and build again with the new stock, cart and canopy; nothing else in the city, and no story time or save, is touched. In the morning the parcels stack behind full trays, the cart carries two ice blocks and Orso weighs and wraps. At midday he trades, serves and greets. In the evening one fish is left, salt is heaped in the empty trays, the vendor-side bolt is rolled onto the ridge, the cart is gone and he closes up.
+
+| Check (editor launcher, 1280 × 720) | Morning | Midday | Evening |
+| --- | ---: | ---: | ---: |
+| Dressing faces added at LOD 2 | 9,446 | 9,218 | 8,624 |
+| Castings at the pitch (50,000 triangles each) | 4 | 4 | 2 |
+| Added triangles at LOD 2, dressing and the one added casting | 59,446 | 59,218 | 58,624 |
+| Counters, walk samples, dockets, tap | 34 / 1,972 / 4 / pass | same | same |
+| Skin and garment uses at the counter camera | 29 / 29 full | 29 / 29 full | 29 / 29 full |
+| Counter camera, Control against Live, mean RGB | 33.1 | 32.9 | 32.2 |
+| Orso at the forced cut | greeting 9.01 s | greeting 9.01 s | greeting 9.01 s |
+
+Not verified: the day clock turning during play (only the command-line phases were captured), the cart from a close camera, the packaged game. Still below the brief: no ice porter walking the cart in, no delivery discrepancy, no clockwork helper beyond the brine drum, no sound for the helper or the cart, and stains that are flat tiles rather than decals.
+
+### Permanent vendors
+
+The other fifteen pitches on the main parcel have a proprietor each, at background tier, in `Vendors.inl`. The two fitted street rigs alternate by lease: Sef Linn's gait body with his boots, breeches, jacket, belt and silk, and Mara's body, each with its existing idle, standing 1.02 m behind the counter facing the street. Each is named from the sign. At the counter, the vendor turns to the player at 140 degrees a second and turns back when the player leaves. Orso stays the one unique face. The cost against the 2.4M-triangle district review threshold is in the table below. No new sculpts, no new textures.
+
+| Cost (editor launcher) | Figure |
+| --- | ---: |
+| Vendors seated | 15 (7 Sef, 8 Mara) |
+| Mesh LODs carried by the assets | 1 each, so the forced background LOD is the full mesh |
+| Triangles, Sef with clothes / Mara | 324,776 / 239,316 |
+| Triangles, all fifteen | 4,187,960, above the 2.4M district review threshold |
+| Distinct texture maps, all vendors | 24, 2K and 4K cloth plus 32×32 skin stubs |
+| Resident texture memory at the counter | 14.2 MB (84.3 MB at the full chain) |
+| Counter stock residency with the vendors present | 36 / 36 at 2K 12/12 after the tier change; one run at 9/12 before it |
+
+The triangle figure is the honest one: both street rigs carry a single LOD, so "background tier" here only lowers their texture requests, not their geometry. Generating mesh LODs for the two assets, or a lighter vendor body, is the next step before this ships. Not verified: how the two faces read at gameplay distance across fifteen counters, frame time with fifteen skinned figures, the packaged game. Still below the brief: two faces repeated across fifteen leases, no distinct inventory layouts or relationships between trades, the same idle for every Sef and every Mara, and no background crowd upgrade.
 
 ### Coverage and limits
 

@@ -1,0 +1,156 @@
+    // Permanent vendors for the other fifteen charter pitches on the main
+    // parcel. Background tier: the two fitted street rigs, Sef and Mara,
+    // alternate by lease, each named from the sign, standing behind the
+    // counter with an idle and turning to a customer at the counter.
+    // Orso Moth stays the one unique face. No new sculpts.
+    struct FVendor
+    {
+        TWeakObjectPtr<USkeletalMeshComponent> Body;
+        TArray<USkeletalMeshComponent*> Clothes;
+        FSpindle Pitch;
+        V Foot;
+        double Face=0.,Yaw=0.;
+    };
+    TArray<FVendor> Vendors;
+    UPrimitiveComponent* VendorStand=nullptr;
+    bool VendorsFailed=false;
+    double VendorLast=0.;
+    int VendorTriangles=0;
+    static double FacingYaw(V Direction){return Z(-Left(Direction),0).Rotation().Yaw;}
+    // Background tier: the last mesh LOD the asset carries, and texture
+    // requests as if the figure stood four times farther away. No prestream,
+    // so the counter stock keeps the streaming pool at a customer's arrival.
+    static void BackgroundTier(USkeletalMeshComponent* C)
+    {
+        C->StreamingDistanceMultiplier=.25f;
+        const int Lods=C->GetNumLODs();
+        if(Lods>1)C->SetForcedLOD(Lods);
+    }
+    static int Faces(const USkeletalMesh* Mesh,int Lod)
+    {
+        const auto* Render=Mesh?Mesh->GetResourceForRendering():nullptr;
+        if(!Render || !Render->LODRenderData.IsValidIndex(Lod))return 0;
+        return Render->LODRenderData[Lod].GetTotalFaces();
+    }
+    void RetireVendors()
+    {
+        for(auto& Vendor:Vendors)
+        {
+            for(auto* Layer:Vendor.Clothes)if(Layer)Layer->DestroyComponent();
+            if(Vendor.Body.IsValid())Vendor.Body->DestroyComponent();
+        }
+        Vendors.Reset();VendorStand=nullptr;VendorTriangles=0;
+    }
+    void SeatVendors()
+    {
+        if(EmptyFair || VendorsFailed)return;
+        const auto* B=Blocks.Find({-12,4});
+        if(!B || B->LOD!=2 || !B->Mesh){if(Vendors.Num() || VendorStand)RetireVendors();return;}
+        if(VendorStand==B->Mesh)return;
+        RetireVendors();
+        auto* Sef=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/SK_EX_Sef.SK_EX_Sef"));
+        auto* SefIdle=ShopIdle();
+        auto* Mara=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/SK_EX_Mara.SK_EX_Mara"));
+        auto* MaraIdle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/A_EX_Mara_indicate.A_EX_Mara_indicate"));
+        TArray<UTexture*> Maps;
+        int Count=0;
+        for(const auto& Item:B->Pitches)
+        {
+            if(Item.Title.StartsWith(TEXT("Moth Salt Fish")))continue;
+            const bool Her=Mara && MaraIdle && ((Item.Seed/7)%2==1);
+            USkeletalMesh* Body=Her?Mara:Sef;
+            UAnimSequence* Clip=Her?MaraIdle:SefIdle;
+            if(!Body || !Clip || Body->GetSkeleton()!=Clip->GetSkeleton())
+            {
+                VendorsFailed=true;
+                UE_LOG(LogTemp,Error,TEXT("MOTH vendors failed binding %s"),*Item.Title);
+                RetireVendors();
+                return;
+            }
+            FVendor& Vendor=Vendors.AddDefaulted_GetRef();
+            Vendor.Pitch=Item;
+            const V Inward=Left(Item.Axis);
+            Vendor.Foot=Item.Centre+Inward*1.02;
+            Vendor.Face=Vendor.Yaw=FacingYaw(-Inward);
+            auto* C=NewObject<USkeletalMeshComponent>(Pawn);
+            C->SetupAttachment(B->Mesh);
+            C->SetRelativeLocationAndRotation(Z(Vendor.Foot-B->Site,Height(Vendor.Foot))*100.,FRotator(0,Vendor.Yaw,0));
+            C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            C->SetCanEverAffectNavigation(false);
+            C->SetSkeletalMesh(Body);
+            C->SetCastShadow(true);
+            C->RegisterComponent();
+            BackgroundTier(C);
+            if(!Her)for(const TCHAR* Part:{TEXT("Boots"),TEXT("Breeches"),TEXT("Jacket"),TEXT("Belt"),TEXT("Silk")})
+            {
+                const FString Name=FString(TEXT("SK_EX_Sef_"))+Part;
+                auto* Asset=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Motion/Editions/Gait/%s.%s"),*Name,*Name));
+                if(!Asset || Asset->GetSkeleton()!=Body->GetSkeleton())
+                {
+                    VendorsFailed=true;
+                    UE_LOG(LogTemp,Error,TEXT("MOTH vendors failed clothes %s"),*Item.Title);
+                    RetireVendors();
+                    return;
+                }
+                auto* Layer=NewObject<USkeletalMeshComponent>(Pawn);
+                Layer->SetupAttachment(C);
+                Layer->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Layer->SetCanEverAffectNavigation(false);
+                Layer->SetSkeletalMesh(Asset);
+                Layer->RegisterComponent();Layer->SetLeaderPoseComponent(C);
+                BackgroundTier(Layer);
+                Vendor.Clothes.Add(Layer);
+            }
+            C->PlayAnimation(Clip,true);
+            C->SetPosition(float(FMath::Fmod(double(Key(Item.Seed,11,3)%97)*.173,double(Clip->GetPlayLength()))),false);
+            Vendor.Body=C;
+            TArray<USkeletalMeshComponent*> Parts=Vendor.Clothes;Parts.Add(C);
+            int Shown=0,Full=0;
+            for(auto* Part:Parts)
+            {
+                const auto* Asset=Part->GetSkeletalMeshAsset();
+                Full+=Faces(Asset,0);
+                Shown+=Faces(Asset,FMath::Max(0,Part->GetNumLODs()-1));
+            }
+            VendorTriangles+=Shown;
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor %s %s lods %d faces %d of %d"),*Item.Title,Her?TEXT("Mara"):TEXT("Sef"),C->GetNumLODs(),Shown,Full);
+            for(auto* Part:Parts)for(int I=0;I<Part->GetNumMaterials();++I)if(auto* Material=Part->GetMaterial(I))
+            {
+                TArray<UTexture*> Tiles;
+                Material->GetUsedTextures(Tiles);
+                for(auto* Tile:Tiles)Maps.AddUnique(Tile);
+            }
+            ++Count;
+        }
+        VendorStand=B->Mesh;
+        VendorLast=FPlatformTime::Seconds();
+        int64 Bytes=0;
+        for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
+        {
+            Bytes+=Map->CalcTextureMemorySizeEnum(TMC_AllMips);
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor map %s %dx%d"),*Map->GetName(),Map->GetSizeX(),Map->GetSizeY());
+        }
+        UE_LOG(LogTemp,Display,TEXT("MOTH vendors %d triangles %d maps %d bytes %lld"),Count,VendorTriangles,Maps.Num(),Bytes);
+    }
+    void TendVendors()
+    {
+        SeatVendors();
+        if(Vendors.IsEmpty())return;
+        const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-VendorLast,.25);
+        VendorLast=Now;
+        const FSpindle* Near=NearPitch();
+        for(auto& Vendor:Vendors)
+        {
+            if(!Vendor.Body.IsValid())continue;
+            double Want=Vendor.Face;
+            if(Near && Near->Title==Vendor.Pitch.Title)
+            {
+                const V To=Here-Vendor.Foot;
+                if(To.Size()>.3)Want=FacingYaw(To.GetSafeNormal());
+            }
+            const double Next=FMath::FixedTurn(float(Vendor.Yaw),float(Want),float(Dt*140.));
+            if(FMath::IsNearlyEqual(Next,Vendor.Yaw,.01))continue;
+            Vendor.Yaw=Next;
+            Vendor.Body->SetRelativeRotation(FRotator(0,Vendor.Yaw,0));
+        }
+    }
