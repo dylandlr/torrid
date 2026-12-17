@@ -116,12 +116,12 @@ def coverage(shell_points,shell_dirs,strand_tree,reach=6.):
         hit[i]=h is not None
     return hit
 
-def shrink_mass(co,ids,scalp,covered,depth,strength,centre):
+def shrink_mass(co,ids,scalp,covered,depth,strength,centre,max_pull=1.2):
     """Pull covered shell vertices to the sampled scalp radius minus depth, with soft clipping so
     neighbouring triangles never fold. Never moves a vertex outward."""
     xyz=co[ids].astype('d');d=xyz-centre
     excess=length(d)-scalp.radius(d)+depth
-    pull=(.055*np.logaddexp(0.,excess/.055))*.96
+    pull=np.minimum((.055*np.logaddexp(0.,excess/.055))*.96,max_pull)  # a braid or bun is never collapsed onto the skull
     use=covered&(strength>.008)
     co[ids[use]]=xyz[use]-unit(d[use])*(strength[use]*pull[use])[:,None]
     return int(use.sum()),float(pull[use].max()) if use.any() else 0.
@@ -191,7 +191,7 @@ def run(cfg,source,object_name,out):
     dirs=unit(co[eligible]-cfg['centre'])
     cov=coverage(co[eligible],dirs,stree,cfg['mass']['reach'])
     strength=np.where(cov,1.,0.)*smooth((co[eligible,2]-cfg['mass']['min_z'])/cfg['mass']['fade'])
-    moved,maxpull=shrink_mass(co,eligible,scalp,cov,cfg['mass']['depth'],strength,cfg['centre'])
+    moved,maxpull=shrink_mass(co,eligible,scalp,cov,cfg['mass']['depth'],strength,cfg['centre'],cfg['mass'].get('max_pull',1.2))
     report['mass']=dict(eligible=int(len(eligible)),covered=int(cov.sum()),moved=moved,max_pull_cm=round(maxpull,4))
     changed=np.any(co!=basis,axis=1);delta=co[changed]-basis[changed]
     for key in keys:

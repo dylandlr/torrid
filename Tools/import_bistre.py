@@ -36,7 +36,7 @@ def pupil_iris(ed,base_iris):
     m=mat.Material('M_Bistre_Iris')
     tex=m.node('TextureSample',-1100,-440,texture=read('/Game/Workshop/Player/Weave/Iris',ue.Texture2D) if ED.does_asset_exist('/Game/Workshop/Player/Weave/Iris') else [t for t in GRAPH.get_material_used_textures(base_iris) if 'Iris' in t.get_name()][0])
     uv=m.node('TextureCoordinate',-1700,120,coordinate_index=0)
-    centred=m.binary('Subtract',-1450,120,uv,m.rgb(-1700,260,(.5,.5,0.)))
+    centred=m.binary('Subtract',-1450,120,uv,m.node('Constant2Vector',-1700,260,r=.5,g=.5))
     dot=m.binary('DotProduct',-1200,120,centred,centred)
     radius2=m.node('SquareRoot',-1000,120);wire(dot,radius2)
     # Exposure: EyeAdaptation returns the current exposure scale; log2 maps dark scenes high, bright low.

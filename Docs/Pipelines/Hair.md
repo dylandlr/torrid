@@ -24,6 +24,16 @@ width), the `mass` shell rule and the LOD `cards` count.
 5. **Cards.** Strands are clustered by root azimuth into `cards` wide ribbons for a reduced mesh (`HairCards.npz`).
 6. **Groom.** Centrelines go to `Groom.abc` through Blender's Alembic exporter for Unreal's Groom importer.
 
+## Brine and Marl
+
+Brine: 2,210 strands re-combed from `Brine.json` (the Ochre wave knots), 7,251 covered shell vertices, 7,217 tucked by at most
+0.77 cm; matched Blender views in Previews/Bistre show the occipital mass pulled in behind the strands (profile silhouette
+loses 2,826 px and gains 136, Silhouette.json). This is the head that edition Bistre imports.
+
+Marl: the run under `Marl.json` is a study only and is **not** used. The pipeline has one strand law, the swept wave, so
+Marl's crown plait came out as waves and the shell pull reached 3.58 cm where her braid mass sits (now capped by `max_pull`).
+A `plait` guide type (the three-strand crossing of `ochre_hair.marl`) is the missing piece before Marl can go through it.
+
 ## What the game uses
 
 The playable heads still render the strand ribbons; `Groom.abc` is written but Torrid.uproject does not enable the
