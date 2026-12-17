@@ -51,6 +51,9 @@ namespace TideRig
         TArray<FPort> Ports;
         FString Hiss=TEXT("SteamHiss"),BurstCue=TEXT("SteamBurst"),ChuffCue=TEXT("SteamChuff"),DripCue=TEXT("SteamDrip");
     };
+    // Particle caps per rig: vapour puffs and condensate drops.
+    constexpr int32 PuffBudget=96;
+    constexpr int32 DripBudget=40;
     struct FDrive
     {
         double Work=0.;    // 0 idle, 1 full effort at the station
@@ -89,7 +92,6 @@ public:
     bool Healthy(int32 Handle) const;
     FString Report(int32 Handle) const;
     int32 Bound() const;
-    static constexpr int32 PuffBudget=96,DripBudget=40;
 #if !UE_BUILD_SHIPPING
     // Simulates every profile offline at three frame rates and checks the
     // state stays finite and bounded. -PhysicsCheck runs it and exits.
@@ -133,7 +135,7 @@ private:
     void LoadProfiles();
     bool ReadProfile(const TSharedPtr<class FJsonObject>& Row,TideRig::FProfile& Out) const;
     UMaterialInstanceDynamic* VapourMaterial();
-    void Simulate(FRig& R,double Dt,const FVector& Accel,const FTransform* Frame,const FVector& Eye,UTideAudio* Sound);
+    void Simulate(FRig& R,double Dt,const FVector& Accel,const FTransform* Frame,const FVector& Eye,UTideAudio* Audio);
     void Emit(FRig& R,const TideRig::FPort& Port,const FTransform* Frame,int Count,double Strength);
     void Draw(FRig& R,const FVector& Eye);
     void Silence(FRig& R);

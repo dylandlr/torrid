@@ -258,7 +258,7 @@ int32 UTidePhysics::Bind(const FString& Model,USceneComponent* Root,USceneCompon
         Cloud->SetMaterial(0,Paint);
         // One fixed-size section. Unused quads collapse to a point with zero
         // alpha so every frame is an update, never a rebuild.
-        const int32 Quads=PuffBudget+DripBudget;
+        const int32 Quads=TideRig::PuffBudget+TideRig::DripBudget;
         TArray<FVector> Points;Points.Init(FVector::ZeroVector,Quads*4);
         TArray<FVector> Normals;Normals.Init(FVector::UpVector,Quads*4);
         TArray<FVector2D> UV;UV.SetNumUninitialized(Quads*4);
@@ -347,7 +347,7 @@ bool UTidePhysics::HealthyRig(const FRig& R) const
     for(double V:Values)if(!FMath::IsFinite(V))return false;
     if(FMath::Abs(R.Pitch)>P.Limit*1.5+1.e-6 || FMath::Abs(R.Roll)>P.Limit*1.5+1.e-6)return false;
     if(R.Pressure<0. || R.Pressure>P.BurstAt*1.25 || R.Temp<0. || R.Temp>1.)return false;
-    if(R.Puffs.Num()>PuffBudget+DripBudget)return false;
+    if(R.Puffs.Num()>TideRig::PuffBudget+TideRig::DripBudget)return false;
     for(const auto& Puff:R.Puffs)if(!TideRig::Finite(Puff.At) || !TideRig::Finite(Puff.Vel))return false;
     if(R.Cloud.IsValid() && (!R.Cloud->IsRegistered() || R.Cloud->GetComponentTransform().ContainsNaN()))return false;
     return true;
@@ -357,10 +357,10 @@ FString UTidePhysics::Report(int32 Handle) const
 {
     if(!Rigs.IsValidIndex(Handle) || Rigs[Handle].Profile<0)return TEXT("unbound");
     const FRig& R=Rigs[Handle];
-    int Vapour=0,Drops=0;
-    for(const auto& Puff:R.Puffs)(Puff.Kind?Drops:Vapour)++;
+    int Puffs=0,Drops=0;
+    for(const auto& Puff:R.Puffs)(Puff.Kind?Drops:Puffs)++;
     return FString::Printf(TEXT("%s pressure=%.2f temp=%.2f pitch=%.2f roll=%.2f bob=%.3f puffs=%d drips=%d bursts=%d strokes=%d resets=%d valve=%d"),
-        *Profiles[R.Profile].Model,R.Pressure,R.Temp,R.Pitch,R.Roll,R.Bob,Vapour,Drops,R.Bursts,R.Strokes,R.Resets,R.Valve?1:0);
+        *Profiles[R.Profile].Model,R.Pressure,R.Temp,R.Pitch,R.Roll,R.Bob,Puffs,Drops,R.Bursts,R.Strokes,R.Resets,R.Valve?1:0);
 }
 
 // ---------------------------------------------------------------- the frame
@@ -434,7 +434,7 @@ void UTidePhysics::Emit(FRig& R,const TideRig::FPort& Port,const FTransform* Fra
     using namespace TideRig;
     if(Count<=0 || Strength<=0.)return;
     const bool Drop=Port.Kind==FPort::Drip;
-    const int32 Budget=Drop?DripBudget:PuffBudget;
+    const int32 Budget=Drop?TideRig::DripBudget:TideRig::PuffBudget;
     int32 Have=0;
     for(const auto& Puff:R.Puffs)if((Puff.Kind==1)==Drop)++Have;
     for(int I=0;I<Count;I++)
@@ -485,7 +485,7 @@ void UTidePhysics::Emit(FRig& R,const TideRig::FPort& Port,const FTransform* Fra
     }
 }
 
-void UTidePhysics::Simulate(FRig& R,double Dt,const FVector& Accel,const FTransform* Frame,const FVector& Eye,UTideAudio* Sound)
+void UTidePhysics::Simulate(FRig& R,double Dt,const FVector& Accel,const FTransform* Frame,const FVector& Eye,UTideAudio* Audio)
 {
     using namespace TideRig;
     const FProfile& P=Profiles[R.Profile];
@@ -493,7 +493,7 @@ void UTidePhysics::Simulate(FRig& R,double Dt,const FVector& Accel,const FTransf
     const double Work=R.In.Work,Motion=R.In.Motion;
     const double EyeMetres=Frame?FVector::Dist(Frame->GetLocation(),Eye)*.01:1.e6;
     const bool Near=R.In.Near && EyeMetres<RenderMetres && !bNoSteam;
-    const bool Audible=Near && EyeMetres<CueMetres && Sound && Frame && R.Root.IsValid();
+    const bool Audible=Near && EyeMetres<CueMetres && Audio && Frame && R.Root.IsValid();
 
     // The mount and the boiler at a fixed rate.
     const int Steps=FMath::Max(1,FMath::CeilToInt(Dt/Substep));
@@ -619,7 +619,7 @@ void UTidePhysics::Simulate(FRig& R,double Dt,const FVector& Accel,const FTransf
     if(Audible && !P.Hiss.IsEmpty())
     {
         if(!R.HissVoice.IsValid() && R.Hiss>.04)
-            R.HissVoice=Sound->LoopOn(P.Hiss,R.Root.Get(),FVector::ZeroVector,0.f,true);
+            R.HissVoice=Audio->LoopOn(P.Hiss,R.Root.Get(),FVector::ZeroVector,0.f,true);
         if(auto* Voice=R.HissVoice.Get())
         {
             Voice->SetVolumeMultiplier(float(R.Hiss*.42));
@@ -636,7 +636,7 @@ void UTidePhysics::Simulate(FRig& R,double Dt,const FVector& Accel,const FTransf
         auto CueAt=[&](const FString& Name,const FVector& At)
         {
             if(Name.IsEmpty())return;
-            Sound->CueOn(Name,R.Root.Get(),At*100.);
+            Audio->CueOn(Name,R.Root.Get(),At*100.);
         };
         if(Opened)for(const auto& Port:R.Ports)if(Port.Kind==FPort::Burst){CueAt(P.BurstCue,Port.At);break;}
         if(Strokes && !P.ChuffCue.IsEmpty())for(const auto& Port:R.Ports)if(Port.Kind==FPort::Exhaust){CueAt(P.ChuffCue,Port.At);break;}
@@ -681,7 +681,7 @@ void UTidePhysics::Draw(FRig& R,const FVector& Eye)
     if(!Cloud)return;
     if(R.Puffs.IsEmpty()){if(Cloud->IsVisible())Cloud->SetVisibility(false);return;}
     if(!Cloud->IsVisible())Cloud->SetVisibility(true);
-    const int32 Quads=PuffBudget+DripBudget;
+    const int32 Quads=TideRig::PuffBudget+TideRig::DripBudget;
     static TArray<FVector> Points;static TArray<FVector> Normals;static TArray<FColor> Colors;static TArray<FProcMeshTangent> Tangents;
     Points.SetNumUninitialized(Quads*4);Normals.SetNumUninitialized(Quads*4);Colors.SetNumUninitialized(Quads*4);Tangents.SetNumUninitialized(Quads*4);
     const FTransform& Local=Cloud->GetComponentTransform();
