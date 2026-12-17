@@ -99,6 +99,58 @@ Both street rigs carried a single LOD, so the first vendor pass drew 4,187,960 t
 
 Not verified: LOD1 and LOD2 faces and hands under a close inspection camera (judged from the 6 m stall view only), the packaged game. The reducer kept more vertices than asked at LOD2 (about 27%, not 12%); a stricter pass is possible if the silhouette holds.
 
+### The skyline
+
+Every tall lot (17 floors and more) now belongs to one of four tower trades, chosen by its seed in [`BoroughTowers.inl`](../Source/Torrid/BoroughTowers.inl) and read by the façade generator for massing, window rhythm and crown. **Condensers** step three times to a slender top where a stem tank sits under a ring of green ceramic lobes that catch the night dew; their windows are paired narrow slots. **Pressure heads** make one high setback to a shaft that carries a riveted drum on four raking struts with its standpipe down the middle and a pale gauge on the drum; their windows come in porthole bands every third floor. **Salt and grain stores** rise as one solid mass with blank banded walls, a long stepped ridge, ventilator cowls and a hoist arm over the street with its loading door. **Bell houses** keep a light top under an open cage with the ration bell, a pyramid cap, the municipal red cloth down the front and the pale dial beneath. Each crown keeps a silhouette at the far tier and adds pieces only when near. `-PlainTowers` restores the old roofs for a matched control; the Windows test now adds a fourteenth camera, the Tram 02 approach over the market park with the skyline behind.
+
+| Measure | Figure |
+| --- | ---: |
+| Arrival geometry at the fish stall, old roofs (-PlainTowers) | 6,405,807 faces |
+| Arrival geometry with the tower families | 6,412,346 faces |
+| Increase | 0.102% (limit 3%) |
+| Tiers after (near / mid / far) | 6235633 / 127772 / 48941 |
+| Control vs Live mean RGB, Tram approach / Row / Stall / Overhead | 5.833 / 4.188 / 2.171 / 0.093 |
+
+Not verified: the families from street level inside the tower districts themselves, night, the packaged game. Still below the brief: the lower floors of the towers are unchanged, the hoist and the bell do not move, the red cloth does not hang or stir, and the four crowns are the same four everywhere a seed lands on them.
+
+### The benchmark
+
+[Open the benchmark page](../Previews/Studio/Benchmark.html)
+
+`-SpindleCheck -SpindleBench` runs a continuous five-minute route in [`Benchmark.inl`](../Source/Torrid/Benchmark.inl): the Tram 02 landing, the market row, Orso's counter, the ice cart, the pear house, the pottery, the instrument makers, a public tap and the skyline, with a four-and-a-half-second move between stops and a slow drift at each hold. At each counter it reads the docket; at the tap it works the valve. [`Tools/moth_bench.py`](../Tools/moth_bench.py) films the route at twelve frames a second from the editor launcher, pipes the frames straight into the encoder and keeps one still per stop. Each stop logs whether the standing spot is walkable and the counter solid, whether the prompt reaches the right trade, the receipts held, the resident texture uses in view, any engine fallback material, and the wall-clock frame time while the camera holds. The films are local (`Saved/Studio/Westgate/Bench`), too large for the repository; the stills, the per-stop records and the film checksums are in `Docs/Spindle/Bench*.json`.
+
+| Phase | Stop | Stand | Counter | Prompt | Receipts | Maps resident | Vendor maps | Fallback | Capture ms mean / p95 |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Morning deliveries | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 6 / 12 | 0 | 120.0 / 107.6 |
+| Morning deliveries | Market row | pass | pass | pass | 0 | 21 / 21 | 6 / 12 | 0 | 101.0 / 105.1 |
+| Morning deliveries | Orso's counter | pass | pass | pass | 1 | 50 / 50 | 6 / 12 | 0 | 101.4 / 107.0 |
+| Morning deliveries | Ice cart | pass | pass | pass | 1 | 15 / 15 | 0 / 0 | 0 | 100.6 / 107.8 |
+| Morning deliveries | Pear house | pass | pass | pass | 2 | 30 / 30 | 12 / 24 | 0 | 102.3 / 109.2 |
+| Morning deliveries | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 102.0 / 106.1 |
+| Morning deliveries | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 101.1 / 105.9 |
+| Morning deliveries | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 97.3 / 102.9 |
+| Morning deliveries | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.0 / 98.5 |
+| Midday trade | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 6 / 12 | 0 | 119.1 / 106.3 |
+| Midday trade | Market row | pass | pass | pass | 0 | 21 / 21 | 6 / 12 | 0 | 101.2 / 106.8 |
+| Midday trade | Orso's counter | pass | pass | pass | 1 | 50 / 50 | 6 / 12 | 0 | 101.0 / 106.8 |
+| Midday trade | Ice cart | pass | pass | pass | 1 | 15 / 15 | 0 / 0 | 0 | 100.8 / 106.3 |
+| Midday trade | Pear house | pass | pass | pass | 2 | 30 / 30 | 12 / 24 | 0 | 101.8 / 106.1 |
+| Midday trade | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 102.5 / 107.8 |
+| Midday trade | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 104.0 / 111.7 |
+| Midday trade | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 96.7 / 103.5 |
+| Midday trade | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 91.9 / 97.5 |
+| Evening cleanup, night | Tram 02 approach | pass | pass | pass | 0 | 9 / 9 | 6 / 12 | 0 | 119.7 / 109.9 |
+| Evening cleanup, night | Market row | pass | pass | pass | 0 | 15 / 15 | 6 / 12 | 0 | 100.6 / 104.5 |
+| Evening cleanup, night | Orso's counter | pass | pass | pass | 1 | 44 / 44 | 6 / 12 | 0 | 100.2 / 104.5 |
+| Evening cleanup, night | Ice cart | pass | pass | pass | 1 | 9 / 9 | 0 / 0 | 0 | 100.7 / 105.3 |
+| Evening cleanup, night | Pear house | pass | pass | pass | 2 | 24 / 24 | 12 / 24 | 0 | 102.3 / 108.2 |
+| Evening cleanup, night | Pottery | pass | pass | pass | 3 | 18 / 18 | 12 / 24 | 0 | 102.1 / 106.2 |
+| Evening cleanup, night | Instruments | pass | pass | pass | 4 | 18 / 18 | 9 / 21 | 0 | 101.4 / 105.3 |
+| Evening cleanup, night | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 97.0 / 101.6 |
+| Evening cleanup, night | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.5 / 98.4 |
+
+Not verified: a packaged build (the editor launcher stood in; disk and time), a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: no ice porter, no delivery discrepancy, two vendor faces, towers whose lower floors repeat, no audio on the route.
+
 ### Coverage and limits
 
 The [survey](../Tools/spindle_survey.py) builds a headless C++ harness from the production placement functions. It runs over the same parcel indices as the city census. It checks stall bounds, route endpoints, the gaps to streets and the separation of water canopies. The first design placed markets in all 13,033 garden parcels. The final rule gives a neighborhood one potential licensed parcel per 64 survey addresses. Only a garden can use that permit. Old Chimes has a separate three-parcel charter with the ice porters entering from the western frontage.

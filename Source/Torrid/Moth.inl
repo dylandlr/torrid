@@ -244,6 +244,20 @@
         Pawn->Sun->SetIntensity(Pawn->Sun->Intensity*.42f);
         UE_LOG(LogTemp,Display,TEXT("MOTH night sun %s"),*Pawn->Sun->GetRelativeRotation().ToString());
     }
+    // The arrival along the kerb from the tram side: sixteen metres up the
+    // row on the street side, looking back along it with the crowns in frame.
+    bool TramApproach(const FSpindle& Stall)
+    {
+        for(double Step:{0.,2.,-2.,4.,-4.,6.})
+        {
+            Here=Stall.Centre+Stall.Axis*(16.+Step)-Left(Stall.Axis)*5.2;
+            if(!Allowed(Here,false))continue;
+            Look=FRotator(9.,Z(-Stall.Axis,0).Rotation().Yaw,0.);
+            Stream(true);
+            return true;
+        }
+        return false;
+    }
     void TendMoth()
     {
         TurnMarket();
