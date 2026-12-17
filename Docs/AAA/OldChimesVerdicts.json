@@ -1,0 +1,1334 @@
+[
+ {
+  "id": "CH-01",
+  "verdict": "TESTED_ONLY",
+  "evidence": "Code (exhaustive read, Source/Torrid/Moth.inl): MothPitch() returns null unless Blocks[(-12,4)].LOD==2 and Mesh set, and it matches the pitch titled 'Moth Salt Fish' (lines 49-55). SeatMoth (170-232) returns early under EmptyFair (-BareGardens, SpindleRun.inl:53) or OrsoFailed. When there is no near-tier pitch it calls RetireMoth (175). If Orso is valid on the same block mesh it returns (176). Otherwise it calls RetireMoth and then spawns exactly one USkeletalMeshComponent attached to B->Mesh, at Centre+Left(Axis)*1.02 (191-193). Yaw is that of -Axis; the rig looks down +Y and Left(x,y)=(-y,x) (Borough.cpp:38), so he faces -Left(Axis), the street side where every camera stands. RetireMoth destroys him (156-169). So the code yields at most one Orso, zero under the bare-garden control and zero off LOD 2. Runtime binding: all six bench records (Docs/Spindle/Bench{Morning,Midday,Evening}[Chimes].json; the Chimes runs are the packaged build) have audioStarts with WardLoom at 2.5-18.9 s and list WardLoom at every stop. MountMarketAudio (MarketAudio.inl:36-39) starts loops only if Orso.IsValid() && Helper.Num()==2, and the loops are cleared whenever RetireMoth runs. The Orso stop also shows maps 50/50 (44/44 evening), which include MothTextures only when Orso is valid (Benchmark.inl:146-149). The forced greeting cut at 9.01 s is recorded in all three editor phases (Docs/Spindle.md:68).",
+  "counterexample": "No violation was found. Correction to the acceptable_evidence: the bench path does not run Fail(\"proprietor\") or Fail(\"moth rig\"). CheckFair returns into RunBench at SpindleRun.inl:155 before lines 163 and 221, and RunBench (Benchmark.inl:170-230) never checks Orso. Those checks run only in the 14-shot Windows test, which is recorded for the editor only. 'Persistent' is weaker than it sounds: TurnMarket retires block (-12,4) at each phase turn (Moth.inl:34-36), so Orso is destroyed and re-spawned, and his reel restarts at Key(Seed,7,41)%15.",
+  "replay": "cd /home/user/torrid && sed -n '42,55p;156,232p' Source/Torrid/Moth.inl && sed -n '153,166p' Source/Torrid/SpindleRun.inl && sed -n '34,40p' Source/Torrid/MarketAudio.inl && python3 -I -c \"import json;[print(f,json.load(open('Docs/Spindle/'+f+'.json'))['audioStarts']) for f in ['BenchMorning','BenchMidday','BenchEvening','BenchMorningChimes','BenchMiddayChimes','BenchEveningChimes']]\"",
+  "remaining_assumptions": "The bench modules (8742a899... editor, 0a2731fb... packaged Chimes) were built from 36b026d source; this cannot be checked here. The binding succeeds only if the cooked SK_Orso, SK_Oilskin, A_Counter and the 5 SK_Rigger garments load. The bare-garden control is proved from code only: no bench JSON was recorded with -BareGardens.",
+  "next_decisive_check": "Run the packaged Chimes build with -SpindleCheck in each phase, and once with -BareGardens. Capture the 'MOTH rig' and 'SPINDLE PASS' lines and confirm 'SPINDLE fail proprietor' is absent and no MOTH rig line appears in the control.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "CH-01",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": true,
+   "reason": "The code read holds. MothPitch requires LOD==2 (Moth.inl:49-55). SeatMoth calls RetireMoth before every spawn and returns early under EmptyFair (Moth.inl:170-232), so there is at most one Orso, none in the control and none off LOD 2. Runtime binding on 36b026d is shown only indirectly: MountMarketAudio needs Orso.IsValid() (MarketAudio.inl:38), and every bench JSON records a WardLoom start. The checker's correction is also right: RunBench (Benchmark.inl:170-230) never checks Orso, and Fail(\"proprietor\") and Fail(\"moth rig\") run only on the non-bench SpindleCheck path (SpindleRun.inl:160-163, 221). A bench run with no Orso would not have aborted, so it cannot be PROVED. Note that 'persistent' only holds per load: TurnMarket retires block (-12,4) at each phase turn (Moth.inl:33-35).",
+   "evidence": "Re-read Moth.inl:42-55,156-232 and SpindleRun.inl:153-166,215-225. CheckFair returns into RunBench at line 155 when BenchReview is set. The audioStarts arrays of all six bench JSONs contain WardLoom: editor at 8.98, 18.94 and 8.58 s; Chimes at 2.77, 3.12 and 2.52 s. No bench was recorded with -BareGardens."
+  }
+ },
+ {
+  "id": "CH-02",
+  "verdict": "UNKNOWN",
+  "evidence": "No matched Orso/Brine capture exists at the same camera and light, and no owner verdict is recorded. Available: MothReturnFace.webp (Blender Cycles still, 768x768) shows a bearded, grey-templed middle-aged man with a heavy brow, brown eyes, swept-back dark hair and ear rings. BenchMiddayOrsoChimes.webp and BenchEveningOrsoChimes.webp (packaged, 1280x720, 2.5 m counter camera, FOV 58) show the same bearded face, greeting pose, at small scale. The evening/-MarketNight frame is lit almost identically to midday, so 'by night' is effectively not covered. The face is a deformation of Brine's Flax sculpt (moth_tailor.py:13,47-64). ch12 line 21 records the agent's caveat. Docs/Spindle.md:48 lists 'how distinct his face reads in the street next to Brine' as not verified. Orso uses Brine's skin, iris and strand maps (see CH-02a).",
+  "counterexample": "None validated. This is an evidence gap, not a recorded failure.",
+  "replay": "Read /home/user/torrid/Docs/Spindle/MothReturnFace.webp, BenchMiddayOrsoChimes.webp, BenchEveningOrsoChimes.webp; grep -n 'next to Brine' /home/user/torrid/Docs/Spindle.md",
+  "remaining_assumptions": "The judgement is aesthetic and owner-only, so the maximum possible verdict is TESTED_ONLY.",
+  "next_decisive_check": "Packaged captures of Orso and Brine (Builds/Loom 'Play Brine') at the identical 2.5 m counter camera and at a ~8-15 m street camera, day and true night, placed side by side for an owner verdict.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "CH-02",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "I found no capture of Orso and Brine matched at the same camera and light, and no owner verdict. Docs/Spindle.md:48 still lists 'how distinct his face reads in the street next to Brine' as not verified. The face is a vertex-delta deformation of Brine's SK_Rigger_Flax (moth_tailor.py:46-64), and import_moth.py gives it Brine's materials. The decisive evidence is missing.",
+   "evidence": "Viewed BenchMiddayOrsoChimes.webp, a packaged frame at 2.5 m showing a bearded Orso in the greeting pose. No Brine frame at the same camera exists in Docs/Spindle or Previews/Studio. Moth.html line 55 compares only Blender and Unreal frames of Orso himself."
+  }
+ },
+ {
+  "id": "CH-02a",
+  "verdict": "DISPROVED",
+  "evidence": "Docs/Spindle/Moth.json 'maps' (29 maps observed on Orso and his garments at the counter camera) lists SkinBase/SkinNormal/SkinMasks, StromaBase, VeilBase, StrandNormal/StrandMasks and FoldBase/Normal/Masks (4096\u00b2), T_Dermis_*, T_Palm_BR, T_Rigger_Boot_*/Ochre_*, T_Loom_Twill_*, T_Selvedge/Scion/Kiln_*. None of these names is Orso- or Moth-specific. StromaBase is the Loom iris map, built for Brine/Marl (Tools/import_loom.py:104-106, the 'Iris' material with a Brine tint). Docs/Spindle.md:33: 'Both reuse the compiled skin and clothing materials'. ch12:30: the import is 'reusing the already compiled skin and clothing materials'. moth_tailor.py deforms Brine's SK_Rigger_Flax vertices in place, hair roots, lids and teeth included (lines 46-64), and authors no textures. Moth.inl:221-222 loads Brine's SK_Rigger_{Legs,Boot,Coat,Sleeves,Gloves}. SeatMoth makes no SetMaterial call, so the runtime adds no override.",
+  "counterexample": "Orso-unique 4096\u00b2 skin colour maps = 0. Orso-unique eye assets = 0 (StromaBase/VeilBase are Brine's). Orso-unique hair geometry or strand maps = 0 (StrandNormal/StrandMasks, plus Flax hair roots carried by the same deformation field). Source: Docs/Spindle/Moth.json maps[19..28].",
+  "replay": "cd /home/user/torrid && python3 -I -c \"import json;print(json.load(open('Docs/Spindle/Moth.json'))['maps'])\" && sed -n '100,110p' Tools/import_loom.py && sed -n '46,64p' Tools/moth_tailor.py && sed -n '33p' Docs/Spindle.md",
+  "remaining_assumptions": "Moth.json comes from an earlier module (e0e5b0eb...). An Orso-specific material reassignment in the uncommitted Content/Workshop/Moth assets after that record would change the result. Nothing in the repo indicates one, and the gaps branch is excluded.",
+  "next_decisive_check": "A material and texture dump of the spawned SK_Orso component in the cooked Chimes build (GetUsedTextures per section), diffed against Brine's SK_Rigger_Flax.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "CH-02a",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed, and it does not depend only on the older Moth.json. On this commit, Tools/import_moth.py:49-54 builds a palette from the material slots of Brine's SK_Rigger_Legs and SK_Rigger_Flax. Lines 64-71 point every slot of SK_Orso and SK_Oilskin at those Brine material instances by slot name, and the docstring reads 'Share the already compiled skin and clothing materials'. moth_tailor.py writes no textures and deforms Brine's own Flax mesh, hair roots and lids included (lines 46-64). Moth.inl sets no material at runtime. The counts of Orso-unique skin maps, eye assets and hair assets are each 0.",
+   "evidence": "import_moth.py:1,49-54,64-71. moth_tailor.py:13,16,46-64. Moth.json 'maps' (module e0e5b0eb) lists SkinBase/SkinNormal/SkinMasks, StromaBase, VeilBase, StrandNormal/StrandMasks and FoldBase/Normal/Masks at 4096\u00b2, with no Orso- or Moth-named map."
+  }
+ },
+ {
+  "id": "CH-03",
+  "verdict": "TESTED_ONLY",
+  "evidence": "Stills only. MothFitWork.webp (Blender, front, work pose): adult proportions, no visible stretch or clipping, though the coat sleeves read very full and puffed at the shoulders. MothReturnBack.webp (re-export, back): coherent back, braces and belt over the vest, no interpenetration visible. BenchMiddayOrsoChimes.webp and BenchEveningOrsoChimes.webp (packaged, 2.5 m): believable torso and arm length in the greeting pose, no visible clipping at this scale. No packaged real-time close clip of the full 15 s reel exists (the spindle-1 films are 12 fps route films), no grazing or reverse in-engine angle was captured, and no owner verdict is recorded.",
+  "counterexample": "None validated from the stills.",
+  "replay": "Read /home/user/torrid/Docs/Spindle/MothFitWork.webp, MothReturnBack.webp, MothReturnServe.webp, BenchMiddayOrsoChimes.webp",
+  "remaining_assumptions": "Three Blender poses and a single packaged greeting frame per phase do not sample all 450 frames. Garment interpenetration during the reach extremes (actions 2 and 3) is untested in engine.",
+  "next_decisive_check": "A 60 fps packaged clip of the full A_Counter loop from the front, plus one from a vendor-side or grazing angle, reviewed by the owner.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "CH-03",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": true,
+   "reason": "The cited stills exist and match their descriptions. MothFitWork.webp shows adult proportions with very full, puffed coat sleeves and no visible clipping. The packaged 2.5 m frame shows a plausible torso and arms. That is sampled support only: three Blender poses and one greeting frame per phase. There is no packaged motion clip of the 15 s reel, no grazing or reverse in-engine angle and no owner verdict, so the no-interpenetration part is not established and the verdict cannot go above TESTED_ONLY.",
+   "evidence": "Viewed Docs/Spindle/MothFitWork.webp and BenchMiddayOrsoChimes.webp. Films.json covers 12 fps route films only."
+  }
+ },
+ {
+  "id": "CH-04",
+  "verdict": "DISPROVED",
+  "evidence": "Orso: 6 of 6 garments are separate USkeletalMeshComponents with SetLeaderPoseComponent(C): the Wear lambda at Moth.inl:207-220 is applied to SK_Rigger_{Legs,Boot,Coat,Sleeves,Gloves} (221-223) and SK_Oilskin (224). Sef vendors: 5 separate layers {Boots,Breeches,Jacket,Belt,Silk} with SetLeaderPoseComponent (Vendors.inl:83-102). Mara vendors (8 of 15 per Docs/Spindle.md:78) and the porter: one SK_EX_Mara component with no garment components. Vendors.inl:83 guards the garment loop with if(!Her), and Porter.inl:84-105 contains no SetLeaderPoseComponent (count 0). ch07 line 65 records: 'Only Sef was converted to wearable construction among older NPCs; Mara and the population were not.' Docs/QA.md:140 says a wrist influence moved Mara's lower skirt, so the skirt is skinned in the body mesh.",
+  "counterexample": "SK_EX_Mara, spawned by Vendors.inl:52,60,79 for 8 vendors and by Porter.inl:84,100 for the named porter: separate garment components = 0. Recorded as not wearable in chapters/ch07-npc-building-and-animation-pipelines.md:65.",
+  "replay": "python3 -I /tmp/claude-0/aaa/chars_replay.py | grep CH-04 ; grep -n 'Mara and the population' /home/user/torrid/.agents/skills/torrid-project-history/chapters/ch07*.md",
+  "remaining_assumptions": "This fails only if rule 8 ('Clothing is separate geometry worn over a body, never melded into the rig') applies to all characters. patterns.md 'Wearable Clothing' says 'When to use: all principal characters'. If the owner scopes rule 8 to principals, the Orso part (6/6) passes.",
+  "next_decisive_check": "An owner ruling on the scope of rule 8, and a mesh-section and skin-weight inspection of SK_EX_Mara.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "CH-04",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed on 36b026d. Orso's 6 of 6 garments are separate components with SetLeaderPoseComponent (Moth.inl:207-224), and so are Sef's 5 layers (Vendors.inl:83-102, guarded by if(!Her)). Mara vendors and the porter are a single SK_EX_Mara component with no garment components: Porter.inl:84-105 has no SetLeaderPoseComponent. ch07 line 65 records that Mara was never converted to wearable construction, and QA.md records a wrist influence moving Mara's skirt. Spindle.md:78 gives 7 Sef and 8 Mara. This is a violation of SKILL.md rule 8 as written, a universal rule. It is the patterns.md 'Wearable Clothing' entry that limits wearable construction to 'all principal characters', so the failure stands unless the owner scopes rule 8 the same way.",
+   "evidence": "Vendors.inl:59-60,83; Porter.inl:84-105; SKILL.md:39 rule 8; patterns.md:40-41; ch07-npc-building-and-animation-pipelines.md:65; Docs/QA.md (Mara skirt wrist influence); Docs/Spindle.md:78 '15 (7 Sef, 8 Mara)'."
+  }
+ },
+ {
+  "id": "CH-05",
+  "verdict": "TESTED_ONLY",
+  "evidence": "moth_tailor.py:66-99 cuts the apron as wide stiffened sailcloth with bound edges, braces, a pocket with a red repair, and studs on the lower sleeves (lines 93-96: 9 studs on the right, 4 on the left) standing in for repaired cuffs. Its material, though, is Brine's trouser twill: line 108 twill=SK_Rigger_Legs material[0], and line 109 p.make(rig,'SK_Oilskin',twill). Moth.json lists T_Loom_Twill_* and no oilskin, salt or wax map. Observed: MothFitWork.webp (Blender close) shows a pale woven canvas apron with a dark pocket and small studs on the right cuff band. In BenchMiddayOrsoChimes.webp (packaged, 2.5 m) the apron reads as matte beige cloth with no salt crust or oil sheen, and the cuff studs are not resolvable. No street-distance capture of him and no owner verdict exist.",
+  "counterexample": "None validated as a recorded failure. The observation that the 'oilskin' uses woven twill with no salt or oil response weighs against 'salt-stiff', but that is a judgement, not a recorded violation.",
+  "replay": "sed -n '66,110p' /home/user/torrid/Tools/moth_tailor.py; Read /home/user/torrid/Docs/Spindle/MothFitWork.webp and BenchMiddayOrsoChimes.webp",
+  "remaining_assumptions": "Owner judgement is required, so the maximum possible verdict is TESTED_ONLY.",
+  "next_decisive_check": "Packaged close (1 m) and gameplay-distance (6-10 m) captures of the apron and cuffs in day and night, for an owner verdict.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "CH-05",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "UNKNOWN",
+   "upheld": false,
+   "reason": "Downgraded. A TESTED_ONLY verdict needs empirical evidence in favour of the claim, and the evidence here does not support it. The 'oilskin' apron uses Brine's trouser twill material (moth_tailor.py:108-109, and import_moth.py re-points its slot to the Legs palette). No oil, salt or wax map is listed. In the only packaged capture (2.5 m) the apron reads as plain matte beige cloth and the sleeve studs that stand in for repaired cuffs cannot be made out. There is no gameplay-distance capture and no owner verdict. The evidence is missing or leans against the claim, so UNKNOWN fits better than TESTED_ONLY. It is not DISPROVED because the decision belongs to the owner.",
+   "evidence": "moth_tailor.py:66-99 (apron cut, studs at 93-96), 108-109 (twill material). Viewed BenchMiddayOrsoChimes.webp, where the apron is matte cloth and the cuff studs are unresolved, and MothFitWork.webp, where it is pale woven canvas and studs are visible only up close in Blender."
+  }
+ },
+ {
+  "id": "CH-06",
+  "verdict": "TESTED_ONLY",
+  "evidence": "Moth.inl:181-187 assertion: Body->GetMorphTargets().Num()!=38 or !IsNearlyEqual(Reel->GetPlayLength(),15.f,.02f) leads to OrsoFailed=true and no Orso. So any valid Orso has exactly 38 morphs and |length-15|<=0.02 (proved from code). A bound Orso is evidenced in all six bench runs, editor and packaged Chimes, through the WardLoom audio start and the Orso-stop maps (see CH-01). Bones: Moth.inl:230-231 only logs C->GetNumBones(). The only recorded value is 'bones 64 morphs 38 layers 6 duration 15.00' in Docs/Spindle/Moth.json 'rig', from the earlier module e0e5b0eb (editor). moth_tailor.py exports 451 frames at 30 fps, which is 15.000 s.",
+  "counterexample": "None validated.",
+  "replay": "sed -n '178,187p;230,231p' /home/user/torrid/Source/Torrid/Moth.inl; python3 -I -c \"import json;print(json.load(open('/home/user/torrid/Docs/Spindle/Moth.json'))['rig'])\"",
+  "remaining_assumptions": "The bench modules were built from 36b026d (unverifiable here). Bone count 64 is not asserted, and no packaged or 36b026d log of it is in the repo. Art/Moth/imported.json is gitignored and absent. The bench never fails on a missing Orso; the inference rests on the audio and map records.",
+  "next_decisive_check": "The 'MOTH rig ... bones N morphs N ... duration' line from a packaged Chimes run of 36b026d.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "CH-06",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": true,
+   "reason": "The bind guard (Moth.inl:181-187) proves morphs==38 and |len\u221215|\u22640.02 for any Orso that exists. import_moth.py:73-74 also asserts 38 morphs and |len\u221215|<0.01 at import. The bone count of 64 is only logged (Moth.inl:230-231). Its single record is in Moth.json from the older module e0e5b0eb. The bench does not fail when Orso is missing, so binding on 36b026d is inferred from the audio records. TESTED_ONLY is correct.",
+   "evidence": "Moth.inl:181-187,230-231; import_moth.py:73-74; Moth.json rig 'Moth Salt Fish bones 64 morphs 38 layers 6 duration 15.00' (module e0e5b0eb...)."
+  }
+ },
+ {
+  "id": "CH-07",
+  "verdict": "PROVED",
+  "evidence": "moth_tailor.py:115-158: S.frame_end=451, fps 30, action=frame//90%5. Replay gives 90 frames each for actions 1-4 and 91 for action 0 (frame 450 is action 0 at t=0, the shared rest a=ease(t,0,.36)*ease(t,.99,.65)), 15.0 s in total. Moth.inl:336 has Work[3][3]={{0,1,0},{1,2,3},{4,1,4}}, indexed by EMarketPhase {Morning=0,Midday=1,Evening=2} (Spindle.inl:5). Moth.inl:48 has MothGreeting=3. Names reach indices only through comments (Moth.inl:40-41 lists the order; 323-325). ch12:23 records that the transcript does not label actions. Evening={4,1,4} includes index 1 (wrapping), contrary to Docs/Spindle.md:58 'In the evening ... he closes up'.",
+  "counterexample": "None. The property holds as stated. Note the documentation inconsistency at Docs/Spindle.md:58 (evening also wraps).",
+  "replay": "python3 -I /tmp/claude-0/aaa/chars_replay.py | grep CH-07",
+  "remaining_assumptions": "The imported A_Counter matches this script; cuts.json and imported.json digests are not in the repo. Whether each index visibly performs its named task is out of scope here (CH-09).",
+  "next_decisive_check": "Hash the imported A_Counter source FBX against cuts.json on the owner's PC.",
+  "final": "PROVED",
+  "reviewer": {
+   "id": "CH-07",
+   "original_verdict": "PROVED",
+   "final_verdict": "PROVED",
+   "upheld": true,
+   "reason": "Reproduced from moth_tailor.py:115-158. There are 451 keyed frames at 30 fps, giving 15.0 s, and action=frame//90%5 gives 90 frames each. Frame 450 is a loop-closing frame of action 0 at t=0. The envelope a=ease(t,0,.36)*ease(t,.99,.65) is 0 at t=0 and about 3e-5 at t=89/90, so every action starts and ends on the same rest. Moth.inl:336 has Work={{0,1,0},{1,2,3},{4,1,4}} and line 48 has MothGreeting=3. Names are tied to indices only through comments (Moth.inl:38-41,321-325). Evening includes index 1, which contradicts Spindle.md:58. The import side is tied to the script by the sha256 digest assert in import_moth.py:60, but the existing uasset's provenance cannot be checked here. The claim is scoped to the script and the table, so PROVED stands.",
+   "evidence": "moth_tailor.py:115,123-158; loom.py:25-27 (ease); Moth.inl:40-41,48,336; import_moth.py:58-61."
+  }
+ },
+ {
+  "id": "CH-08",
+  "verdict": "DISPROVED",
+  "evidence": "moth_tailor.py:24-28 clears shape-key animation data and zeroes every key on every mesh. The bake (123-158) keys only bone rotation_quaternion on spine, neck, head, upper/lower/hand_L/R and digit{0-4}_{0-2}_L/R. A_Counter is exported by output('A_Counter',None) (161) with object_types={'ARMATURE'} (line 39 'if obj else'), so the FBX contains no mesh and therefore no blend-shape channel. Moth.inl never drives morphs (no SetMorphTarget). Hands do vary: finger flex 9+j*2+a*([17,12,6,-8,11][action]+4*wave). The body moves: spine yaw [-11,4,5,2,18], pitch, neck and head. The only head motion in segment 3 is the nod 6*wave on the head bone, which is skeletal, not facial.",
+  "counterexample": "Segment 3 (frames 270-359, 9-12 s) of A_Counter: non-zero morph curves = 0 (and 0 in every segment). The face mesh holds its rest expression throughout the acknowledgement. Source: Tools/moth_tailor.py lines 26-28, 39, 161.",
+  "replay": "python3 -I /tmp/claude-0/aaa/chars_replay.py | grep CH-08",
+  "remaining_assumptions": "The imported /Game/Workshop/Moth/A_Counter is the FBX this script produced. cuts.json and imported.json are gitignored, so provenance is unchecked, and a hand-added curve in the uasset would overturn this.",
+  "next_decisive_check": "On the owner's PC, dump the curve names and values of A_Counter (UAnimSequence curve data) and confirm 0 morph curves.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "CH-08",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed. A_Counter is exported with object_types={'ARMATURE'} when obj is None (moth_tailor.py:39,161), so the FBX holds no blend-shape channel. Shape-key animation is cleared (lines 26-28, 107), and the bake keys only bone rotations. import_moth.py imports it with import_bone_tracks and checks the cuts.json digest (lines 34-35, 60). The Moth path in Source never drives morphs: the only morph code is player-face code in PlayerExpression.inl and PlayerRigger.inl. Segment 3 therefore has 0 non-zero morph curves. Fingers and body do vary as stated, but the facial part fails.",
+   "evidence": "moth_tailor.py:24-28,39,107,123-158,161; import_moth.py:31-35,58-61; grep MorphTarget in Source/Torrid (Moth.inl only checks the count at lines 182 and 231)."
+  }
+ },
+ {
+  "id": "CH-09",
+  "verdict": "UNKNOWN",
+  "evidence": "No real-time close motion clip exists. The spindle-1 films (Docs/Spindle/Films.json; 12 fps route films) cannot resolve contact. In every packaged Orso-stop still he is in the greeting pose, because the camera counts as a customer. Code facts: no props are attached to his hands (SeatMoth attaches nothing to hand sockets). Reach targets are fixed rig-space points (moth_tailor.py:140-142), not the balance at its pitch position or the stock positions. Cuts happen only at segment boundaries on a shared rest (Moth.inl:332-342), which limits popping.",
+  "counterexample": "None validated.",
+  "replay": "sed -n '134,158p' /home/user/torrid/Tools/moth_tailor.py; sed -n '196,232p' /home/user/torrid/Source/Torrid/Moth.inl",
+  "remaining_assumptions": "Owner judgement in motion is required (SKILL.md rule 10). The fixed reach targets make contact with the balance and goods unlikely, but that is not shown.",
+  "next_decisive_check": "A 60 fps packaged close clip of all five segments at the counter with the balance and stock in frame, for an owner verdict.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "CH-09",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "There is no real-time close motion clip, and the 12 fps route films cannot settle contact. Code facts confirmed: SeatMoth attaches no hand props, the reach targets are fixed rig-space vectors (moth_tailor.py:140-142), and cuts happen only at segment boundaries.",
+   "evidence": "moth_tailor.py:136-154; Moth.inl:196-232 (no socket attachments)."
+  }
+ },
+ {
+  "id": "CH-10",
+  "verdict": "PROVED",
+  "evidence": "Moth.inl:327-343. Customer=(NearPitch is Orso's pitch)||PorterBeat. On a segment change with a customer and Segment!=3, SetPosition(3*3+Rest) with Rest=At-Segment*3 in [0,3), so the cut lands in [9,12) and keeps the in-segment offset. Without a customer, when !Fits, a re-pick happens if Key(int(Now*7),Seed,19)%4!=0 (3 of 4 hash residues) and chooses Work[Phase][Key(...)%3]. At midday 3 is in {1,2,3}, so a greeting segment is never re-picked away. Morning and evening skip it with residue fraction 3/4. Docs/Spindle.md:35 'skipped two times in three' does not match the code. Forced-cut test: SpindleRun.inl:284-286 sets 2.99 then 3.01 and fails unless floor(pos/3)==3. A logged 9.01 s appears in all three editor phases (Docs/Spindle.md:44,68).",
+  "counterexample": "None for the code claim. The documentation error at Docs/Spindle.md:35 ('two times in three') against the code's %4 (3/4) is confirmed.",
+  "replay": "python3 -I /tmp/claude-0/aaa/chars_replay.py | grep -A3 CH-10; sed -n '323,343p' /home/user/torrid/Source/Torrid/Moth.inl",
+  "remaining_assumptions": "'Probability 3/4' assumes Key() is uniform mod 4. The 9.01 s log is editor-only (Windows test). There is no packaged 'MOTH greeting' record in the repo, but the [9,12) bound is code-guaranteed.",
+  "next_decisive_check": "A packaged -SpindleCheck run that logs 'MOTH greeting' in each phase.",
+  "final": "PROVED",
+  "reviewer": {
+   "id": "CH-10",
+   "original_verdict": "PROVED",
+   "final_verdict": "PROVED",
+   "upheld": true,
+   "reason": "Reproduced from Moth.inl:327-343. Customer is NearPitch==Orso's pitch or PorterBeat. A boundary with a customer outside segment 3 sets the position to 9+Rest with Rest in [0,3), so the cut lands in [9,12) and keeps the offset. At midday, 3 is in Work[1], so it always Fits and is never re-picked. I also checked the 3/4 figure: Key (Borough.cpp:44-47) is a bijective lowbias32 mix of a bijective affine map in I, so over a full input cycle Key%4!=0 holds for exactly 3/4 of inputs. I measured 0.7492-0.7504 over 252,000 consecutive Now*7 buckets. Spindle.md:35 'two times in three' is wrong. The 3/4 figure is a hash-residue fraction, not a random probability per event.",
+   "evidence": "Moth.inl:327-343; Borough.cpp:39-47; /tmp/claude-0/aaa/key_check.py output 0.7504, 0.7503, 0.7492; SpindleRun.inl:284-287 forced-cut check; Spindle.md:44,68 '9.01 s'."
+  }
+ },
+ {
+  "id": "CH-11",
+  "verdict": "UNKNOWN",
+  "evidence": "Code: MarketStart=now-240 (Moth.inl:7). MarketClock (18-23) uses FPlatformTime wall time. Replay: t=0 Midday, t=240 Evening, t=480 Morning, t=720 Midday. GMarketPhase starts at MarketMidday (Spindle.inl:6), so the first logged turn is 'MOTH market Evening cleanup' at 240 s. TurnMarket runs every TendMoth (297-299) and rebuilds the three charter blocks. Orso's segment choice reads GMarketPhase (335), so his action set changes at each turn. TendMoth is reached from FocusStock each visitor tick (BoroughVisit.inl:298). No unswitched run of \u2265480 s is recorded: all six bench runs use -MarketPhase and last 300 s, and Docs/Spindle.md:70 and 152 list 'the day clock turning during play' as not verified.",
+  "counterexample": "None validated. Behaviour note: wall-clock time keeps advancing during menus and pauses.",
+  "replay": "python3 -I /tmp/claude-0/aaa/chars_replay.py | grep CH-11; sed -n '1,37p' /home/user/torrid/Source/Torrid/Moth.inl",
+  "remaining_assumptions": "FocusStock is ticked every frame in play. Early-return paths before BoroughVisit.inl:298 (maps, menus) could delay turns. Rebuild needs Floor<0, so turns while indoors defer the rebuild.",
+  "next_decisive_check": "A packaged visitor run of at least 490 s without -MarketPhase, logging 'MOTH market Evening cleanup' and 'MOTH market Morning deliveries' and the following 'MOTH rig' re-seats.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "CH-11",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "The code logic is as stated. MarketStart=now\u2212240 puts Day at exactly 1/3 at start, which is Midday, then Evening at +240 s and Morning at +480 s. TurnMarket logs 'MOTH market %s', and TendMoth is called from FocusStock (SpindleRun.inl:10). The threshold needs a log from an unswitched run of at least 480 s, and none exists. No 'MOTH market' line is recorded in Docs, and Spindle.md:70 lists the clock turning as not verified. MarketStart is set when the owning object is constructed, so wall time before the visit counts too.",
+   "evidence": "Moth.inl:6-36; SpindleRun.inl:8-10; grep 'MOTH market' in Docs, which finds no log record; Docs/Spindle.md:70."
+  }
+ },
+ {
+  "id": "CH-12",
+  "verdict": "DISPROVED",
+  "evidence": "Porter.inl:135-138: Haul=(CartX-FarX)/speed with CartX=-3.3 and FarX=-27. Carry=(CartX+1.35)/speed*1.2=-2.34/speed, which is negative for every positive speed. The stage scan (140) is while(T>=Stages[Stage])++Stage, so Stages[2]<Stages[1] and Stages[4]<Stages[3] make stages 2 and 4 unreachable. Replay at the documented 1.11 m/s (Docs/Spindle.md:156): Carry=-2.108. The observed sequence is 0,1,3,5,6. At T=22.85 s she jumps 1.95 m from (-3.30,1.95) to the counter (-1.35,1.95). The beat lasts 2.39 s, not 4.5. At T=25.24 s she jumps 4.32 m to (-5.64,2.47), independent of speed. At speed 0.56 the beat is 0.32 s. The cart is parked at midday and absent in the evening (Porter.inl:78-83, correct). She is a plain SK_EX_Mara (84), the same rig as 8 vendors. PORTER_TABLE at Docs/Spindle.md:160 was never filled, so no stage or path log is recorded.",
+  "counterexample": "Porter.inl line 136, Carry=(CartX+1.35)/PorterSpeed*1.2 = (-3.3+1.35)/1.11*1.2 = -2.108 s. With Stages=[21.35,22.85,20.74,25.24,23.14,44.49] the stage log would read 0,1,3,5,6, never 0..6. Position teleports by 1.95 m at t=22.85 s and by 4.32 m at t=25.24 s.",
+  "replay": "python3 -I /tmp/claude-0/aaa/porter_stages.py && python3 -I /tmp/claude-0/aaa/porter_jump.py",
+  "remaining_assumptions": "None needed for the stage-skip, which holds for every speed>0. The jump distances assume the code path runs as written. Frame-step granularity does not change the result.",
+  "next_decisive_check": "A morning run log ('MOTH porter ... stage N at T') to confirm 2 and 4 never appear. The fix is Carry=(-1.35-CartX)/speed*1.2.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "CH-12",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Reproduced independently. Carry=(CartX+1.35)/PorterSpeed*1.2 with CartX=\u22123.3 equals \u22122.34/speed, which is negative for every speed>0 (Porter.inl:16,136). So Stages[2]<Stages[1] and Stages[4]<Stages[3], and the monotone scan at line 140 never stays in stage 2 or 4. At 1.11 m/s the stage boundaries are [21.35, 22.85, 20.74, 25.24, 23.14, 44.49] s, the observed sequence is 0,1,3,5,6 and the beat lasts 2.39 s, not 4.5. The same sequence appears at 0.56 and 2.0 m/s, with beats of 0.32 s and 3.33 s. Without stages 2 and 4 she jumps from the cart to the counter and back. The midday-parked and evening-absent cart behaviour is correct (Porter.inl:78-83).",
+   "evidence": "Porter.inl:16,135-155; /tmp/claude-0/aaa/porter_verify.py output: '1.11 -2.108 [21.35, 22.85, 20.74, 25.24, 23.14, 44.49] [0, 1, 3, 5, 6] beat 2.39'."
+  }
+ },
+ {
+  "id": "CH-16",
+  "verdict": "UNKNOWN",
+  "evidence": "No continuous recording across the three phase turns exists (bench runs are fixed-phase, 300 s). Code: Orso's transform is set once in SeatMoth (Moth.inl:196-198) and never moved, so he never leaves the counter. His 'routine' is the phase-selected subset of five in-place 3 s gestures (336-341), plus the porter beat in the morning, which is clipped to ~2.4 s (CH-12), and the stock or cart rebuild per phase. Docs/Spindle.md:162 records 'the beat is a gesture loop rather than an exchange'.",
+  "counterexample": "None validated as an owner-judged failure.",
+  "replay": "sed -n '196,232p;323,343p' /home/user/torrid/Source/Torrid/Moth.inl",
+  "remaining_assumptions": "Owner judgement is required. Rule 9 is applied by analogy.",
+  "next_decisive_check": "A 12+ minute real-time packaged recording without -MarketPhase, for an owner verdict.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "CH-16",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "There is no continuous recording across the phase turns and no owner verdict. The code shows Orso fixed at his seat, with a phase-selected subset of in-place gestures.",
+   "evidence": "Moth.inl:190-198,321-343; Docs/Spindle.md:162 ('the beat is a gesture loop rather than an exchange')."
+  }
+ },
+ {
+  "id": "CH-13",
+  "verdict": "DISPROVED",
+  "evidence": "Recorded admission, Docs/Spindle.md:86: 'Still below the brief: two faces repeated across fifteen leases, ... the same idle for every Sef and every Mara, and no background crowd upgrade.' Also line 152: 'two vendor faces'. Vendors.inl:50-60 places only SK_EX_Sef or SK_EX_Mara, and the porter is SK_EX_Mara (Porter.inl:84), so there are 2 distinct face meshes across 16 rigs. Moth.json vendorMaps has T_Sef_Skin_* and T_Mara_Skin_* at 32x32. Observed: BenchMiddayRowChimes.webp shows a foreground resident with a mannequin-like low-detail face, and BenchMiddayPearChimes.webp shows a Sef vendor and a low-detail resident. Face-variety work exists only on claude/old-chimes-gaps and is excluded.",
+  "counterexample": "Docs/Spindle.md line 86 ('two faces repeated across fifteen leases ... no background crowd upgrade'). Distinct vendor and porter face meshes = 2 over 16 placed rigs. Sef and Mara skin maps are 32x32 (Docs/Spindle/Moth.json vendorMaps).",
+  "replay": "sed -n '86p;152p' /home/user/torrid/Docs/Spindle.md; python3 -I -c \"import json;print(json.load(open('/home/user/torrid/Docs/Spindle/Moth.json'))['vendorMaps'])\"",
+  "remaining_assumptions": "The 32x32 'stubs' may be streamed-mip reports rather than source size (Spindle.md:82 calls them stubs). This does not affect the recorded admission.",
+  "next_decisive_check": "After the gaps work lands: matched Before/After packaged captures at gameplay distance and an owner verdict.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "CH-13",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "The recorded admission and the code agree. Vendors.inl:50-60 places only SK_EX_Sef or SK_EX_Mara, and the porter is SK_EX_Mara (Porter.inl:84), so there are 2 face meshes across 16 rigs. Spindle.md:86 says 'two faces repeated across fifteen leases ... the same idle for every Sef and every Mara, and no background crowd upgrade'. The resident crowd in scope was not improved, so the improvement claim fails on that deterministic sub-check whatever the owner's taste. The 32x32 skin maps come from the older Moth.json module, but the conclusion does not rely on them.",
+   "evidence": "Vendors.inl:50-60; Porter.inl:84; Docs/Spindle.md:78,82,86; Moth.json vendorMaps (T_Sef_Skin_* and T_Mara_Skin_* at 32x32)."
+  }
+ },
+ {
+  "id": "CH-14",
+  "verdict": "DISPROVED",
+  "evidence": "Docs/Spindle/Moth.json vendors: '15 triangles 490547 ... near 1453386 full 4187960'. VendorPerf.json matches. Docs/Spindle.md:80 gives Sef with clothes 324,776 and Mara 239,316; 7\u00d7324,776+8\u00d7239,316=4,187,960, which checks. LOD2 average 32,703 (in the 8-35K background band). LOD1 average 96,892 (1,453,386/15). Since the average exceeds 35K, at least one vendor rig exceeds the background band at LOD1. LOD1 applies from about 6 m and LOD0 inside that (screen sizes 0.26/0.10, VendorLods.json; Spindle.md:90). The bench trade stops view the vendor at about 3.2 m (eye 2.19 m before the counter, vendor 1.02 m behind it), which is LOD0 at 239K/325K. Vendors are coded as 'Background tier' (Vendors.inl:2,20-27). No triangle count for Orso or the porter exists in the repo.",
+  "counterexample": "A Sef vendor at LOD0 (inside about 6 m, e.g. the bench stall stops) = 324,776 triangles, against the background band max of 35,000. At LOD1 (about 6-15 m) the 15-vendor total of 1,453,386 forces at least one rig above 35K.",
+  "replay": "python3 -I /tmp/claude-0/aaa/chars_replay.py | grep -A1 CH-14",
+  "remaining_assumptions": "The bands are 'proposed' (cheatsheet.md:39) and 'unprofiled' (patterns.md:38), not owner-approved. The drawn LOD at each distance is inferred from screen-size settings, not from a drawn-LOD dump. Orso and porter remain UNKNOWN.",
+  "next_decisive_check": "A per-component drawn-LOD and triangle dump (r.SkeletalMesh stats) at the stall, centre and counter cameras in the packaged build, including Orso and the porter, plus an owner decision on the bands.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "CH-14",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed, and the screen-size argument is stronger than the checker stated. The per-LOD sums come from asset LODRenderData face counts (Vendors.inl:106-115): full 4,187,960, near 1,453,386 and far 490,547. BackgroundTier only changes the streaming multiplier and forces no LOD (Vendors.inl:24-27). With LOD1 at screen size 0.26, a FOV of 58\u00b0 at 16:9 and a bounding radius of about 1 m, LOD0 holds out to roughly 12 m, not 6 m. A Sef vendor seen from the bench stall stop (about 3.26 m: eye 2.24 m in front of the pitch centre, vendor 1.02 m behind it) is therefore drawn at LOD0 with 324,776 triangles, against a background maximum of 35,000. This rests on the proposed, not owner-approved, bands and on an inferred, not dumped, drawn LOD. Orso and the porter remain unmeasured.",
+   "evidence": "Vendors.inl:24-27,106-115,132; VendorLods.json screen [1.0,0.26,0.1]; VendorPerf.json 'near 1453386 full 4187960'; Spindle.md:80 (324,776 / 239,316); SpindleRun.inl:148-150 (eye at Centre\u2212Left*2.24); cheatsheet.md:39 ('Proposed NPC tiers')."
+  }
+ },
+ {
+  "id": "CH-15",
+  "verdict": "DISPROVED",
+  "evidence": "Exhaustive grep of Source for TEXT literals containing 'Orso' or 'Claywyn' finds only Benchmark.inl:9 (the bench stop label 'Orso's counter', used in UE_LOG and Fail) and the asset path SK_Orso (Moth.inl:178). Neither is shown to the player. PorterName is used only in UE_LOG lines (Porter.inl:119,155,167), and Porter.inl:5-6 says 'her name comes from the register and not from any sign'. Player-visible text: the stall sign 'MOTH SALT FISH' (BenchMiddayRowChimes.webp), the deduction line 'The fifty litres missing from Moth's ice ...' (SpindleRun.inl:89), and the tally 'The porter's chit says 240' (SpindleRun.inl:111). Together these give only the surname or shop name 'Moth' and an unnamed 'porter'.",
+  "counterexample": "The porter's register name (Docs/Spindle.md:156 'Wes Claywyn') appears in 0 player-visible strings; its only sinks are UE_LOG at Porter.inl:119/155/167. Orso's given name appears in 0 player-visible strings.",
+  "replay": "python3 -I /tmp/claude-0/aaa/chars_replay.py | grep CH-15; grep -n 'Notice=' /home/user/torrid/Source/Torrid/SpindleRun.inl",
+  "remaining_assumptions": "This assumes 'named' requires a player-visible name (the obligation's ASSUMPTION). If the owner accepts the 'Moth' surname on the sign for Orso, his part passes, but the porter still has none.",
+  "next_decisive_check": "An owner ruling on what 'named' requires. Then a docket, prompt or sign line naming both.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "CH-15",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Re-grepped. 'Orso' appears in TEXT only as the bench stop label (Benchmark.inl:9, used in logs and Fail) and the asset path. PorterName and PorterRegisterName reach only UE_LOG (Porter.inl:119,155,167). The player-visible Notice strings (SpindleRun.inl:87,89,98-101,111,120) say only 'Moth's ice' and 'the porter's chit'. Neither Orso's given name nor the porter's register name is ever shown to the player. This follows the obligation's stated assumption about what 'named' requires.",
+   "evidence": "grep of Source/Torrid for Orso, PorterName and Notice; SpindleRun.inl:87-120; Porter.inl:5-6,17-21,77,119,155,167."
+  }
+ },
+ {
+  "id": "EN-01",
+  "verdict": "PROVED",
+  "evidence": "Code read on 36b026d, Moth pitch only (Spindle.inl:17 `Moth=Pitch.Title.StartsWith(\"Moth Salt Fish\")`; every element below is after `if(!Moth)return;` at :261, so it is Moth-only). (1) Stock: Spindle.inl:213-228. (2) Brass balance: :281-296. (3) Brine decals: Moth.inl:150,152, 2 x M_Brine_Decal. (4) Salt decals: Moth.inl:151,153, 2 x M_Salt_Decal. (5) Swept walk tile: Spindle.inl:270, plus a broom at :274-275. (6) Patched valance: ochre patch and 6 stitches at :298-299. (7) Ice cart: Porter.inl:78-83. It is built for Morning and Midday and returns before the cart in Evening (`if(GMarketPhase==MarketEvening)return;`). (8) Refuse basket: Spindle.inl:276-279. (9) Worn lip band: :267. (10) Brine helper: frame at :301-309, gears and drum in Moth.inl BuildHelper:62-111. That is 10 of 10, with the cart absent in the evening by design. The packaged Bench*OrsoChimes.webp and MothMorning.webp stills show the stock, balance, helper drum and hopper, and parcels. BenchMorningCartChimes.webp shows the cart, the refuse basket and the walk tiles.",
+  "counterexample": "none",
+  "replay": "cd /home/user/torrid/Source/Torrid && sed -n 261,312p Spindle.inl && sed -n 128,155p Moth.inl && sed -n 67,83p Porter.inl",
+  "remaining_assumptions": "Decals and the helper only appear at runtime if SeatMoth binds the rig and LoadObject finds /Game/Workshop/Moth/M_*_Decal. Content is not in git; Content/Workshop/Moth is absent from the checkout. No 'MOTH decals 4' log is recorded, and DECAL_TABLE is unfilled. The decals and the ochre patch are not distinctly visible in the stills I viewed. Doc/code mismatch: Spindle.md:58 says the morning cart carries two ice blocks, but DrawCart (Porter.inl:60) draws one ice block in every phase.",
+  "next_decisive_check": "Packaged run log grep for 'MOTH decals 4' and 'MOTH dressing phase', plus a street-side still that shows the ochre patch and the decals.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "EN-01",
+   "original_verdict": "PROVED",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": false,
+   "reason": "The code read is correct, but the property is about what is present at runtime, and the code alone does not establish it. Two runtime dependencies are not met on this commit. (1) The decals depend on /Game/Workshop/Moth/M_*_Decal. Content/Workshop is absent from the checkout, and Art/Moth (where the masks would be) is absent too. If LoadObject fails, DressDecals logs 'MOTH decals missing' and returns with 0 decals (Moth.inl:135). No 'MOTH decals 4' log is recorded anywhere in Docs. (2) BuildHelper and DressDecals run only after Orso's rig and clothes bind (Moth.inl:221-229). If they fail, RetireMoth runs and there are no gears and no decals. So the code proves that 10 of 10 are emitted only when the assets load. Packaged stills support most elements. BenchEveningOrsoChimes shows the helper drum, hopper and balance. MothMorning/BenchMorningRowChimes show the cart, stock and parcels. The decals and the ochre patch are not distinctly visible. A sampled visual record is TESTED_ONLY, not PROVED.",
+   "evidence": "Spindle.inl:261 `if(!Moth)return;`; the lip band is at :267, the walk tile at :270, the broom and basket at :274-279, the balance at :281-296, the patch at :298-299, and the helper frame at :301-309. The cart is at Porter.inl:78-80, with an Evening return at :77. Moth.inl:133-135 has the LoadObject and the missing-asset return. Moth.inl:221-229 makes BuildHelper/DressDecals conditional on a successful Orso bind. `ls Content/Workshop` and `ls Art/Moth` both report no such directory. grep for 'MOTH decals' in Docs/ finds nothing. Viewed BenchEveningOrsoChimes.webp, BenchMorningRowChimes.webp and SkyStallAfter.webp."
+  }
+ },
+ {
+  "id": "EN-02",
+  "verdict": "PROVED",
+  "evidence": "Spindle.inl:213-228. The S02 casting is placed when `!Moth || Phase<MarketEvening || N==0`, so there are 3 fish in Morning and Midday and 1 in Evening (only N==0). The pear-weight S10 on the balance (:296) adds 1 in every phase, giving 4/4/2 castings. Parcels (:220-225): 3 per tray x 3 trays = 9 paper boxes plus twine, Morning only. Salt heaps (:226-227): a Flare in the empty trays (N!=0), Evening only. The vendor-side bolt is rolled in Evening (:62-65). The wet runoff tile appears only before Evening (:271). Records agree: Moth.json phases 'phase 0 ... castings 4', 'phase 1 ... castings 4', 'phase 2 ... castings 2'. Spindle.md:63 gives 4/4/2. Stills: BenchMorningOrsoChimes.webp shows 3 fish and parcels, Midday shows 3 fish and no parcels, Evening shows 1 fish and 2 salt heaps.",
+  "counterexample": "none",
+  "replay": "cd /home/user/torrid && sed -n 209,228p Source/Torrid/Spindle.inl && python3 -I -c \"import json;d=json.load(open('Docs/Spindle/Moth.json'));print(d['dressing'],{k:v['dressing'] for k,v in d['phases'].items()})\"",
+  "remaining_assumptions": "The phase is set by -MarketPhase or the 12-minute clock (Moth.inl:6-23). The clock turning during play was never captured (Spindle.md:70). Moth.json face counts (8912/8696/8566) differ from Spindle.md:62 (9,446/9,218/8,624), so one of the two records is stale. The casting counts agree.",
+  "next_decisive_check": "A run without -MarketPhase that logs 'MOTH market' transitions and 'MOTH dressing phase N ... castings' across a full 12-minute day.",
+  "final": "PROVED",
+  "reviewer": {
+   "id": "EN-02",
+   "original_verdict": "PROVED",
+   "final_verdict": "PROVED",
+   "upheld": true,
+   "reason": "Reproduced. In the code, S02 is placed when `!Moth || Phase<MarketEvening || N==0`, so there are 3/3/1 fish, plus the S10 pear weight in every phase, giving 4/4/2 castings. Parcels are Morning only. Salt flares are Evening only, at N!=0. The runtime records agree for all three phases: Moth.json phases Morning 'castings 4', Evening 'castings 2', and top-level dressing 'phase 1 ... castings 4'. Caveat: castings increment only when the SM_Vey_ assets load (Spindle.inl:187-191), but the logged counts confirm that they loaded. The face counts in the records are stale or inconsistent with Spindle.md, but the claim is about castings and stock.",
+   "evidence": "Spindle.inl:212-228 (stock branch), :185-198 (the Stock lambda's ++Castings is reached only after the mesh loads), :17-18 (Phase=GMarketPhase only for Moth). Docs/Spindle/Moth.json: phases.Morning.dressing='phase 0 faces 8912 castings 4', phases.Evening.dressing='phase 2 faces 8566 castings 2', dressing='phase 1 faces 8696 castings 4'. BenchEveningOrsoChimes.webp shows 1 fish and 2 salt heaps."
+  }
+ },
+ {
+  "id": "EN-03",
+  "verdict": "PROVED",
+  "evidence": "Moth.inl DressDecals:131-155 makes exactly 4 UDecalComponents: Lay(Brine) on the counter (Tall+.02), Lay(Salt) on the counter, Lay(Brine) on the paving (.19), and Lay(Salt) on the paving (.19). It logs 'MOTH decals %d'. Decals add no mesh, so they add 0 triangles. Tools/moth_masks.py:7 sets `N=2048`. Tools/moth_decals.py:16 asserts that the size is 2048, and :23 sets MD_DEFERRED_DECAL with BLEND_TRANSLUCENT. :41 sets M_Brine_Decal to rgb (.045,.048,.04) with roughness .3 (wet-dark). :42 sets M_Salt_Decal to rgb (.86,.83,.76) with roughness .92 (dry-pale).",
+  "counterexample": "none",
+  "replay": "cd /home/user/torrid && sed -n 128,155p Source/Torrid/Moth.inl && grep -n 'N=2048' Tools/moth_masks.py && sed -n 14,43p Tools/moth_decals.py",
+  "remaining_assumptions": "The material assets are not in git, so runtime presence depends on the content archive. The GPU cost of the decals is unmeasured, DECAL_TABLE (Spindle.md:168) is unfilled, and night and packaged decals are not verified (Spindle.md:170).",
+  "next_decisive_check": "A GPU profile (stat gpu / ProfileGPU DBuffer decals) at Orso's counter in the packaged build, and filling DECAL_TABLE.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "EN-03",
+   "original_verdict": "PROVED",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": false,
+   "reason": "DressDecals does create exactly 4 UDecalComponents with no mesh, but only when both materials load. Otherwise it logs an error and creates 0. The '2K masks' and the wet-dark/dry-pale materials are established only by the authoring scripts (moth_masks.py N=2048; moth_decals.py asserts size 2048 and sets the colour and roughness). Their outputs are not in this commit. Art/Moth/T_Brine_Mask.png and T_Salt_Mask.png do not exist in the checkout, and Content/Workshop/Moth is absent, so the built assets cannot be checked here. No run log records 'MOTH decals 4'. The only record that 4 components are on the counter is the prose in Spindle.md:166. This is supporting evidence, not proof.",
+   "evidence": "Moth.inl:131-155: 4 Lay() calls, and :135 `if(!Brine || !Salt){...missing...;return;}`. Tools/moth_masks.py:7 sets N=2048. Tools/moth_decals.py:16 has the size assertion and :41-42 the colour and roughness. `ls Art/Moth` reports no such directory, and PIL open of Art/Moth/T_Brine_Mask.png gives ENOENT. Spindle.md:166 has the prose record and :168 DECAL_TABLE is unfilled. grep 'MOTH decals' in Docs/ finds no hits."
+  }
+ },
+ {
+  "id": "EN-04",
+  "verdict": "DISPROVED",
+  "evidence": "There is a recorded admission. Spindle.md:170 says: \"Still below the brief: the masks are procedural noise, not photographed salt; one ring pattern repeats on counter and paving.\" The code confirms it. Moth.inl:150 and :152 use the same M_Brine_Decal (one mask) on the counter (turn 0) and on the paving (turn 37 degrees). :151 and :153 use the same M_Salt_Decal. No still exists at 0.5 m, at night, or in a motion clip, and there is no owner verdict.",
+  "counterexample": "Spindle.md:170 records that the ring pattern repeats. Moth.inl:150 Lay(Brine,0,0,Tall+.02,...,0.) and :152 Lay(Brine,.3,.95,.19,...,37.) project the same mask.",
+  "replay": "cd /home/user/torrid && sed -n 170p Docs/Spindle.md && sed -n 149,153p Source/Torrid/Moth.inl",
+  "remaining_assumptions": "How obvious the repetition looks is a judgement. The verdict rests on the recorded admission and is not a perceptual test.",
+  "next_decisive_check": "Owner review of matched packaged stills at 0.5, 2 and 10 m, day and night, plus a motion clip, after the masks are varied.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "EN-04",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "The project's own record concedes exactly the defect the property excludes: one ring pattern repeats on the counter and the paving. The code confirms that the same M_Brine_Decal and M_Salt_Decal masks are projected at both places. How obvious the repetition is remains a judgement, but the recorded admission counts as a validated violation of the requirement as written.",
+   "evidence": "Docs/Spindle.md:170: 'Still below the brief: the masks are procedural noise, not photographed salt; one ring pattern repeats on counter and paving.' Moth.inl:150 Lay(Brine,0.,0.,Tall+.02,...,0.,10) and :152 Lay(Brine,.3,.95,.19,...,37.,10) use the same material and mask. :151 and :153 do the same with Salt."
+  }
+ },
+ {
+  "id": "EN-05",
+  "verdict": "PROVED",
+  "evidence": "Moth.inl PoseHelper:112-118. The pinion (Helper[0]) gets FQuat(X, HelperTheta), and the wheel (Helper[1]) gets FQuat(X, -HelperTheta*.5). Both come from the single member HelperTheta. TurnHelper:119-127 updates only HelperTheta and then calls PoseHelper, and no other writer exists (grep). Geometry is consistent: radii are HelperPitch*Teeth for 12 and 24 teeth (:70-71), and the centre distance is HelperPitch*36 = r12+r24 (:115). HelperTheta is wrapped mod 4\u03c0, so the wheel wraps at 2\u03c0 and keeps the ratio continuous.",
+  "counterexample": "none",
+  "replay": "cd /home/user/torrid/Source/Torrid && sed -n 112,127p Moth.inl && grep -n 'HelperTheta' *.inl *.cpp",
+  "remaining_assumptions": "none for the stated ratio. A visual mesh check that the teeth actually interlock is not covered.",
+  "next_decisive_check": "none needed",
+  "final": "PROVED",
+  "reviewer": {
+   "id": "EN-05",
+   "original_verdict": "PROVED",
+   "final_verdict": "PROVED",
+   "upheld": true,
+   "reason": "Reproduced. PoseHelper derives both rotations from the single member HelperTheta: the pinion gets +\u03b8 and the wheel gets \u2212\u03b8\u00d70.5. TurnHelper is the only writer (grep finds only line 59 init, 116, 117, 125 and a log read in SpindleRun.inl:287). The \u03b8 wrap at 4\u03c0 keeps the wheel continuous, because it wraps at 2\u03c0. The centre distance HelperPitch\u00d736 equals r12+r24 (.042+.084=.126). The ratio is exact on every call.",
+   "evidence": "Moth.inl:112-118 (PoseHelper), :119-127 (TurnHelper, Fmod at 4\u03c0). `grep -rn HelperTheta Source/Torrid` finds Moth.inl:59,116,117,125 and SpindleRun.inl:287 (read-only log). Moth.inl:69-70 has Teeth 12/24 and R=HelperPitch*Teeth, and HelperPitch=.0035 is set at :61."
+  }
+ },
+ {
+  "id": "EN-16",
+  "verdict": "DISPROVED",
+  "evidence": "Schedule: TurnHelper (Moth.inl:125) sets the rate as `Dt*(1.15+.3*sin(HelperTheta))` with no GMarketPhase term, so the helper does not change with the market day. Sound: MarketAudio.inl:43-44 reads 'a loom's clatter stands in for its gear and drum rub' and uses StartLoop(\"WardLoom\"...), a reused loop. Interaction: ReadPitch (SpindleRun.inl:93-128) handles only dockets and the tally, and BoroughVisit.inl has no Helper reference. Inspection view or removable casing: none (grep Helper finds only Moth.inl, MarketAudio.inl:39-44, a Porter comment, and a log). Job: a salt drum under a hopper on the counter (Spindle.md:54), with no municipal job or dependent resident. At most 1 of 5 is present.",
+  "counterexample": "Moth.inl:125 has a rate with no phase dependence. MarketAudio.inl:44 uses the borrowed WardLoom loop. No interact or inspection code path exists for Helper.",
+  "replay": "cd /home/user/torrid/Source/Torrid && sed -n 119,127p Moth.inl && sed -n 43,44p MarketAudio.inl && grep -n -i helper *.inl *.cpp | grep -v FileHelper",
+  "remaining_assumptions": "none",
+  "next_decisive_check": "none; this needs implementation work.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "EN-16",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed. The rate has no phase term. The sound is the borrowed WardLoom loop. The only inspection system (WorksBench OpenBench) is limited to Jobs[0..3] works machines and does not reference the helper. ReadPitch handles only dockets and the tally. No municipal job or dependent resident is defined.",
+   "evidence": "Moth.inl:125 `HelperTheta=FMath::Fmod(HelperTheta+Dt*(1.15+.3*FMath::Sin(HelperTheta)),4.*UE_TWO_PI);` has no GMarketPhase term. MarketAudio.inl:43-44: 'a loom's clatter stands in for its gear and drum rub', StartLoop(TEXT(\"WardLoom\"),Helper[1],...). WorksBench.inl:49-51 OpenBench(K) requires K in 0..3 and Jobs[K].Active. SpindleRun.inl:93-128 ReadPitch handles only dockets and the tally. A grep for helper finds no interact or inspect path."
+  }
+ },
+ {
+  "id": "EN-06",
+  "verdict": "TESTED_ONLY",
+  "evidence": "Vendors.inl:56-123 seats one figure for every pitch on block (-12,4) except the one titled 'Moth Salt Fish'. If any binding fails, the whole set fails. Each figure stores Pitch=Item (the sign title) and logs 'MOTH vendor <Title>'. TendVendors:140-154 turns the vendor toward the player when NearPitch is its pitch, using FixedTurn(..., Dt*140) (140 degrees per second, Dt capped at .25). It turns back to Face otherwise. Records: Street.json markets has '-12 4 pitches 16' (Spindle.inl:412 Limit=Main?16). Moth.json vendors has '15 triangles 490547 ...'. VendorPerf.json logs 15 vendors in all 6 runs. The packaged bench rows show vendor maps at the counters (Spindle.md:124-150).",
+  "counterexample": "none",
+  "replay": "cd /home/user/torrid && sed -n 43,155p Source/Torrid/Vendors.inl && python3 -I -c \"import json;print(json.load(open('Docs/Spindle/Street.json'))['markets']);print(json.load(open('Docs/Spindle/Moth.json'))['vendors'])\"",
+  "remaining_assumptions": "The count of 16 pitches comes from a recorded run of the generator, not from my own derivation. 'Titled from the sign' means the vendor carries the pitch title; there is no separate vendor name or name display. The 18 pitches on (-12,3) and (-11,3) have no vendors, so the scope is ambiguous. The turn has not been observed in a capture.",
+  "next_decisive_check": "Run the spindle_survey harness to derive 16 pitches on (-12,4) on this commit, and run a packaged walk-up showing a vendor turning.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "EN-06",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": true,
+   "reason": "The evidence exists and says what is claimed. Street.json records 16 pitches on (-12,4). Moth.json records 15 vendors. Vendors.inl skips Moth, stores the pitch title, and turns at Dt*140. The pitch count comes from a recorded run, not from a derivation, and the turn has not been captured, so TESTED_ONLY is correct. Scope is ambiguous because the 18 pitches on (-12,3)/(-11,3) have no vendors.",
+   "evidence": "Docs/Spindle/Street.json markets: ['-12 3 pitches 9 shelters 6','-12 4 pitches 16 shelters 6','-11 3 pitches 9 shelters 6']. Moth.json vendors: '15 triangles 490547 ...'. Vendors.inl:58 skips 'Moth Salt Fish', :70 sets Vendor.Pitch=Item, :115 logs 'MOTH vendor', and :150 has FixedTurn(...,Dt*140.). Spindle.inl:412 sets Limit=Main?16."
+  }
+ },
+ {
+  "id": "EN-07",
+  "verdict": "DISPROVED",
+  "evidence": "I enumerated every Stock() call in Spindle.inl DressPitch. Kind 0 (salt fish): S02 x3 at x = -.844, 0, .844 (:217). Kind 1 (pear house): S10@-.81 s1.6, S03@0 s1.32, S10@.81 s1.97 (:233-235). Kind 2 (pottery): S03, S01, S03 mirrored by Hand (:239-241). Kind 3 (instruments): S05, S09, S07 mirrored by Hand (:245-247). The per-pitch inputs are only Twist=(Seed%33)-16 (yaw jitter) and Hand=+/-1 (mirror). The only exception is Moth. On the main parcel the trades cycle by serial ((Salt%4+Serial)%4, :455), so there are 4 pitches per trade and they share one template. Spindle.md:86 says: \"Still below the brief: ... no distinct inventory layouts.\"",
+  "counterexample": "Any two Pear House pitches on block (-12,4), for example Sable Pear House and any other of the 4 Trade==1 pitches, get the identical item set and positions {S10@-.81 scale 1.60, S03@0 1.32, S10@.81 1.97}. They differ only in yaw Twist in [-16,16] degrees. Under the stated assumption, this is not a distinct layout.",
+  "replay": "cd /home/user/torrid/Source/Torrid && grep -n 'Stock(TEXT' Spindle.inl && sed -n 207,208p Spindle.inl && sed -n 455p Spindle.inl",
+  "remaining_assumptions": "This uses the obligation's definition that 'distinct' means a different item set or arrangement. Consecutive-serial neighbours always differ in trade, so the adjacent five-attribute clause probably holds in-row. Cross-row adjacency was not enumerated.",
+  "next_decisive_check": "none; this needs per-pitch stock plans.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "EN-07",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Reproduced the enumeration. Each trade has a fixed Stock() template. The only per-pitch inputs are Twist=(Seed%33)-16 (yaw) and Hand (mirror, used only for Kinds 2 and 3). Pear-house pitches (Kind 1) don't use Hand at all, so they differ only in yaw. Trade=(Salt%4+Serial)%4 over 16 main-parcel pitches gives 4 pear-house pitches with identical item sets, positions and scales. Under the stated definition of 'distinct', this violates the requirement. Spindle.md:86 concedes it.",
+   "evidence": "Spindle.inl:230-236 (Kind 1: S10@-.81 s1.6, S03@0 s1.32, S10@.81 s1.97, all at Tall+.061; Twist only). :237-248 (Kinds 2 and 3 mirrored by Hand). :207-208 (Hand, Twist). :455 `const int Trade=(Salt%4+Serial)%4;`. Street.json '-12 4 pitches 16'."
+  }
+ },
+ {
+  "id": "EN-08",
+  "verdict": "DISPROVED",
+  "evidence": "The only fish-to-other-trade link is the S10 pear casting in Orso's balance pan (Spindle.inl:296, described in Spindle.md:54 as the pear-house weight). Nothing in Moth.inl, Porter.inl, MarketAudio.inl or DressPitch's Moth block references Pottery (Kind 2) or Instruments (Kind 3). The dockets in SpindleRun.inl:96-100 each point to the warden or the hill and not to each other. The fish docket says 'The meltwater cart went up to the hill.' Spindle.md:86 records: 'no ... relationships between trades.' That is 1 of the 3 required links.",
+  "counterexample": "Potters: 0 links. Instrument makers: 0 links. Checked with grep -i 'potter|instrument' over Moth.inl, Porter.inl, SpindleRun.inl and BoroughVisit.inl; the only hits are the Benchmark.inl stop labels.",
+  "replay": "cd /home/user/torrid/Source/Torrid && grep -n -i 'potter\\|instrument\\|pear' Moth.inl Porter.inl SpindleRun.inl BoroughVisit.inl MarketAudio.inl && sed -n 296p Spindle.inl",
+  "remaining_assumptions": "The shared investigation deduction is not counted as a trade-to-trade relationship.",
+  "next_decisive_check": "none",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "EN-08",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed. The only fish-to-other-trade link is the S10 pear casting in Orso's balance. The four docket slips each point at the warden or the hill and not at another trade. The kiln-seal slip belongs to the potters' own docket and does not mention fish. No potter or instrument reference exists in the Moth, Porter, SpindleRun or MarketAudio code. That is 1 of 3 links.",
+   "evidence": "Spindle.inl:296 Stock(TEXT(\"S10\"),SX-.27,...) is the pear weight. SpindleRun.inl:97-101 Slips[] (fish: 'No ice delivered. The meltwater cart went up to the hill.'). `grep -i 'potter|instrument|Kind==2|Kind==3|Trade=='` over Moth.inl, Porter.inl, SpindleRun.inl and MarketAudio.inl finds no hits. Spindle.md:86 concedes no relationships between trades."
+  }
+ },
+ {
+  "id": "EN-09",
+  "verdict": "DISPROVED",
+  "evidence": "Coverage is proved. VeyTowerFamily (BoroughTowers.inl:9-14) returns (Seed/53)%4 for every lot with Floors>=17 unless -PlainTowers is set. Key() masks to 0x7fffffff (Borough.cpp:44-47), so the result is always in 0..3. Only Borough.cpp:528 produces lots with 17 or more floors, which requires W>15 and D>15. At near and mid detail the families differ. Massing: tiers 3/2/1/2, and pressure Base F-max(5,F/3) is not equal to bell Base F-3 for F in 17..84. Setback: 1.45/1.25/none/.55 (BoroughFacades.inl:1031-1034). Crowns differ (VeyTowerCrown). Tier-0 window counts are pairwise distinct for W in 15.01..35, all Number%4 values and front/side, with 0 clashes (script). But the window-rhythm attribute is not family-specific at the far tier. With Detail==0, BoroughFacades.inl:1071-1080 draws the same glass strip (0.68 W) plus stone strip for every family and skips BoroughLights. Also, the Bell family has no window rule of its own; it uses the generic count shared with non-family lots (:829-835).",
+  "counterexample": "Pressure head vs Bell house at the far tier (Detail==0). Both have 2 tiers, and each gets one identical glass strip per tier (BoroughFacades.inl:1073-1079), so their window rhythm is the same. The far tier is present in the Old Chimes arrival view (48,941 far faces, Spindle.md:111).",
+  "replay": "python3 -I /tmp/claude-0/aaa/tower_windows.py ; cd /home/user/torrid/Source/Torrid && sed -n 9,14p BoroughTowers.inl && sed -n 829,835p BoroughFacades.inl && sed -n 1028,1034p BoroughFacades.inl && sed -n 1068,1082p BoroughFacades.inl",
+  "remaining_assumptions": "If the obligation is read as near and mid tiers only, it would be PROVED: coverage plus all 5 attributes differ in tier 0. 'Function' is a narrative label carried by the crown.",
+  "next_decisive_check": "Owner or spec decision on whether far-tier window rhythm must vary. If yes, add family-specific Detail==0 glazing.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "EN-09",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Coverage holds: (Seed/53)%4 applies to every lot with Floors>=17 unless -PlainTowers is set. But at the far tier (Detail==0), every family gets the same single glass strip (0.68 W) per tier, plus the same stone strip. BoroughLights, which is where the family window rules live, is skipped. So the window rhythm attribute does not differ between families at a tier that is present in the Old Chimes view (48,941 far faces). The verdict depends on reading the domain as the whole fa\u00e7ade generator, which the obligation states. Additional finding: BoroughFacades.inl:832-835 changes window counts per family on all floors handled by BoroughLights. This contradicts Spindle.md:114's 'lower floors ... unchanged' as a literal statement.",
+   "evidence": "BoroughTowers.inl:9-14 (VeyTowerFamily). BoroughFacades.inl:1071-1081: under `if(Detail==0)` it draws F.Plane(...F.Width*.68...,C.Glass) and an optional stone strip, then `continue;` before BoroughLights, with no Family term. :1030-1034 has the per-family tiers and setbacks. :829-835 has the per-family window counts (near and mid only). Spindle.md:110 lists tiers far 48941."
+  }
+ },
+ {
+  "id": "EN-10",
+  "verdict": "DISPROVED",
+  "evidence": "VeyTowerFamily (BoroughTowers.inl:9-14) reads only L.Floors and L.Seed. It has no neighbour input, and no conflict pass exists anywhere: grep VeyTowerFamily finds only its two callers in BoroughFacades.inl, at :832 and :1030. Adjacent tall lots therefore repeat a family with probability about 1/4 per pair. Spindle.md:114 records: 'Still below the brief: the lower floors of the towers are unchanged ... the four crowns are the same four everywhere a seed lands on them.'",
+  "counterexample": "Code absence. There is no neighbour check in VeyTowerFamily(const FLot& L), whose sole inputs are L.Seed and L.Floors. Lower floors are unchanged per Spindle.md:114.",
+  "replay": "cd /home/user/torrid/Source/Torrid && sed -n 9,14p BoroughTowers.inl && grep -rn 'VeyTowerFamily' .",
+  "remaining_assumptions": "No specific adjacent same-family pair in the view sheds was enumerated; that needs the city generator to run.",
+  "next_decisive_check": "Enumerate tall lots in the Tram, row, stall, overhead and skyline frusta with a headless harness to name a concrete adjacent pair.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "EN-10",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "The threshold explicitly requires a neighbour conflict pass in code. VeyTowerFamily reads only L.Floors and L.Seed (and the -PlainTowers flag). Its only callers are BoroughFacades.inl:832 and :1030, and no other pass reassigns families. The missing code element is a concrete, validated violation. The project record also concedes repetition ('towers whose lower floors repeat', Spindle.md:152; crowns 'the same four everywhere', :114). No specific adjacent same-family pair was enumerated, which would need the generator.",
+   "evidence": "BoroughTowers.inl:9-14 (inputs: L.Floors and L.Seed only). `grep -rn VeyTowerFamily Source/Torrid` finds BoroughTowers.inl:9, BoroughFacades.inl:832 and :1030. Spindle.md:114 and :152."
+  }
+ },
+ {
+  "id": "EN-11",
+  "verdict": "DISPROVED",
+  "evidence": "There is a recorded admission. Spindle.md:114 says: 'Still below the brief: the lower floors of the towers are unchanged, the hoist and the bell do not move, the red cloth does not hang or stir, and the four crowns are the same four everywhere a seed lands on them.' It is visible in BenchMorningTramChimes.webp and BenchEveningTramChimes.webp, which are near-identical: the tower shafts are flat rectangular slabs with uniform horizontal window bands, and the crowns are not legible from the tram approach. It is layered (stalls, then 3-5 storey street buildings, then towers, then haze), but the tall tier reads as repeated slabs. No owner verdict exists.",
+  "counterexample": "Spindle.md:114 records the below-brief state. BenchMorningTramChimes.webp: the central and left tower shafts are uniform flat walls with repeated band windows.",
+  "replay": "cd /home/user/torrid && sed -n 114p Docs/Spindle.md ; view Docs/Spindle/BenchMorningTramChimes.webp and SkyTramAfter.webp with the Read tool",
+  "remaining_assumptions": "This is an aesthetic judgement. I did not compare the stills side by side with the Kevin Ngo reference moments.",
+  "next_decisive_check": "Owner review of matched packaged captures beside the ArtDirection.md reference moments.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "EN-11",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Upheld, with the note that this is a human-judgement item. The project record itself concedes that the skyline is below the brief on variety: 'towers whose lower floors repeat' and the four crowns are 'the same four everywhere a seed lands on them'. The stills I viewed agree. BenchEveningTramChimes.webp shows flat slab shafts with repeated horizontal window bands, and crowns are not legible. Layering (stalls, then street buildings, then towers, then haze) is present, but 'varied' is conceded as unmet. No owner verdict exists, and no side-by-side comparison with the reference was made.",
+   "evidence": "Docs/Spindle.md:114 'Still below the brief: the lower floors of the towers are unchanged ... the four crowns are the same four everywhere a seed lands on them.' Spindle.md:152 '... towers whose lower floors repeat'. Viewed Docs/Spindle/BenchEveningTramChimes.webp."
+  }
+ },
+ {
+  "id": "EN-12",
+  "verdict": "UNKNOWN",
+  "evidence": "In packaged-edition stills (Bench*Chimes.webp), these are visible in all three phases: bell mechanism (the skyline stop shows the hanging bell in the frame), pale gauges and dials (the tap gauge in BenchMiddayTapChimes, the clock dial in the Skyline stills, the pillar gauge in the Orso stills), and arid dust (haze in every phase). The painted steampunk look is a judgement call. Red municipal cloth and buried tram tracks were not identifiable in any still I viewed. Tower crowns, where the bell-house red cloth sits, are cropped or illegible in the Tram stills, and no track is visible on the roads in view.",
+  "counterexample": "none validated; absence from the viewed stills is not proof of absence",
+  "replay": "view Docs/Spindle/Bench{Morning,Midday,Evening}{Skyline,Tap,Tram,Orso}Chimes.webp with the Read tool",
+  "remaining_assumptions": "I assume the *Chimes stills are the packaged run (Spindle.md:190-192). I viewed a subset of the 27 packaged stills.",
+  "next_decisive_check": "Check every packaged still per phase for red cloth and tram tracks, or add a stop framing a bell-house crown and the tram line.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "EN-12",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "Confirmed that the evidence does not settle this. In the stills I viewed (BenchMiddaySkylineChimes, BenchMiddayTapChimes, BenchMorningRowChimes, BenchEveningTramChimes, BenchEveningOrsoChimes, SkyStallAfter), the bell, the pale gauges and dials, and the dust haze are visible. Red municipal cloth and buried tram tracks appear in none of them. Not seeing them in sampled stills is not a validated violation, so UNKNOWN stands. The bell-house red cloth exists only on far crowns, which are cropped in the Tram stills.",
+   "evidence": "Viewed Docs/Spindle/BenchMiddaySkylineChimes.webp (hanging bell, clock dial), BenchMiddayTapChimes.webp (pale gauge, haze), BenchMorningRowChimes.webp, SkyStallAfter.webp and BenchEveningTramChimes.webp. None show red cloth or tram rails. Spindle.md:104 places the red cloth on bell-house crowns."
+  }
+ },
+ {
+  "id": "EN-13",
+  "verdict": "UNKNOWN",
+  "evidence": "There is no owner verdict, and I did not review the films (release spindle-1). The stills do show painted steampunk street furniture, taps, canopies and dust haze. But BenchMorningTramChimes and BenchMiddayTapChimes show wide paved squares with few figures, and tall slab towers with plain band windows that could read as generic. ch11:50 recorded 'Oversized empty plazas' before this pass, and nothing on 36b026d records that it was resolved.",
+  "counterexample": "none validated",
+  "replay": "view Docs/Spindle/BenchMorningTramChimes.webp and BenchMiddayTapChimes.webp; sed -n 45,53p .agents/skills/torrid-project-history/chapters/ch11-environment-builds-and-open-work.md",
+  "remaining_assumptions": "This is a human judgement. The observations lean negative but are not a validated violation.",
+  "next_decisive_check": "Owner verdict on the packaged films and free-look captures.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "EN-13",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "This is a human-judgement item, and no owner verdict is recorded. The stills show painted steampunk furniture and dust haze, alongside wide, sparsely populated paving and plain slab towers. That is suggestive but not a validated violation either way.",
+   "evidence": "Viewed BenchEveningTramChimes.webp and BenchMiddayTapChimes.webp. No owner verdict appears in Docs/Spindle.md."
+  }
+ },
+ {
+  "id": "EN-14",
+  "verdict": "UNKNOWN",
+  "evidence": "No interior, alley or roof capture set exists among Docs/Spindle/*.webp. The stops are Tram, Row, Orso, Cart, Pear, Pottery, Instruments, Tap and Skyline, plus the Sky*, Moth* and Before/After sets. This pass made no code change addressing interiors, alleys or roofs.",
+  "counterexample": "none",
+  "replay": "ls /home/user/torrid/Docs/Spindle/*.webp",
+  "remaining_assumptions": "none",
+  "next_decisive_check": "A camera survey of the nearby interiors, alleys and roofs (pipes onto the roof, clockmaker rear vs entrance), then an owner verdict.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "EN-14",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "Confirmed. None of the 96 Docs/Spindle/*.webp captures is an interior, alley or roof survey. The Before/After0-12 set is the street-level bare-garden control (Spindle.md:238). Spindle.md has no section on interiors, alleys or roofs.",
+   "evidence": "ls Docs/Spindle/*.webp lists After0-12, Before0-12, Bench{Morning,Midday,Evening}{Tram,Row,Orso,Cart,Pear,Pottery,Instruments,Tap,Skyline}[Chimes], Moth*, and Sky{Tram,Row,Stall,Overhead}{Before,After}. grep -i 'alley|interior|roof' Docs/Spindle.md finds only tower crown text at :104."
+  }
+ },
+ {
+  "id": "EN-15",
+  "verdict": "TESTED_ONLY",
+  "evidence": "A documented water rationale exists for each addition. Porter and tally: the ice delivery and the 240/240/190 litre discrepancy feed the missing-water deduction (Spindle.md:156-158, SpindleRun.inl:88-89,111). Towers: condensers drink the night dew, pressure heads push mains uphill, salt and grain stores keep rations, bell houses ring ration hours (BoroughTowers.inl:1-6, Spindle.md:104). Decals: brine and salt crust where water evaporates (Spindle.md:166, ArtDirection.md:97). Helper: a brine and salt drum (Spindle.md:54); its water logic is the weakest, with no stated purpose beyond salting.",
+  "counterexample": "none",
+  "replay": "cd /home/user/torrid && sed -n 1,6p Source/Torrid/BoroughTowers.inl && sed -n 54p Docs/Spindle.md && sed -n 156,166p Docs/Spindle.md",
+  "remaining_assumptions": "No owner acceptance is recorded.",
+  "next_decisive_check": "Owner acceptance of each rationale, especially the helper.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "EN-15",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": true,
+   "reason": "The documented rationales exist as claimed for the porter and tally, the towers and the decals. The helper's water tie is weak: it is a brine drum, with no stated water purpose beyond salting. Owner acceptance, which the threshold requires, is not recorded. TESTED_ONLY is the most this evidence supports; it is not PROVED.",
+   "evidence": "BoroughTowers.inl:1-6 (tower trades tied to water). SpindleRun.inl:111 (240/240/190 litre tally) and :88-89. Spindle.md:166 (brine and salt decals). Moth.inl:56-57 (the helper is a brine drum only). No owner acceptance is recorded."
+  }
+ },
+ {
+  "id": "EN-17",
+  "verdict": "UNKNOWN",
+  "evidence": "No street-height capture set exists at 0.5, 2 and 10 m under sun, shade and low side light. Partial evidence: BenchMorningCartChimes.webp shows the cart wheels resting on the paving, and the Orso stills show the parcels and balance on the counter. In code, the landed ice sits at the counter-top height .938 = Tall (Porter.inl:164). Possible risk, not verified: the vendor-side props sit at about .17 m (walk tile .168, basket .17, broom .18; Spindle.inl:270-276), while the cart, porter, Orso and vendors are placed at H=0 relative to Height() (Porter.inl:82, Moth.inl:193, Vendors.inl:76).",
+  "counterexample": "none validated",
+  "replay": "cd /home/user/torrid/Source/Torrid && sed -n 268,279p Spindle.inl && sed -n 43,66p Porter.inl && sed -n 162,165p Porter.inl",
+  "remaining_assumptions": "The paving surface height relative to Height() at the cart position is not established.",
+  "next_decisive_check": "Packaged capture set of 3 distances x 3 lights at the Moth pitch and cart, including the vendors' and porter's feet.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "EN-17",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "Confirmed. No capture set exists at 0.5, 2 and 10 m under the three lights. The available stills are at stop distances and in one lighting state per phase. The checker's height concern is unverified risk and not a counterexample.",
+   "evidence": "The Docs/Spindle/*.webp listing contains no distance or light matrix. Spindle.inl:270-279 (walk, basket and broom at about .17 m) and Porter.inl:80 (the cart placed via PorterPlace)."
+  }
+ },
+ {
+  "id": "EN-18",
+  "verdict": "DISPROVED",
+  "evidence": "Visible on this commit: BenchMorningTramChimes.webp and BenchEveningTramChimes.webp ('Evening cleanup, night') are near-identical daylight frames. The tower shafts show large clean, flat, unweathered walls (ch11:48), and the hazy sun flattens detail (ch11:52). BenchEveningSkylineChimes and BenchEveningOrsoChimes are lit like Midday. Spindle.md:152 records: 'Night is the evening film with -MarketNight, which only lowers the visitor's sun; the lamps do not change.' The code confirms this: Moth.inl NightLight:272-280 changes only the sun rotation, colour and intensity. No weathering or lighting change to the towers is in this pass (Spindle.md:114, 'lower floors ... unchanged').",
+  "counterexample": "BenchEveningTramChimes.webp: a night-phase still that is daylit, with large clean tower walls lacking wear or dust at the corners and foundations.",
+  "replay": "view Docs/Spindle/BenchMorningTramChimes.webp vs BenchEveningTramChimes.webp; cd /home/user/torrid && sed -n 152p Docs/Spindle.md && sed -n 269,280p Source/Torrid/Moth.inl",
+  "remaining_assumptions": "This is an aesthetic judgement backed by a recorded limitation. Contact shadows and indirect light were not measured.",
+  "next_decisive_check": "Owner verdict on matched packaged day and night stills after a lighting and weathering pass.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "EN-18",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Upheld, with the note that this is a human-judgement item. Concrete facts: the 'Evening cleanup, night' packaged still is visibly a daylit frame, with large clean, unweathered tower walls (the ch11 gap). The code shows that -MarketNight changes only the sun's rotation, colour and intensity. Spindle.md:152 concedes that 'the lamps do not change'. The pass contains no weathering or lighting change for the towers. Contact shadows and indirect light were not measured.",
+   "evidence": "Viewed Docs/Spindle/BenchEveningTramChimes.webp (daylit; flat clean tower walls). Moth.inl:272-280 NightLight sets only the Sun rotation, colour and intensity (x.42). Spindle.md:152 'Night is the evening film with -MarketNight, which only lowers the visitor's sun; the lamps do not change.' Spindle.md:136-144 labels the rows 'Evening cleanup, night'."
+  }
+ },
+ {
+  "id": "SY-01",
+  "verdict": "PROVED",
+  "evidence": "Code read of Source/Torrid/SpindleRun.inl lines 93-128 on 36b026d. The tally branch (line 107) runs only when the stall title starts with 'Moth Salt Fish', the trade flag spindle_docket_<Trade> is already held (Clippings or Pawn->Has), and spindle_tally is held in neither place. When it runs it adds spindle_tally to Clippings (a TSet<FString>, Borough.cpp:902), and also to Pawn->Marks if a story is active. It sets the Notice 'Ice tally     Paid for 240 litres. The porter's chit says 240. The drum took 190.' and returns before the docket path. From then on the guard is false, so later reads take the docket path and show 'N / 4 <slip>'. The tally therefore shows at most once: per visit with no story, and permanently with a story, because Pawn->Has persists. The branch adds no spindle_docket_* flag. Impressions() (lines 70-79) counts only spindle_docket_0..3, so it is unchanged. ReviewDockets (lines 81-92) appends '  The fifty litres missing from Moth's ice went up the same hill.' (240 minus 190 is 50) when spindle_tally is held at the moment the deduction fires. The harness reads twice at the trade-0 stall (SpindleRun.inl:253, ReadPitch twice with Impressions()==Shot+1 after each). Tools/spindle_capture.py:77 asserts t.count('MOTH tally read')==1. Docs/Spindle.md:158 says 'The test reads the Moth counter twice and sees the tally exactly once.'",
+  "counterexample": "None for the stated property. Gap 1: if the player reads the tally after the deduction has already fired, the 50 L line appears only if a later docket re-read sets VerdictAfter=6 again (line 120). Gap 2: the tally branch never calls Pawn->Checkpoint(), unlike the docket branch at line 126.",
+  "replay": "cd /home/user/torrid && sed -n 70,128p Source/Torrid/SpindleRun.inl && sed -n 250,256p Source/Torrid/SpindleRun.inl && grep -n \"MOTH tally read\" Tools/spindle_capture.py && grep -rn tally Docs/Spindle/*.json  (the last grep returns nothing, so no run record holds the tally count)",
+  "remaining_assumptions": "No log or Result.json of a Windows test run holding tally=1 is committed (Docs/Spindle/*.json has no 'tally' field, and the PORTER_TABLE placeholder at Docs/Spindle.md:160 was never filled). The proof is a code argument only. It assumes FindPitch(0) in the harness lands on the Moth pitch. The 5-minute bench reads Orso's counter only once, so it never shows the tally.",
+  "next_decisive_check": "Run 'python -B Tools/spindle_capture.py MothLive --westgate --editor', commit the Result.json with tally==1, and fill PORTER_TABLE.",
+  "final": "PROVED",
+  "reviewer": {
+   "id": "SY-01",
+   "original_verdict": "PROVED",
+   "final_verdict": "PROVED",
+   "upheld": true,
+   "reason": "I re-read the code on 36b026d and the code argument holds. Source has not changed since the bench commit 5abdae9 (git diff 5abdae9 36b026d -- Source/ is empty). The tally branch at SpindleRun.inl:107 needs three things: the Moth Salt Fish title, the trade flag already held, and spindle_tally held in neither Clippings nor Pawn->Marks. It adds spindle_tally and returns before any spindle_docket_* insert, so Impressions() (lines 70-79) is unchanged and the guard is false on every later read. ReviewDockets appends the 50 L line whenever the tally is held. That timer is also ticked in normal play (BoroughVisit.inl:299), not only in the harness. One scoping caveat, already noted by the checker: the 50 L line appears only if the tally is held when the 6 s VerdictAfter timer expires. Take a player who reads Moth's docket, then the other three trades, then the tally more than 6 s later. That player sees a deduction without the line, unless they re-read some docket, which re-arms VerdictAfter=6 at line 121. This agrees with Docs/Spindle.md:158, which says the line is added 'when the deduction fires'. So the exact claim holds under that reading. No run record holds tally=1.",
+   "evidence": "Source/Torrid/SpindleRun.inl:70-79 (Impressions), :81-92 (ReviewDockets with the 'fifty litres' line), :104-115 (tally branch, return true before Clippings.Add(Flag)), :116-127 (docket path); Source/Torrid/BoroughVisit.inl:299 R.ReviewDockets(Dt); harness double read at SpindleRun.inl:253; Tools/spindle_capture.py:77 asserts count('MOTH tally read')==1; no 'tally' field in Docs/Spindle/*.json; Docs/Spindle.md:158."
+  }
+ },
+ {
+  "id": "SY-02",
+  "verdict": "PROVED",
+  "evidence": "Impressions() (SpindleRun.inl:70-79) returns the number of distinct I in {0,1,2,3} for which spindle_docket_I is held in Clippings (a TSet) or Pawn->Marks (a TSet, Tide.h:424). The docket path of ReadPitch (lines 116-127) adds only the flag for Stall->Trade. Set insertion is idempotent and commutative, so after any sequence of reads, Impressions equals the number of distinct trades read. This holds for all 24 orders of the four trades with any duplicates inserted. The count reaches 4 exactly when all four trades have been read, and then VerdictAfter=6 (line 120). A second stall of an already-held trade leaves After==Before: it shows 'N / 4 <slip>' (the confirmation) without the Chamber cue or a checkpoint. The harness checks duplicates at each of the 4 trades (line 253: a second read must leave Impressions()==Shot+1) and fails on a missing deduction at shot 9 (line 197). The bench records show receipts going 1,2,3,4 in all 6 runs, ending in the 'The warden sells the market's water twice' deduction.",
+  "counterexample": "None. One designed exception: the first re-read at the Moth counter after the salt-fish docket is held returns the tally instead of the confirmation. That read leaves Impressions unchanged.",
+  "replay": "cd /home/user/torrid && sed -n 70,128p Source/Torrid/SpindleRun.inl && grep -n 'TSet<FString> Clippings' Source/Torrid/Borough.cpp && python3 -I /tmp/claude-0/aaa/sy_bench.py /home/user/torrid",
+  "remaining_assumptions": "Every pitch's Trade is in 0..3 (Slips[] has 4 entries). Each trade has a reachable pitch at LOD 2. The survey reports 231 of 231 markets with all four trades.",
+  "next_decisive_check": "Optional: a unit harness that permutes the 24 orders with duplicates against a mocked ReadPitch.",
+  "final": "PROVED",
+  "reviewer": {
+   "id": "SY-02",
+   "original_verdict": "PROVED",
+   "final_verdict": "PROVED",
+   "upheld": true,
+   "reason": "The set-semantics argument checks out. Impressions() counts distinct spindle_docket_0..3 flags across two TSets. The docket path inserts only spindle_docket_<Stall->Trade>, and the tally branch inserts no docket flag. So for every order of the four trades, with any duplicates, the count reaches 4 exactly when all four trades are read. VerdictAfter=6 is set at line 121 whenever After==4, and ReviewDockets ticks in play (BoroughVisit.inl:299). A duplicate leaves After==Before and still shows the 'N / 4' confirmation. The one designed exception is the first Moth re-read, which shows the tally instead. The bench records independently show receipts rising 0,0,1,1,2,3,4 in all 6 runs. There is no later source change.",
+   "evidence": "SpindleRun.inl:70-79, 116-127; BoroughVisit.inl:299; Docs/Spindle/Bench{Morning,Midday,Evening}{,Chimes}.json stops[].receipts = 0,0,1,1,2,3,4,4,4 in all six; git diff 5abdae9 36b026d -- Source/ is empty."
+  }
+ },
+ {
+  "id": "SY-03",
+  "verdict": "PROVED",
+  "evidence": "Source/Torrid/BoroughVisit.inl:331-334, reached from ATidePawn::Tick via 'if(State==EPage::Walk && BoroughInput(PC,Dt))return;' (Tide.cpp:742). Line 331 reads 'if(Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left)) if(auto* D=R.NearCopper()){R.Operate(*D);return true;}'. Line 333 reads '(Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left)) && (R.CallBell() || R.ReadPitch())'. Both keys are polled with WasInputKeyJustPressed and reach both Operate (tap valve) and ReadPitch (docket). The HUD at line 596 shows 'X' on a pad and 'G' otherwise next to 'Read docket N of 4'. Gamepad_FaceButton_Left is X on Xbox and Square on PlayStation. FaceButton_Bottom (A/Cross) is not the docket key, which agrees with the correction.",
+  "counterexample": "None for the routing. Precedence notes: a nearby tap takes the key first (line 331), then a carillon bell (CallBell before ReadPitch). If nothing is in reach, BoroughInput returns false and X falls through to Tide.cpp:841, which opens the inventory book.",
+  "replay": "cd /home/user/torrid && sed -n 325,336p Source/Torrid/BoroughVisit.inl && sed -n 738,745p Source/Torrid/Tide.cpp && sed -n 838,846p Source/Torrid/Tide.cpp",
+  "remaining_assumptions": "Assumes the engine reports the hardware X button as Gamepad_FaceButton_Left (standard XInput mapping). This is not exercised on hardware (see SY-04).",
+  "next_decisive_check": "A hardware session (SY-04).",
+  "final": "PROVED",
+  "reviewer": {
+   "id": "SY-03",
+   "original_verdict": "PROVED",
+   "final_verdict": "PROVED",
+   "upheld": true,
+   "reason": "Reproduced. BoroughVisit.inl:331-332 routes Press(G)||Press(Gamepad_FaceButton_Left) to NearCopper/Operate. Line 333 routes the same keys to CallBell()||ReadPitch(). BoroughInput is reached from Tide.cpp:742 in the Walk state. FaceButton_Bottom does not appear in this path; it appears only in Harbour.cpp and Journey.cpp, for other contexts. The routing claim is exact. Hardware mapping is out of scope here and is covered by SY-04. Precedence caveat: a tap or bell in reach takes the key before the docket.",
+   "evidence": "Source/Torrid/BoroughVisit.inl:331-334; Source/Torrid/Tide.cpp:742; HUD hint at BoroughVisit.inl:594 shows 'X' when bPad."
+  }
+ },
+ {
+  "id": "SY-04",
+  "verdict": "UNKNOWN",
+  "evidence": "No recorded hardware play session exists on this commit. Docs/Spindle.md line 48: 'Not verified: the packaged game, controller input at his counter'. Line 152: 'Not verified: a true save reload ..., controller input'. Docs/QA.md 'Limits' (line 193): 'They do not measure physical mouse capture, hardware-controller latency...'. The packaged Chimes bench (BenchMorning/Midday/EveningChimes.json, 3600 frames each) calls ReadPitch()/Operate() directly from RunBench (Benchmark.inl:214-224) with no input device. The packaged stills are HUD-free (bClean), for example BenchMorningOrsoChimes.webp shows no prompt.",
+  "counterexample": "None observed. The property is simply untested.",
+  "replay": "cd /home/user/torrid && sed -n 46,49p Docs/Spindle.md && sed -n 150,153p Docs/Spindle.md && sed -n 191,193p Docs/QA.md && sed -n 210,225p Source/Torrid/Benchmark.inl",
+  "remaining_assumptions": "Not applicable. There is no evidence to rest on.",
+  "next_decisive_check": "In the packaged Chimes build, with a wired Xbox pad, walk the route: read all four dockets plus the Moth tally with X, and work a tap with X. Record the video and the log ('MOTH tally read', 'N / 4' notices, deduction).",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "SY-04",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "No hardware controller session exists for Old Chimes. The docs say so explicitly. The Windows test and the bench call ReadPitch and Operate directly, with no input device. QA journeys use simulated controller events, and none covers the Chimes counters.",
+   "evidence": "Docs/Spindle.md:48 'Not verified: the packaged game, controller input at his counter'; :152 'Not verified: ... controller input'; :238 'no audio device or manual input'; Docs/QA.md:193 'do not measure ... hardware-controller latency'."
+  }
+ },
+ {
+  "id": "SY-05",
+  "verdict": "UNKNOWN",
+  "evidence": "No save/reload journey log for Old Chimes exists. Docs/Spindle.md:152 says 'Not verified: a true save reload (the visitor keeps dockets for the visit by design)'. Docs/Spindle.md:162 says 'Not verified: ... the tally in an active story save'. Code facts: the dockets go to Pawn->Marks only when Marks is non-empty (SpindleRun.inl:110,118). Checkpoint() is called only when a new docket is read and -SpindleCheck is off (line 126). The tally branch adds to Marks but does not checkpoint, so it persists only at the next checkpoint. Checkpoint() (Tide.cpp:146-171) writes Marks via UGameplayStatics::SaveGameToSlot with no backup or hash. UsableSave (Tide.cpp:138-144) checks the version 'Rain1', non-empty Marks and finite values, not a checksum. The 'backed up and checksum-verified' part of rule 13 is an agent handling rule (for example Tools/Journey.ps1:37-39 uses Get-FileHash), not a game feature.",
+  "counterexample": "None recorded. Risk from the code: reading the tally and then quitting before any other checkpoint (F5, ride, a new docket) loses spindle_tally from the save.",
+  "replay": "cd /home/user/torrid && sed -n 104,127p Source/Torrid/SpindleRun.inl && sed -n 133,186p Source/Torrid/Tide.cpp && sed -n 36,40p Tools/Journey.ps1 && sed -n 150,153p Docs/Spindle.md",
+  "remaining_assumptions": "Not applicable. The empirical evidence is absent.",
+  "next_decisive_check": "Packaged build, active story save: back up and hash the .sav, read the dockets and the tally, save, quit, reload. Diff the Marks (spindle_docket_0..3, spindle_tally) and confirm the old save still loads.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "SY-05",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "No save/reload log exists for the dockets or the tally. The docs say this is not verified. The code facts are confirmed. Checkpoint writes Marks through SaveGameToSlot with no hash or backup. UsableSave checks the version, Marks, NaN and finite values, not a checksum. The tally branch does not call Checkpoint. A code-level risk remains: read the tally, then quit before the next checkpoint, and the tally may be lost. That risk is unvalidated, so UNKNOWN is correct, not DISPROVED.",
+   "evidence": "Docs/Spindle.md:152 'Not verified: a true save reload'; :162 'Not verified: ... the tally in an active story save'; :238 'It does not test a full save reload'; SpindleRun.inl:109-115 (no Checkpoint) vs :126; Tide.cpp:138-171 (UsableSave, Checkpoint, SaveGameToSlot)."
+  }
+ },
+ {
+  "id": "SY-06",
+  "verdict": "UNKNOWN",
+  "evidence": "Timing is proved by code (Moth.inl:1-36). MarketDay=720 and MarketStart=Now-240. Day=fmod(t+240,720)/720, so midday runs for t in [0,240), evening for [240,480), morning for [480,720), then midday again. The turns are at 240 s (to evening) and 480 s (to morning), as required. TurnMarket is polled each Walk frame via FocusStock->TendMoth (SpindleRun.inl:10; BoroughVisit.inl FocusStock), so a turn lands on the first walk frame at or after the boundary and is delayed while the Book or Bell pages hold input. TurnMarket explicitly retires only FIntPoint(-12,4), (-12,3) and (-11,3). The only save paths are Checkpoint() and SaveGameToSlot (Tide.cpp:168, Collection.cpp:14), and none is reached from TurnMarket or Stream. However, TurnMarket then calls Stream(true) (Borough.cpp:986-1031). In Instant mode that serves every pending tier or first-build request with no 2-per-frame budget, re-anchors Shift and resets Ground. Any other block with a pending LOD change can therefore also be retired and rebuilt in the turn frame, so 'only these three keys retire' is not established exactly. No log of an unswitched run exists: Docs/Spindle.md:73 says 'Not verified: the day clock turning during play (only the command-line phases were captured)', and line 152 says 'the day clock turning during the film (each phase was fixed by switch)'.",
+  "counterexample": "None observed. A possible violation from the code: during walking or a tram ride with pending Stream(false) requests (key>120 beyond the 2-per-frame budget), the turn's Stream(true) also runs B.Retire() on those other keys.",
+  "replay": "cd /home/user/torrid && sed -n 1,36p Source/Torrid/Moth.inl && sed -n 297,300p Source/Torrid/Moth.inl && sed -n 986,1031p Source/Torrid/Borough.cpp && grep -rn 'SaveGameToSlot\\|Checkpoint()' Source/Torrid",
+  "remaining_assumptions": "FPlatformTime is monotonic. GMarketPhase is a static that keeps its value across Region re-creation.",
+  "next_decisive_check": "Run the Chimes visitor without -MarketPhase for at least 500 s, standing still and then walking. Log 'MOTH market' timestamps and every Retire key (add a log in FBrick::Retire) to show that only the three charter keys retire at 240 s and 480 s.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "SY-06",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "The timing is proved by code: MarketStart=Now-240 and MarketDay=720 give midday for t in [0,240), evening for [240,480) and morning for [480,720). That matches the 240 s and 480 s turns. TurnMarket explicitly retires only the keys (-12,4), (-12,3) and (-11,3). It then calls Stream(true), which serves every pending tier request with no 2-per-frame budget, evicts far blocks, re-anchors Shift and resets Ground. So 'only these three retire' is not established. Also, if Floor>=0 the blocks are removed and not rebuilt in that frame. The required unswitched-run log does not exist (Spindle.md:70, :152).",
+   "evidence": "Source/Torrid/Moth.inl:1-36 (MarketStart, MarketClock, TurnMarket with Stream(true) guarded by Floor<0); Source/Torrid/Borough.cpp:986-1031 (Stream: Instant bypasses the 'Total>=2 && R.Key>120' budget, then runs B.Retire() on each request and evicts blocks beyond 658); Docs/Spindle.md:70 'Not verified: the day clock turning during play'."
+  }
+ },
+ {
+  "id": "SY-10",
+  "verdict": "UNKNOWN",
+  "evidence": "No real-time capture across a phase turn exists. Every film and still was made with a fixed -MarketPhase (Docs/Spindle.md:73,152). Code read (Moth.inl:27-36, 297-304): at a turn the three charter blocks are destroyed and rebuilt synchronously in the same frame. Orso, the vendors and the porter are attached to the block and re-seated by SeatMoth/TendVendors/TendPorter in the same TendMoth call. The phase content changes by design (Spindle.md:58: in the evening 'one fish is left ... the cart is gone'). SeatPorter (Porter.inl:72-78) destroys the cart on the turn to evening. Newly seated rigs re-request their maps, which may stream in over several frames. NearPitch reads the rebuilt Blocks, so the prompt is likely kept, but this was never observed.",
+  "counterexample": "None recorded. From the code, an instantaneous swap of stock, cart and canopy in view at the turn is likely, but no capture validates a visible pop.",
+  "replay": "cd /home/user/torrid && sed -n 27,36p Source/Torrid/Moth.inl && sed -n 297,304p Source/Torrid/Moth.inl && sed -n 67,83p Source/Torrid/Porter.inl && sed -n 56,58p Docs/Spindle.md",
+  "remaining_assumptions": "Not applicable.",
+  "next_decisive_check": "In the packaged build, stand at Orso's counter facing it with the prompt up and record a real-time capture across the 240 s and 480 s turns. Check frame by frame for a pop or texture blur and that the prompt holds.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "SY-10",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "No real-time capture across a phase turn exists. Every capture fixed the phase with -MarketPhase. The code shows the synchronous destroy and rebuild of the charter blocks, plus SeatPorter's RetirePorter and cart changes at a phase change, so a visible swap is likely. No capture validates or refutes a pop.",
+   "evidence": "Docs/Spindle.md:70 and :152 ('each phase was fixed by switch'); Moth.inl:27-36; Porter.inl:72-78 (RetirePorter on PorterPhase!=GMarketPhase; evening returns with no cart)."
+  }
+ },
+ {
+  "id": "SY-07",
+  "verdict": "DISPROVED",
+  "evidence": "I parsed the 6 bench records (Docs/Spindle/Bench{Morning,Midday,Evening}.json for the editor, Bench*Chimes.json for packaged), 9 stops each. 'stand' is true at 24 of 27 per build. 'counterSolid' is true at 12 of 12 non-vacuous counter checks per build (Orso's counter, Pear house, Pottery, Instruments by 3 phases). It is vacuously true at the 5 non-counter stops (Benchmark.inl:156-157: Solid=!Counter||!Allowed(FocusPitch.Centre)). 'stand' is Allowed(Here,false), a rule check at a scripted spot, not physics. Docs/Spindle.md table lines 120-148 shows 'Skyline | fail' in all three phases.",
+  "counterexample": "Skyline stop (index 8), stand=false, frame 3600, in all 6 runs: editor Morning, Midday, Evening and packaged Chimes Morning, Midday, Evening. The smallest instance is Docs/Spindle/BenchMorning.json stops[8] {name:'Skyline', frame:3600, stand:false}. The standing spot is B->Site-Out*6 (Benchmark.inl:105-110), the park centre, which the walk rule rejects. No owner exemption is recorded.",
+  "replay": "python3 -I /tmp/claude-0/aaa/sy_bench.py /home/user/torrid  (prints: editor stand 24/27 counterSolid 12/12 prompt 12/12, stand fails Skyline x3; the same for packaged)",
+  "remaining_assumptions": "The records are faithful to the committed Benchmark.inl. The editor and packaged runs share the same code path.",
+  "next_decisive_check": "Either move the Skyline standing spot onto a walkable cell and re-run, or get the owner's explicit exemption for a camera-only stop.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "SY-07",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "I re-parsed all six bench records myself. 'stand' is true at 24 of 27 per build, and Skyline fails in every phase in both the editor and packaged runs. counterSolid is 12 of 12 at the non-vacuous counter stops (Orso's counter, Pear house, Pottery, Instruments). The records match this commit, because no Source change follows 5abdae9. I found no owner exemption in .agents, the cheatsheet, patterns, the chapters or Docs. The Skyline spot is B->Site-Out*6 (Benchmark.inl:107-108), and Allowed(Here,false) rejects it.",
+   "evidence": "Docs/Spindle/BenchMorning.json stops[8] {name:'Skyline', frame:3600, stand:false}; the same in BenchMidday, BenchEvening, BenchMorningChimes, BenchMiddayChimes and BenchEveningChimes; Source/Torrid/Benchmark.inl:106-108, 155-157; Docs/Spindle.md table row 'Skyline | fail'."
+  }
+ },
+ {
+  "id": "SY-08",
+  "verdict": "PROVED",
+  "evidence": "Domain: the 12 trade-stop records per build. All 12 of 12 have prompt=true in both the editor and packaged Chimes runs. Prompt is NearPitch()->Trade==Stop.Trade (Benchmark.inl:155), evaluated at the end of the hold before the camera moves to the next stop. The docket read succeeded at every trade stop: a failed ReadPitch() calls Fail('docket') and exits (Benchmark.inl:218), yet all 6 runs reached frames=3600 and receipts=4. The per-stop receipts go 1, 2, 3, 4, with the notices '1 / 4 No ice delivered...', '2 / 4 Paid for twelve barrels...', '3 / 4 A fresh kiln seal...', and then the deduction 'The warden sells the market's water twice...'. BenchCompareChimes.json records prompt:true at every stop. At the 5 non-counter stops prompt is true by definition, so those checks are vacuous and were excluded.",
+  "counterexample": "None in the records.",
+  "replay": "python3 -I /tmp/claude-0/aaa/sy_bench.py /home/user/torrid ; sed -n 150,157p /home/user/torrid/Source/Torrid/Benchmark.inl",
+  "remaining_assumptions": "The visible UI prompt is NOT confirmed. The bench stills are HUD-free (bClean under FairReview). For example, Docs/Spindle/BenchMorningOrsoChimes.webp shows Orso and the counter with no 'X / G Read docket' text. The separate visible-prompt confirmation in the threshold is therefore still open.",
+  "next_decisive_check": "Capture packaged stills with the HUD on at the 4 counters, showing the 'X    <title>    /    Read docket    N of 4' line from BoroughVisit.inl:596.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "SY-08",
+   "original_verdict": "PROVED",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": false,
+   "reason": "The records do show prompt=true at 12 of 12 trade stops per build, and the receipts rise as expected. That is a property of 6 scripted runs, each sampling one frame per stop, not a proof. The 'prompt' field is also a proxy: NearPitch()->Trade==Stop.Trade, not a UI prompt. The obligation's own threshold requires a visible prompt to be confirmed separately in packaged stills. The checker concedes this is not done, because the stills are HUD-free. Since part of the threshold is unmet and the rest rests on metered runs, PROVED overstates it. Downgraded to TESTED_ONLY.",
+   "evidence": "Docs/Spindle/Bench*{,Chimes}.json stops[2,4,5,6].prompt=true in all 6 runs; Source/Torrid/Benchmark.inl:154-155 (Prompt=Counter?(Near && Near->Trade==Stop.Trade):true); no HUD-on packaged still of the 'Read docket N of 4' line (BoroughVisit.inl:594)."
+  }
+ },
+ {
+  "id": "SY-09",
+  "verdict": "DISPROVED",
+  "evidence": "Porter.inl:98 sets the porter's skeletal mesh to SetCollisionEnabled(ECollisionEnabled::NoCollision). Cart and ice pieces come from Pen.Finish (Borough.cpp:264, NoCollision). Player motion is Step() (Borough.cpp:1394-1412), which only tests Allowed() against B.Solid boxes (Borough.cpp:968-985). The moving porter and cart are never added to Solid: only ParkCart (Porter.inl:121-128) adds a box, at the park spot. TendPorter (Porter.inl:130-176) places the porter by scripted lerp along pitch-local Y=WalkY=2.47 from X=-27 to CartX=-3.3, and the cart at X-1.25. It never tests the player's position, so the porter and cart occupy the player's cell whenever the player stands on that line. SeatPorter checks every point on that line with the same Allowed() rule as the player, and the test requires all samples clear in the morning (spindle_capture.py:79), so the player can legally stand there. Docs/Spindle.md:162 records it: 'what she does if the player stands in her path (she walks through; no avoidance)'. The avoidance on the unpushed gaps branch is excluded.",
+  "counterexample": "Morning phase, player standing at Moth pitch-local (X=-15, Y=2.47) on the vendor walk, an Allowed cell. At T=(\u221215\u2212(\u221227))/PorterSpeed s after seating (about 10.8 s at 1.11 m/s), the porter's transform equals the player's position, and the cart passes through about 1.1 s later. That is one or more interpenetrations, against a threshold of 0. Trap risk from the code: ParkCart adds a 1.39 m by 2.19 m Solid box centred at (X=-3.3, Y=0.45) regardless of the player. A player inside that box at parking time cannot step out, because Step rejects every 0.12 m sub-step that is still inside.",
+  "replay": "cd /home/user/torrid && sed -n 92,128p Source/Torrid/Porter.inl && sed -n 130,176p Source/Torrid/Porter.inl && sed -n 968,985p Source/Torrid/Borough.cpp && sed -n 1394,1412p Source/Torrid/Borough.cpp && sed -n 162p Docs/Spindle.md",
+  "remaining_assumptions": "The pass-through is established by code and the recorded admission. The trap case further assumes the cart park cell is reachable for the player before the box is added. That is not shown by a run.",
+  "next_decisive_check": "A scripted block test: place the player at (X=-15, Y=2.47) and at the park cell, run the morning porter, and log the minimum porter-to-player distance and whether Step can leave.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "SY-09",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed by code on this commit and by the project's own record. The porter's mesh is NoCollision (Porter.inl:98). The cart and ice are built with Pen.Finish, which is NoCollision (Borough.cpp:261). Player movement (Step, Borough.cpp:1394-1412) tests only Allowed(), which checks B.Solid boxes (Borough.cpp:968-985). Only ParkCart adds a Solid box. TendPorter lerps the porter along WalkY=2.47 from FarX=-27 to CartX=-3.3 (Porter.inl:16, 152) and never reads the player's position. SeatPorter verifies that this lane is Allowed for walkers, so the player can stand in it and the porter will pass through. Docs/Spindle.md:162 states 'she walks through; no avoidance'. The ParkCart trap case is plausible but unvalidated. The pass-through alone violates the 0-interpenetration threshold.",
+   "evidence": "Source/Torrid/Porter.inl:16 (CartX=-3.3, CartY=.45, WalkY=2.47, FarX=-27), :98 NoCollision, :112-117 lane Allowed checks, :121-128 ParkCart Solid.Add, :130-176 TendPorter; Source/Torrid/Borough.cpp:261-262, 968-985, 1394-1412; Docs/Spindle.md:162."
+  }
+ },
+ {
+  "id": "AU-01",
+  "verdict": "PROVED",
+  "evidence": "Code read on 36b026d. Source/Torrid/MarketAudio.inl:44,46,48 creates exactly three loops, all through StartLoop -> UTideAudio::LoopOn (MarketAudio.inl:27): WardLoom on Helper[1] (Machine=true), WorksPorter on Cart (Machine=true, only `if(Cart)`), StillHour on the block mesh at the stall centre (Machine=false, so ESpace::Swarm). TideAudio.cpp:558-569 LoopOn calls MakeWave(Name,true,true), which takes the mono point-source branch (TideAudio.cpp:277-282), then Emit(Wave, bMachine?Machine:Swarm, Offset, Parent, Level). Emit (TideAudio.cpp:473-541) builds one profile for every space with the same code: bSpatialize=true, SPATIALIZATION_Default, bAttenuate with a custom falloff curve, bAttenuateWithLPF (LPF from 20 kHz down to the per-space cutoff), bEnableOcclusion on ECC_Visibility (OcclusionVolumeAttenuation .56, LPF 2400 Hz), and bEnableReverbSend. It spawns with SpawnSoundAttached and that profile. There is no 2D fallback: when LoopOn returns null (muted, bad name or parent), MountMarketAudio sets MarketAudioFailed and retires every loop (MarketAudio.inl:49). The self-test at TideAudio.cpp:842-844 checks the same flags on an Emit voice. Recorded starts match the code: audioStarts in BenchMorning/Midday(+Chimes).json are WardLoom 0.34 machine 1, WorksPorter 0.00 machine 1, StillHour 0.16 machine 0, so 3 loops. BenchEvening(+Chimes).json has only WardLoom and StillHour, so 2 loops (no cart in the evening).",
+  "counterexample": "None. Caveat: NonSpatializedRadiusStart/End is 72/15 cm, so inside about 0.72 m a source blends toward non-spatialized. This is the engine's standard near-field blend, not a 2D voice. The tap's 'Chamber' cue is a 2D UI cue (SpawnSound2D path, SpindleRun.inl:113,125), but it is not one of the market loops.",
+  "replay": "cd /home/user/torrid && sed -n 25,51p Source/Torrid/MarketAudio.inl && sed -n 252,285p Source/Torrid/TideAudio.cpp && sed -n 473,541p Source/Torrid/TideAudio.cpp && sed -n 558,569p Source/Torrid/TideAudio.cpp && python3 -I /tmp/claude-0/aaa/au_replay.py",
+  "remaining_assumptions": "UE 5.x honours the attenuation override passed to SpawnSoundAttached (standard engine behaviour). The proof covers configuration only, not perceived spatial behaviour on a device (that is AU-02).",
+  "next_decisive_check": "None needed for the code claim. On-device behaviour is AU-02.",
+  "final": "PROVED",
+  "reviewer": {
+   "id": "AU-01",
+   "original_verdict": "PROVED",
+   "final_verdict": "PROVED",
+   "upheld": true,
+   "reason": "I re-read the code on 36b026d and it matches the claim. MountMarketAudio starts exactly three loops: WardLoom, WorksPorter (only if Cart) and StillHour. Each one goes StartLoop -> UTideAudio::LoopOn -> MakeWave(Name,true,true), which builds a mono point source, then -> Emit. Emit builds one attenuation profile for every ESpace, with bSpatialize=true, SPATIALIZATION_Default, a custom falloff, bAttenuateWithLPF, bEnableOcclusion on ECC_Visibility and bEnableReverbSend. It then spawns with SpawnSoundAttached using that profile. There is no 2D fallback: if any loop fails, every loop is retired. The 3-loop (morning/midday) and 2-loop (evening) counts match audioStarts in all six Bench*.json files. The claim covers configuration only. Whether occlusion has any practical effect is a separate question (AU-06), and so is behaviour on a real device (AU-02).",
+   "evidence": "Source/Torrid/MarketAudio.inl:25-50 (StartLoop/MountMarketAudio, Ok&= and RetireMarketAudio on failure); Source/Torrid/TideAudio.cpp:558-569 (LoopOn -> MakeWave(Name,true,true) -> Emit Machine/Swarm); TideAudio.cpp:473-541 (Emit profile fields; SpawnSoundAttached with Profile); TideAudio.cpp:842-844 (self-test asserts bSpatialize/bAttenuate/bAttenuateWithLPF/bEnableOcclusion). BenchMorning.json audioStarts [[WardLoom,0.34,1],[WorksPorter,0.00,1],[StillHour,0.16,0]]; BenchEvening.json audioStarts [[WardLoom..],[StillHour..]]."
+  }
+ },
+ {
+  "id": "AU-02",
+  "verdict": "UNKNOWN",
+  "evidence": "The only evidence is a prose claim at Docs/Spindle.md:178: 'The SpatialAudio test shot on this machine's output reads left 12.716 / 0.000, right 0.000 / 12.716, distant 0.000 / 1.013, PASS (fix on claude/spatial-audio-fix, f1e97c1)'. Commit f1e97c1 is an ancestor of main (git branch -a --contains f1e97c1 lists remotes/origin/main). The repository holds no SpatialAudio log. Tools/Soundstage/README.md:13 describes the check as 'a fresh development run with -TideTest=SpatialAudio' with the log at Saved/TorridQA-SpatialAudio/Offscreen.log, and Saved is not in the repo. The claim does not say the run used the packaged Chimes build. The packaged-build section (Docs/Spindle.md:188-215) reports only visual frame differences and capture timings, with no audio test.",
+  "counterexample": "None found. The evidence is missing, not contradicted.",
+  "replay": "cd /home/user/torrid && sed -n 178p Docs/Spindle.md && sed -n 13,17p Tools/Soundstage/README.md && git branch -a --contains f1e97c1 && git ls-files | grep -i -E 'Saved/|SpatialAudio.*\\.log' | head",
+  "remaining_assumptions": "That the 'this machine's output' run happened as described. Even so, it is a single sample from a development or editor run, not the packaged game.",
+  "next_decisive_check": "On the owner's PC, run the packaged Chimes executable with -TideTest=SpatialAudio on a real stereo device, commit the TORRID SPATIAL log lines (stereo/point/moved/fixed plus left/right/distant energies and PASS), and run Tools/Soundstage/stage.py --engine <log>.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "AU-02",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "The only evidence is a prose sentence in Docs/Spindle.md:178. The repository has no SpatialAudio log. Of the files matching spatial/soundstage/log, git ls-files lists only the Tools/Soundstage sources. Tools/Soundstage/README.md describes the check as 'a fresh development run with -TideTest=SpatialAudio', not a packaged run. f1e97c1 is an ancestor of HEAD, so the fix is on main, but no packaged-build audio log exists.",
+   "evidence": "Docs/Spindle.md:178 ('The SpatialAudio test shot on this machine's output reads left 12.716 / 0.000, right 0.000 / 12.716, distant 0.000 / 1.013, PASS (fix on claude/spatial-audio-fix, f1e97c1)'); Tools/Soundstage/README.md:13-17 (development run, log at Saved/TorridQA-SpatialAudio/Offscreen.log, not tracked); git merge-base --is-ancestor f1e97c1 HEAD -> true."
+  }
+ },
+ {
+  "id": "AU-03",
+  "verdict": "DISPROVED",
+  "evidence": "Code: MarketAudio.inl:61-69 switches the room on `(Here-Stall->Centre).Size()<70.`, a 70 m circle around the Moth stall. It never tests membership of the charter parcels. Spindle.inl:408-409 defines the charter as three parcels: Main (-12,4) plus (-12,3) and (-11,3). Recorded fields: in all six bench records (BenchMorning, BenchMidday, BenchEvening and their *Chimes packaged twins), stops 0-5 and 8 log 'room Old Chimes' and stops 6 'Instruments' and 7 'Public tap' log 'room street', so 2 room changes between stops per run. The Instruments stop is chosen by FindPitch (SpindleRun.inl:134-149) from Blocks.Find({-12,4})->Pitches, so it is a pitch on the main charter parcel, and the visitor stands 2.24 m in front of it. The Public tap stop is B->Fans[0] of the same block (Benchmark.inl:95-104). Geometry (reproduced Survey/Key from Borough.cpp:38-47,406-414): the parcel survey sites are 59.6 m, 70.8 m and 81.3 m from the Moth stall at X=-1324.789 Y=309.964 (Moth.json 'stop'). So the sites of (-12,3) and (-11,3) both lie outside the 70 m room. The room does switch, but its boundary does not follow the parcels.",
+  "counterexample": "Docs/Spindle/BenchMorningChimes.json (packaged) stops[6] name 'Instruments' (a Trade-3 pitch of charter parcel (-12,4)): audio = 'WardLoom 78.3m on 0.34; WorksPorter 81.7m on 0.00; StillHour 79.4m on 0.16; room street'. The same holds in all six Bench*.json files, and also at stops[7] 'Public tap'. A visitor inside the main charter parcel hears the street room.",
+  "replay": "cd /home/user/torrid && sed -n 59,69p Source/Torrid/MarketAudio.inl && sed -n 406,410p Source/Torrid/Spindle.inl && sed -n 134,149p Source/Torrid/SpindleRun.inl && python3 -I /tmp/claude-0/aaa/au_replay.py",
+  "remaining_assumptions": "The primary counterexample assumes only that FindPitch's pitches belong to parcel (-12,4), which is true by code. The secondary geometric figure assumes the Moth.json 'stop' coordinate is Stall->Centre in the same metre frame as Survey (consistent with MarketAudio.inl:48 using Stall->Centre-B->Site).",
+  "next_decisive_check": "Replace the 70 m radius with a point-in-polygon test against the three charter parcel outlines, then re-run the bench and confirm 'room Old Chimes' at Instruments and Public tap, plus a crossing log at the actual parcel edge.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "AU-03",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "The counterexample holds on this commit. TendMarketAudio decides the room with `(Here-Stall->Centre).Size()<70.`, a 70 m radius, not a test of the charter parcels. The charter is three parcels: Main (-12,4) plus (-12,3) and (-11,3) (Spindle.inl:408-409). The Instruments stop comes from FindPitch, which only searches Blocks.Find({-12,4})->Pitches and stands the visitor 2.24 m in front of the pitch. That pitch is therefore on the main charter parcel, yet all six bench records log 'room street' there and at Public tap (B->Fans[0] of the same block). So a visitor inside the charter parcels hears the street room, which contradicts the doc's 'enters inside the charter parcels and leaves beyond them'.",
+   "evidence": "Source/Torrid/MarketAudio.inl:63 `const bool InMarket=(Here-Stall->Centre).Size()<70.;`; Source/Torrid/Spindle.inl:408-409; Source/Torrid/SpindleRun.inl:134-149 (FindPitch on block {-12,4}); Source/Torrid/Benchmark.inl:95-104 (Public tap = B->Fans[0]). Docs/Spindle/BenchMorningChimes.json stops[6] 'Instruments' audio 'WardLoom 78.3m on 0.34; WorksPorter 81.7m on 0.00; StillHour 79.4m on 0.16; room street'. The same holds in BenchMorning/Midday/Evening and their Chimes twins, stops 6 and 7."
+  }
+ },
+ {
+  "id": "AU-04",
+  "verdict": "UNKNOWN",
+  "evidence": "Proved parts: (1) The pass adds or changes no audio asset. `git diff --name-only f3453c3^ 36b026d` shows no .wav, AudioSource, VO_ or Fish file, and no Assets.json audio line. (2) The three masters keep their release hashes from the first recorded commit 6a002c1 and never changed afterwards (git log -S on each hash in Assets.json returns only 6a002c1): StillHour 96624f2d..., WardLoom 4eaf4203..., WorksPorter f9df2a4e.... (3) The pass plays no voice: MarketAudio/Moth/Vendors/Porter/Benchmark/Spindle*.inl make no Speak or VO_ call, only LoopOn/SetLocation and the existing 'Chamber' cue. The two Fish Audio lines exist only on the unpushed PC branch and are absent here. Not provable from the repo: (a) ElevenLabs origin. Tools/eleven_master.py:39-44 lists StillHour, WardLoom and WorksPorter in its ElevenLabs master allowlist, but its Provenance.json is written under Saved/ (untracked), and Tools/bell_audio.py:37 can also synthesize a 'StillHour'.wav into Content/AudioSource. (b) Spend. AGENTS.md and *.ledger.json are gitignored. The SKILL.md current state lists budgets as 'reported, unreconciled'.",
+  "counterexample": "None found. No routing violation is visible in the pass's diff.",
+  "replay": "cd /home/user/torrid && for h in 96624f2dacfc35b7 4eaf4203813926ba f9df2a4eb1f84add; do git log --oneline -S\"$h\" -- Assets.json; done; git diff --name-only f3453c3^ 36b026d | grep -i -E '\\.wav|AudioSource|VO_|fish'; sed -n 1,8p Source/Torrid/MarketAudio.inl; sed -n 36,44p Tools/eleven_master.py; sed -n 37p Tools/bell_audio.py; grep -E 'ledger|AGENTS' .gitignore",
+  "remaining_assumptions": "That the hashes recorded in 6a002c1 are the ElevenLabs masters (ch09/SKILL.md says '106/106 sound effects replaced via ElevenLabs', but the per-file provenance is local only).",
+  "next_decisive_check": "On the owner's PC, run Tools/eleven_master.py --verify and match Saved/Studio/sound/Masters/Provenance.json entries for the three names against the Assets.json hashes. Reconcile the local ElevenLabs/Fish ledgers to show no charge during the Old Chimes pass.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "AU-04",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "I reproduced the parts the repo can show. The three master hashes appear in Assets.json only in 6a002c1, so they were never changed afterwards. The pass diff from f3453c3^ to 36b026d touches no .wav, AudioSource, VO_ or Fish file and no Assets.json entry. The market, Moth, vendor, porter and benchmark files make no Speak or VO_ call. Two things cannot be settled from the repo. First, ElevenLabs origin: Tools/bell_audio.py:37 can also synthesize 'StillHour', and Provenance.json is local only. Second, spend: AGENTS.md and *.ledger.json are gitignored (.gitignore:17,21). UNKNOWN is correct.",
+   "evidence": "git log -S for 96624f2dacfc35b7 / 4eaf4203813926ba / f9df2a4eb1f84add -- Assets.json -> only 6a002c1; git diff --name-only f3453c3^ 36b026d | grep -iE 'wav|AudioSource|VO_|fish|Assets.json' -> empty; Tools/eleven_master.py:42-44 allowlist includes StillHour, WardLoom, WorksPorter; Tools/bell_audio.py:37 sound('StillHour',...); .gitignore:17 AGENTS.md, :21 *.ledger.json."
+  }
+ },
+ {
+  "id": "AU-05",
+  "verdict": "UNKNOWN",
+  "evidence": "Code: WorksPorter is mounted on the cart (MarketAudio.inl:46) at level 0, and TendMarketAudio sets its volume to 0.5 only while PorterStage==0 (MarketAudio.inl:57-58), which is the haul-in stage (Porter.inl:146). It is 0 in stages 1-5, including the walk-out, when the cart stays parked. The helper's loop is WardLoom, a reused loom clatter on Helper[1] at 0.34 (MarketAudio.inl:43-44); it is positioned, and the benches log it 'on 0.34' at every stop. Measurements: every stop in BenchMorning/Midday and their Chimes twins logs 'WorksPorter ... 0.00' (36 stop records, all 0.00). The evening runs have no cart loop. The only meter is main-submix RMS per stop (Benchmark.inl:12-34), which is not per-source and stays flat at 0.1218-0.1368 left across all stops whatever the emitter distance. The films ran on the null mixer (Docs/Spindle.md:186). No metered or recorded window covers the haul.",
+  "counterexample": "None. The cart was never measured during its haul, so audibility is neither shown nor refuted.",
+  "replay": "cd /home/user/torrid && sed -n 43,58p Source/Torrid/MarketAudio.inl && sed -n 130,147p Source/Torrid/Porter.inl && python3 -I /tmp/claude-0/aaa/au_replay.py",
+  "remaining_assumptions": "'Loops started' (audioStarts) shows the component exists, not that it is audible.",
+  "next_decisive_check": "In the packaged game on a real device, add a per-source meter (an isolated submix or envelope follower on the WorksPorter component) or make a device recording during PorterStage 0 of the morning haul, and report non-zero output with the ear distance.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "AU-05",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "Confirmed. WorksPorter is set to 0.5 only while PorterStage==0, the haul-in stage (Porter.inl:149, Stage==0 lerps FarX->CartX while Pulling), and to 0 otherwise. All 36 morning/midday stop records log WorksPorter at 0.00. The only meter is the main-submix RMS per stop (the 'mixer' field), which is not per-source, and no metered window covers the haul. No evidence shows or refutes that the cart is audible during the haul.",
+   "evidence": "Source/Torrid/MarketAudio.inl:57-58 `SetVolumeMultiplier(PorterStage==0?.5f:0.f)`; Source/Torrid/Porter.inl:108,135,149; Docs/Spindle/BenchMorning*.json and BenchMidday*.json: every stops[i].audio shows 'WorksPorter ... 0.00'; stops[i].mixer has only buffers/rmsLeft/rmsRight on the main submix."
+  }
+ },
+ {
+  "id": "AU-06",
+  "verdict": "DISPROVED",
+  "evidence": "Occlusion is configured (TideAudio.cpp:522-527, ECC_Visibility, simple collision), but street geometry has nothing for the trace to hit. Borough.cpp:264 creates every block's UProceduralMeshComponent with SetCollisionEnabled(NoCollision), and Borough.cpp:323 calls CreateMeshSection with bCreateCollision=false. Placed exhibits get NoCollision at Borough.cpp:343. The market's other attached pieces (Moth.inl, Vendors.inl, Porter.inl:98) are also NoCollision. The only non-NoCollision component in Source/Torrid is in the unrelated ExchangeRun.inl:29. The project records the defect itself at Docs/Spindle.md:186: 'Not verified: ... occlusion in practice (the street meshes carry no collision, so the traces find nothing)'. No with/without-occluder meter reading exists.",
+  "counterexample": "Source/Torrid/Borough.cpp:264 `G->SetCollisionEnabled(ECollisionEnabled::NoCollision);` and :323 `CreateMeshSection(..., false)` on the block mesh that carries the stalls and buildings. With no collision, a visibility trace from the listener to, for example, WardLoom on Helper[1] behind a building returns no hit, so occlusion gain and LPF stay at their unoccluded values. Recorded admission: Docs/Spindle.md:186.",
+  "replay": "cd /home/user/torrid && sed -n 260,266p Source/Torrid/Borough.cpp && sed -n 320,345p Source/Torrid/Borough.cpp && grep -rn -E 'SetCollisionEnabled' Source/Torrid | grep -v NoCollision && sed -n 186p Docs/Spindle.md",
+  "remaining_assumptions": "That no other actor with visibility collision (for example level geometry outside Source/Torrid) sits between the market sources and the listener. None is referenced for Old Chimes.",
+  "next_decisive_check": "Give the street meshes simple visibility collision (or a dedicated occlusion channel), then meter one loop with and without a building between it and the listener and show the gain or LPF change.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "AU-06",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed on this commit. The block mesh that carries the stalls and buildings is created with NoCollision (Borough.cpp:264), and its sections are made with bCreateCollision=false (Borough.cpp:323). Exhibits are also NoCollision (Borough.cpp:343), as are the market add-ons in Vendors.inl:77,96, Porter.inl:98 and Moth.inl:199,212. The only non-NoCollision SetCollisionEnabled in Source/Torrid is ExchangeRun.inl:29 (QueryOnly), which is unrelated to Old Chimes. A visibility trace with simple collision therefore has nothing to hit on street geometry, so occlusion cannot change gain or LPF. The project records the same defect in Docs/Spindle.md:186.",
+   "evidence": "Source/Torrid/Borough.cpp:264 `G->SetCollisionEnabled(ECollisionEnabled::NoCollision);`; Borough.cpp:323 `G->CreateMeshSection(..., Part.Tangents, false);`; Borough.cpp:343; TideAudio.cpp occlusion config ECC_Visibility, bUseComplexCollisionForOcclusion=false; Docs/Spindle.md:186 'occlusion in practice (the street meshes carry no collision, so the traces find nothing)'."
+  }
+ },
+ {
+  "id": "AU-07",
+  "verdict": "DISPROVED",
+  "evidence": "This is a human judgement, and no device recording of the packaged route exists. The films were captured on the null mixer, and captures run with sound off (MarketAudio.inl:17 turns market audio off under -NoSound). Docs/Spindle.md:186 says: 'Not verified: the mix by ear (the films are captured on the null mixer, which drives the emitters without a device) ... Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market'. That is a recorded below-the-brief admission for exactly this obligation. The bench meter is not a balance measurement either: main-submix RMS left stays at 0.1218-0.1368 across all stops in all six Bench*.json files, from 2.8 m to 92.6 m from WardLoom. That is consistent with the score dominating and the market loops being negligible in the sum. The .webp captures carry no audio, so they cannot inform this obligation. The PC-only audio-density work is not part of this artifact.",
+  "counterexample": "Docs/Spindle.md:186 'Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market'. Docs/Spindle/BenchMorning.json stops[1] rmsLeft 0.12742 (WardLoom 2.8 m) vs stops[7] rmsLeft 0.12729 (WardLoom 92.6 m): the market loops make no measurable difference to the mix.",
+  "replay": "cd /home/user/torrid && sed -n 186p Docs/Spindle.md && python3 -I /tmp/claude-0/aaa/au_replay.py",
+  "remaining_assumptions": "The final acceptance is the owner's judgement. This verdict rests on the project's own recorded admission, not on listening.",
+  "next_decisive_check": "Record the packaged five-minute route on a real device with the default mix, and give it to the owner for a listening judgement against the reference atmosphere.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "AU-07",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "UNKNOWN",
+   "upheld": false,
+   "reason": "The threshold is the owner's judgement, and neither the owner's judgement nor the acceptable evidence (a device recording of the packaged route) exists. The checker's counterexample is an agent-written self-assessment ('Still below the brief') plus RMS on the null-mixer main submix. Neither is a validated violation of 'sounds alive and balanced'. The RMS comparison is confounded. Score content varies by stop: the Ice cart stop is 0.13683 while Market row is 0.12742 and Public tap is 0.12729. The meter also cannot separate the loops from the score. These are strong negative indicators, and the evidence certainly does not support the property. But a human-judgement obligation with no listening evidence and no owner verdict is UNKNOWN, not DISPROVED.",
+   "evidence": "Docs/Spindle.md:186 ('Not verified: the mix by ear (the films are captured on the null mixer...) ... Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market'); Docs/Spindle/BenchMorning.json stops[1].mixer.rmsLeft 0.12742, stops[3] 0.13683, stops[7] 0.12729; MarketAudio.inl:17 market audio off under -NoSound; no device recording in the repo."
+  }
+ },
+ {
+  "id": "AU-08",
+  "verdict": "DISPROVED",
+  "evidence": "Code: TendMarketAudio calls Pawn->Sound->SetLocation(InMarket?5:4) on every boundary crossing (MarketAudio.inl:64-68). In SetLocation (TideAudio.cpp:405-454), the early return only applies when Next==Area, and 4 != 5. So every crossing runs StartLoop(Locations[Area].Music) (TideAudio.cpp:439), which makes a new 2D component from MakeWave and FadeIns it over 1.26 s (TideAudio.cpp:333-345), then RetireLoop(Score,1.61f) fades out the old one. Locations[4] and [5] are both 'StreetSong' (TideAudio.cpp:39-41), so the same song restarts from its beginning. The crossing also calls InterruptSpeech() and fades the Trade and Street cue groups. Crossing log: each of the six Bench*.json runs records 2 room changes between stops (Old Chimes -> street before 'Instruments', street -> Old Chimes before 'Skyline'), so at least 2 restarts per run. The project records this at Docs/Spindle.md:186: 'the area switch restarts the street song at the market boundary because the area table ties music to room'.",
+  "counterexample": "TideAudio.cpp:408 `if (Next == Area && Score.IsValid() && Score->IsPlaying()) return;` is not taken for 4->5, so :439 `StartLoop(TidePcm::Locations[Area].Music, ...)` starts a fresh StreetSong. Docs/Spindle/BenchMorningChimes.json stops[5] 'Pottery' room Old Chimes -> stops[6] 'Instruments' room street is one recorded crossing, and therefore one restart.",
+  "replay": "cd /home/user/torrid && sed -n 33,42p Source/Torrid/TideAudio.cpp && sed -n 333,357p Source/Torrid/TideAudio.cpp && sed -n 405,454p Source/Torrid/TideAudio.cpp && sed -n 63,68p Source/Torrid/MarketAudio.inl && python3 -I /tmp/claude-0/aaa/au_replay.py",
+  "remaining_assumptions": "That a new USoundWaveProcedural from MakeWave plays from sample 0. This is consistent with the code and with the doc's own 'restarts' admission.",
+  "next_decisive_check": "Split music from room in SetLocation (keep Score when the Music name is unchanged), then log the score component identity or playback position across a crossing and show zero restarts.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "AU-08",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Confirmed by code read. Each room flip calls SetLocation(5 or 4) (MarketAudio.inl:64-67). The early return at TideAudio.cpp:408 needs Next==Area, so it is skipped when crossing between areas 4 and 5. StartLoop(Locations[Area].Music) at :439 then creates a new CreateSound2D component from a fresh MakeWave. The procedural underflow lambda starts at Offset=Start, so playback begins at sample 0. The old score is retired with RetireLoop(Score,1.61f). Both areas use 'StreetSong', so the same song restarts. Each of the six bench records shows two crossings (stop 5 -> 6 Old Chimes -> street, stop 7 -> 8 street -> Old Chimes), so there are at least 2 restarts per run. The doc's own admission at Docs/Spindle.md:186 agrees.",
+   "evidence": "Source/Torrid/TideAudio.cpp:39-41 (Locations[4] and [5] both StreetSong); :405-454 SetLocation (:408 early return, :439 StartLoop, RetireLoop(Score,1.61f)); :333-345 StartLoop -> MakeWave + CreateSound2D + FadeIn; MakeWave lambda `[Data, Start, Offset = Start, bRepeat]`; Docs/Spindle/BenchMorningChimes.json stops[5] 'room Old Chimes' -> stops[6] 'room street' -> stops[8] 'room Old Chimes'."
+  }
+ },
+ {
+  "id": "FP-01",
+  "verdict": "DISPROVED",
+  "evidence": "The repo has a partial set for Orso only. Docs/Spindle/MothReturnFace/Serve/Back.webp and MothFitWork.webp are Blender returns. MothAfter.webp is the editor. Bench{Morning,Midday,Evening}OrsoChimes.webp are packaged stills, but they show one frontal view at about 2.5 m, with no reverse or grazing angle. No mismatch list exists for any asset. Spindle.md records the gaps itself: line 48 'Not verified: the packaged game' (Orso); line 100 'Not verified: LOD1 and LOD2 faces and hands under a close inspection camera (judged from the 6 m stall view only)'; line 170 'Not verified: decals under the night sun ... the packaged game'; line 168 is still the DECAL_TABLE placeholder. M_Brine_Decal and M_Salt_Decal have no capture of any stage in Docs/Spindle. MothReturnBack.webp, which I viewed, is a Blender back render with no Unreal counterpart.",
+  "counterexample": "Decal materials M_Brine_Decal and M_Salt_Decal: 0 of 4 stages captured and no mismatch list (Spindle.md:166-170). Vendor LOD1 and LOD2: no close capture, recorded as not verified at Spindle.md:100.",
+  "replay": "ls /home/user/torrid/Docs/Spindle/ | grep -iE 'moth|decal|lod'; sed -n '48p;100p;168,170p' /home/user/torrid/Docs/Spindle.md",
+  "remaining_assumptions": "Saved/Studio is gitignored, so captures on the owner's PC may exist. This verdict rests on the repo record and on Spindle.md's own 'not verified' admissions.",
+  "next_decisive_check": "For SK_Orso, SK_Oilskin, A_Counter, the vendor LODs and both decal materials, produce original, Blender, re-export and cooked Unreal captures at close range, at gameplay distance and from a reverse or grazing angle, each with a written mismatch list.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-01",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Docs/Spindle has no matched four-stage set for any asset of the pass. The decals and the vendor LODs have no capture set at all, and no mismatch list exists for any asset. Spindle.md records these gaps itself.",
+   "evidence": "The non-bench files in Docs/Spindle are MothAfter/Before/Evening/Morning/FitWork/ReturnBack/ReturnFace/ReturnServe.webp, Sky*.webp and JSON. None of them is a decal or LOD capture, and Previews/Studio/*.html never mentions a decal. The decal materials are loaded at Moth.inl:133-134 (/Game/Workshop/Moth/M_Brine_Decal, M_Salt_Decal). Spindle.md:168 is still the 'DECAL_TABLE' placeholder. Spindle.md:170 reads 'Not verified: decals under the night sun ... the packaged game', and :100 reads 'Not verified: LOD1 and LOD2 faces and hands under a close inspection camera'. Smallest counterexample: M_Brine_Decal and M_Salt_Decal have 0 of 4 stages and no mismatch list."
+  }
+ },
+ {
+  "id": "FP-02",
+  "verdict": "UNKNOWN",
+  "evidence": "The repo has no round-trip comparator output for SK_Orso or SK_Oilskin. Only Docs/Spindle.md, Tools/import_moth.py, Tools/moth_look.py, Tools/moth_tailor.py and Source/Torrid/Moth.inl mention them. import_moth.py asserts 38 morphs and a 15 s length, which is not a --materials/--skin comparison. Art/Moth/imported.json, cited at Spindle.md:37, is not in the checkout. Spindle.md:37 cites ../Saved/Studio/Moth/Blender, which is gitignored (.gitignore line 5 'Saved/').",
+  "counterexample": "None found. The evidence is missing.",
+  "replay": "cd /home/user/torrid && grep -rlE 'SK_Orso|SK_Oilskin|imported.json' --exclude-dir=.git . ; ls Art/Moth",
+  "remaining_assumptions": "The comparator output may exist on the owner's PC.",
+  "next_decisive_check": "Run .agents/skills/unreal-import-fidelity/scripts/compare.py with --materials and --skin on the source FBX against the Unreal re-export for SK_Orso and SK_Oilskin, and commit the output.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "FP-02",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "No comparator output exists. The source FBX directory is not in the checkout, so the comparison cannot be re-run here.",
+   "evidence": "Tools/import_moth.py:45 sets D=mat.ART/'Moth' and line 59 reads D/(name+'.fbx'). Art/Moth does not exist in the checkout ('ls Art/Moth' gives No such file), and .gitignore:27 '/Art/*' excludes it. No compare.py output for SK_Orso or SK_Oilskin is committed anywhere."
+  }
+ },
+ {
+  "id": "FP-03",
+  "verdict": "TESTED_ONLY",
+  "evidence": "Six Bench*.json runs (editor and packaged, three phases, 9 stops each) log fallback 0 at all 54 stop records; the 27 packaged stops sum to 0. The scan code is Source/Torrid/Benchmark.inl:128-148. It checks material names for 'WorldGridMaterial' or 'DefaultMaterial' on slot 0 only, for exhibits of block (-12,4) within 9 m (900 cm), plus all slots of vendors within 9 m. Orso's textures are counted for residency through MothTextures, but his materials are not name-scanned. The porter, cart, decals, towers and architecture are not scanned. The tap and skyline stops scan 0 maps. I saw no checkerboard in the stills I viewed (Orso, Cart, Pear, Row, Tram, Skyline).",
+  "counterexample": "None found. Coverage is partial.",
+  "replay": "python3 -I /tmp/claude-0/aaa/fp_check.py /home/user/torrid   (prints 'fallback sum 0' per run); sed -n 115,150p /home/user/torrid/Source/Torrid/Benchmark.inl",
+  "remaining_assumptions": "A name match does not detect a visible-pixel fallback, and unscanned components could still draw a fallback.",
+  "next_decisive_check": "Run a per-component material audit (all slots) of every primitive in view at each stop, plus a visible-pixel checkerboard detector on the decoded packaged frames.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "FP-03",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": true,
+   "reason": "The logged fallback count is 0, but the scan is a partial name check. Benchmark.inl:131-148 confirms it covers slot 0 of block (-12,4) exhibits within 900 cm plus the vendor materials. The stills I viewed show no checkerboard. This is sampled support, not proof over everything drawn on the route.",
+   "evidence": "Benchmark.inl:133 flags a fallback only when the name contains 'WorldGridMaterial' or equals 'DefaultMaterial'. Line 146 scans exhibits with Unit->GetMaterial(0) only. Orso's maps are counted through MothTextures for residency, but his materials are not name-scanned. In BenchCompareChimes.json both builds report maps resident equal to maps at every stop. I viewed BenchEveningTramChimes.webp and BenchMorningCartChimes.webp and saw no checkerboard."
+  }
+ },
+ {
+  "id": "FP-04",
+  "verdict": "TESTED_ONLY",
+  "evidence": "Residency, as logged: in all 6 Bench runs, mapsResident == maps at every stop. Orso's stop is 50/50 in Morning and Midday and 44/44 in Evening, in both the editor and packaged (Chimes) runs. Moth.json residency is 29/29 with incomplete []. Its map list shows 2048\u00b2 at 12/12 and 4096\u00b2 at 13/13. Vendor maps are partly resident (Orso stop 6/12, Pear 12/24), which is excluded by design. This is a logged sample taken while the camera holds at each stop. No native-resolution close capture with a sharpness check exists. All captures are 1280\u00d7720, and Orso is a mid-frame figure in BenchMorningOrsoChimes.webp. patterns.md and the skill both say residency alone cannot establish sharpness.",
+  "counterexample": "None found.",
+  "replay": "python3 -I /tmp/claude-0/aaa/fp_check.py /home/user/torrid   (lines 'FP-04 orso' and 'all maps resident==total True')",
+  "remaining_assumptions": "The residency figures are engine-logged samples. Sharpness is unchecked.",
+  "next_decisive_check": "Capture Orso's face and hands and the counter stock at native resolution and close range in the packaged build, then compare texel detail against the source maps.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "FP-04",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "UNKNOWN",
+   "upheld": false,
+   "reason": "The property has two parts: fully resident, and visibly sharp at native resolution. Logged residency supports the first part (for example, Orso's counter at 50/50 in both builds in Morning). The second part has no evidence at all. Every capture is 1280\u00d7720 and no close native-resolution capture exists, and patterns.md and the skill both say residency alone cannot establish sharpness. With one required part entirely missing, the property as a whole is UNKNOWN rather than tested.",
+   "evidence": "BenchCompareChimes.json Morning 'Orso's counter' has mapsEditor 50/50 and mapsPackaged 50/50. Moth.json size is 1280\u00d7720. No close-up native-resolution capture of Orso's face or hands, or of the counter stock, exists in Docs/Spindle."
+  }
+ },
+ {
+  "id": "FP-05",
+  "verdict": "DISPROVED",
+  "evidence": "Docs/Spindle/Moth.json vendorMaps lists 24 maps, and 21 of them are 32\u00d732: T_Sef_Coat_*, T_Sef_Skin_*, T_Sef_Wire_*, T_Loom_Cicada_*, T_Mara_Coat_*, T_Mara_Skin_*, T_Mara_Wire_*. Only T_Loom_Twill_* are 2048\u00b2. Spindle.md:82 confirms '32\u00d732 skin stubs'. These maps sit on vendors in view at the stops: Bench logs vendorMaps 24 at the Pear and Pottery stops and 12 at Orso's stop, within 9 m. Vendor faces appear in BenchMiddayPearChimes.webp. Orso's 29 maps all pass the floor (1024\u00b2, 2048\u00b2, 4096\u00b2). No px/m measurement near the counter exists.",
+  "counterexample": "Moth.json vendorMaps 'T_Mara_Skin_Base 32x32' (and 20 more at 32\u00d732), drawn on the vendor visible behind the Pear house counter in BenchMiddayPearChimes.webp. 32 < 1024.",
+  "replay": "python3 -I /tmp/claude-0/aaa/fp_check.py /home/user/torrid   (prints 'FP-05 vendorMaps <1024: 21 of 24')",
+  "remaining_assumptions": "I assume the listed 32\u00d732 maps are the ones actually sampled by the vendor materials, as Benchmark.inl's GetUsedTextures scan and Spindle.md:82 indicate.",
+  "next_decisive_check": "Replace the vendor skin, coat and wire stubs with maps of at least 1024\u00b2, then audit dimensions and UV density for every map on the route, including a 1024-2048 px/m check for the counter goods.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-05",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "I reproduced it. Moth.json vendorMaps lists 21 of 24 maps at 32\u00d732. Vendors.inl:116-130 collects these through GetUsedTextures on every vendor part's materials and logs GetSizeX/GetSizeY, so they are the maps the visible vendors actually sample.",
+   "evidence": "Docs/Spindle/Moth.json vendorMaps includes 'T_Mara_Skin_Base 32x32', 'T_Sef_Skin_Base 32x32' and others. Only T_Loom_Twill_* are 2048x2048. Vendors.inl:129 logs 'MOTH vendor map %s %dx%d'. Spindle.md:82 reads '24, 2K and 4K cloth plus 32\u00d732 skin stubs'. 32 is below the 1024 floor."
+  }
+ },
+ {
+  "id": "FP-06",
+  "verdict": "PROVED",
+  "evidence": "BenchCompareChimes.json holds 27 stop records (3 phases \u00d7 9). The maximum meanDelta is 2.305 (Morning, Tram 02 approach), and all 27 values are below 4.0. The file's threshold is 4.0, worstMeanDelta 2.305 and passed true. packagedModule 0a2731fb\u2026 is the same in all three phases and matches Bench*Chimes.json. The check over the recorded values is exhaustive.",
+  "counterexample": "None.",
+  "replay": "python3 -I /tmp/claude-0/aaa/fp_check.py /home/user/torrid   (line 'FP-06 max ... all<4 True')",
+  "remaining_assumptions": "The record faithfully reflects moth_bench_compare.py decoding of the films. The films under Saved/ are not in the repo, so decoding was not re-run. This shows editor/packaged consistency only, not fidelity.",
+  "next_decisive_check": "Re-run Tools/moth_bench_compare.py on the release films against the packaged films to confirm the record.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "FP-06",
+   "original_verdict": "PROVED",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": false,
+   "reason": "I can reproduce the arithmetic over the record: 27 meanDelta values, maximum 2.305, all below 4. I cannot reproduce the measurement itself. The films are under Saved/ and not in the repo. moth_bench_compare.py decodes one frame per stop, taken 3 s before the stop frame ((frame-1)/rate-3; 6 s for index 0). So the evidence is a logged sampled measurement that cannot be re-derived on this checkout. Under the instruction to downgrade a PROVED that cannot be reproduced, it becomes TESTED_ONLY. It also shows consistency between the two builds only, not fidelity.",
+   "evidence": "BenchCompareChimes.json: threshold 4.0, worstMeanDelta 2.305, passed True; my walk found meanDelta n=27, max=2.305. Tools/moth_bench_compare.py lines 24-29 run ffmpeg on R/a['film'] and R/b['film'], and those films are not in the checkout. The tool's pass test is worst<=4, not <4, which makes no difference at 2.305."
+  }
+ },
+ {
+  "id": "FP-07",
+  "verdict": "DISPROVED",
+  "evidence": "Exceeded triggers on record: arrival at the fish stall 6,412,346 faces (Spindle.md:109; Moth.json skyline.geometryAfter is 6,411,824, a mismatch). Both are above the 2.4M combined trigger. The near tier 6,235,633 is above 1.6M block triangles. Fifteen vendors at LOD0 total 4,187,960, which Spindle.md:81 itself flags as 'above the 2.4M district review threshold'. A grep for any review record (2.4M, 1.6 million, 5%, review of arrival geometry) across Docs, Previews and the history skill finds only the threshold statements. The towers pass applied the agent's own '3%' limit (Spindle.md:110) instead.",
+  "counterexample": "Spindle.md:81 '4,187,960, above the 2.4M district review threshold' with no review on record; Spindle.md:109 6,412,346 faces with no review.",
+  "replay": "cd /home/user/torrid && sed -n '81p;108,111p' Docs/Spindle.md && grep -rniE '2\\.4M|2\\.4 million|1\\.6 million|5%' Docs/*.md .agents/skills/torrid-project-history/*.md",
+  "remaining_assumptions": "A review could exist off-repo. None is recorded on this commit.",
+  "next_decisive_check": "Write a geometry review for the arrival count with vendors, dressing, porter and towers combined, as CityProduction.md:67 requires.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-07",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "The trigger values are on record, and no review exists. The arrival before the pass (6,405,807) was already past 2.4M, and the pass added to it with only a self-chosen 3% check.",
+   "evidence": "Docs/CityProduction.md:67 reads 'Inspect any change past 1.6 million block triangles, 2.4 million combined, or a 5% rise at one stop.' Spindle.md:81 reads '4,187,960, above the 2.4M district review threshold'. Spindle.md:108-110 records 6,405,807, then 6,412,346, 'Increase 0.102% (limit 3%)'. Moth.json skyline.geometryAfter is 6411824, which disagrees with 6,412,346. A grep for a geometry review across Docs and .agents finds only the threshold lines (cheatsheet.md:33, SKILL.md:74)."
+  }
+ },
+ {
+  "id": "FP-08",
+  "verdict": "DISPROVED",
+  "evidence": "Vendors alone at their lowest LOD add 490,547 triangles (VendorLods measurements, Moth.json vendors, VendorPerf.json). That is 7.65% of 6,412,346 (7.66% of the 6,405,807 plain-tower arrival). At LOD1 it is 1,453,386 (22.67%), and at LOD0 4,187,960 (65.3%). Other rises in the same pass: towers +6,539 (6,412,346 \u2212 6,405,807), dressing +59,446 at LOD2 in the Morning phase (Spindle.md:64). The combined lower bound is at least 556,532, about 8.7%, before counting the porter. No review is recorded. Spindle.md:110 compares the towers only against a self-chosen 3%.",
+  "counterexample": "Vendors at LOD2: 490,547 / 6,412,346 = 7.65% > 5%, with no review on record.",
+  "replay": "python3 -I /tmp/claude-0/aaa/fp_check.py /home/user/torrid   (lines 'FP-08 vendors ...')",
+  "remaining_assumptions": "The tower 'arrival geometry' figure is assumed to count block faces without the skeletal vendors (they are reported separately). If the vendors were already inside it, the rise against the Westgate baseline is larger, so the conclusion holds either way.",
+  "next_decisive_check": "Record the Westgate arrival count with the same counter, the combined pass count and a written review.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-08",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "The arithmetic holds: 490,547 / 6,412,346 = 7.65%, which is above the 5% trigger, and no review is recorded. Vendors.inl:113-114 sums the vendor faces separately from the block (VendorTriangles at the LOD2 tier), which supports the checker's assumption that they are additive to the arrival count.",
+   "evidence": "Vendors.inl:113 'VendorTriangles+=Tier[2]', logged separately at :131. Spindle.md:110 applies only 'limit 3%' to the towers. CityProduction.md:67 sets the 5% trigger."
+  }
+ },
+ {
+  "id": "FP-09",
+  "verdict": "UNKNOWN",
+  "evidence": "VendorLods.json lists 7 meshes (SK_EX_Sef, Boots, Breeches, Jacket, Belt, Silk, SK_EX_Mara), each with lodsBefore 1, lods 3, screen [1.0, 0.26, 0.1] and keep [1.0, 0.35, 0.12]. The reducer kept 26.9% of Sef's vertices and 28.0% of Mara's at LOD2, against 12% requested. VendorPerf exchange gallery: 7 frames at LOD0 only, max mean delta 0.027. The face-and-hand part of the property has no evidence. Spindle.md:100 says 'Not verified: LOD1 and LOD2 faces and hands under a close inspection camera (judged from the 6 m stall view only)'. The LOD count comes from the record, not from asset inspection, because Content is not in the repo.",
+  "counterexample": "None found.",
+  "replay": "python3 -I -c \"import json;d=json.load(open('/home/user/torrid/Docs/Spindle/VendorLods.json'));print({k:(v['lods'],v['screen'],v['verts']) for k,v in d.items()})\"",
+  "remaining_assumptions": "That LS_Vendors is applied as recorded in the cooked build.",
+  "next_decisive_check": "Take close captures of a Sef and a Mara vendor at about 6 m and 15 m (the LOD1 and LOD2 switches) in the packaged build, and review the faces and hands.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "FP-09",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "The LOD count and screen sizes are recorded, not inspected, because Content is not in the repo. The faces-and-hands part has no evidence, and Spindle.md:100 admits it was not verified.",
+   "evidence": "VendorLods.json lists lods 3 and screen [1.0,0.26,0.1]. Spindle.md:100 reads 'Not verified: LOD1 and LOD2 faces and hands under a close inspection camera (judged from the 6 m stall view only)'."
+  }
+ },
+ {
+  "id": "FP-10",
+  "verdict": "DISPROVED",
+  "evidence": "The duration and manifest parts pass. All 6 Bench JSONs have frames 3600, rate 12 and seconds 300 (3600/12 = 300.0), with 9 stops in index order at frames [336, 696, 1176, 1464, 1824, 2184, 2568, 3000, 3600]. Each editor film's filmSha and filmBytes match Films.json, internally. Release.json lists all 3 as verified, but I did not download the release. The 'delivery route in action' part fails. Porter.inl SeatPorter (lines 78-83) returns before creating a porter in Evening and parks the cart with no porter at Midday, so 2 of 3 films cannot show a delivery. In the Morning film, the stage table at Porter.inl:135-140 ends the whole sequence 44.49 s after PorterStart at 1.11 m/s, and Benchmark.inl:9-11 puts Orso's stop at 58 s and the Ice cart stop at 98 s. BenchMorningCartChimes.webp (frame 1464) shows the cart parked with ice and no porter. The route also moves the pawn per stop with Stream(true) (Benchmark.inl lines 61, 85, 102, 110).",
+  "counterexample": "BenchMiddayChimes/BenchEveningChimes films: no porter exists by construction (Porter.inl:78-83). Morning: Ice cart stop at frame 1464 (BenchMorningCartChimes.webp) shows the cart parked and no porter.",
+  "replay": "python3 -I /tmp/claude-0/aaa/fp_check.py /home/user/torrid ; python3 -I /tmp/claude-0/aaa/porter_timing.py 1.11 ; sed -n 70,84p /home/user/torrid/Source/Torrid/Porter.inl",
+  "remaining_assumptions": "The films were not decoded. If Stream(true) rebuilt block (-12,4), the porter would re-seat and restart in the Morning film. That cannot change the Midday or Evening films.",
+  "next_decisive_check": "Decode the Morning film and find the porter's frames. Then re-film with the porter's walk timed to the route stops.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-10",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "The code confirms the counterexample. In Evening, SeatPorter returns before it creates a cart or porter. At Midday it parks the cart and returns before it creates a porter. So 2 of the 3 release films cannot show the delivery route in action. Duration and stop count do pass: 3600 frames, rate 12, 300 s in all 6 Bench JSONs.",
+   "evidence": "Porter.inl SeatPorter: 'if(GMarketPhase==MarketEvening)return;' and 'if(!Morning){ParkCart();return;}' come before the NewObject<USkeletalMeshComponent>. All Bench*.json have frames 3600, rate 12, seconds 300. I viewed BenchMorningCartChimes.webp: the cart is parked with an ice block and no porter is in frame."
+  }
+ },
+ {
+  "id": "FP-11",
+  "verdict": "DISPROVED",
+  "evidence": "Porter.inl:136 sets Carry=(CartX+1.35)/PorterSpeed*1.2 with CartX=-3.3 (line 16). That value is negative (-2.11 s at 1.11 m/s) for any positive speed, so Stages[] is not monotonic: [21.35, 22.85, 20.74, 25.24, 23.14, 44.49]. Replaying the while loop (line 140) gives stage entries 0 \u2192 1 (21.36 s) \u2192 3 (22.86 s) \u2192 5 (25.25 s) \u2192 6 (44.49 s). Stage 2 (walk to the counter) and stage 4 (walk back) never run. She jumps from X=-3.3 to X=-1.35 (1.95 m), then from (-1.35, 1.95) to about (-5.64, 2.47), roughly 4.3 m. At stage 6 she vanishes in place (line 155, SetVisibility(false)). Spindle.md:162 also records 'the cart has no suspension or wheel turn' and 'she walks through; no avoidance'. No real-time packaged capture exists.",
+  "counterexample": "Porter at T=22.86 s after seating: position jumps from cart (X=-3.3 m) to counter (X=-1.35 m) in one frame. At T=25.25 s she jumps about 4.3 m back along the walk.",
+  "replay": "python3 -I /tmp/claude-0/aaa/porter_timing.py 1.11 ; sed -n 129,172p /home/user/torrid/Source/Torrid/Porter.inl",
+  "remaining_assumptions": "That PorterSpeed is positive. Its actual value is 1.0028 divided by the clip length, about 1.11 per Spindle.md, but the conclusion does not depend on it.",
+  "next_decisive_check": "Fix Carry to use abs(CartX-(-1.35)). Then record a real-time packaged capture of the porter, cart, Orso, vendors and helper, and review it for sliding, popping and clipping.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-11",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "I reproduced it independently from Porter.inl. Carry=(CartX+1.35)/PorterSpeed*1.2 with CartX=-3.3 is negative for any positive speed. At 1.11 m/s, Stages = [21.35, 22.85, 20.74, 25.24, 23.14, 44.49]. The sequential while-loop skips stages 2 and 4. At T\u226522.85 it jumps from X=-3.3 (stage 1) to X=-1.35 (stage 3), a 1.95 m teleport. At T\u226525.24 it jumps to stage 5, where X=Lerp(-3.3,-27,(25.24-23.14)/21.35)\u2248-5.63 and Y=2.47, about 4.3 m from (-1.35,1.95). At stage 6 the porter is hidden with SetVisibility(false).",
+   "evidence": "Porter.inl: 'static constexpr double CartX=-3.3'; 'const double Carry=(CartX+1.35)/PorterSpeed*1.2;'; 'while(Stage<6 && T>=Stages[Stage])++Stage;'; stage 3 sets X=-1.35,Y=1.95; 'else {Porter->SetVisibility(false,true);PorterStage=-1;...}'. Spindle.md:162 reads 'she walks through; no avoidance ... the cart has no suspension or wheel turn'."
+  }
+ },
+ {
+  "id": "FP-12",
+  "verdict": "DISPROVED",
+  "evidence": "Spindle.md:152 says 'Night is the evening film with -MarketNight, which only lowers the visitor's sun; the lamps do not change.' BenchEvening*.json has night: true, but BenchEveningTramChimes.webp is almost identical to BenchMorningTramChimes.webp: a blue sky, a lit day street and the same exposure. BenchEveningOrsoChimes.webp likewise shows daylight. The evening sections also list night as not verified (Spindle.md:114 'night'; :170 'decals under the night sun').",
+  "counterexample": "BenchEveningTramChimes.webp (frame 336, night=true): full daylight, unchanged lamps.",
+  "replay": "Read /home/user/torrid/Docs/Spindle/BenchEveningTramChimes.webp and BenchMorningTramChimes.webp; sed -n 152p /home/user/torrid/Docs/Spindle.md",
+  "remaining_assumptions": "None material.",
+  "next_decisive_check": "Implement a true night state (sky, exposure, lamp emission) and film or still every stop at night in the packaged build.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-12",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "The record says outright that the night run changes only the sun and that the lamps do not change. The night=true still shows a lit, daylight-exposed street.",
+   "evidence": "Spindle.md:152 reads 'Night is the evening film with -MarketNight, which only lowers the visitor's sun; the lamps do not change.' BenchEveningChimes.json has night True. I viewed BenchEveningTramChimes.webp: a pale daytime sky, a fully lit street and unlit lamp globes."
+  }
+ },
+ {
+  "id": "FP-13",
+  "verdict": "UNKNOWN",
+  "evidence": "No frame-time trace of packaged real-time movement exists. VendorPerf.json has two stationary editor cameras at 1280\u00d7720 with 450 warm frames: LodMoth mean 5.578 / p95 6.868 ms and LodCentre 5.635 / 6.965 ms. It has no p99, no movement and no packaged run. Bench 'capture ms' is the offscreen capture wall time (85-129 ms means). In the editor runs the p95 is below the mean at the Tram stop, for example Midday 128.74 mean / 122.79 p95, so these figures are not frame time. CityProduction.md:87 asks for 1600\u00d7900, three normal-speed 60 s passes and p95/p99 targets. Those targets are proposals pending the owner.",
+  "counterexample": "None found. The evidence is missing.",
+  "replay": "python3 -I -c \"import json;print(json.load(open('/home/user/torrid/Docs/Spindle/VendorPerf.json'))['frameTimeMs'])\"",
+  "remaining_assumptions": "The resolution and targets have not been agreed with the owner.",
+  "next_decisive_check": "Run a CSV profiler trace of three normal-speed packaged passes along the route on the owner's PC, and report p95 and p99.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "FP-13",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "No trace exists of packaged frame time during movement. The bench 'ms' values are offscreen capture times (about 90-115 ms in BenchCompareChimes), and VendorPerf covers only stationary editor cameras.",
+   "evidence": "BenchCompareChimes.json Morning Tram has editorMs 113.68 and editorP95 102.17 (p95 below the mean, so not frame time). CityProduction.md:87 calls the targets 'Proposed' at 1600\u00d7900 over three 60 s passes."
+  }
+ },
+ {
+  "id": "FP-18",
+  "verdict": "UNKNOWN",
+  "evidence": "No memory, texture-pool, actor-count or stream-stall trace exists in Docs/Spindle. The films fix one phase each by switch, and Spindle.md:70 and :152 say the day clock turning during play was not verified. No five-return-trip test is recorded.",
+  "counterexample": "None found. The evidence is missing.",
+  "replay": "ls /home/user/torrid/Docs/Spindle/*.json",
+  "remaining_assumptions": "None.",
+  "next_decisive_check": "In the packaged build, run five return trips plus three live phase turns and log the texture pool, memory, actor and component counts, and stream stalls.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "FP-18",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "No trace of memory, pool, actor count or stream stalls exists in Docs/Spindle. Spindle.md:152 says the day clock turning was not verified.",
+   "evidence": "The Docs/Spindle JSON files are BenchCompareChimes, Bench*, Films, Moth, Release, Residency, Street, VendorLods and VendorPerf. None is a return-trip or memory trace."
+  }
+ },
+ {
+  "id": "FP-19",
+  "verdict": "UNKNOWN",
+  "evidence": "Every capture is 1280\u00d7720 (Moth.json size, the Bench stills, VendorPerf note). The lowest supported resolution is not defined in the sources I read. No full-size or second-resolution captures exist, and no second weather exposure exists. The three phases differ in stock and sun only.",
+  "counterexample": "None found. The evidence is missing.",
+  "replay": "python3 -I -c \"import json;print(json.load(open('/home/user/torrid/Docs/Spindle/Moth.json'))['size'])\"",
+  "remaining_assumptions": "That a lowest supported resolution will be agreed with the owner.",
+  "next_decisive_check": "Take packaged captures of the route at the lowest supported resolution and at full size, under two weather exposures, for the owner to judge.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "FP-19",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "All captures are 1280\u00d7720. There is no second-resolution or full-size set and no second weather exposure.",
+   "evidence": "Moth.json size is 1280\u00d7720, and the Bench stills are 1280\u00d7720."
+  }
+ },
+ {
+  "id": "FP-20",
+  "verdict": "UNKNOWN",
+  "evidence": "No free-look recording exists. The bench uses a scripted fixed-aim camera with an Eye/Aim per stop (Benchmark.inl). Spindle.md:238 says 'Its scripted camera and interaction calls run offscreen, with no audio device or manual input', and the scripted turn away from the counter is not player-driven.",
+  "counterexample": "None found. The evidence is missing.",
+  "replay": "sed -n 238p /home/user/torrid/Docs/Spindle.md",
+  "remaining_assumptions": "This is a human judgement for the owner.",
+  "next_decisive_check": "Record a free-look walk through Old Chimes at eye level in the packaged build, including turns away from the shop fronts, for the owner to judge.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "FP-20",
+   "original_verdict": "UNKNOWN",
+   "final_verdict": "UNKNOWN",
+   "upheld": true,
+   "reason": "No free-look recording exists. The bench is a scripted fixed-aim camera.",
+   "evidence": "Spindle.md:238 describes the scripted offscreen camera with no manual input."
+  }
+ },
+ {
+  "id": "FP-21",
+  "verdict": "DISPROVED",
+  "evidence": "git diff 5abdae9 36b026d -- Source Tools is empty, and so is 085ae98..5abdae9. So BenchCompareChimes.json, the Bench*Chimes.json files (packagedModule 0a2731fb\u2026) and the editor Bench*.json files (module 8742a899\u2026, committed at 085ae98) come from a build of source equal to 36b026d. Moth.json does not: its module e0e5b0eb\u2026 was written at ecca644, and git diff ecca644 36b026d -- Source changes Benchmark.inl, Tide.h and TideAudio.cpp (71 insertions). VendorPerf.json and VendorLods.json date from a5ea6cf, before the porter, decals and audio. A correction to the obligation's note: Moth.json's module was last refreshed at ecca644, which is after the porter and decal commit d5cd596, but its skyline block (6,411,824) dates from d5cd596 and disagrees with Spindle.md:109 (6,412,346). The appearance tables at Spindle.md:39, :60 and :76 are from the 'editor launcher', not the packaged build.",
+  "counterexample": "Docs/Spindle/Moth.json module e0e5b0ebe4ba\u2026 (commit ecca644); git diff --stat ecca644 36b026d -- Source is non-empty (Source/Torrid/Benchmark.inl, Tide.h, TideAudio.cpp).",
+  "replay": "cd /home/user/torrid && git diff --stat 5abdae9 36b026d -- Source; git diff --stat ecca644 36b026d -- Source; git log --format=%h -S e0e5b0ebe4ba -- Docs/Spindle/Moth.json",
+  "remaining_assumptions": "That changes to the audio and benchmark code could alter Moth.json's results. Even if they do not, the build identity does not match.",
+  "next_decisive_check": "Re-run the Moth, vendor and perf captures on a packaged build of 36b026d and record matching module hashes.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-21",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "I reproduced it. git diff --stat 5abdae9 36b026d -- Source Tools is empty. git diff --stat ecca644 36b026d -- Source changes Benchmark.inl (+35), Tide.h (+3) and TideAudio.cpp (+37/-4). Moth.json (module e0e5b0eb...) was last written at ecca644, so it does not come from a build of 36b026d's source.",
+   "evidence": "git log -- Docs/Spindle/Moth.json shows ecca644 as the latest commit. Moth.json module is e0e5b0ebe4ba322945afd898fe1afefe1b8431bfbb96c8ce89387f27b9032af3, while the Bench*Chimes module is 0a2731fb... The diff stat is '3 files changed, 71 insertions(+), 4 deletions(-)'."
+  }
+ },
+ {
+  "id": "FP-14",
+  "verdict": "DISPROVED",
+  "evidence": "Spindle.md:152 says '`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks', and a fresh checkout must re-run Tools/VendorLods.ps1. On this checkout, without archives, `python3 -I Tools/restore_runtime.py --verify` fails at the first missing file, Art/References/HandR/Hand-R.blend. That run is expected and does not decide the question either way.",
+  "counterexample": "Recorded failure: restore_runtime.py --verify stops at SK_EX_Mara.uasset (Spindle.md:152).",
+  "replay": "sed -n 152p /home/user/torrid/Docs/Spindle.md; cd /home/user/torrid && python3 -I Tools/restore_runtime.py --verify",
+  "remaining_assumptions": "None.",
+  "next_decisive_check": "Publish a runtime release that carries the LOD-bearing rigs, then run the verify on a clean clone of 36b026d.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-14",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "Upheld, with a stronger counterexample than the recorded verify stop. The runtime manifest Assets.json (tag mercer-1, last changed at 3510e0d, before this pass) has no entry for the pass's core assets. The repo does not contain them either: Content is not committed, and the FBX source Art/Moth is gitignored and absent. A fresh clone plus the release archives therefore cannot load Orso or the decals, so the benchmark cannot be reproduced.",
+   "evidence": "Assets.json counts: SK_Orso 0, SK_Oilskin 0, M_Brine_Decal 0, M_Salt_Decal 0, LS_Vendors 0. Moth.inl:133-134 and :178-180 load /Game/Workshop/Moth/{M_Brine_Decal,M_Salt_Decal,SK_Orso,SK_Oilskin,A_Counter}. import_moth.py:45 reads D=mat.ART/'Moth', which does not exist, and .gitignore:27 is '/Art/*'. Spindle.md:152 records that restore_runtime.py --verify stops at SK_EX_Mara.uasset."
+  }
+ },
+ {
+  "id": "FP-15",
+  "verdict": "DISPROVED",
+  "evidence": "Placeholders remain: Spindle.md:160 'PORTER_TABLE' and :168 'DECAL_TABLE'. The text contradicts the code. Line 35 says 'there is no daily routine yet; the game exposes no clock', but line 58 and Moth.inl MarketClock/TurnMarket (lines about 18-35) implement a 12-minute clock. Line 35 says 'Away from a customer the greeting is skipped two times in three', but Moth.inl:337-341 never skips the greeting at midday (Work {1,2,3} includes segment 3) and jumps with probability 3/4 (Key(...)%4 != 0) in the morning and evening. Neither is 2/3. Line 152 says 'Still below the brief: no ice porter ... no audio on the route', and lines 156 and 174 describe both. Line 48 likewise says 'no ice porter'.",
+  "counterexample": "Docs/Spindle.md:160 'PORTER_TABLE' (an unfilled placeholder).",
+  "replay": "cd /home/user/torrid && grep -n 'PORTER_TABLE\\|DECAL_TABLE' Docs/Spindle.md; sed -n '35p;58p;152p' Docs/Spindle.md; sed -n 330,342p Source/Torrid/Moth.inl",
+  "remaining_assumptions": "None.",
+  "next_decisive_check": "Fill both tables from the logs, rewrite lines 35, 48 and 152 to match the code, then re-grep.",
+  "final": "DISPROVED",
+  "reviewer": {
+   "id": "FP-15",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "DISPROVED",
+   "upheld": true,
+   "reason": "I reproduced it. Both placeholders are present. Line 35 ('no clock') contradicts line 58 (a twelve-minute clock). The greeting-skip rate in the code is 0 at midday (MothGreeting=3 is in Work[1]={1,2,3}) and 3/4 in the morning and evening (Key%4 != 0), never 2/3.",
+   "evidence": "grep finds Spindle.md:160 'PORTER_TABLE' and :168 'DECAL_TABLE'. Moth.inl:48 sets 'MothGreeting=3', and Moth.inl:336-341 has 'Work[3][3]={{0,1,0},{1,2,3},{4,1,4}}' and '(Key(int(Now*7.),OrsoPitch.Seed,19)%4)'. Spindle.md:152 reads 'Still below the brief: no ice porter ... no audio on the route', while lines 156-162 describe the porter."
+  }
+ },
+ {
+  "id": "FP-16",
+  "verdict": "DISPROVED",
+  "evidence": "Spindle.md records the shortfall against the brief in every section: line 86 'two faces repeated across fifteen leases ... no background crowd upgrade'; line 114 'the lower floors of the towers are unchanged ... the four crowns are the same four everywhere'; line 152 'Still below the brief: ... two vendor faces, towers whose lower floors repeat'; line 170 'the masks are procedural noise'. SKILL.md:24 says 'every report ends with \"not AAA yet\"'. In the stills I viewed (BenchMorningTramChimes, BenchMiddaySkylineChimes, BenchMorningRowChimes, BenchMiddayPearChimes), the towers are flat, repeated window-grid shafts with little surface texture. The materials read as low-frequency and stylised. The atmosphere is a uniform haze, and the vendor and resident faces are simple. Against the reference's world scale, texture quality and layered architecture, this is my visual judgement, and the owner decides.",
+  "counterexample": "Spindle.md:114, a recorded admission that tower lower floors repeat. Visible in BenchMorningTramChimes.webp: flat repeated tower fa\u00e7ades.",
+  "replay": "Read /home/user/torrid/Docs/Spindle/BenchMorningTramChimes.webp; grep -n 'Still below the brief' /home/user/torrid/Docs/Spindle.md",
+  "remaining_assumptions": "Only the owner can confirm parity with the reference. This verdict rests on recorded admissions.",
+  "next_decisive_check": "Build a side-by-side of the packaged route against the ArtDirection.md reference moments, for owner review.",
+  "final": "UNKNOWN",
+  "reviewer": {
+   "id": "FP-16",
+   "original_verdict": "DISPROVED",
+   "final_verdict": "UNKNOWN",
+   "upheld": false,
+   "reason": "Matching the reference is an owner judgement. The verdict rules cap aesthetic comparisons at TESTED_ONLY and allow a DISPROVED only for a validated violation. The checker's counterexamples are real self-admitted shortfalls against the brief (repeated lower floors, two vendor faces), plus the checker's own visual judgement. Neither is a validated violation of 'matches the reference', and the owner has not judged it. The evidence leans strongly towards 'not matched', but the correct formal verdict is UNKNOWN pending the owner's side-by-side review.",
+   "evidence": "Spindle.md:114 reads 'the lower floors of the towers are unchanged ... the four crowns are the same four everywhere'. Spindle.md:86 reads 'two faces repeated across fifteen leases'. SKILL.md:24 says to end with 'not AAA yet'. No owner judgement is on record."
+  }
+ },
+ {
+  "id": "FP-17",
+  "verdict": "TESTED_ONLY",
+  "evidence": "A grep for AAA, triple-A, 1:1 and finished claims across Docs, Previews, the history skill and README finds no declaration that Old Chimes or the game is AAA. The matches are goal statements: ch12 title 'Old Chimes as the First AAA District ... (in progress)', SKILL.md:24 'Do not declare it reached', and cheatsheet:69. No owner sign-off message exists in the repo. This verification report makes no AAA claim.",
+  "counterexample": "None found.",
+  "replay": "cd /home/user/torrid && grep -rniE '\\bAAA\\b|triple-a|1:1|is finished' --include=*.md --include=*.html Docs Previews .agents README.md",
+  "remaining_assumptions": "The check covers repo text only. Thread messages and later reports are outside it.",
+  "next_decisive_check": "Before any AAA claim, check that a recorded owner sign-off message exists.",
+  "final": "TESTED_ONLY",
+  "reviewer": {
+   "id": "FP-17",
+   "original_verdict": "TESTED_ONLY",
+   "final_verdict": "TESTED_ONLY",
+   "upheld": true,
+   "reason": "A repo-text search supports that no AAA declaration exists. The search is limited to repo text and does not cover thread messages, and this review makes no AAA claim.",
+   "evidence": "The checker's grep found only goal statements: the ch12 title '(in progress)', SKILL.md:24 'Do not declare it reached' and cheatsheet:69. No owner sign-off is in the repo."
+  }
+ }
+]
