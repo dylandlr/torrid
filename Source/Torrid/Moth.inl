@@ -16,8 +16,82 @@
         for(const auto& Item:B->Pitches)if(Item.Title.StartsWith(TEXT("Moth Salt Fish")))return &Item;
         return nullptr;
     }
+    // The brine helper on the counter. A 12-tooth pinion on the crank shaft
+    // drives a 24-tooth wheel on the salt drum; one shaft angle moves it all.
+    TArray<UProceduralMeshComponent*> Helper;
+    double HelperTheta=0.,HelperLast=0.;
+    FTransform HelperFrame;
+    static constexpr double HelperX=1.12,HelperY=.28,HelperZ=.938+.18,HelperPitch=.0035;
+    void BuildHelper(const FSpindle& Stall,const FBrick& B)
+    {
+        using Lathe=FServiceChassis::FLathe;
+        constexpr uint32 Gold=0xF2B34B,Steel=0xDDE2DC,Oxide=0x293538,Zinc=0x8fa3a4;
+        const Z X=Z::ForwardVector;
+        for(int I=0;I<2;++I)
+        {
+            FBrick Blank;FPen Pen(Blank);
+            const int Teeth=I?24:12;
+            const double R=HelperPitch*Teeth;
+            Lathe Rim(Pen,Z::ZeroVector,X,Teeth*2);
+            Rim.Turn(-.006,R-.008,.006,R-.008,Gold);
+            Rim.Turn(.006,R-.008,.006,R-.022,Gold);
+            Rim.Turn(.006,R-.022,-.006,R-.022,Gold);
+            Rim.Turn(-.006,R-.022,-.006,R-.008,Gold);
+            for(int T=0;T<Teeth;T++)
+            {
+                const double Angle=UE_TWO_PI*(T+(I?.5:0.))/Teeth;
+                const Z Ray(0,FMath::Cos(Angle),FMath::Sin(Angle)),Side=Z::CrossProduct(X,Ray);
+                Pen.Prism(Ray*(R-.002),X*.0055,Ray*.008,Side*.0042,Gold,1,0.);
+                if(T%(Teeth/4)==0)Pen.Beam(Z::ZeroVector,Ray*(R-.016),.007,Gold);
+            }
+            Lathe(Pen,Z::ZeroVector,X,10).Solid(-.135,.135,.007,Steel);
+            if(!I)
+            {
+                // Crank arm and turned handle at the winding end.
+                Pen.Box(.145,0,.028,.012,.016,.068,Gold,1);
+                Lathe(Pen,Z(.145,0,.058),X,10).Solid(0.,.045,.009,Oxide);
+            }
+            else
+            {
+                Lathe Drum(Pen,Z::ZeroVector,X,16);
+                Drum.Solid(-.1,.1,.068,Zinc);
+                for(double A:{-.095,-.005,.085})Drum.Turn(A,.071,A+.01,.071,Oxide);
+                for(int K=0;K<8;++K)
+                {
+                    const double Angle=UE_TWO_PI*K/8.;
+                    Pen.Beam(Z(-.09,.072*FMath::Cos(Angle),.072*FMath::Sin(Angle)),Z(.09,.072*FMath::Cos(Angle),.072*FMath::Sin(Angle)),.008,Oxide);
+                }
+            }
+            Pen.Finish(Pawn,V::ZeroVector);
+            auto* Piece=Blank.Mesh;
+            Piece->AttachToComponent(B.Mesh,FAttachmentTransformRules::SnapToTargetIncludingScale);
+            Piece->SetCullDistance(3200.f);
+            Helper.Add(Piece);
+        }
+        HelperFrame=FTransform(FRotator(0,Z(Stall.Axis,0).Rotation().Yaw,0),Z(Stall.Centre-B.Site,Height(Stall.Centre))*100.);
+        HelperLast=FPlatformTime::Seconds();
+        PoseHelper();
+    }
+    void PoseHelper()
+    {
+        if(Helper.Num()!=2)return;
+        const Z Pinion(HelperX,HelperY+HelperPitch*36.,HelperZ),Wheel(HelperX,HelperY,HelperZ);
+        Helper[0]->SetRelativeTransform(FTransform(FQuat(Z::ForwardVector,HelperTheta),Pinion*100.)*HelperFrame);
+        Helper[1]->SetRelativeTransform(FTransform(FQuat(Z::ForwardVector,-HelperTheta*.5),Wheel*100.)*HelperFrame);
+    }
+    void TurnHelper()
+    {
+        if(Helper.Num()!=2)return;
+        const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-HelperLast,.25);
+        HelperLast=Now;
+        // A hand crank's pace with the load of the drum coming round.
+        HelperTheta=FMath::Fmod(HelperTheta+Dt*(1.15+.3*FMath::Sin(HelperTheta)),4.*UE_TWO_PI);
+        PoseHelper();
+    }
     void RetireMoth()
     {
+        for(auto* Piece:Helper)if(Piece)Piece->DestroyComponent();
+        Helper.Reset();
         for(auto* Layer:OrsoClothes)if(Layer)Layer->DestroyComponent();
         OrsoClothes.Reset();
         if(Orso.IsValid())Orso->DestroyComponent();
@@ -81,6 +155,7 @@
         C->PlayAnimation(Reel,true);
         C->SetPosition(float(Key(Stall->Seed,7,41)%15),false);
         Orso=C;OrsoStand=B->Mesh;OrsoMaps=0.;
+        BuildHelper(*Stall,*B);
         UE_LOG(LogTemp,Display,TEXT("MOTH rig %s bones %d morphs %d layers %d duration %.2f at %s yaw %.1f"),
             *Stall->Title,C->GetNumBones(),Body->GetMorphTargets().Num(),OrsoClothes.Num(),Reel->GetPlayLength(),*Foot.ToString(),Yaw);
     }
@@ -108,6 +183,7 @@
     {
         SeatMoth();
         if(!Orso.IsValid())return;
+        TurnHelper();
         const double Now=FPlatformTime::Seconds();
         // The stock on the counters streams first; his maps follow once it is settled.
         if((OrsoPitch.Centre-Here).Size()<24. && Now>=OrsoMaps && StockRefresh-Now>.5)

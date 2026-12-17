@@ -3,7 +3,7 @@
     1280,
     720
   ],
-  "module": "0e4307a1644260f53605cc533151a0e5bfc1a0f3aff80e7888c0a20ab79906d2",
+  "module": "f538b29d67f018abc54f6767b55c269f65b4973143a3d7fdfe3164abfd459020",
   "editor": true,
   "rig": [
     "Moth Salt Fish bones 64 morphs 38 layers 6 duration 15.00 at X=-1328.287 Y=310.356 yaw -96.4"
@@ -49,7 +49,7 @@
     "unexpected": [],
     "incomplete": []
   },
-  "meanDelta": 32.057,
+  "meanDelta": 32.885,
   "stop": "12 Moth Salt Fish X=-1324.789 Y=309.964 173.6151",
   "studies": {
     "ReturnFace": "97c2e652e1ccdf5bc2162a5ed8f060dd1481137403a56a2a1061c43d17ea150d",

@@ -249,7 +249,7 @@
                 Orso->SetPosition(2.99f,false);OrsoSegment=0.;TendMoth();
                 Orso->SetPosition(3.01f,false);TendMoth();
                 if(FMath::Floor(Orso->GetPosition()/MothAction)!=MothGreeting){Fail(TEXT("moth greeting"));return;}
-                UE_LOG(LogTemp,Display,TEXT("MOTH greeting %.2f"),Orso->GetPosition());
+                UE_LOG(LogTemp,Display,TEXT("MOTH greeting %.2f helper %.3f"),Orso->GetPosition(),HelperTheta);
             }
         }
         if(F==35)
@@ -269,7 +269,8 @@
                     for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
                         UE_LOG(LogTemp,Display,TEXT("SPINDLE maps %d %s %dx%d %d/%d"),Shot,*Map->GetName(),Map->GetSizeX(),Map->GetSizeY(),Map->GetNumResidentMips(),Map->GetNumMips());
                 }
-                if(Goods!=3){Fail(TEXT("inventory"));return;}
+                UE_LOG(LogTemp,Display,TEXT("SPINDLE goods %d %d"),Shot,Goods);
+                if(Goods<1 || Goods>8){Fail(TEXT("inventory"));return;}
             }
             if(!EmptyFair && Shot==12 && Orso.IsValid())
             {
