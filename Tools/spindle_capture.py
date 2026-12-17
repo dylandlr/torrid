@@ -74,7 +74,7 @@ def run(tag):
         for index,ids in enumerate([['S02']*fish+['S10'],['S10','S03','S10'],['S03','S01','S03'],['S05','S09','S07']]):
             names=sorted(s.split()[1] for s in maps if s.startswith(str(index)+' '))
             assert names==sorted(f'T_Vey_{v}_{j}' for v in ids for j in ('Base','Normal','MR')),names
-    else:assert not rig and not moth,rig
+    else:assert not rig and not moth ,rig
     frames={}
     assert len(list(shots.glob('Pitch*.png')))==len(wanted)
     for i in wanted:

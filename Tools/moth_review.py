@@ -29,6 +29,16 @@ def export():
     cur=shot('MothLive',live,'MothAfter')
     delta=sum(ImageStat.Stat(ImageChops.difference(old,cur)).mean)/3
     assert delta>1.,delta
+    # The same camera in the other two market phases, when those runs exist.
+    phases={}
+    for tag,name in (('MothMorning','Morning'),('MothEvening','Evening')):
+        result=series/tag/'Result.json'
+        if not result.is_file():continue
+        turn=read(result)
+        assert turn['module']==live['module'] and turn['phase']==name and turn['rig'],tag
+        frame=shot(tag,turn,'Moth'+name)
+        phases[name]=dict(dressing=turn['dressing'],maps=turn['moth'],stop=turn['stops'][12],
+            meanDelta=round(sum(ImageStat.Stat(ImageChops.difference(old,frame)).mean)/3,3))
     # Blender study renders of the same figure, kept beside the game view.
     blender=R/'Saved/Studio/Moth/Blender'
     studies={}
@@ -43,7 +53,8 @@ def export():
     report=residency.audit(approved,observed)
     assert report['passed'],report
     record=dict(size=live['size'],module=live['module'],editor='--editor' in sys.argv or live['size']==[1280,720],
-        rig=live['rig'],maps=observed,residency=report,meanDelta=round(delta,3),stop=live['stops'][12],studies=studies)
+        rig=live['rig'],maps=observed,residency=report,meanDelta=round(delta,3),stop=live['stops'][12],studies=studies,
+        dressing=live.get('dressing'),phases=phases)
     studio.write(out/'Moth.json',json.dumps(record,indent=2)+'\n')
     print(edition,live['rig'],report['uses'],report['fullyResident'],round(delta,3))
 if __name__=='__main__':export()

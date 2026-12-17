@@ -249,7 +249,7 @@
                 Orso->SetPosition(2.99f,false);OrsoSegment=0.;TendMoth();
                 Orso->SetPosition(3.01f,false);TendMoth();
                 if(FMath::Floor(Orso->GetPosition()/MothAction)!=MothGreeting){Fail(TEXT("moth greeting"));return;}
-                UE_LOG(LogTemp,Display,TEXT("MOTH greeting %.2f helper %.3f"),Orso->GetPosition(),HelperTheta);
+                UE_LOG(LogTemp,Display,TEXT("MOTH greeting %.2f helper %.3f phase %s"),Orso->GetPosition(),HelperTheta,MarketName(GMarketPhase));
             }
         }
         if(F==35)

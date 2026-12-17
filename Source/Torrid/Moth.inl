@@ -1,3 +1,39 @@
+    // The market day for the Old Chimes visitor. Twelve minutes to a day,
+    // four to a phase, unless -MarketPhase=Morning|Midday|Evening fixes it.
+    // The visitor arrives at midday trade; evening and then morning follow.
+    // The story game's time and saves are untouched; only the charter
+    // blocks read the phase while they build.
+    static constexpr double MarketDay=720.;
+    double MarketStart=FPlatformTime::Seconds()-MarketDay/3.;
+    int MarketFixed=ReadMarketPhase();
+    static int ReadMarketPhase()
+    {
+        FString Name;
+        if(!FParse::Value(FCommandLine::Get(),TEXT("MarketPhase="),Name))return -1;
+        const int Phase=Name.StartsWith(TEXT("Morn"))?MarketMorning:Name.StartsWith(TEXT("Even"))?MarketEvening:MarketMidday;
+        GMarketPhase=Phase;
+        return Phase;
+    }
+    int MarketClock()const
+    {
+        if(MarketFixed>=0)return MarketFixed;
+        const double Day=FMath::Fmod(FPlatformTime::Seconds()-MarketStart,MarketDay)/MarketDay;
+        return Day<1./3.?MarketMorning:Day<2./3.?MarketMidday:MarketEvening;
+    }
+    static const TCHAR* MarketName(int Phase){return Phase==MarketMorning?TEXT("Morning deliveries"):Phase==MarketEvening?TEXT("Evening cleanup"):TEXT("Midday trade");}
+    // When the phase turns, the three charter parcels build again with the
+    // new stock, cart and canopy. Nothing else in the city is touched.
+    void TurnMarket()
+    {
+        const int Phase=MarketClock();
+        if(Phase==GMarketPhase)return;
+        GMarketPhase=Phase;
+        UE_LOG(LogTemp,Display,TEXT("MOTH market %s"),MarketName(Phase));
+        bool Rebuild=false;
+        for(const FIntPoint& Key:{FIntPoint(-12,4),FIntPoint(-12,3),FIntPoint(-11,3)})
+            if(auto* B=Blocks.Find(Key)){B->Retire();Blocks.Remove(Key);Rebuild=true;}
+        if(Rebuild && Floor<0)Stream(true);
+    }
     // Orso Moth keeps the Moth Salt Fish counter on the Old Chimes charter.
     // His body wears Brine's skeleton; the oilskin follows it as a leader pose.
     // The counter reel runs fifteen seconds in five three-second actions:
@@ -181,6 +217,7 @@
     }
     void TendMoth()
     {
+        TurnMarket();
         SeatMoth();
         if(!Orso.IsValid())return;
         TurnHelper();
@@ -199,8 +236,10 @@
                 if(!Map->IsFullyStreamedIn())OrsoMaps=Now+.16;
             }
         }
-        // A customer at the counter is met with the greeting. The cut happens
-        // on the shared rest between actions, so no limb jumps.
+        // A customer at the counter is met with the greeting. Otherwise the
+        // phase picks the work: weighing and wrapping in the morning, trade
+        // at midday, closing up in the evening. Every cut happens on the
+        // shared rest between actions, so no limb jumps.
         const FSpindle* Near=NearPitch();
         const bool Customer=Near && Near->Title==OrsoPitch.Title;
         const double At=Orso->GetPosition();
@@ -209,9 +248,13 @@
         if(Segment!=OrsoSegment)
         {
             OrsoSegment=Segment;
-            if(Customer && Segment!=MothGreeting)Orso->SetPosition(float(MothGreeting*MothAction+(At-Segment*MothAction)),false);
-            else if(!Customer && Segment==MothGreeting && (Key(int(Now*7.),OrsoPitch.Seed,19)%3))
-                Orso->SetPosition(float(4.*MothAction+(At-Segment*MothAction)),false);
+            const int Phase=GMarketPhase;
+            const int Work[3][3]={{0,1,0},{1,2,3},{4,1,4}};
+            const bool Fits=Segment==Work[Phase][0] || Segment==Work[Phase][1] || Segment==Work[Phase][2];
+            const double Rest=At-Segment*MothAction;
+            if(Customer && Segment!=MothGreeting)Orso->SetPosition(float(MothGreeting*MothAction+Rest),false);
+            else if(!Customer && !Fits && (Key(int(Now*7.),OrsoPitch.Seed,19)%4))
+                Orso->SetPosition(float(Work[Phase][Key(int(Now*13.),OrsoPitch.Seed,23)%3]*MothAction+Rest),false);
             OrsoSegment=FMath::Floor(Orso->GetPosition()/MothAction);
         }
     }
