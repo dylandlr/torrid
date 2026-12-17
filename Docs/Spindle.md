@@ -185,6 +185,42 @@ The benchmark logs each emitter's distance, state and the current room at every 
 
 Not verified: the mix by ear (the films are captured on the null mixer, which drives the emitters without a device), occlusion in practice (the street meshes carry no collision, so the traces find nothing), the packaged game. Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market, and the area switch restarts the street song at the market boundary because the area table ties music to room.
 
+### The packaged build
+
+`Tools/PackageInlay.ps1 -Edition Chimes` cooked and staged a Windows development build of this branch (full cook, 4.1 GB staged). `Tools/moth_package_dedupe.py` hard-links files that are byte-identical with the Westgate stage so the two editions share them; the project archives differ, so only the engine-side files were shared. The benchmark route ran on the packaged executable in all three phases (`moth_bench.py --windows=Chimes`), and `moth_bench_compare.py` decoded the same frame of each stop from the packaged and the editor films.
+
+Worst mean RGB difference 2.31 of 255 against a threshold of 4: pass. Every packaged stop kept its prompt, receipts and residency as in the editor runs.
+
+| Phase | Stop | Mean RGB difference | Capture ms editor / packaged |
+| --- | --- | ---: | ---: |
+| Morning | Tram 02 approach | 2.31 | 113.7 / 96.7 |
+| Morning | Market row | 1.82 | 98.3 / 95.4 |
+| Morning | Orso's counter | 1.93 | 97.5 / 95.0 |
+| Morning | Ice cart | 1.59 | 96.9 / 95.0 |
+| Morning | Pear house | 1.70 | 98.0 / 95.2 |
+| Morning | Pottery | 1.71 | 98.5 / 95.8 |
+| Morning | Instruments | 1.60 | 98.0 / 95.3 |
+| Morning | Public tap | 1.45 | 92.8 / 89.5 |
+| Morning | Skyline | 0.48 | 88.5 / 85.0 |
+| Midday | Tram 02 approach | 2.29 | 128.7 / 95.6 |
+| Midday | Market row | 1.82 | 101.0 / 95.0 |
+| Midday | Orso's counter | 1.97 | 98.6 / 95.3 |
+| Midday | Ice cart | 1.62 | 98.5 / 94.7 |
+| Midday | Pear house | 1.70 | 98.8 / 95.6 |
+| Midday | Pottery | 1.70 | 99.4 / 95.8 |
+| Midday | Instruments | 1.60 | 99.9 / 98.1 |
+| Midday | Public tap | 1.44 | 102.7 / 90.2 |
+| Midday | Skyline | 0.48 | 91.4 / 85.5 |
+| Evening | Tram 02 approach | 1.60 | 111.6 / 95.4 |
+| Evening | Market row | 1.81 | 99.7 / 95.0 |
+| Evening | Orso's counter | 2.01 | 100.1 / 95.2 |
+| Evening | Ice cart | 1.61 | 98.1 / 94.1 |
+| Evening | Pear house | 1.69 | 97.2 / 95.4 |
+| Evening | Pottery | 1.70 | 97.8 / 95.5 |
+| Evening | Instruments | 1.60 | 98.2 / 96.0 |
+| Evening | Public tap | 1.44 | 92.9 / 89.6 |
+| Evening | Skyline | 0.50 | 88.5 / 85.1 |
+
 ### Coverage and limits
 
 The [survey](../Tools/spindle_survey.py) builds a headless C++ harness from the production placement functions. It runs over the same parcel indices as the city census. It checks stall bounds, route endpoints, the gaps to streets and the separation of water canopies. The first design placed markets in all 13,033 garden parcels. The final rule gives a neighborhood one potential licensed parcel per 64 survey addresses. Only a garden can use that permit. Old Chimes has a separate three-parcel charter with the ice porters entering from the western frontage.

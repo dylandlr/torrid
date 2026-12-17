@@ -32,6 +32,12 @@ def build():
         table.append(f'<tr><td>{html.escape(title)}</td><td>{html.escape(s["name"])}</td>{cell(s["stand"])}{cell(s["counterSolid"])}{cell(s["prompt"])}<td>{s["receipts"]}</td><td>{s["mapsResident"]} / {s["maps"]}</td><td>{s["vendorResident"]} / {s["vendorMaps"]}</td><td>{s["fallback"]}</td><td>{s["meanMs"]:.1f} / {s["p95Ms"]:.1f}</td><td>{html.escape(s["notice"])}</td></tr>')
         md.append(f'| {title} | {s["name"]} | {"pass" if s["stand"] else "fail"} | {"pass" if s["counterSolid"] else "fail"} | {"pass" if s["prompt"] else "fail"} | {s["receipts"]} | {s["mapsResident"]} / {s["maps"]} | {s["vendorResident"]} / {s["vendorMaps"]} | {s["fallback"]} | {s["meanMs"]:.1f} / {s["p95Ms"]:.1f} |')
     table.append('</tbody></table>')
+    packaged=''
+    cmp=DOCS/'BenchCompareChimes.json'
+    if cmp.is_file():
+        c=json.loads(cmp.read_text(encoding='utf-8'))
+        rows=''.join(f'<tr><td>{html.escape(ph)}</td><td>{html.escape(s["name"])}</td><td>{s["meanDelta"]:.2f}</td><td>{s["editorMs"]:.1f} / {s["packagedMs"]:.1f}</td><td>{html.escape(s["mapsEditor"])} / {html.escape(s["mapsPackaged"])}</td></tr>' for ph in ('Morning','Midday','Evening') for s in c[ph]['stops'])
+        packaged=f'<h2>Packaged Windows build against the editor launcher</h2><p>The same route on the Chimes-edition executable. Mean RGB difference per stop against the editor film (threshold {c["threshold"]:.0f} of 255), worst {c["worstMeanDelta"]:.2f}, {"pass" if c["passed"] else "fail"}. Capture frame time includes writing each frame to disk.</p><table><thead><tr><th>Phase</th><th>Stop</th><th>Mean RGB difference</th><th>Capture ms editor / packaged</th><th>Maps resident editor / packaged</th></tr></thead><tbody>{rows}</tbody></table>'
     page=f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -59,6 +65,7 @@ footer{{border-top:1px solid #364042;padding:.8rem 0;color:#b3bfbb;font-size:.9r
 {''.join(cards)}
 <h2>Per-stop checks</h2>
 {''.join(table)}
+{packaged}
 <footer>Editor launcher · 1280 × 720 · Unreal Engine · records in <a href="../../Docs/Spindle/">Docs/Spindle</a></footer>
 </main></body></html>
 '''

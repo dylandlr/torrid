@@ -1,0 +1,323 @@
+{
+ "Morning": {
+  "stops": [
+   {
+    "name": "Tram 02 approach",
+    "meanDelta": 2.305,
+    "editorMs": 113.68,
+    "packagedMs": 96.73,
+    "editorP95": 102.17,
+    "packagedP95": 102.68,
+    "prompt": true,
+    "mapsEditor": "9/9",
+    "mapsPackaged": "9/9"
+   },
+   {
+    "name": "Market row",
+    "meanDelta": 1.821,
+    "editorMs": 98.3,
+    "packagedMs": 95.37,
+    "editorP95": 103.11,
+    "packagedP95": 100.27,
+    "prompt": true,
+    "mapsEditor": "21/21",
+    "mapsPackaged": "21/21"
+   },
+   {
+    "name": "Orso's counter",
+    "meanDelta": 1.929,
+    "editorMs": 97.45,
+    "packagedMs": 95.03,
+    "editorP95": 103.76,
+    "packagedP95": 98.96,
+    "prompt": true,
+    "mapsEditor": "50/50",
+    "mapsPackaged": "50/50"
+   },
+   {
+    "name": "Ice cart",
+    "meanDelta": 1.593,
+    "editorMs": 96.87,
+    "packagedMs": 95.0,
+    "editorP95": 102.79,
+    "packagedP95": 99.59,
+    "prompt": true,
+    "mapsEditor": "15/15",
+    "mapsPackaged": "15/15"
+   },
+   {
+    "name": "Pear house",
+    "meanDelta": 1.696,
+    "editorMs": 97.99,
+    "packagedMs": 95.17,
+    "editorP95": 103.88,
+    "packagedP95": 98.27,
+    "prompt": true,
+    "mapsEditor": "30/30",
+    "mapsPackaged": "30/30"
+   },
+   {
+    "name": "Pottery",
+    "meanDelta": 1.706,
+    "editorMs": 98.49,
+    "packagedMs": 95.79,
+    "editorP95": 103.54,
+    "packagedP95": 99.17,
+    "prompt": true,
+    "mapsEditor": "18/18",
+    "mapsPackaged": "18/18"
+   },
+   {
+    "name": "Instruments",
+    "meanDelta": 1.599,
+    "editorMs": 97.96,
+    "packagedMs": 95.35,
+    "editorP95": 103.53,
+    "packagedP95": 98.88,
+    "prompt": true,
+    "mapsEditor": "18/18",
+    "mapsPackaged": "18/18"
+   },
+   {
+    "name": "Public tap",
+    "meanDelta": 1.452,
+    "editorMs": 92.76,
+    "packagedMs": 89.53,
+    "editorP95": 97.62,
+    "packagedP95": 94.59,
+    "prompt": true,
+    "mapsEditor": "0/0",
+    "mapsPackaged": "0/0"
+   },
+   {
+    "name": "Skyline",
+    "meanDelta": 0.48,
+    "editorMs": 88.52,
+    "packagedMs": 85.05,
+    "editorP95": 94.6,
+    "packagedP95": 91.06,
+    "prompt": true,
+    "mapsEditor": "0/0",
+    "mapsPackaged": "0/0"
+   }
+  ],
+  "editorFilm": "Saved/Studio/Westgate/Bench/Morning.mp4",
+  "packagedFilm": "Saved/Studio/Westgate/Bench/Chimes/Morning.mp4",
+  "packagedModule": "0a2731fbb5500529a17276821d063ca82201cce976784c08fb89d3683c0ec055"
+ },
+ "Midday": {
+  "stops": [
+   {
+    "name": "Tram 02 approach",
+    "meanDelta": 2.286,
+    "editorMs": 128.74,
+    "packagedMs": 95.56,
+    "editorP95": 122.79,
+    "packagedP95": 94.75,
+    "prompt": true,
+    "mapsEditor": "9/9",
+    "mapsPackaged": "9/9"
+   },
+   {
+    "name": "Market row",
+    "meanDelta": 1.82,
+    "editorMs": 101.01,
+    "packagedMs": 95.05,
+    "editorP95": 112.07,
+    "packagedP95": 98.68,
+    "prompt": true,
+    "mapsEditor": "21/21",
+    "mapsPackaged": "21/21"
+   },
+   {
+    "name": "Orso's counter",
+    "meanDelta": 1.967,
+    "editorMs": 98.58,
+    "packagedMs": 95.34,
+    "editorP95": 103.23,
+    "packagedP95": 98.91,
+    "prompt": true,
+    "mapsEditor": "50/50",
+    "mapsPackaged": "50/50"
+   },
+   {
+    "name": "Ice cart",
+    "meanDelta": 1.619,
+    "editorMs": 98.52,
+    "packagedMs": 94.66,
+    "editorP95": 102.64,
+    "packagedP95": 97.58,
+    "prompt": true,
+    "mapsEditor": "15/15",
+    "mapsPackaged": "15/15"
+   },
+   {
+    "name": "Pear house",
+    "meanDelta": 1.697,
+    "editorMs": 98.76,
+    "packagedMs": 95.62,
+    "editorP95": 103.31,
+    "packagedP95": 99.63,
+    "prompt": true,
+    "mapsEditor": "30/30",
+    "mapsPackaged": "30/30"
+   },
+   {
+    "name": "Pottery",
+    "meanDelta": 1.702,
+    "editorMs": 99.37,
+    "packagedMs": 95.8,
+    "editorP95": 103.71,
+    "packagedP95": 98.91,
+    "prompt": true,
+    "mapsEditor": "18/18",
+    "mapsPackaged": "18/18"
+   },
+   {
+    "name": "Instruments",
+    "meanDelta": 1.603,
+    "editorMs": 99.93,
+    "packagedMs": 98.07,
+    "editorP95": 105.69,
+    "packagedP95": 109.43,
+    "prompt": true,
+    "mapsEditor": "18/18",
+    "mapsPackaged": "18/18"
+   },
+   {
+    "name": "Public tap",
+    "meanDelta": 1.441,
+    "editorMs": 102.65,
+    "packagedMs": 90.22,
+    "editorP95": 135.32,
+    "packagedP95": 95.65,
+    "prompt": true,
+    "mapsEditor": "0/0",
+    "mapsPackaged": "0/0"
+   },
+   {
+    "name": "Skyline",
+    "meanDelta": 0.479,
+    "editorMs": 91.42,
+    "packagedMs": 85.5,
+    "editorP95": 102.19,
+    "packagedP95": 92.04,
+    "prompt": true,
+    "mapsEditor": "0/0",
+    "mapsPackaged": "0/0"
+   }
+  ],
+  "editorFilm": "Saved/Studio/Westgate/Bench/Midday.mp4",
+  "packagedFilm": "Saved/Studio/Westgate/Bench/Chimes/Midday.mp4",
+  "packagedModule": "0a2731fbb5500529a17276821d063ca82201cce976784c08fb89d3683c0ec055"
+ },
+ "Evening": {
+  "stops": [
+   {
+    "name": "Tram 02 approach",
+    "meanDelta": 1.596,
+    "editorMs": 111.6,
+    "packagedMs": 95.38,
+    "editorP95": 99.11,
+    "packagedP95": 95.49,
+    "prompt": true,
+    "mapsEditor": "9/9",
+    "mapsPackaged": "9/9"
+   },
+   {
+    "name": "Market row",
+    "meanDelta": 1.806,
+    "editorMs": 99.72,
+    "packagedMs": 94.98,
+    "editorP95": 104.54,
+    "packagedP95": 98.77,
+    "prompt": true,
+    "mapsEditor": "15/15",
+    "mapsPackaged": "15/15"
+   },
+   {
+    "name": "Orso's counter",
+    "meanDelta": 2.007,
+    "editorMs": 100.13,
+    "packagedMs": 95.17,
+    "editorP95": 105.31,
+    "packagedP95": 99.16,
+    "prompt": true,
+    "mapsEditor": "44/44",
+    "mapsPackaged": "44/44"
+   },
+   {
+    "name": "Ice cart",
+    "meanDelta": 1.615,
+    "editorMs": 98.09,
+    "packagedMs": 94.1,
+    "editorP95": 104.71,
+    "packagedP95": 97.45,
+    "prompt": true,
+    "mapsEditor": "9/9",
+    "mapsPackaged": "9/9"
+   },
+   {
+    "name": "Pear house",
+    "meanDelta": 1.693,
+    "editorMs": 97.25,
+    "packagedMs": 95.36,
+    "editorP95": 102.47,
+    "packagedP95": 98.53,
+    "prompt": true,
+    "mapsEditor": "24/24",
+    "mapsPackaged": "24/24"
+   },
+   {
+    "name": "Pottery",
+    "meanDelta": 1.701,
+    "editorMs": 97.75,
+    "packagedMs": 95.53,
+    "editorP95": 103.05,
+    "packagedP95": 98.61,
+    "prompt": true,
+    "mapsEditor": "18/18",
+    "mapsPackaged": "18/18"
+   },
+   {
+    "name": "Instruments",
+    "meanDelta": 1.603,
+    "editorMs": 98.15,
+    "packagedMs": 96.0,
+    "editorP95": 103.32,
+    "packagedP95": 99.09,
+    "prompt": true,
+    "mapsEditor": "18/18",
+    "mapsPackaged": "18/18"
+   },
+   {
+    "name": "Public tap",
+    "meanDelta": 1.437,
+    "editorMs": 92.93,
+    "packagedMs": 89.63,
+    "editorP95": 98.74,
+    "packagedP95": 95.17,
+    "prompt": true,
+    "mapsEditor": "0/0",
+    "mapsPackaged": "0/0"
+   },
+   {
+    "name": "Skyline",
+    "meanDelta": 0.497,
+    "editorMs": 88.5,
+    "packagedMs": 85.11,
+    "editorP95": 95.6,
+    "packagedP95": 91.43,
+    "prompt": true,
+    "mapsEditor": "0/0",
+    "mapsPackaged": "0/0"
+   }
+  ],
+  "editorFilm": "Saved/Studio/Westgate/Bench/Evening.mp4",
+  "packagedFilm": "Saved/Studio/Westgate/Bench/Chimes/Evening.mp4",
+  "packagedModule": "0a2731fbb5500529a17276821d063ca82201cce976784c08fb89d3683c0ec055"
+ },
+ "threshold": 4.0,
+ "worstMeanDelta": 2.305,
+ "passed": true
+}
