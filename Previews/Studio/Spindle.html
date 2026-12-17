@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Old Chimes · Torrid</title>
+<style>
+:root{color-scheme:dark;--ink:#f3e9d5;--brass:#e4bd7d}
+*{box-sizing:border-box}
+body{margin:0;background:#131717;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1480px,94%);margin:0 auto 3rem}
+nav,header,.tools,footer,#choices{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;justify-content:space-between}
+nav{border-bottom:1px solid #364042;padding:1rem 0}
+a{color:var(--brass);text-decoration:none}a:hover{text-decoration:underline}
+nav,small,.count{font-size:.76rem;letter-spacing:.14em;text-transform:uppercase}
+h1{font:normal clamp(2.1rem,4vw,3.9rem)/1.05 Georgia,serif;margin:.8rem 0}
+header p{margin:0;color:#b3bfbb;max-width:36em}
+#choices{justify-content:start;gap:.28rem 1.25rem;padding:.4rem 0 1rem}
+button{font:inherit;cursor:pointer;color:#b6c3bd;border:none;background:none;padding:.3rem 0;border-bottom:2px solid transparent}
+button[aria-pressed=true],button:hover{border-color:var(--brass);color:var(--ink)}
+#viewer{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0c0f0f}
+img,#handle{position:absolute;inset:0;width:100%;height:100%}
+#handle{margin:0;cursor:ew-resize;opacity:0;z-index:4}
+#viewer:focus-within{outline:2px solid var(--brass)}
+#seam{position:absolute;height:100%;border-left:2px solid white;top:0;box-shadow:0 0 6px #000}
+#seam:before{position:absolute;content:'‹  ›';left:-23px;top:48%;font:24px Georgia;text-align:center;width:44px;line-height:44px;border-radius:50%;background:#10191be8}
+.tools{margin-top:.55rem;font-size:.9rem;gap:.3rem 1rem}
+h2{font:normal 1.65rem Georgia,serif;margin:1rem 0 .25rem}
+p{margin:.3rem 0 1.1rem}
+footer{border-top:1px solid #364042;padding:.8rem 0;color:#b3bfbb;font-size:.9rem}
+@media(max-width:800px){header{gap:.2rem}header p{margin-bottom:.5rem}nav{gap:.6rem}#choices{font-size:.86rem}.tools{font-size:.79rem}}
+</style></head>
+<body><main>
+<nav><a href="index.html">← Production room</a><span>Torrid &nbsp; / &nbsp; Greater Vey</span><a href="Markets.html">Market atlas</a></nav>
+<header><h1>Old Chimes</h1><p>Drag across a view to compare the bare square on the left with the new market on the right. Use the arrow keys for fine adjustments.</p></header>
+<div id="choices" role="group" aria-label="Camera position"></div>
+<div id="viewer">
+<img id="after" alt="Revised Old Chimes market"><img id="before" alt="Previous view of Old Chimes">
+<div id="seam"></div>
+<input id="handle" type="range" min="0" max="100" value="32" aria-label="Amount of earlier view">
+</div>
+<div class="tools">
+<a id="older" href="#" target="_blank" rel="noopener">Earlier capture ↗</a>
+<button id="back">← Previous</button><button id="swap">Show earlier</button><button id="next">Next →</button>
+<a id="newer" href="#" target="_blank" rel="noopener">New capture ↗</a>
+</div>
+<h2 id="label"></h2><p id="note" aria-live="polite"></p>
+<footer><span>Windows development build &nbsp; · &nbsp; 1920 × 1080 &nbsp; · &nbsp; Unreal Engine</span><a href="../../Docs/Spindle/Street.json">Capture measurements</a></footer>
+</main>
+<script>
+const views=[
+ [9,"Market row","The tram approach","Look along the kerb. The new counters leave space for two walks and a clear route to the tram."],
+ [8,"Overhead","The gardens and the tracks","The shops occupy the wedges outside the garden paths. Wider pockets hold public water stations."],
+ [12,"Bell","The old sightline","The original Carillon film and the Spindle build share this camera at frame 102. The bird and bell remain in place."],
+ [10,"Shade","A roof that catches dew","Fluted copper petals shade a public water tap. The canopy and tank tell the story of water collection in Vey."],
+ [11,"Tap","The draw point","Stand in front of the gauge and press G or controller X to work the tap."],
+ [4,"Salt fish","Moth Salt Fish","A low arched roof marks the porters. Start here with the delivery docket for the ice cart."],
+ [5,"Fruit","Sable Pear House","A pointed canopy and a pair of amber lamps hang over the orchard trade."],
+ [6,"Pottery","Elm Pottery","The potters use a straight pitched roof and fired ochre cloth."],
+ [7,"Instruments","Red Instruments","A high curved crest marks the meter repair stand."],
+ [0,"Fish trays","The brine counter","Rolled rims surround the salt fish on zinc trays."],
+ [1,"Pears","The pear house measures","A glazed jug shares the counter with two pear-shaped weights."],
+ [2,"Glaze","A winged basin","Two jugs flank the bronze casting. Check the glaze and the edges of the feathers."],
+ [3,"Brass","Meter shop","The dry tree, coiled instrument and bell retain their original material maps under the awning."]
+]
+const get=id=>document.getElementById(id),buttons=[],handle=get('handle')
+let current=0
+function reveal(){
+ const p=Number(handle.value)
+ get('seam').style.left=p+'%'
+ get('seam').hidden=p===0||p===100
+ get('before').style.clipPath='inset(0 '+(100-p)+'% 0 0)'
+ get('swap').textContent=p>50?'Show revised':'Show earlier'
+}
+function display(i){
+ current=(i+views.length)%views.length
+ const [id,short,title,note]=views[current],prefix='../../Docs/Spindle/'
+ get('label').textContent=title
+ get('note').textContent=note
+ get('before').src=get('older').href=prefix+'Before'+id+'.webp'
+ get('after').src=get('newer').href=prefix+'After'+id+'.webp'
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===current?'true':'false'))
+ reveal()
+}
+views.forEach((v,i)=>{
+ const b=document.createElement('button')
+ b.textContent=v[1]
+ b.onclick=()=>display(i)
+ buttons.push(b)
+ get('choices').append(b)
+})
+handle.oninput=reveal
+get('swap').onclick=()=>{handle.value=Number(handle.value)>50?0:100;reveal()}
+get('back').onclick=()=>display(current-1)
+get('next').onclick=()=>display(current+1)
+display(0)
+</script></body></html>

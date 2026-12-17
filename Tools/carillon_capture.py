@@ -13,7 +13,8 @@ def run(tag):
     log=out/'Run.log'
     shots=out/'Saved/Screenshots'
     root=Path(os.environ.get('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))
-    exe=root/'Engine/Binaries/Win64/UnrealEditor.exe' if editor else R/'Builds/Carillon/Windows/Torrid/Binaries/Win64/Torrid.exe'
+    edition='Westgate' if '--westgate' in sys.argv else 'Docket' if '--docket' in sys.argv else 'Spindle' if '--spindle' in sys.argv else 'Carillon'
+    exe=root/'Engine/Binaries/Win64/UnrealEditor.exe' if editor else R/'Builds'/edition/'Windows/Torrid/Binaries/Win64/Torrid.exe'
     res=(1280,720) if editor else (1920,1080)
     cmd=[str(exe)]
     if editor:cmd+=[str(R/'Torrid.uproject'),'-game','-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False']

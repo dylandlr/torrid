@@ -267,8 +267,69 @@ struct FKerbDetail
         }
         Flare(X,Y,2.87,3.118,.091,0,Brass);
     }
+    void ArcadeSeat(double X)
+    {
+        // The slat ends have a rolled arris. The side casting follows a
+        // continuous curve from the foot up to the back and the scroll grip.
+        P.Block(X,.474,1.81,.7);
+        auto Board=[&](double Y,double H,double Slope)
+        {
+            const Z Axis(0,FMath::Cos(Slope),FMath::Sin(Slope));
+            const Z Above(0,-Axis.Z,Axis.Y);
+            const Z Mid(X,Y,H);
+            const V Profile[]={{-.052,-.018},{-.041,-.029},{.041,-.029},{.052,-.018},
+                               {.052,.018},{.041,.029},{-.041,.029},{-.052,.018}};
+            auto End=[&](int J,double S)
+            {return Mid+Z(S*.901,0,0)+Axis*Profile[J].X+Above*Profile[J].Y;};
+            for(int I=0;I<8;++I)
+            {
+                const int J=(I+1)%8;
+                P.Quad(End(I,-1),End(J,-1),End(J,1),End(I,1),I%2?0xa76b45:Timber,4);
+                for(double S:{-1.,1.})
+                {
+                    const Z Cap=Mid+Z(S*.901,0,0);
+                    P.Quad(Cap,End(S>0?I:J,S),End(S>0?J:I,S),End(S>0?J:I,S),0x583426,4);
+                }
+            }
+        };
+        for(int J=0;J<4;++J)Board(.246+.119*J,.589-.012*FMath::Sin(J*1.047),.055*(J-1.5));
+        for(int J=0;J<3;++J)Board(.641+.041*J,.761+.131*J,1.27);
+        for(double S:{-1.,1.})
+        {
+            const double A=X+.688*S;
+            for(double D:{-1.,1.})
+            {
+                const double Y=.435+D*.195;
+                Flare(A,Y,.111,.203,.081,.062,Iron,0,10);
+                Flare(A,Y,.203,.234,.063,.056,Brass,0,10);
+                Brace({A,Y,.231},{A,Y-D*.077,.546},.072,Enamel);
+            }
+            Brace({A,.191,.513},{A,.664,.52},.071,Iron);
+            Brace({A,.598,.48},{A,.811,1.119},.065,Enamel);
+            Flare(A,.806,1.065,1.137,.056,.033,Brass,0,10);
+            Flare(A,.806,1.137,1.16,.033,0.,Brass,0,10);
+            Z Last(A,.385,.524);
+            for(int K=0;K<=16;++K)
+            {
+                const double T=K/16.,Theta=UE_TWO_PI*(.51+T*.79),R0=.053+.102*T;
+                const Z V0(A,.31+R0*FMath::Cos(Theta),.712+R0*FMath::Sin(Theta));
+                if(K>0)Brace(Last,V0,.035,K<4?Brass:Enamel);
+                Last=V0;
+            }
+            Brace({A,.319,.531},{A,.309,.685},.052,Iron);
+            Brace(Last,{A,.722,.866},.052,Brass);
+            Brace({A,.361,.647},{A,.588,.532},.038,Enamel);
+            Brace({A,.306,.73},{A,.35,.83},.039,Enamel);
+        }
+        if(R.FRand()<.42f)
+        {
+            P.Box(X-.41,.398,.625,.304,.211,.021,0xd6c8a1);
+            for(int J=0;J<3;++J)Tile(X-.42,.336+.026*J,.638,.206,.008,Iron);
+        }
+    }
     void Seat(double X)
     {
+        if(!FParse::Param(FCommandLine::Get(),TEXT("BareGardens"))){ArcadeSeat(X);return;}
         // Two cast end frames and replaceable hardwood slats.
         P.Block(X,.474,1.81,.7);
         for(double S:{-1.,1.})

@@ -31,6 +31,16 @@ static double ErrandAt(const FBrick& Block,V A,V B,int I,double& Merit)
         const double Value=Bias+FMath::Abs(Along-Length*.5)*.52-FMath::Abs(Reach-1.15);
         if(Value>Merit){Merit=Value;Target=Shop?Along:-Along;}
     };
+    // A pitch has facing walks on both sides. A negative stop turns
+    // the resident towards the stock on the right of their booked path.
+    for(const auto& Pitch:Block.Pitches)
+    {
+        const V Mid=(A+B)*.5;
+        if(FMath::Abs(Dot(Axis,Pitch.Axis))<.999 || (Pitch.Centre-Mid+Normal*2.47).Size()>.01)continue;
+        const int Client[]={6,1,7,2};
+        Merit=Trade[I]==Client[Pitch.Trade]?124.:66.;
+        return -Length*.5;
+    }
     for(const auto& L:Block.Lots)
     {
         if(Dot(Axis,L.X)<.985 || (L.Front-A).SizeSquared()>1600.)continue;
@@ -92,7 +102,7 @@ bool ATidePawn::MetroWalker(int I,FJobLeg& Leg,FRoundPose& Pose,FVector& Relativ
             const V D=Route.Value-Route.Key;
             const V Delta=R.Here-Route.Key;
             double Score=(Delta-D*FMath::Clamp(Dot(Delta,D)/D.SizeSquared(),0.,1.)).SizeSquared();
-            if(Score>=Best+100.)continue;
+            if(Score>=Best+125.)continue;
             bool Taken=false;
             for(auto& Used:R.Paths)if(Used.Key.Equals(Route.Key,.01)){Taken=true;break;}
             if(Taken)continue;

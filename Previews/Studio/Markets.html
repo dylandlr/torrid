@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Public markets and water stations · Torrid</title>
+<style>
+:root{color-scheme:dark;--paper:#f0e4cd;--sand:#dab87b;--muted:#bbbbb0;--hair:#3b4847}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1490px,94%);background:#101719;color:var(--paper);font:15px/1.5 system-ui,sans-serif}
+a{color:var(--sand);text-decoration:none}nav,footer,header,.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
+nav,footer{padding:.9rem 0;border-bottom:1px solid var(--hair);letter-spacing:.11em;text-transform:uppercase;font-size:.77rem}
+header{padding:1.2rem 0}
+h1,h2{font:normal clamp(1.85rem,3vw,3rem)/1.1 Georgia,serif;margin:0}
+h2{font-size:1.6rem;margin-bottom:.6rem}
+p{color:var(--muted);margin:.3rem 0 .9rem}
+header p{margin:0}main{display:grid;grid-template-columns:1fr minmax(280px,32%);gap:1.5rem}
+section,aside{min-width:0}
+canvas{display:block;width:100%;aspect-ratio:1.48;cursor:crosshair;touch-action:manipulation}
+button,input,select{font:inherit;background:transparent;color:var(--paper);border:1px solid var(--hair);border-radius:3px;padding:.38rem .6rem;cursor:pointer}
+select,option,input{background:#152022}
+input{cursor:text;min-width:0;flex:1}
+button:hover,button:focus-visible,button[aria-current=true]{color:#ffe4a6;background:#263034;border-color:var(--sand)}
+#directory{height:clamp(290px,36vw,560px);overflow:auto;margin-top:1rem}
+#directory button{width:100%;display:block;border:0;border-top:1px solid var(--hair);text-align:left;padding:.6rem .35rem}
+#directory small{display:block;color:var(--muted);padding-left:1.35rem}
+#key{display:flex;flex-wrap:wrap;gap:1rem;font-size:.9rem;padding:.55rem 0}#key span{white-space:nowrap}
+b{font-weight:normal}
+.bar{padding:.55rem 0}
+#where{font-variant-numeric:tabular-nums;color:var(--sand)}
+#searchBox{display:flex;gap:.4rem}
+footer{border-top:1px solid var(--hair);margin:1rem 0;border-bottom:0}
+@media(max-width:880px){main{grid-template-columns:1fr;gap:1rem}canvas{aspect-ratio:1.2}}
+</style></head>
+<body>
+<nav><a href="Spindle.html">← Compare street views</a><span>Greater Vey &nbsp; / &nbsp; Survey office</span><a href="index.html">Production room</a></nav>
+<header><h1>Markets &amp; water stations</h1><p id="stats"></p></header>
+<main>
+<section>
+<canvas id="plan" width="1200" height="800" aria-label="Select a stall or water station on the surveyed plan. The directory also allows selection by name."></canvas>
+<div class="bar"><button id="home">Old Chimes</button><button id="wide">City overview</button><button id="closeup">Selected garden</button><span id="where"></span></div>
+<div id="key"></div>
+<p id="hint"></p>
+</section>
+<aside>
+<h2 id="title"></h2>
+<p id="detail" aria-live="polite"></p>
+<div id="searchBox"><input type="search" placeholder="Find a name or parcel" id="query" aria-label="Find a stall or parcel"><select id="guild" aria-label="Trade"></select></div>
+<div id="directory"></div>
+</aside>
+</main>
+<footer>Game survey · Metres · +X right · +Y down <a href="../../Docs/Spindle.md">Read the field notes</a></footer>
+<script src="Markets.js"></script>
+<script>
+'use strict'
+const el=k=>document.getElementById(k),map=el('plan'),ctx=map.getContext('2d')
+const inks=['#62d4d1','#f4925f','#efd681','#e798bb','#84aff0']
+const trades=['Salt fish','Fruit','Pottery','Instruments','Water']
+const old=parcels.filter(p=>['-12,4','-12,3','-11,3'].includes(String(p.site)))
+const items=[]
+for(const p of parcels){
+ p.entries=[]
+ for(const [x,y,u,v,t,name] of p.stalls)p.entries.push({p,x,y,u,v,t,name})
+ p.taps.forEach(([x,y],i)=>p.entries.push({p,x,y,t:4,name:'Water station '+(i+1)}))
+ items.push(...p.entries)
+}
+const first=items.find(i=>i.name==='Moth Salt Fish')
+let item=first,mode=0,targets=[],zone=old
+const label=p=>String(p.site).replace(',',', ')
+function add(parent,tag,txt){
+ const n=document.createElement(tag)
+ n.textContent=txt;parent.append(n);return n
+}
+for(const [i,label] of ['All trades',...trades].entries())add(el('guild'),'option',label).value=i-1
+for(const [i,name] of trades.entries())add(el('key'),'span','● '+name).style.color=inks[i]
+el('stats').textContent=parcels.filter(p=>p.stalls.length).length+' markets   /   '+items.filter(i=>i.t<4).length.toLocaleString('en-US')+' stalls   /   '+items.filter(i=>i.t===4).length.toLocaleString('en-US')+' water stations'
+function draw(){
+ const w=map.clientWidth,h=map.clientHeight,k=Math.min(window.devicePixelRatio||1,2)
+ map.width=Math.round(w*k);map.height=Math.round(h*k);ctx.scale(k,k)
+ ctx.fillStyle='#192427';ctx.fillRect(0,0,w,h);targets=[]
+ const wide=mode===2
+ const corners=wide?[[-34000,-27000],[34000,27000]]:zone.flatMap(p=>p.kerb)
+ const xx=corners.map(q=>q[0]),yy=corners.map(q=>q[1])
+ const x0=Math.min(...xx),y0=Math.min(...yy),dx=Math.max(...xx)-x0,dy=Math.max(...yy)-y0
+ const s=Math.min((w-56)/dx,(h-66)/dy)
+ const X=x=>w/2+(x-x0-dx/2)*s,Y=y=>h/2+(y-y0-dy/2)*s
+ function dot(x,y,r,c,solid=true){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.strokeStyle=c
+  if(solid)ctx.fill();else ctx.stroke()
+ }
+ const unit=wide?5000:10
+ ctx.strokeStyle='#263336';ctx.beginPath()
+ for(let x=Math.floor(x0/unit)*unit;x<x0+dx+unit;x+=unit){ctx.moveTo(X(x),0);ctx.lineTo(X(x),h)}
+ for(let y=Math.floor(y0/unit)*unit;y<y0+dy+unit;y+=unit){ctx.moveTo(0,Y(y));ctx.lineTo(w,Y(y))}
+ ctx.stroke()
+ if(wide){
+  for(const p of parcels){
+   const [x,y]=p.xy
+   dot(X(x),Y(y),p.stalls.length?3:1.25,p.stalls.length?'#e8bf78':'#557593')
+   targets.push([X(x),Y(y),p.entries[0]])
+  }
+ }else{
+  for(const p of zone){
+   ctx.beginPath()
+   for(const [x,y] of p.kerb)ctx.lineTo(X(x),Y(y))
+   ctx.closePath();ctx.strokeStyle='#9f8865';ctx.fillStyle='#3a3932';ctx.fill();ctx.stroke()
+   const [a,b]=p.xy
+   dot(X(a),Y(b),s*p.radius,'#293634')
+   dot(X(a),Y(b),s*p.radius*.691,'#64766a',false)
+   ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillStyle='#e6dac3'
+   ctx.fillText(label(p),X(a),Y(b)+4)
+   for(const it of p.entries){
+    const x=X(it.x),y=Y(it.y)
+    if(it.t===4){dot(x,y,Math.max(3,2.94*s),inks[4],false);dot(x,y,2,inks[4])}
+    else{
+     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(it.v,it.u))
+     ctx.fillStyle=inks[it.t];ctx.fillRect(-2.37*s,-1.95*s,4.74*s,3.9*s)
+     ctx.strokeStyle='#ece2c479';ctx.beginPath()
+     for(const side of [-1,1]){ctx.moveTo(-2.86*s,side*2.47*s);ctx.lineTo(2.86*s,side*2.47*s)}
+     ctx.stroke();ctx.restore()
+    }
+    targets.push([x,y,it])
+   }
+  }
+ }
+ ctx.lineWidth=2
+ dot(X(item.x),Y(item.y),wide?9:Math.max(8,s*3.5),'#fff7dc',false)
+ ctx.strokeStyle='#eee4c8';ctx.beginPath();ctx.moveTo(18,h-16);ctx.lineTo(18+s*unit,h-16);ctx.stroke()
+ ctx.textAlign='left';ctx.font='12px system-ui';ctx.fillStyle='#eee4c8';ctx.fillText(wide?'5 km':'10 m',23+s*unit,h-12)
+ el('hint').textContent=wide?'Gold marks markets. Blue marks water-only gardens. Select a point to open its parcel.':'Select a colored roof or blue ring. Fine lines beside each stall trace pedestrian routes. The plan shows garden boundaries and concessions. The gaps between parcels do not show every building or road.'
+}
+function list(){
+ const q=el('query').value.trim().toLowerCase(),g=Number(el('guild').value)
+ const set=(q||mode===2?items:zone.flatMap(p=>p.entries)).filter(i=>(g<0||g===i.t)&&(!q||[i.name,String(i.p.site),label(i.p),old.includes(i.p)?'old chimes':''].join(' ').toLowerCase().includes(q)))
+ const dir=el('directory');dir.replaceChildren()
+ add(dir,'small',set.length+' results'+(q?' across Vey':''))
+ let n=0
+ function page(){
+  const end=Math.min(set.length,n+90)
+  while(n<end){
+   const i=set[n++],b=add(dir,'button','')
+   b.setAttribute('aria-current',i===item?'true':'false')
+   add(b,'b','●   ').style.color=inks[i.t]
+   add(b,'span',i.name)
+   add(b,'small',(old.includes(i.p)?'Old Chimes · ':'')+'Parcel '+label(i.p))
+   b.onclick=()=>choose(i,mode===0&&old.includes(i.p)?0:1)
+  }
+  if(n<set.length){const more=add(dir,'button','Show more');more.onclick=()=>{more.remove();page()}}
+ }
+ page()
+}
+function choose(i,m){
+ item=i;mode=m;zone=m===0?old:[i.p]
+ el('title').textContent=i.name
+ el('detail').textContent=(old.includes(i.p)?'Old Chimes · ':'')+'Parcel '+label(i.p)+' · '+i.p.stalls.length+' stalls · '+i.p.taps.length+' public taps'
+ el('where').textContent='X '+i.x.toFixed(1)+'   Y '+i.y.toFixed(1)
+ draw();list()
+}
+map.onclick=e=>{
+ const near=targets.map(([x,y,i])=>[Math.hypot(e.offsetX-x,e.offsetY-y),i]).sort((a,b)=>a[0]-b[0])[0]
+ if(near&&near[0]<29)choose(near[1],mode===2?1:mode)
+}
+el('query').oninput=list;el('guild').onchange=list
+el('home').onclick=()=>{el('query').value='';el('guild').value='-1';choose(first,0)}
+el('wide').onclick=()=>choose(item,2)
+el('closeup').onclick=()=>choose(item,1)
+window.addEventListener('resize',draw)
+el('home').onclick()
+</script></body></html>

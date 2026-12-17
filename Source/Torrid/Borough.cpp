@@ -106,8 +106,16 @@ struct FShopCounter
     EKind Kind;
     bool Contour,Close;
 };
+struct FSpindle
+{
+    V Centre,Axis;
+    int Trade,Seed;
+    FString Title;
+};
 struct FBrick
 {
+    TArray<FSpindle> Pitches;
+    TArray<V> Fans;
     TArray<FShopCounter> Counters;
     int StockStart=-1,StockEnd=0,StockFaces=0;
     TArray<FCopperFixture> Copper;
@@ -156,7 +164,7 @@ struct FPen
     FBatch B[Oriel+1];
     const bool FlatPanes=FParse::Param(FCommandLine::Get(),TEXT("FlatPanes"));
     int InlayKind=0;
-    struct FExhibit { UStaticMesh* Asset; FTransform Local; };
+    struct FExhibit { UStaticMesh* Asset; FTransform Local; bool FillLight=true; };
     TArray<FExhibit> Exhibits;
     int32 LastExhibitTriangles=0;
     V Base=V::ZeroVector,XAxis=V(1,0);
@@ -344,7 +352,7 @@ struct FPen
                 BlockData.Storm->Dock.Add(C);
             // Neutral skylight bounced from the street side of each display.
             // Scale the source and its power with the exhibit, independently of the camera.
-            if(E.Asset->GetName().StartsWith(TEXT("SM_Vey_")))
+            if(E.FillLight && E.Asset->GetName().StartsWith(TEXT("SM_Vey_")))
             {
                 const auto BBox=E.Asset->GetBounds();
                 const Z Ext=BBox.BoxExtent*E.Local.GetScale3D();
@@ -615,6 +623,7 @@ static void Fan(FPen& P,V A,V B,int Steps,uint32 Colour,int Style,double H)
 static V Landing(int I,int J);
 static bool HasTram(int I,int J);
 #include "BoroughHalls.inl"
+#include "Spindle.inl"
 #include "BoroughSands.inl"
 #if !UE_BUILD_SHIPPING
 #include "AshMarket.inl"
@@ -770,6 +779,7 @@ static void BuildBlock(FPen& P,int I,int J)
         double Radius=100.;
         for(auto& Route:R)Radius=FMath::Min(Radius,Route.Plane-Route.Road-Route.Walk-1.);
         Park(P,Salt,Tier,Radius);
+        SpindleRows(P,R,Plan,Salt,Radius,I,J);
     }
     if(!Green && Tier>=1)
     {
@@ -906,6 +916,7 @@ struct FRun
 #include "CopperCoachRun.inl"
 #include "CopperRun.inl"
 #include "CarillonRun.inl"
+#include "SpindleRun.inl"
 #if !UE_BUILD_SHIPPING
 #include "ServiceTest.inl"
 #include "ReedRun.inl"
@@ -1017,7 +1028,7 @@ struct FRun
         }
         for(auto& Pair:Blocks){VeyRestock(Pair.Value,Pawn,Here);ServiceBells(Pair.Value);}
         if(Total==Requests.Num())Last=Here;
-        if(Instant)Ground=Height(Here)+(OnWalk(Here)?.14:0);
+        if(Instant){Ground=Height(Here)+(OnWalk(Here)?.14:0);FocusStock(true);}
     }
     void Ride(int Address)
     {

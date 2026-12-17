@@ -1,0 +1,491 @@
+{
+  "Draft": {
+    "passed": false,
+    "uses": 36,
+    "fullyResident": 3,
+    "textureNames": 21,
+    "views": 4,
+    "missing": [],
+    "unexpected": [],
+    "incomplete": [
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_Normal",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_Base",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_MR",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_Normal",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_Base",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_MR",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_Normal",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_Base",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "0",
+        "surface": null,
+        "texture": "T_Vey_S02_MR",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_Normal",
+        "loaded": 8,
+        "levels": 12,
+        "highestResident": [
+          128,
+          128
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_Base",
+        "loaded": 8,
+        "levels": 12,
+        "highestResident": [
+          128,
+          128
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_MR",
+        "loaded": 8,
+        "levels": 12,
+        "highestResident": [
+          128,
+          128
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S03_Normal",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S03_Base",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S03_MR",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_Normal",
+        "loaded": 8,
+        "levels": 12,
+        "highestResident": [
+          128,
+          128
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_Base",
+        "loaded": 8,
+        "levels": 12,
+        "highestResident": [
+          128,
+          128
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_MR",
+        "loaded": 8,
+        "levels": 12,
+        "highestResident": [
+          128,
+          128
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S03_Normal",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S03_Base",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S03_MR",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S01_Normal",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S01_Base",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S01_MR",
+        "loaded": 9,
+        "levels": 12,
+        "highestResident": [
+          256,
+          256
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S03_Normal",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S03_Base",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "2",
+        "surface": null,
+        "texture": "T_Vey_S03_MR",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "3",
+        "surface": null,
+        "texture": "T_Vey_S05_Normal",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "3",
+        "surface": null,
+        "texture": "T_Vey_S05_Base",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "3",
+        "surface": null,
+        "texture": "T_Vey_S05_MR",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "3",
+        "surface": null,
+        "texture": "T_Vey_S09_Normal",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "3",
+        "surface": null,
+        "texture": "T_Vey_S09_Base",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      },
+      {
+        "view": "3",
+        "surface": null,
+        "texture": "T_Vey_S09_MR",
+        "loaded": 10,
+        "levels": 12,
+        "highestResident": [
+          512,
+          512
+        ]
+      }
+    ]
+  },
+  "Shade": {
+    "passed": false,
+    "uses": 36,
+    "fullyResident": 32,
+    "textureNames": 21,
+    "views": 4,
+    "missing": [],
+    "unexpected": [],
+    "incomplete": [
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_Base",
+        "loaded": 7,
+        "levels": 12,
+        "highestResident": [
+          64,
+          64
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_MR",
+        "loaded": 7,
+        "levels": 12,
+        "highestResident": [
+          64,
+          64
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_Base",
+        "loaded": 7,
+        "levels": 12,
+        "highestResident": [
+          64,
+          64
+        ]
+      },
+      {
+        "view": "1",
+        "surface": null,
+        "texture": "T_Vey_S10_MR",
+        "loaded": 7,
+        "levels": 12,
+        "highestResident": [
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "Live": {
+    "passed": true,
+    "uses": 36,
+    "fullyResident": 36,
+    "textureNames": 21,
+    "views": 4,
+    "missing": [],
+    "unexpected": [],
+    "incomplete": []
+  },
+  "Westgate": {
+    "passed": true,
+    "uses": 36,
+    "fullyResident": 36,
+    "textureNames": 21,
+    "views": 4,
+    "missing": [],
+    "unexpected": [],
+    "incomplete": []
+  },
+  "Marl": {
+    "passed": true,
+    "uses": 63,
+    "fullyResident": 63,
+    "textureNames": 18,
+    "views": 3,
+    "missing": [],
+    "unexpected": [],
+    "incomplete": []
+  },
+  "Native": {
+    "passed": true,
+    "uses": 63,
+    "fullyResident": 63,
+    "textureNames": 18,
+    "views": 3,
+    "missing": [],
+    "unexpected": [],
+    "incomplete": []
+  },
+  "Crossing": {
+    "passed": true,
+    "uses": 18,
+    "fullyResident": 18,
+    "textureNames": 6,
+    "views": 3,
+    "missing": [],
+    "unexpected": [],
+    "incomplete": []
+  },
+  "WestgateCrossing": {
+    "passed": true,
+    "uses": 18,
+    "fullyResident": 18,
+    "textureNames": 6,
+    "views": 3,
+    "missing": [],
+    "unexpected": [],
+    "incomplete": []
+  }
+}

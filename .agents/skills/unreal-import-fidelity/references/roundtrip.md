@@ -80,3 +80,19 @@ python -B "$skill/scripts/compare.py" "$d/Ring.npy" "$d/RingFixed.npy" --size 40
 ```
 
 The opt-in reader requires a single Root model with a linked skin cluster containing matching index and weight arrays. It exposes that node as a limb in Blender's in-memory parse tree and restores the parser after the call. It never writes the FBX or supplies substitute weights. Compare every weight, parent and corner again. Check motion and world-space landmarks in the game independently. See [the crossing bird](../../../../Docs/Carillon.md) for the worked example.
+
+## Packaged texture residency
+
+Make a short list of views from the first cold close-up, a warm repeat, extreme poses and a second location. On the real component enumerate each material and its used textures. Capture view ID, optional material name, texture name, source dimensions, resident count and total mip levels. Record sRGB and pixel format when available. For example, a single entry in the JSON `maps` list might read `96 M_Hand Albedo 4096x4096 mips 13/13 srgb 1 format 56` or `0 BrassBase 2048x2048 12/12`.
+
+Use [residency.py](../scripts/residency.py) to compare the captured list against an independently checked full-detail inventory. Verify that the approved total matches the intended chain for each texture. Preserve repeated uses of the same texture. Qualify names with package paths when they could collide. Changing host platforms may legitimately change pixel format. Review those differences on the target hardware before accepting a new baseline.
+
+```powershell
+$check = ".agents/skills/unreal-import-fidelity/scripts/residency.py"
+python -B $check Docs/Tessera/Game.json Docs/Tessera/Native.json --approved-key Brine.maps
+python -B $check Docs/Spindle/Street.json Saved/Studio/Westgate/Live/Result.json
+```
+
+A nonzero exit means the inventory differs, a mip chain is incomplete or the input is invalid. The estimated highest resident resolution assumes the conventional chain loaded from smallest to largest. The estimate does not describe virtual textures, screen coverage or the mip selected by the GPU for any particular pixel. Check actual rendered details and fallback shading separately.
+
+If a first view fails, distinguish an outstanding low-detail request from an absent map or a deliberate streaming cap. Request the nearby textures in a batch, refresh incomplete requests and measure on a fresh launch. Keep ordinary movement asynchronous. If a known loading transition can finish the nearest pending requests, isolate that wait to the transition and measure its latency. Track its memory cost and restore normal eviction as the player moves away.

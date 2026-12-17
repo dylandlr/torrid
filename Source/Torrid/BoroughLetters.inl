@@ -7,13 +7,8 @@ static int TradeOf(const FLot& L)
     int N=int((int64(L.Directory)*104729+59377)%(64*32*32*26*16));
     return (N%16+Key(N/16,17,333)%16)%16;
 }
-static FString TradingName(const FLot& L)
+namespace RegisterNames
 {
-    if(L.Arcade==1)return TEXT("The Salt Hall");
-    if(L.Arcade==2)return TEXT("Mira Lockley");
-    if(L.Arcade==3)return TEXT("E. Linn & Sons");
-    if(L.Arcade==4)return TEXT("Orr & Finch");
-    if(L.Arcade==5)return TEXT("Nine Reeds");
     static const TCHAR* Given[]={
         TEXT("Sam"),TEXT("Ivy"),TEXT("Lark"),TEXT("Oren"),TEXT("Nell"),TEXT("Tom"),TEXT("Ida"),TEXT("Emil"),
         TEXT("Anya"),TEXT("Ria"),TEXT("Otis"),TEXT("Ada"),TEXT("Kit"),TEXT("Leif"),TEXT("Jo"),TEXT("Eli"),
@@ -31,6 +26,15 @@ static FString TradingName(const FLot& L)
         TEXT("field"),TEXT("ford"),TEXT("combe"),TEXT("lock"),TEXT("wick"),TEXT("land"),TEXT("hill"),TEXT("well"),
         TEXT("burn"),TEXT("mar"),TEXT("way"),TEXT("wyn"),TEXT("stone"),TEXT("dale"),TEXT("hurst"),TEXT("den"),
         TEXT("brook"),TEXT("borne"),TEXT("mere"),TEXT("wall"),TEXT("win"),TEXT("son"),TEXT("ham"),TEXT("by")};
+}
+static FString TradingName(const FLot& L)
+{
+    if(L.Arcade==1)return TEXT("The Salt Hall");
+    if(L.Arcade==2)return TEXT("Mira Lockley");
+    if(L.Arcade==3)return TEXT("E. Linn & Sons");
+    if(L.Arcade==4)return TEXT("Orr & Finch");
+    if(L.Arcade==5)return TEXT("Nine Reeds");
+    using namespace RegisterNames;
     static const char* Trades[8][16]={
         {"Court","Houses","Gardens","Mansions","Lodgings","Terrace","Gate","Tenements","Heights","Mews","Cloisters","Arms","Chambers","Walk","Rookery","Cooperative"},
         {"General Store","Bookshop","Chandlery","Tea Rooms","Sundries","Dry Goods","Tide Almanacs","Paper & Ink","Reading Parlour","Emporium of Appliances","Atlas Room","Second Editions","Mercantile","Stationery","Night Library","Map House"},
