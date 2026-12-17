@@ -53,6 +53,8 @@ struct FRigger
     // A masked cut never shows its head: the hood stays on in every fitting view.
     bool Masked=[](){FString Marker;return FFileHelper::LoadFileToString(Marker,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt"))))&&Marker.Contains(TEXT("masked"));}();
     TWeakObjectPtr<USkeletalMeshComponent> Foundation,Portrait;
+    TWeakObjectPtr<UGroomComponent> Groom;
+    bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
     bool Iris=FParse::Param(FCommandLine::Get(),TEXT("Iris"));
@@ -179,6 +181,28 @@ struct FRigger
                 else FaceAsset=TEXT("Performance");
             }
             Portrait=Garment(P,Base,FaceAsset);
+            // Strand groom from the hair pipeline, bound to this head, simulated by the HairStrands plugin.
+            if(Portrait.IsValid()&&FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s"),*PlayerEdition(),FaceAsset)))
+            {
+                auto* Asset=LoadObject<UGroomAsset>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s.G_%s"),*PlayerEdition(),FaceAsset,FaceAsset));
+                auto* Binding=LoadObject<UGroomBindingAsset>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/GB_%s.GB_%s"),*PlayerEdition(),FaceAsset,FaceAsset));
+                if(Asset)
+                {
+                    auto* Hair=NewObject<UGroomComponent>(P);
+                    Hair->SetupAttachment(Portrait.Get());
+                    Hair->SetGroomAsset(Asset,Binding);
+                    Hair->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Hair->RegisterComponent();
+                    Groom=Hair;
+                    if(GroomOnly)
+                    {
+                        // Hide the ribbon strands so the groom is judged on its own.
+                        const int32 Silk=Portrait->GetMaterialIndex(FName(TEXT("Silk")));
+                        if(Silk!=INDEX_NONE)for(int32 Lod=0;Lod<Portrait->GetNumLODs();++Lod)Portrait->ShowMaterialSection(Silk,0,false,Lod);
+                    }
+                    UE_LOG(LogTemp,Display,TEXT("GROOM bound %s groups %d binding %d ribbons %s"),*Asset->GetName(),Asset->GetNumHairGroups(),Binding?1:0,GroomOnly?TEXT("hidden"):TEXT("shown"));
+                }
+            }
             if(Livery)
             {
                 Outer=Garment(P,Base,Sienna?TEXT("SiennaCoat"):Patina?TEXT("PatinaCoat"):Loom?TEXT("LoomCoat"):TEXT("Livery"));
@@ -296,6 +320,7 @@ struct FRigger
             }
             Foundation->SetVisibility(Fitting);Foundation->SetCastShadow(Fitting);
             Portrait->SetVisibility(Full&&Dress==1);Portrait->SetCastShadow(Full&&Dress==1);
+            if(Groom.IsValid()){Groom->SetVisibility(Full&&Dress==1);Groom->SetCastShadow(Full&&Dress==1);}
             if(Full)
             {
                 Legs->SetVisibility(!Fitting);
@@ -480,6 +505,9 @@ struct FRigger
         {
             Seen|=1u<<Action;
             if(Frame%6==0)UE_LOG(LogTemp,Display,TEXT("RIGGER frame %d action %d view %d move %.3f run %.3f phase %.3f"),Frame,Action,P->RiggerView,Move,Run,Phase);
+            // Frame-time ledger for the groom cost comparison: game, render and GPU thread times in ms.
+            if(Frame%6==0)UE_LOG(LogTemp,Display,TEXT("RIGGER cost %d view %d groom %d game %.2f render %.2f gpu %.2f"),Frame,P->RiggerView,Groom.IsValid()?1:0,
+                FPlatformTime::ToMilliseconds(GGameThreadTime),FPlatformTime::ToMilliseconds(GRenderThreadTime),FPlatformTime::ToMilliseconds(GGPUFrameTime));
             if(!WristSamples||Frame==96||(Frame>=114&&Frame<=141)||Frame==170||Frame==210||Frame==460||Frame==464)
                 FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Rigger%04d.png"),Frame),true,false);
         }

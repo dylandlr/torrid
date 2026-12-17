@@ -54,7 +54,7 @@ def pupil_iris(ed,base_iris):
     for usage in USAGE:GRAPH.set_base_material_usage(m.asset,usage,True)
     m.commit()
     return m.asset
-for ed in ['Brine']:
+for ed in [e for e in ('Brine','Marl') if (D/e/'SK_Rigger_Bistre.fbx').exists()]:
     mat.DEST=dest=ROOT+ed
     owner=read(dest+'/SK_Rigger_Legs_Skeleton',ue.Skeleton)
     base=read(dest+'/SK_Rigger_Ochre',ue.SkeletalMesh)

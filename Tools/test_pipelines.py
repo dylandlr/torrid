@@ -72,14 +72,21 @@ report['Rigger']=dict(mannequin=info,border_edges=border)
 # Hair: configs, guides, shrink monotonicity, cards.
 for name in ('Brine','Marl'):
     cfg=hair.load(name)
-    for bank in ('left','right'):
-        k=np.array(cfg['guides'][bank]);assert k.shape[1:]==(6,2) and np.abs(k[...,0]).max()<=180 and 0<=k[...,1].min() and k[...,1].max()<=90
-    roots=cfg['centre']+hair.direction(np.array([20.,-30.,70.]),np.array([40.,35.,60.]))*9.
-    t=np.linspace(0,1,15)[None].repeat(3,0)
-    angles,_=hair.guide_paths(cfg,'right',roots,t,np.random.default_rng(1))
-    assert np.isfinite(angles).all() and angles[...,1].max()<100
     class Flat:
         def radius(self,d):return np.full(len(d),9.)
+        def point(self,d,h):return cfg['centre']+d*(9.+h)[...,None]
+    roots=cfg['centre']+hair.direction(np.array([20.,-30.,70.]*30),np.array([40.,35.,60.]*30))*9.
+    if 'crown' in cfg['guides']:
+        verts,paths=hair.plait(cfg,cfg['guides']['crown'],roots,11,Flat(),np.random.default_rng(1))
+        assert np.isfinite(verts).all() and verts.shape==(90,11,2,3)
+        # three plies cross: adjacent plies are never coincident along the braid
+        assert np.linalg.norm(paths[0]-paths[30],axis=1).mean()>.2
+    else:
+        for bank in ('left','right'):
+            k=np.array(cfg['guides'][bank]);assert k.shape[1:]==(6,2) and np.abs(k[...,0]).max()<=180 and 0<=k[...,1].min() and k[...,1].max()<=90
+        t=np.linspace(0,1,15)[None].repeat(len(roots),0)
+        angles,_=hair.guide_paths(cfg,'right',roots,t,np.random.default_rng(1))
+        assert np.isfinite(angles).all() and angles[...,1].max()<100
     co=cfg['centre']+hair.unit(rng.standard_normal((500,3)))*rng.uniform(9.2,10.4,(500,1))
     before=hair.length(co-cfg['centre']).copy()
     moved,maxpull=hair.shrink_mass(co,np.arange(500),Flat(),np.ones(500,bool),.16,np.ones(500),cfg['centre'])

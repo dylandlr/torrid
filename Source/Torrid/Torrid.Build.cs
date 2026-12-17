@@ -11,6 +11,6 @@ public class Torrid : ModuleRules
 
         }
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-        PublicDependencyModuleNames.AddRange(new string[]{"Core","CoreUObject","Engine","InputCore","Json","ProceduralMeshComponent","Slate","SlateCore","ImageWrapper","ImageCore","RHI"});
+        PublicDependencyModuleNames.AddRange(new string[]{"Core","CoreUObject","Engine","InputCore","Json","ProceduralMeshComponent","Slate","SlateCore","ImageWrapper","ImageCore","RHI","HairStrandsCore"});
     }
 }

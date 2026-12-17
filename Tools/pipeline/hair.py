@@ -92,7 +92,35 @@ def guide_paths(cfg,bank,roots,t,rng):
     angles[:,:,1]+=(wave[0]*np.sin(phase+t*wave[1])+wave[2]*np.sin(section[:,None]*9.3+t*wave[3]))*np.sin(pi*t)
     return angles,phase
 
+def plait(cfg,spec,roots,samples,scalp,rng):
+    """Three plies crossing round a crown path (ported from ochre_hair.marl, now parametric).
+    spec: {"type":"plait","plies":3,"per_ply":30,"turn":1.028,"pitch_deg":.131,"across":.805,"relief":[.536,.271],"forward":.596}"""
+    m=len(roots);t=np.linspace(0,1,samples)[None,:].repeat(m,0)
+    per=spec.get('per_ply',30);plies=spec.get('plies',3)
+    segment=np.arange(m)//per;ply=segment%plies;section=segment//plies
+    side=((np.arange(m)%per)/max(per-1,1)-.5)[:,None]
+    phase=.75*pi+(section[:,None]+t*spec.get('turn',1.028)-.014)*pi
+    skew=.14*np.sin(.23*section[:,None]+t*3.4)
+    theta=(phase-.75*pi-ply[:,None]*2*pi/plies-3.33*pi)*spec.get('pitch_deg',.131)
+    theta+=rng.uniform(-.005,.005,(m,1))
+    forward=spec.get('forward',.596)+.029*np.cos(theta*2.)
+    d=unit(np.stack((np.sin(theta),-forward,np.cos(theta)),axis=-1))
+    cross=unit(np.cross(d,np.gradient(d,axis=1)))
+    b=side+.028*np.sin(t*5.+section[:,None])
+    across=spec.get('across',.805)*np.sin(phase)+b*1.18
+    d=unit(d+cross*(across/11.)[...,None])
+    r0,r1=spec.get('relief',[.536,.271])
+    relief=r0+r1*np.sin(2.*phase)-.266*(2.*b)**2+rng.uniform(-.044,.044,(m,1))
+    relief-=1.44*(1.-smooth((1.49-np.abs(theta))/.49))
+    path=scalp.point(d,relief)
+    for _ in range(2):path[:,1:-1]=.2*path[:,:-2]+.6*path[:,1:-1]+.2*path[:,2:]
+    w=rng.uniform(.048,.067,(m,1))*(.77+.23*np.sin(t*pi))*(.63+.37*np.sin(t*pi)**.45)
+    w*=.32+.68*smooth((1.32-np.abs(theta))/.28)
+    return ribbon(path,w,skew+.47*b+rng.uniform(-.38,.38,(m,1)),cfg['centre']),path
+
 def strands(cfg,bank,roots,samples,scalp,rng):
+    spec=cfg['guides'][bank]
+    if isinstance(spec,dict) and spec.get('type')=='plait':return plait(cfg,spec,roots,samples,scalp,rng)
     """Ribbon vertices (n,samples,2,3) for one bank of strands rooted at `roots`."""
     n=len(roots);t=np.linspace(0,1,samples)[None,:].repeat(n,0)
     angles,phase=guide_paths(cfg,bank,roots,t,rng)
@@ -175,7 +203,8 @@ def run(cfg,source,object_name,out):
     for ix,t in batches(mesh,cfg['slot']):
         if t.shape[1]!=cfg['rows']:continue
         n=len(ix);signed=(co[ix[:,0]].mean(1)[:,0]<0)
-        for bank,m in (('left',signed),('right',~signed)):
+        banks=(('crown',np.ones(n,bool)),) if 'crown' in cfg['guides'] else (('left',signed),('right',~signed))
+        for bank,m in banks:
             if not m.any():continue
             roots=co[ix[m][:,0]].mean(1)
             verts,paths=strands(cfg,bank,roots,t.shape[1],scalp,rng)

@@ -30,9 +30,10 @@ Brine: 2,210 strands re-combed from `Brine.json` (the Ochre wave knots), 7,251 c
 0.77 cm; matched Blender views in Previews/Bistre show the occipital mass pulled in behind the strands (profile silhouette
 loses 2,826 px and gains 136, Silhouette.json). This is the head that edition Bistre imports.
 
-Marl: the run under `Marl.json` is a study only and is **not** used. The pipeline has one strand law, the swept wave, so
-Marl's crown plait came out as waves and the shell pull reached 3.58 cm where her braid mass sits (now capped by `max_pull`).
-A `plait` guide type (the three-strand crossing of `ochre_hair.marl`) is the missing piece before Marl can go through it.
+Marl: `Marl.json` now uses the `plait` guide type (three plies crossing round the crown path, the law of
+`ochre_hair.marl` made parametric: plies, strands per ply, turn, pitch, across, relief). 1,328 crown strands come out as
+the braid, 7,620 covered shell vertices tucked with the pull capped at 0.9 cm; matched views Previews/Bistre/Marl_*.
+An earlier run with the wave law (braid came out as waves, pull 3.58 cm) is retired under Saved/Retired.
 
 ## What the game uses
 

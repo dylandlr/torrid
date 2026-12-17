@@ -685,6 +685,7 @@ void ATidePawn::PoseFigures(float Dt)
         HeronMesh->SetRelativeLocationAndRotation(Path+FVector(0,0,Asleep?0:-30),FRotator(Asleep?0:-6*FMath::Cos(T*1.6f),FlyYaw+180,Asleep?0:6*FMath::Sin(T)));
         const float Fill=Asleep?0.f:FMath::Clamp(bMarket?(Alert>0?1.f:Attention):.15f,0.f,1.f);
         HeronMesh->SetScalarParameterValueOnMaterials(TEXT("Alert"),Fill);
+        if(GFrameCounter%120==0)UE_LOG(LogTemp,Display,TEXT("TORRID HERON clip %d playing %d at %.2f fill %.2f"),HeronClip,int(HeronMesh->IsPlaying()),HeronMesh->GetPosition(),Fill);
     }
     float Stroke=FMath::Sin(A);
     FVector Axis=Bird->GetRightVector();
