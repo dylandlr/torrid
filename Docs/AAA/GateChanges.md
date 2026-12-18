@@ -279,3 +279,137 @@ Two refuters attacked the round 4 gate (42250cc). Against EN-07, 13 of 23 attack
 - **Changed tests.**
   - `RefuteRound3.test_block_test_log_with_no_overlap_is_tested_only` and `RefuteRound4.test_clean_model_and_a_good_log_is_tested_only` now expect UNKNOWN with `TRAP_MISSING`. Both are renamed `..._is_unknown_without_trapping`. The fixtures are unchanged; only the expected verdict follows the trapping rule above.
   - `RefuteRound4.edited_tail()` also registers the edited DressPitch in `COD_PINS`, as it already registered the tail in `MOTH_TAIL_CODE`. The tests that use it still test only the tail parser. Their assertions are unchanged.
+
+## 2026-12-18: round 5, Beat from Exchange.inl, SY-09 on e22c58a, run folders bound by run.json
+
+Gate run on e22c58a before this round: PROVED 14, DISPROVED 12, TESTED_ONLY 7, UNKNOWN 9. Three UNKNOWNs came from parse failures:
+- CH-12: `Unparsed: Beat`. TendPorter now reads `const double Beat=ExchangeBeat();`.
+- FP-10: `Unparsed: Beat`, for the same reason.
+- SY-09: `Unparsed: definition 'bool PorterSeatFree\(const V& Seat\)const'`. Porter.inl changed shape.
+
+CH-08 was UNKNOWN too, but not from a parse failure: the bake now keys the shape keys.
+
+After this round: PROVED 14, DISPROVED 13, TESTED_ONLY 7, UNKNOWN 8, with 21 failing (the list is unchanged). One verdict changed:
+
+| Obligation | Before | After | Why |
+|---|---|---|---|
+| FP-10 | UNKNOWN (parse) | DISPROVED | It now parses. The canonical Bench{Morning,Midday,Evening}.json `filmSha` differ from Films.json, so the films are not the recorded ones. |
+
+CH-12 and SY-09 now parse, but stay UNKNOWN with evidence missing. EN-16 stays DISPROVED with a corrected measurement. CH-08, CH-11 and SY-06 stay UNKNOWN, with missing text that names the binding.
+
+### Changes, with reasons
+
+- **ExchangeBeat (CH-12, FP-10).** `exchange_beats()` reads Exchange.inl. The rules:
+  - It holds no preprocessor directive.
+  - `CheckExchange` and `ExchangeBeat` are pinned whole (`EXCHANGE_PINS`, fingerprints from e22c58a).
+  - ExchangeBeat must be `return CheckExchange()?<constant>:<number>;`, with the constant defined once.
+  - ExchangeChecked and ExchangeReady are written nowhere but in CheckExchange's latch (`EXCHANGE_WRITES`).
+
+  It returns (11, 4.5). CheckExchange latches once per process, depending on whether both voice takes are on disk. The repository cannot say which value a run gets, so `porter_model()` keeps `beats` and every schedule is run at both. Reason: modelling only one of them would be easier than the contract.
+- **CH-12.** It runs every pace at both beats. The stages, the continuity and the carry sign still hold. It adds a second missing item: the walk check (56 samples) samples only the walk and counter lines, and positions in stages 1 and 5 are up to 0.45 m off them. Reason: a clean check log would not cover those stages.
+- **FP-10.** If TendPorter calls PorterBlocked, "the porter has left before the Ice cart stop" is no longer a counterexample on its own. She can only be delayed, so it becomes a note, and a missing item while the verdict is UNKNOWN. Reason: the departure time is a lower bound, not a fact. The film mismatch still disproves FP-10.
+- **SY-09 on the e22c58a shape (`sy09_r5`).** It is selected when PorterSweeps exists. The 186920d and a68737b shapes keep their old paths and verdicts.
+  - **Pins.** 19 functions are pinned whole (`PORTER_PINS_R5`): SeatPorter, TendPorter, PorterPiece, PorterBlocked, PorterSeatFree, PorterSweeps, PorterBodyGap, PorterRectGap, ParkCart, CartClear, PutCart, CartBox, CartFreesPlayer, CartLeavesWay, RetirePorter, PorterPlace, DrawCart, DrawIce and Walking.
+  - **Guards.** As in round 4: macros, every write to the porter state (`PORTER_STATE_WRITES_R5`), every call on her rig, the cart and the ice (`COMPONENT_CALLS_R5`), the three `.Get()` reads in Exchange.inl (`PORTER_GET_R5`), no aliases, no arguments but the audio loop, the four `PutCart` calls (`PUT_CART_R5`), no addresses, a single transform, PorterOverlaps written only in Porter.inl, and the raw memory sites.
+  - **`porter_hold_r5()`.** It reads the constants once each and the exact rule shapes:
+    - PorterBlocked: 0.45 m ahead, 0.55 m reach, "and nearer".
+    - PorterSweeps: 0.45 m ahead, 0.02 m and 2-degree samples, PorterPad 0.35 m, "and nearer", on the code's cart and ice footprints.
+    - The seat: 0.6 m from the player, and PorterPad from the cart and the ice at their first pose.
+    - CartClear (PorterClear 0.45 m), ParkCart, the parking release (3 s, parking only), the stage yaw, carry and pull tables, and the pull offset (1.25 m, 90 degrees).
+    - The overlap counter: 0.45 m, 0.22 m and 0.22 m.
+
+    It also checks that every DrawCart piece and every DrawIce box lies inside the footprint the code tests. Reason: otherwise the hold could test a smaller cart than the one drawn.
+  - **`porter_walk_into_r5()`.** A still player is placed on a 0.05 m grid. The model applies the seat check, then each frame's PorterBlocked or PorterSweeps, sampled exactly as the code samples them (a blocked move holds for good), then the parking hold. It covers parking both ways: (A) the cart parks once it is PorterClear, (B) it never parks. Contact is measured on the drawn pieces, swept within a stage, at both beats. On e22c58a there are 0 contacts of any kind.
+
+    The test model shows a weakened hold is caught: PorterPad 0 finds the pulled cart and the ice, and a source PorterPad of 0.1 is DISPROVED.
+  - **Verdict.**
+    - A contact by her, the ice, the pulled cart or the parked cart is DISPROVED.
+    - A bound log with overlaps > 0 is DISPROVED.
+    - A placing (first frame, midday) is UNKNOWN.
+    - Otherwise UNKNOWN, with missing: a scripted block-test log in a bound run folder, plus `TRAP_MISSING_R5`.
+
+    TESTED_ONLY is not reachable until trapping is established. Reason: the contract says "neither pass through the player nor trap the player". CartFreesPlayer and CartLeavesWay flood over runtime solids the gate cannot see. The CartWay/CartRoom cache can go stale when a neighbouring block changes LOD. The flood ignores CoachBlocks.
+- **EN-16.** The helper's loop is read from the blanked code, and there must be exactly one. Its uses are then counted in every other source file. Result: WorksMole is the helper's loop, but ServiceRun.inl:135 also cues it for service job K=3, so the sound is not the helper's own. EN-16 stays DISPROVED, now with the right label. A test renames the ServiceRun use, and the measurement then reads 5/5.
+
+### Evidence binding: run folders under Docs/Spindle/Logs/
+
+The new logs under `CombinedTip/` (with `Contended/` and `Occlusion/`) and `Round2Baseline/` record no commit. The bench and capture JSON carry only a `module` sha256 of the built binary, which the repository cannot map to a commit. The commit messages claim "built at af6a055" and the combined tip (parent 4fb9e23), but a commit message is not evidence. None of the 4 run folders has a manifest, so **none of them counts for anything**. The gate reports `no run.json in any of the 4 run folders` wherever a check would have read them. No manifest was invented for them.
+
+**Format.** The PC writes and commits `Docs/Spindle/Logs/<Run>/run.json`, one per folder holding files (a subfolder such as `Contended/` needs its own):
+
+```json
+{"commit": "<40-hex commit the build and tools ran from>", "dirty": false,
+ "build": "editor" | "packaged" | "import",
+ "contended": false,
+ "files":   {"<repo path>": "<git blob id, as `git hash-object <path>` prints>", "...": "..."},
+ "assets":  {"Content/<path>.uasset": "<sha256 of the file's bytes>", "...": "..."},
+ "outputs": {"<file name in this folder>": "<git blob id>", "...": "..."}}
+```
+
+**Rules (`Runs.bind`, `Runs.outputs`).** A run binds only when all of these hold:
+- The checkout is a git work tree.
+- run.json is committed exactly as it is on disk.
+- `commit` is 40-hex and present in this repository.
+- `dirty` is `false`.
+- Every input the check depends on is listed, and its listed blob equals its blob at `commit` and in this checkout. So the input is unchanged from the run's commit to HEAD.
+- For game checks, the set of Source/ and Config/ files and Torrid.uproject at `commit` equals the checkout's set, so nothing was added or removed.
+- Every asset the check depends on is listed with the sha256 Assets.json records at HEAD.
+
+Only listed outputs are read: a plain file name, whose blob matches both on disk and at HEAD.
+
+Relevance:
+- **Game checks** (CH-11, SY-06, CH-12, SY-09, SY-07, AU-03, FP-05) depend on all of Source/, Config/ and Torrid.uproject. Source is one module (Borough.cpp includes every .inl), so the gate cannot show that an edit to one file leaves another's runtime unchanged.
+- **CH-08** depends on Tools/moth_tailor.py and Tools/import_moth.py.
+- **FP-05** also depends on the vendor textures named by the log's `MOTH vendor mips ... /Game/...` lines, hashed against Assets.json.
+
+**Contended runs never count for timing.** A run is contended unless `contended` is explicitly `false`, and always when any path segment is `Contended`. Today no check reads timing from run folders. SY-07 and AU-03 read stands, counters and rooms only.
+
+Anything under `Docs/Spindle/Logs/` that no bound manifest lists is not evidence, either way. All the older evidence scans (CH-11's glob, porter logs, run texts, FP-02, review records) now exclude that folder, and SY-09 reports leave lines found there as "not evidence".
+
+**What a bound run proves, per check:**
+- **CH-11 and SY-06:** a bound log of an unswitched day gives TESTED_ONLY. That means no `-MarketPhase`, a `Command Line:` or `commandline=` line, and the turns `MOTH market Midday`, `Evening`, `Morning` logged in that order as whole lines (so at least 480 s).
+- **CH-08:** a bound import log with `MOTH_CURVES A_Counter {json}`, then `MOTH_LOADED A_Counter`, then `MOTH_OK`.
+  - It also checks that import_moth.py's window (`9<=when<12`) is the script's segment 3.
+  - Any non-zero curve gives TESTED_ONLY, and all zero gives DISPROVED.
+  - `A_CounterReadback.txt` is not counted, because no committed script produced it.
+- **SY-07 and AU-03:** bound bench logs are read through `bench_log()` (`BENCH stop`, `BENCH audio` and `BENCH complete`; stops 0..8, each logged once). When bound logs cover all three phases of a build (`build` editor or packaged), they replace that build's canonical JSON. SY-07 TESTED_ONLY still needs 3+3 runs and 24 non-vacuous counter checks.
+- **FP-05:** a bound run's `MOTH vendor map` and forced-build `after` sizes give the minimum per map. The map count must match the `MOTH vendors ... maps N` line, and the textures must bind by hash. Such a run supersedes Moth.json. If no map falls below the floor, FP-05 is UNKNOWN, with the px/m and other-maps audit missing. A small map gives DISPROVED.
+- **CH-12 and SY-09:** they read their logs only from bound game outputs.
+
+### Still open
+
+- **SY-09:**
+  - trapping;
+  - the stale CartWay/CartRoom cache;
+  - CoachBlocks are absent from the flood;
+  - a moving player;
+  - residents and vendors;
+  - IceLanded is placed without a check;
+  - the poseable copy follows her pose.
+- **CH-12:** the walk check does not sample stages 1 and 5.
+- **Legacy logs** outside Docs/Spindle/Logs/ are still read unbound, as in rounds 1 to 4.
+- **The PC tip 4fb9e23** has the 057f2d3 porter (its TendPorter differs from the r5 pin). That shape is not modelled, so SY-09 on it stays UNKNOWN.
+
+### Tests
+
+The fixtures are pinned to e22c58a (`R5_COMMIT`, `BASE_R5`).
+
+- **`RefuteRound5`:**
+  - the beats;
+  - a pin edit and an extra latch write are UNKNOWN;
+  - CH-12 parses at both beats;
+  - FP-10 is disproved by the films;
+  - SY-09 is clean but UNKNOWN; a pin edit, a PorterPad of 0.1 and an extra PutCart each change it; the weakened model is caught;
+  - unbound logs are ignored;
+  - EN-16 shared and own.
+- **`BindingRound5`** (a git work tree built from the e22c58a files, with test manifests in a temp dir only):
+  - CH-11 bound, switched, short, no command line;
+  - dirty, unknown or short commit, wrong blob, unlisted input, uncommitted manifest or output, source edited or file added after the run, not a git tree;
+  - CH-08 non-zero, zero, script changed;
+  - FP-05 clean, small, asset mismatch;
+  - SY-07 one build, then both builds, a stand failure;
+  - AU-03 clean and a room failure;
+  - contended excluded for timing.
+- **`Round5Verdicts`:** the full verdict table on e22c58a, with no `Unparsed`.
+
+The suite has 237 tests.

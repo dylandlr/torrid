@@ -30,6 +30,11 @@ BASE_R3 = None
 # Round 4: the source after the salt cod (Spindle.inl's Moth tail) and the porter's swept step (Porter.inl).
 R4_COMMIT = "a68737b"
 BASE_R4 = None
+# Round 5: Exchange.inl's beat, the porter's sweeps and cart (Porter.inl), the run folders under Docs/Spindle/Logs/.
+R5_COMMIT = "e22c58a"
+BASE_R5 = None
+R5_PATHS = ("Source", "Config", "Torrid.uproject", "Docs", "Tools", "Assets.json",
+            ".agents", ".gitignore")
 
 
 def _extract(commit, *paths):
@@ -47,8 +52,9 @@ def _extract(commit, *paths):
 
 
 def setUpModule():
-    global BASE, BASE_R3, BASE_R4
+    global BASE, BASE_R3, BASE_R4, BASE_R5
     BASE = _extract(BASE_COMMIT)
+    BASE_R5 = _extract(R5_COMMIT, *R5_PATHS)
     BASE_R3 = _extract(R3_COMMIT, "Source", "Docs/Spindle", "Docs/Spindle.md")
     BASE_R4 = _extract(R4_COMMIT, "Source", "Docs/Spindle", "Docs/Spindle.md")
 
@@ -57,6 +63,7 @@ def tearDownModule():
     shutil.rmtree(BASE, ignore_errors=True)
     shutil.rmtree(BASE_R3, ignore_errors=True)
     shutil.rmtree(BASE_R4, ignore_errors=True)
+    shutil.rmtree(BASE_R5, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -1520,6 +1527,358 @@ class MissingEvidenceFamily(Fixture):
         for x in g.listed():
             self.assertIn(x.verdict, (g.TESTED_ONLY, g.UNKNOWN))
             self.assertFalse(x.mandatory and x.kind == "deterministic")
+
+
+class R5Fixture(R3Fixture):
+    """A copy of the R5_COMMIT source (Source/, Docs/Spindle/*.json, Docs/Spindle.md)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_r5_"))
+        shutil.copytree(BASE_R5 / g.SRC, self.tmp / g.SRC)
+        (self.tmp / g.D).mkdir(parents=True)
+        for p in (BASE_R5 / g.D).glob("*.json"):
+            shutil.copy(p, self.tmp / g.D / p.name)
+        shutil.copy(BASE_R5 / g.DOC, self.tmp / g.DOC)
+
+    def repo(self):
+        return g.Repo(self.tmp)
+
+
+class RefuteRound5(R5Fixture):
+    """2026-12-18 round 5: CH-12/FP-10 read Beat=ExchangeBeat() (both values), SY-09 models the e22c58a porter (sweeps,
+    seat, parking and the drawn cart and ice). The pinned shapes of rounds 3 and 4 keep their verdicts (RefuteRound3/4)."""
+
+    def test_exchange_beats_read(self):
+        r = self.repo()
+        self.assertEqual(g.exchange_beats(r.text(g.EXCHANGE), g.source_texts(r)), (11.0, 4.5))
+        model = g.read_porter_model(r, r.text(g.PORTER))
+        self.assertEqual(model["beats"], (11.0, 4.5))
+
+    def test_exchange_pin_edit_is_unknown(self):
+        self.edit(g.EXCHANGE, "double ExchangeBeat()", "double ExchangeBeat()//\n", 1)
+        self.assertEqual(self.verdict(g.ch12).verdict, g.UNKNOWN)  # comment only: still parses
+        text = (self.tmp / g.EXCHANGE).read_text(encoding="utf-8")
+        body = g.body(g.blank(text), r"bool CheckExchange\(\)")
+        first = body.strip().split(";")[0] + ";"
+        self.edit(g.EXCHANGE, first, first + "ExchangeReady=true;")
+        for check in (g.ch12, g.fp10):
+            r = self.verdict(check)
+            self.assertEqual(r.verdict, g.UNKNOWN, check.__name__)
+            self.assertIn("CheckExchange as read on e22c58a", r.missing[0])
+
+    def test_exchange_extra_latch_write_is_unknown(self):
+        self.edit(g.PORTER, "    void PutCart(double X,double Y,double Yaw,bool Show)\n",
+                  "    void Relatch(){ExchangeChecked=false;}\n    void PutCart(double X,double Y,double Yaw,bool Show)\n")
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("ExchangeChecked/ExchangeReady written only in CheckExchange", r.missing[0])
+
+    def test_ch12_parses_both_beats(self):
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("ExchangeBeat() 11 or 4.5 s, both modelled", r.measured)
+        self.assertIn("stages [1, 5]", r.measured)
+        self.assertTrue(any("walk check that samples the stage [1, 5]" in m for m in r.missing))
+        self.put(g.RUNS + "Morning/Run.log", PORTER_LOG)
+        self.assertTrue(any("no run.json in any of the 1 run folders" in m for m in self.verdict(g.ch12).missing))
+
+    def test_fp10_parses_and_film_mismatch_disproves(self):
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("editor film sha == Films.json [('Morning', False)", r.measured)
+
+    def test_sy09_r5_model_clean_is_unknown(self):
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("0 by her, 0 by the ice, 0 by the pulled cart, 0 parked onto, 0 drawn onto at midday, 0 on her first frame",
+                      r.measured)
+        self.assertIn("Beat 11 and 4.5 s modelled", r.measured)
+        self.assertIn(g.TRAP_MISSING_R5, r.missing)
+        self.assertTrue(any("block-test log" in m for m in r.missing))
+
+    def test_sy09_r5_pinned_function_edit_is_unknown(self):
+        self.edit(g.PORTER, "    void PutCart(double X,double Y,double Yaw,bool Show)\n    {\n",
+                  "    void PutCart(double X,double Y,double Yaw,bool Show)\n    {\n        Show=true;\n")
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("PutCart as read on e22c58a", r.missing[0])
+
+    def test_sy09_r5_small_pad_disproves(self):
+        self.edit(g.PORTER, "PorterPad=.35,", "PorterPad=.1,")
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("Counterexample: a player standing still", r.notes)
+
+    def test_sy09_r5_extra_cart_put_is_unknown(self):
+        self.edit(g.PORTER, "        PutCart(CartX,CartY,0.,true);\n", "        PutCart(CartX,CartY,0.,true);\n        PutCart(CartX,CartY+1.,0.,true);\n")
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("the cart is put only where modelled", r.missing[0])
+
+    def test_sy09_r5_model_finds_weakened_hold(self):
+        r = self.repo()
+        po = r.text(g.PORTER)
+        hold = g.porter_hold_r5(g.blank(po))
+        model = g.read_porter_model(r, po)
+        weak = dict(hold, pad=0.)
+        hits = g.porter_walk_into_r5(g.porter_run(model, 1.11, 11.), weak)
+        kinds = {h[5] for h in hits}
+        self.assertIn("cart pass", kinds)
+        self.assertIn("ice", kinds)
+
+    def test_unbound_run_folder_logs_are_not_evidence(self):
+        # An unbound log that would otherwise prove an unswitched day, or log the porter's leave line, counts for nothing.
+        day = ("LogInit: Command Line: -game\nLogTemp: Display: MOTH market Midday\nLogTemp: Display: MOTH market Evening\n"
+               "LogTemp: Display: MOTH market Morning\n" + GOOD_LEAVE)
+        self.put(g.RUNS + "Day/Run.log", day)
+        for check in (g.ch11, g.sy06):
+            r = self.verdict(check)
+            self.assertEqual(r.verdict, g.UNKNOWN, check.__name__)
+            self.assertIn("no run.json in any of the 1 run folders", r.missing[0])
+        self.assertIn("leave lines in unbound logs 1 (not evidence)", self.verdict(g.sy09).measured)
+
+    def test_en16_helper_loop_shared(self):
+        r = self.verdict(g.en16)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("helper loop WorksMole, also used in ['Source/Torrid/ServiceRun.inl']", r.measured)
+
+    def test_en16_helper_loop_own(self):
+        text = (self.tmp / g.SRC / "ServiceRun.inl").read_text(encoding="utf-8")
+        n = text.count('"WorksMole"')
+        self.assertGreaterEqual(n, 1)
+        self.edit(g.SRC + "ServiceRun.inl", '"WorksMole"', '"WorksMoleJob"', n)
+        r = self.verdict(g.en16)
+        self.assertIn("helper loop WorksMole, also used in []", r.measured)
+        self.assertTrue(r.measured.startswith("present 5/5"), r.measured)
+
+
+GATE_FILES_R5 = ("Torrid.uproject", "Assets.json", "Tools/moth_tailor.py", "Tools/import_moth.py")
+
+
+class R5Bound(R5Fixture):
+    """Run folders bound by a committed run.json, in a git work tree made from the R5_COMMIT files."""
+
+    def setUp(self):
+        super().setUp()
+        shutil.copytree(BASE_R5 / "Config", self.tmp / "Config")
+        for rel in GATE_FILES_R5 + tuple(FILES):
+            if (BASE_R5 / rel).is_file() and not (self.tmp / rel).is_file():
+                (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(BASE_R5 / rel, self.tmp / rel)
+        self.commit = self.git_commit("source")
+
+    def git(self, *args):
+        import subprocess
+        return subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                               "-c", "commit.gpgsign=false", *args], capture_output=True, text=True, check=True).stdout.strip()
+
+    def git_commit(self, msg):
+        if not (self.tmp / ".git").exists():
+            self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", msg)
+        return self.git("rev-parse", "HEAD")
+
+    def blob(self, rel):
+        return g._blob((self.tmp / rel).read_bytes())
+
+    def make_run(self, folder, outputs, build="editor", contended=False, commit=None, dirty=False, assets=(), files=None, inputs=None,
+            commit_it=True):
+        """Write a run folder: outputs {name: text} and a run.json binding them to self.commit, then commit it."""
+        d = g.RUNS + folder
+        for name, text in outputs.items():
+            self.put(d + "/" + name, text)
+        if inputs is None:
+            inputs = g.game_inputs(self.repo()) + list(g.IMPORT_INPUTS)
+        have = g.assets_json(self.repo())
+        m = {"commit": commit or self.commit, "dirty": dirty, "build": build, "contended": contended,
+             "files": files if files is not None else {p: self.blob(p) for p in inputs},
+             "assets": {a: have[a] for a in assets},
+             "outputs": {name: self.blob(d + "/" + name) for name in outputs}}
+        self.put(d + "/" + g.MANIFEST, json.dumps(m, indent=1))
+        if commit_it:
+            self.git_commit("run " + folder)
+        return d
+
+    def tip(self, name):
+        return (BASE_R5 / g.RUNS / "CombinedTip" / name).read_text(encoding="utf-8")
+
+
+DAY = ("LogInit: Command Line: -game -AshStairs\nLogTemp: Display: MOTH market Midday\n[1]LogTemp: Display: MOTH market Evening\n"
+       "LogTemp: Display: MOTH market Morning\n")
+
+
+class BindingRound5(R5Bound):
+    def test_bound_unswitched_day_is_tested(self):
+        self.make_run("Day", {"Run.log": DAY})
+        for check in (g.ch11, g.sy06):
+            self.assertEqual(self.verdict(check).verdict, g.TESTED_ONLY, check.__name__)
+
+    def test_switched_or_short_day_is_not(self):
+        self.make_run("Day", {"Run.log": DAY.replace("-AshStairs", "-AshStairs -MarketPhase=Evening")})
+        self.make_run("Short", {"Run.log": DAY.replace("LogTemp: Display: MOTH market Morning\n", "")})
+        self.make_run("NoCmd", {"Run.log": DAY.replace("LogInit: Command Line: -game -AshStairs\n", "")})
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+
+    def test_binding_failures(self):
+        cases = {
+            "dirty": dict(dirty=True),
+            "unknown commit": dict(commit="0" * 40),
+            "short commit": dict(commit=self.commit[:8]),
+            "wrong blob": dict(files={**{p: self.blob(p) for p in g.game_inputs(self.repo())}, g.PORTER: "0" * 40}),
+            "input not listed": dict(files={p: self.blob(p) for p in g.game_inputs(self.repo()) if p != g.PORTER}),
+        }
+        for why, kw in cases.items():
+            with self.subTest(why):
+                shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+                self.make_run("Day", {"Run.log": DAY}, **kw)
+                self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN, why)
+
+    def test_manifest_or_output_not_committed(self):
+        self.make_run("Day", {"Run.log": DAY}, commit_it=False)
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+        self.git_commit("run")
+        self.assertEqual(self.verdict(g.ch11).verdict, g.TESTED_ONLY)
+        self.put(g.RUNS + "Day/Run.log", DAY + "LogTemp: Display: later\n")
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+
+    def test_source_changed_after_run_is_unbound(self):
+        self.make_run("Day", {"Run.log": DAY})
+        self.edit(g.PORTER, "PorterPad=.35,", "PorterPad=.36,")
+        self.git_commit("edit")
+        r = self.verdict(g.ch11)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("differs between", r.missing[0])
+        self.edit(g.PORTER, "PorterPad=.36,", "PorterPad=.35,")
+        self.put(g.SRC + "Extra.inl", "// new file\n")
+        self.git_commit("add")
+        r = self.verdict(g.ch11)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("game inputs added or removed", r.missing[0])
+
+    def test_not_a_git_tree(self):
+        self.make_run("Day", {"Run.log": DAY})
+        shutil.rmtree(self.tmp / ".git")
+        r = self.verdict(g.ch11)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("not a git work tree", r.missing[0])
+
+    def test_ch08_bound_curve_dump(self):
+        log = self.tip("MothImport.log")
+        self.make_run("Import", {"MothImport.log": log}, build="import", inputs=list(g.IMPORT_INPUTS))
+        r = self.verdict(g.ch08)
+        self.assertEqual(r.verdict, g.TESTED_ONLY, r.measured)
+        self.assertIn("bound import run", r.measured)
+
+    def test_ch08_zero_curves_disprove(self):
+        zero = ("LogPython: MOTH_CURVES A_Counter {\"LidL\": 0.0, \"Jaw\": 0.0}\nLogPython: MOTH_LOADED A_Counter\n"
+                "LogPython: MOTH_OK\n")
+        self.make_run("Import", {"MothImport.log": zero}, build="import", inputs=list(g.IMPORT_INPUTS))
+        self.assertEqual(self.verdict(g.ch08).verdict, g.DISPROVED)
+
+    def test_ch08_script_changed_is_unbound(self):
+        self.make_run("Import", {"MothImport.log": self.tip("MothImport.log")}, build="import", inputs=list(g.IMPORT_INPUTS))
+        self.edit(g.IMPORT_INPUTS[1], "MOTH_CURVES", "MOTH_CURVES", 1)
+        (self.tmp / g.IMPORT_INPUTS[1]).write_text((self.tmp / g.IMPORT_INPUTS[1]).read_text(encoding="utf-8") + "\n# edit\n",
+                                                   encoding="utf-8")
+        self.git_commit("edit")
+        r = self.verdict(g.ch08)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("run.json binds it", r.missing[0])
+
+    def vendor_assets(self, log):
+        return sorted({"Content/" + p + ".uasset" for _, p in re.findall(r"MOTH vendor mips (\w+) source .*? /Game/(\S+)\.\1\s*$", log, re.M)})
+
+    def test_fp05_bound_vendor_maps(self):
+        log = self.tip("BenchMorning.log")
+        self.make_run("Bench", {"BenchMorning.log": log}, assets=self.vendor_assets(log))
+        r = self.verdict(g.fp05)
+        self.assertEqual(r.verdict, g.UNKNOWN, r.measured)
+        self.assertIn("in bound runs: 0 of 24", r.measured)
+        self.assertTrue(r.missing and "px/m" in r.missing[0])
+
+    def test_fp05_small_bound_map_disproves(self):
+        log = self.tip("BenchMorning.log").replace("MOTH vendor map T_Sef_Coat_MR 4096x4096", "MOTH vendor map T_Sef_Coat_MR 512x512")
+        self.make_run("Bench", {"BenchMorning.log": log}, assets=self.vendor_assets(log))
+        self.assertEqual(self.verdict(g.fp05).verdict, g.DISPROVED)
+        self.assertIn("in bound runs: 1 of 24", self.verdict(g.fp05).measured)
+
+    def test_fp05_asset_hash_mismatch_falls_back(self):
+        log = self.tip("BenchMorning.log")
+        d = self.make_run("Bench", {"BenchMorning.log": log}, assets=self.vendor_assets(log)[1:], commit_it=True)
+        r = self.verdict(g.fp05)
+        self.assertNotIn("in bound runs", r.measured)
+        self.assertEqual(r.verdict, g.DISPROVED)  # Moth.json's small maps stand
+        self.assertTrue(d)
+
+    def bench(self, folder, build, contended=False, edit=None):
+        logs = {f"Bench{p}.log": self.tip(f"Bench{p}.log") for p in g.PHASES}
+        if edit:
+            logs = {k: edit(v) for k, v in logs.items()}
+        return self.make_run(folder, logs, build=build, contended=contended)
+
+    def test_sy07_bound_bench_logs(self):
+        self.bench("Editor", "editor")
+        r = self.verdict(g.sy07)
+        self.assertIn("from bound run logs: {'editor'", r.measured)
+        self.assertEqual(r.verdict, g.DISPROVED)  # the canonical packaged JSONs still fail
+        self.bench("Packaged", "packaged")
+        r = self.verdict(g.sy07)
+        self.assertEqual(r.verdict, g.TESTED_ONLY, r.measured)
+        self.assertIn("stand 54/54 over 6 runs; counter centre blocked 24/24", r.measured)
+
+    def test_sy07_bound_stand_failure(self):
+        self.bench("Editor", "editor", edit=lambda t: re.sub(r"(BENCH stop 1 Market row frame \d+ stand )1", r"\g<1>0", t))
+        self.bench("Packaged", "packaged")
+        r = self.verdict(g.sy07)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("Market row", r.notes)
+
+    def test_au03_bound_bench_logs(self):
+        self.bench("Packaged", "packaged")
+        self.bench("Editor", "editor")
+        r = self.verdict(g.au03)
+        self.assertIn("market stops outside the room 0; from bound run logs", r.measured)
+        self.assertEqual(r.verdict, g.TESTED_ONLY)  # bound logs of both builds replace the canonical JSONs
+
+    def test_au03_bound_room_failure(self):
+        self.bench("Packaged", "packaged")
+        self.bench("Editor", "editor", edit=lambda t: re.sub(r"(BENCH audio 2 [^\n]*)room Old Chimes", r"\1room street", t))
+        r = self.verdict(g.au03)
+        self.assertIn("market stops outside the room 3", r.measured)
+        self.assertIn("Orso's counter", r.notes)
+
+    def test_contended_runs_never_count_for_timing(self):
+        self.make_run("Contended", {"Run.log": DAY}, contended=False)
+        self.make_run("Busy", {"Run.log": DAY}, contended=True)
+        rf = g.run_folders(g.Repo(self.tmp))
+        got, why = rf.outputs(g.game_inputs(g.Repo(self.tmp)), game=True, timing=True)
+        self.assertEqual(got, [])
+        self.assertEqual(sorted(w for w in why if "contended" in w),
+                         [g.RUNS + "Busy: contended, never evidence for timing", g.RUNS + "Contended: contended, never evidence for timing"])
+        got, _ = rf.outputs(g.game_inputs(g.Repo(self.tmp)), game=True)
+        self.assertEqual(len(got), 2)
+
+
+class Round5Verdicts(unittest.TestCase):
+    """The gate on the R5_COMMIT files (not a git tree, so no run folder is bound)."""
+
+    RECORDED = {
+        "CH-01": "TESTED_ONLY", "CH-02a": "DISPROVED", "CH-04": "DISPROVED", "CH-06": "TESTED_ONLY", "CH-07": "PROVED",
+        "CH-08": "UNKNOWN", "CH-10": "PROVED", "CH-11": "UNKNOWN", "CH-12": "UNKNOWN", "CH-14": "DISPROVED",
+        "CH-15": "PROVED", "EN-01": "TESTED_ONLY", "EN-02": "PROVED", "EN-03": "TESTED_ONLY", "EN-05": "PROVED",
+        "EN-16": "DISPROVED", "EN-06": "TESTED_ONLY", "EN-07": "PROVED", "EN-08": "PROVED", "EN-09": "PROVED",
+        "EN-10": "DISPROVED", "SY-01": "PROVED", "SY-02": "PROVED", "SY-03": "PROVED", "SY-06": "UNKNOWN",
+        "SY-07": "DISPROVED", "SY-08": "TESTED_ONLY", "SY-09": "UNKNOWN", "AU-01": "PROVED", "AU-03": "DISPROVED",
+        "AU-04": "UNKNOWN", "AU-08": "PROVED", "FP-02": "UNKNOWN", "FP-04": "UNKNOWN", "FP-05": "DISPROVED",
+        "FP-06": "TESTED_ONLY", "FP-07": "DISPROVED", "FP-08": "DISPROVED", "FP-10": "DISPROVED", "FP-21": "DISPROVED",
+        "FP-14": "DISPROVED", "FP-15": "PROVED",
+    }
+
+    def test_verdicts_match_record(self):
+        res = g.run_checks(BASE_R5)
+        self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
+        self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])
 
 
 class CommittedRepository(unittest.TestCase):
