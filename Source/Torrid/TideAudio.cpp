@@ -393,6 +393,15 @@ void UTideAudio::DuckScore(float Linear)
     Mix(.9f);
 }
 
+void UTideAudio::BenchScoreGain(float Linear)
+{
+    BenchScore = FMath::Clamp(Linear, 0.f, 1.f);
+    if (Score.IsValid())
+    {
+        Score->SetVolumeMultiplier(bMasterMuted ? 0.f : BenchScore);
+    }
+}
+
 void UTideAudio::Mix(float Duration)
 {
     if (Score.IsValid())
@@ -830,7 +839,7 @@ void UTideAudio::SetMuted(bool bMuted)
     }
     if (Score.IsValid())
     {
-        Score->SetVolumeMultiplier(bMasterMuted ? 0.f : 1.f);
+        Score->SetVolumeMultiplier(bMasterMuted ? 0.f : BenchScore);
     }
     if (Weather.IsValid())
     {

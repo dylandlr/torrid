@@ -21,24 +21,116 @@
     // and the ice she carries (stages 0 to 2). Her hold sweeps these, not only her own point.
     struct FPorterPose{double X,Y,Yaw;bool Pulls,Carries;};
     FPorterPose PorterPose{FarX,WalkY,0.,true,true};
-    // Would her next move, From to To, take her within 0.55 m of someone: the player, a resident on the street, or a
-    // vendor at a counter? The move is swept along its own direction with 0.45 m more ahead of it, so it holds her
-    // whichever way she is stepping (along the row, or across it from the walk to the counter line) about a metre
-    // short of someone in her way, and never lets a single step, however long the frame, pass closer than 0.55 m.
-    // A move that takes her no nearer to someone is always allowed, so a resident who walks into her never pins her.
-    // Orso stands 0.93 m off the counter line she walks to (and is not in Vendors), so he never holds her.
-    bool PorterBlocked(const V& From,const V& To)const
+    // Who her next move holds for: no one, the player, a vendor (Index in Vendors) or a resident (Index in StreetPeople).
+    enum{HeldByNoOne,HeldByPlayer,HeldByVendor,HeldByResident};
+    struct FPorterHold{int Kind=HeldByNoOne,Index=-1;};
+    FPorterHold PorterBy;    // who holds her in the hold under way (TendPorter), PorterByFor seconds so far
+    double PorterByFor=0.;
+    // Would her own step From to To come within 0.55 m of Who? The step is swept along its own direction with Ahead
+    // more past its end (0.45 m for her hold), so it holds her whichever way she is stepping (along the row, or across
+    // it from the walk to the counter line) about a metre short of someone in her way, and never lets a single step,
+    // however long the frame, pass closer than 0.55 m. A step that takes her no nearer to them is always allowed, so
+    // someone who walks into her never pins her.
+    static bool StepNears(const V& From,const V& To,const V& Who,double Ahead)
     {
         const V Step=To-From;
         const double Len=Step.Size();
         if(Len<1.e-6)return false;
-        const V Sweep=Step+Step/Len*.45;
-        auto Nearer=[&](const V& Who){const double U=FMath::Clamp(Dot(Who-From,Sweep)/Sweep.SizeSquared(),0.,1.);const double D=(Who-(From+Sweep*U)).Size();return D<.55 && D<(Who-From).Size();};
-        if(Nearer(Here))return true;
+        const V Sweep=Step+Step/Len*Ahead;
+        const double U=FMath::Clamp(Dot(Who-From,Sweep)/Sweep.SizeSquared(),0.,1.);
+        const double D=(Who-(From+Sweep*U)).Size();
+        return D<.55 && D<(Who-From).Size();
+    }
+    // Would her next move hold her, and for whom? Her own step (StepNears) against the player, every vendor at a
+    // counter and every resident on the street, and what moves with her (PorterSweeps) against the player and every
+    // resident. The player is asked first, so a hold the player is part of is always logged as theirs; then the
+    // vendors, then the residents in StreetPeople order. Orso stands 0.93 m off the counter line she walks to (and is
+    // not in Vendors), so he never holds her.
+    FPorterHold PorterBlocked(const FSpindle& Stall,const V& From,const V& To,const FPorterPose& PoseFrom,const FPorterPose& PoseTo)const
+    {
+        if(StepNears(From,To,Here,.45) || PorterSweeps(PoseFrom,PoseTo,PorterLocal(Stall,Here),.45))return {HeldByPlayer,-1};
+        for(int I=0;I<Vendors.Num();++I)if(StepNears(From,To,Vendors[I].Foot,.45))return {HeldByVendor,I};
         for(int I=0;I<Pawn->StreetPeople.Num();++I)
-            if(PorterResident(I) && Nearer(PorterResidentAt(I)))return true;
-        for(const auto& Vendor:Vendors)if(Nearer(Vendor.Foot))return true;
+        {
+            if(!PorterResident(I))continue;
+            const V At=PorterResidentAt(I);
+            if(StepNears(From,To,At,.45) || PorterSweeps(PoseFrom,PoseTo,PorterLocal(Stall,At),.45))return {HeldByResident,I};
+        }
+        return {};
+    }
+    // The residents in her way, one bit each (VeyResidents fits): those her next move would hold her for if the sweeps
+    // looked GiveWayAhead past the step instead of 0.45 m (Way), and, from the last stretch of her haul until the cart
+    // parks, those within PorterClear of its parking place (Bay). StepAside moves them; TendPorter adds to Way anyone
+    // she brushes and the resident she holds for.
+    void PorterInWay(const FSpindle& Stall,const V& From,const V& To,const FPorterPose& PoseFrom,const FPorterPose& PoseTo,uint32& Way,uint32& Bay)const
+    {
+        static_assert(VeyResidents<=32,"one bit a resident");
+        Way=Bay=0;
+        const bool Parks=Cart && !PorterParked && (PorterStage==1 || (PorterStage==0 && PoseTo.X>=CartX-3.));
+        for(int I=0;I<Pawn->StreetPeople.Num() && I<VeyResidents;++I)
+        {
+            if(!PorterResident(I))continue;
+            const V At=PorterResidentAt(I),L=PorterLocal(Stall,At);
+            if(StepNears(From,To,At,GiveWayAhead) || PorterSweeps(PoseFrom,PoseTo,L,GiveWayAhead))Way|=1u<<I;
+            if(Parks && CartGap(L,CartX,CartY,0.)<PorterClear)Bay|=1u<<I;
+        }
+    }
+    // Residents give way to her. One in her way (PorterInWay) steps across the line she is walking (PorterAim) and away
+    // from it at GiveWaySpeed, to at most GiveWayReach off their own route, or straight away from her while she has no
+    // line; one by the cart's parking place before it parks steps out along the row. A resident within 0.25 m of her
+    // line who cannot step to their own side steps to the other. They never step into a solid Allowed() reads, nor
+    // nearer the player once within 0.6 m of them. They go back to their route at the same pace once the way back is
+    // GiveWayClear from her and 1 m from the cart and the ice, and not into a solid unless they already stand in one
+    // (their route crosses the parked cart). MetroWalker moves a resident's whole leg by PorterAside, so their feet
+    // stay under them. Service attendants (ServePerson) work their own lanes beside their machines and never step
+    // aside: they only hold her, as before.
+    V PorterAside[VeyResidents]{};
+    V PorterAim=V::ZeroVector;
+    uint32 PorterWay=0,PorterBay=0;
+    double PorterAsideLast=0.;
+    bool Serving(int I)const
+    {
+        for(const auto& J:Jobs)if(J.Active && J.Person==I && J.Period>0.)return true;
         return false;
+    }
+    void StepAside()
+    {
+        const double Now=FPlatformTime::Seconds(),Pace=GiveWaySpeed*FMath::Clamp(Now-PorterAsideLast,0.,.1);
+        PorterAsideLast=Now;
+        const FSpindle* Stall=MothPitch();
+        const bool Afoot=Stall && Porter.IsValid() && PorterStage>=0;
+        if(!Afoot)PorterWay=PorterBay=0;
+        for(int I=0;I<VeyResidents;++I)
+        {
+            V& Aside=PorterAside[I];
+            if(!Pawn->StreetPeople.IsValidIndex(I) || !PorterResident(I) || Serving(I)){Aside=V::ZeroVector;continue;}
+            const V At=PorterResidentAt(I);
+            if((PorterWay|PorterBay)>>I&1u)
+            {
+                const V L=PorterLocal(*Stall,At),Her(PorterPose.X,PorterPose.Y);
+                V Away=(L-Her).GetSafeNormal();
+                double Across=1.;
+                if(PorterBay>>I&1u)Away=V(L.X<CartX?-1.:1.,0.);
+                else if(!PorterAim.IsNearlyZero()){Across=Dot(L-Her,Left(PorterAim));Away=Left(PorterAim)*(Across<0.?-1.:1.);}
+                if(Away.IsNearlyZero())continue;
+                for(const double Side:{1.,-1.})
+                {
+                    if(Side<0. && FMath::Abs(Across)>=.25)break;
+                    const V Dir=(Stall->Axis*Away.X+Left(Stall->Axis)*Away.Y)*(Side*Pace),To=At+Dir;
+                    if((Aside+Dir).Size()>GiveWayReach || !Allowed(To,false))continue;
+                    if((To-Here).Size()<.6 && (To-Here).Size()<(At-Here).Size())continue;
+                    Aside+=Dir;
+                    break;
+                }
+            }
+            else if(!Aside.IsZero())
+            {
+                const V Back=Aside.Size()<=Pace?-Aside:-Aside.GetSafeNormal()*Pace,To=At+Back;
+                if(Afoot && ((To-PorterAt).Size()<GiveWayClear || PorterBodyGap(PorterLocal(*Stall,To),PorterPose)<1.))continue;
+                if(!Allowed(To,false) && Allowed(At,false))continue;
+                Aside+=Back;
+            }
+        }
     }
     // She is seated with no collision at the west end of the walk, and the cart and the ice appear with her, so never
     // onto anyone: while the player or a resident stands within 0.6 m of her seat, or within PorterPad of the cart or
@@ -67,6 +159,9 @@
     // 0.21 to 0.47 m ahead. Anyone is kept PorterPad clear of them as they move (the player's own padding is 0.22 m),
     // and the cart parks only with the player PorterClear from its footprint, outside its padded solid.
     static constexpr double CartSide=.44,CartHandles=-1.515,CartTail=.775,IceSide=.175,IceNear=.21,IceFar=.47,PorterPad=.35,PorterClear=.45;
+    // How residents give way to her (StepAside): how far past her step they look, in metres; how fast they step aside,
+    // in metres a second; how far off their own route they go; how far she must be before they go back.
+    static constexpr double GiveWayAhead=2.,GiveWaySpeed=1.,GiveWayReach=1.4,GiveWayClear=1.5;
     // CartLeavesWay's window round CartBox: 5 cm cells, 2.5 m out. A way out counts as wide where it keeps CartWide
     // from every solid, so a gap of 0.24 m between padded solids (0.68 m between their real faces) or more.
     static constexpr double CartCell=.05,CartMargin=2.5,CartWide=.12;
@@ -86,30 +181,25 @@
     {
         return FMath::Min(Pose.Pulls?CartGap(P,Pose.X-1.25,Pose.Y,90.):1.e9,Pose.Carries?IceGap(P,Pose.X,Pose.Y,Pose.Yaw):1.e9);
     }
-    // Would the move From to To bring the cart or the ice nearer than PorterPad to the player or a resident? Like her
-    // own step (PorterBlocked) it is swept along its direction with 0.45 m more ahead, after turning in place from her
-    // drawn yaw to the new one (a stage change turns her at once), in samples 0.02 m and 2 degrees apart, which the
-    // 0.13 m between PorterPad and the player's 0.22 m padding covers. A move that brings them no nearer is allowed.
-    bool PorterSweeps(const FSpindle& Stall,const FPorterPose& From,const FPorterPose& To)const
+    // Would the move From to To bring the cart or the ice nearer than PorterPad to Who (pitch-local)? Like her own
+    // step (StepNears) it is swept along its direction with Ahead more past its end (0.45 m for her hold), after turning
+    // in place from her drawn yaw to the new one (a stage change turns her at once), in samples 0.02 m and 2 degrees
+    // apart, which the 0.13 m between PorterPad and the player's 0.22 m padding covers. A move that brings them no
+    // nearer is allowed.
+    static bool PorterSweeps(const FPorterPose& From,const FPorterPose& To,const V& Who,double Ahead)
     {
         if(!To.Pulls && !To.Carries)return false;
         const V Step(To.X-From.X,To.Y-From.Y);
         const double Len=Step.Size(),Turn=FMath::FindDeltaAngleDegrees(From.Yaw,To.Yaw);
-        const V Reach=Len<1.e-6?V::ZeroVector:Step*((Len+.45)/Len);
+        const V Reach=Len<1.e-6?V::ZeroVector:Step*((Len+Ahead)/Len);
         const int Turns=FMath::CeilToInt(FMath::Abs(Turn)/2.),Steps=FMath::CeilToInt(Reach.Size()/.02);
-        auto Nearer=[&](const V& Who)
-        {
-            FPorterPose At=To;At.X=From.X;At.Y=From.Y;At.Yaw=From.Yaw;
-            const double Was=PorterBodyGap(Who,At);
-            double Gap=Was;
-            for(int K=1;K<=Turns;++K){At.Yaw=From.Yaw+Turn*K/Turns;Gap=FMath::Min(Gap,PorterBodyGap(Who,At));}
-            At.Yaw=To.Yaw;
-            for(int K=1;K<=Steps;++K){At.X=From.X+Reach.X*K/Steps;At.Y=From.Y+Reach.Y*K/Steps;Gap=FMath::Min(Gap,PorterBodyGap(Who,At));}
-            return Gap<PorterPad && Gap<Was;
-        };
-        if(Nearer(PorterLocal(Stall,Here)))return true;
-        for(int I=0;I<Pawn->StreetPeople.Num();++I)if(PorterResident(I) && Nearer(PorterLocal(Stall,PorterResidentAt(I))))return true;
-        return false;
+        FPorterPose At=To;At.X=From.X;At.Y=From.Y;At.Yaw=From.Yaw;
+        const double Was=PorterBodyGap(Who,At);
+        double Gap=Was;
+        for(int K=1;K<=Turns;++K){At.Yaw=From.Yaw+Turn*K/Turns;Gap=FMath::Min(Gap,PorterBodyGap(Who,At));}
+        At.Yaw=To.Yaw;
+        for(int K=1;K<=Steps;++K){At.X=From.X+Reach.X*K/Steps;At.Y=From.Y+Reach.Y*K/Steps;Gap=FMath::Min(Gap,PorterBodyGap(Who,At));}
+        return Gap<PorterPad && Gap<Was;
     }
     FString PorterRegisterName()const
     {
@@ -221,7 +311,7 @@
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
         PorterStart=FPlatformTime::Seconds();PorterLast=PorterStart;PorterStage=0;
-        PorterHeld=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
+        PorterHeld=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
         PorterPose={FarX,WalkY,0.,true,true};
         PutCart(FarX-1.25,WalkY,90.,true);
         // Every walk position she will use, checked against the same rule as the residents.
@@ -333,9 +423,20 @@
         auto* Want=On?PorterWalk:PorterGesture;
         if(Porter->AnimationData.AnimToPlay!=Want){Porter->PlayAnimation(Want,true);}
     }
+    // The holder as her hold log names it: player, vendor <index in Vendors>, or resident <index> <name> (the name
+    // from the resident's round, spaces made underscores, Pil<index> when it has none).
+    FString PorterHolderName(const FPorterHold& By)const
+    {
+        if(By.Kind==HeldByPlayer)return TEXT("player");
+        if(By.Kind==HeldByVendor)return FString::Printf(TEXT("vendor %d"),By.Index);
+        FString Name=Pawn->Rounds.IsValidIndex(By.Index)?Pawn->Rounds[By.Index].Name.TrimStartAndEnd().Replace(TEXT(" "),TEXT("_")):FString();
+        if(Name.IsEmpty())Name=FString::Printf(TEXT("Pil%d"),By.Index);
+        return FString::Printf(TEXT("resident %d %s"),By.Index,*Name);
+    }
     void TendPorter()
     {
         SeatPorter();
+        StepAside();
         if(Cart && !PorterParked && (GMarketPhase==MarketMidday || PorterStage>=1 || PorterGone))ParkCart();
         if(!Porter.IsValid() || PorterStage<0)return;
         const FSpindle* Stall=MothPitch();
@@ -359,20 +460,38 @@
         else if(Stage==5){X=FMath::Lerp(CartX,FarX,(T-Stages[4])/Haul);Y=FMath::Lerp(1.95,WalkY,FMath::Min(1.,(T-Stages[4])/1.5));Yaw=180.;Stride=true;Carrying=false;}
         else {Porter->SetVisibility(false,true);PorterStage=-1;PorterGone=true;UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s overlaps %d residents %d"),PorterWaits,PorterHeld,PorterOverlaps,PorterBrushes);UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left"),*PorterName);return;}
         // She holds when that move, on any stage and in whatever direction it goes, would take her within reach of
-        // someone (PorterBlocked) or bring the cart she pulls or the ice she carries, turning with her, within
-        // PorterPad of them (PorterSweeps), and before parking while the player stands within PorterClear of where
-        // the cart goes. A held frame is added to PorterHeld and she stays where she is, so her positions stay the
-        // schedule's, later, and nothing releases her into a person: after 3 s with the player by the cart's place
-        // she gives up only the parking (the cart stays unparked; ParkCart tries again), and her next step is still
-        // checked like every other. With no one in her way she is never held and the schedule runs as the table in
-        // Spindle.md gives it.
+        // someone or bring the cart she pulls or the ice she carries, turning with her, within PorterPad of them
+        // (PorterBlocked), and before parking while the player stands within PorterClear of where the cart goes. A
+        // held frame is added to PorterHeld and she stays where she is, so her positions stay the schedule's, later,
+        // and nothing releases her into a person: after 3 s with the player by the cart's place she gives up only the
+        // parking (the cart stays unparked; ParkCart tries again), and her next step is still checked like every
+        // other. Residents in her way step aside (StepAside, from PorterInWay) before she comes near enough to hold,
+        // so a resident holds her only while they cannot. With no one in her way she is never held and the schedule
+        // runs as the table in Spindle.md gives it.
         const V Next=Stall?Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y:PorterAt;
         const FPorterPose Pose{X,Y,Yaw,Pulling,Carrying};
-        const bool Blocked=Stall && (PorterBlocked(PorterAt,Next) || PorterSweeps(*Stall,PorterPose,Pose));
+        const V Aim(Pose.X-PorterPose.X,Pose.Y-PorterPose.Y);
+        if(!Aim.IsNearlyZero(1.e-6))PorterAim=Aim.GetSafeNormal();
+        uint32 Way=0,Bay=0;
+        if(Stall)PorterInWay(*Stall,PorterAt,Next,PorterPose,Pose,Way,Bay);
+        const FPorterHold By=Stall?PorterBlocked(*Stall,PorterAt,Next,PorterPose,Pose):FPorterHold();
+        const bool Blocked=By.Kind!=HeldByNoOne;
+        // The resident she holds for steps aside too, even where the 2 m sweep, sampled at other points, just misses
+        // them: a resident who stopped at its edge would otherwise hold her for as long as they stand there.
+        if(By.Kind==HeldByResident && By.Index<VeyResidents)Way|=1u<<By.Index;
         const bool Parking=Stall && PorterStage==0 && Stage>=1 && !CartClear(*Stall)
             && !(PorterWaiting && Now-PorterWaitSince>3.);
         const bool Waiting=Blocked || Parking;
-        if(Waiting){if(!PorterWaiting){++PorterWaits;PorterWaitSince=Now;}PorterHeld+=Now-PorterLast;}
+        // Who holds her this frame: whoever her move comes too near, else the player by the cart's place. Each run of
+        // frames with one holder logs 'MOTH porter held by <holder> at stage <the stage she holds in> for <s> s' when
+        // the holder changes or the hold ends, so a hold's lines add up to what it put on PorterHeld.
+        const FPorterHold Holder=Blocked?By:Waiting?FPorterHold{HeldByPlayer,-1}:FPorterHold();
+        if(PorterWaiting && (Holder.Kind!=PorterBy.Kind || Holder.Index!=PorterBy.Index))
+        {
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter held by %s at stage %d for %.2f s"),*PorterHolderName(PorterBy),PorterStage,PorterByFor);
+            PorterByFor=0.;
+        }
+        if(Waiting){if(!PorterWaiting){++PorterWaits;PorterWaitSince=Now;}PorterHeld+=Now-PorterLast;PorterByFor+=Now-PorterLast;PorterBy=Holder;}
         else if(PorterWaiting)UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s"),PorterWaits,PorterHeld);
         PorterWaiting=Waiting;
         PorterLast=Now;
@@ -406,13 +525,18 @@
         {
             // Overlap frames, held or not: someone within 0.45 m of where she stands, or within the player's 0.22 m
             // padding of the ice she carries or of the cart wherever it is shown. The player in PorterOverlaps (the
-            // scripted block test), residents, who do not avoid her, in PorterBrushes.
+            // scripted block test), residents in PorterBrushes; a resident she brushes also steps aside (Way).
             auto Touches=[&](const V& Who)
             {
                 const V L=PorterLocal(*Stall,Who);
                 return (Who-PorterAt).Size()<.45 || PorterBodyGap(L,PorterPose)<.22 || (Cart && CartShown && CartGap(L,CartAt.X,CartAt.Y,CartYaw)<.22);
             };
-            for(int I=0;I<Pawn->StreetPeople.Num();++I)if(PorterResident(I) && Touches(PorterResidentAt(I)))++PorterBrushes;
+            for(int I=0;I<Pawn->StreetPeople.Num();++I)if(PorterResident(I) && Touches(PorterResidentAt(I)))
+            {
+                ++PorterBrushes;
+                if(I<VeyResidents)Way|=1u<<I;
+            }
             if(Touches(Here))++PorterOverlaps;
         }
+        PorterWay=Way;PorterBay=Bay;
     }

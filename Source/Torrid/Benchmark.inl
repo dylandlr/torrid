@@ -10,16 +10,26 @@
         {TEXT("Ice cart"),98.,-3},{TEXT("Pear house"),122.,1},{TEXT("Pottery"),152.,2},
         {TEXT("Instruments"),182.,3},{TEXT("Public tap"),214.,-4},{TEXT("Skyline"),250.,-5}};
     // Sums the main submix while a stop holds: the route's own mixer recording.
+    // For the duck reading at Orso's counter it also sums each buffer into the
+    // mix the bench has set in Slot (BenchMixes), and into none while Slot is -1.
+    static constexpr int BenchMixes=4;
     struct FBenchMeter : public ISubmixBufferListener
     {
         std::atomic<int32> Buffers{0};
         double Left=0.,Right=0.;
         std::atomic<bool> Open{false};
-        void OnNewSubmixBuffer(const USoundSubmix*,float* Data,int32 Count,int32 Channels,int32,double) override
+        std::atomic<int32> Slot{-1};
+        double Mix[BenchMixes]={},MixBuffers[BenchMixes]={},MixSeconds[BenchMixes]={};
+        void OnNewSubmixBuffer(const USoundSubmix*,float* Data,int32 Count,int32 Channels,int32 Rate,double) override
         {
-            if(!Open.load() || Channels<2)return;
-            Buffers.fetch_add(1);
-            for(int32 I=0;I+1<Count;I+=Channels){Left+=FMath::Square(double(Data[I]));Right+=FMath::Square(double(Data[I+1]));}
+            const bool Stop=Open.load();
+            const int32 S=Slot.load();
+            const bool Duck=S>=0 && S<BenchMixes && Rate>0;
+            if(Channels<2 || (!Stop && !Duck))return;
+            double L=0.,R=0.;
+            for(int32 I=0;I+1<Count;I+=Channels){L+=FMath::Square(double(Data[I]));R+=FMath::Square(double(Data[I+1]));}
+            if(Stop){Buffers.fetch_add(1);Left+=L;Right+=R;}
+            if(Duck){Mix[S]+=L+R;MixBuffers[S]+=1.;MixSeconds[S]+=double(Count/Channels)/Rate;}
         }
         const FString& GetListenerName() const override { static const FString Name(TEXT("OldChimesBench")); return Name; }
     };
@@ -38,9 +48,24 @@
         BenchMeter->Left=BenchMeter->Right=0.;BenchMeter->Buffers.store(0);BenchMeter->Open.store(true);
     }
     int BenchFrame=0,BenchStopAt=-1;
-    double BenchScoreOnly=0.;
-    // Bell strikes are not market loops, so the hush leaves them on; count them in each window.
-    int BenchStrikesMark=0,BenchStrikesScore=0;
+    // The duck reading at Orso's counter. It runs for BenchDuckSpan seconds of wall time (less if the stop ends
+    // first), in slices of BenchSliceLength. Each slice puts the counter in one of four mixes: 0 the rest (market
+    // loops hushed, score muted: bells, lift cues, lines, footsteps, weather), 1 the score with the rest, 2 the
+    // loops with the rest, 3 everything as a player hears it. The mixes take turns in a golden-ratio order, so
+    // every one samples the whole span: the same score passages, the helper's duty cycle, the bells and the
+    // porter, whenever they fall. The meter skips each slice's first two frames and 0.25 s while the change lands.
+    static constexpr double BenchDuckSpan=24.,BenchSliceLength=1.2;
+    double BenchDuckFrom=0.,BenchSliceFrom=0.;
+    bool BenchDucking=false;
+    int BenchSlice=-1,BenchSliceFrames=0,BenchSpeechFrames=0,BenchPorterFrames=0;
+    int BenchStrikesMark=0,BenchLiftsMark=0,BenchStrikesIn[BenchMixes]={},BenchLiftsIn[BenchMixes]={};
+    static int BenchMixOf(int Slice){return FMath::Min(BenchMixes-1,int(FMath::Frac(Slice*.6180339887)*BenchMixes));}
+    // Puts the counter in a mix of the duck reading; 3 restores the market and the score.
+    void BenchMix(int Mix)
+    {
+        HushMarket(Mix<=1);
+        if(Pawn->Sound)Pawn->Sound->BenchScoreGain(Mix==0 || Mix==2?0.f:1.f);
+    }
     double BenchWall=0.;
     TArray<double> BenchTimes;
     Z BenchEyeA,BenchEyeB;FRotator BenchAimA,BenchAimB;float BenchFovA=70.f,BenchFovB=70.f;
@@ -219,28 +244,63 @@
             else if(Stop.Trade==-1)ReviewEye=BenchEyeB+Z(0,0,0)+(FRotator(0,BenchAimB.Yaw,0).Vector()*(Hold*28.));
             else ReviewAim.Yaw=BenchAimB.Yaw+2.5*FMath::Sin(Hold*.35);
         }
-        // At Orso's counter: two seconds of the score alone, then two with the
-        // market loops, metered separately, so the loops can be placed against it.
-        if(Stop.Trade==0)
+        // At Orso's counter, from 8 s after arriving: the duck reading (BenchDuckSpan). The stop's own mixer
+        // reading pauses while it runs and resumes after it.
+        if(Stop.Trade==0 && BenchMeter)
         {
             const double Tick=1./(2*BenchRate);
-            if(FMath::IsNearlyEqual(Since,Travel+8.,Tick)){HushMarket(true);BenchMeterOn(true);BenchStrikesMark=TowerStrikesHeard;}
-            if(FMath::IsNearlyEqual(Since,Travel+10.,Tick) && BenchMeter)
+            const double End=(Index+1<UE_ARRAY_COUNT(BenchRoute)?BenchRoute[Index+1].Start:double(BenchSeconds))-Stop.Start-1.5;
+            if(FMath::IsNearlyEqual(Since,Travel+8.,Tick) && !BenchDucking)
             {
-                const int32 Heard=BenchMeter->Buffers.load();
-                BenchScoreOnly=Heard?FMath::Sqrt((BenchMeter->Left+BenchMeter->Right)/Heard/512.):0.;
-                HushMarket(false);BenchMeterOn(true);
-                BenchStrikesScore=TowerStrikesHeard-BenchStrikesMark;BenchStrikesMark=TowerStrikesHeard;
+                BenchMeter->Open.store(false);BenchMeter->Slot.store(-1);
+                for(int M=0;M<BenchMixes;++M){BenchMeter->Mix[M]=BenchMeter->MixBuffers[M]=BenchMeter->MixSeconds[M]=0.;BenchStrikesIn[M]=BenchLiftsIn[M]=0;}
+                BenchDucking=true;BenchDuckFrom=Now;BenchSlice=-1;BenchSpeechFrames=BenchPorterFrames=0;
+                BenchStrikesMark=TowerStrikesHeard;BenchLiftsMark=LiftCuesHeard;
             }
-            if(FMath::IsNearlyEqual(Since,Travel+12.,Tick) && BenchMeter)
+            if(BenchDucking)
             {
-                const int32 Heard=BenchMeter->Buffers.load();
-                const double With=Heard?FMath::Sqrt((BenchMeter->Left+BenchMeter->Right)/Heard/512.):0.;
-                const double Loops=FMath::Sqrt(FMath::Max(0.,With*With-BenchScoreOnly*BenchScoreOnly));
-                UE_LOG(LogTemp,Display,TEXT("BENCH duck score %.5f with %.5f loops %.5f margin %.1f dB"),BenchScoreOnly,With,Loops,
-                    (Loops>0. && BenchScoreOnly>0.)?20.*FMath::LogX(10.,Loops/BenchScoreOnly):0.);
-                UE_LOG(LogTemp,Display,TEXT("BENCH duck depth %.4f strikes score %d with %d"),MarketDuck,BenchStrikesScore,TowerStrikesHeard-BenchStrikesMark);
-                BenchMeterOn(true);
+                // Bells and lift cues are counted against the mix that was playing when they sounded.
+                if(BenchSlice>=0)
+                {
+                    BenchStrikesIn[BenchMixOf(BenchSlice)]+=TowerStrikesHeard-BenchStrikesMark;
+                    BenchLiftsIn[BenchMixOf(BenchSlice)]+=LiftCuesHeard-BenchLiftsMark;
+                }
+                BenchStrikesMark=TowerStrikesHeard;BenchLiftsMark=LiftCuesHeard;
+                if(Pawn->Sound && Pawn->Sound->HasSpeech())++BenchSpeechFrames;
+                if(PorterStage>=0)++BenchPorterFrames;
+                if(Now-BenchDuckFrom>=BenchDuckSpan || Since>=End)
+                {
+                    BenchMeter->Slot.store(-1);
+                    BenchMix(3);
+                    BenchDucking=false;
+                    // On the scale of the two-window reading and the stop mixer lines: per buffer, as if it held 256 frames.
+                    // The PC's mixer hands over 1024-frame buffers (46.9 a second), so this reads twice the per-channel RMS,
+                    // and the levels stay comparable with every earlier duck reading and with Docs/Spindle.md.
+                    double Rms[BenchMixes];
+                    for(int M=0;M<BenchMixes;++M)Rms[M]=BenchMeter->MixBuffers[M]>0.?FMath::Sqrt(BenchMeter->Mix[M]/BenchMeter->MixBuffers[M]/512.):0.;
+                    // Each mix holds the rest, so the score and the loops are what their mixes add to it.
+                    const double Rest=Rms[0];
+                    const double Score=FMath::Sqrt(FMath::Max(0.,Rms[1]*Rms[1]-Rest*Rest)),Loops=FMath::Sqrt(FMath::Max(0.,Rms[2]*Rms[2]-Rest*Rest));
+                    auto Db=[](double A,double B){return A>0. && B>0.?20.*FMath::LogX(10.,A/B):0.;};
+                    UE_LOG(LogTemp,Display,TEXT("BENCH duck score %.5f with %.5f loops %.5f margin %.1f dB"),Score,Rms[3],Loops,Db(Loops,Score));
+                    UE_LOG(LogTemp,Display,TEXT("BENCH duck rest %.5f margin over score and rest %.1f dB span %.1f s seconds %.1f %.1f %.1f %.1f"),
+                        Rest,Db(Loops,Rms[1]),Now-BenchDuckFrom,BenchMeter->MixSeconds[0],BenchMeter->MixSeconds[1],BenchMeter->MixSeconds[2],BenchMeter->MixSeconds[3]);
+                    UE_LOG(LogTemp,Display,TEXT("BENCH duck depth %.4f strikes %d %d %d %d lifts %d %d %d %d speech %d porter %d frames"),MarketDuck,
+                        BenchStrikesIn[0],BenchStrikesIn[1],BenchStrikesIn[2],BenchStrikesIn[3],BenchLiftsIn[0],BenchLiftsIn[1],BenchLiftsIn[2],BenchLiftsIn[3],BenchSpeechFrames,BenchPorterFrames);
+                    for(int M=0;M<BenchMixes;++M)if(BenchMeter->MixSeconds[M]<2.)UE_LOG(LogTemp,Warning,TEXT("BENCH duck short: mix %d heard %.1f s"),M,BenchMeter->MixSeconds[M]);
+                    // The rest is taken away from the score and loop mixes, so a bell or lift cue that falls in one of
+                    // those three mixes more than the others moves the score or the loops reading.
+                    const int Rest0=BenchStrikesIn[0]+BenchLiftsIn[0],Rest1=BenchStrikesIn[1]+BenchLiftsIn[1],Rest2=BenchStrikesIn[2]+BenchLiftsIn[2];
+                    if(Rest0!=Rest1 || Rest0!=Rest2)UE_LOG(LogTemp,Warning,TEXT("BENCH duck uneven: strikes and lift cues %d %d %d in the rest, score and loops mixes"),Rest0,Rest1,Rest2);
+                    BenchMeter->Open.store(true);
+                }
+                else if(BenchSlice<0 || Now-BenchSliceFrom>=BenchSliceLength)
+                {
+                    BenchMeter->Slot.store(-1);
+                    BenchMix(BenchMixOf(++BenchSlice));
+                    BenchSliceFrom=Now;BenchSliceFrames=0;
+                }
+                else if(++BenchSliceFrames>=2 && Now-BenchSliceFrom>=.25)BenchMeter->Slot.store(BenchMixOf(BenchSlice));
             }
         }
         // The work at each stop happens once the camera has settled.
