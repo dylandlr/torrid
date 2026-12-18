@@ -102,7 +102,10 @@
         // goes furthest back where they crowd, round Orso's counter.
         const FSpindle* Stall=MothPitch();
         const double Metres=Stall?(Stall->Centre-Here).Size():1.e9;
-        const float Duck=MarketRoom?MarketDuckAt(Metres):1.f;
+        float Duck=MarketRoom?MarketDuckAt(Metres):1.f;
+        // A step holds until the visitor is a metre past its edge, so walking
+        // or standing on the edge does not flap the score.
+        if(MarketRoom && MarketDuck>=MarketDuckAt(Metres-1.) && MarketDuck<=MarketDuckAt(Metres+1.))Duck=MarketDuck;
         if(Duck!=MarketDuck)
         {
             MarketDuck=Duck;
@@ -111,12 +114,14 @@
         }
     }
     // The score's gain inside the parcels against the distance from Orso's stall.
-    // Across the parcels it is .07 (-23 dB). Within 6 m of the stall, where the
-    // helper, the sweep, the still-hour bed, the wind and the trade loops crowd
-    // the counter, it is .045 (-27 dB), which keeps the score near 11 dB under
-    // the counter loops; by 24 m it is back at .07. The ease is held to four
-    // steps of .00625, each wider than DuckScore's .005 tolerance, so every step
-    // reaches the mixer and the depth at the counter is exact.
+    // Across the parcels it is .07 (-23 dB). Round the stall, where the helper,
+    // the sweep, the still-hour bed, the wind and the trade loops crowd the
+    // counter, it is .045 (-27 dB), which keeps the score near 11 dB under the
+    // counter loops. A smoothstep from 6 to 24 m, held to four steps of .00625,
+    // eases it back: .045 to 10 m, then .05125, .0575 from 13.5 m, .06375 from
+    // 16.5 m and .07 from 20 m. Each step is wider than DuckScore's .005
+    // tolerance, so every step reaches the mixer and the depth at the counter
+    // is exact.
     static float MarketDuckAt(double Metres)
     {
         constexpr float Heart=.045f,Parcels=.07f;

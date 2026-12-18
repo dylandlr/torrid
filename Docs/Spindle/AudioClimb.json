@@ -43,7 +43,7 @@
  },
  {
   "round": 5,
-  "duck": ".045 within 6 m of Orso's stall, eased to .07 by 24 m",
+  "duck": ".045 within 10 m of Orso's stall, stepped back to .07 from 20 m",
   "counterLoops": ".58/.31/.41/.22",
   "marginDb": null,
   "predictedDb": {
@@ -51,6 +51,6 @@
    "Midday": 8.3,
    "Evening": 7.4
   },
-  "note": "not yet measured. Predicted from the round 4 logs: the ducked score alone reads 0.0090 (Public tap and Skyline mixers at .07), so the score part of each score-only reading falls to 0.0058 and the rest (bell strikes, lift cues) stays. Worst round 4 run (Contended Morning 5.1) predicts 6.7."
+  "note": "not yet measured. Predicted from the round 4 logs: the ducked score alone reads at most 0.0090 (Public tap and Skyline mixers at .07), so the score part of each score-only reading falls to 0.0058 and the rest (bell strikes, lift cues) stays. Worst round 4 run (Contended Morning 5.1) predicts 6.7."
  }
 ]
