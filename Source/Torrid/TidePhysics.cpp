@@ -24,6 +24,7 @@ namespace TideRig
     constexpr double Gravity=9.81;
     constexpr double RenderMetres=60.;   // no new steam beyond this from the eye
     constexpr double CueMetres=26.;
+    constexpr double MaxPuffMetres=.9;   // drawn radius cap: a spent puff stops growing on screen
     const FVector Wind(.32,.18,0.);      // metres per second, the prevailing west wind of Vey
 
     static const TCHAR* KindName(FPort::EKind K)
@@ -67,10 +68,14 @@ void UTidePhysics::EndPlay(const EEndPlayReason::Type EndPlayReason)
     Super::EndPlay(EndPlayReason);
 }
 
-UTideAudio* UTidePhysics::Sound() const
+UTideAudio* UTidePhysics::Sound()
 {
-    const AActor* Owner=GetOwner();
-    return Owner?Owner->FindComponentByClass<UTideAudio>():nullptr;
+    if(!Acoustics.IsValid())
+    {
+        const AActor* Owner=GetOwner();
+        Acoustics=Owner?Owner->FindComponentByClass<UTideAudio>():nullptr;
+    }
+    return Acoustics.Get();
 }
 
 // ---------------------------------------------------------------- profiles
@@ -421,7 +426,22 @@ void UTidePhysics::Step(float DtIn,const FVector& Eye)
                 FTransform Out=R.Rest;
                 Out.SetRotation(Sway*R.Rest.GetRotation());
                 Out.SetLocation(R.Rest.GetLocation()+FVector(0.,0.,R.Bob*100.));
-                if(!Out.ContainsNaN()){Body->SetRelativeTransform(Out);R.Applied=Out;}
+                // A transform update per frame is not free: skip it when the
+                // machine is out of sight range or the sway has not visibly moved.
+                const bool InSight=FVector::DistSquared(Frame.GetLocation(),Eye)<FMath::Square(TideRig::RenderMetres*100.);
+                const FTransform Current=Body->GetRelativeTransform();
+                if(InSight)
+                {
+                    const bool Moved=Out.GetRotation().AngularDistance(Current.GetRotation())>FMath::DegreesToRadians(.02) ||
+                                     FVector::DistSquared(Out.GetLocation(),Current.GetLocation())>.05*.05;
+                    if(Moved && !Out.ContainsNaN()){Body->SetRelativeTransform(Out);R.Applied=Out;}
+                }
+                else
+                {
+                    // Out of sight: leave the part at rest, once, then stop writing.
+                    if(Current.Equals(R.Applied,1.e-3) && !R.Applied.Equals(R.Rest,1.e-3))Body->SetRelativeTransform(R.Rest);
+                    R.Rest=R.Applied=Body->GetRelativeTransform();
+                }
             }
         }
         Draw(R,Eye);
@@ -690,8 +710,14 @@ void UTidePhysics::Draw(FRig& R,const FVector& Eye)
     {
         if(Q>=Quads)break;
         const FVector World=Puff.At*100.;
+        const double Range=FVector::Dist(World,Eye)*.01;
+        // A puff at the lens fills the screen with overdraw and reads as fog
+        // on the glass: drop it, and fade the ones that are close.
+        if(Range<.6)continue;
+        const float Near=float(FMath::SmoothStep(.6,2.5,Range));
         const FVector Toward=(World-Eye).GetSafeNormal();
         if(Toward.IsNearlyZero())continue;
+        const double Radius=FMath::Min(double(Puff.Size),TideRig::MaxPuffMetres)*100.;
         FVector Right=FVector::CrossProduct(Toward,FVector::UpVector).GetSafeNormal();
         if(Right.IsNearlyZero())Right=FVector::RightVector;
         FVector Up=FVector::CrossProduct(Right,Toward);
@@ -702,20 +728,20 @@ void UTidePhysics::Draw(FRig& R,const FVector& Eye)
         {
             // A droplet: a short vertical streak, brighter as it falls faster.
             const double Fall=FMath::Min(1.,Puff.Vel.Size()*.25);
-            U=Right*(Puff.Size*100.);
-            V=FVector::UpVector*(Puff.Size*(1.6+Fall*4.)*100.);
-            const float A=FMath::Clamp(1.f-T*T,0.f,1.f)*Puff.Density;
+            U=Right*Radius;
+            V=FVector::UpVector*(Radius*(1.6+Fall*4.));
+            const float A=FMath::Clamp(1.f-T*T,0.f,1.f)*Puff.Density*Near;
             Col=FColor(185,205,225,uint8(FMath::Clamp(A*255.f,0.f,255.f)));
         }
         else
         {
             const double C=FMath::Cos(Puff.Spin),S=FMath::Sin(Puff.Spin);
-            U=(Right*C+Up*S)*(Puff.Size*100.);
-            V=(Up*C-Right*S)*(Puff.Size*100.);
+            U=(Right*C+Up*S)*Radius;
+            V=(Up*C-Right*S)*Radius;
             // Opacity rises in the first tenth, then thins as the puff spreads.
             const float Fade=FMath::SmoothStep(0.f,.1f,T)*FMath::Pow(1.f-T,1.6f);
             const float Thin=FMath::Clamp(float(FMath::Square(.14/FMath::Max(.04f,Puff.Size))),.08f,1.f);
-            const float A=Puff.Density*Fade*(.45f+.55f*Thin);
+            const float A=Puff.Density*Fade*(.45f+.55f*Thin)*Near;
             const FLinearColor Warm(.94f,.93f,.90f),Cold(.78f,.82f,.87f);
             Col=(Cold+(Warm-Cold)*Puff.Heat).ToFColor(false);
             Col.A=uint8(FMath::Clamp(A*255.f,0.f,255.f));

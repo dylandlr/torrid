@@ -132,6 +132,7 @@ private:
     UPROPERTY(Transient) TArray<TObjectPtr<UProceduralMeshComponent>> Clouds;
     bool bLoaded=false,bNoVapour=false,bOff=false,bWarnedMaterial=false;
     double Now=0.;
+    TWeakObjectPtr<UTideAudio> Acoustics;
     void LoadProfiles();
     bool ReadProfile(const TSharedPtr<class FJsonObject>& Row,TideRig::FProfile& Out) const;
     UMaterialInstanceDynamic* VapourMaterial();
@@ -140,5 +141,5 @@ private:
     void Draw(FRig& R,const FVector& Eye);
     void Silence(FRig& R);
     bool HealthyRig(const FRig& R) const;
-    UTideAudio* Sound() const;
+    UTideAudio* Sound();
 };
