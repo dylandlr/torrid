@@ -1,10 +1,13 @@
     // Route audio for the Old Chimes market through the game's own spatial
     // path (UTideAudio: positioned loops, the machine attenuation space with
     // its low-pass, occlusion and reverb send, and a reverb room per area).
-    // Three installed ElevenLabs masters, never regenerated: the mole's gear
-    // and regulator on the brine helper's drum while it turns, the porters'
-    // works on the ice cart while it rolls, and the still-hour bed over the
-    // square. The tap keeps its cue.
+    // Three installed ElevenLabs masters, never regenerated, were its first
+    // voices: the porters' works on the ice cart while it rolls, the
+    // still-hour bed over the square, and the mole's gear on the brine
+    // helper. The mole's gear is the service mole's alone again: the helper's
+    // drum has a loop of its own, made in UTideAudio (MakeBrineDrum) from no
+    // master and played nowhere else. The other market loops are installed
+    // masters too. The tap keeps its cue.
     struct FMarketLoop
     {
         FString Name;
@@ -26,8 +29,10 @@
         if(MarketRoom && Pawn && Pawn->Sound){Pawn->Sound->SetLocation(StreetArea);Pawn->Sound->DuckScore(1.f);MarketRoom=false;}
         MarketDuck=1.f;
     }
-    bool StartLoop(const TCHAR* Name,USceneComponent* Mount,const Z& Offset,float Level,bool Machine)
+    // Made: the loop has no master and UTideAudio makes it under Name first.
+    bool StartLoop(const TCHAR* Name,USceneComponent* Mount,const Z& Offset,float Level,bool Machine,bool Made=false)
     {
+        if(Made && Pawn->Sound)Pawn->Sound->MakeBrineDrum(Name);
         UAudioComponent* Voice=Pawn->Sound?Pawn->Sound->LoopOn(Name,Mount,Offset,Level,Machine):nullptr;
         if(!Voice)return false;
         FMarketLoop& Loop=MarketLoops.AddDefaulted_GetRef();
@@ -44,9 +49,9 @@
         if(MarketStand==B->Mesh)return;
         RetireMarketAudio();
         bool Ok=true;
-        // The brine helper: the mole's gear rasp and regulator hum, a machine
-        // loop heard nowhere else in the market, stands in for its pump.
-        Ok&=StartLoop(TEXT("WorksMole"),Helper[1],Z(0,0,0),.58f,true);
+        // The brine helper: its own drum, teeth, staves and brine, a machine
+        // loop no other system plays.
+        Ok&=StartLoop(TEXT("HelperDrum"),Helper[1],Z(0,0,0),.58f,true,true);
         // The ice cart: the porters' works, silent until it rolls.
         if(Cart)Ok&=StartLoop(TEXT("WorksPorter"),Cart,Z(0,0,40.),0.f,true);
         // The square: a still-hour bed over the counter, on the wide passing space.
@@ -137,7 +142,7 @@
     // while the benchmark hushes the market.
     void LevelMole()
     {
-        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksMole"))
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("HelperDrum"))
             Loop.Voice->SetVolumeMultiplier(HelperTurning && !MarketHushed?Loop.Level:0.f);
     }
     // For the benchmark: silence every market loop, the cart and the helper
@@ -147,7 +152,7 @@
     void HushMarket(bool Hush)
     {
         MarketHushed=Hush;
-        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name!=TEXT("WorksPorter") && Loop.Name!=TEXT("WorksMole"))Loop.Voice->SetVolumeMultiplier(Hush?0.f:Loop.Level);
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name!=TEXT("WorksPorter") && Loop.Name!=TEXT("HelperDrum"))Loop.Voice->SetVolumeMultiplier(Hush?0.f:Loop.Level);
         LevelCart();
         LevelMole();
     }
