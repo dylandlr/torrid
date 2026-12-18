@@ -1,0 +1,190 @@
+Using bundled DotNet SDK version: 10.0 win-x64
+Running UnrealBuildTool: dotnet "..\..\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll" TorridEditor Win64 Development -Project=C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Torrid.uproject -WaitMutex -NoHotReloadFromIDE -MaxParallelActions=4
+Log file: C:\Users\delar\AppData\Local\UnrealBuildTool\Log.txt
+Executing up to 4 actions based on MaxProcessorCount override
+Using 'git status' to determine working set for adaptive non-unity build (C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844).
+UbaServer - Listening on 0.0.0.0:1345
+Warning: Plugin 'Fab' does not list plugin 'ToolsetRegistry' as a dependency, but module 'FabToolset' depends on module 'ToolsetRegistry'.
+Building TorridEditor...
+===== Toolchain Information =====
+Using ISPC compiler (C:\Program Files\Epic Games\UE_5.9\Engine\Source\ThirdParty\Intel\ISPC\bin\Windows\ispc.exe)
+  Intel(r) Implicit SPMD Program Compiler (Intel(r) ISPC), 1.24.0 (build commit  @ 20250404, LLVM 18.1.2) 
+Using Visual Studio 14.50.35739 toolchain (C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\.deps\AutoSDK\HostWin64\Win64\VS2026\14.50.35717) and Windows 10.0.26100.0 SDK (C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\.deps\AutoSDK\HostWin64\Win64\Windows Kits\10).
+[Adaptive Build] Excluded from Torrid unity file: Borough.cpp
+===== End Toolchain Information =====
+Using Unreal Build Accelerator local executor to run 4 action(s)
+  CPU 6 physical cores, 12 logical cores
+  Memory 31.06 GB physical, 66.35 GB/102.97 GB committed
+  UBA Storage capacity 40 GB
+[1/4] Compile [x64] Borough.cpp
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Carillon.inl(86,45): warning C4305: 'argument': truncation from 'double' to 'float'
+        Sky->SetLightColor(FLinearColor(.84,.94,1.));
+                                            ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Carillon.inl(86,41): warning C4305: 'argument': truncation from 'double' to 'float'
+        Sky->SetLightColor(FLinearColor(.84,.94,1.));
+                                        ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(259,136): warning C4305: 'argument': truncation from 'double' to 'float'
+                G.Colors.Add(FMath::Lerp(FLinearColor::FromSRGBColor(FColor((RGB>>16)&255,(RGB>>8)&255,RGB&255)),FLinearColor(.18,.088,.039),Dust*.52f).ToFColor(false));
+                                                                                                                                       ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(259,131): warning C4305: 'argument': truncation from 'double' to 'float'
+                G.Colors.Add(FMath::Lerp(FLinearColor::FromSRGBColor(FColor((RGB>>16)&255,(RGB>>8)&255,RGB&255)),FLinearColor(.18,.088,.039),Dust*.52f).ToFColor(false));
+                                                                                                                                  ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(259,127): warning C4305: 'argument': truncation from 'double' to 'float'
+                G.Colors.Add(FMath::Lerp(FLinearColor::FromSRGBColor(FColor((RGB>>16)&255,(RGB>>8)&255,RGB&255)),FLinearColor(.18,.088,.039),Dust*.52f).ToFColor(false));
+                                                                                                                              ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(399,133): warning C4305: 'argument': truncation from 'double' to 'float'
+            Lamp->SetIntensity(Pawn->NightHour>0.f?FBrick::LanternNight:FBrick::LanternDay);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
+                                                                                                                                    ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(399,129): warning C4305: 'argument': truncation from 'double' to 'float'
+            Lamp->SetIntensity(Pawn->NightHour>0.f?FBrick::LanternNight:FBrick::LanternDay);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
+                                                                                                                                ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(401,85): warning C4305: 'argument': truncation from 'double' to 'float'
+            Lamp->SetAttenuationRadius(670.);Lamp->SetVolumetricScatteringIntensity(.55);
+                                                                                    ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(435,54): warning C4305: 'argument': truncation from 'double' to 'float'
+                Fill->SetLightColor(FLinearColor(.80,.91,1.));
+                                                     ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(435,50): warning C4305: 'argument': truncation from 'double' to 'float'
+                Fill->SetLightColor(FLinearColor(.80,.91,1.));
+                                                 ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\CopperMovement.inl(18,42): warning C4305: 'argument': truncation from 'double' to 'float'
+    Fill->SetLightColor(FLinearColor(.90,.95,1.));
+                                         ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\CopperMovement.inl(18,38): warning C4305: 'argument': truncation from 'double' to 'float'
+    Fill->SetLightColor(FLinearColor(.90,.95,1.));
+                                     ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(59,66): warning C4305: 'argument': truncation from 'double' to 'float'
+            const FLinearColor Bright=Gilt?FLinearColor(.88,.526,.185):FLinearColor(.69,.226,.073);
+                                                                 ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(59,61): warning C4305: 'argument': truncation from 'double' to 'float'
+            const FLinearColor Bright=Gilt?FLinearColor(.88,.526,.185):FLinearColor(.69,.226,.073);
+                                                            ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(59,57): warning C4305: 'argument': truncation from 'double' to 'float'
+            const FLinearColor Bright=Gilt?FLinearColor(.88,.526,.185):FLinearColor(.69,.226,.073);
+                                                        ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(59,94): warning C4305: 'argument': truncation from 'double' to 'float'
+            const FLinearColor Bright=Gilt?FLinearColor(.88,.526,.185):FLinearColor(.69,.226,.073);
+                                                                                             ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(59,89): warning C4305: 'argument': truncation from 'double' to 'float'
+            const FLinearColor Bright=Gilt?FLinearColor(.88,.526,.185):FLinearColor(.69,.226,.073);
+                                                                                        ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(59,85): warning C4305: 'argument': truncation from 'double' to 'float'
+            const FLinearColor Bright=Gilt?FLinearColor(.88,.526,.185):FLinearColor(.69,.226,.073);
+                                                                                    ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(60,74): warning C4305: 'argument': truncation from 'double' to 'float'
+            FLinearColor Shade=FMath::Lerp(Bright,FLinearColor(.038,.217,.175),Tarnish);
+                                                                         ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(60,69): warning C4305: 'argument': truncation from 'double' to 'float'
+            FLinearColor Shade=FMath::Lerp(Bright,FLinearColor(.038,.217,.175),Tarnish);
+                                                                    ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughAllotment.inl(60,64): warning C4305: 'argument': truncation from 'double' to 'float'
+            FLinearColor Shade=FMath::Lerp(Bright,FLinearColor(.038,.217,.175),Tarnish);
+                                                               ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\ExchangeRun.inl(38,75): warning C4305: 'argument': truncation from 'double' to 'float'
+                L->SetIntensity(53.);L->SetLightColor(FLinearColor(1.,.71,.47));
+                                                                          ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\ExchangeRun.inl(38,71): warning C4305: 'argument': truncation from 'double' to 'float'
+                L->SetIntensity(53.);L->SetLightColor(FLinearColor(1.,.71,.47));
+                                                                      ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(1341,52): warning C4305: 'argument': truncation from 'double' to 'float'
+            Soft(Z(167,206,234),FLinearColor(1,.87,.72),7300,67,true);
+                                                   ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(1341,48): warning C4305: 'argument': truncation from 'double' to 'float'
+            Soft(Z(167,206,234),FLinearColor(1,.87,.72),7300,67,true);
+                                               ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(1342,51): warning C4305: 'argument': truncation from 'double' to 'float'
+            Soft(Z(-206,238,200),FLinearColor(.68,.85,1.),5400,76,false);
+                                                  ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(1342,47): warning C4305: 'argument': truncation from 'double' to 'float'
+            Soft(Z(-206,238,200),FLinearColor(.68,.85,1.),5400,76,false);
+                                              ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(1343,53): warning C4305: 'argument': truncation from 'double' to 'float'
+            Soft(Z(-54,538,246),FLinearColor(1.,.66,.34),3900,46,false);
+                                                    ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(1343,49): warning C4305: 'argument': truncation from 'double' to 'float'
+            Soft(Z(-54,538,246),FLinearColor(1.,.66,.34),3900,46,false);
+                                                ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(1358,86): warning C4305: 'argument': truncation from 'double' to 'float'
+                Window->SetCastShadows(false);Window->SetLightColor(FLinearColor(.54,.774,1.));
+                                                                                     ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\Borough.cpp(1358,82): warning C4305: 'argument': truncation from 'double' to 'float'
+                Window->SetCastShadows(false);Window->SetLightColor(FLinearColor(.54,.774,1.));
+                                                                                 ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,32): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                               ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,28): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                           ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,24): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                       ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,50): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                                 ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,46): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                             ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,42): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                         ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,69): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                                                    ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,65): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                                                ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,61): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                                            ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,94): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                                                                             ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,89): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                                                                        ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,84): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                                                                   ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(477,79): warning C4305: 'argument': truncation from 'double' to 'float'
+    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+                                                                              ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(495,75): warning C4305: 'argument': truncation from 'double' to 'float'
+            if(I==R.Destination)Rect(58,Y-3,404,35,FLinearColor(.137,.102,.066));
+                                                                          ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(495,70): warning C4305: 'argument': truncation from 'double' to 'float'
+            if(I==R.Destination)Rect(58,Y-3,404,35,FLinearColor(.137,.102,.066));
+                                                                     ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(495,65): warning C4305: 'argument': truncation from 'double' to 'float'
+            if(I==R.Destination)Rect(58,Y-3,404,35,FLinearColor(.137,.102,.066));
+                                                                ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(517,72): warning C4305: 'argument': truncation from 'double' to 'float'
+                FLinearColor Ink=L.Floors>17?Gold:FLinearColor(.29,.36,.39);
+                                                                       ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(517,68): warning C4305: 'argument': truncation from 'double' to 'float'
+                FLinearColor Ink=L.Floors>17?Gold:FLinearColor(.29,.36,.39);
+                                                                   ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(517,64): warning C4305: 'argument': truncation from 'double' to 'float'
+                FLinearColor Ink=L.Floors>17?Gold:FLinearColor(.29,.36,.39);
+                                                               ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(536,25): warning C4305: 'argument': truncation from 'double' to 'float'
+    Wash(0,0,W,146,Soot,.84,0,true);Wash(0,H-155,W,155,Soot,0,.88,true);
+                        ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(536,63): warning C4305: 'argument': truncation from 'double' to 'float'
+    Wash(0,0,W,146,Soot,.84,0,true);Wash(0,H-155,W,155,Soot,0,.88,true);
+                                                              ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(554,82): warning C4305: 'argument': truncation from 'double' to 'float'
+    if(R.Floor==0 && R.Home.Arcade>=4 && R.Receipt>0.){Wash(0,H-337,W,339,Soot,0,.98,true);Wrap(R.Report,W*.19,H-223,W*.62,23,Chalk,2);}
+                                                                                 ^
+C:\Users\delar\Documents\ChatGPT\torrid\.claude\worktrees\competent-liskov-27d844\Source\Torrid\BoroughVisit.inl(574,39): warning C4305: 'argument': truncation from 'double' to 'float'
+            Wash(0,H-337,W,339,Soot,0,.98,true);
+                                      ^
+[2/4] Link [x64] UnrealEditor-Torrid.lib
+[3/4] Link [x64] UnrealEditor-Torrid.dll
+[4/4] WriteMetadata TorridEditor.target [NoUba]
+
+Total time in Unreal Build Accelerator local executor: 68.99 seconds
+Output binary: C:\Program Files\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe
+
+Result: Succeeded
+Trace written to file C:\Users\delar\AppData\Local\UnrealBuildTool\Trace.uba with size 16.1kb
