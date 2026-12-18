@@ -24,7 +24,7 @@ namespace TideRig
     constexpr double Gravity=9.81;
     constexpr double RenderMetres=60.;   // no new steam beyond this from the eye
     constexpr double CueMetres=26.;
-    constexpr double MaxPuffMetres=.9;   // drawn radius cap: a spent puff stops growing on screen
+    constexpr double MaxPuffMetres=.6;   // drawn radius cap: a spent puff stops growing on screen
     const FVector Wind(.32,.18,0.);      // metres per second, the prevailing west wind of Vey
 
     static const TCHAR* KindName(FPort::EKind K)
@@ -510,7 +510,7 @@ void UTidePhysics::Emit(FRig& R,const TideRig::FPort& Port,const FTransform* Fra
             {
                 case FPort::Vent:    Puff.Grow=float(Port.Size*2.2);Puff.Heat=.45f;Puff.Density=.42f;break;
                 case FPort::Exhaust: Puff.Grow=float(Port.Size*3.6);Puff.Heat=.95f;Puff.Density=.62f*float(FMath::Min(1.,Strength));break;
-                default:             Puff.Grow=float(Port.Size*4.4);Puff.Heat=1.f;Puff.Density=.78f;break;
+                default:             Puff.Grow=float(Port.Size*3.);Puff.Heat=1.f;Puff.Density=.78f;break;
             }
         }
         R.Puffs.Add(Puff);++Have;
@@ -750,8 +750,10 @@ void UTidePhysics::Draw(FRig& R,const FVector& Eye)
             const double C=FMath::Cos(Puff.Spin),S=FMath::Sin(Puff.Spin);
             U=(Right*C+Up*S)*Radius;
             V=(Up*C-Right*S)*Radius;
-            // Opacity rises in the first tenth, then thins as the puff spreads.
-            const float Fade=FMath::SmoothStep(0.f,.1f,T)*FMath::Pow(1.f-T,1.6f);
+            // Opacity rises in the first eighth, then thins as the puff spreads.
+            // The linear-ish tail keeps a spent puff visibly dissolving rather
+            // than blinking out.
+            const float Fade=FMath::SmoothStep(0.f,.12f,T)*FMath::Pow(1.f-T,1.2f);
             const float Thin=FMath::Clamp(float(FMath::Square(.14/FMath::Max(.04f,Puff.Size))),.08f,1.f);
             const float A=Puff.Density*Fade*(.45f+.55f*Thin)*Near;
             const FLinearColor Warm(.94f,.93f,.90f),Cold(.78f,.82f,.87f);

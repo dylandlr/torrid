@@ -27,8 +27,12 @@ set, and a model with no profile is never touched.
   condensation rate.
 - **Steam.** CPU particles, 96 vapour puffs and 40 drops per rig at most, drawn
   as camera-facing quads in one fixed-size `UProceduralMeshComponent` section
-  with the material `/Game/Workshop/Steam/M_Steam` (translucent, unlit, radial
-  disc from UV, vertex alpha, depth fade). Buoyancy follows heat, a gusting
+  with the material `/Game/Workshop/Steam/M_Steam` (translucent, lit through
+  the translucency volume so it greys in shade, cubic radial falloff from UV
+  broken up by world-space noise, vertex alpha, depth fade). The look was tuned
+  against the `-ServiceFilm` capture, after the first pass read as flat white
+  discs: re-run `Tools/ImportSteam.ps1` after pulling a change to
+  `Tools/import_steam.py`. Buoyancy follows heat, a gusting
   west wind and a swirl push the puffs, they grow, cool and thin; drops fall
   under gravity. Nothing is emitted beyond 60 m from the eye.
 - **Sound.** Through `UTideAudio`: a positioned hiss loop whose level follows
