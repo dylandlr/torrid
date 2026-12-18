@@ -9,7 +9,9 @@
     // with no parked cart and the solids Allowed() reads at the start of a day. The player is put at the point before
     // she is seated and stands still there while she runs her route from seating to leaving, or until a timeout. It
     // logs one PORTERBLOCK line a point with the nearest she, the cart and the ice came, swept between frames, and her
-    // own count. Then, with the cart parked if it parked, it searches the ways out and walks the player out by Step.
+    // own count. A still player in her way is walked round (PorterPlanRound) and her seat, taken, is moved along her
+    // haul (PorterSeatPast), so a point she resolves ends left like any other. Then, with the cart parked if it
+    // parked, it searches the ways out and walks the player out by Step.
     // Every line is 'PORTERBLOCK <kind> key=value ...' with a fixed key order; 'none' is a distance never sampled.
 #include "TorridBuildSha.h"
     static bool PorterBlockSwitch()
@@ -20,7 +22,8 @@
     const bool PorterBlockReview=PorterBlockSwitch();
     // The counterexamples the gate's models and notes have named, pitch-local metres: the cart pulled through a
     // player beside her walk line, the far side of the counter, the cart's parked place and her stage 1 step, the
-    // cart's footprint, her seat and the cart's first place, and her walk line itself.
+    // cart's footprint, her seat (0.12 m from the ice in her first pose) and the cart's first place, and her walk line
+    // itself. She passes, or walks round, a player standing at any of them, so each should end left.
     static constexpr double BlockKnown[][2]={{-15.15,3.1},{-3.65,-1.25},{-3.3,3.1},{-3.3,1.85},{-3.334,1.54},{-26.45,2.2},{-28.25,2.47},{-10.,2.47}};
     // The walk band: her seat less the cart's tail to the ice's reach past the counter stop, and from inside the
     // counter line to outside the pulled cart's wheels.
@@ -167,8 +170,10 @@
         BlockTrack=PorterStage>=0;BlockFrom=PorterAt;BlockPose=PorterPose;
         BlockCartTrack=CartShown;BlockCartAt=CartAt;BlockCartYaw=CartYaw;
     }
-    // The point's lines. End is left, stuck (she held for BlockStuck seconds without a break), unseated (her seat
-    // stayed taken that long), timeout, or unwalkable (the point is inside a solid at the start of the day).
+    // The point's lines. End is left, stuck (she held for BlockStuck seconds without a break), unseated (she was not
+    // seated that long: her seat stayed taken and no place along her haul was free), timeout, or unwalkable (the point
+    // is inside a solid at the start of the day). Rounds counts the ways round she finished (PorterPlanRound), rests
+    // the times she set the ice down for a holder she found no way round.
     void BlockReport(const TCHAR* End)
     {
         const double Now=FPlatformTime::Seconds();
@@ -176,8 +181,8 @@
         const V Spot=BlockSpots[BlockAt];
         const FString Overlaps=BlockSeated?FString::FromInt(PorterOverlaps):FString(TEXT("none"));
         if(BlockSeated)BlockOverlaps+=PorterOverlaps;
-        UE_LOG(LogTemp,Display,TEXT("PORTERBLOCK point i=%d x=%.3f y=%.3f stand=%d seated=%d stage=%d waits=%d held=%.1f left=%d parked=%d end=%s body=%s cart=%s ice=%s overlaps=%s residents=%d secs=%.1f"),
-            BlockAt,Spot.X,Spot.Y,int(Allowed(Here,false)),int(BlockSeated),BlockStage,BlockSeated?PorterWaits:0,BlockSeated?PorterHeld:0.,
+        UE_LOG(LogTemp,Display,TEXT("PORTERBLOCK point i=%d x=%.3f y=%.3f stand=%d seated=%d stage=%d waits=%d held=%.1f rounds=%d rests=%d left=%d parked=%d end=%s body=%s cart=%s ice=%s overlaps=%s residents=%d secs=%.1f"),
+            BlockAt,Spot.X,Spot.Y,int(Allowed(Here,false)),int(BlockSeated),BlockStage,BlockSeated?PorterWaits:0,BlockSeated?PorterHeld:0.,BlockSeated?PorterRounds:0,BlockSeated?PorterRests:0,
             int(BlockSeated && PorterGone),int(PorterParked),End,*Num(BlockBody),*Num(BlockCart),*Num(BlockIce),*Overlaps,BlockSeated?PorterBrushes:0,Now-BlockSince);
         // Trapping: the ways out at the start of the day (BlockBefore) against those with the cart where it ended.
         int Arrived=0;
