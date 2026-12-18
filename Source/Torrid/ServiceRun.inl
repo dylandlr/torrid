@@ -141,9 +141,9 @@
             const double Vibration=FMath::Sin(J.Time*4.+K)*.53;
             // The mount's sway rides on this one pose: the gear train hangs off
             // the body, so a second write would move every link twice a frame.
-            FQuat Tilt=FQuat::Identity;double Lift=0.;
-            if(Pawn->Physics && J.Rig>=0)Pawn->Physics->Sway(J.Rig,Tilt,Lift);
-            J.Body->SetRelativeLocationAndRotation(Z(0,0,Rise[K]+Vibration+Lift),Tilt*FRotator(Bow[K]*J.Work,180.,Vibration*.72).Quaternion());
+            FQuat SwayQ=FQuat::Identity;double SwayCm=0.;
+            if(Pawn->Physics && J.Rig>=0)Pawn->Physics->Sway(J.Rig,SwayQ,SwayCm);
+            J.Body->SetRelativeLocationAndRotation(Z(0,0,Rise[K]+Vibration+SwayCm),SwayQ*FRotator(Bow[K]*J.Work,180.,Vibration*.72).Quaternion());
             J.Chassis.Pose(J.Time,J.Work,Run);
             AdvanceTrain(J,Dt,(P>.05 && P<.28) || (P>.7 && P<.95)?1.:0.);
             if(Pawn->Physics && J.Rig>=0)
