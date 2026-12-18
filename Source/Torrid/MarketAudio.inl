@@ -71,10 +71,21 @@
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksPorter"))
             Loop.Voice->SetVolumeMultiplier(PorterStage==0?.5f:0.f);
         // The market's own reverb room while the visitor stands in the charter
-        // parcels; the open street's room again beyond them.
-        const FSpindle* Stall=MothPitch();
-        if(!Stall)return;
-        const bool InMarket=(Here-Stall->Centre).Size()<70.;
+        // parcels; the open street's room again beyond them. A parcel runs to
+        // the centre line of each street round it (the planes its footprint is
+        // clipped by), so the three charter parcels meet without a gap and the
+        // test holds while TurnMarket rebuilds them. Once inside, the visitor
+        // must stand 2 m past the line before the street returns, so standing
+        // on the boundary does not flap.
+        const double Slack=MarketRoom?2.:0.;
+        bool InMarket=false;
+        for(const FIntPoint& Parcel:{FIntPoint(-12,4),FIntPoint(-12,3),FIntPoint(-11,3)})
+        {
+            const V Site=Survey(Parcel.X,Parcel.Y);
+            bool Inside=true;
+            for(const FWay& Way:Streets(Parcel.X,Parcel.Y,Site))if(Dot(Here-Site,Way.Normal)>Way.Plane+Slack){Inside=false;break;}
+            if(Inside){InMarket=true;break;}
+        }
         if(InMarket!=MarketRoom)
         {
             MarketRoom=InMarket;
