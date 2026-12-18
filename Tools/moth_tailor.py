@@ -29,6 +29,8 @@ for ob in S.objects:
 S.frame_set(1)
 bpy.context.view_layer.update()
 def output(name,obj,anim=False):
+    # Blender 5.3's exporter triangulates a copy of the mesh and samples the shape keys from the copy's Key,
+    # which carries no animation, so an animated export keeps the mesh as is and samples the original Key.
     bpy.ops.object.select_all(action='DESELECT')
     for o in [rig,obj] if obj else [rig]:
         o.hide_set(False);o.select_set(True)
@@ -38,7 +40,7 @@ def output(name,obj,anim=False):
         apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Y',axis_up='Z',
         object_types={'ARMATURE','MESH'} if obj else {'ARMATURE'},primary_bone_axis='Y',secondary_bone_axis='X',
         add_leaf_bones=False,use_armature_deform_only=True,armature_nodetype='NULL',
-        use_mesh_modifiers=False,mesh_smooth_type='FACE',use_triangles=True,use_tspace=True,
+        use_mesh_modifiers=False,mesh_smooth_type='FACE',use_triangles=not anim,use_tspace=not anim,
         prioritize_active_color=True,colors_type='SRGB',embed_textures=False,path_mode='STRIP',bake_anim=anim,
         bake_anim_use_all_bones=True,bake_anim_use_nla_strips=False,bake_anim_use_all_actions=False,
         bake_anim_force_startend_keying=True,bake_anim_step=1.,bake_anim_simplify_factor=0.)
