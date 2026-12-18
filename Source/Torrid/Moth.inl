@@ -116,14 +116,52 @@
         Helper[0]->SetRelativeTransform(FTransform(FQuat(Z::ForwardVector,HelperTheta),Pinion*100.)*HelperFrame);
         Helper[1]->SetRelativeTransform(FTransform(FQuat(Z::ForwardVector,-HelperTheta*.5),Wheel*100.)*HelperFrame);
     }
+    // The brine helper's job is Orso's brine trays, and its day follows the
+    // market's. Morning deliveries: it pumps brine up to fill the trays, long
+    // strokes with short rests. Midday trade: slow top-ups, a short stroke and
+    // a long rest. Evening cleanup: the shaft runs backwards and flushes the
+    // trays down to the drain. A shut brine valve stands it still.
+    bool BrineValve=true,HelperTurning=false;
+    double HelperDuty=0.;
     void TurnHelper()
     {
         if(Helper.Num()!=2)return;
         const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-HelperLast,.25);
         HelperLast=Now;
+        // Seconds turning, seconds resting and shaft speed for morning, midday and evening.
+        const int Phase=GMarketPhase;
+        constexpr double Pump[3]={8.,3.,6.},Gap[3]={1.5,9.,2.5},Speed[3]={1.15,.55,-1.6};
+        HelperDuty=FMath::Fmod(HelperDuty+Dt,Pump[Phase]+Gap[Phase]);
+        HelperTurning=BrineValve && HelperDuty<Pump[Phase];
         // A hand crank's pace with the load of the drum coming round.
-        HelperTheta=FMath::Fmod(HelperTheta+Dt*(1.15+.3*FMath::Sin(HelperTheta)),4.*UE_TWO_PI);
+        if(HelperTurning)HelperTheta=FMath::Fmod(HelperTheta+Dt*Speed[Phase]*(1.+.26*FMath::Sin(HelperTheta)),4.*UE_TWO_PI);
         PoseHelper();
+    }
+    // Whether the visitor stands within Reach metres of a part and looks at it.
+    bool LooksAt(const USceneComponent* Part,double Reach)const
+    {
+        if(!Part)return false;
+        const Z Sight=Part->GetComponentLocation()-CopperEye();
+        return Sight.Size()<Reach*100. && Z::DotProduct(Sight.GetSafeNormal(),Look.Vector())>.9;
+    }
+    // G at the helper: the brine valve between the trays and the drum.
+    bool WorkBrineValve()
+    {
+        BrineValve=!BrineValve;
+        Notice=BrineValve?TEXT("Brine valve open     /     The helper takes up its round again"):TEXT("Brine valve shut     /     The drum stands until the valve opens");
+        NoticeTime=4.;
+        UE_LOG(LogTemp,Display,TEXT("MOTH brine valve %s phase %s"),BrineValve?TEXT("open"):TEXT("shut"),MarketName(GMarketPhase));
+        return true;
+    }
+    // R at the helper: what it is, what its day asks of it and what it is doing now.
+    void InspectHelper()
+    {
+        const TCHAR* Duties[3]={TEXT("Morning: pumping brine up to fill the trays"),
+            TEXT("Midday: slow top-ups, long rests between strokes"),TEXT("Evening: running backwards to flush the trays down")};
+        Notice=FString::Printf(TEXT("Brine helper     12-tooth crank pinion, 24-tooth salt drum     %s     Valve %s, %s"),
+            Duties[GMarketPhase],BrineValve?TEXT("open"):TEXT("shut"),HelperTurning?TEXT("turning"):TEXT("resting"));
+        NoticeTime=7.;
+        UE_LOG(LogTemp,Display,TEXT("MOTH helper inspected phase %s valve %d turning %d"),MarketName(GMarketPhase),BrineValve,HelperTurning);
     }
     // Brine and salt as projected decals: one pair over the counter top, one
     // pair over the paving behind it. No triangles; two 2K masks.

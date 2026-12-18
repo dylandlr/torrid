@@ -94,6 +94,8 @@
     {
         const FSpindle* Stall=NearPitch();
         if(!Stall)return false;
+        // Looking at the brine helper on Moth's counter, G works its brine valve rather than the docket.
+        if(Helper.Num()==2 && LooksAt(Helper[1],1.9))return WorkBrineValve();
         const TCHAR* Slips[]={
             TEXT("No ice delivered. The meltwater cart went up to the hill."),
             TEXT("Paid for twelve barrels. All twelve arrived full of sand."),

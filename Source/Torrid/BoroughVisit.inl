@@ -313,6 +313,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
             R.Zoom=Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_LeftTrigger)?.56:1.;
             return true;
         }
+        if(!R.Watch && InspectKey && R.NearPitch() && R.Helper.Num()==2 && R.LooksAt(R.Helper[1],1.9)){R.InspectHelper();return true;}
         if(!R.Watch && InspectKey && R.OpenBench(R.Guide>=0?R.Guide:R.InReach()))return true;
         if(!R.NearestCicada())R.Watch=false;
         if((Press(EKeys::T)||Press(EKeys::Gamepad_RightThumbstick)) && R.NearestCicada())R.Watch=!R.Watch;
@@ -593,6 +594,8 @@ void ATideHUD::BoroughHUD()
         if(R.NoticeTime>0.)Text(R.Notice,W*.5,H-186,19,Chalk,0,.5);
         if(auto* D=R.NearCopper())Text(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),W*.5,H-144,18,Gold,0,.5);
         else if(R.NearBell())Text(P->bPad?TEXT("X    Wind the hoopoe"):TEXT("G    Wind the hoopoe"),W*.5,H-144,18,Gold,0,.5);
+        else if(R.NearPitch() && R.Helper.Num()==2 && R.LooksAt(R.Helper[1],1.9))Text(FString::Printf(TEXT("%s    Brine helper    /    %s valve        %s    Inspect"),
+            P->bPad?TEXT("X"):TEXT("G"),R.BrineValve?TEXT("Shut"):TEXT("Open"),P->bPad?TEXT("D-pad right"):TEXT("R")),W*.5,H-144,18,Gold,0,.5);
         else if(const auto* Stall=R.NearPitch())Text(FString::Printf(TEXT("%s    %s    /    Read docket    %d of 4"),P->bPad?TEXT("X"):TEXT("G"),*Stall->Title,R.Impressions()),W*.5,H-144,18,Gold,0,.5);
         else if(K>=0)Text(FString::Printf(TEXT("%s    %s    /    %s"),P->bPad?TEXT("X"):TEXT("G"),R.Machine(K),
             R.Jobs[K].Priority?TEXT("In service"):TEXT("Request priority")),W*.5,H-144,18,Gold,0,.5);

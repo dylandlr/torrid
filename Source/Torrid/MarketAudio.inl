@@ -1,8 +1,8 @@
     // Route audio for the Old Chimes market through the game's own spatial
     // path (UTideAudio: positioned loops, the machine attenuation space with
     // its low-pass, occlusion and reverb send, and a reverb room per area).
-    // Three installed ElevenLabs masters, never regenerated: the loom clatter
-    // on the brine helper's drum, the porters' works on the ice cart while it
+    // Three installed ElevenLabs masters, never regenerated: the mole's gear
+    // and regulator on the brine helper's drum while it turns, the porters' works on the ice cart while it
     // rolls, and the still-hour bed over the square. The tap keeps its cue.
     struct FMarketLoop
     {
@@ -12,7 +12,7 @@
     };
     TArray<FMarketLoop> MarketLoops;
     UPrimitiveComponent* MarketStand=nullptr;
-    bool MarketAudioFailed=false,MarketRoom=false;
+    bool MarketAudioFailed=false,MarketRoom=false,MarketHushed=false;
     // Off for the silent capture runs (-NoSound) as well as on request.
     const bool MarketAudioOff=FParse::Param(FCommandLine::Get(),TEXT("NoMarketAudio")) || FParse::Param(FCommandLine::Get(),TEXT("NoSound"));
     static constexpr int32 OldChimesArea=5,StreetArea=4;
@@ -40,8 +40,9 @@
         if(MarketStand==B->Mesh)return;
         RetireMarketAudio();
         bool Ok=true;
-        // The brine helper: a loom's clatter stands in for its gear and drum rub.
-        Ok&=StartLoop(TEXT("WardLoom"),Helper[1],Z(0,0,0),.48f,true);
+        // The brine helper: the mole's gear rasp and regulator hum, a machine
+        // loop heard nowhere else in the market, stands in for its pump.
+        Ok&=StartLoop(TEXT("WorksMole"),Helper[1],Z(0,0,0),.48f,true);
         // The ice cart: the porters' works, silent until it rolls.
         if(Cart)Ok&=StartLoop(TEXT("WorksPorter"),Cart,Z(0,0,40.),0.f,true);
         // The square: a still-hour bed over the counter, on the wide passing space.
@@ -70,6 +71,9 @@
         // The cart rolls only while the porter hauls it, and not while she holds for someone in her path.
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksPorter"))
             Loop.Voice->SetVolumeMultiplier(PorterStage==0 && !PorterWaiting?.5f:0.f);
+        // The helper sounds only while its drum turns on its schedule.
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksMole"))
+            Loop.Voice->SetVolumeMultiplier(HelperTurning && !MarketHushed?Loop.Level:0.f);
         // The market's own reverb room while the visitor stands in the charter
         // parcels; the open street's room again beyond them. A parcel runs to
         // the centre line of each street round it (the planes its footprint is
@@ -98,7 +102,8 @@
     // For the benchmark: silence every market loop (true) or restore its level (false).
     void HushMarket(bool Hush)
     {
-        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name!=TEXT("WorksPorter"))Loop.Voice->SetVolumeMultiplier(Hush?0.f:Loop.Level);
+        MarketHushed=Hush;
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name!=TEXT("WorksPorter") && Loop.Name!=TEXT("WorksMole"))Loop.Voice->SetVolumeMultiplier(Hush?0.f:Loop.Level);
     }
     FString MarketAudioReport()const
     {
