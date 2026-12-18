@@ -168,6 +168,233 @@ namespace TidePcm
             && FMemory::Memcmp(Bytes.GetData() + 8, Format, sizeof(Format)) == 0
             && DataBytes == static_cast<uint32>(Bytes.Num() - HeaderBytes);
     }
+
+    // The brine helper's own loop, made here rather than read from a master,
+    // so no other system plays it. One loop is one turn of the salt drum, two
+    // of the crank pinion, at the morning's pace and on TurnHelper's law: the
+    // shaft runs at 1.15 rad/s, 26 % faster and slower as the drum's load
+    // comes round, so the turn takes 11.3 s and its strokes fall unevenly.
+    // Over it the 24 wheel teeth mesh, each a small brass tick (lower at the
+    // wheel's four spokes); the drum's eight oxide staves each lift with a
+    // dull zinc knock and shed brine back into the tray; the laden side comes
+    // over once a pinion turn with a low thud. Under it all run the shaft's
+    // rumble, the brine in the drum rising and falling with the staves and a
+    // trickle through the open valve.
+    constexpr double DrumSpeed = 1.15, DrumRipple = .26, DrumTurn = 2. * UE_TWO_PI;
+
+    // A band-pass (0 dB at its centre) or low-pass section, from RBJ's biquads.
+    struct FDrumFilter
+    {
+        double B0 = 0., B1 = 0., B2 = 0., A1 = 0., A2 = 0., X1 = 0., X2 = 0., Y1 = 0., Y2 = 0.;
+        FDrumFilter(double Hz, double Q, bool bLow)
+        {
+            const double W = UE_TWO_PI * Hz / Rate, Cos = FMath::Cos(W), Alpha = FMath::Sin(W) / (2. * Q), Norm = 1. / (1. + Alpha);
+            B0 = (bLow ? (1. - Cos) * .5 : Alpha) * Norm;
+            B1 = (bLow ? 1. - Cos : 0.) * Norm;
+            B2 = (bLow ? (1. - Cos) * .5 : -Alpha) * Norm;
+            A1 = -2. * Cos * Norm;
+            A2 = (1. - Alpha) * Norm;
+        }
+        double Run(double In)
+        {
+            const double Out = B0 * In + B1 * X1 + B2 * X2 - A1 * Y1 - A2 * Y2;
+            X2 = X1; X1 = In; Y2 = Y1; Y1 = Out;
+            return Out;
+        }
+    };
+
+    // Seconds from the start of the turn until the shaft reaches Angle, read
+    // from the table of When (Steps + 1 times, evenly spaced in angle).
+    double DrumTime(const TArray<double>& When, double Angle)
+    {
+        const int32 Steps = When.Num() - 1;
+        const double U = Angle / DrumTurn * Steps;
+        const int32 K = FMath::Clamp(FMath::FloorToInt32(U), 0, Steps - 1);
+        return When[K] + (When[K + 1] - When[K]) * (U - K);
+    }
+
+    // A struck part ringing at Hz from Start seconds, over six decays.
+    void DrumRing(TArray<double>& Mix, double Start, double Hz, double Decay, double Level)
+    {
+        const int32 First = FMath::Max(0, FMath::CeilToInt32(Start * Rate));
+        const int32 Last = FMath::Min(Mix.Num(), FMath::CeilToInt32((Start + 6. * Decay) * Rate));
+        for (int32 I = First; I < Last; ++I)
+        {
+            const double T = double(I) / Rate - Start;
+            Mix[I] += Level * (1. - FMath::Exp(-T / .0003)) * FMath::Sin(UE_TWO_PI * Hz * T) * FMath::Exp(-T / Decay);
+        }
+    }
+
+    // Band-passed noise from Start, rising over Rise seconds and dying away
+    // over Seconds. Level is its RMS at the peak of the envelope.
+    void DrumPour(TArray<double>& Mix, FRandomStream& Noise, double Start, double Seconds, double Rise,
+                  double Hz, double Q, double Level)
+    {
+        const int32 First = FMath::Max(0, FMath::CeilToInt32(Start * Rate));
+        const int32 Last = FMath::Min(Mix.Num(), FMath::CeilToInt32((Start + Seconds) * Rate));
+        // White noise on [-1, 1] holds a third of a unit of power over the
+        // half rate; the band keeps pi Hz / (2 Q) of that width.
+        FDrumFilter Band(Hz, Q, false);
+        const double Gain = Level / FMath::Sqrt(UE_PI * Hz / (3. * Q * Rate));
+        for (int32 I = First; I < Last; ++I)
+        {
+            const double T = double(I) / Rate - Start;
+            const double Envelope = FMath::Min(1., T / Rise) * FMath::Exp(-3. * T / Seconds) * FMath::Min(1., (Seconds - T) / .01);
+            Mix[I] += Gain * Envelope * Band.Run(Noise.GetFraction() * 2. - 1.);
+        }
+    }
+
+    // Count bytes of Value, low byte first, and a four-letter RIFF tag.
+    void DrumWord(TArray<uint8>& Bytes, uint32 Value, int32 Count)
+    {
+        for (int32 I = 0; I < Count; ++I)
+        {
+            Bytes.Add(uint8(Value >> (8 * I)));
+        }
+    }
+    void DrumTag(TArray<uint8>& Bytes, const char* Tag)
+    {
+        for (int32 I = 0; I < 4; ++I)
+        {
+            Bytes.Add(uint8(Tag[I]));
+        }
+    }
+
+    TArray<uint8> BrineDrum()
+    {
+        // The shaft's time against its angle over the turn.
+        constexpr int32 Steps = 4096;
+        TArray<double> When;
+        When.SetNumUninitialized(Steps + 1);
+        When[0] = 0.;
+        for (int32 I = 0; I < Steps; ++I)
+        {
+            When[I + 1] = When[I] + DrumTurn / Steps / (DrumSpeed * (1. + DrumRipple * FMath::Sin((I + .5) * DrumTurn / Steps)));
+        }
+        const int32 Frames = FMath::RoundToInt32(When[Steps] * Rate), Blend = Rate / 4;
+        const double Period = double(Frames) / Rate, Stretch = Period / When[Steps];
+        TArray<double> Mix;
+        Mix.SetNumZeroed(Frames + Blend);
+        FRandomStream Noise(0x5a17);
+        // Each stroke once in the loop and again a loop either side of it, so
+        // whatever rings across the seam is heard on both sides of it.
+        for (int32 Copy = -1; Copy <= 1; ++Copy)
+        {
+            const double Shift = Copy * Period;
+            for (int32 K = 0; K < 24; ++K)
+            {
+                FRandomStream Part(101 + K);
+                const double At = Shift + Stretch * DrumTime(When, K * DrumTurn / 24.);
+                const double Hz = (K % 6 ? 1730. : 1280.) * (.97 + .06 * Part.GetFraction());
+                const double Level = .5 * (.8 + .4 * Part.GetFraction());
+                DrumRing(Mix, At, Hz, .0062, Level);
+                DrumRing(Mix, At, Hz * 2.63, .0031, Level * .45);
+                DrumRing(Mix, At, Hz * .31, .012, Level * .5);
+                DrumPour(Mix, Noise, At, .03, .0006, 3400., 1.2, Level * .25);
+            }
+            for (int32 K = 0; K < 8; ++K)
+            {
+                const double At = Shift + Stretch * DrumTime(When, (K + .5) * DrumTurn / 8.);
+                DrumRing(Mix, At, 148., .05, .55);
+                DrumRing(Mix, At, 97., .085, .4);
+                DrumRing(Mix, At, 412., .02, .18);
+                DrumPour(Mix, Noise, At, .06, .001, 260., .9, .2);
+                DrumPour(Mix, Noise, At + .09, .85, .06, 640., .8, .16);
+                DrumPour(Mix, Noise, At + .12, .6, .03, 2300., 1.4, .05);
+            }
+            for (int32 K = 0; K < 2; ++K)
+            {
+                const double At = Shift + Stretch * DrumTime(When, (K + .75) * DrumTurn / 2.);
+                DrumRing(Mix, At, 78., .12, .5);
+                DrumRing(Mix, At, 123., .07, .3);
+                DrumPour(Mix, Noise, At, .4, .05, 320., .7, .12);
+            }
+        }
+        // The beds, each to its own RMS. The slosh swells just after each stave.
+        FDrumFilter Rumble(85., .7, true), Slosh(420., .8, false), Trickle(2400., 1.6, false);
+        TArray<double> Beds[3];
+        for (TArray<double>& Bed : Beds)
+        {
+            Bed.SetNumUninitialized(Mix.Num());
+        }
+        int32 Step = 0;
+        for (int32 I = 0; I < Mix.Num(); ++I)
+        {
+            const double T = FMath::Fmod(double(I) / Rate, Period) / Stretch;
+            if (T < When[Step])
+            {
+                Step = 0;
+            }
+            while (Step < Steps - 1 && When[Step + 1] <= T)
+            {
+                ++Step;
+            }
+            const double Angle = (Step + FMath::Clamp((T - When[Step]) / (When[Step + 1] - When[Step]), 0., 1.)) * DrumTurn / Steps;
+            Beds[0][I] = Rumble.Run(Noise.GetFraction() * 2. - 1.);
+            Beds[1][I] = Slosh.Run(Noise.GetFraction() * 2. - 1.) * (.6 + .4 * FMath::Cos(4. * Angle - UE_PI - .4));
+            Beds[2][I] = Trickle.Run(Noise.GetFraction() * 2. - 1.);
+        }
+        constexpr double BedLevels[3] = {.055, .06, .02};
+        for (int32 B = 0; B < 3; ++B)
+        {
+            double BedPower = 0.;
+            for (const double Sample : Beds[B])
+            {
+                BedPower += Sample * Sample;
+            }
+            const double BedGain = BedLevels[B] / FMath::Sqrt(BedPower / Mix.Num() + 1.e-12);
+            for (int32 I = 0; I < Mix.Num(); ++I)
+            {
+                Mix[I] += BedGain * Beds[B][I];
+            }
+        }
+        // Fold the tail past the loop over its head. The strokes are the same on
+        // both sides, so they keep their level; the beds cross without a seam.
+        for (int32 I = 0; I < Blend; ++I)
+        {
+            const double Fade = double(I) / Blend;
+            Mix[I] = Mix[I] * Fade + Mix[Frames + I] * (1. - Fade);
+        }
+        Mix.SetNum(Frames);
+        // Levelled like the works cues: -29 dBFS RMS and a soft peak at .29.
+        double Mean = 0., Power = 0.;
+        for (const double Sample : Mix)
+        {
+            Mean += Sample / Frames;
+        }
+        for (const double Sample : Mix)
+        {
+            Power += FMath::Square(Sample - Mean) / Frames;
+        }
+        const double Gain = FMath::Pow(10., -29. / 20.) / FMath::Sqrt(Power + 1.e-12);
+
+        // The same canonical stereo RIFF that IsClip reads, both channels alike
+        // (LoopOn folds it to one point source), built byte by byte.
+        TArray<uint8> Bytes;
+        Bytes.Reserve(HeaderBytes + Frames * FrameBytes);
+        const uint32 DataBytes = uint32(Frames * FrameBytes);
+        DrumTag(Bytes, "RIFF");
+        DrumWord(Bytes, DataBytes + 36, 4);
+        DrumTag(Bytes, "WAVE");
+        DrumTag(Bytes, "fmt ");
+        DrumWord(Bytes, 16, 4);
+        DrumWord(Bytes, 1, 2);
+        DrumWord(Bytes, 2, 2);
+        DrumWord(Bytes, Rate, 4);
+        DrumWord(Bytes, Rate * FrameBytes, 4);
+        DrumWord(Bytes, FrameBytes, 2);
+        DrumWord(Bytes, 16, 2);
+        DrumTag(Bytes, "data");
+        DrumWord(Bytes, DataBytes, 4);
+        for (int32 I = 0; I < Frames; ++I)
+        {
+            const double Soft = (Mix[I] - Mean) * Gain / .29;
+            const uint32 Sample = uint32(uint16(int16(FMath::RoundToInt32(32767. * .29 * Soft / FMath::Sqrt(1. + Soft * Soft)))));
+            DrumWord(Bytes, Sample, 2);
+            DrumWord(Bytes, Sample, 2);
+        }
+        return Bytes;
+    }
 }
 
 // Sample an overlapping window from the same PCM used by the voice.
@@ -581,6 +808,24 @@ void UTideAudio::CueAt(const FString& Name, const FVector& WorldPosition)
 void UTideAudio::CueOn(const FString& Name, USceneComponent* Parent, FVector Offset)
 {
     if (IsValid(Parent) && Parent->IsRegistered()) PlayCue(Name, &Offset, Parent);
+}
+
+void UTideAudio::MakeBrineDrum(const FString& Name)
+{
+    if (const auto* Have = Clips.Find(Name); Have && Have->IsValid())
+    {
+        return;
+    }
+    auto Bytes = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>(TidePcm::BrineDrum());
+    if (!TidePcm::IsClip(*Bytes))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Torrid audio could not make the brine drum as %s"), *Name);
+        return;
+    }
+    MonoClips.Remove(Name);
+    Clips.FindOrAdd(Name) = Bytes;
+    UE_LOG(LogTemp, Display, TEXT("Torrid audio made the brine drum as %s, %.2f s"), *Name,
+           float(Bytes->Num() - TidePcm::HeaderBytes) / TidePcm::FrameBytes / TidePcm::Rate);
 }
 
 UAudioComponent* UTideAudio::LoopOn(const FString& Name, USceneComponent* Parent, FVector Offset, float Level, bool bMachine)

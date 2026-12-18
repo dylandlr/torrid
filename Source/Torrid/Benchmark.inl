@@ -4,6 +4,8 @@
     // check at every stop. -SpindleCheck -SpindleBench [-MarketPhase=..] [-MarketNight]
     const bool BenchReview=FParse::Param(FCommandLine::Get(),TEXT("SpindleBench"));
     static constexpr int BenchRate=12,BenchSeconds=300;
+    // The camera's move from one stop's view to the next, in seconds of film (none before the first stop).
+    static constexpr double BenchTravel=4.5;
     struct FBenchStop { const TCHAR* Name; double Start; int Trade; };
     static constexpr FBenchStop BenchRoute[]={
         {TEXT("Tram 02 approach"),0.,-1},{TEXT("Market row"),28.,-2},{TEXT("Orso's counter"),58.,0},
@@ -66,6 +68,40 @@
         HushMarket(Mix<=1);
         if(Pawn->Sound)Pawn->Sound->BenchScoreGain(Mix==0 || Mix==2?0.f:1.f);
     }
+    // Her morning in the film. In play the ice porter is seated as soon as the Moth block is built (Porter.inl); on
+    // the bench that is during the Tram 02 approach, so her whole round (about 59 s of wall time at 1.11 m/s) was over
+    // long before the Ice cart stop, the stop that frames her route: the last metres of her haul, the cart's parking
+    // place and Orso's counter. A Morning bench therefore holds her seating, on the bench only and logged, until the
+    // duck reading at Orso's counter is done (she never sounds in it) and the Ice cart stop is at most BenchPorterLead
+    // seconds of film ahead, and at the latest until that stop begins. From then her schedule, her holds and her
+    // clock run exactly as in play: nothing moves her. The hold is the porter's own no-seat guard (PorterFailed, read
+    // first in SeatPorter): while it is set nothing of hers is built or drawn. It is set only if it was clear, and
+    // cleared once. Her cart is built only when she is seated, so the market loops mount again then, the cart's
+    // own loop with them (MountMarketAudio starts it only when a cart exists). After the release the bench logs each
+    // stage she reaches and the stop it framed, and at the Ice cart stop whether the ice was set down during it once
+    // the camera had settled there (BenchTravel after the stop begins), and at what second of film.
+    static constexpr double BenchPorterLead=9.;
+    int BenchPorterHold=0,BenchPorterSeen=-1,BenchPorterSetDown=-1;    // hold: 0 none, 1 holding, 2 released
+    double BenchPorterSetDownAt=-1.;    // the second of film the bench first saw her at stage 3, the ice set down
+    bool BenchDuckDone=false;
+    static int BenchIceStop(){for(int I=0;I<UE_ARRAY_COUNT(BenchRoute);++I)if(BenchRoute[I].Trade==-3)return I;return 0;}
+    void BenchHoldPorter()
+    {
+        if(GMarketPhase!=MarketMorning || PorterFailed)return;
+        const bool Seated=Porter.IsValid();
+        if(Seated || PorterStand)RetirePorter();
+        PorterFailed=true;BenchPorterHold=1;
+        UE_LOG(LogTemp,Display,TEXT("BENCH porter seating held (bench only%s) until the duck reading at Orso's counter is done and the %s stop is at most %.1f s ahead"),
+            Seated?TEXT(", her earlier seating retired"):TEXT(""),BenchRoute[BenchIceStop()].Name,BenchPorterLead);
+    }
+    void BenchReleasePorter(int N,double T)
+    {
+        const FBenchStop& Ice=BenchRoute[BenchIceStop()];
+        PorterFailed=false;BenchPorterHold=2;
+        RetireMarketAudio();
+        UE_LOG(LogTemp,Display,TEXT("BENCH porter seating released (bench only) at frame %d, %.1f s into the film and %.1f s before the %s stop; the market loops mount again with her cart"),
+            N,T,Ice.Start-T,Ice.Name);
+    }
     double BenchWall=0.;
     TArray<double> BenchTimes;
     Z BenchEyeA,BenchEyeB;FRotator BenchAimA,BenchAimB;float BenchFovA=70.f,BenchFovB=70.f;
@@ -108,10 +144,14 @@
             Eye=PitchEye(*Moth,.18,-2.5,1.66);Aim=(PitchEye(*Moth,0.,1.02,1.5)-Eye).Rotation();Fov=58.f;
             return true;
         }
+        // The ice cart: the eye stands out on the street side of the row end, aimed at the cart's parking place, so the
+        // view runs from her walk about 5 m west of it (8.2 m west of the pitch centre: the last 4.5 s or so of her haul)
+        // to the counter's west end, where she sets the ice down (-1.25, 0.3), the ice 3 to 5 degrees inside the edge
+        // past the hold's 2.5 degree drift.
         if(Stop.Trade==-3)
         {
             StandAt(*Moth,2.5);Here=Moth->Centre+Moth->Axis*(-2.3)-Left(Moth->Axis)*2.6;Stream(true);
-            Eye=PitchEye(*Moth,-2.2,-2.9,1.62);Aim=(PitchEye(*Moth,-3.3,.45,.75)-Eye).Rotation();Fov=62.f;
+            Eye=PitchEye(*Moth,-2.6,-3.8,1.62);Aim=(PitchEye(*Moth,-3.3,.45,.75)-Eye).Rotation();Fov=70.f;
             return true;
         }
         if(Stop.Trade>0)
@@ -198,6 +238,14 @@
             const int32 N=BenchMeter->Buffers.load();
             UE_LOG(LogTemp,Display,TEXT("BENCH mixer %d buffers %d rms %.5f %.5f"),Index,N,N?FMath::Sqrt(BenchMeter->Left/N/256.):0.,N?FMath::Sqrt(BenchMeter->Right/N/256.):0.);
         }
+        if(Stop.Trade==-3 && BenchPorterHold==2)
+        {
+            const bool SetDownSeen=BenchPorterSetDown==Index && BenchPorterSetDownAt>=Stop.Start+BenchTravel;
+            if(SetDownSeen)UE_LOG(LogTemp,Display,TEXT("BENCH porter delivery framed 1: set down in stop %d %s at %.1f s of film, the camera settled at %.1f s, stage %d at its end"),
+                Index,Stop.Name,BenchPorterSetDownAt,Stop.Start+BenchTravel,PorterStage);
+            else UE_LOG(LogTemp,Warning,TEXT("BENCH porter delivery framed 0: set down in stop %d at %.1f s of film (the camera settled at %.1f s), stage %d at the end of stop %d %s"),
+                BenchPorterSetDown,BenchPorterSetDownAt,Stop.Start+BenchTravel,PorterStage,Index,Stop.Name);
+        }
         BenchTimes.Reset();
     }
     void RunBench()
@@ -209,7 +257,7 @@
         BenchWall=Now;
         const int N=BenchFrame;
         const double T=double(N)/BenchRate;
-        if(N==0){Ride(1);}
+        if(N==0){BenchHoldPorter();Ride(1);}
         if(T>=BenchSeconds)
         {
             BenchReport(BenchStopAt);
@@ -228,10 +276,18 @@
             UE_LOG(LogTemp,Display,TEXT("BENCH arrive %d %s %s"),Index,BenchRoute[Index].Name,*Here.ToString());
             BenchMeterOn(true);
         }
+        const int IceStop=BenchIceStop();
+        if(BenchPorterHold==1 && (Index>=IceStop || (T>=BenchRoute[IceStop].Start-BenchPorterLead && (BenchDuckDone || !BenchMeter))))BenchReleasePorter(N,T);
         FocusStock();TickCopper(1./BenchRate);ReviewDockets(1./BenchRate);
+        if(BenchPorterHold==2 && PorterStage!=BenchPorterSeen)
+        {
+            if(PorterStage>=3 && BenchPorterSetDown<0){BenchPorterSetDown=Index;BenchPorterSetDownAt=T;}
+            UE_LOG(LogTemp,Display,TEXT("BENCH porter stage %d at frame %d in stop %d %s%s"),PorterStage,N,Index,BenchRoute[Index].Name,PorterGone?TEXT(" (left)"):TEXT(""));
+            BenchPorterSeen=PorterStage;
+        }
         const FBenchStop& Stop=BenchRoute[Index];
         const double Since=T-Stop.Start;
-        const double Travel=Index==0?0.:4.5;
+        const double Travel=Index==0?0.:BenchTravel;
         const double K=Travel>0.?BenchEase(Since/Travel):1.;
         ReviewEye=FMath::Lerp(BenchEyeA,BenchEyeB,K);
         ReviewAim=FMath::Lerp(BenchAimA,BenchAimB,K);
@@ -272,7 +328,7 @@
                 {
                     BenchMeter->Slot.store(-1);
                     BenchMix(3);
-                    BenchDucking=false;
+                    BenchDucking=false;BenchDuckDone=true;
                     // On the scale of the two-window reading and the stop mixer lines: per buffer, as if it held 256 frames.
                     // The PC's mixer hands over 1024-frame buffers (46.9 a second), so this reads twice the per-channel RMS,
                     // and the levels stay comparable with every earlier duck reading and with Docs/Spindle.md.

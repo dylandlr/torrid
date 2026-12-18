@@ -6,6 +6,9 @@ In a runner (Tools/moth_bench.py, Tools/spindle_capture.py):
     with run_manifest.Run('Tools/moth_bench.py',keep=['BenchMorning.log','BenchMorning.json']) as m:
         m.module(dll);m.launch(cmd);...;m.keep(log,'BenchMorning.log');m.wrote(docs/'BenchMorning.json')
 The run's name comes from --run=<Name> on the runner's command line (default: <UTC stamp>-<short commit>).
+A runner whose logs are evidence for the gate's game checks (Tools/market_day.py) also calls m.bind('editor'|'packaged'):
+run.json then carries build, files (every game input with its git blob at the commit) and outputs (each kept file with
+its git blob), the fields Tools/aaa_gate.py binds a run folder by.
 
 Any other command (an import, a review export, an overlay run):
     python -B Tools/run_manifest.py run --run=<Name> [--keep=<file>[=<Name>]]... [--wrote=<file>]... -- <command...>
@@ -29,6 +32,24 @@ def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec
 def rel(p):
     p=Path(p).resolve()
     return p.relative_to(R).as_posix() if p.is_relative_to(R) else str(p)
+GAME=('Source/','Config/')  # the game's inputs, as the gate counts them: all of Source/ and Config/, and these files
+GAME_FILES=('Torrid.uproject','Assets.json')
+def blob(data):
+    """Git's blob id of these bytes, as `git hash-object --no-filters` prints it."""
+    return hashlib.sha1(b'blob %d\0'%len(data)+data).hexdigest()
+def game_inputs(commit):
+    """{path: blob id} of every game input in the commit's tree, or None if git cannot list it."""
+    out,error=git('ls-tree','-r','--full-tree',commit)
+    if error:return None
+    files={}
+    for line in out.decode('utf-8','replace').splitlines():
+        meta,_,path=line.partition('\t')
+        if path.startswith(GAME) or path in GAME_FILES:files[path]=meta.split()[2]
+    return files
+def game_on_disk():
+    """Every file under Source/ and Config/ on disk, tracked or not, and the two game files if present."""
+    found={p.relative_to(R).as_posix() for d in GAME for p in (R/d).rglob('*') if p.is_file()}
+    return sorted(found|{f for f in GAME_FILES if (R/f).is_file()})
 def sha256(p):
     h=hashlib.sha256()
     with open(p,'rb') as f:
@@ -160,7 +181,7 @@ class Refused(RuntimeError):pass
 class Run:
     def __init__(self,tool,keep=(),name=None,launched=True,argv=None):
         self.argv=list(sys.argv if argv is None else argv)
-        self.tool=tool;self.planned=list(keep);self.launched=launched;self.watch=None
+        self.tool=tool;self.planned=list(keep);self.launched=launched;self.watch=None;self.build=None
         self.state=tree()
         self.name=name or run_name(self.argv) or datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+(self.state['commit'] or 'nocommit')[:8]
         if not NAME.match(self.name):raise Refused(f'run name {self.name!r}: letters, digits, _ . - only')
@@ -195,6 +216,11 @@ class Run:
         self.watch=Watch() if self.launched else None
         if self.watch:self.watch.__enter__()
         return self
+    def bind(self,build):
+        """Write the gate's binding fields (build, files, outputs) into run.json for this run: build is 'editor' or 'packaged'."""
+        assert build in ('editor','packaged'),build
+        self.build=build
+        self.inv['build']=build
     def launch(self,cmd):
         """The child's command line, as launched."""
         self.inv['child']=[str(c) for c in cmd]
@@ -262,13 +288,35 @@ class Run:
         record['invocations'].append(self.inv)
         record['dirty']=None if any(i['dirty'] is None for i in record['invocations']) else any(i['dirty'] for i in record['invocations'])
         record['contended']=None if any(i['contended'] is None and i['launched'] for i in record['invocations']) else any(i['contended'] for i in record['invocations'])
+        if self.build:self.binding(record)
         tmp=self.folder/('.'+uuid.uuid4().hex+'.part')
-        tmp.write_text(json.dumps(record,indent=1)+'\n',encoding='utf-8')
+        # LF on every platform, so the bytes committed are the bytes written (the gate compares git blob ids).
+        with open(tmp,'w',encoding='utf-8',newline='\n') as f:f.write(json.dumps(record,indent=1)+'\n')
         for n in range(8):
             try:os.replace(tmp,self.folder/'run.json');break
             except PermissionError:time.sleep(.1)
         else:raise RuntimeError(self.folder/'run.json')
         print('run record',rel(self.folder/'run.json'),'commit',self.state['commit'][:12],'dirty',self.inv['dirty'],'contended',self.inv['contended'],flush=True)
+
+    def binding(self,record):
+        """The fields the gate reads (Tools/aaa_gate.py, 'run evidence'): build; files, every game input in the commit's
+        tree with its blob id, listed only when each file on disk has the same bytes and no other file lies under Source/
+        or Config/ (else files is left out and gameInputs says why); outputs, every file kept in this folder by any
+        invocation, with the blob id of the copy here."""
+        builds={i.get('build') for i in record['invocations'] if i.get('build')}
+        record['build']=builds.pop() if len(builds)==1 else None
+        files=game_inputs(record['commit'])
+        disk=game_on_disk()
+        differ=[p for p in sorted(files or {}) if not (R/p).is_file() or blob((R/p).read_bytes())!=files[p]] if files is not None else None
+        extra=sorted(set(disk)-set(files or {}))
+        record['gameInputs']=dict(listed=len(files or {}),differ=differ,untracked=extra)
+        if files is not None and not differ and not extra:record['files']=files
+        else:record.pop('files',None)
+        outputs={}
+        for i in record['invocations']:
+            for o in i['outputs']:
+                if o.get('file') and (self.folder/o['file']).is_file():outputs[o['file']]=blob((self.folder/o['file']).read_bytes())
+        record['outputs']=outputs
 
 # ---------------------------------------------------------------- builds
 def begin():
