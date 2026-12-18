@@ -156,6 +156,50 @@ def stray(mesh,centre=(3.3,166.33),radius=.18,behind=.05,proud=.05):
     moved,mx=carry(mesh,co,new);return dict(proud=out,moved=moved,max_cm=mx)
 import os
 closed=canthus(mesh)
+def flap(mesh,box=(-1.6,-.2,165.4,166.5),passes=30):
+    """Fold-over flap at the right inner brow: Head faces whose normal points >90 deg from the area-weighted mean
+    normal of their 2-ring are taken with a 1-ring margin and shrinkwrapped onto a 30-pass smoothed copy of the
+    surrounding shell (margin at half weight). Deltas go to every shape key."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    co=basis(mesh);head=mesh.materials.find('Head')
+    faces=[p for p in mesh.polygons if p.material_index==head]
+    def inbox(v,pad=0.):return box[0]-pad<co[v,0]<box[1]+pad and box[2]-pad<co[v,2]<box[3]+pad and co[v,1]<-7.
+    local=[p for p in faces if all(inbox(v,.6) for v in p.vertices)]
+    fn={};fa={};vf={}
+    for p in local:
+        q=co[list(p.vertices)];n=np.zeros(3)
+        for i in range(1,len(q)-1):n+=np.cross(q[i]-q[0],q[i+1]-q[0])
+        a=np.linalg.norm(n);fa[p.index]=a/2;fn[p.index]=n/max(a,1e-12)
+        for v in p.vertices:vf.setdefault(v,[]).append(p.index)
+    verts={p.index:list(p.vertices) for p in local}
+    flipped=[]
+    for p in local:
+        if not all(inbox(v) for v in p.vertices):continue
+        ring1={f for v in verts[p.index] for f in vf[v]}
+        ring2={f for g in ring1 for v in verts[g] for f in vf[v]}-{p.index}
+        avg=sum(fn[f]*fa[f] for f in ring2)
+        if np.dot(fn[p.index],avg)<0:flipped.append(p.index)
+    core={v for f in flipped for v in verts[f]}
+    margin={u for v in core for f in vf[v] for u in verts[f]}-core
+    if not core:return dict(flipped=0)
+    nb={}
+    for p in local:
+        vs=verts[p.index]
+        for i,a in enumerate(vs):
+            b=vs[(i+1)%len(vs)];nb.setdefault(a,set()).add(b);nb.setdefault(b,set()).add(a)
+    sm=co.copy();patch=list(nb)
+    for _ in range(passes):
+        nxt=sm.copy()
+        for v in patch:nxt[v]=.5*sm[v]+.5*sm[list(nb[v])].mean(0)
+        sm=nxt
+    tree=BVHTree.FromPolygons([tuple(x) for x in sm],[tuple(verts[f]) for f in fn if f not in flipped],all_triangles=False)
+    new=co.copy()
+    for v,w in [(v,1.) for v in core]+[(v,.5) for v in margin]:
+        hit=tree.find_nearest(Vector(co[v]))
+        if hit[0] is not None:new[v]=co[v]+(np.array(hit[0])-co[v])*w
+    moved,mx=carry(mesh,co,new);return dict(flipped=len(flipped),core=len(core),margin=len(margin),moved=moved,max_cm=mx)
+if os.getenv('TORRID_BROW_FLAP','1')=='1':closed['flap']=flap(mesh)
 # fin(): Laplacian on the Head shell does not flatten the inner-brow flap (an open-edge fold); needs a hand sculpt, left off.
 closed['stray']=stray(mesh)
 # hill-climbed: 0.4/0.8/1.2 gave +2.6/+5.8/+8.8 and +5.9/+8.3/+9.2 corner mean)

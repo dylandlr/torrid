@@ -122,6 +122,9 @@ Eyes (Tools/bistre.py, reruns with the Brine export; Saved/AAA/EyeCorner/Eyes_Be
 - Missed ray: the bright blob above Brine's left eye (x +3.3, z 166.3) is a spike of the lid Fold shell (it shows
   only when the Fold slot renders). 12 vertices standing more than 0.05 cm proud of the skin are tucked 0.05 cm behind
   it. The blob is gone; a small crease remains where the Fold meets the skin.
-- Inner-brow sliver: it is a flap of the Head shell itself at the right inner brow crease, not a brow card. Laplacian
-  smoothing (up to 40 passes) does not flatten it (likely an open-edge fold), so that step is off; it needs a hand sculpt.
+- Inner-brow sliver: it is a fold-over flap of the Head shell itself at the right inner brow crease, not a brow card.
+  Plain Laplacian smoothing (up to 40 passes) did not flatten it. flap() finds the 12 Head faces whose normals point
+  more than 90 deg from their 2-ring average, then shrinkwraps their 21 vertices (and a 38-vertex margin at half weight)
+  onto a 30-pass smoothed copy of the shell. Dark wedge pixels drop 36% (2,064 to 1,323) and the sliver reads as a
+  small notch at normal scale. Extreme close-ups show some lumps at the margin; a hand sculpt would finish it.
 SK_Rigger_Bistre.fbx (Brine) is re-exported with these changes and waits for an Unreal slot to reimport.
