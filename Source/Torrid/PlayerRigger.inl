@@ -15,6 +15,11 @@ struct FRigger
     TWeakObjectPtr<UMaterialInstanceDynamic> EyeFilm;
     TWeakObjectPtr<UPoseableMeshComponent> Legs;
     TArray<TWeakObjectPtr<USkeletalMeshComponent>> Layers;
+    // -Mask67: the Tripo #67 mask (Tools/intake/build_mask67.py) over SK_Rigger_HoodNeck, the hood minus what the
+    // mask covers. Oakum only; the default hood stays when the switch is off or the Intake assets are missing.
+    // HoodNeck takes the hood's slot (Layers[8]) so every index rule holds; the mask copies that slot's state.
+    bool Mask67Wanted=FParse::Param(FCommandLine::Get(),TEXT("Mask67"));
+    TWeakObjectPtr<USkeletalMeshComponent> Mask67;
     FTake Loc[6];
     bool Livery=FParse::Param(FCommandLine::Get(),TEXT("Livery"));
     bool Bistre=FParse::Param(FCommandLine::Get(),TEXT("Bistre"));
@@ -155,10 +160,28 @@ struct FRigger
         Base->SetCanEverAffectNavigation(false);Base->SetGenerateOverlapEvents(false);
         Base->SetBoundsScale(3.f);Base->RegisterComponent();
         if(Base->BoneSpaceTransforms.Num()!=Mesh->GetRefSkeleton().GetNum())return false;
+        USkeletalMesh* HoodNeck=nullptr;USkeletalMesh* MaskMesh=nullptr;
+        if(Mask67Wanted)
+        {
+            if(PlayerEdition()==TEXT("Oakum"))
+            {
+                HoodNeck=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Intake/Mask67/SK_Rigger_HoodNeck.SK_Rigger_HoodNeck"));
+                MaskMesh=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Intake/Mask67/SK_Rigger_Mask67.SK_Rigger_Mask67"));
+            }
+            if(!HoodNeck||!MaskMesh){UE_LOG(LogTemp,Warning,TEXT("RIGGER Mask67 unavailable for %s; wearing the default hood"),*PlayerEdition());HoodNeck=MaskMesh=nullptr;}
+        }
         for(const TCHAR* Name:{TEXT("Boot"),TEXT("Belt"),TEXT("Hide"),TEXT("Coat"),TEXT("Trim"),TEXT("Mantle"),TEXT("Sleeves"),TEXT("Gloves"),TEXT("Hood")})
         {
-            auto* Layer=Garment(P,Base,Name);if(!Layer)return false;
+            const bool NeckSlot=HoodNeck&&FCString::Strcmp(Name,TEXT("Hood"))==0;
+            auto* Layer=Garment(P,Base,NeckSlot?TEXT("HoodNeck"):Name,NeckSlot?HoodNeck:nullptr);
+            if(!Layer&&NeckSlot){UE_LOG(LogTemp,Warning,TEXT("RIGGER Mask67 HoodNeck does not fit; wearing the default hood"));MaskMesh=nullptr;Layer=Garment(P,Base,Name);}
+            if(!Layer)return false;
             Layers.Add(Layer);
+        }
+        if(MaskMesh)
+        {
+            Mask67=Garment(P,Base,TEXT("Mask67"),MaskMesh);
+            if(!Mask67.IsValid())UE_LOG(LogTemp,Warning,TEXT("RIGGER Mask67 mask does not fit the Oakum skeleton"));
         }
         // Cuts with a sewn seam layer (welts and stitches on their own skinned mesh) wear it over the garments.
         if(FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/SK_Rigger_Seams"),*PlayerEdition())))
@@ -369,6 +392,7 @@ struct FRigger
                 Legs->SetCastShadow(!Fitting);
             }
         }
+        if(Mask67.IsValid()){Mask67->SetVisibility(Layers[8]->IsVisible());Mask67->SetCastShadow(Layers[8]->CastShadow);}
         if(!World){Located=false;Move=0.;Run=0.;LastGesture=0;GestureWeight=0.;return 0.;}
         FVector D=P->RiggerOrigin-LastFoot;LastFoot=P->RiggerOrigin;D.Z=0;
         const double Yaw=P->RiggerYaw;
