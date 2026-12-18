@@ -32,7 +32,7 @@ The [residency check](../.agents/skills/unreal-import-fidelity/scripts/residency
 
 The Moth Salt Fish pitch on the main charter parcel now has a permanent proprietor. Orso Moth stands 1.02 m behind the counter on the vendor side, facing the street, and works a fifteen-second reel of five three-second actions: weighing, wrapping, serving, acknowledging a customer and closing up. His body uses Brine's 64-bone skeleton with the 38 facial controls. The oilskin apron is a separate skeletal mesh that follows the body as a leader pose. Both reuse the compiled skin and clothing materials. The figure is attached to the streamed block for the parcel and is retired with it. The bare garden switch places nobody.
 
-When the player stands at his counter, the reel cuts to the greeting on the next shared rest between actions. Away from a customer the greeting is skipped two times in three. The salt fish stock and the docket are unchanged. His skin and apron maps are requested at full resolution within 24 m, with the same refresh rule as the stock. There is no daily routine yet; the game exposes no clock to drive one.
+When the player stands at his counter, the reel cuts to the greeting on the next shared rest between actions. Away from a customer, an action outside the current phase's work is replaced at the next rest three times in four (`Key(...)%4` in `TendMoth`) by one of that phase's actions; the greeting is one of the midday actions. The salt fish stock and the docket are unchanged. His skin and apron maps are requested at full resolution within 24 m, with the same refresh rule as the stock. His routine follows the market day clock (`MarketClock` in `Moth.inl`, described below): the phase picks what he works at.
 
 The Windows test adds a thirteenth camera at conversation distance, 2.5 m from the street side at eye height, and checks that the proprietor exists on the current block, that the counter prompt reaches him, that a forced cut lands on the greeting segment, and that every observed skin and oilskin map is fully resident. The [Blender studies](../Saved/Studio/Moth/Blender) came from `Tools/moth_tailor.py` and `Tools/moth_look.py`; the import receipt is `Art/Moth/imported.json`.
 
@@ -45,7 +45,7 @@ The Windows test adds a thirteenth camera at conversation distance, 2.5 m from t
 | Texture uses at the counter camera | 29 / 29 full chain, 29 distinct maps |
 | Counter camera, Control against Live | mean RGB difference 32.1 |
 
-Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. Still below the brief: no ice porter and no delivery discrepancy.
+Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. The ice porter and the delivery discrepancy once listed here as missing are now in the code; see the ice porter and the tally below.
 
 ### The counter and the market
 
@@ -67,7 +67,7 @@ The market day is a twelve-minute clock for the Old Chimes visitor, four minutes
 | Counter camera, Control against Live, mean RGB | 33.1 | 32.9 | 32.2 |
 | Orso at the forced cut | greeting 9.01 s | greeting 9.01 s | greeting 9.01 s |
 
-Not verified: the day clock turning during play (only the command-line phases were captured), the cart from a close camera, the packaged game. Still below the brief: no ice porter walking the cart in, no delivery discrepancy, no clockwork helper beyond the brine drum, no sound for the helper or the cart, and stains that are flat tiles rather than decals.
+Not verified: the day clock turning during play (only the command-line phases were captured), the cart from a close camera, the packaged game. Still below the brief: no clockwork helper beyond the brine drum, no sound for the helper or the cart, and stains that are flat tiles rather than decals.
 
 ### Permanent vendors
 
@@ -149,7 +149,7 @@ Not verified: the families from street level inside the tower districts themselv
 | Evening cleanup, night | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.9 / 98.7 |
 | Evening cleanup, night | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 88.5 / 95.6 |
 
-`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks, so a fresh checkout must restore the runtime archives and then run `Tools/VendorLods.ps1` again, or the next runtime release must carry the LOD-bearing assets. Not verified: a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: no ice porter, no delivery discrepancy, two vendor faces, towers whose lower floors repeat, no audio on the route.
+`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks, so a fresh checkout must restore the runtime archives and then run `Tools/VendorLods.ps1` again, or the next runtime release must carry the LOD-bearing assets. Not verified: a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: vendor faces from only two sculpts (the two cast faces plus eight heads deformed from them in `Tools/vendor_heads.py`, so at most ten faces for fifteen vendors), towers whose lower floors repeat, no audio on the route.
 
 ### The ice porter and the tally
 
@@ -157,7 +157,19 @@ Each morning **Wes Claywyn**, named from the register and not from any sign, hau
 
 At the Moth counter the docket key reads a fifth item once the docket is held: Orso's ice tally, paid for 240 litres against the porter's chit for 240 and a drum that took 190. It does not count towards the four trades; when the deduction fires it adds one line about the fifty litres that went up the same hill. The test reads the Moth counter twice and sees the tally exactly once.
 
-PORTER_TABLE
+The porter's morning is a fixed schedule in `TendPorter`, timed from when she is seated. The positions are pitch-local metres along the row and across it (the counter is at 0, the walk at 2.47). The end times use the documented pace of 1.11 m/s; the code takes her speed from the length of Mara's hurry clip (1.0028 m a cycle).
+
+| Stage | What the code does | Position | Clip | Stage ends at | At 1.11 m/s |
+| --- | --- | --- | --- | --- | ---: |
+| 0 | Hauls the cart in from the western end, the cart 1.25 m behind her | along −27 to −3.3, across 2.47 | hurry | Haul = (CartX − FarX) / v = 23.7 / v | 21.35 s |
+| 1 | Parks the cart (it gains its collision block) and steps across to the counter side | along −3.3, across 2.47 to 1.95 | gesture | Haul + 1.5 s | 22.85 s |
+| 2 | Carries the block to the counter | along −3.3 to −1.35, across 1.95 | hurry | + Carry, Carry = (CartX + 1.35) / v × 1.2 | 20.74 s |
+| 3 | The beat: the block is set down by the counter (−1.25, 0.3, 0.938 m up) and Orso cuts to the greeting | along −1.35, across 1.95 | gesture | + 4.5 s | 25.24 s |
+| 4 | Walks back to the cart | along −1.35 to −3.3, across 1.95 | hurry | + Carry | 23.14 s |
+| 5 | Walks back out to the west | along −3.3 to −27, across 2.47 | hurry | + Haul | 44.49 s |
+| 6 | Hidden; logs that she left | none | none | none | none |
+
+`CartX + 1.35` is negative, so Carry is negative at any speed (−2.11 s at 1.11 m/s) and the schedule is not in order. Stages 2 and 4 are never reached: she jumps 1.95 m from the cart to the counter at 22.85 s, and at 25.24 s she jumps from the counter to about −5.6 m along the walk, part way into stage 5. The ice block lands and the greeting fires as tabled.
 
 Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
 
@@ -165,7 +177,16 @@ Not verified: the porter in the packaged game, her LOD at distance, the tally in
 
 The brine rings and salt crust are projected decals now: two 2K masks drawn locally by [`Tools/moth_masks.py`](../Tools/moth_masks.py) (ring and spill noise, crust speckle), imported and built into `M_Brine_Decal` and `M_Salt_Decal` by [`Tools/moth_decals.py`](../Tools/moth_decals.py) as deferred decals with a mask-driven opacity, a dark wet colour at low roughness and a pale dry one at high roughness. Four decal components cover the counter top and the paving behind it, with no triangles added. The Tram 02 approach camera stands 4.2 m up with a 13-degree pitch, so the crowns clear the frame and no passer-by fills the foreground.
 
-DECAL_TABLE
+The four decals as `DressDecals` lays them, in pitch-local metres (the counter top is 0.938 m up):
+
+| Decal | Material | Centre (along, across, height) | Footprint | Projection depth | Yaw | Sort order |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Counter, brine | `M_Brine_Decal` | 0, 0, 0.958 | 2.5 × 1.02 m | 0.2 m | 0° | 10 |
+| Counter, salt | `M_Salt_Decal` | 0, 0.02, 0.958 | 2.5 × 1.02 m | 0.2 m | 180° | 11 |
+| Paving, brine | `M_Brine_Decal` | 0.3, 0.95, 0.19 | 1.7 × 0.8 m | 0.1 m | 37° | 10 |
+| Paving, salt | `M_Salt_Decal` | −0.2, 1.05, 0.19 | 3.2 × 0.6 m | 0.1 m | 205° | 11 |
+
+Each one fades out below a screen size of 0.002 and is removed with the Moth block in `RetireMoth`. If either material fails to load, no decal is placed and `MOTH decals missing` is logged.
 
 Not verified: decals under the night sun, decal cost on the GPU (not measured), the packaged game. Still below the brief: the masks are procedural noise, not photographed salt; one ring pattern repeats on counter and paving.
 
