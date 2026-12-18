@@ -92,6 +92,10 @@ for name in ('Brine','Marl'):
     lod=hair.cards(paths,widths,cfg['cards'],cfg['centre'])
     assert 0<len(lod)<=cfg['cards']
     report['hair_'+name]=dict(cards=int(len(lod)),max_pull_cm=round(maxpull,4))
+# Front fan widens only the front-most braid samples and never narrows a ribbon.
+v=rng.standard_normal((4,11,2,3));pth=v.mean(2)
+w0=hair.length(v[:,:,1]-v[:,:,0]);w1=hair.length(*[(lambda f:f[:,:,1]-f[:,:,0])(hair.front_fan(v,pth,.2,1.6))])
+assert np.all(w1>=w0-1e-9) and np.allclose(w1[pth[...,1]>np.quantile(pth[...,1],.2)],w0[pth[...,1]>np.quantile(pth[...,1],.2)])
 # Plait: the pipeline's plait law reproduces ochre_hair.marl (the shipped Ochre braid) exactly,
 # given the same seed, scalp and strand batch.
 src=(R/'Tools/ochre_hair.py').read_text(encoding='utf-8')

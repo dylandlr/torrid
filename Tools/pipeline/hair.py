@@ -15,6 +15,10 @@ Config per character under Art/Pipeline/Hair/<Name>.json (see Brine.json). Stage
   plait     optional `plait` block: a three-ply crown braid (staggered plies, alternating
             crossings) replaces the wave law on the batch with `plait.rows` rows; selected
             positions follow `period`/`start`/`count`, the rest of that batch keeps its comb.
+            `plait.shield_cm` keeps the mass shrink off shell vertices within that distance of the
+            braid's centre paths, so the shell under the braid is not pulled in. `plait.front`
+            ({"fraction":f,"width":w}) widens the front-most fraction f of braid samples by up to w
+            so the braid head covers the hairline. Both act after plait(); its law is unchanged.
   cards     LOD cards: strands are clustered by root azimuth/elevation into `cards` wide ribbons
             for a reduced mesh (returned as geometry; the caller decides the LOD slot).
   groom     Alembic curves of the strand centrelines for Unreal's Groom importer. The HairStrands
@@ -157,6 +161,21 @@ def plait(cfg,u,scalp,rng):
     shade=shade*(.41+.59*smooth((1.31-np.abs(theta))/.25))
     return verts,path,shade
 
+def front_fan(verts,paths,fraction,width):
+    """Widen ribbons on the front-most `fraction` of braid samples (lowest y) by up to `width`x."""
+    y=paths[...,1];q=np.quantile(y,fraction);span=max(1e-6,q-y.min())
+    k=1.+(width-1.)*smooth((q-y)/span)
+    c=verts.mean(2,keepdims=True)
+    return c+(verts-c)*k[...,None,None]
+
+def shield(points,paths,radius):
+    """True where a point lies within `radius` cm of any braid centre-path sample."""
+    from mathutils.kdtree import KDTree
+    flat=paths.reshape(-1,3);tree=KDTree(len(flat))
+    for i,p in enumerate(flat):tree.insert(p,i)
+    tree.balance()
+    return np.array([tree.find(p)[2]<radius for p in points],bool)
+
 def coverage(shell_points,shell_dirs,strand_tree,reach=6.):
     """Fraction of rays from shell vertices (outward) that meet a strand within `reach` cm."""
     from mathutils import Vector as V
@@ -221,13 +240,16 @@ def run(cfg,source,object_name,out):
     scalp=Scalp(bm_tree,cfg['centre'])
     rng=np.random.default_rng(cfg['seed'])
     report={'name':cfg['name'],'banks':{}}
-    all_paths=[];all_widths=[]
+    all_paths=[];all_widths=[];plait_paths=None
     dye=mesh.color_attributes.get('Base') if 'plait' in cfg else None
     colour=read(dye.data,'color',4) if dye is not None else None
     for ix,t in batches(mesh,cfg['slot']):
         if 'plait' in cfg and t.shape[1]==cfg['plait'].get('rows',PLAIT['rows']):
             sel=plait_select(cfg,len(ix));ids=ix[sel]
             verts,paths,shade=plait(cfg,t[sel],scalp,rng)
+            fr=cfg['plait'].get('front')
+            if fr:verts=front_fan(verts,paths,fr['fraction'],fr['width'])
+            plait_paths=paths
             co[ids]=verts
             if colour is not None:
                 base=np.maximum(colour[ids,:3].max(axis=(1,2)),np.array([.055,.014,.008]))
@@ -254,6 +276,10 @@ def run(cfg,source,object_name,out):
     dirs=unit(co[eligible]-cfg['centre'])
     cov=coverage(co[eligible],dirs,stree,cfg['mass']['reach'])
     strength=np.where(cov,1.,0.)*smooth((co[eligible,2]-cfg['mass']['min_z'])/cfg['mass']['fade'])
+    sh=cfg.get('plait',{}).get('shield_cm')
+    if sh and plait_paths is not None:
+        guarded=shield(co[eligible],plait_paths,sh);strength[guarded]=0.
+        report['shielded']=int(guarded.sum())
     moved,maxpull=shrink_mass(co,eligible,scalp,cov,cfg['mass']['depth'],strength,cfg['centre'],cfg['mass'].get('max_pull',1.2))
     report['mass']=dict(eligible=int(len(eligible)),covered=int(cov.sum()),moved=moved,max_pull_cm=round(maxpull,4))
     changed=np.any(co!=basis,axis=1);delta=co[changed]-basis[changed]

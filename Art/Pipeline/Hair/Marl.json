@@ -362,6 +362,7 @@
     "rows": 11,
     "period": 664,
     "start": 304,
-    "count": 720
+    "count": 720,
+    "shield_cm": 1.8
   }
 }

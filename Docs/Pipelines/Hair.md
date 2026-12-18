@@ -30,13 +30,16 @@ Brine: 2,210 strands re-combed from `Brine.json` (the Ochre wave knots), 7,251 c
 0.77 cm; matched Blender views in Previews/Bistre show the occipital mass pulled in behind the strands (profile silhouette
 loses 2,826 px and gains 136, Silhouette.json). This is the head that edition Bistre imports.
 
-Marl: the run under `Marl.json` is a study only and is **not** used. The pipeline has one strand law, the swept wave, so
-Marl's crown plait came out as waves and the shell pull reached 3.58 cm where her braid mass sits (now capped by `max_pull`).
-The `plait` guide type now exists: a `plait` block in the config (`rows`, `period`, `start`, `count`, plus optional law
-parameters, defaults in `hair.PLAIT`) lays the three-ply crown braid with staggered plies and alternating crossings on the
-batch with `plait.rows` rows, and darkens buried crossovers in the `Base` colour. It is a parameterised port of
-`ochre_hair.marl`, and `test_pipelines.py` checks it reproduces that function exactly for the same seed. `Marl.json` uses
-it with `rows: null`, so no wave comb runs on her. The Marl run itself (matched views in Blender and Unreal) is still to do.
+Marl: `Marl.json` uses the `plait` law with `rows: null`, so no wave comb runs on her. The plait is a parameterised
+port of `ochre_hair.marl`, and `test_pipelines.py` checks it reproduces that function exactly for the same seed. Run on
+2026-12-18: 720 braid strands, 18 cards, 413,779 head tris (Silk 165,006, the strand slot is reused). The first run left
+a dark seam at the braid head, where the mass shrink pulled the shell in under the braid. `plait.shield_cm` now keeps the
+shrink off shell vertices within that distance of the braid's centre paths. A hill-climb on the four matched views
+(mean RGB difference from Ochre in the braid region, summed; lower is closer) gave: base 10.62, shield 0.8 cm 9.72,
+1.2 cm 9.52, 1.8 cm 9.17, 2.5 cm 8.71. `plait.front` (front fan, 15% of samples at 1.6x width) scored 10.64 alone and
+9.55 with the 1.2 cm shield. Marl uses 1.8 cm: 10,513 shell vertices shielded, 2,807 still pulled (cap 0.9 cm), and no
+silhouette gained. 2.5 cm scores lower only because Ochre has no shrink at all; it reaches past the braid and leaves
+most of the shrink off. `plait.front` stays available but is off. Matched views are in Previews/Bistre/Marl_*.
 
 ## What the game uses
 
