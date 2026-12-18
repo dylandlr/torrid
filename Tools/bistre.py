@@ -113,9 +113,53 @@ def pocket(mesh,strength,radius=.4,iters=6,push=.02):
         xyz[changed]+=delta[changed];key.data.foreach_set('co',xyz.ravel())
     mesh.vertices.foreach_set('co',new.astype('f').ravel());mesh.update()
     return dict(moved=int(changed.sum()),pinned=len(pinned),max_cm=round(float(np.abs(delta).max()),4),strength=strength)
+def carry(mesh,co,new):
+    """Write a basis change and add the same delta to every shape key."""
+    keys=mesh.shape_keys.key_blocks;delta=(new-co).astype('f');changed=np.any(delta!=0,axis=1)
+    for key in keys:
+        xyz=np.zeros(len(mesh.vertices)*3,'f');key.data.foreach_get('co',xyz);xyz=xyz.reshape(-1,3)
+        xyz[changed]+=delta[changed];key.data.foreach_set('co',xyz.ravel())
+    mesh.vertices.foreach_set('co',new.astype('f').ravel());mesh.update()
+    return int(changed.sum()),round(float(np.abs(delta).max()) if changed.any() else 0.,4)
+def basis(mesh):
+    co=np.zeros(len(mesh.vertices)*3,'f');mesh.shape_keys.key_blocks[0].data.foreach_get('co',co);return co.reshape(-1,3).astype('d')
+def fin(mesh,centre=(-.85,165.95),radius=.45,iters=40,rate=1.):
+    """Smooth the thin Head-shell fin at the right inner brow crease (seen as a pointed sliver under raking light)."""
+    co=basis(mesh);head=mesh.materials.find('Head')
+    hv=set(v for p in mesh.polygons if p.material_index==head for v in p.vertices)
+    e=np.zeros(len(mesh.edges)*2,'i');mesh.edges.foreach_get('vertices',e);e=e.reshape(-1,2)
+    nb={}
+    for a,b in e:
+        if a in hv and b in hv:nb.setdefault(a,[]).append(b);nb.setdefault(b,[]).append(a)
+    reg=[v for v in hv if np.hypot(co[v,0]-centre[0],co[v,2]-centre[1])<radius and co[v,1]<-8.]
+    w={v:(lambda t:t*t*(3-2*t))(1-np.hypot(co[v,0]-centre[0],co[v,2]-centre[1])/radius) for v in reg}
+    new=co.copy()
+    for _ in range(iters):
+        nxt=new.copy()
+        for v in reg:nxt[v]=new[v]+.5*rate*w[v]*(new[nb[v]].mean(0)-new[v])
+        new=nxt
+    moved,mx=carry(mesh,co,new);return dict(moved=moved,max_cm=mx)
+def stray(mesh,centre=(3.3,166.33),radius=.18,behind=.05,proud=.05):
+    """Tuck the Fold spike above the left eye (the test ray that missed) behind the Head surface."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    co=basis(mesh);head=mesh.materials.find('Head');fold=mesh.materials.find('Fold')
+    tree=BVHTree.FromPolygons([tuple(v) for v in co],[tuple(p.vertices) for p in mesh.polygons if p.material_index==head],all_triangles=False)
+    fv=sorted({v for p in mesh.polygons if p.material_index==fold for v in p.vertices})
+    new=co.copy();out=0
+    for v in fv:
+        if np.hypot(co[v,0]-centre[0],co[v,2]-centre[1])>radius:continue
+        hit=tree.find_nearest(Vector(co[v]))
+        if hit[0] is None:continue
+        surf=np.array(hit[0]);n=np.array(hit[1])
+        if np.dot(co[v]-surf,n)>proud:new[v]=surf-n*behind;out+=1     # only vertices standing proud of the skin
+    moved,mx=carry(mesh,co,new);return dict(proud=out,moved=moved,max_cm=mx)
 import os
 closed=canthus(mesh)
-closed['pocket']=pocket(mesh,float(os.getenv('TORRID_CANTHUS_RELAX','0')))
+# fin(): Laplacian on the Head shell does not flatten the inner-brow flap (an open-edge fold); needs a hand sculpt, left off.
+closed['stray']=stray(mesh)
+# hill-climbed: 0.4/0.8/1.2 gave +2.6/+5.8/+8.8 and +5.9/+8.3/+9.2 corner mean)
+closed['pocket']=pocket(mesh,float(os.getenv('TORRID_CANTHUS_RELAX','1.2')))
 print('BISTRE canthus',closed,flush=True)
 face.name=mesh.name='SK_Rigger_Bistre'
 mesh.color_attributes.active_color=mesh.color_attributes['Base']

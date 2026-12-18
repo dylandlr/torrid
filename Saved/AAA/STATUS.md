@@ -106,3 +106,22 @@ not what makes the wedge. It is the Head mesh's own deep medial pocket, which ne
 FBX is re-exported with this change; the Unreal reimport waits for an "Unreal free". Two more geometry faults showed
 in the same render: a Brow hair card hanging as a pointed sliver at the screen-left inner brow, and a stray Brow/Fold
 bit above the screen-right eye, the likely "missed ray" spot.
+
+
+## Draft release and eye pass (2026-12-18, 10:25Z)
+
+Draft release aaa-character-1 (dyl approved 09:24Z, git's saved login via moth_release.token): 8 archives (Marl
+included) plus SHA256SUMS, unpublished and not a prerelease, target claude/project-thread-rah3mb, every remote size equal
+to the local one (Saved/AAA/Release.json). Draft URL:
+https://github.com/dylandlr/torrid/releases/tag/untagged-0cdf51d3f1783382f39a (it becomes aaa-character-1 on publish).
+
+Eyes (Tools/bistre.py, reruns with the Brine export; Saved/AAA/EyeCorner/Eyes_BeforeAfter.png, side-lit):
+- Canthus pocket: Laplacian relax plus a small outward push at each medial canthus, lid margin pinned, deltas on every
+  shape key. Hill-climbed 0.4/0.8/1.2, kept 1.2: corner mean +8.8 (right eye) and +9.2 (left eye) levels; the darkest
+  5% barely move (-10/-2). Softer, not gone.
+- Missed ray: the bright blob above Brine's left eye (x +3.3, z 166.3) is a spike of the lid Fold shell (it shows
+  only when the Fold slot renders). 12 vertices standing more than 0.05 cm proud of the skin are tucked 0.05 cm behind
+  it. The blob is gone; a small crease remains where the Fold meets the skin.
+- Inner-brow sliver: it is a flap of the Head shell itself at the right inner brow crease, not a brow card. Laplacian
+  smoothing (up to 40 passes) does not flatten it (likely an open-edge fold), so that step is off; it needs a hand sculpt.
+SK_Rigger_Bistre.fbx (Brine) is re-exported with these changes and waits for an Unreal slot to reimport.
