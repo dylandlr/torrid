@@ -105,8 +105,11 @@ def bench(phase,edition,stem,m):
     uneven=re.search(r'BENCH duck uneven: strikes and lift cues (\d+) (\d+) (\d+) in the rest, score and loops mixes',text)
     if duckRecord and uneven:duckRecord['uneven']=[int(uneven[i]) for i in range(1,4)]
     exchange=[m.group(1) for m in re.finditer(r'MOTH exchange (.+)',text)]
+    # The Morning bench's own porter lines (Benchmark.inl): her seating held and released, each stage she reached with
+    # the frame and stop, and whether the Ice cart stop framed the ice being set down.
+    porter=[m.group(1).strip() for m in re.finditer(r'BENCH porter (.+)',text)]
     towers=[m.group(0) for m in re.finditer(r'BENCH towers \d+ live \d+ strikes \d+ hoists \d+ wind [-\d.]+',text)]
-    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,duck=duckRecord,exchange=exchange,towers=towers,
+    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,duck=duckRecord,exchange=exchange,porter=porter,towers=towers,
         film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
         module=hashlib.sha256((exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())
     record['edition']=edition
