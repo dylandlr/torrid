@@ -31,8 +31,9 @@
     // more past its end (0.45 m for her hold), so it holds her whichever way she is stepping (along the row, or across
     // it from the walk to the counter line) about a metre short of someone in her way, and never lets a single step,
     // however long the frame, pass closer than 0.55 m. A step that takes her no nearer to them is always allowed, so
-    // someone who walks into her never pins her.
-    static bool StepNears(const V& From,const V& To,const V& Who,double Ahead)
+    // someone who walks into her never pins her. HoldReach is 0.55 m for the hold; her way round asks a little more
+    // (PorterRoundSlack), so a plan the hold would pass only by a rounding error is not taken.
+    static bool StepNears(const V& From,const V& To,const V& Who,double Ahead,double HoldReach=.55)
     {
         const V Step=To-From;
         const double Len=Step.Size();
@@ -40,7 +41,7 @@
         const V Sweep=Step+Step/Len*Ahead;
         const double U=FMath::Clamp(Dot(Who-From,Sweep)/Sweep.SizeSquared(),0.,1.);
         const double D=(Who-(From+Sweep*U)).Size();
-        return D<.55 && D<(Who-From).Size();
+        return D<HoldReach && D<(Who-From).Size();
     }
     // Would her next move hold her, and for whom? Her own step (StepNears) against the player, every vendor at a
     // counter and every resident on the street, and what moves with her (PorterSweeps) against the player and every
@@ -193,12 +194,16 @@
     // the line she is walking, PorterRoundWide metres out, added to her schedule's places. She steps out to it at
     // PorterRoundPace of her walking pace with her clock standing, walks on with it, and from schedule time Back eases
     // it out again over Ease seconds of her schedule (PorterRoundEase metres along her path for each metre out), so she
-    // rejoins her own path. Every place of it is first tried with the hold's own tests, so the plan never takes her,
-    // the cart or the ice nearer anyone than a hold allows. With no way round she tries again every PorterRoundRetry
-    // seconds, never planning more than PorterRoundAhead seconds of her schedule ahead; after PorterRestAfter seconds of
-    // the same still holder she sets the ice down on the cart if she carries it (stages 0 to 2) and waits, as before,
-    // until her way clears; on her way out the wait is the fallback.
-    static constexpr double PorterRoundAfter=2.5,PorterRoundRetry=2.,PorterRestAfter=20.,PorterStillMove=.05,PorterRoundPace=.6,PorterRoundEase=2.5,PorterRoundAhead=8.;
+    // rejoins her own path. Every place of it, the easing back and PorterRoundTail metres of her own path after it (to
+    // the end of her leg at most), is first tried with the hold's own tests asking PorterRoundSlack metres more, so the
+    // plan never takes her, the cart or the ice nearer anyone than a hold allows, and no frame of it is held. With no
+    // way round she tries again every PorterRoundRetry seconds, never planning more than PorterRoundAhead seconds of her
+    // schedule ahead. One still holder's holds add up: after PorterRestAfter seconds of them in all she sets the ice
+    // down on the cart if she carries it (stages 0 to 2), and after PorterHoldMost seconds she gives up her round and
+    // leaves where she stands (PorterLeave). On her way out, within PorterLeaveShort metres of her lane end, she leaves
+    // short of it as soon as she finds no way round (the mirror of PorterSeatPast).
+    static constexpr double PorterRoundAfter=2.5,PorterRoundRetry=2.,PorterRestAfter=8.,PorterHoldMost=15.,PorterStillMove=.05,PorterRoundPace=.6,PorterRoundEase=2.5,PorterRoundAhead=8.;
+    static constexpr double PorterRoundSlack=.01,PorterRoundTail=3.,PorterLeaveShort=3.;
     static constexpr double PorterRoundWide[]={.3,.45,.6,.75,.9,1.05,1.2};
     // Her seat taken for PorterSeatAfter seconds: she is seated further along her haul instead (PorterSeatPast).
     static constexpr double PorterSeatAfter=3.;
@@ -206,7 +211,11 @@
     FPorterRound PorterRound;
     FPorterHold PorterStillBy;    // the holder whose stillness PorterStillSince times, standing at PorterStillAt
     V PorterStillAt=V::ZeroVector;
-    double PorterStillSince=0.,PorterRoundNext=0.,PorterSeatSince=0.;
+    // PorterStillSince: when the hold under way began, if PorterStillBy holds it. PorterStillHeld: every second
+    // PorterStillBy has held her since they last moved, over all their holds.
+    double PorterStillSince=0.,PorterStillHeld=0.,PorterRoundNext=0.,PorterSeatSince=0.;
+    // How she left, for the block test's point line: none, end, off, short or gaveup (PorterLeave).
+    const TCHAR* PorterLeftAs=TEXT("none");
     int PorterRounds=0,PorterRests=0;
     bool PorterResting=false,PorterRoundMissed=false;
     // Pitch-local metres (along the row, across it) of a point in borough metres.
@@ -245,8 +254,8 @@
     // step (StepNears) it is swept along its direction with Ahead more past its end (0.45 m for her hold), after turning
     // in place from her drawn yaw to the new one (a stage change turns her at once), in samples 0.02 m and 2 degrees
     // apart, which the 0.13 m between PorterPad and the player's 0.22 m padding covers. A move that brings them no
-    // nearer is allowed.
-    static bool PorterSweeps(const FPorterPose& From,const FPorterPose& To,const V& Who,double Ahead)
+    // nearer is allowed. HoldPad is PorterPad for the hold, a little more for her way round (PorterRoundSlack).
+    static bool PorterSweeps(const FPorterPose& From,const FPorterPose& To,const V& Who,double Ahead,double HoldPad=PorterPad)
     {
         if(!To.Pulls && !To.Carries)return false;
         const V Step(To.X-From.X,To.Y-From.Y);
@@ -259,7 +268,7 @@
         for(int K=1;K<=Turns;++K){At.Yaw=From.Yaw+Turn*K/Turns;Gap=FMath::Min(Gap,PorterBodyGap(Who,At));}
         At.Yaw=To.Yaw;
         for(int K=1;K<=Steps;++K){At.X=From.X+Reach.X*K/Steps;At.Y=From.Y+Reach.Y*K/Steps;Gap=FMath::Min(Gap,PorterBodyGap(Who,At));}
-        return Gap<PorterPad && Gap<Was;
+        return Gap<HoldPad && Gap<Was;
     }
     FString PorterRegisterName()const
     {
@@ -278,7 +287,7 @@
         StopExchange();ExchangeStart=0.;
         Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;PorterGone=false;PorterDue=false;
         CartShown=false;CartWay=-1;CartRoom.Reset();
-        PorterRound=FPorterRound();PorterResting=false;PorterSeatSince=0.;
+        PorterRound=FPorterRound();PorterResting=false;PorterSeatSince=0.;PorterStillHeld=0.;PorterLeftAs=TEXT("none");
     }
     // Every place the cart is put, shown or hidden, goes through here, so its pose is known to the overlap count.
     void PutCart(double X,double Y,double Yaw,bool Show)
@@ -385,7 +394,8 @@
         // Seated further along her haul, her clock starts as if she had walked there from her seat.
         PorterLast=FPlatformTime::Seconds();PorterStart=PorterLast-(SeatX-FarX)/PorterSpeed;PorterStage=0;
         PorterHeld=0.;PorterParkSince=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterCounted=MAX_uint64;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*SeatX+Left(Stall->Axis)*WalkY;
-        PorterRound=FPorterRound();PorterStillBy=FPorterHold();PorterStillSince=0.;PorterRoundNext=0.;PorterRounds=0;PorterRests=0;PorterResting=false;PorterRoundMissed=false;
+        PorterRound=FPorterRound();PorterStillBy=FPorterHold();PorterStillSince=0.;PorterStillHeld=0.;PorterRoundNext=0.;PorterRounds=0;PorterRests=0;PorterResting=false;PorterRoundMissed=false;
+        PorterLeftAs=TEXT("none");
         PorterPose={SeatX,WalkY,0.,true,true};
         PutCart(SeatX-1.25,WalkY,90.,true);
         if(SeatX>FarX)UE_LOG(LogTemp,Display,TEXT("MOTH porter seated %.2f m along her haul after %.1f s with her seat taken"),SeatX-FarX,SeatTime-PorterSeatSince);
@@ -562,16 +572,22 @@
     // schedule time Start, where she stands now (PorterPose, with the offset of any way round under way). Each offset
     // across the line she is walking, nearest first and on the side away from By first, is walked through in steps of
     // 0.1 m of her pace: out to it with her clock standing, on with it, and back from each Back in turn, every 0.25 s
-    // of her schedule, until one is clear; the easing back and a metre of her own path after it must be clear too. A
-    // step is clear when the hold's own tests (StepNears, PorterSweeps, 0.45 m ahead) pass against the player, By and
-    // every vendor, when it leaves her 0.55 m and the cart and the ice PorterPad from the player and By (or no nearer
-    // than they are now), and when her place and points round the cart's and the ice's footprints are ground Allowed()
-    // accepts, unless the same point on her own path at that moment is not, and when the whole cart and the whole ice
-    // reach no deeper into any solid than on her own path then (PorterRectSink). The offset is gone before stage 3 (the
-    // ice is set down at the counter); on her way out, from the turn at the end of stage 3, it may last until she
-    // leaves. Residents are not planned round:
-    // they step aside. The plan is only a choice of places: each frame's move is still tried by PorterBlocked before
-    // she takes it.
+    // of her schedule and at the last Back her leg allows, until one is clear; the easing back and PorterRoundTail
+    // metres of her own path after it, up to the end of her leg, must be clear too. A step is clear when the hold's own
+    // tests (StepNears, PorterSweeps, 0.45 m ahead, PorterRoundSlack more) pass against the player, By and every
+    // vendor, when it leaves her 0.55 m and the cart and the ice PorterPad from the player and By, PorterRoundSlack
+    // more (or no nearer than they are now), and when her place and points round the cart's and the ice's footprints
+    // are ground Allowed() accepts, unless the same point on her own path at that moment is not, and when the whole cart
+    // and the whole ice reach no deeper into any solid than on her own path then (PorterRectSink).
+    // So that every frame of the plan passes PorterBlocked, the steps end at every corner of her path (a stage's end,
+    // the end of stage 5's turn onto her walk line, where the easing starts and where it ends, and where her step out
+    // ends): between corners her path is straight, and a frame's step there sweeps part of what a step of the plan
+    // swept. A frame's step across a corner is cut at no corner, so steps across each one are tried in several
+    // directions between the two it joins, as a frame that spans it takes it.
+    // The offset is gone before stage 3 (the ice is set down at the counter); on her way out, from the turn at the end
+    // of stage 3, it may last until she leaves, and she then leaves from beside her lane end (TendPorter). Residents
+    // are not planned round: they step aside. The plan is only a choice of places: each frame's move is still tried
+    // by PorterBlocked before she takes it.
     bool PorterPlanRound(const FSpindle& Stall,double Start,const FPorterHold& By,const V& Who)
     {
         const FPorterTimes Times=PorterStages();
@@ -631,10 +647,10 @@
             const V From(A.X,A.Y),To(B.X,B.Y);
             for(const FKeep& K:Keep)
             {
-                if(StepNears(From,To,K.At,.45) || PorterSweeps(A,B,K.At,.45))return false;
-                if((To-K.At).Size()<FMath::Min(.55,K.Body) || PorterBodyGap(K.At,B)<FMath::Min(PorterPad,K.Gap))return false;
+                if(StepNears(From,To,K.At,.45,.55+PorterRoundSlack) || PorterSweeps(A,B,K.At,.45,PorterPad+PorterRoundSlack))return false;
+                if((To-K.At).Size()<FMath::Min(.55+PorterRoundSlack,K.Body) || PorterBodyGap(K.At,B)<FMath::Min(PorterPad+PorterRoundSlack,K.Gap))return false;
             }
-            for(const V& Stand:Stands)if(StepNears(From,To,Stand,.45))return false;
+            for(const V& Stand:Stands)if(StepNears(From,To,Stand,.45,.55+PorterRoundSlack))return false;
             Points(B,Mine);Points(Path,Ours);
             for(int I=0;I<Mine.Num();++I)if(!Footing(World(Mine[I])) && (!Ours.IsValidIndex(I) || Footing(World(Ours[I]))))return false;
             // The whole cart and the whole ice, not only those points: no deeper into any solid than on her own path.
@@ -649,6 +665,35 @@
             return true;
         };
         auto Shifted=[&](double When,const V& Lean){FPorterPose P=PorterScheduled(When,Times);P.X+=Lean.X;P.Y+=Lean.Y;return P;};
+        // Her pose at schedule time When on a way round that holds To until Back and eases it out over Ease.
+        auto Rounded=[&](double When,double Back,double Ease,const V& To){return Shifted(When,To*FMath::Clamp(1.-(When-Back)/Ease,0.,1.));};
+        // The parts, before and after a corner, of the steps across it that are tried, in half steps of the plan.
+        static constexpr double SpanBefore[]={1.,1.,1.,1.,.5,.25,.125},SpanAfter[]={.125,.25,.5,1.,1.,1.,1.};
+        static constexpr int Spans=7;
+        const double Brief=Tick*.5;
+        // Is her walk on the way round from schedule time From to Upto clear, from pose Prior (moved on to where it
+        // ends)? Steps of at most Tick, cut at every corner of her path in that time, with the steps across each corner.
+        auto Walks=[&](double From,double Upto,double Back,double Ease,const V& To,FPorterPose& Prior)
+        {
+            double Corner[8];
+            int Corners=0;
+            for(const double C:{Stages[0],Stages[1],Stages[2],Stages[3],Stages[4],Stages[4]+1.5,Back,Back+Ease})
+                if(Corners<8 && C>=From-1.e-9 && C<Upto-1.e-9)Corner[Corners++]=C;
+            for(int K=0;K<Corners;++K)for(int J=0;J<Spans;++J)
+            {
+                const double Then=Corner[K]+SpanAfter[J]*Brief;
+                if(!Free(Rounded(Corner[K]-SpanBefore[J]*Brief,Back,Ease,To),Rounded(Then,Back,Ease,To),PorterScheduled(Then,Times)))return false;
+            }
+            for(double At=From;At<Upto-1.e-9;)
+            {
+                double Then=FMath::Min(At+Tick,Upto);
+                for(int K=0;K<Corners;++K)if(Corner[K]>At+1.e-9)Then=FMath::Min(Then,Corner[K]);
+                const FPorterPose P=Rounded(Then,Back,Ease,To);
+                if(!Free(Prior,P,PorterScheduled(Then,Times)))return false;
+                Prior=P;At=Then;
+            }
+            return true;
+        };
         for(const double Wide:PorterRoundWide)for(const double Sign:{Away,-Away})
         {
             const V To=Side*(Sign*Wide);
@@ -659,37 +704,54 @@
             bool Clear=true;
             const int Outs=FMath::Max(1,FMath::CeilToInt((To-Was).Size()/.1));
             for(int K=1;K<=Outs && Clear;++K){const FPorterPose P=Shifted(Start,Was+(To-Was)*(double(K)/Outs));Clear=Free(Prior,P,Own);Prior=P;}
-            if(!Clear)continue;
-            // On with To, trying to ease back every 0.25 s of her schedule.
-            double Back=Start,Tried=-1.e9;
-            while(Clear && (Leaving?Back<=Limit:Back+Ease<=Limit) && Back<=Start+PorterRoundAhead)
+            // The corner where her step out ends and she walks on.
+            if(Clear && (To-Was).Size()>.05)for(int J=0;J<Spans;++J)
             {
-                if(Back-Tried>=.25-1.e-9)
+                const double Then=Start+SpanAfter[J]*Brief;
+                if(!Free(Shifted(Start,To-(To-Was).GetSafeNormal()*(SpanBefore[J]*.05)),Shifted(Then,To),PorterScheduled(Then,Times))){Clear=false;break;}
+            }
+            if(!Clear)continue;
+            // On with To, trying to ease back every 0.25 s of her schedule and at the last Back her leg allows: on her
+            // way in with the offset gone at the counter, on her way out at the row's end, where she leaves with it.
+            const double LastBack=FMath::Min(Leaving?Limit:Limit-Ease,Start+PorterRoundAhead);
+            double Back=Start,Tried=-1.e9;
+            while(Clear && Back<=LastBack+1.e-9)
+            {
+                if(Back-Tried>=.25-1.e-9 || Back>=LastBack-1.e-9)
                 {
                     Tried=Back;
-                    FPorterPose Tail=Prior;
-                    bool Rejoins=true;
-                    for(double U=Tick;Rejoins && U<=Ease+1./PorterSpeed;U+=Tick)
-                    {
-                        const double When=FMath::Min(Back+U,Stages[5]);
-                        const FPorterPose P=Shifted(When,To*FMath::Max(0.,1.-U/Ease));
-                        Rejoins=Free(Tail,P,PorterScheduled(When,Times));
-                        Tail=P;
-                    }
-                    if(Rejoins)
+                    FPorterPose Trail=Prior;
+                    if(Walks(Back,FMath::Min(Back+Ease+PorterRoundTail/PorterSpeed,Limit),Back,Ease,To,Trail))
                     {
                         PorterRound.From=Was;PorterRound.To=To;PorterRound.Stepped=0.;PorterRound.Back=Back;PorterRound.Ease=Ease;
                         PorterRound.Began=PorterWaitSince;PorterRound.Stage=PorterStage;PorterRound.By=By;PorterRound.On=true;
                         return true;
                     }
                 }
-                Back+=Tick;
-                const FPorterPose P=Shifted(Back,To);
-                Clear=Free(Prior,P,PorterScheduled(Back,Times));
-                Prior=P;
+                if(Back>=LastBack-1.e-9)break;
+                const double Then=FMath::Min(Back+Tick,LastBack);
+                Clear=Walks(Back,Then,1.e18,1.,To,Prior);
+                Back=Then;
             }
         }
         return false;
+    }
+    // She leaves the row: hidden where she stands with the ice she carries, and with the cart if she still pulls it (it
+    // was never parked, and is not left standing in the row), so leaving moves nothing into anyone. How is how she
+    // left, for the block test (PorterLeftAs): end (at her lane end), off (beside it, a way round's offset still on),
+    // short (short of it, PorterLeaveShort) or gaveup (after PorterHoldMost seconds held by one still holder).
+    void PorterLeave(double Now,const TCHAR* How)
+    {
+        if(PorterRound.On && PorterRound.Stepped>=1.)
+        {
+            ++PorterRounds;
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter stepped round %s at stage %d after %.2f s"),*PorterHolderName(PorterRound.By),PorterRound.Stage,Now-PorterRound.Began);
+        }
+        PorterRound.On=false;
+        if(PorterPose.Pulls && Cart && !PorterParked){Cart->DestroyComponent();Cart=nullptr;CartShown=false;}
+        Porter->SetVisibility(false,true);PorterStage=-1;PorterGone=true;PorterWaiting=false;PorterLeftAs=How;
+        UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s overlaps %d residents %d"),PorterWaits,PorterHeld,PorterOverlaps,PorterBrushes);
+        UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left"),*PorterName);
     }
     void TendPorter()
     {
@@ -716,15 +778,15 @@
         if(Stage>PorterStage+1){Skipped=T-Stages[PorterStage];T=Stages[PorterStage];Stage=PorterStage+1;}
         if(Stage>=6)
         {
-            // A way round on her way out may last until she leaves: she is past whoever she stepped round.
-            if(PorterRound.On && PorterRound.Stepped>=1.)
+            // A way round on her way out may last until she leaves (PorterPlanRound): she is past whoever she stepped
+            // round, and leaves from beside her lane end, as clear of them as every step of it was.
+            const double OffLane=FMath::Abs(PorterPose.Y-WalkY);
+            const bool Beside=PorterRound.On && OffLane>=.01;
+            if(Beside)
             {
-                PorterRound.On=false;++PorterRounds;
-                UE_LOG(LogTemp,Display,TEXT("MOTH porter stepped round %s at stage %d after %.2f s"),*PorterHolderName(PorterRound.By),PorterRound.Stage,Now-PorterRound.Began);
+                UE_LOG(LogTemp,Display,TEXT("MOTH porter leaves %.2f m off her lane end past %s at stage %d"),OffLane,*PorterHolderName(PorterRound.By),PorterRound.Stage);
             }
-            Porter->SetVisibility(false,true);PorterStage=-1;PorterGone=true;
-            UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s overlaps %d residents %d"),PorterWaits,PorterHeld,PorterOverlaps,PorterBrushes);
-            UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left"),*PorterName);
+            PorterLeave(Now,Beside?TEXT("off"):TEXT("end"));
             return;
         }
         // Her schedule's place, with the offset of a way round under way, its step out moved on by this frame.
@@ -783,34 +845,63 @@
                 UE_LOG(LogTemp,Display,TEXT("MOTH porter long frame skipped %.2f s into stage %d"),Skipped,Stage);
             }
         }
-        // A holder who has stood still (within PorterStillMove) since the hold began: after PorterRoundAfter seconds she
-        // looks for a way round them, again every PorterRoundRetry seconds while none is clear, and after
-        // PorterRestAfter seconds without one she sets the ice down on the cart (hidden from her hands; it is still
-        // reckoned where she would carry it, so taking it up again moves nothing) until her way clears.
+        // A holder who has stood still (within PorterStillMove): after PorterRoundAfter seconds of one hold she looks
+        // for a way round them, again every PorterRoundRetry seconds while none is clear. Their holds add up over a
+        // walk (PorterStillHeld), however often a way round or a step between holds breaks them, until another holds her
+        // or they move: after PorterRestAfter seconds of them she sets the ice down on the cart (hidden from her hands; it
+        // is still reckoned where she would carry it, so taking it up again moves nothing), and after PorterHoldMost
+        // seconds she gives up her round and leaves where she stands. On her way out, within PorterLeaveShort of her lane
+        // end, she leaves short of it as soon as she finds no way round (the mirror of PorterSeatPast on her way in).
+        // Leaving moves nothing (she, and the cart she pulls, are hidden where they stand), so it ends a hold safely.
+        const TCHAR* Leaves=nullptr;
         if(Blocked && Stall)
         {
             const V Who=PorterHolderAt(By);
-            if(!PorterWaiting || By.Kind!=PorterStillBy.Kind || By.Index!=PorterStillBy.Index || (Who-PorterStillAt).Size()>PorterStillMove)
-            {
-                PorterStillBy=By;PorterStillAt=Who;PorterStillSince=Now;PorterRoundNext=0.;PorterRoundMissed=false;
-            }
+            const bool Same=By.Kind==PorterStillBy.Kind && By.Index==PorterStillBy.Index && (Who-PorterStillAt).Size()<=PorterStillMove;
+            if(!Same){PorterStillBy=By;PorterStillAt=Who;PorterStillHeld=0.;}
+            if(!PorterWaiting || !Same){PorterStillSince=Now;PorterRoundNext=0.;PorterRoundMissed=false;}
             else if(Now-PorterStillSince>=PorterRoundAfter && Now>=PorterRoundNext)
             {
                 PorterRoundNext=Now+PorterRoundRetry;
                 if(PorterPlanRound(*Stall,Now-PorterStart-PorterHeld,By,Who))
-                {UE_LOG(LogTemp,Display,TEXT("MOTH porter steps round %s at stage %d by %.2f m, back at %.1f s"),*PorterHolderName(By),PorterStage,PorterRound.To.Size(),PorterRound.Back);}
-                else if(!PorterRoundMissed)
                 {
-                    PorterRoundMissed=true;
-                    UE_LOG(LogTemp,Display,TEXT("MOTH porter finds no way round %s at stage %d"),*PorterHolderName(By),PorterStage);
+                    UE_LOG(LogTemp,Display,TEXT("MOTH porter steps round %s at stage %d by %.2f m, back at %.1f s"),*PorterHolderName(By),PorterStage,PorterRound.To.Size(),PorterRound.Back);
+                }
+                else
+                {
+                    if(!PorterRoundMissed)
+                    {
+                        PorterRoundMissed=true;
+                        UE_LOG(LogTemp,Display,TEXT("MOTH porter finds no way round %s at stage %d"),*PorterHolderName(By),PorterStage);
+                    }
+                    if(PorterStage>=3 && PorterPose.X<=FarX+PorterLeaveShort)
+                    {
+                        UE_LOG(LogTemp,Display,TEXT("MOTH porter leaves short of her lane end by %.2f m for %s at stage %d"),PorterPose.X-FarX,*PorterHolderName(By),PorterStage);
+                        Leaves=TEXT("short");
+                    }
                 }
             }
-            if(!PorterResting && PorterPose.Carries && Now-PorterStillSince>=PorterRestAfter)
+            PorterStillHeld+=Lapse;
+            if(!PorterResting && PorterPose.Carries && PorterStillHeld>=PorterRestAfter)
             {
                 PorterResting=true;++PorterRests;
                 if(IceCarried)IceCarried->SetVisibility(false);
-                UE_LOG(LogTemp,Display,TEXT("MOTH porter sets the ice down for %s at stage %d after %.2f s"),*PorterHolderName(By),PorterStage,Now-PorterStillSince);
+                UE_LOG(LogTemp,Display,TEXT("MOTH porter sets the ice down for %s at stage %d after %.2f s"),*PorterHolderName(By),PorterStage,PorterStillHeld);
             }
+            if(!Leaves && PorterStillHeld>=PorterHoldMost)
+            {
+                UE_LOG(LogTemp,Display,TEXT("MOTH porter gives up her round for %s at stage %d after %.2f s held"),*PorterHolderName(By),PorterStage,PorterStillHeld);
+                Leaves=TEXT("gaveup");
+            }
+        }
+        if(Leaves)
+        {
+            // The hold ends as she leaves: its lines first, so they still add up to what it put on her clock.
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter held by %s at stage %d for %.2f s"),*PorterHolderName(PorterBy),PorterStage,PorterByFor);
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s"),PorterWaits,PorterHeld);
+            PorterByFor=0.;PorterLast=Now;
+            PorterLeave(Now,Leaves);
+            return;
         }
         PorterWaiting=Waiting;
         PorterLast=Now;

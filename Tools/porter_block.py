@@ -14,9 +14,13 @@ A point passes through the player when her overlap count is above 0, her centre 
 the ice she carries within the player's 0.22 m padding; it traps them when a side of the exit window was reachable at
 the start of the morning and none is with the cart where it ended. A still player in her way is walked round (her
 'MOTH porter stepped round ...' lines, counted as rounds= on the point line) and a taken seat is moved along her haul
-('MOTH porter seated ... along her haul'), so every point should end left: live is true when every walkable point did.
-Points she never finished (stuck, timeout, unseated) are listed apart and make the run fail its liveness check; for
-those only the part she walked is tested for passing through.
+('MOTH porter seated ... along her haul'), so every point should end left: live is true when every walkable point did,
+and none by giving up her round. From round 11 (format=11 on the begin line) the point line says how she left
+(leave=end|off|short|gaveup|none), and each off, short and gaveup must have her own line for it: 'MOTH porter leaves
+<M> m off her lane end past <holder> ...', 'MOTH porter leaves short of her lane end by <M> m for <holder> ...' or
+'MOTH porter gives up her round for <holder> ... held'. A round given up (after PorterHoldMost seconds held by one still
+holder) ends the point left but not live. Points she never finished (stuck, timeout, unseated) are listed apart and make
+the run fail its liveness check; for those only the part she walked is tested for passing through.
 """
 import os,sys,re,time,json,hashlib,shutil,subprocess,tempfile
 from pathlib import Path
@@ -27,18 +31,22 @@ FLOAT=r'-?\d+\.\d+'
 NUM=FLOAT+r'|none'
 # Each line kind and its keys, in the order the game writes them, with the value each must match.
 KINDS={
-    'begin':[('sha',r'[0-9a-f]{40}(?:\+dirty|\+unread)?|unknown'),('points',r'\d+'),('from',r'\d+'),('to',r'\d+'),('timeout',FLOAT),('stuck',FLOAT),('phase',r'Morning')],
+    'begin':[('sha',r'[0-9a-f]{40}(?:\+dirty|\+unread)?|unknown'),('points',r'\d+'),('from',r'\d+'),('to',r'\d+'),('timeout',FLOAT),('stuck',FLOAT),('phase',r'Morning'),
+             ('format',r'11')],
     'place':[('i',r'\d+'),('x',FLOAT),('y',FLOAT),('wx',FLOAT),('wy',FLOAT),('stand',r'[01]')],
     'point':[('i',r'\d+'),('x',FLOAT),('y',FLOAT),('stand',r'[01]'),('seated',r'[01]'),('stage',r'-1|[0-6]'),('waits',r'\d+'),('held',r'\d+\.\d'),
-             ('rounds',r'\d+'),('rests',r'\d+'),
+             ('rounds',r'\d+'),('rests',r'\d+'),('leave',r'none|end|off|short|gaveup'),
              ('left',r'[01]'),('parked',r'[01]'),('end',r'left|stuck|unseated|timeout|unwalkable'),('body',NUM),('cart',NUM),('ice',NUM),
              ('overlaps',r'\d+|none'),('residents',r'\d+'),('secs',r'\d+\.\d')],
     'exit':[('i',r'\d+'),('side',r'[WESN]'),('path',r'\d+\.\d\d'),('miss',r'\d+\.\d{3}'),('arrived',r'[01]')],
     'trap':[('i',r'\d+'),('parked',r'[01]'),('before',r'\d+'),('after',r'\d+'),('arrived',r'\d'),('trapped',r'[01]')],
     'complete':[('points',r'\d+'),('overlaps',r'\d+'),('trapped',r'\d+')],
 }
-# The point line before round 10 (no rounds= or rests=), still read so the round 8 log parses; those keys read None.
-OLD={'point':[k for k in KINDS['point'] if k[0] not in ('rounds','rests')]}
+# Older formats, still read so the kept logs parse; keys they lack read None. A log's format is its begin line's
+# (format=11, round 11 on) or, with none, its point lines' (10 with rounds= and rests=, 8 without), one for the whole
+# log: a format=11 log must have round 11 point lines, and one without format= cannot mix round 10 and round 8 lines.
+FORMATS={'begin':[('11',KINDS['begin']),('',[k for k in KINDS['begin'] if k[0]!='format'])],
+         'point':[('11',KINDS['point']),('10',[k for k in KINDS['point'] if k[0]!='leave']),('8',[k for k in KINDS['point'] if k[0] not in ('leave','rounds','rests')])]}
 LINE=re.compile(r'^(?:\[[^\]\n]*\])*[ \t]*(?:Log\w+:[ \t]*(?:\w+:[ \t]*)?)?PORTERBLOCK (\w+) ?(.*?)[ \t]*\r?$')
 LEAVE=re.compile(r'^(?:\[[^\]\n]*\])*[ \t]*(?:Log\w+:[ \t]*(?:\w+:[ \t]*)?)?MOTH porter waits (\d+) held ([\d.]+) s overlaps (\d+) residents (\d+)[ \t]*\r?$')
 # Her own lines about a way round and a moved seat (Porter.inl), whole lines after the stamps and the category.
@@ -51,7 +59,14 @@ EVENTS={
     'rest':re.compile(MOTH+r'sets the ice down for '+HOLDER+r' at stage ([0-6]) after (\d+\.\d\d) s[ \t]*\r?$'),
     'takeup':re.compile(MOTH+r'takes the ice up at stage ([0-6])[ \t]*\r?$'),
     'seat':re.compile(MOTH+r'seated (\d+\.\d\d) m along her haul after (\d+\.\d) s with her seat taken[ \t]*\r?$'),
+    # Round 11: how she left when not at her own lane end.
+    'off':re.compile(MOTH+r'leaves (\d+\.\d\d) m off her lane end past '+HOLDER+r' at stage ([0-6])[ \t]*\r?$'),
+    'short':re.compile(MOTH+r'leaves short of her lane end by (\d+\.\d\d) m for '+HOLDER+r' at stage ([0-6])[ \t]*\r?$'),
+    'gaveup':re.compile(MOTH+r'gives up her round for '+HOLDER+r' at stage ([0-6]) after (\d+\.\d\d) s held[ \t]*\r?$'),
 }
+# The lines of each format's way round and leaving: a log may hold only its own format's.
+FORMAT_EVENTS={'8':set(),'10':{'steps','stepped','noway','rest','takeup','seat'}}
+FORMAT_EVENTS['11']=FORMAT_EVENTS['10']|{'off','short','gaveup'}
 def value(v):
     if v=='none':return None
     if re.fullmatch(r'-?\d+',v):return int(v)
@@ -76,24 +91,34 @@ def parse(text):
         if kind=='fail':fails.append(rest);continue
         assert kind in KINDS,f'line {n}: unknown kind {kind}'
         g=None
-        for keys in [KINDS[kind]]+([OLD[kind]] if kind in OLD else []):
+        for form,keys in FORMATS.get(kind,[('',KINDS[kind])]):
             g=re.fullmatch(' '.join(f'{k}=({v})' for k,v in keys),rest)
             if g:break
         assert g,f'line {n}: {kind} does not read as {[k for k,_ in KINDS[kind]]}: {rest[:200]}'
         rec=dict(kind=kind,line=n)
         rec.update({k:None for k,_ in KINDS[kind]})
-        rec.update({k:value(g[i+1]) for i,(k,_) in enumerate(keys)})
+        # leave= is a word, and its none is a value of its own, not a distance never sampled.
+        rec.update({k:g[i+1] if k=='leave' else value(g[i+1]) for i,(k,_) in enumerate(keys)})
+        if kind=='point':rec['format']=form
         if kind=='place':at=rec['i']
         out.append(rec)
     return out,fails,leaves,events
 def judge(records,fails,leaves,events=None):
     """The points, each with its exits, trap, leave and way-round lines, checked for order and completeness, and the
-    verdicts. A point line with rounds= (round 10 on) must have exactly that many 'stepped round' lines and rests= that
-    many 'sets the ice down' lines; every walkable point should end left (live)."""
+    verdicts. The log's format (FORMATS) holds for every point line and its event lines. A point line with rounds=
+    (round 10 on) must have exactly that many 'stepped round' lines and rests= that many 'sets the ice down' lines; one
+    with leave= (round 11) exactly one line for an off, short or gaveup leave and none for the others. Every walkable
+    point should end left, and none by giving up her round (live)."""
     events=events or {}
     begin=[r for r in records if r['kind']=='begin']
     assert len(begin)==1,'one begin line'
     begin=begin[0]
+    forms={r['format'] for r in records if r['kind']=='point'}
+    if begin['format']==11:assert forms<={'11'},('a format=11 log with older point lines',sorted(forms))
+    else:assert len(forms)<=1 and '11' not in forms,('point lines of more than one format, or round 11 lines without format=11',sorted(forms))
+    form='11' if begin['format']==11 else (forms.pop() if forms else '10')
+    stray=sorted({e['kind'] for mine in events.values() for e in mine}-FORMAT_EVENTS[form])
+    assert not stray,(f'lines a format {form} log cannot have',stray)
     points,current=[],None
     for r in records:
         k=r['kind']
@@ -129,12 +154,16 @@ def judge(records,fails,leaves,events=None):
         if q['rounds'] is not None:
             assert len(stepped)==(q['rounds'] if q['seated'] else 0),(q['i'],'rounds',q['rounds'],len(stepped))
             assert len(rested)==(q['rests'] if q['seated'] else 0),(q['i'],'rests',q['rests'],len(rested))
+        if q['leave'] is not None:
+            assert (q['leave']=='none')==(not q['left']),(q['i'],'leave',q['leave'],'left',q['left'])
+            for how in ('off','short','gaveup'):
+                assert len(kinds(how))==int(q['leave']==how),(q['i'],'leave',q['leave'],how,len(kinds(how)))
         assert len(seat)<=1,(q['i'],seat)
         rows.append(dict(i=q['i'],x=q['x'],y=q['y'],world=[p['place']['wx'],p['place']['wy']],stand=bool(q['stand']),seated=bool(q['seated']),
             stage=q['stage'],waits=q['waits'],held=q['held'],left=bool(q['left']),parked=bool(q['parked']),end=q['end'],
             body=q['body'],cart=q['cart'],ice=q['ice'],overlaps=q['overlaps'],residents=q['residents'],secs=q['secs'],
             exitsBefore=t['before'],exitsAfter=t['after'],walkedOut=t['arrived'],exits=[dict(side=e['side'],path=e['path'],miss=e['miss'],arrived=bool(e['arrived'])) for e in p['exits']],
-            rounds=q['rounds'],rests=q['rests'],steppedRound=stepped,plannedRounds=len(kinds('steps')),noWayRound=len(kinds('noway')),rested=rested,
+            rounds=q['rounds'],rests=q['rests'],leave=q['leave'],steppedRound=stepped,plannedRounds=len(kinds('steps')),noWayRound=len(kinds('noway')),rested=rested,
             seatedAlong=seat[0]['along'] if seat else None,
             passesThrough=through,trapped=bool(t['trapped']),leaveLines=p['leave']))
     tested=[r for r in rows if r['end']!='unwalkable']
@@ -148,7 +177,9 @@ def judge(records,fails,leaves,events=None):
         minIce=min((r['ice'] for r in rows if r['ice'] is not None),default=None),
         steppedRound=[r['i'] for r in rows if r['steppedRound']],rested=[r['i'] for r in rows if r['rested']],
         seatedAlong=[r['i'] for r in rows if r['seatedAlong'] is not None],
-        live=bool(tested) and all(r['end']=='left' for r in tested))
+        format=form,leftOff=[r['i'] for r in rows if r['leave']=='off'],leftShort=[r['i'] for r in rows if r['leave']=='short'],
+        gaveUp=[r['i'] for r in rows if r['leave']=='gaveup'],heldMost=max((r['held'] for r in tested),default=None),
+        live=bool(tested) and all(r['end']=='left' and r['leave']!='gaveup' for r in tested))
     summary['passed']=summary['complete'] and summary['live'] and not summary['passThrough'] and not summary['trapped']
     if done:assert done[0]['points']==len(rows) and done[0]['trapped']==len(summary['trapped']),(done[0],len(rows))
     return begin,rows,summary
@@ -187,8 +218,8 @@ def record_of(name,shard,points,timeout,stuck,edition,started,code,head,dirty,mo
 def report(record):
     summary=record['summary']
     print(json.dumps(dict(run=record['run'],builtSha=record['builtSha'],shaMatch=record['shaMatch'],**{k:summary[k] for k in (
-        'points','complete','live','passed','passThrough','trapped','unfinished','unwalkable','steppedRound','rested','seatedAlong',
-        'overlapsTotal','minBody','minCart','minIce')})),flush=True)
+        'points','format','complete','live','passed','passThrough','trapped','unfinished','unwalkable','steppedRound','rested','seatedAlong',
+        'leftOff','leftShort','gaveUp','heldMost','overlapsTotal','minBody','minCart','minIce')})),flush=True)
 def run(name):
     assert name.isalnum(),name
     opt=lambda k,d=None:next((a.split('=',1)[1] for a in sys.argv if a.startswith(f'--{k}=')),d)
@@ -262,8 +293,8 @@ def run(name):
             summary=record['summary']
             if not summary['passed']:
                 m.inv.update(status='failed',error=('incomplete; ' if not summary['complete'] else '')+'points not left: '+json.dumps(summary['unfinished'])
-                             +'; pass through '+json.dumps(summary['passThrough'])+'; trapped '+json.dumps(summary['trapped']))
+                             +'; gave up '+json.dumps(summary['gaveUp'])+'; pass through '+json.dumps(summary['passThrough'])+'; trapped '+json.dumps(summary['trapped']))
     report(record)
     assert record['summary']['complete'],('incomplete run',record['summary']['failures'])
-    assert record['summary']['passed'],('block test failed',{k:record['summary'][k] for k in ('live','unfinished','passThrough','trapped')})
+    assert record['summary']['passed'],('block test failed',{k:record['summary'][k] for k in ('live','unfinished','gaveUp','passThrough','trapped')})
 if __name__=='__main__':run(sys.argv[1])

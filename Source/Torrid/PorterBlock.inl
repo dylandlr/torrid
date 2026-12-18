@@ -10,9 +10,11 @@
     // she is seated and stands still there while she runs her route from seating to leaving, or until a timeout. It
     // logs one PORTERBLOCK line a point with the nearest she, the cart and the ice came, swept between frames, and her
     // own count. A still player in her way is walked round (PorterPlanRound) and her seat, taken, is moved along her
-    // haul (PorterSeatPast), so a point she resolves ends left like any other. Then, with the cart parked if it
-    // parked, it searches the ways out and walks the player out by Step.
-    // Every line is 'PORTERBLOCK <kind> key=value ...' with a fixed key order; 'none' is a distance never sampled.
+    // haul (PorterSeatPast), so a point she resolves ends left like any other; how she left (leave=) tells her own lane
+    // end from beside it (a way round kept to the row's end), short of it (PorterLeaveShort) and a round given up
+    // (PorterHoldMost). Then, with the cart parked if it parked, it searches the ways out and walks the player out by Step.
+    // Every line is 'PORTERBLOCK <kind> key=value ...' with a fixed key order; 'none' is a distance never sampled. The
+    // begin line's format= names the point line's keys (11: with leave=), so the reader holds a log to them.
 #include "TorridBuildSha.h"
     static bool PorterBlockSwitch()
     {
@@ -173,7 +175,8 @@
     // The point's lines. End is left, stuck (she held for BlockStuck seconds without a break), unseated (she was not
     // seated that long: her seat stayed taken and no place along her haul was free), timeout, or unwalkable (the point
     // is inside a solid at the start of the day). Rounds counts the ways round she finished (PorterPlanRound), rests
-    // the times she set the ice down for a holder she found no way round.
+    // the times she set the ice down for a holder she found no way round, and leave is how she left (PorterLeftAs:
+    // none, end, off, short or gaveup).
     void BlockReport(const TCHAR* End)
     {
         const double Now=FPlatformTime::Seconds();
@@ -181,9 +184,9 @@
         const V Spot=BlockSpots[BlockAt];
         const FString Overlaps=BlockSeated?FString::FromInt(PorterOverlaps):FString(TEXT("none"));
         if(BlockSeated)BlockOverlaps+=PorterOverlaps;
-        UE_LOG(LogTemp,Display,TEXT("PORTERBLOCK point i=%d x=%.3f y=%.3f stand=%d seated=%d stage=%d waits=%d held=%.1f rounds=%d rests=%d left=%d parked=%d end=%s body=%s cart=%s ice=%s overlaps=%s residents=%d secs=%.1f"),
+        UE_LOG(LogTemp,Display,TEXT("PORTERBLOCK point i=%d x=%.3f y=%.3f stand=%d seated=%d stage=%d waits=%d held=%.1f rounds=%d rests=%d leave=%s left=%d parked=%d end=%s body=%s cart=%s ice=%s overlaps=%s residents=%d secs=%.1f"),
             BlockAt,Spot.X,Spot.Y,int(Allowed(Here,false)),int(BlockSeated),BlockStage,BlockSeated?PorterWaits:0,BlockSeated?PorterHeld:0.,BlockSeated?PorterRounds:0,BlockSeated?PorterRests:0,
-            int(BlockSeated && PorterGone),int(PorterParked),End,*Num(BlockBody),*Num(BlockCart),*Num(BlockIce),*Overlaps,BlockSeated?PorterBrushes:0,Now-BlockSince);
+            BlockSeated && PorterGone?PorterLeftAs:TEXT("none"),int(BlockSeated && PorterGone),int(PorterParked),End,*Num(BlockBody),*Num(BlockCart),*Num(BlockIce),*Overlaps,BlockSeated?PorterBrushes:0,Now-BlockSince);
         // Trapping: the ways out at the start of the day (BlockBefore) against those with the cart where it ended.
         int Arrived=0;
         const int After=BlockExits(Here,true,Arrived);
@@ -205,7 +208,7 @@
             if(!ReadBlockSpots()){Fail(TEXT("list"));return;}
             FParse::Value(FCommandLine::Get(),TEXT("PorterBlockTimeout="),BlockTimeout);
             FParse::Value(FCommandLine::Get(),TEXT("PorterBlockStuck="),BlockStuck);
-            UE_LOG(LogTemp,Display,TEXT("PORTERBLOCK begin sha=%s points=%d from=%d to=%d timeout=%.1f stuck=%.1f phase=%s"),
+            UE_LOG(LogTemp,Display,TEXT("PORTERBLOCK begin sha=%s points=%d from=%d to=%d timeout=%.1f stuck=%.1f phase=%s format=11"),
                 TORRID_BUILD_SHA,BlockSpots.Num(),BlockFirst,BlockRuns,BlockTimeout,BlockStuck,GMarketPhase==MarketMorning?TEXT("Morning"):TEXT("other"));
             return;
         }
