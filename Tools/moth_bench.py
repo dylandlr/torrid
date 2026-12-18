@@ -18,7 +18,9 @@ def run(phase):
     assert phase in ('Morning','Midday','Evening')
     edition=next((a.split('=')[1] for a in sys.argv if a.startswith('--windows=')),None)
     stem=f'Bench{phase}{edition or ""}'  # not 'name': the stills loop below uses that for each stop
-    with run_manifest.Run('Tools/moth_bench.py',keep=[stem+'.log',stem+'.json']) as m:bench(phase,edition,stem,m)
+    with run_manifest.Run('Tools/moth_bench.py',keep=[stem+'.log',stem+'.json']) as m:
+        # Bound like market_day.py and porter_block.py, so the gate can read the bench's log as evidence of this source.
+        m.bind('packaged' if edition else 'editor');bench(phase,edition,stem,m)
 def bench(phase,edition,stem,m):
     night='--night' in sys.argv
     out=studio.S/'Westgate/Bench'/(edition or '')
