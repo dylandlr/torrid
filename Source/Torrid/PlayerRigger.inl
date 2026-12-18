@@ -71,6 +71,7 @@ struct FRigger
     // keys only hand_X and the digits relative to the forearm, so its local rotations ride over any body clip.
     FTake Atelier;
     TArray<int32> HandChain;
+    TArray<FName> HandNames;
     double AtelierTime=0.,AtelierWeight=0.;
     FVector LastFoot=FVector::ZeroVector;
     double Phase=0.,Time=0.,Move=0.,Run=0.,Heading=0.,WalkLength=0.,RunLength=0.;
@@ -199,6 +200,17 @@ struct FRigger
                     Hair->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                     Hair->RegisterComponent();
                     Groom=Hair;
+                    // Visibility diagnostics: -GroomLOD0 forces strands at LOD 0, -GroomNoSim rules out a sim collapse.
+                    if(FParse::Param(FCommandLine::Get(),TEXT("GroomLOD0")))Hair->SetForcedLOD(0);
+                    if(FParse::Param(FCommandLine::Get(),TEXT("GroomNoSim")))Hair->SetEnableSimulation(false);
+                    Hair->UpdateComponentToWorld();Hair->UpdateBounds();
+                    const FBox GB=Hair->Bounds.GetBox(),HB=Portrait->Bounds.GetBox();
+                    const USkeletalMesh* Target=Binding?Binding->GetTargetSkeletalMesh():nullptr;
+                    const UMaterialInterface* HairMat=Hair->GetMaterial(0);
+                    UE_LOG(LogTemp,Display,TEXT("GROOM bounds groom %s size %s head %s size %s target %s component %s match %d material %s"),
+                        *GB.GetCenter().ToString(),*GB.GetSize().ToString(),*HB.GetCenter().ToString(),*HB.GetSize().ToString(),
+                        Target?*Target->GetName():TEXT("none"),*Portrait->GetSkinnedAsset()->GetName(),int(Target==Portrait->GetSkinnedAsset()),
+                        HairMat?*HairMat->GetName():TEXT("none"));
                     if(GroomOnly)
                     {
                         // Hide the ribbon strands so the groom is judged on its own.
@@ -238,7 +250,7 @@ struct FRigger
                 for(int32 I=0;I<Ref.GetNum();++I)
                 {
                     const FString Name=Ref.GetBoneName(I).ToString();
-                    if(Name.StartsWith(TEXT("hand_"))||Name.StartsWith(TEXT("digit")))HandChain.Add(I);
+                    if(Name.StartsWith(TEXT("hand_"))||Name.StartsWith(TEXT("digit"))){HandChain.Add(I);HandNames.Add(Ref.GetBoneName(I));}
                 }
                 UE_LOG(LogTemp,Display,TEXT("ATELIER hands %s keys %d chain %d"),*Clip,Atelier.Frames,HandChain.Num());
                 if(HandChain.Num()!=32)return false;

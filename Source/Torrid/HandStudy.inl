@@ -400,6 +400,18 @@ struct FViewer
             else Pose[I].Blend(Before[I],M,float(Blend*Blend*(3.-2.*Blend)));
         }
         Blend=FMath::Min(1.,Blend+double(Dt)*8.5);
+        // The Atelier hand layer (-AtelierHands) rides on the first-person arms too, in step with the body's
+        // weight and time. Same skeleton family; bones are matched by name.
+        if(Rigger.Atelier.Frames&&Rigger.AtelierWeight>0.)
+        {
+            const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+            for(int32 K=0;K<Rigger.HandChain.Num();++K)
+            {
+                const int32 J=Ref.FindBoneIndex(Rigger.HandNames[K]);
+                if(J==INDEX_NONE||J>=Pose.Num())continue;
+                Pose[J].SetRotation(FQuat::Slerp(Pose[J].GetRotation(),Rigger.Atelier.At(Rigger.HandChain[K],Rigger.AtelierTime).GetRotation(),float(Rigger.AtelierWeight)).GetNormalized());
+            }
+        }
         // Hands enter the frame on deliberate actions. Bring the eye above the palm
         // to show the seed, leaving the forward sight line clear during traversal.
         float Load=float(FMath::Clamp(FMath::Min(Seconds,Takes[Action].End()-Seconds)*3.,0.,1.));
