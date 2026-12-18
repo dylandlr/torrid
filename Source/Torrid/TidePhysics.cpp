@@ -508,7 +508,7 @@ void UTidePhysics::Emit(FRig& R,const TideRig::FPort& Port,const FTransform* Fra
             Puff.Size=float(Port.Size*R.Random.FRandRange(.85,1.15));
             switch(Port.Kind)
             {
-                case FPort::Vent:    Puff.Grow=float(Port.Size*2.2);Puff.Heat=.45f;Puff.Density=.42f;break;
+                case FPort::Vent:    Puff.Grow=float(Port.Size*2.2);Puff.Heat=.5f;Puff.Density=.55f;break;
                 case FPort::Exhaust: Puff.Grow=float(Port.Size*3.6);Puff.Heat=.95f;Puff.Density=.62f*float(FMath::Min(1.,Strength));break;
                 default:             Puff.Grow=float(Port.Size*3.);Puff.Heat=1.f;Puff.Density=.78f;break;
             }
@@ -696,10 +696,16 @@ void UTidePhysics::Simulate(FRig& R,double Dt,const FVector& Accel,const FTransf
         }
         else
         {
+            // A fresh puff keeps its jet and rises as a plume off the outlet;
+            // the wind takes it as it ages. Entraining it at full strength from
+            // birth laid every vent's steam flat along the street.
+            const double Entrain=.15+.95*FMath::SmoothStep(0.,.45,double(Puff.Age/Puff.Life));
             const FVector Swirl(FMath::Sin(Now*2.1+Puff.At.X*3.7+Puff.Spin),FMath::Cos(Now*1.7+Puff.At.Y*2.9+Puff.Spin),0.);
-            Puff.Vel+=(FVector::UpVector*(1.35*Puff.Heat)+(Gust-Puff.Vel)*1.1+Swirl*.3)*Dt;
+            FVector Pull=Gust-Puff.Vel;
+            Pull.X*=Entrain;Pull.Y*=Entrain;Pull.Z*=.6;
+            Puff.Vel+=(FVector::UpVector*(1.35*Puff.Heat)+Pull+Swirl*(.3*Entrain))*Dt;
             Puff.At+=Puff.Vel*Dt;
-            Puff.Heat=FMath::Max(0.f,Puff.Heat-float(Dt)*.55f);
+            Puff.Heat=FMath::Max(0.f,Puff.Heat-float(Dt)*.4f);
             Puff.Size+=Puff.Grow*float(Dt);
             Puff.Spin+=float(Dt)*(.4f+.3f*Puff.Heat);
         }
