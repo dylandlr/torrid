@@ -96,6 +96,8 @@
         }
         if(!Out)return Mask;
         static const TCHAR* Sides[]={TEXT("W"),TEXT("E"),TEXT("S"),TEXT("N")};
+        // Step adds to the pace (Walk), as CheckArcade's walks do; it is put back with the player.
+        const double PaceBefore=Walk;
         for(int S=0;S<4;++S)if(First[S]>=0)
         {
             TArray<int32> Chain;
@@ -103,10 +105,10 @@
             Here=From;
             for(int C=Chain.Num()-2;C>=0;--C)Step(At(Chain[C])-Here);
             const double Miss=(Here-At(First[S])).Size();
-            Arrived+=Miss<.01;
+            Arrived+=int(Miss<.01);
             UE_LOG(LogTemp,Display,TEXT("PORTERBLOCK exit i=%d side=%s path=%.2f miss=%.3f arrived=%d"),BlockAt,Sides[S],(Chain.Num()-1)*G,Miss,int(Miss<.01));
         }
-        Here=From;
+        Here=From;Walk=PaceBefore;
         return Mask;
     }
     // A new morning with the player standing at point BlockAt: false if the Moth pitch is not where it was.
@@ -181,7 +183,7 @@
         int Arrived=0;
         const int After=BlockExits(Here,true,Arrived);
         const bool Trapped=BlockBefore!=0 && After==0;
-        BlockTrapped+=Trapped;
+        BlockTrapped+=int(Trapped);
         UE_LOG(LogTemp,Display,TEXT("PORTERBLOCK trap i=%d parked=%d before=%d after=%d arrived=%d trapped=%d"),BlockAt,int(PorterParked),BlockBefore,After,Arrived,int(Trapped));
         BlockWatching=false;
     }
