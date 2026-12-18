@@ -140,7 +140,18 @@
         for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
         {
             Bytes+=Map->CalcTextureMemorySizeEnum(TMC_AllMips);
-            UE_LOG(LogTemp,Display,TEXT("MOTH vendor map %s %dx%d"),*Map->GetName(),Map->GetSizeX(),Map->GetSizeY());
+            // The map line is the size at source: the imported pixels in the editor, the cooked top mip in a packaged
+            // game, which has no source. GetSizeX is the built top mip of whatever platform data the texture holds
+            // when the vendors are seated, so it is logged apart with the resident mips.
+#if WITH_EDITORONLY_DATA
+            const int SourceX=int(Map->Source.GetSizeX()),SourceY=int(Map->Source.GetSizeY());
+#else
+            const int SourceX=Map->GetSizeX(),SourceY=Map->GetSizeY();
+#endif
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor map %s %dx%d"),*Map->GetName(),SourceX,SourceY);
+            const int Dropped=FMath::Max(0,Map->GetNumMips()-Map->GetNumResidentMips());
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor mips %s built %dx%d resident %dx%d %d/%d"),*Map->GetName(),Map->GetSizeX(),Map->GetSizeY(),
+                FMath::Max(1,Map->GetSizeX()>>Dropped),FMath::Max(1,Map->GetSizeY()>>Dropped),Map->GetNumResidentMips(),Map->GetNumMips());
         }
         UE_LOG(LogTemp,Display,TEXT("MOTH vendors %d triangles %d maps %d bytes %lld near %d full %d"),Count,VendorTriangles,Maps.Num(),Bytes,VendorNear,VendorFull);
     }
