@@ -191,7 +191,8 @@
     // rejoins her own path. Every place of it is first tried with the hold's own tests, so the plan never takes her,
     // the cart or the ice nearer anyone than a hold allows. With no way round she tries again every PorterRoundRetry
     // seconds, never planning more than PorterRoundAhead seconds of her schedule ahead; after PorterRestAfter seconds of
-    // the same still holder she sets the ice down on the cart and waits, as before, until her way clears.
+    // the same still holder she sets the ice down on the cart if she carries it (stages 0 to 2) and waits, as before,
+    // until her way clears; on her way out the wait is the fallback.
     static constexpr double PorterRoundAfter=2.5,PorterRoundRetry=2.,PorterRestAfter=20.,PorterStillMove=.05,PorterRoundPace=.6,PorterRoundEase=2.5,PorterRoundAhead=8.;
     static constexpr double PorterRoundWide[]={.3,.45,.6,.75,.9,1.05,1.2};
     // Her seat taken for PorterSeatAfter seconds: she is seated further along her haul instead (PorterSeatPast).
@@ -210,6 +211,22 @@
     {
         const V D=(P-Mid).GetRotated(-Yaw);
         return FMath::Sqrt(FMath::Square(FMath::Max3(X0-D.X,0.,D.X-X1))+FMath::Square(FMath::Max3(Y0-D.Y,0.,D.Y-Y1)));
+    }
+    // How far the rectangle X0..X1 by Y0..Y1 of a pitch-local frame at Mid turned Yaw degrees reaches into solid O
+    // (borough metres, padded like every solid), by the separating axes of the two boxes: the least overlap of their
+    // projections, 0 or less when they are apart. Her way round (PorterPlanRound) keeps the whole cart and the whole
+    // ice out of every solid with it, so a post between the points it samples cannot pass inside the cart.
+    static double PorterRectSink(const FSpindle& Stall,const V& Mid,double Yaw,double X0,double X1,double Y0,double Y1,const FObstacle& O)
+    {
+        auto Turned=[&](const V& D){return Stall.Axis*D.X+Left(Stall.Axis)*D.Y;};
+        const V Ax=Turned(V(1.,0.).GetRotated(Yaw)),Ay=Left(Ax),Ox=O.X,Oy=Left(O.X);
+        const V Mine=Stall.Centre+Turned(Mid+V((X0+X1)*.5,(Y0+Y1)*.5).GetRotated(Yaw)),Apart=O.Mid-Mine;
+        const double Hx=(X1-X0)*.5,Hy=(Y1-Y0)*.5;
+        if(Apart.Size()>FMath::Sqrt(Hx*Hx+Hy*Hy)+O.Half.Size())return -1.;
+        double Sink=1.e9;
+        for(const V& N:{Ax,Ay,Ox,Oy})
+            Sink=FMath::Min(Sink,Hx*FMath::Abs(Dot(Ax,N))+Hy*FMath::Abs(Dot(Ay,N))+O.Half.X*FMath::Abs(Dot(Ox,N))+O.Half.Y*FMath::Abs(Dot(Oy,N))-FMath::Abs(Dot(Apart,N)));
+        return Sink;
     }
     static double CartGap(const V& P,double X,double Y,double Yaw){return PorterRectGap(P,V(X,Y),Yaw,-CartSide,CartSide,CartHandles,CartTail);}
     // Her rig looks down its local +Y, turned Yaw-90 (TendPorter), so the ice is ahead of her.
@@ -543,8 +560,10 @@
     // step is clear when the hold's own tests (StepNears, PorterSweeps, 0.45 m ahead) pass against the player, By and
     // every vendor, when it leaves her 0.55 m and the cart and the ice PorterPad from the player and By (or no nearer
     // than they are now), and when her place and points round the cart's and the ice's footprints are ground Allowed()
-    // accepts, unless the same point on her own path at that moment is not. The offset is gone before stage 3 (the
-    // ice is set down at the counter); on her way out it may last until she leaves. Residents are not planned round:
+    // accepts, unless the same point on her own path at that moment is not, and when the whole cart and the whole ice
+    // reach no deeper into any solid than on her own path then (PorterRectSink). The offset is gone before stage 3 (the
+    // ice is set down at the counter); on her way out, from the turn at the end of stage 3, it may last until she
+    // leaves. Residents are not planned round:
     // they step aside. The plan is only a choice of places: each frame's move is still tried by PorterBlocked before
     // she takes it.
     bool PorterPlanRound(const FSpindle& Stall,double Start,const FPorterHold& By,const V& Who)
@@ -553,10 +572,11 @@
         const double* Stages=Times.End;
         int First=0;
         while(First<6 && Start>=Stages[First])++First;
-        if(First==3 || First>=6)return false;
+        if(First>=6)return false;
         // On her way in the offset must be gone by stage 3; on her way out it may last until she leaves, since the
-        // end of her walk out is where she leaves the row and someone may stand by it.
-        const bool Leaving=First>=4;
+        // end of her walk out is where she leaves the row and someone may stand by it. She is held in stage 3 only as
+        // she turns to walk out (she stands still at the counter until then), so a hold there plans her way out.
+        const bool Leaving=First>=3;
         const double Limit=First<3?Stages[2]:Stages[5],Tick=.1/PorterSpeed;
         const FPorterPose Own=PorterScheduled(Start,Times);
         V Dir(PorterScheduled(Start+.3,Times).X-Own.X,PorterScheduled(Start+.3,Times).Y-Own.Y);
@@ -593,6 +613,12 @@
             for(const auto* O:Near)if(O->Contains(Q))return false;
             return true;
         };
+        // How far the cart a pose pulls and the ice it carries reach into solid O, each 0 or less when clear of it.
+        auto Sinks=[&](const FPorterPose& P,const FObstacle& O,double& CartIn,double& IceIn)
+        {
+            CartIn=P.Pulls?PorterRectSink(Stall,V(P.X-1.25,P.Y),90.,-CartSide,CartSide,CartHandles,CartTail,O):-1.;
+            IceIn=P.Carries?PorterRectSink(Stall,V(P.X,P.Y),P.Yaw-90.,-IceSide,IceSide,IceNear,IceFar,O):-1.;
+        };
         TArray<V> Mine,Ours;
         auto Free=[&](const FPorterPose& A,const FPorterPose& B,const FPorterPose& Path)
         {
@@ -605,6 +631,15 @@
             for(const V& Stand:Stands)if(StepNears(From,To,Stand,.45))return false;
             Points(B,Mine);Points(Path,Ours);
             for(int I=0;I<Mine.Num();++I)if(!Footing(World(Mine[I])) && (!Ours.IsValidIndex(I) || Footing(World(Ours[I]))))return false;
+            // The whole cart and the whole ice, not only those points: no deeper into any solid than on her own path.
+            for(const auto* O:Near)
+            {
+                double CartIn,IceIn,CartWas,IceWas;
+                Sinks(B,*O,CartIn,IceIn);
+                if(CartIn<=0. && IceIn<=0.)continue;
+                Sinks(Path,*O,CartWas,IceWas);
+                if(CartIn>FMath::Max(CartWas,0.)+1.e-6 || IceIn>FMath::Max(IceWas,0.)+1.e-6)return false;
+            }
             return true;
         };
         auto Shifted=[&](double When,const V& Lean){FPorterPose P=PorterScheduled(When,Times);P.X+=Lean.X;P.Y+=Lean.Y;return P;};
