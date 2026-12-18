@@ -35,6 +35,9 @@ R5_COMMIT = "e22c58a"
 BASE_R5 = None
 R5_PATHS = ("Source", "Config", "Torrid.uproject", "Docs", "Tools", "Assets.json",
             ".agents", ".gitignore")
+# Gate round 6: the round-10 porter (fix10/porter c0dfd83) merged into gate/r6. The source and the run folders as merged.
+R6_COMMIT = "729c3a9b61cf93d8b64f8d1efa4d3384189fafe5"
+BASE_R6 = None
 
 
 def _extract(commit, *paths):
@@ -52,9 +55,10 @@ def _extract(commit, *paths):
 
 
 def setUpModule():
-    global BASE, BASE_R3, BASE_R4, BASE_R5
+    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6
     BASE = _extract(BASE_COMMIT)
     BASE_R5 = _extract(R5_COMMIT, *R5_PATHS)
+    BASE_R6 = _extract(R6_COMMIT, *R5_PATHS)
     BASE_R3 = _extract(R3_COMMIT, "Source", "Docs/Spindle", "Docs/Spindle.md")
     BASE_R4 = _extract(R4_COMMIT, "Source", "Docs/Spindle", "Docs/Spindle.md")
 
@@ -64,6 +68,7 @@ def tearDownModule():
     shutil.rmtree(BASE_R3, ignore_errors=True)
     shutil.rmtree(BASE_R4, ignore_errors=True)
     shutil.rmtree(BASE_R5, ignore_errors=True)
+    shutil.rmtree(BASE_R6, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -2225,6 +2230,319 @@ class Round5Verdicts(unittest.TestCase):
 
     def test_verdicts_match_record(self):
         res = g.run_checks(BASE_R5)
+        self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
+        self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])
+
+
+# ---------------------------------------------------------------- gate round 6 (the round-10 porter)
+
+class R6Fixture(R5Fixture):
+    """A copy of the R6_COMMIT source (Source/, Docs/Spindle/*.json, Docs/Spindle.md) and its run folders."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_r6_"))
+        shutil.copytree(BASE_R6 / g.SRC, self.tmp / g.SRC)
+        (self.tmp / g.D).mkdir(parents=True)
+        for p in (BASE_R6 / g.D).glob("*.json"):
+            shutil.copy(p, self.tmp / g.D / p.name)
+        shutil.copy(BASE_R6 / g.DOC, self.tmp / g.DOC)
+
+    def logs(self):
+        shutil.copytree(BASE_R6 / g.RUNS, self.tmp / g.RUNS)
+
+    def model_and_hold(self):
+        r = self.repo()
+        po = r.text(g.PORTER)
+        model = g.read_porter_model(r, po)
+        return model, g.porter_hold_r6(g.blank(po), model)
+
+
+R8_SHA = "723d022c89a176b50cf21cdaf562071c0400075d"
+# Points on every side of the parked CartBox (x -3.96..-2.64, y -1.285..1.445), and the block test's Known points.
+SIDES = [(-5.0, 0.0), (-1.6, 0.0), (-3.3, -2.0), (-3.3, 2.0)]
+
+
+def block_text(sha, points, rounds=True, complete=None):
+    """A PorterBlock.log in the harness's own line shapes. points: dicts with x, y and optional end, overlaps, parked,
+    trapped, rounds, stepped (the 'stepped round' lines logged before the point line)."""
+    st = "[2026.12.20-10.%02d.%02d:000][  1]LogTemp: Display: "
+    out = [st % (0, 0) + f"PORTERBLOCK begin sha={sha} points={len(points)} from=0 to={len(points)} timeout=240.0 stuck=30.0 phase=Morning"]
+    over = trapped = 0
+    for i, p in enumerate(points):
+        m, s = divmod(i + 1, 60)
+        out.append(st % (m, s) + f"PORTERBLOCK place i={i} x={p['x']:.3f} y={p['y']:.3f} wx=0.000 wy=0.000 stand=1")
+        for _ in range(p.get("stepped", p.get("rounds", 0))):
+            out.append(st % (m, s) + "MOTH porter stepped round player at stage 0 after 3.20 s")
+        end = p.get("end", "left")
+        rr = f" rounds={p.get('rounds', 0)} rests=0" if rounds else ""
+        out.append(st % (m, s) + f"PORTERBLOCK point i={i} x={p['x']:.3f} y={p['y']:.3f} stand=1 seated=1 stage=5 waits=1 held=3.0{rr} "
+                   f"left={int(end == 'left')} parked={int(p.get('parked', 0))} end={end} body=0.800 cart=0.500 ice=0.600 "
+                   f"overlaps={p.get('overlaps', 0)} residents=0 secs=60.0")
+        out.append(st % (m, s) + f"PORTERBLOCK trap i={i} parked={int(p.get('parked', 0))} before=15 after=15 arrived=4 trapped={int(p.get('trapped', 0))}")
+        over += p.get("overlaps", 0)
+        trapped += p.get("trapped", 0)
+    c = complete or (len(points), over, trapped)
+    out.append(st % (59, 0) + f"PORTERBLOCK complete points={c[0]} overlaps={c[1]} trapped={c[2]}")
+    return "\n".join(out) + "\n"
+
+
+def known_points(r):
+    return [{"x": x, "y": y} for x, y in g.block_known(r)]
+
+
+class RefuteRound6(R6Fixture):
+    """Gate round 6: CH-12, FP-10 and SY-09 read the round-10 porter (PorterStages/PorterScheduled, the named hold, the
+    seat moved past a taken seat, the way round), pinned whole as read on the round-10 tip."""
+
+    def test_model_reads_round10_schedule(self):
+        model, _ = self.model_and_hold()
+        self.assertEqual(model["shape"], "r6")
+        self.assertEqual(model["beats"], (11.0, 4.5))
+        run = g.porter_run(model, 1.11)
+        # The schedule the round 8 bench logged at 1.11 m/s: stage 1 at 21.3 s, 2 at 22.8, 3 at 24.9, 4 at 35.9, 5 at 38.0/38.1.
+        self.assertEqual([s for s, _ in run["seen"]], [0, 1, 2, 3, 4, 5, 6])
+        self.assertEqual([round(t, 1) for _, t in run["seen"][1:6]], [21.4, 22.9, 25.0, 36.0, 38.1])
+        self.assertEqual(max(j[0] for j in run["jumps"]), 0.0)
+        self.assertEqual(model["pulls"], {0: True, 1: False, 2: False, 3: False, 4: False, 5: False})
+        self.assertEqual(model["carries"], {0: True, 1: True, 2: True, 3: False, 4: False, 5: False})
+
+    def test_ch12_parses_round10(self):
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("code as read on the round-10 tip True", r.measured)
+        self.assertIn("for any frame length", r.notes)
+        self.assertTrue(any("walk check that samples the stage [1, 5]" in m for m in r.missing))
+        self.assertNotEqual(r.measured, "evidence unparseable")
+
+    def test_fp10_reads_the_round10_model(self):
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertNotIn("porter model unread", r.measured)
+        self.assertIn("porter gone by", r.measured)
+
+    def test_outside_porter_edit_unpins(self):
+        # A write to her hold clock outside Porter.inl (here the bench's porter hold) changes no Porter.inl pin, but it
+        # changes what the models read: every porter verdict falls to UNKNOWN until the gate is re-read.
+        self.edit(g.SRC + "Benchmark.inl", "PorterFailed=true;BenchPorterHold=1;", "PorterFailed=true;PorterHeld=0.;BenchPorterHold=1;")
+        self.assertIn("porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl", g.porter_pins(self.repo()))
+        r = self.verdict(g.sy09)
+        self.assertEqual((r.verdict, r.measured), (g.UNKNOWN, "evidence unparseable"))
+        self.assertTrue(any("differ from the the round-10 tip read" in m or "round-10 tip read" in m for m in self.verdict(g.ch12).missing))
+
+    def test_block_harness_edit_unpins(self):
+        self.edit(g.SRC + "PorterBlock.inl", "double BlockTimeout=240.,BlockStuck=30.", "double BlockTimeout=240.,BlockStuck=3000.")
+        r = self.verdict(g.sy09)
+        self.assertEqual((r.verdict, r.measured), (g.UNKNOWN, "evidence unparseable"))
+        self.assertIn("PorterBlock.inl", r.notes)
+
+    def test_sy09_r6_clean_is_unknown(self):
+        self.logs()
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("0 by her, 0 by the ice, 0 by the pulled cart, 0 parked onto, 0 drawn onto at midday, 0 on her first frame", r.measured)
+        self.assertIn("a taken seat moved along her haul", r.measured)
+        self.assertIn("Liveness is not provable from the source", r.notes)
+        self.assertIn(g.TRAP_CODE_R6, r.missing)
+        self.assertIn(g.AFTER_LEAVE_R6, r.missing)
+        self.assertTrue(any("scripted block-test log of this source" in m for m in r.missing))
+        # The round 8 block test (723d022) is reported, never counted: 5 points stuck there.
+        self.assertIn("Docs/Spindle/Logs/Round8/PorterBlock.log: block test at 723d022c (round 8 lines)", r.notes)
+        self.assertIn("'stuck': 5", r.notes)
+        self.assertIn("bound block-test logs 0", r.measured)
+
+    def test_weakened_hold_is_found_by_the_simulation(self):
+        model, hold = self.model_and_hold()
+        weak = dict(hold, reach=0.0, pad=0.0)
+        hits, _, _ = g.porter_hits_r6(model, weak, 1.11)
+        self.assertTrue(any(h[5] == "walk" for h in hits))
+        self.assertTrue(any(h[5] in ("cart pass", "ice") for h in hits))
+        self.assertEqual(g.porter_hits_r6(model, hold, 1.11)[0], [])
+
+    def test_seat_past_moves_her_seat_clear(self):
+        model, hold = self.model_and_hold()
+        env = model["env"]
+        a = g.porter_seat_past((env["FarX"], env["WalkY"]), hold, env)
+        self.assertIsNotNone(a)
+        self.assertGreaterEqual(a - env["FarX"], hold["seat"])
+        # A player standing where every later seat is held from (on the walk line just past the last one) leaves her
+        # unseated, as SeatPorter does (PorterSeatPast returns CartX).
+        self.assertLess(a, env["CartX"] - hold["past"][1] + 1e-9)
+
+    def test_round8_block_log_is_a_liveness_counterexample_for_723d022_only(self):
+        r = self.repo()
+        d = g.porter_block_log((BASE_R6 / g.RUNS / "Round8" / "PorterBlock.log").read_text(encoding="utf-8"))
+        self.assertEqual((d["sha"], d["format"], d["complete"], d["errors"]), (R8_SHA, "round 8", (8, 0, 0), []))
+        self.assertEqual([p["end"] for p in d["points"]], ["stuck", "left", "stuck", "stuck", "stuck", "unseated", "unseated", "stuck"])
+        k = model_k = self.model_and_hold()[1]["k"]
+        cb = (k["CartX"] - .66, k["CartX"] + .66, -1.285, 1.445)
+        safe, live, trap, why = g.block_judgement(d, R8_SHA, g.block_known(r), cb)
+        self.assertFalse(safe or live or trap)  # a round 8 log is not this harness's format
+        self.assertEqual(len(why["notleft"]), 7)
+        self.assertTrue(model_k)
+
+    def test_block_log_strict(self):
+        r = self.repo()
+        pts = known_points(r)
+        good = g.porter_block_log(block_text(R8_SHA, pts))
+        self.assertEqual(good["errors"], [])
+        bad = block_text(R8_SHA, pts).replace("PORTERBLOCK point i=3 ", "PORTERBLOCK point  i=3 ")
+        self.assertIn("a PORTERBLOCK line in an unknown shape", g.porter_block_log(bad)["errors"])
+        two = block_text(R8_SHA, pts) + block_text(R8_SHA, pts)
+        self.assertIn("2 begin lines", g.porter_block_log(two)["errors"])
+        short = block_text(R8_SHA, pts, complete=(9, 0, 0))
+        self.assertIn("the complete line's count differs from the point lines", g.porter_block_log(short)["errors"])
+
+    def test_run_folder_report(self):
+        self.logs()
+        lines = g.run_folder_report(self.repo())
+        r8 = next(x for x in lines if x.startswith(g.RUNS + "Round8:"))
+        self.assertIn("not bound", r8)
+        self.assertIn("['PorterBlock.json', 'PorterBlock.log']", r8)
+        self.assertIn("PorterBlock.log (unlisted): block test at 723d022c", r8)
+        bench = next(x for x in lines if x.startswith(g.RUNS + "Round8Bench:"))
+        for x in ("dirty True", "contended True (never timing)", "10.9 dB", "11.2 dB", "12.1 dB", "left 59.5 s after her first seating",
+                  "overlaps 0", "at the Ice cart stop gone"):
+            self.assertIn(x, bench)
+
+
+class R6Bound(R5Bound):
+    """Run folders bound by a committed run.json, in a git work tree made from the R6_COMMIT files."""
+
+    def setUp(self):
+        R6Fixture.setUp(self)
+        shutil.copytree(BASE_R6 / "Config", self.tmp / "Config")
+        for rel in GATE_FILES_R5 + tuple(FILES):
+            if (BASE_R6 / rel).is_file() and not (self.tmp / rel).is_file():
+                (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(BASE_R6 / rel, self.tmp / rel)
+        self.commit = self.git_commit("source")
+
+    def points(self, change=None):
+        """The Known points and one point on each side of CartBox, all parked and left; change: {index: {key: value}}."""
+        pts = known_points(self.repo()) + [{"x": x, "y": y, "parked": 1} for x, y in SIDES]
+        for i, kw in (change or {}).items():
+            pts[i] = dict(pts[i], **kw)
+        return pts
+
+    def block(self, text, folder="Block"):
+        self.make_run(folder, {"PorterBlock.log": text})
+        return self.verdict(g.sy09)
+
+
+class BindingRound6(R6Bound):
+    def test_whole_block_test_is_read_but_trap_code_keeps_unknown(self):
+        r = self.block(block_text(self.commit, self.points({0: {"rounds": 1}})))
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("bound block-test logs 1 (whole and safe 1, every point left 1, trap shown 1)", r.measured)
+        self.assertFalse(any("scripted block-test log of this source" in m for m in r.missing))
+        self.assertFalse(any(m.startswith("trapping by test") for m in r.missing))
+        self.assertEqual(r.missing, [g.TRAP_CODE_R6, g.AFTER_LEAVE_R6])
+
+    def test_stuck_point_is_not_liveness_evidence(self):
+        r = self.block(block_text(self.commit, self.points({2: {"end": "stuck"}})))
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("every point left 0", r.measured)
+        self.assertIn("Liveness counterexample (bound)", r.notes)
+        self.assertTrue(any("scripted block-test log of this source" in m for m in r.missing))
+        for end in ("timeout", "unseated"):
+            with self.subTest(end):
+                shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+                r = self.block(block_text(self.commit, self.points({1: {"end": end}})))
+                self.assertIn("every point left 0", r.measured)
+
+    def test_bound_overlap_or_trap_disproves(self):
+        r = self.block(block_text(self.commit, self.points({3: {"overlaps": 2}})))
+        self.assertEqual(r.verdict, g.DISPROVED)
+        shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+        r = self.block(block_text(self.commit, self.points({8: {"trapped": 1}})))
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("trapped", r.notes)
+
+    def test_log_not_one_whole_run_of_this_source_is_not_read(self):
+        cases = {
+            "round 8 lines": block_text(self.commit, self.points(), rounds=False),
+            "another commit": block_text(R8_SHA, self.points()),
+            "rounds without lines": block_text(self.commit, self.points({0: {"rounds": 2, "stepped": 1}})),
+            "Known point missing": block_text(self.commit, self.points()[1:]),
+        }
+        for why, text in cases.items():
+            with self.subTest(why):
+                shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+                r = self.block(text)
+                self.assertEqual(r.verdict, g.UNKNOWN, why)
+                self.assertIn("whole and safe 0", r.measured)
+                self.assertIn("not read as one whole run", r.notes)
+                self.assertTrue(any("scripted block-test log of this source" in m for m in r.missing), why)
+
+    def test_no_trap_sides_keeps_trap_missing(self):
+        pts = [dict(p, parked=0) for p in self.points()]
+        r = self.block(block_text(self.commit, pts))
+        self.assertIn("every point left 1, trap shown 0", r.measured)
+        self.assertTrue(any(m.startswith("trapping by test") for m in r.missing))
+
+    def test_unlisted_block_log_is_not_read(self):
+        d = self.make_run("Block", {"Other.log": "[2026.12.20-10.00.00:000][  1]LogTemp: Display: nothing\n"}, commit_it=False)
+        self.put(d + "/PorterBlock.log", block_text(self.commit, self.points()))
+        self.git_commit("run")
+        r = self.verdict(g.sy09)
+        self.assertIn("bound block-test logs 0", r.measured)
+        line = next(x for x in g.run_folder_report(self.repo()) if x.startswith(d + ":"))
+        self.assertIn("bound for the game checks", line)
+        self.assertIn("does not list, never evidence: ['PorterBlock.log']", line)
+
+    def test_manifest_without_files_does_not_bind(self):
+        # A format-1 record (Tools/run_manifest.py) whose runner never called bind(): no files, no outputs, no build.
+        d = g.RUNS + "Format1"
+        self.put(d + "/PorterBlock.log", block_text(self.commit, self.points()))
+        rec = {"format": 1, "run": "Format1", "commit": self.commit, "dirty": False, "contended": False,
+               "invocations": [{"tool": "Tools/porter_block.py", "outputs": [{"file": "PorterBlock.log"}]}]}
+        self.put(d + "/" + g.MANIFEST, json.dumps(rec))
+        self.git_commit("format 1")
+        ok, why = g.run_folders(self.repo()).bind(d, g.game_inputs(self.repo()), game=True)
+        self.assertFalse(ok)
+        self.assertIn("not listed", why)
+        self.assertIn("bound block-test logs 0", self.verdict(g.sy09).measured)
+        # The same folder with every input listed but one also stays unbound.
+        files = {p: self.blob(p) for p in g.game_inputs(self.repo()) if p != g.PORTER}
+        self.make_run("Partial", {"PorterBlock.log": block_text(self.commit, self.points())}, files=files)
+        self.assertIn("bound block-test logs 0", self.verdict(g.sy09).measured)
+
+    def test_dirty_docs_only_does_not_bind(self):
+        # Round8Bench's case: the tree was dirty only under Docs/, and dirty is still not false.
+        self.make_run("Bench", {"PorterBlock.log": block_text(self.commit, self.points())}, dirty=True)
+        self.assertIn("bound block-test logs 0", self.verdict(g.sy09).measured)
+
+    def test_contended_run_never_counts_for_timing(self):
+        text = "[2026.12.20-10.00.00:000][  1]LogTemp: Display: BENCH duck rest 0.00001 margin over score and rest 10.9 dB span 24.0 s\n"
+        for name, contended in (("Calm", False), ("Busy", True), ("Unknown", None)):
+            self.make_run(name, {"Bench.log": text.replace("10.9", {"Calm": "10.9", "Busy": "11.2", "Unknown": "12.1"}[name])}, contended=contended)
+        rf = g.run_folders(self.repo())
+        inputs = g.game_inputs(self.repo())
+        timed, why = rf.outputs(inputs, game=True, timing=True)
+        self.assertEqual([d for d, *_ in timed], [g.RUNS + "Calm"])
+        self.assertTrue(any("Busy: contended, never evidence for timing" in w for w in why))
+        self.assertTrue(any("Unknown: contended, never evidence for timing" in w for w in why))
+        untimed, _ = rf.outputs(inputs, game=True)
+        self.assertEqual(sorted(d for d, *_ in untimed), [g.RUNS + n for n in ("Busy", "Calm", "Unknown")])
+
+
+class Round6Verdicts(unittest.TestCase):
+    """The gate on the R6_COMMIT files (not a git tree, so no run folder is bound)."""
+
+    RECORDED = {
+        "CH-01": "TESTED_ONLY", "CH-02a": "DISPROVED", "CH-04": "DISPROVED", "CH-06": "TESTED_ONLY", "CH-07": "PROVED",
+        "CH-08": "UNKNOWN", "CH-10": "PROVED", "CH-11": "UNKNOWN", "CH-12": "UNKNOWN", "CH-14": "DISPROVED",
+        "CH-15": "PROVED", "EN-01": "TESTED_ONLY", "EN-02": "PROVED", "EN-03": "TESTED_ONLY", "EN-05": "PROVED",
+        "EN-16": "PROVED", "EN-06": "TESTED_ONLY", "EN-07": "PROVED", "EN-08": "PROVED", "EN-09": "PROVED",
+        "EN-10": "DISPROVED", "SY-01": "PROVED", "SY-02": "PROVED", "SY-03": "PROVED", "SY-06": "UNKNOWN",
+        "SY-07": "DISPROVED", "SY-08": "TESTED_ONLY", "SY-09": "UNKNOWN", "AU-01": "PROVED", "AU-03": "DISPROVED",
+        "AU-04": "UNKNOWN", "AU-08": "PROVED", "FP-02": "UNKNOWN", "FP-04": "UNKNOWN", "FP-05": "DISPROVED",
+        "FP-06": "TESTED_ONLY", "FP-07": "DISPROVED", "FP-08": "DISPROVED", "FP-10": "DISPROVED", "FP-21": "DISPROVED",
+        "FP-14": "DISPROVED", "FP-15": "PROVED",
+    }
+
+    def test_verdicts_match_record(self):
+        res = g.run_checks(BASE_R6)
         self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
         self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])
 

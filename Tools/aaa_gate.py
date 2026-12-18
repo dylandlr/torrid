@@ -968,9 +968,177 @@ def porter_pins_r5(r):
     return off
 
 
+# Gate round 6: the porter's code as read on the round-10 tip (fix10/porter c0dfd83 merged into gate/r6), pinned whole
+# like the round-5 read: Porter.inl (its walk-check loops and its plain 'static constexpr double' lists aside, which the
+# models read as numbers), Exchange.inl, PorterBlock.inl (the scripted block test whose log SY-09 reads), TendMoth,
+# MothPitch and Dot/Left. Every statement outside those three files that names the porter's state or calls is pinned
+# too (the bench's porter hold, the market audio's cart loop, the residents' PorterAside, the stall's RetirePorter and
+# TendPorter calls): before, an edit outside Porter.inl could move or hide her without changing any pin.
+PORTER_FILE_PINS_R6 = {"Porter.inl (walk-check loops and constants aside)": "71b4a7e11639dcf1", "Exchange.inl": "6750212f087700b9",
+                       "PorterBlock.inl": "dc413d6de6aba3d8", "TendMoth": "6a3a1512926011b2", "MothPitch": "6fcec681541bc60b",
+                       "porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl": "61d676114e9e4fec"}
+PORTER_BLOCK = SRC + "PorterBlock.inl"
+_PORTER_NAMES_R6 = re.compile(r"\b(?:Porter\w*|Cart(?:At|Yaw|Way|Room|Shown|Box|Gap|Clear|FreesPlayer|LeavesWay|X|Y|Side|Handles|Tail|Cell|Margin|Wide)?|"
+                              r"IceCarried|IceLanded|RoundOffset|GiveWay\w*|StepNears|StepAside|PutCart|ParkCart|TendPorter|SeatPorter|"
+                              r"RetirePorter|DrawCart|DrawIce|HeldBy\w*|FPorter\w*)\b")
+
+
+def porter_outside_r6(r):
+    """Each statement outside Porter.inl, Exchange.inl and PorterBlock.inl (comments and string contents blanked,
+    whitespace removed) that names the porter's state, her calls or the block test's, prefixed with its file."""
+    out = []
+    for rel in cpp_files(r):
+        if rel in (PORTER, EXCHANGE, PORTER_BLOCK):
+            continue
+        t = re.sub(r"\s+", "", blank(r.text(rel), strings=True))
+        for m in _PORTER_NAMES_R6.finditer(t):
+            a = max(t.rfind(";", 0, m.start()), t.rfind("{", 0, m.start()), t.rfind("}", 0, m.start())) + 1
+            z = t.find(";", m.end())
+            out.append(rel.rsplit("/", 1)[-1] + ":" + t[a:(len(t) if z < 0 else z + 1)])
+    return sorted(set(out))
+
+
+def porter_pins_r6(r):
+    """The pieces of porter code that differ from the round-10 read (empty when all match)."""
+    got = {}
+    try:
+        got["Porter.inl (walk-check loops and constants aside)"] = _fp(_CONSTS.sub("", _WALK_LOOP.sub("", re.sub(r"\s+", "", blank(r.text(PORTER))))))
+        got["Exchange.inl"] = _fp(blank(r.text(EXCHANGE))) if (r.root / EXCHANGE).exists() else None
+        got["PorterBlock.inl"] = _fp(blank(r.text(PORTER_BLOCK))) if (r.root / PORTER_BLOCK).exists() else None
+        m = blank(r.text(MOTH))
+        got["TendMoth"] = _fp(body(m, r"void TendMoth\(\)"))
+        got["MothPitch"] = _fp(body(m, r"const FSpindle\* MothPitch\(\)const"))
+        got["porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl"] = _fp("\n".join(porter_outside_r6(r)))
+    except Unparsed:
+        pass
+    off = [k for k, v in PORTER_FILE_PINS_R6.items() if got.get(k) != v]
+    defs = [re.sub(r"\s+", "", m.group(0)) for rel in cpp_files(r)
+            for m in re.finditer(r"(?:\b(?:static|inline|constexpr|FORCEINLINE)\s+)*\b(?:double|V|FVector2D|auto)\s+(?:Dot|Left)\s*\([^)]*\)\s*\{[^{}]*\}", blank(r.text(rel)))]
+    if sorted(defs) != sorted(PORTER_HELPERS_R5):
+        off.append("Dot/Left (Borough.cpp)")
+    return off
+
+
+def porter_pins(r):
+    """The porter code's differences from the read its shape calls for: the round-10 read when PorterStages() is defined,
+    else the e22c58a read. Empty when the code is exactly a pinned read."""
+    try:
+        r6 = bool(re.search(PORTER_TIMES_R6, blank(r.text(PORTER))))
+    except Unparsed:
+        return ["Porter.inl (unreadable)"]
+    return porter_pins_r6(r) if r6 else porter_pins_r5(r)
+
+
+# Gate round 6. Rounds 7 to 10 moved the porter's schedule out of TendPorter: PorterStages() builds the stage table and
+# PorterScheduled(T,Times) gives her pose at schedule time T; TendPorter adds the offset of a way round (RoundOffset) and
+# takes one stage a tick. The round-6 read is of that shape, on the merged tip of round 10 (gate/r6 at c0dfd83's porter).
+PORTER_TIMES_R6 = r"FPorterTimes PorterStages\(\)"
+PORTER_SCHEDULED_R6 = r"FPorterPose PorterScheduled\(double T,const FPorterTimes& Times\)const"
+STAGES_R6 = ("constdoubleHaul=(CartX-FarX)/PorterSpeed;constdoubleCarry=FMath::Abs(CartX+1.35)/PorterSpeed*1.2;"
+             "constdoubleBeat=ExchangeBeat();constdoubleTable[]={Haul,Haul+1.5,Haul+1.5+Carry,Haul+1.5+Carry+Beat,"
+             "Haul+1.5+Carry+Beat+Carry,Haul+1.5+Carry+Beat+Carry+Haul};FPorterTimesTimes;for(intI=0;I<6;++I)Times.End[I]=Table[I];"
+             "returnTimes;")
+# TendPorter's own use of the schedule, as read on the round-10 tip: the table, the stage reached at T, one stage a tick
+# (the time skipped is added to PorterHeld when she moves), the pose with the way round's offset, and the one transform.
+TEND_SCHEDULE_R6 = (
+    "constFPorterTimesTimes=PorterStages();constdouble*Stages=Times.End;",
+    "doubleT=Now-PorterStart-PorterHeld-(Stepping?Lapse:0.);intStage=0;while(Stage<6&&T>=Stages[Stage])++Stage;",
+    "doubleSkipped=0.;if(Stage>PorterStage+1){Skipped=T-Stages[PorterStage];T=Stages[PorterStage];Stage=PorterStage+1;}",
+    "FPorterPosePose=PorterScheduled(T,Times);constVOff=RoundOffset(RoundNow,T);Pose.X+=Off.X;Pose.Y+=Off.Y;"
+    "constdoubleX=Pose.X,Y=Pose.Y,Yaw=Pose.Yaw;",
+    "Porter->SetRelativeTransform(PorterPlace(X,Y,Yaw-90.));PorterAt=Next;PorterPose=Pose;",
+    "if(Skipped>0.){PorterHeld+=Skipped;",
+)
+ROUND_OFFSET_R6 = ("if(!Round.On)returnV::ZeroVector;if(Round.Stepped<1.)returnRound.From+(Round.To-Round.From)*Round.Stepped;"
+                   "if(When<=Round.Back)returnRound.To;returnRound.To*FMath::Max(0.,1.-(When-Round.Back)/Round.Ease);")
+
+
+def _stage_branches(fn, first_decl):
+    """The stage branches of a schedule function: {stage: (X expr, Y expr, statements)}, read like porter_model() reads
+    TendPorter's, and the text after the last 'if' branch (its final else)."""
+    x0, y0 = req(re.search(first_decl, fn), "default position").groups()
+    pos, end = {}, 0
+    for m in re.finditer(r"(?:\belse\s+)?\bif\(Stage==(\d)\)\{", fn):
+        text, end = brace_body(fn, m.end() - 1)
+        x, y = x0, y0
+        for st in split_top(text, ";"):
+            st = st.strip()
+            req(not re.search(r"\b[XY]\s*(\+=|-=|\*=|/=|\+\+|--)|(\+\+|--)\s*[XY]\b", st), f"stage {m.group(1)} updates X/Y in place")
+            a = re.fullmatch(r"([XY])=(?!=)(.+)", st, re.S)
+            if a:
+                x, y = (a.group(2), y) if a.group(1) == "X" else (x, a.group(2))
+            else:
+                req(not re.search(r"(?<![\w.>])[XY]\s*=(?!=)", st), f"stage {m.group(1)} assigns X/Y inside {st[:40]!r}")
+        pos[int(m.group(1))] = (x, y, text)
+    return pos, end
+
+
+def porter_model_r6(po, ex, srcs=()):
+    """porter_model() for the round-6 shape: the table read from PorterStages(), the positions from PorterScheduled(), the
+    seat, the walk check and TendPorter's use of them. The same keys as porter_model(), and yaw, pulls and carries for
+    each stage (SY-09's hold model reads them)."""
+    code = blank(po)
+    env = {}
+    consts = req(re.search(r"static constexpr double (CartX=[^;]+);", code), "porter constants").group(1)
+    for part in split_top(consts):
+        name, val = req(re.fullmatch(r"\s*(\w+)\s*=\s*(.+?)\s*", part, re.S), "porter constant").groups()
+        env[name] = cexpr(val, {})
+    req(all(k in env for k in ("CartX", "CartY", "FarX", "WalkY")), "CartX/CartY/FarX/WalkY")
+    for n in env:
+        req(len(re.findall(r"(?<![\w.>])%s\s*(?:[-+*/]?=(?!=)|\+\+|--)|(?:\+\+|--|&)\s*%s\b" % (n, n), code)) == 1, f"{n}: one constant")
+    tables = re.sub(r"\s+", "", body(code, PORTER_TIMES_R6))
+    req(tables == STAGES_R6, "PorterStages: the stage table as read on the round-10 tip")
+    req(len(re.findall(r"\bPorterStages\s*\(", code)) == 3, "PorterStages defined once and called by TendPorter and PorterPlanRound only")
+    ps = body(code, PORTER_SCHEDULED_R6)
+    flat_ps = re.sub(r"\s+", "", ps)
+    req(flat_ps.startswith("constdouble*Stages=Times.End;intStage=0;while(Stage<6&&T>=Stages[Stage])++Stage;"
+                           "constdoubleHaul=Stages[0],Carry=Stages[2]-Stages[1];doubleX=FarX,Y=WalkY,Yaw=0.;"
+                           "boolPulling=false,Carrying=true;if(Stage==0){")
+        and flat_ps.endswith("return{X,Y,Yaw,Pulling,Carrying};"), "PorterScheduled: the stage, Haul and Carry from the table, then the branches")
+    pos3, end = _stage_branches(ps, r"\bdouble X=([^,;]+),Y=([^,;]+),")
+    req(sorted(pos3) == [0, 1, 2, 3, 4, 5], "stage branches 0..5")
+    last = req(re.match(r"\s*else\s*\{([^{}]*)\}\s*return\s*\{X,Y,Yaw,Pulling,Carrying\};\s*$", ps[end:]), "stage 6 branch").group(1)
+    pos = {s: (x, y) for s, (x, y, _) in pos3.items()}
+    yaw, pulls, carries = {}, {}, {}
+    for s, (_, _, text) in pos3.items():
+        y_ = re.findall(r"(?<!\w)Yaw=([-\d.]+);", text)
+        yaw[s] = float(y_[0]) if y_ else 0.
+        req(not re.search(r"\b(Pulling|Carrying)=(?!false;|true;)", text), f"stage {s}: Pulling/Carrying set to literals")
+        pulls[s] = "Pulling=true" in text
+        carries[s] = "Carrying=false" not in text
+    tp = body(code, r"void TendPorter\(\)")
+    flat_tp = re.sub(r"\s+", "", tp)
+    for x in TEND_SCHEDULE_R6:
+        req(x in flat_tp, f"TendPorter: {x[:60]}")
+    req(re.search(r"if\(Stage>=6\)\{.*?Porter->SetVisibility\(false,true\);PorterStage=-1;PorterGone=true;.*?return;\}", flat_tp),
+        "stage 6 hides her and ends her walk")
+    req(len(re.findall(r"\bPorter->SetRelativeTransform\(", tp)) == 1, "one porter transform")
+    req(re.sub(r"\s+", "", body(code, r"static V RoundOffset\(const FPorterRound& Round,double When\)")) == ROUND_OFFSET_R6,
+        "RoundOffset: out, held, eased back linearly")
+    beats = exchange_beats(ex, srcs)
+    sp = body(code, r"void SeatPorter\(\)")
+    flat = re.sub(r"\s+", "", sp)
+    req("constdoubleSeatTime=FPlatformTime::Seconds();doubleSeatX=FarX;" in flat
+        and "C->SetRelativeTransform(PorterPlace(SeatX,WalkY,-90.));" in flat
+        and "PorterLast=FPlatformTime::Seconds();PorterStart=PorterLast-(SeatX-FarX)/PorterSpeed;PorterStage=0;" in flat
+        and "PorterPose={SeatX,WalkY,0.,true,true};PutCart(SeatX-1.25,WalkY,90.,true);" in flat,
+        "SeatPorter: seated at SeatX (FarX, or further along her haul) with her clock started as if she had walked there")
+    checks = re.findall(r"for\(double X=([^;]+);X<=([^;]+);X\+=([\d.]+)\)Check\(X,([^)]+)\);", sp)
+    req("autoCheck=[&](doubleX,doubleY){++Samples;if(Allowed(Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y,false))++Clear;" in flat
+        and flat.count("Samples") == 3 and flat.count("Clear") == 3 and "intSamples=0,Clear=0;" in flat
+        and "samplesclear%d\"),*PorterName,PorterSpeed,Samples,Clear);" in flat, "walk check counts Allowed() results")
+    req("Carrying=false" in last, "stage 6 carries nothing")
+    return {"env": env, "absolute": True, "add": 1.35, "mul": 1.2, "haul": "(CartX-FarX)/PorterSpeed", "beat": beats[0], "beats": beats,
+            "stages": ["Haul", "Haul+1.5", "Haul+1.5+Carry", "Haul+1.5+Carry+Beat", "Haul+1.5+Carry+Beat+Carry",
+                       "Haul+1.5+Carry+Beat+Carry+Haul"],
+            "pos": pos, "spawn": ("FarX", "WalkY"), "checks": checks, "yaw": yaw, "pulls": pulls, "carries": carries, "shape": "r6"}
+
+
 def read_porter_model(r, po):
     """porter_model() with Exchange.inl and the source texts when TendPorter's Beat is ExchangeBeat()."""
     porter_source_guard(r)
+    if re.search(PORTER_TIMES_R6, blank(po)):
+        return porter_model_r6(po, r.text(EXCHANGE), source_texts(r))
     if re.search(r"\bconst double Beat=ExchangeBeat\(\);", blank(po)):
         return porter_model(po, r.text(EXCHANGE), source_texts(r))
     return porter_model(po)
@@ -1133,14 +1301,16 @@ def ch12(r):
     evening = "if(GMarketPhase==MarketEvening)return;" in flat_sp and flat_sp.find("if(GMarketPhase==MarketEvening)return;") < flat_sp.find("Cart=PorterPiece(")
     ice = "if(Stage==3&&!IceLanded){if(auto*B=Blocks.Find({-12,4})){IceLanded=PorterPiece(" in flat_tp
     midday = "if(Cart&&!PorterParked&&(GMarketPhase==MarketMidday||" in flat_tp
-    pins = porter_pins_r5(r)
+    pins = porter_pins(r)
+    r6 = model.get("shape") == "r6"
+    read = "the round-10 tip" if r6 else "e22c58a"
     measured = (f"Carry={form} = {run['carry']:.3f} s at v={speed} ({sign} for every v>0); "
                 f"stages reached {stages}; beat {run['beat_len']} s (Beat {model['beat']:g}"
                 + (f"; ExchangeBeat() {' or '.join(f'{b:g}' for b in model['beats'])} s, both modelled" if len(model["beats"]) > 1 else "") + "); "
                 f"largest position jump {worst[0]:.2f} m ({where}; paces {[round(v, 2) for v in paces]} m/s); "
                 f"walk check {nsamp} samples, positions more than {tol:g} m off its lines in stages {off} (worst {gap} m over every pace and Beat); "
                 f"code read: no cart built in the evening {evening}, ice set down at stage 3 {ice}, cart parked at midday {midday}; "
-                f"code as read on e22c58a {not pins}" + (f" (differs: {pins})" if pins else ""))
+                f"code as read on {read} {not pins}" + (f" (differs: {pins})" if pins else ""))
     why = game_outputs(r)[1] if r.glob(RUNS + "**/*") else []
 
     def mornings(s):  # unbound logs (counterexamples only): a new run starts when the stage number does not rise
@@ -1182,7 +1352,7 @@ def ch12(r):
         v = TESTED_ONLY
     if v != DISPROVED and pins:
         v = UNKNOWN
-        miss.append(f"the gate re-read for this porter code ({', '.join(pins)} differ from the e22c58a read; the pins guard what the "
+        miss.append(f"the gate re-read for this porter code ({', '.join(pins)} differ from the {read} read; the pins guard what the "
                     "model does not read: the helpers, the exchange's visibility calls, the cart's evening and midday rules, the ice)")
     table = re.findall(r"^\| (\d) \|.*\| ([\d.]+) s \|\s*$", doc, re.M)
     if "PORTER_TABLE" in doc:
@@ -1192,9 +1362,22 @@ def ch12(r):
         tnote = f"Spindle.md porter table {'agrees with' if agree else 'differs from'} the modelled stage ends at {speed} m/s"
     else:
         tnote = "Spindle.md has no porter table"
-    notes = (f"{tnote}. Code read proves the order and continuity for frames shorter than the shortest stage ({shortest:.2f} s "
-             "at these paces): TendPorter's while loop can move several stages in one tick and runs the stage-entry code (ParkCart, "
-             "StartExchange, the ice) only for the stage it lands on, so a longer frame skips stages. 'clear == samples' is the "
+    if r6:
+        # Round 6: TendPorter takes one stage a tick (round 8), so the stage-entry code runs for every stage whatever the
+        # frame length; a way round (round 10) adds an offset that moves continuously (RoundOffset, pinned), off the lines
+        # the walk check samples; its places are tested by PorterPlanRound's own footing test, which logs nothing.
+        order = ("Code read proves the order for any frame length: TendPorter takes at most one stage a tick (a longer frame "
+                 "starts the next stage from its start and adds the time skipped to PorterHeld), so the stage-entry code "
+                 "(ParkCart, StartExchange, the ice) runs for every stage. Positions are continuous on the schedule; a way round "
+                 "(PorterPlanRound) adds an offset of up to 1.2 m across her line that RoundOffset moves continuously (out with "
+                 "her clock standing, held, eased back), and those places are off the lines the walk check samples: the plan "
+                 "tests their footing itself, unlogged. She can be seated past a taken seat (PorterSeatPast) with her clock "
+                 "started as if she had walked there, which keeps her schedule position continuous. ")
+    else:
+        order = (f"Code read proves the order and continuity for frames shorter than the shortest stage ({shortest:.2f} s "
+                 "at these paces): TendPorter's while loop can move several stages in one tick and runs the stage-entry code (ParkCart, "
+                 "StartExchange, the ice) only for the stage it lands on, so a longer frame skips stages. ")
+    notes = (f"{tnote}. " + order + "'clear == samples' is the "
              f"runtime Allowed() result, so only a bound morning-run log can carry it (logs found {len(logs)}, bound "
              f"{len({p for p, *_ in seats})}). Stage 0 and 6 are not logged as 'stage' lines: SeatPorter sets stage 0 and stage 6 "
              "logs 'left'. Porter reuses SK_EX_Mara.")
@@ -3453,7 +3636,7 @@ def _delta_deg(a, b):
     return d - 360. if d > 180. else d
 
 
-def porter_walk_into_r5(run, hold, dt=1 / 20):
+def porter_walk_into_r5(run, hold, dt=1 / 20, t0=0.0, seat_x=None, only=None):
     """Still-player block test by model, on the e22c58a rule. A player stands still at each place (0.05 m grid, every
     place within the overlap radius of her path or within the player padding of any place the cart or the ice is drawn)
     from before the morning starts. As TendPorter does it: she is seated only if PorterSeatFree (her seat 0.6 m, the cart
@@ -3467,20 +3650,24 @@ def porter_walk_into_r5(run, hold, dt=1 / 20):
     they move), against the player point padded by the overlap counter's 0.22 m, and her centre against its 0.45 m.
 
     Returns [(x, y, gap, stage, scenario, kind)]: kind 'walk', 'ice', 'cart pass', 'cart parked', 'cart midday', 'seated'
-    (anything already within reach on her first frame)."""
+    (anything already within reach on her first frame).
+
+    Round 6: with seat_x she is seated at seat_x (her clock at t0, as if she had walked there) and only the places in
+    only are tried, each as if her seat had been taken by that player (PorterSeatPast); the midday cart is not tried
+    again there. Without them it is the e22c58a test unchanged."""
     k = hold["k"]
     env, st = run["env"], run["st"]
     pad, rad, padp = hold["pad"], hold["radius"], hold["pad_player"]
     off, pyaw = hold["pull"]
     side, back, tail = k["CartSide"], k["CartHandles"], k["CartTail"]
-    poses, t = [], 0.0
+    poses, t = [], t0
     while run["stage"](t) < 6:
         s = run["stage"](t)
         x, y = run["where"](s, t)
         poses.append((x, y, hold["yaw"][s], hold["pulls"][s], hold["carry"][s], s))
         t += dt
     req(len(poses) > 2, "porter path")
-    first = (env["FarX"], env["WalkY"], hold["seat_yaw"], True, True, 0)
+    first = (env["FarX"] if seat_x is None else seat_x, env["WalkY"], hold["seat_yaw"], True, True, 0)
 
     def code_gap(p, ps):
         g_ = 1e9
@@ -3595,7 +3782,7 @@ def porter_walk_into_r5(run, hold, dt=1 / 20):
             for gy in range(math.floor(y0 / g), math.ceil(y1 / g) + 1):
                 if keep(gx * g, gy * g):
                     cand.add((round(gx * g, 3), round(gy * g, 3)))
-    for ps in poses:
+    for ps in (poses if only is None else ()):  # round 6: with only, the places are given
         grid(ps[0] - rad, ps[0] + rad, ps[1] - rad, ps[1] + rad, lambda px, py, ps=ps: (px - ps[0]) ** 2 + (py - ps[1]) ** 2 < rad * rad)
     # Within one stage the cart and the ice move along one axis, so the union of a piece's drawn places is the bound of
     # its first and last: the candidates are the grid points within the padding of those swept pieces.
@@ -3605,17 +3792,17 @@ def porter_walk_into_r5(run, hold, dt=1 / 20):
             if rects:
                 kk = (ps[5], what)
                 per_stage[kk] = bound2(per_stage[kk], rects) if kk in per_stage else rects
-    for rects in [parked] + list(per_stage.values()):
+    for rects in ([parked] + list(per_stage.values()) if only is None else ()):
         for rr in rects:
             grid(rr[0] - padp, rr[1] + padp, rr[2] - padp, rr[3] + padp, lambda px, py, rr=rr: _cart_gap((px, py), [rr]) < padp)
-    seat = (env["FarX"], env["WalkY"])
+    seat = first[:2]
     out = []
-    for p in sorted(cand):
+    for p in sorted(cand if only is None else set(only)):
         px, py = p
         key = (math.floor(px / cell), math.floor(py / cell))
         gm = _cart_gap(p, parked)
         clear_a = _rect_gap(p, (env["CartX"], env["CartY"]), 0., -side, side, back, tail) >= k["PorterClear"]
-        if clear_a and gm < padp:  # the midday cart (and the parked one, A) is shown only where CartClear holds
+        if clear_a and gm < padp and only is None:  # the midday cart (and the parked one, A) is shown only where CartClear holds
             out.append((px, py, round(gm, 2), -1, "A", "cart midday"))
         if math.hypot(px - seat[0], py - seat[1]) < hold["seat"] or code_gap(p, first) < pad:
             continue  # never seated while the player stands here; the cart stays hidden
@@ -3791,6 +3978,434 @@ def sy09_r5(r, po, code, nocol, srcs):
     return Result("SY-09", "systems", v, measured, "0 interpenetrations in a scripted block test", src, notes, missing=miss)
 
 
+# ---------------------------------------------------------------- SY-09, round 6 (the round-10 porter)
+#
+# Rounds 7 to 10 changed the hold's shape: PorterBlocked(Stall,From,To,PoseFrom,PoseTo) returns who holds her (the
+# player first, then vendors, then residents), her own step is StepNears and what moves with her PorterSweeps(From,To,
+# Who,Ahead); residents step aside (StepAside); a still holder is walked round (PorterPlanRound) after 2.5 s; a taken
+# seat moves her seat along her haul (PorterSeatPast); she takes one stage a tick. The round-6 model reads that shape,
+# pinned whole as read on the round-10 tip (porter_pins_r6), and argues safety against a player who stands still in two
+# parts: the schedule's own places by the e22c58a simulation (porter_walk_into_r5, her seat moved as the code moves it),
+# and a way round by the hold's structure, since every place a plan picks is drawn only after the same hold passes.
+PB_R6 = r"FPorterHold PorterBlocked\(const FSpindle& Stall,const V& From,const V& To,const FPorterPose& PoseFrom,const FPorterPose& PoseTo\)const"
+# What TendPorter does with the hold, as read on the round-10 tip (whitespace removed): the move tried is the move drawn.
+TEND_HOLD_R6 = (
+    "constVNext=Stall?Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y:PorterAt;",
+    "constFPorterHoldBy=Stall?PorterBlocked(*Stall,PorterAt,Next,PorterPose,Pose):FPorterHold();constboolBlocked=By.Kind!=HeldByNoOne;",
+    "constboolParkWait=Stall&&PorterStage==0&&Stage>=1&&!CartClear(*Stall);",
+    "constboolWaiting=Blocked||Parking;",
+    "if(!Waiting){if(Stage!=PorterStage){if(Stage==1&&Cart)ParkCart();",
+    "Porter->SetRelativeTransform(PorterPlace(X,Y,Yaw-90.));PorterAt=Next;PorterPose=Pose;if(IceCarried)IceCarried->SetVisibility(Carrying);"
+    "if(Pulling&&Cart)PutCart(X-1.25,Y,90.,true);",
+)
+# The 'Known' points of the block test (PorterBlock.inl's BlockKnown, pitch-local metres): each names a counterexample an
+# earlier gate model found. A bound block test must cover them.
+TRAP_CODE_R6 = ("a re-check of CartWay/CartRoom when a block within CartMargin of the cart changes LOD (CartWay is still read "
+                "once a seating, from the solids of that moment, so a block that streams in or changes LOD later is never "
+                "re-checked; the block test rebuilds the Moth block afresh for every point and cannot show this)")
+AFTER_LEAVE_R6 = ("a block test that also stands the player inside a cart left unparked on the walk after she has gone "
+                  "(TendPorter still returns before its overlap counter at stage 6)")
+
+
+def porter_hold_r6(code, model):
+    """The round-10 hold, seat, sweep, parking and overlap rules (Porter.inl, comments and #if 0 blanked) read into the
+    numbers porter_walk_into_r5 takes, and the seat-past rule. Porter.inl is pinned whole (porter_pins_r6), so these
+    read numbers from known text; each also fails cleanly if the text moves."""
+    flat = re.sub(r"\s+", "", code)
+    fb = lambda h: re.sub(r"\s+", "", body(code, h))  # noqa: E731
+    k = {}
+    for decl in re.findall(r"staticconstexprdouble((?:\w+=-?[\d.]+,)*\w+=-?[\d.]+);", flat):
+        for part in decl.split(","):
+            n, v_ = part.split("=")
+            req(n not in k, f"{n} declared once")
+            k[n] = float(v_)
+    for n in ("CartX", "CartY", "WalkY", "FarX", "CartSide", "CartHandles", "CartTail", "IceSide", "IceNear", "IceFar", "PorterPad", "PorterClear"):
+        req(n in k and len(re.findall(r"(?<![\w.>])%s\s*(?:[-+*/]?=(?!=)|\+\+|--)|(?:\+\+|--|&)\s*%s\b" % (n, n), code)) == 1, f"{n}: one constant")
+    sn = req(re.fullmatch(
+        r"constVStep=To-From;constdoubleLen=Step\.Size\(\);if\(Len<([\d.]+e-\d+)\)returnfalse;constVSweep=Step\+Step/Len\*Ahead;"
+        r"constdoubleU=FMath::Clamp\(Dot\(Who-From,Sweep\)/Sweep\.SizeSquared\(\),0\.,1\.\);"
+        r"constdoubleD=\(Who-\(From\+Sweep\*U\)\)\.Size\(\);returnD<([\d.]+)&&D<\(Who-From\)\.Size\(\);",
+        fb(r"static bool StepNears\(const V& From,const V& To,const V& Who,double Ahead\)")), "StepNears: her step swept ahead, held only nearer")
+    pb = req(re.match(r"if\(StepNears\(From,To,Here,([\d.]+)\)\|\|PorterSweeps\(PoseFrom,PoseTo,PorterLocal\(Stall,Here\),([\d.]+)\)\)"
+                      r"return\{HeldByPlayer,-1\};", fb(PB_R6)), "PorterBlocked: the player first, her step and what moves with her")
+    req(pb.group(1) == pb.group(2), "one look-ahead for her step and the sweep")
+    swm = req(re.fullmatch(
+        r"if\(!To\.Pulls&&!To\.Carries\)returnfalse;constVStep\(To\.X-From\.X,To\.Y-From\.Y\);"
+        r"constdoubleLen=Step\.Size\(\),Turn=FMath::FindDeltaAngleDegrees\(From\.Yaw,To\.Yaw\);"
+        r"constVReach=Len<([\d.]+e-\d+)\?V::ZeroVector:Step\*\(\(Len\+Ahead\)/Len\);"
+        r"constintTurns=FMath::CeilToInt\(FMath::Abs\(Turn\)/([\d.]+)\),Steps=FMath::CeilToInt\(Reach\.Size\(\)/([\d.]+)\);"
+        r"FPorterPoseAt=To;At\.X=From\.X;At\.Y=From\.Y;At\.Yaw=From\.Yaw;constdoubleWas=PorterBodyGap\(Who,At\);"
+        r"doubleGap=Was;for\(intK=1;K<=Turns;\+\+K\)\{At\.Yaw=From\.Yaw\+Turn\*K/Turns;Gap=FMath::Min\(Gap,PorterBodyGap\(Who,At\)\);\}"
+        r"At\.Yaw=To\.Yaw;for\(intK=1;K<=Steps;\+\+K\)\{At\.X=From\.X\+Reach\.X\*K/Steps;At\.Y=From\.Y\+Reach\.Y\*K/Steps;"
+        r"Gap=FMath::Min\(Gap,PorterBodyGap\(Who,At\)\);\}returnGap<PorterPad&&Gap<Was;",
+        fb(r"static bool PorterSweeps\(const FPorterPose& From,const FPorterPose& To,const V& Who,double Ahead\)")),
+        "PorterSweeps: the cart and the ice swept, held only nearer")
+    bg = req(re.fullmatch(r"returnFMath::Min\(Pose\.Pulls\?CartGap\(P,Pose\.X-([\d.]+),Pose\.Y,([\d.]+)\):1\.e9,"
+                          r"Pose\.Carries\?IceGap\(P,Pose\.X,Pose\.Y,Pose\.Yaw\):1\.e9\);",
+                          fb(r"static double PorterBodyGap\(const V& P,const FPorterPose& Pose\)")), "PorterBodyGap")
+    req("staticdoubleCartGap(constV&P,doubleX,doubleY,doubleYaw){returnPorterRectGap(P,V(X,Y),Yaw,-CartSide,CartSide,CartHandles,CartTail);}" in flat
+        and "staticdoubleIceGap(constV&P,doubleX,doubleY,doubleYaw){returnPorterRectGap(P,V(X,Y),Yaw-90.,-IceSide,IceSide,IceNear,IceFar);}" in flat,
+        "CartGap and IceGap: the code's footprints")
+    req(fb(r"static double PorterRectGap\(") == "constVD=(P-Mid).GetRotated(-Yaw);returnFMath::Sqrt(FMath::Square(FMath::Max3(X0-D.X,0.,D.X-X1))"
+        "+FMath::Square(FMath::Max3(Y0-D.Y,0.,D.Y-Y1)));", "PorterRectGap: distance to a turned rectangle")
+    seat = req(re.match(r"constVSeat=Stall\.Centre\+Stall\.Axis\*Along\+Left\(Stall\.Axis\)\*WalkY;constFPorterPoseFirst\{Along,WalkY,([-\d.]+),true,true\};"
+                        r"autoClear=\[&\]\(constV&Who\)\{return\(Who-Seat\)\.Size\(\)>=([\d.]+)&&PorterBodyGap\(PorterLocal\(Stall,Who\),First\)>=PorterPad;\};"
+                        r"if\(!Clear\(Here\)\)returnfalse;", fb(r"bool PorterSeatFree\(const FSpindle& Stall,double Along\)const")),
+               "PorterSeatFree: her seat and the first poses clear")
+    past = req(re.fullmatch(
+        r"autoAt=\[&\]\(doubleAlong\)\{returnStall\.Centre\+Stall\.Axis\*Along\+Left\(Stall\.Axis\)\*WalkY;\};"
+        r"for\(doubleAlong=FarX\+([\d.]+);Along<=CartX-([\d.]+);Along\+=([\d.]+)\)\{if\(!PorterSeatFree\(Stall,Along\)\|\|!Allowed\(At\(Along\),false\)\)continue;"
+        r"constFPorterPoseSeat\{Along,WalkY,0\.,true,true\},Onward\{Along\+([\d.]+),WalkY,0\.,true,true\};"
+        r"if\(PorterBlocked\(Stall,At\(Along\),At\(Along\+\4\),Seat,Onward\)\.Kind!=HeldByPlayer\)returnAlong;\}returnCartX;",
+        fb(r"double PorterSeatPast\(const FSpindle& Stall\)")), "PorterSeatPast: the first free place along her haul")
+    req(fb(r"void ParkCart\(\)") == "if(!Cart||PorterParked)return;auto*B=Blocks.Find({-12,4});constFSpindle*Stall=MothPitch();"
+        "if(!B||!Stall||!CartClear(*Stall)||!CartWay)return;PutCart(CartX,CartY,0.,true);B->Solid.Add(CartBox(*Stall));PorterParked=true;",
+        "ParkCart: parks and shows the cart only when CartClear and CartWay")
+    req(re.fullmatch(r"if\(CartWay<0\)\{CartWay=CartLeavesWay\(Stall\)\?1:0;if\(!CartWay\)UE_LOG\(LogTemp,Warning,TEXT\(\"[^\"]*\"\)\);\}"
+                     r"returnCartGap\(PorterLocal\(Stall,Here\),CartX,CartY,0\.\)>=PorterClear&&CartFreesPlayer\(Stall\);",
+                     fb(r"bool CartClear\(const FSpindle& Stall\)")), "CartClear")
+    tp = fb(r"void TendPorter\(\)")
+    req(tp.startswith("SeatPorter();StepAside();if(Cart&&!PorterParked&&(GMarketPhase==MarketMidday||PorterStage>=1||PorterGone))ParkCart();"
+                      "if(!Porter.IsValid()||PorterStage<0)return;"), "TendPorter: seat, residents aside, park, then walk")
+    for x in TEND_HOLD_R6:
+        req(x in tp, f"TendPorter: {x[:60]}")
+    parking = req(re.search(r"constboolParking=ParkWait&&Now-PorterParkSince<=([\d.]+);", tp), "Parking")
+    over = req(re.search(r"autoTouches=\[&\]\(constV&Who\)\{constVL=PorterLocal\(\*Stall,Who\);return\(Who-PorterAt\)\.Size\(\)<([\d.]+)\|\|"
+                         r"PorterBodyGap\(L,PorterPose\)<([\d.]+)\|\|\(Cart&&CartShown&&CartGap\(L,CartAt\.X,CartAt\.Y,CartYaw\)<([\d.]+)\);\};", tp),
+               "overlap counter: her point, the ice and the cart")
+    req(over.group(2) == over.group(3), "one player padding for the ice and the cart")
+    req("if(CountsNow&&Touches(Here))++PorterOverlaps;" in tp, "the player's overlap frames counted once an engine frame")
+    off, pyaw = float(bg.group(1)), float(bg.group(2))
+    req((off, pyaw) == (1.25, 90.), "the cart is drawn where PorterBodyGap sweeps it, 1.25 m behind her, turned 90")
+    parts = cart_parts(code)
+    req(min(p[0] for p in parts) >= -k["CartSide"] - 1e-9 and max(p[1] for p in parts) <= k["CartSide"] + 1e-9
+        and min(p[2] for p in parts) >= k["CartHandles"] - 1e-9 and max(p[3] for p in parts) <= k["CartTail"] + 1e-9,
+        "DrawCart's pieces lie inside CartGap's footprint")
+    sp = fb(r"void SeatPorter\(\)")
+    ice = req(re.search(r"Porter=C;IceCarried=PorterPiece\(\[\]\(FPen&P\)\{DrawIce\(P,([\d.]+)\);\},C\);"
+                        r"IceCarried->SetRelativeTransform\(FTransform\(FRotator\(0,0,0\),Z\(([-\d.]+),([-\d.]+),([-\d.]+)\)\)\);", sp), "the carried ice")
+    ox, oy = float(ice.group(2)) / 100., float(ice.group(3)) / 100.
+    ice_parts = []
+    for _, st in top_statements(fb(r"static void DrawIce\(FPen& P,double Size\)")):
+        b = req(re.fullmatch(r"P\.Box\((.*)\);", st), f"DrawIce statement {st[:40]!r}")
+        x, y, _, w, d = (cexpr(a, {"Size": float(ice.group(1))}) for a in split_top(b.group(1))[:5])
+        ice_parts.append((x - abs(w) / 2 + ox, x + abs(w) / 2 + ox, y - abs(d) / 2 + oy, y + abs(d) / 2 + oy, "ice"))
+    req(min(p[0] for p in ice_parts) >= -k["IceSide"] - 1e-9 and max(p[1] for p in ice_parts) <= k["IceSide"] + 1e-9
+        and min(p[2] for p in ice_parts) >= k["IceNear"] - 1e-9 and max(p[3] for p in ice_parts) <= k["IceFar"] + 1e-9,
+        "DrawIce's boxes on her rig lie inside IceGap's footprint")
+    return {"k": k, "eps": float(sn.group(1)), "ahead": float(pb.group(1)), "reach": float(sn.group(2)), "nearer": True,
+            "sw_eps": float(swm.group(1)), "sw_ahead": float(pb.group(2)), "turn_step": float(swm.group(2)), "sw_step": float(swm.group(3)),
+            "pull": (off, pyaw), "seat": float(seat.group(2)), "seat_yaw": float(seat.group(1)), "release": float(parking.group(1)),
+            "radius": float(over.group(1)), "pad": k["PorterPad"], "pad_player": float(over.group(2)), "parts": parts, "ice": ice_parts,
+            "yaw": dict(model["yaw"]), "carry": dict(model["carries"]), "pulls": dict(model["pulls"]),
+            "past": (float(past.group(1)), float(past.group(2)), float(past.group(3)), float(past.group(4)))}
+
+
+def porter_seat_past(p, hold, env):
+    """PorterSeatPast for a still player at p (pitch-local): the first place along her haul where her seat is free and her
+    first step is not held for the player, or None (she is not seated; the cart stays hidden). Allowed() is read at run
+    time and is taken to pass at every place: a place it refuses only moves her seat further along, where the same test
+    is made."""
+    k = hold["k"]
+    off, pyaw = hold["pull"]
+    start, short, step, onward = hold["past"]
+    i = 0
+    while True:
+        along = env["FarX"] + start + i * step
+        if along > env["CartX"] - short + 1e-9:
+            return None
+        i += 1
+        gap = min(_rect_gap(p, (along - off, env["WalkY"]), pyaw, -k["CartSide"], k["CartSide"], k["CartHandles"], k["CartTail"]),
+                  _rect_gap(p, (along, env["WalkY"]), hold["seat_yaw"] - 90., -k["IceSide"], k["IceSide"], k["IceNear"], k["IceFar"]))
+        if math.hypot(p[0] - along, p[1] - env["WalkY"]) < hold["seat"] or gap < k["PorterPad"]:
+            continue
+        a, b = (along, env["WalkY"]), (along + onward, env["WalkY"])
+        if porter_blocked(a, b, p, hold):
+            continue
+        # PorterSweeps for the step Seat -> Onward (no turn): the cart and the ice swept PorterSweeps' look-ahead further.
+        ln = onward + hold["sw_ahead"]
+        steps = math.ceil(ln / hold["sw_step"])
+        def g_at(x):  # noqa: E306
+            return min(_rect_gap(p, (x - off, env["WalkY"]), pyaw, -k["CartSide"], k["CartSide"], k["CartHandles"], k["CartTail"]),
+                       _rect_gap(p, (x, env["WalkY"]), hold["seat_yaw"] - 90., -k["IceSide"], k["IceSide"], k["IceNear"], k["IceFar"]))
+        was = g_at(along)
+        swept = min([was] + [g_at(along + ln * q / steps) for q in range(1, steps + 1)])
+        if swept < k["PorterPad"] and swept < was:
+            continue
+        return along
+
+
+_R6_CACHE = {}
+
+
+def porter_hits_r6(model, hold, speed):
+    """The still-player test on the round-10 schedule at every Beat: her seat at FarX (porter_walk_into_r5), and for each
+    place that takes her seat, the seat PorterSeatPast gives her, with her clock started as the code starts it."""
+    key = (repr(sorted((k_, repr(v_)) for k_, v_ in hold.items())), repr(sorted((k_, repr(v_)) for k_, v_ in model.items())), speed)
+    if key in _R6_CACHE:
+        return _R6_CACHE[key]
+    env, k = model["env"], hold["k"]
+    off, pyaw = hold["pull"]
+    g = .05
+    taken = []
+    x0, x1 = env["FarX"] - off - abs(k["CartHandles"]) - k["PorterPad"] - .1, env["FarX"] + hold["seat"] + k["IceFar"] + .1
+    y0, y1 = env["WalkY"] - hold["seat"] - .2, env["WalkY"] + hold["seat"] + .2
+    for gx in range(math.floor(x0 / g), math.ceil(x1 / g) + 1):
+        for gy in range(math.floor(y0 / g), math.ceil(y1 / g) + 1):
+            p = (round(gx * g, 3), round(gy * g, 3))
+            gap = min(_rect_gap(p, (env["FarX"] - off, env["WalkY"]), pyaw, -k["CartSide"], k["CartSide"], k["CartHandles"], k["CartTail"]),
+                      _rect_gap(p, (env["FarX"], env["WalkY"]), hold["seat_yaw"] - 90., -k["IceSide"], k["IceSide"], k["IceNear"], k["IceFar"]))
+            if math.hypot(p[0] - env["FarX"], p[1] - env["WalkY"]) < hold["seat"] or gap < k["PorterPad"]:
+                taken.append(p)
+    groups = collections.defaultdict(list)
+    for p in taken:
+        a = porter_seat_past(p, hold, env)
+        if a is not None:
+            groups[a].append(p)
+    hits = []
+    for b in model["beats"]:
+        run = porter_run(model, speed, b)
+        hits += porter_walk_into_r5(run, hold)
+        for a, ps in groups.items():
+            hits += porter_walk_into_r5(run, hold, t0=(a - env["FarX"]) / speed, seat_x=a, only=ps)
+    out = (sorted(set(hits)), len(taken), sorted(groups))
+    _R6_CACHE[key] = out
+    return out
+
+
+# The scripted block test's log (PorterBlock.inl): whole engine lines 'PORTERBLOCK <kind> key=value ...' in a fixed order.
+_PB = r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*PORTERBLOCK "
+_PB_BEGIN = re.compile(_PB + r"begin sha=(\S+) points=(\d+) from=(\d+) to=(\d+) timeout=([\d.]+) stuck=([\d.]+) phase=(\w+)[ \t]*\r?$", re.M)
+_PB_PLACE = re.compile(_PB + r"place i=(\d+) x=(-?[\d.]+) y=(-?[\d.]+) wx=\S+ wy=\S+ stand=([01])[ \t]*\r?$", re.M)
+_PB_POINT = re.compile(_PB + r"point i=(\d+) x=(-?[\d.]+) y=(-?[\d.]+) stand=([01]) seated=([01]) stage=(-?\d+) waits=(\d+) held=([\d.]+)"
+                       r"(?: rounds=(\d+) rests=(\d+))? left=([01]) parked=([01]) end=(\w+) body=(\S+) cart=(\S+) ice=(\S+) overlaps=(\S+) "
+                       r"residents=(\d+) secs=([\d.]+)[ \t]*\r?$", re.M)
+_PB_TRAP = re.compile(_PB + r"trap i=(\d+) parked=([01]) before=(\d+) after=(\d+) arrived=(\d+) trapped=([01])[ \t]*\r?$", re.M)
+_PB_DONE = re.compile(_PB + r"complete points=(\d+) overlaps=(\d+) trapped=(\d+)[ \t]*\r?$", re.M)
+_PB_ANY = re.compile(r"PORTERBLOCK (\w+)")
+_MOTH = r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH porter "
+_STEPPED = re.compile(_MOTH + r"stepped round (?:player|vendor \d+|resident \d+ \S+) at stage [0-6] after [\d.]+ s[ \t]*\r?$", re.M)
+_RESTS = re.compile(_MOTH + r"sets the ice down for (?:player|vendor \d+|resident \d+ \S+) at stage [0-6] after [\d.]+ s[ \t]*\r?$", re.M)
+
+
+def porter_block_log(txt):
+    """A block-test log read strictly: None if it holds no begin line; else a dict with the begin fields, the points (each
+    with its trap line and the way-round and set-down lines logged between its place line and its point line), the
+    complete line, and 'errors', the reasons it cannot be read as one whole run."""
+    begins = _PB_BEGIN.findall(txt)
+    if not begins and "PORTERBLOCK" not in txt:
+        return None
+    err = []
+    if len(begins) != 1:
+        return {"errors": [f"{len(begins)} begin lines"], "points": [], "sha": None}
+    sha, n, a, z, timeout, stuck, phase = begins[0]
+    places = list(_PB_PLACE.finditer(txt))
+    points = list(_PB_POINT.finditer(txt))
+    traps = {int(m.group(1)): m for m in _PB_TRAP.finditer(txt)}
+    done = _PB_DONE.findall(txt)
+    kinds = collections.Counter(m.group(1) for m in _PB_ANY.finditer(txt))
+    if kinds.get("fail"):
+        err.append("a fail line")
+    if len(done) != 1:
+        err.append(f"{len(done)} complete lines")
+    # Every PORTERBLOCK line must be one the strict patterns read: a point line in another shape is not skipped.
+    if kinds.get("point", 0) != len(points) or kinds.get("trap", 0) != len(traps) or kinds.get("place", 0) != len(places):
+        err.append("a PORTERBLOCK line in an unknown shape")
+    idx = [int(m.group(1)) for m in points]
+    if idx != list(range(int(a), int(z))):
+        err.append(f"points {idx[:3]}.. are not {a}..{int(z) - 1} in order")
+    if done and int(done[0][0]) != len(points):
+        err.append("the complete line's count differs from the point lines")
+    shapes = {m.group(9) is not None for m in points}
+    if len(shapes) > 1:
+        err.append("point lines with and without rounds=/rests=")
+    rows = []
+    for m in points:
+        i = int(m.group(1))
+        pl = [p for p in places if int(p.group(1)) == i and p.start() < m.start()]
+        seg = txt[pl[-1].end():m.start()] if pl else ""
+        t = traps.get(i)
+        rows.append({"i": i, "x": float(m.group(2)), "y": float(m.group(3)), "stand": m.group(4) == "1", "seated": m.group(5) == "1",
+                     "stage": int(m.group(6)), "waits": int(m.group(7)), "held": float(m.group(8)),
+                     "rounds": None if m.group(9) is None else int(m.group(9)), "rests": None if m.group(10) is None else int(m.group(10)),
+                     "left": m.group(11) == "1", "parked": m.group(12) == "1", "end": m.group(13),
+                     "overlaps": None if m.group(17) == "none" else int(m.group(17)) if m.group(17).isdigit() else -1,
+                     "stepped": len(_STEPPED.findall(seg)), "rests_logged": len(_RESTS.findall(seg)), "placed": bool(pl),
+                     "trap": None if t is None else {"parked": t.group(2) == "1", "before": int(t.group(3)), "after": int(t.group(4)),
+                                                     "trapped": t.group(6) == "1"}})
+        if t is None:
+            err.append(f"point {i} has no trap line")
+    return {"sha": sha, "points": rows, "phase": phase, "stuck": float(stuck), "timeout": float(timeout), "errors": err,
+            "complete": tuple(int(x) for x in done[0]) if len(done) == 1 else None,
+            "format": "round 10" if shapes == {True} else "round 8" if shapes == {False} else "mixed"}
+
+
+def block_known(r):
+    """PorterBlock.inl's BlockKnown points (pitch-local metres), or [] if it is not in the source."""
+    if not r.has(PORTER_BLOCK):
+        return []
+    m = re.search(r"static constexpr double BlockKnown\[\]\[2\]=\{(.*?)\};", blank(r.text(PORTER_BLOCK)), re.S)
+    return [(float(a), float(b)) for a, b in re.findall(r"\{(-?[\d.]+),(-?[\d.]+)\}", re.sub(r"\s+", "", m.group(1)))] if m else []
+
+
+def block_judgement(d, commit, known, cartbox):
+    """What a block-test log shows, as (safe, live, trap, why): safe when it is one whole run of this harness's format
+    with overlaps 0 at every seated point; live when every point also ends 'left' (a stuck, timed-out or unseated point is
+    never liveness evidence: she did not pass the player there); trap when every trap line has trapped=0, the cart parked
+    at one point or more, and parked points stand on all four sides of CartBox. why lists what fails, in order."""
+    why = list(d["errors"])
+    if d["sha"] != commit:
+        why.append(f"begin sha {str(d['sha'])[:8]} is not the run's commit {commit[:8]}")
+    if d.get("phase") != "Morning":
+        why.append("not a morning")
+    if d.get("format") != "round 10":
+        why.append(f"{d.get('format')} point lines (this harness logs rounds= and rests= on every point)")
+    pts = d["points"]
+    have = {(round(p["x"], 3), round(p["y"], 3)) for p in pts}
+    lost = [q for q in known if (round(q[0], 3), round(q[1], 3)) not in have]
+    if lost:
+        why.append(f"Known points not run: {lost[:2]}")
+    bad_count = [p["i"] for p in pts if p["rounds"] is not None and (p["rounds"] != p["stepped"] or p["rests"] != p["rests_logged"])]
+    if bad_count:
+        why.append(f"rounds=/rests= disagree with the logged ways round and set-downs at points {bad_count[:3]}")
+    whole = not why
+    over = [p["i"] for p in pts if p["seated"] and p["overlaps"] != 0]
+    safe = whole and not over and d["complete"] is not None and d["complete"][1] == 0
+    notleft = [(p["i"], p["end"]) for p in pts if p["end"] != "left"]
+    live = safe and not notleft
+    traps = [p["trap"] for p in pts if p["trap"]]
+    trapped = [p["i"] for p in pts if p["trap"] and p["trap"]["trapped"]]
+    sides = set()
+    for p in pts:
+        if p["trap"] and p["trap"]["parked"] and not p["trap"]["trapped"]:
+            x0, x1, y0, y1 = cartbox
+            sides |= ({"W"} if p["x"] < x0 else set()) | ({"E"} if p["x"] > x1 else set()) | ({"S"} if p["y"] < y0 else set()) | ({"N"} if p["y"] > y1 else set())
+    trap = live and len(traps) == len(pts) and not trapped and d["complete"][2] == 0 and sides == {"W", "E", "S", "N"}
+    return safe, live, trap, {"errors": why, "overlaps": over, "notleft": notleft, "trapped": trapped, "sides": sorted(sides)}
+
+
+def sy09_r6(r, po, code, nocol, srcs):
+    """SY-09 on the round-10 shape: the hold (her step, the cart and the ice swept against the player first), a taken seat
+    moved along her haul, residents aside, a still holder walked round, one stage a tick."""
+    seen = "".join(body(code, h) for h in (PB_R6, r"void TendPorter\(\)", r"void SeatPorter\(\)", r"bool PorterPlanRound\("))
+    macros = sorted(macro_names(r) & set(re.findall(r"\b[A-Za-z_]\w*\b", seen)))
+    req(not macros, f"no macro named like an identifier the porter code reads ({macros[:3]})")
+    pins = porter_pins_r6(r)
+    req(not pins, f"porter code as read on the round-10 tip ({', '.join(pins)} changed: re-read it)")
+    require_geometry_sites(r, "SY-09", memory_only=True)
+    model = read_porter_model(r, po)
+    req(model.get("shape") == "r6", "the round-10 schedule")
+    hold = porter_hold_r6(code, model)
+    req(hold["radius"] >= .45 and hold["pad_player"] >= .22, f"overlap radius {hold['radius']} m and padding {hold['pad_player']} m at least as set")
+    req(all(abs(model["env"][n] - hold["k"][n]) < 1e-12 for n in ("CartX", "CartY", "WalkY", "FarX")), "one set of porter constants")
+    # The way round's slack: PorterSweeps samples the cart and the ice 0.02 m and 2 degrees apart, so a drawn place lies
+    # within half a step of a sample; the ice is the only piece that turns (PorterBodyGap draws the cart at 90 whatever her
+    # yaw), its far corner at most hypot(IceSide, IceFar) from her. That slack must sit inside PorterPad less the
+    # counter's padding for the hold's 'never nearer' rule to keep a still player out of what is drawn.
+    k = hold["k"]
+    slack = hold["sw_step"] / 2 + math.hypot(k["IceSide"], k["IceFar"]) * math.radians(hold["turn_step"]) / 2
+    req(slack < hold["pad"] - hold["pad_player"], f"sweep slack {slack:.3f} m inside PorterPad less the player padding")
+    doc = r.text(DOC)
+    speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
+    paces = sorted({speed, .3, 1.0028 / .3})
+    hits, taken, seats = [], 0, set()
+    for v_ in paces:
+        h_, n_, s_ = porter_hits_r6(model, hold, v_)
+        hits += h_
+        taken = max(taken, n_)
+        seats |= set(s_)
+    hits = sorted(set(hits))
+    kinds = {k_: [h for h in hits if h[5] == k_] for k_ in ("walk", "ice", "cart pass", "cart parked", "cart midday", "seated")}
+    # Bound evidence: the block test and the leave line, from run folders bound to this source.
+    bound, why = game_outputs(r)
+    known = block_known(r)
+    cb = (k["CartX"] - k["CartSide"] - .22, k["CartX"] + k["CartSide"] + .22, k["CartY"] + k["CartHandles"] - .22, k["CartY"] + k["CartTail"] + .22)
+    blocks = []
+    for d_, rel, txt, m_ in bound:
+        if rel.lower().endswith((".log", ".txt")) and (b_ := porter_block_log(txt)) is not None:
+            blocks.append((rel, b_, block_judgement(b_, m_["commit"], known, cb)))
+    leaves = [(rel, int(a), int(c)) for _, rel, txt, _ in bound if rel.lower().endswith((".log", ".txt")) for a, b, c, d in LEAVE_LINE.findall(txt)]
+    over_logs = [x for x in leaves if x[2] > 0]
+    over_block = [(rel, j["overlaps"]) for rel, b_, (s_, l_, t_, j) in blocks if not j["errors"] and j["overlaps"]]
+    trapped_block = [(rel, j["trapped"]) for rel, b_, (s_, l_, t_, j) in blocks if not j["errors"] and j["trapped"]]
+    stuck_block = [(rel, j["notleft"]) for rel, b_, (s_, l_, t_, j) in blocks if s_ and j["notleft"]]
+    live = [rel for rel, b_, (s_, l_, t_, j) in blocks if l_]
+    trap_ok = [rel for rel, b_, (s_, l_, t_, j) in blocks if t_]
+    unread = [(rel, j["errors"][0]) for rel, b_, (s_, l_, t_, j) in blocks if j["errors"]]
+    measured = (f"porter NoCollision {nocol}; holds (no time release) when her next step, swept {hold['ahead']:g} m further, comes within "
+                f"{hold['reach']:g} m of the player and nearer, or when the cart she pulls or the ice she carries, swept {hold['sw_ahead']:g} m "
+                f"further in {hold['sw_step']:g} m and {hold['turn_step']:g} deg samples, comes within PorterPad {hold['pad']:g} m and nearer, "
+                f"the player asked first; every drawn move (her rig, the pulled cart, the carried ice) is the move that hold tried; "
+                f"seated only with the player {hold['seat']:g} m from her seat and PorterPad from the cart and the ice, a taken seat moved "
+                f"along her haul ({taken} still-player places take it; seats used {[round(a, 2) for a in seats]}); the cart shown, parked "
+                f"and solid only {k['PorterClear']:g} m clear (CartClear), parking hold {hold['release']:g} s from the parking; one stage a tick; "
+                f"a still holder walked round after {k.get('PorterRoundAfter', float('nan')):g} s, each step of it tried by the same hold; "
+                f"sweep slack {slack:.3f} m a move against {hold['pad'] - hold['pad_player']:.2f} m (PorterPad less the {hold['pad_player']:g} m padding); Beat "
+                f"{' and '.join(f'{b:g}' for b in model['beats'])} s; paces {[round(v_, 2) for v_ in paces]} m/s; modelled still-player "
+                f"places reached on her schedule: {len(kinds['walk'])} by her, {len(kinds['ice'])} by the ice, {len(kinds['cart pass'])} by "
+                f"the pulled cart, {len(kinds['cart parked'])} parked onto, {len(kinds['cart midday'])} drawn onto at midday, "
+                f"{len(kinds['seated'])} on her first frame; bound block-test logs {len(blocks)} (whole and safe {sum(1 for *_, j in blocks if j[0])}, "
+                f"every point left {len(live)}, trap shown {len(trap_ok)}); bound leave lines {len(leaves)} (overlaps > 0: {len(over_logs)})")
+    gaps = ("Safety against a player who stands still, by code read: the hold tests the very move that is drawn, and it never lets "
+            "her come within 0.55 m of the player unless she is no nearer than she was (exact: her step is a segment), nor the "
+            "cart or the ice within PorterPad unless no nearer (sampled: each move may lose up to the sweep slack, and the gate "
+            "does not bound that loss over several moves in a row, so this part is argued, not proved); she starts 0.6 m and "
+            "PorterPad clear (her seat, or the seat moved past them). So a way round, whatever places it picks, is held to the "
+            "same rule as the schedule: the schedule's own places are simulated, the plan's are covered only by the hold. "
+            "Liveness is not provable from the source: PorterPlanRound reads the runtime solids and can find no way round (in her "
+            "last 0.75 m to the counter, the path the narrowest way round needs to ease back, it plans none; on her way out the "
+            "only fallback is to wait); then she waits for good, holding, which the block test logs as 'stuck'. The 20 s set-down timer restarts with "
+            "every new holder, so a hold that switches between holders never reaches it. Not modelled: a moving player (the overlap "
+            "counter is the runtime check), residents and vendors (they only hold her; residents step aside), the landed ice on the "
+            "counter (placed at stage 3 without a check), and the poseable copy the exchange attaches to her. Her body is a point with "
+            "a 0.45 m reach. ")
+    src = [at(PORTER, po, "FPorterHold PorterBlocked("), at(PORTER, po, "static bool PorterSweeps("), at(PORTER, po, "static bool StepNears("),
+           at(PORTER, po, "double PorterSeatPast("), at(PORTER, po, "bool PorterPlanRound("), at(PORTER, po, "bool CartLeavesWay("),
+           at(PORTER, po, "const bool Parking="), at(PORTER, po, "++PorterOverlaps"), at(PORTER_BLOCK, r.text(PORTER_BLOCK), "void BlockReport(")]
+    walked = kinds["walk"] + kinds["ice"] + kinds["cart pass"] + kinds["cart parked"]
+    placed_on = kinds["cart midday"] + kinds["seated"]
+    miss = []
+    extra = ""
+    if stuck_block:
+        extra += (f"Liveness counterexample (bound): {stuck_block[0][0]} ends {stuck_block[0][1][:3]} (point, end): she never passed "
+                  "the player there, so the log is not liveness evidence. ")
+    if unread:
+        extra += f"Bound block-test log not read as one whole run: {unread[0][0]}: {unread[0][1]}. "
+    seen_rels = {rel for rel, *_ in blocks}
+    loose = [(p_, b_) for p_ in r.glob(RUNS + "**/*") if p_.lower().endswith((".log", ".txt")) and p_ not in seen_rels
+             and (b_ := porter_block_log((r.root / p_).read_text(encoding="utf-8", errors="replace"))) is not None]
+    if loose:
+        extra += ("Unbound block-test logs, evidence for nothing here (a stuck or unseated point in one is a liveness "
+                  "counterexample only for the commit it ran): " + "; ".join(f"{p_}: {block_summary(b_)}" for p_, b_ in loose[:2]) + ". ")
+    if walked:
+        x, y, d, s, sc, kind = min(walked, key=lambda h: h[2])
+        v = DISPROVED
+        notes = f"Counterexample: a player standing still at ({x}, {y}) m (pitch-local) is reached by {kind} at {d} m in stage {s} (scenario {sc}). " + gaps
+    elif over_logs or over_block:
+        v = DISPROVED
+        w = over_logs[0] if over_logs else over_block[0]
+        notes = f"Counterexample: {w[0]} (bound run) logs overlaps at {w[1:]}. " + gaps
+    elif trapped_block:
+        v = DISPROVED
+        notes = f"Counterexample: {trapped_block[0][0]} (bound run) logs the player trapped at points {trapped_block[0][1][:3]}. " + gaps
+    else:
+        v, notes = UNKNOWN, gaps
+        if placed_on:
+            w = placed_on[0]
+            miss.append(f"the cart's and her first places kept clear of a player standing there (e.g. at ({w[0]}, {w[1]}) m), or a test that shows they are")
+        if not live:
+            miss.append("a scripted block-test log of this source in a run folder whose run.json binds it: one whole run "
+                        "('PORTERBLOCK begin sha=<the run's commit> ... phase=Morning', a point and a trap line for each point, "
+                        "'complete points=N overlaps=0 trapped=0'), covering the Known points, every point 'end=left' with "
+                        "overlaps=0 and rounds=/rests= equal to its 'stepped round'/'sets the ice down' lines"
+                        + (f" ({unbound_note(why)})" if why else ""))
+        if not trap_ok:
+            miss.append("trapping by test: in a bound block test, the cart parked (parked=1) with the player standing on each "
+                        "side of CartBox, and trapped=0 at every point")
+        miss += [TRAP_CODE_R6, AFTER_LEAVE_R6]
+    return Result("SY-09", "systems", v, measured, "0 interpenetrations in a scripted block test", src, extra + notes, missing=miss)
+
+
 def sy09(r):
     po = r.text(PORTER)
     preproc_guard(r)
@@ -3806,8 +4421,11 @@ def sy09(r):
                       "0 interpenetrations in a scripted block test", [at(PORTER, po, "NoCollision"), at(PORTER, po, "void ParkCart()")],
                       "No avoidance: her positions are a function of the time since she was seated, so a player standing on "
                       "the walk line is passed through.")
-    # Three hold shapes are modelled, each exactly: gate/r3 (186920d), a lane ahead of her; a68737b, her next step swept;
-    # e22c58a (round 5), her step and what moves with her swept.
+    # Four hold shapes are modelled, each exactly: gate/r3 (186920d), a lane ahead of her; a68737b, her next step swept;
+    # e22c58a (round 5), her step and what moves with her swept; the round-10 tip (gate round 6), the same hold with
+    # holders named, residents aside, a taken seat moved and a way round a still holder.
+    if re.search(PB_R6, code):
+        return sy09_r6(r, po, code, nocol, srcs)
     if re.search(PORTER_SWEEPS, code):
         return sy09_r5(r, po, code, nocol, srcs)
     r4 = bool(re.search(PB, code))
@@ -4242,9 +4860,9 @@ def fp10(r):
         leave = max(leaves)
         late = spawn + leave < min(cart_start, wall) and cart is not None
         has_hold = bool(re.search(r"\bPorterBlocked\s*\(", body(blank(po), r"void TendPorter\(\)")))
-        held = has_hold and not porter_pins_r5(r)
+        held = has_hold and not porter_pins(r)
         if late and has_hold and not held:
-            parse = "her hold rule is not the pinned e22c58a read, so whether it is live is unknown"
+            parse = "her hold rule is not a pinned read (e22c58a or the round-10 tip), so whether it is live is unknown"
     except Unparsed as e:
         parse = str(e)
     # Delivery shown: a bound morning bench log of this source in which she is seated and not yet gone at the Ice cart stop.
@@ -4345,6 +4963,116 @@ def fp15(r):
                   [DOC, MOTH])
 
 
+# ---------------------------------------------------------------- run folders (round 6)
+#
+# What each run folder under Docs/Spindle/Logs/ would show, printed after the verdicts. The binding rules are the ones
+# above, unchanged: a folder that does not bind is evidence for nothing, and this report says why it does not bind and,
+# separately, what its logs hold, so the PC knows what a bound run of this source must show. A format-1 manifest
+# (Tools/run_manifest.py) carries the gate's fields (build, files, outputs) only when its runner called bind(); its
+# kept files are read here from its invocations' outputs too, for the report only.
+_DUCK = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*BENCH duck rest [\d.]+ margin over score and rest (-?[\d.]+) dB", re.M)
+_DUCK_UNEVEN = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Warning:[ \t]*BENCH duck uneven", re.M)
+_SEATED = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH porter .+? speed [\d.]+ path \d+ samples clear \d+[ \t]*\r?$", re.M)
+_LEFT = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH porter (?!waits )\S.*? left[ \t]*\r?$", re.M)
+
+
+def folder_files(m):
+    """The files a manifest names as kept in its folder: the gate's 'outputs', and a format-1 record's invocation outputs."""
+    names = set((m.get("outputs") or {}) if isinstance(m.get("outputs"), dict) else ())
+    for inv in m.get("invocations") or []:
+        for o in (inv.get("outputs") or []) if isinstance(inv, dict) else []:
+            if isinstance(o, dict) and isinstance(o.get("file"), str) and "/" not in o["file"]:
+                names.add(o["file"])
+    return sorted(names)
+
+
+def block_summary(d):
+    """A block-test log in a few words: points, overlaps, traps, parking and how each point ended."""
+    pts = d["points"]
+    ends = collections.Counter(p["end"] for p in pts)
+    seated = [p for p in pts if p["seated"]]
+    over = sum(p["overlaps"] or 0 for p in seated)
+    trapped = sum(1 for p in pts if p["trap"] and p["trap"]["trapped"])
+    parked = sum(1 for p in pts if p["parked"])
+    return (f"block test at {str(d['sha'])[:8]} ({d.get('format')} lines): {len(pts)} points, {len(seated)} seated, overlaps "
+            f"{over} where seated, trapped {trapped}, cart parked at {parked} (with none parked the trap check is vacuous), "
+            f"ends {dict(sorted(ends.items()))}" + (f"; not one whole run: {d['errors'][0]}" if d["errors"] else ""))
+
+
+def _stamp_ms(line):
+    """UTC seconds, with milliseconds, of an engine-stamped line, or None."""
+    m = re.match(r"\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d):(\d+)\]", line)
+    if not m:
+        return None
+    a, b, c, d, e, f, ms = (int(x) for x in m.groups())
+    return calendar.timegm((a, b, c, d, e, f, 0, 0, 0)) + ms / 1000.
+
+
+def bench_summary(txt):
+    """A bench log in a few words: phase, the porter's morning and the duck at Orso's counter."""
+    d = bench_log(txt)
+    if d is None:
+        return None
+    out = [f"{d['phase']} bench, {d['frames']} frames"]
+    seats, left = _SEATED.findall(txt), _LEFT.findall(txt)
+    if seats:
+        st, lt = _stamp_ms(seats[0]), (_stamp_ms(left[0]) if left else None)
+        leave = LEAVE_LINE.findall(txt)
+        out.append(f"porter seated {len(seats)}x, " + (f"left {lt - st:.1f} s after her first seating (engine stamps)" if st is not None and lt is not None else "not left")
+                   + (f", leave line waits {leave[-1][0]} held {leave[-1][1]} s overlaps {leave[-1][2]}" if leave else "")
+                   + f", at the Ice cart stop {porter_at_stop(txt, 'Ice cart')}")
+    duck = _DUCK.findall(txt)
+    if duck:
+        out.append(f"duck margin over score and rest {', '.join(duck)} dB" + (" (uneven bell and lift cues warned)" if _DUCK_UNEVEN.search(txt) else ""))
+    return "; ".join(out)
+
+
+def run_folder_report(r):
+    """One line per run folder: its manifest, whether it binds for the game checks (and why not), and what its logs hold."""
+    rf = run_folders(r)
+    inputs = game_inputs(r)
+    lines = []
+    for d in rf.dirs:
+        if d not in rf.manifests:
+            continue
+        m = rf.manifests[d]
+        if m is None:
+            lines.append(f"{d}: run.json is not a JSON object")
+            continue
+        ok, why = rf.bind(d, inputs, game=True)
+        contended = m.get("contended") is not False or any("contended" in s.lower() for s in d.split("/"))
+        head = (f"{d}: commit {str(m.get('commit'))[:8]}, dirty {m.get('dirty')}, contended {m.get('contended')}"
+                f"{' (never timing)' if contended else ''}, build {m.get('build')}, files listed {len(m['files']) if isinstance(m.get('files'), dict) else 'none'}; "
+                + ("bound for the game checks" if ok else f"not bound: {why}"))
+        what = []
+        named = folder_files(m)
+        here = sorted(p[len(d) + 1:] for p in r.glob(d + "/*") if p[len(d) + 1:] != MANIFEST)
+        unlisted = [n for n in here if n not in named]
+        if unlisted:
+            head += f"; holds files its run.json does not list, never evidence: {unlisted}"
+        for name in named + unlisted:
+            rel = d + "/" + name
+            if not r.has(rel) or not name.lower().endswith((".log", ".txt")):
+                continue
+            txt = r.text(rel)
+            tag = " (unlisted)" if name in unlisted else ""
+            b = porter_block_log(txt)
+            if b is not None:
+                what.append(f"{name}{tag}: {block_summary(b)}")
+                continue
+            s = bench_summary(txt)
+            if s:
+                what.append(f"{name}{tag}: {s}")
+                continue
+            maps = re.findall(r"MOTH vendor map (\w+) (\d+)x(\d+)\s*$", txt, re.M)
+            if maps:
+                low = min(maps, key=lambda x: int(x[1]) * int(x[2]))
+                what.append(f"{name}{tag}: spindle check, {len(maps)} 'MOTH vendor map' lines (smallest {low[0]} {low[1]}x{low[2]}); "
+                            "FP-05 reads them only from a bound run that also lists the vendor textures in assets")
+        lines.append(head + ("; holds " + " | ".join(what) if what else ""))
+    return lines
+
+
 DETERMINISTIC = [ch01, ch02a, ch04, ch06, ch07, ch08, ch10, ch11, ch12, ch14, ch15,
                  en01, en02, en03, en05, en16, en06, en07, en08, en09, en10,
                  sy01, sy02, sy03, sy06, sy07, sy08, sy09,
@@ -4412,6 +5140,13 @@ def main(argv=None):
     for x in res:
         print(f"{x.id:7} {x.verdict:11} measured: {x.measured} | threshold: {x.threshold} | source: {', '.join(x.sources)}"
               + (f" | note: {x.notes}" if x.notes else "") + (f" | missing: {', '.join(x.missing)}" if x.missing else ""))
+    try:
+        folders = run_folder_report(Repo(root))
+    except (Missing, Unparsed, KeyError, IndexError, ValueError, TypeError, AttributeError) as e:
+        folders = [f"run folders unreadable: {type(e).__name__}: {e}"]
+    print("-- run folders (what each holds; only a bound folder is evidence) --")
+    for line in folders:
+        print(line)
     print("-- not checked by this gate (listed only) --")
     other = listed()
     for x in other:
@@ -4424,7 +5159,7 @@ def main(argv=None):
         Path(a.json).write_text(json.dumps({"commit": head[1].strip() if head and head[0] == 0 else None,
                                             "deterministic": [dataclasses.asdict(x) for x in res],
                                             "listed": [dataclasses.asdict(x) for x in other],
-                                            "summary": counts, "failing": [x.id for x in bad],
+                                            "summary": counts, "failing": [x.id for x in bad], "runFolders": folders,
                                             "aaa_declared": False}, indent=2), encoding="utf-8")
     return 1 if bad else 0
 
