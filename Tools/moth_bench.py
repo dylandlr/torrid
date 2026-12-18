@@ -17,9 +17,9 @@ STOPS=['Tram','Row','Orso','Cart','Pear','Pottery','Instruments','Tap','Skyline'
 def run(phase):
     assert phase in ('Morning','Midday','Evening')
     edition=next((a.split('=')[1] for a in sys.argv if a.startswith('--windows=')),None)
-    name=f'Bench{phase}{edition or ""}'
-    with run_manifest.Run('Tools/moth_bench.py',keep=[name+'.log',name+'.json']) as m:bench(phase,edition,name,m)
-def bench(phase,edition,name,m):
+    stem=f'Bench{phase}{edition or ""}'  # not 'name': the stills loop below uses that for each stop
+    with run_manifest.Run('Tools/moth_bench.py',keep=[stem+'.log',stem+'.json']) as m:bench(phase,edition,stem,m)
+def bench(phase,edition,stem,m):
     night='--night' in sys.argv
     out=studio.S/'Westgate/Bench'/(edition or '')
     out.mkdir(parents=True,exist_ok=True)
@@ -28,7 +28,7 @@ def bench(phase,edition,name,m):
     root=Path(os.environ.get('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))
     exe=root/'Engine/Binaries/Win64/UnrealEditor.exe'
     assert shutil.disk_usage(R).free>3*1024**3,'Need room for the frame pipe'
-    with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'Bench{phase}_') as folder,m.keeping(Path(folder)/'Run.log',name+'.log'):
+    with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'Bench{phase}_') as folder,m.keeping(Path(folder)/'Run.log',stem+'.log'):
         dest=Path(folder)
         log=dest/'Run.log'
         if edition:
@@ -98,8 +98,8 @@ def bench(phase,edition,name,m):
         film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
         module=hashlib.sha256((exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())
     record['edition']=edition
-    studio.write(docs/f'{name}.json',json.dumps(record,indent=1)+'\n')
-    m.wrote(docs/f'{name}.json');m.keep(docs/f'{name}.json')
+    studio.write(docs/f'{stem}.json',json.dumps(record,indent=1)+'\n')
+    m.wrote(docs/f'{stem}.json');m.keep(docs/f'{stem}.json')
     for s in stops:m.wrote(docs/s['still'])
     print(phase,done[1],done[2],[(s['name'],s['prompt'],s['mapsResident'],s['maps'],s['meanMs']) for s in stops],flush=True)
 if __name__=='__main__':run(sys.argv[1])

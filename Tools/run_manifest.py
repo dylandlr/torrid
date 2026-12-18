@@ -209,9 +209,9 @@ class Run:
         builds=json.loads(stamp.read_text(encoding='utf-8'))['builds'] if stamp.is_file() else []
         commits=sorted({b['commit'] for b in builds if b.get('commit') and b.get('consistent')})
         configs=sorted({b['config'] for b in builds if b.get('config')})
-        self.inv['module']=dict(path=rel(path),sha256=digest,bytes=path.stat().st_size,stamps=builds,builtFrom=commits,
-            builtClean=[b['commit'] for b in builds if b.get('consistent') and b.get('dirtyOutsideDocs')==[]],
-            matchesHead=self.state['commit'] in commits,configFromName=config_of(path))
+        clean=sorted({b['commit'] for b in builds if b.get('commit') and b.get('consistent') and b.get('dirtyOutsideDocs')==[]})
+        self.inv['module']=dict(path=rel(path),sha256=digest,bytes=path.stat().st_size,stamps=builds,builtFrom=commits,builtClean=clean,
+            matchesHead=self.state['commit'] in commits,cleanAtHead=self.state['commit'] in clean,configFromName=config_of(path))
         self.inv['config']=configs[0] if len(configs)==1 else config_of(path)
         self.inv['configSource']='stamp' if len(configs)==1 else 'file name'
         return digest
