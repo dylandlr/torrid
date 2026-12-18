@@ -428,5 +428,70 @@ Each change closes a way that forged, misplaced or reused run evidence made a ve
 - **FP-05.** A bound vendor run replaces Moth.json only if it reports every map that Moth.json lists. Before, a run that reported one 2048 px map turned FP-05 from DISPROVED to UNKNOWN.
 - **Contended.** A folder segment containing "contended" in any letter case marks the run as contended.
 
-`LaterShapes.test_run_log_with_all_three_turns_counts` now expects UNKNOWN. `BindingRound5`'s fixture commits are dated 2026-12-01, and its packaged bench logs are distinct, non-editor copies. `BindingRefuteRound5` (10 tests) and `RecordsRefuteRound5` (2 tests) add one test for each blocked attack. All 12 fail on 5a07474. The suite has 249 tests.
 - **FP-07 and AU-04 (outside the run folders).** One sentence ("Geometry review approved.") in any .md under Docs/ turned FP-07 from DISPROVED to PROVED. An empty `x.ledger.json` turned AU-04 from UNKNOWN to TESTED_ONLY. A review record now lifts an exceeded trigger only to UNKNOWN, and AU-04 never goes above UNKNOWN, because spend cannot be established from the repository.
+
+`LaterShapes.test_run_log_with_all_three_turns_counts` now expects UNKNOWN. `BindingRound5`'s fixture commits are dated 2026-12-01, and its packaged bench logs are distinct, non-editor copies. `BindingRefuteRound5` (10 tests) and `RecordsRefuteRound5` (2 tests) add one test for each blocked attack. All 12 fail on 5a07474. The suite has 249 tests.
+
+## 2026-12-18: round 5, closing the second refuters' bypasses
+
+Two refuters attacked the round. The binding refuter's patch is the section above (commit 067bea8); two of its attacks still worked on it. The model refuter found 10 of 11 attacks working on 5a07474, and the porter review found three defects in the round-5 porter that bear on the models. Every change below makes the gate harder, never easier. On the committed tree no verdict changed: the summary is still PROVED 14, DISPROVED 13, TESTED_ONLY 7, UNKNOWN 8, with 21 mandatory obligations failing.
+
+**Shared by CH-12, FP-10 and SY-09**
+
+- **C++ integer division (`cexpr`).** An integer literal stays an int, and int / int truncates toward zero. Before, every literal became a float, so `(T-Stages[0])*(2/3)` read as a smooth stage 1 while the compiled code holds her still and then teleports her 0.52 m. CH-12 is now DISPROVED for that edit. Names from env are still read as doubles, since every name the gate puts there is a double in the code it reads.
+- **Preprocessor guard on every porter model read (`porter_source_guard`).** CH-12 and FP-10 had no guard. A `#define ExchangeBeat() .5` round SpindleRun.inl's include of Porter.inl gave her a 0.5 s beat while the gate modelled 11 or 4.5 s. Now Porter.inl and Exchange.inl hold no directive, each is included once outside any `#if`, and no macro under Source/ is named like an identifier in either file.
+- **Whole-code pins (`porter_pins_r5`).** These are fingerprints of the code as read on e22c58a: all of Porter.inl (minus the walk-check `for(..)Check(X,..);` loops and the `static constexpr double` constant lists, which the models read), all of Exchange.inl, TendMoth, MothPitch, and the Dot/Left definitions. Before, SY-09 pinned 19 functions but not the helpers they call, so mirroring PorterLocal across the row hid the player from every sweep, the seat and parking checks, and the overlap counter, while SY-09 still reported 0 contacts. A condition added round `Porter->SetVisibility(true,false)` in Exchange.inl kept her hidden after her line, and CH-12 still reached TESTED_ONLY. When a pin differs, SY-09 cannot be parsed, and CH-12 can be at best UNKNOWN (a counterexample still makes it DISPROVED).
+- **Every pace.** PorterSpeed is `1.0028/max(.3, PlayLength)` of the hurry clip, which is not in the repository, so Spindle.md's 1.11 m/s is only a label. CH-12 now measures the walk-check gap at 0.3 m/s, Spindle.md's pace, 1.0028/0.3 m/s, and every speed a bound log reports, each at both Beat values. Before, it measured only Spindle.md's pace and the first Beat. SY-09 runs its still-player model at the same three paces.
+
+**CH-12**
+
+- **Bound logs only.** Only bound logs are evidence for TESTED_ONLY. Before, any .log or .txt under Docs/ counted, so a planted PorterMorning.log plus three extra walk-check loops reached TESTED_ONLY while she teleported. Unbound logs can still give counterexamples.
+- **Seatings and times.** A bound log is split at its seatings (`porter_seatings`). Each logged stage time must lie in [Stages[k-1], Stages[k]) at the log's own speed, within 0.005 m/s for the print rounding, 0.05 s for the time rounding, and 0.25 s for a frame, for one of the Beat values. If not, the result is DISPROVED. Before, a log with a 0.5 s beat counted.
+- **Re-seats.** A log in which she is seated again before 'left' is not counted. The review confirms re-seats are real: the block leaves LOD 2 or is rebuilt, and the walk and exchange replay. Before, the cut-off first run was only "incomplete", and the second made the log full.
+- **Contract clauses now in the measured text.** The text now states that no cart is built in the evening, that the ice is set down at stage 3, and that the cart is parked at midday. The pins guard these clauses; before, nothing read them.
+- **Skipped stages (note, from the review).** TendPorter's while loop can move her several stages in one tick, and the stage-entry code runs only for the stage she lands on. So a frame longer than the shortest stage (0.70 s at 3.34 m/s) skips stages and the exchange, the ice, or the parking with them. The code-read order holds only for shorter frames. CH-12 was already UNKNOWN, and the note says so.
+
+**FP-10**
+
+- **The model only disproves.** A model saying she is not gone yet is not proof that the delivery is shown. Before, editing Spindle.md to "(0.40 m/s)" and copying the bench filmSha values into Films.json gave PROVED with no C++ change. Only a bound morning bench log showing her seated and not yet gone at the Ice cart stop shows the delivery, and FP-10 then reaches at most TESTED_ONLY, because film bytes are compared record to record only. A bound log in which she has already left is a counterexample. The CombinedTip morning bench is one, but it is unbound: she leaves at 04:43:07, and the Ice cart stop is logged at 04:44.
+- **Record history (`film_record_history`).** If any commit in HEAD's history shows an editor Bench*.json filmSha that differs from Films.json's sha256 for the release Films.json names now, that is a counterexample. Before, one hand edit made the records agree: either a bench filmSha copied from Films.json (the binding refuter's A7, DISPROVED to UNKNOWN) or Films.json copied from the bench (the model refuter's attacks 8 and 9). A published release's films do not change, so a fix is a new release name, hashed from the films that were run.
+- **Hold and Beat.** Her hold excuses an early leave only when the hold is live, which means the porter code matches the pinned read. Before, `Stall && false && (PorterBlocked(...` left the text in place. A disproof also takes the later leave across the Beat values, because it must hold whichever Beat runs. A porter model that fails to parse no longer hides the record counterexamples.
+
+**EN-16**
+
+- **Joined literals.** String literals are read as the compiler joins them. `TEXT("Works" "Mole")` hid the service run's use and turned EN-16 from DISPROVED to PROVED.
+- **Fragments.** A literal anywhere under Source/ that is a part of the loop's name (3 or more characters) could build the name at run time, for example `TEXT("Works")+Codes[K]` or a Printf. If one exists, the sound is not established as the helper's own, and that feature is unknown. On e22c58a, 'Mole' (the service jobs' codes) and 'Works' are such literals.
+- **Present, absent or unknown.** Each feature is present (the code matches the e22c58a read, which is pinned), absent (the code needs it and it is missing, with comments and strings ignored), or unknown. Before, every feature was a regular expression over raw text. A comment `// was GMarketPhase` kept the schedule. A commented-out inspect call, plus the inspect prompt string, kept the inspection view. An early `return;` in InspectHelper was not seen.
+
+**FP-07 and FP-08 (the binding refuter's A13)**
+
+- **Review records.** A review record is a committed JSON file under Docs/ (not Docs/AAA/) with a `"geometryReview"` entry per exceeded trigger. Each entry has `trigger`, `measured` (the exact count the gate measures now), `reviewer`, `date` and `decision`. The trigger names are "arrival", "vendors LOD0" and "vendors LOD2 rise". Before, one sentence in any .md moved both checks from DISPROVED to UNKNOWN. A record can still only lift a trigger to UNKNOWN.
+
+**SY-09 text (from the refuters and the review)**
+
+The measured text no longer says the parking hold is released "after 3 s (parking only)". The code times it from any hold (PorterWaitSince), so after a resident's hold of 3 s she does not hold for parking at all. The notes now add three things the model does not cover:
+- her body is a point with a 0.45 m reach, not checked against the Mara mesh;
+- after she leaves, TendPorter returns before the overlap counter, so a player inside a shown, unparked cart is never counted (this is now also a missing item);
+- a long frame skips the stage-1 parking.
+
+The review's third finding: TendMoth runs more than once in some frames, so `overlaps N` is not a frame count. This does not change a test that requires 0.
+
+**Tests**
+
+Existing tests that encoded the old rules were updated: unbound CH-12 logs now give UNKNOWN; FP-10 with FarX=-200 gives UNKNOWN; an Exchange.inl pin edit leaves FP-10 DISPROVED on its records; EN-16 with the service run's use renamed gives UNKNOWN; a review sentence gives DISPROVED.
+
+There are four new classes, with 23 tests:
+- `PorterRefuteRound5b` (11);
+- `FilmRefuteRound5b` (4);
+- `HelperRefuteRound5b` (4);
+- `ReviewRefuteRound5b` (4).
+
+20 of the new tests fail on 067bea8. The other three are positive controls: a bound, covered morning is TESTED_ONLY; a distinct helper-loop name is PROVED; a structured review record is UNKNOWN. The suite has 272 tests.
+
+**Still open (not closable from the repository)**
+
+- Hand-forged log lines and stamps, and a false `dirty:false`.
+- A structured review record committed by someone who did no review.
+- A sound redirector or config mapping two names to one asset.
+- Content-driven values: the hurry clip's length, and the voice takes' presence for Beat.
+- Legacy unbound logs can still give counterexamples (they make verdicts only worse).

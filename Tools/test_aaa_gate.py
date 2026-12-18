@@ -254,14 +254,18 @@ class SourceFixesRound(Fixture):
         self.log(PORTER_LOG)
         r = self.verdict(g.ch12)
         self.assertEqual(r.verdict, g.UNKNOWN)
-        self.assertIn("stage [1, 5] positions", r.missing[0])
+        self.assertTrue(any("stage [1, 5] positions" in m for m in r.missing), r.missing)  # unbound log: the walk-check gap is listed after the log
 
     def test_run_log_with_covering_walk_check_is_tested_only(self):
         self.porter_fixed()
         self.edit(g.PORTER, "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n",
                   "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n" + CROSS_CHECK)
         self.log(CROSS_LOG)
-        self.assertEqual(self.verdict(g.ch12).verdict, g.TESTED_ONLY)
+        # Round 5 (second refuter): a log outside a bound run folder is no longer evidence for CH-12 (a planted one made it
+        # TESTED_ONLY); BoundPorterRound5 holds the bound positive control.
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("in a run folder whose run.json binds it", r.missing[0])
 
     def test_run_log_with_blocked_samples_fails(self):
         self.porter_fixed()
@@ -278,7 +282,7 @@ class SourceFixesRound(Fixture):
         self.edit(g.PORTER, "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n",
                   "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n" + CROSS_CHECK)
         self.log(CROSS_LOG + CROSS_LOG)
-        self.assertEqual(self.verdict(g.ch12).verdict, g.TESTED_ONLY)
+        self.assertEqual(self.verdict(g.ch12).verdict, g.UNKNOWN)  # unbound (round 5, second refuter); no counterexample either
 
     def test_run_cut_short_is_incomplete_not_a_counterexample(self):
         self.porter_fixed()
@@ -461,9 +465,9 @@ class RefuteRound2(Fixture):
         self.log(log)
 
     # ---- CH-12
-    def test_covered_log_still_tested_only(self):  # the positive control for the cases below
+    def test_covered_log_still_tested_only(self):  # round 5 (second refuter): an unbound log is not evidence any more
         self.covered()
-        self.assertEqual(self.verdict(g.ch12).verdict, g.TESTED_ONLY)
+        self.assertEqual(self.verdict(g.ch12).verdict, g.UNKNOWN)
 
     def test_teleport_after_the_stage_chain_is_not_continuous(self):
         self.covered()
@@ -494,7 +498,7 @@ class RefuteRound2(Fixture):
         r = self.verdict(g.ch12)
         self.assertEqual(r.verdict, g.UNKNOWN)
         self.assertIn("more than 0.25 m off", r.measured)
-        self.assertIn("stage [5] positions", r.missing[0])
+        self.assertTrue(any("stage [5] positions" in m for m in r.missing), r.missing)  # unbound log: the walk-check gap is listed after the log
 
     def test_log_with_another_codes_sample_count_does_not_count(self):
         self.covered(PORTER_LOG)  # 56 samples: the check before CROSS_CHECK was added
@@ -1380,7 +1384,10 @@ class ModelFamily(Fixture):
 
     def test_route_shows_delivery_good(self):
         self.edit(g.PORTER, "FarX=-27.;", "FarX=-200.;")
-        self.assertEqual(self.verdict(g.fp10).verdict, g.PROVED)
+        # Round 5 (second refuter): 'not gone yet' in the model is not 'shown'; only a bound morning bench log shows it.
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertTrue(any("Ice cart stop" in m for m in r.missing), r.missing)
 
     def test_route_shows_delivery_committed(self):
         self.assertEqual(self.verdict(g.fp10).verdict, g.DISPROVED)
@@ -1562,10 +1569,13 @@ class RefuteRound5(R5Fixture):
         body = g.body(g.blank(text), r"bool CheckExchange\(\)")
         first = body.strip().split(";")[0] + ";"
         self.edit(g.EXCHANGE, first, first + "ExchangeReady=true;")
-        for check in (g.ch12, g.fp10):
-            r = self.verdict(check)
-            self.assertEqual(r.verdict, g.UNKNOWN, check.__name__)
-            self.assertIn("CheckExchange as read on e22c58a", r.missing[0])
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("CheckExchange as read on e22c58a", r.missing[0])
+        # Round 5 (second refuter): FP-10's film records disprove it whether or not the porter model parses.
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("porter model unread", r.measured)
 
     def test_exchange_extra_latch_write_is_unknown(self):
         self.edit(g.PORTER, "    void PutCart(double X,double Y,double Yaw,bool Show)\n",
@@ -1641,7 +1651,7 @@ class RefuteRound5(R5Fixture):
     def test_en16_helper_loop_shared(self):
         r = self.verdict(g.en16)
         self.assertEqual(r.verdict, g.DISPROVED)
-        self.assertIn("helper loop WorksMole, also used in ['Source/Torrid/ServiceRun.inl']", r.measured)
+        self.assertIn("helper loop WorksMole, also named in ['Source/Torrid/ServiceRun.inl']", r.measured)
 
     def test_en16_helper_loop_own(self):
         text = (self.tmp / g.SRC / "ServiceRun.inl").read_text(encoding="utf-8")
@@ -1649,8 +1659,12 @@ class RefuteRound5(R5Fixture):
         self.assertGreaterEqual(n, 1)
         self.edit(g.SRC + "ServiceRun.inl", '"WorksMole"', '"WorksMoleJob"', n)
         r = self.verdict(g.en16)
-        self.assertIn("helper loop WorksMole, also used in []", r.measured)
-        self.assertTrue(r.measured.startswith("present 5/5"), r.measured)
+        self.assertIn("helper loop WorksMole, also named in []", r.measured)
+        # Round 5 (second refuter): 'Mole' (the service jobs' codes) and 'Works' are literals that can build the name at
+        # run time, so it is not established as the helper's own.
+        self.assertTrue(r.measured.startswith("present 4/5"), r.measured)
+        self.assertIn("'own sound': None", r.measured)
+        self.assertEqual(r.verdict, g.UNKNOWN)
 
 
 GATE_FILES_R5 = ("Torrid.uproject", "Assets.json", "Tools/moth_tailor.py", "Tools/import_moth.py")
@@ -1951,13 +1965,247 @@ class RecordsRefuteRound5(R5Bound):
 
     def test_review_sentence_is_not_proof(self):
         self.put("Docs/Notes/review.md", "Geometry review approved.\n")
-        self.assertEqual(self.verdict(g.fp07).verdict, g.UNKNOWN)
+        self.assertEqual(self.verdict(g.fp07).verdict, g.DISPROVED)  # round 5, second refuter: prose is no record
 
     def test_empty_ledger_is_not_a_ledger(self):
         self.put("Docs/Notes/x.ledger.json", "{}\n")
         r = self.verdict(g.au04)
         self.assertEqual(r.verdict, g.UNKNOWN)
         self.assertTrue(r.missing)
+
+
+# Round 5, second refuter. Walk-check loops that sample stage 1 and the stage 5 diagonal at every pace the code can take.
+WALK_ANCHOR = "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n"
+COVER_ALL = "".join(f"        for(double X=-9.;X<=CartX;X+=.25)Check(X,{y});\n" for y in (2.08, 2.21, 2.34))
+# The refuter's loops: they cover the stage 5 diagonal at Spindle.md's pace only.
+COVER_ONE_PACE = "".join(f"        for(double X=CartX-2.;X<=CartX;X+=.25)Check(X,{y});\n" for y in (2.08, 2.21, 2.34))
+
+
+class PorterRefuteRound5b(R5Bound):
+    """Round 5, second refuter: CH-12 reads only bound logs, checks their stage times and re-seats, models C++ integer
+    division, guards macros and pins the porter's whole code; SY-09 pins the helpers its functions call."""
+
+    def covered(self, extra_edits=()):
+        self.edit(g.PORTER, WALK_ANCHOR, WALK_ANCHOR + COVER_ALL)
+        for rel, old, new in extra_edits:
+            self.edit(rel, old, new)
+        self.commit = self.git_commit("walk check")
+        r = self.repo()
+        try:
+            model = g.porter_model(r.text(g.PORTER), r.text(g.EXCHANGE), g.source_texts(r))
+        except g.Unparsed:
+            model = None
+        return model
+
+    def morning(self, model, stages=None, beat=11.0):
+        run = g.porter_run(model, 1.11, beat)
+        n, st = g.walk_check_gap(model, run)[0], run["st"]
+        stages = stages if stages is not None else [(k, st[k - 1] + .02) for k in range(1, 6)]
+        lines = [f"[2026.12.18-07.00.00:000][  0]LogTemp: Display: MOTH porter Wes Claywyn speed 1.11 path {n} samples clear {n}"]
+        lines += [f"[2026.12.18-07.00.{min(59, int(t)):02d}:000][  1]LogTemp: Display: MOTH porter Wes Claywyn stage {k} at {t:.1f} s"
+                  for k, t in stages]
+        lines += ["[2026.12.18-07.01.00:000][  2]LogTemp: Display: MOTH porter waits 1 held 0.5 s overlaps 0 residents 0",
+                  "[2026.12.18-07.01.00:000][  2]LogTemp: Display: MOTH porter Wes Claywyn left"]
+        return "\n".join(lines) + "\n"
+
+    def test_bound_morning_is_tested_only(self):  # the positive control for the cases below
+        model = self.covered()
+        self.make_run("Morning", {"Porter.log": self.morning(model)})
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.TESTED_ONLY, r.missing)
+
+    def test_unbound_copy_is_not_evidence(self):
+        model = self.covered()
+        self.put("Docs/Spindle/PorterMorning.log", self.morning(model))
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("in a run folder whose run.json binds it", r.missing[0])
+
+    def test_short_beat_disproves(self):
+        model = self.covered()
+        st = g.porter_run(model, 1.11, 11.0)["st"]
+        stages = [(1, st[0] + .02), (2, st[1] + .02), (3, st[2] + .02), (4, st[2] + .52), (5, st[2] + .52 + st[4] - st[3])]
+        self.make_run("Morning", {"Porter.log": self.morning(model, stages)})
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("stage times off the schedule", r.notes)
+
+    def test_reseated_morning_is_not_counted(self):
+        model = self.covered()
+        st = g.porter_run(model, 1.11, 11.0)["st"]
+        first = self.morning(model).splitlines()[:4]  # path line, stages 1-3, no 'left': then she is seated again
+        self.make_run("Morning", {"Porter.log": "\n".join(first) + "\n" + self.morning(model)})
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("re-seat her mid-morning", r.missing[0])
+
+    def test_integer_division_is_a_teleport(self):
+        self.edit(g.PORTER, "Y=FMath::Lerp(WalkY,1.95,(T-Stages[0])/1.5);", "Y=FMath::Lerp(WalkY,1.95,(T-Stages[0])*(2/3));")
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("largest position jump 0.52 m (stage 1->2", r.measured)
+
+    def _bound_after(self, rel, old, new):
+        model = self.covered([(rel, old, new)])
+        self.make_run("Morning", {"Porter.log": self.morning(model)})
+        return self.verdict(g.ch12)
+
+    def test_hidden_after_her_line_is_not_tested(self):
+        r = self._bound_after(g.EXCHANGE, "        if(Porter.IsValid())Porter->SetVisibility(true,false);\n",
+                              "        if(Porter.IsValid() && ExchangeLine<-1)Porter->SetVisibility(true,false);\n")
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("Exchange.inl", r.missing[-1])
+        self.assertIn("the gate re-read", r.missing[-1])
+
+    def test_evening_cart_is_not_tested(self):
+        r = self._bound_after(g.PORTER, "            if(GMarketPhase==MarketEvening)return;\n", "")
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("no cart built in the evening False", r.measured)
+
+    def test_macro_beat_is_not_read(self):
+        r = self._bound_after(g.RUN, '#include "Porter.inl"\n', '#define ExchangeBeat() .5\n#include "Porter.inl"\n#undef ExchangeBeat\n')
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertEqual(r.measured, "evidence unparseable")
+
+    def test_mirrored_porter_local_is_not_modelled(self):
+        old = "return V(Dot(D,Stall.Axis),Dot(D,Left(Stall.Axis)));}"
+        self.edit(g.PORTER, old, old.replace("Dot(D,Left", "-Dot(D,Left"))
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertNotIn("0 by her", r.measured)
+        self.assertTrue(any("porter code as read on e22c58a" in m for m in r.missing), r.missing)
+
+    def test_walk_check_gap_at_every_pace(self):
+        self.edit(g.PORTER, WALK_ANCHOR, WALK_ANCHOR + COVER_ONE_PACE)
+        r = self.verdict(g.ch12)
+        self.assertIn("in stages [5]", r.measured)
+        self.assertIn("over every pace and Beat", r.measured)
+
+    def test_sy09_measured_at_every_pace(self):
+        self.assertIn("paces [0.3, 1.11, 3.34] m/s", self.verdict(g.sy09).measured)
+
+
+class FilmRefuteRound5b(R5Bound):
+    """Round 5, second refuter: FP-10's film records cannot be made to agree by hand, and the delivery is shown only by a
+    bound morning bench log."""
+
+    def sync_films(self, release=None):
+        bench = {p: json.loads((self.tmp / g.D / f"Bench{p}.json").read_text(encoding="utf-8")) for p in g.PHASES}
+        by_film = {d["film"]: d["filmSha"] for d in bench.values()}
+
+        def fix(d):
+            for f in d["films"]:
+                f["sha256"] = by_film[f["source"]]
+            if release:
+                d["release"] = release
+        self.jedit(g.D + "Films.json", fix)
+
+    def test_bench_record_edited_to_match_stays_disproved(self):
+        films = json.loads((self.tmp / g.D / "Films.json").read_text(encoding="utf-8"))
+        sha = {f["source"]: f["sha256"] for f in films["films"]}
+        for p in g.PHASES:
+            self.jedit(g.D + f"Bench{p}.json", lambda d: d.update(filmSha=sha[d["film"]]))
+        self.git_commit("records agree")
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("filmSha differed from Films.json for release spindle-1 at", r.notes)
+
+    def test_films_synced_and_doc_pace_is_not_proved(self):
+        self.sync_films()
+        self.edit(g.DOC, "(1.11 m/s)", "(0.40 m/s)")
+        self.git_commit("records agree, slower doc pace")
+        self.assertEqual(self.verdict(g.fp10).verdict, g.DISPROVED)
+
+    def delivery_log(self, on_route):
+        t = self.tip("BenchMorning.log")
+        leave = [l for l in t.splitlines(keepends=True) if "MOTH porter waits" in l and "overlaps" in l or "Claywyn left" in l]
+        self.assertEqual(len(leave), 2)
+        if on_route:
+            for l in leave:
+                t = t.replace(l, "")
+            t += "".join(leave)
+        return t
+
+    def test_new_release_and_bound_delivery_is_tested_only(self):
+        self.sync_films("spindle-2")
+        self.commit = self.git_commit("release spindle-2 from the films that were run")
+        self.make_run("Morning", {"BenchMorning.log": self.delivery_log(True)})
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.TESTED_ONLY, (r.notes, r.missing))
+
+    def test_bound_bench_where_she_left_first_disproves(self):
+        self.sync_films("spindle-2")
+        self.commit = self.git_commit("release spindle-2")
+        self.make_run("Morning", {"BenchMorning.log": self.delivery_log(False)})
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("the porter has left before the Ice cart stop", r.notes)
+
+
+class HelperRefuteRound5b(R5Fixture):
+    """Round 5, second refuter: EN-16 reads literals as the compiler joins them, and code, not comments or strings."""
+
+    def test_split_literal_is_still_shared(self):
+        self.edit(g.SRC + "ServiceRun.inl", 'TEXT("WorksMole")};', 'TEXT("Works" "Mole")};')
+        r = self.verdict(g.en16)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("also named in ['Source/Torrid/ServiceRun.inl']", r.measured)
+
+    def test_commented_schedule_and_inspection_are_absent(self):
+        self.edit(g.SRC + "ServiceRun.inl", '"WorksMole"', '"WorksMoleJob"')
+        self.edit(g.MOTH, "const int Phase=GMarketPhase;\n        constexpr double Pump[3]", "const int Phase=0; // was GMarketPhase\n        constexpr double Pump[3]")
+        self.edit(g.MOTH, "    void InspectHelper()\n    {\n", "    void InspectHelper()\n    {\n        return;\n")
+        self.edit(g.VISIT, "{R.InspectHelper();return true;}", "{/* R.InspectHelper(); */return false;}")
+        r = self.verdict(g.en16)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("'schedule': False", r.measured)
+        self.assertIn("'inspection view': False", r.measured)
+
+    def test_early_return_in_inspection_is_not_present(self):
+        self.edit(g.MOTH, "    void InspectHelper()\n    {\n", "    void InspectHelper()\n    {\n        return;\n")
+        self.assertIn("'inspection view': None", self.verdict(g.en16).measured)
+
+    def test_distinct_helper_loop_name_proves(self):  # the positive control
+        self.edit(g.AUDIO, '"WorksMole"', '"QuernCrank"', 3)
+        r = self.verdict(g.en16)
+        self.assertEqual(r.verdict, g.PROVED, r.measured)
+
+
+class ReviewRefuteRound5b(R5Bound):
+    """Round 5, second refuter: a review record is a committed JSON entry per exceeded trigger at its measured count."""
+
+    def counts(self):
+        doc, mj = (self.tmp / g.DOC).read_text(encoding="utf-8"), json.loads((self.tmp / g.MOTHJSON).read_text(encoding="utf-8"))
+        arrival = int(re.search(r"Arrival geometry with the tower families \| ([\d,]+) faces", doc).group(1).replace(",", ""))
+        return arrival, int(re.search(r"full (\d+)", mj["vendors"][0]).group(1))
+
+    def record(self, entries, commit=True):
+        self.put("Docs/Notes/geometry-review.json", json.dumps({"geometryReview": [
+            {"trigger": t, "measured": n, "reviewer": "R. Vale", "date": "2026-12-18", "decision": "accepted"} for t, n in entries]}))
+        if commit:
+            self.git_commit("review")
+
+    def test_record_per_trigger_is_unknown(self):
+        arrival, vend = self.counts()
+        self.record([("arrival", arrival), ("vendors LOD0", vend)])
+        self.assertEqual(self.verdict(g.fp07).verdict, g.UNKNOWN)
+
+    def test_record_of_another_count_or_one_trigger_is_not_a_review(self):
+        arrival, vend = self.counts()
+        self.record([("arrival", arrival + 1), ("vendors LOD0", vend)])
+        self.assertEqual(self.verdict(g.fp07).verdict, g.DISPROVED)
+        self.record([("arrival", arrival)])
+        self.assertEqual(self.verdict(g.fp07).verdict, g.DISPROVED)
+
+    def test_uncommitted_record_is_not_read(self):
+        arrival, vend = self.counts()
+        self.record([("arrival", arrival), ("vendors LOD0", vend)], commit=False)
+        self.assertEqual(self.verdict(g.fp07).verdict, g.DISPROVED)
+
+    def test_fp08_sentence_is_not_a_review(self):
+        self.put("Docs/Notes/review.md", "Geometry review approved.\n")
+        self.git_commit("note")
+        self.assertEqual(self.verdict(g.fp08).verdict, g.DISPROVED)
 
 
 class Round5Verdicts(unittest.TestCase):
