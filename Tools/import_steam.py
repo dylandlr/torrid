@@ -74,7 +74,7 @@ def build():
     # Lit through the translucency volume (no normals needed): steam takes the
     # light of the street it is in. Unlit white glowed like paper in the shade.
     # A little emission keeps it from going black at night.
-    glow = node('Multiply', -240, -200, const_b=.12)
+    glow = node('Multiply', -240, -200, const_b=.22)
     wire(tint, glow, 'A')
     wiring = ((MP.MP_BASE_COLOR, tint), (MP.MP_EMISSIVE_COLOR, glow), (MP.MP_OPACITY, fade))
     for pin, src in wiring:
