@@ -8,7 +8,7 @@
     UProceduralMeshComponent *Cart=nullptr,*IceCarried=nullptr,*IceLanded=nullptr;
     UPrimitiveComponent* PorterStand=nullptr;
     FTransform PorterFrame;
-    double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.,PorterWaitSince=0.;
+    double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.,PorterWaitSince=0.,PorterParkSince=0.;
     int PorterOverlaps=0,PorterBrushes=0,PorterWaits=0;
     bool PorterWaiting=false,PorterParked=false,PorterGone=false,PorterDue=false,CartShown=false;
     V PorterAt=V::ZeroVector,CartAt=V::ZeroVector;
@@ -311,7 +311,7 @@
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
         PorterStart=FPlatformTime::Seconds();PorterLast=PorterStart;PorterStage=0;
-        PorterHeld=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
+        PorterHeld=0.;PorterParkSince=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
         PorterPose={FarX,WalkY,0.,true,true};
         PutCart(FarX-1.25,WalkY,90.,true);
         // Every walk position she will use, checked against the same rule as the residents.
@@ -485,8 +485,12 @@
         // The resident she holds for steps aside too, even where the 2 m sweep, sampled at other points, just misses
         // them: a resident who stopped at its edge would otherwise hold her for as long as they stand there.
         if(By.Kind==HeldByResident && By.Index<VeyResidents)Way|=1u<<By.Index;
-        const bool Parking=Stall && PorterStage==0 && Stage>=1 && !CartClear(*Stall)
-            && !(PorterWaiting && Now-PorterWaitSince>3.);
+        // The 3 s run from when the cart's place was first not clear, not from the start of a hold that may have
+        // begun for someone in her way, so a hold for a resident at the end of the haul does not use up the parking hold.
+        const bool ParkWait=Stall && PorterStage==0 && Stage>=1 && !CartClear(*Stall);
+        if(!ParkWait)PorterParkSince=0.;
+        else if(PorterParkSince<=0.)PorterParkSince=Now;
+        const bool Parking=ParkWait && Now-PorterParkSince<=3.;
         const bool Waiting=Blocked || Parking;
         // Who holds her this frame: whoever her move comes too near, else the player by the cart's place. Each run of
         // frames with one holder logs 'MOTH porter held by <holder> at stage <the stage she holds in> for <s> s' when
