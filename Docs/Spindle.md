@@ -163,13 +163,13 @@ The porter's morning is a fixed schedule in `TendPorter`, timed from when she is
 | --- | --- | --- | --- | --- | ---: |
 | 0 | Hauls the cart in from the western end, the cart 1.25 m behind her | along −27 to −3.3, across 2.47 | hurry | Haul = (CartX − FarX) / v = 23.7 / v | 21.35 s |
 | 1 | Parks the cart (it gains its collision block) and steps across to the counter side | along −3.3, across 2.47 to 1.95 | gesture | Haul + 1.5 s | 22.85 s |
-| 2 | Carries the block to the counter | along −3.3 to −1.35, across 1.95 | hurry | + Carry, Carry = (CartX + 1.35) / v × 1.2 | 20.74 s |
-| 3 | The beat: the block is set down by the counter (−1.25, 0.3, 0.938 m up) and Orso cuts to the greeting | along −1.35, across 1.95 | gesture | + 4.5 s | 25.24 s |
-| 4 | Walks back to the cart | along −1.35 to −3.3, across 1.95 | hurry | + Carry | 23.14 s |
-| 5 | Walks back out to the west | along −3.3 to −27, across 2.47 | hurry | + Haul | 44.49 s |
+| 2 | Carries the block to the counter | along −3.3 to −1.35, across 1.95 | hurry | + Carry, Carry = abs(CartX + 1.35) / v × 1.2 = 2.108 s | 24.96 s |
+| 3 | The beat: the block is set down by the counter (−1.25, 0.3, 0.938 m up) and Orso cuts to the greeting | along −1.35, across 1.95 | gesture | + 4.5 s | 29.46 s |
+| 4 | Walks back to the cart | along −1.35 to −3.3, across 1.95 | hurry | + Carry | 31.57 s |
+| 5 | Walks back out to the west | along −3.3 to −27, across 1.95 to 2.47 over the first 1.5 s | hurry | + Haul | 52.92 s |
 | 6 | Hidden; logs that she left | none | none | none | none |
 
-`CartX + 1.35` is negative, so Carry is negative at any speed (−2.11 s at 1.11 m/s) and the schedule is not in order. Stages 2 and 4 are never reached: she jumps 1.95 m from the cart to the counter at 22.85 s, and at 25.24 s she jumps from the counter to about −5.6 m along the walk, part way into stage 5. The ice block lands as tabled, but she stands at the counter for 2.39 s, not 4.5 s. The greeting does not end when she leaves: `PorterBeat` is set in stage 3 and cleared only in stage 4, which never runs, so Orso keeps cutting to the greeting at every rest for the rest of the morning, until the phase turns and `RetirePorter` clears it (with the phase fixed by switch, it never clears). The greeting "while she stands there" above holds only once stages 2 and 4 run.
+Carry takes the distance from the cart to the counter as a magnitude, so every stage is positive and the stages run 0 to 6 in order. Earlier `Carry = (CartX + 1.35) / v × 1.2` was negative, so stages 2 and 4 were skipped, she jumped 1.95 m and then about 4.3 m, and `PorterBeat` was never cleared. Stage 5 now eases across from the counter line to the walk over 1.5 s instead of stepping 0.52 m sideways. The times above are worked out from the code, not measured; the real pace follows the hurry clip's length. Not verified: a morning run's `MOTH porter ... stage N` log with all seven stages.
 
 Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
 
