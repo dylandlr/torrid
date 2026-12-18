@@ -24,6 +24,7 @@ Python 3.11 standard library only. The gate only reads files.
 from __future__ import annotations
 
 import argparse
+import calendar
 import collections
 import ast
 import dataclasses
@@ -313,7 +314,16 @@ def cexpr(src, env):
 RUNS = "Docs/Spindle/Logs/"
 MANIFEST = "run.json"
 GAME_INPUT_DIRS = ("Source/", "Config/")
-GAME_INPUT_FILES = ("Torrid.uproject",)
+# Refuter round 5: Assets.json (the record of Content/, which is not in git) is a game input too, so a run made before
+# the content changed is not bound after it.
+GAME_INPUT_FILES = ("Torrid.uproject", "Assets.json")
+# The engine's log stamp, UTC by default: [2026.12.18-04.41.25:584].
+_STAMP = re.compile(r"^\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d):\d+\]", re.M)
+
+
+def log_stamps(txt):
+    """UTC epoch seconds of every engine-stamped line, in order."""
+    return [calendar.timegm((int(a), int(b), int(c), int(d), int(e), int(f), 0, 0, 0)) for a, b, c, d, e, f in _STAMP.findall(txt)]
 IMPORT_INPUTS = ("Tools/moth_tailor.py", "Tools/import_moth.py")
 ASSETS = "Assets.json"
 
@@ -351,6 +361,11 @@ class Runs:
                     self.manifests[d] = m if isinstance(m, dict) else None
                 except json.JSONDecodeError:
                     self.manifests[d] = None
+        # Refuter round 5: an output blob listed by two run folders (one log filed as both the editor and the packaged run,
+        # or as two of SY-07's three runs) is evidence for neither.
+        seen = collections.Counter(b for m in self.manifests.values() if isinstance(m, dict)
+                                   for b in set((m.get("outputs") or {}).values()) if isinstance(m.get("outputs"), dict))
+        self.reused = {b for b, n in seen.items() if n > 1}
         top = r.git("rev-parse", "--show-toplevel")
         self.git = bool(top and top[0] == 0 and Path(top[1].strip()).resolve() == r.root.resolve())
 
@@ -382,6 +397,10 @@ class Runs:
         tree = self.tree(c)
         if tree is None:
             return False, f"{d}/{MANIFEST}: commit {c[:8]} is not in this repository"
+        # Refuter round 5: a commit (not a tree id), and one in HEAD's history (not a dangling or another branch's commit).
+        kind, anc = self.r.git("cat-file", "-t", c), self.r.git("merge-base", "--is-ancestor", c, "HEAD")
+        if not (kind and kind[0] == 0 and kind[1].strip() == "commit" and anc and anc[0] == 0):
+            return False, f"{d}/{MANIFEST}: {c[:8]} is not a commit in HEAD's history"
         files = m.get("files") if isinstance(m.get("files"), dict) else {}
         if game:
             old = {p for p in tree if p.startswith(GAME_INPUT_DIRS) or p in GAME_INPUT_FILES}
@@ -415,7 +434,7 @@ class Runs:
             m = self.manifests[d]
             if build is not None and m.get("build") != build:
                 continue
-            contended = m.get("contended") is not False or "Contended" in d.split("/")
+            contended = m.get("contended") is not False or any("contended" in s.lower() for s in d.split("/"))
             if timing and contended:
                 why.append(f"{d}: contended, never evidence for timing")
                 continue
@@ -425,7 +444,17 @@ class Runs:
                         or (self.tree("HEAD") or {}).get(rel) != blob):
                     why.append(f"{rel}: not present or not the listed output")
                     continue
-                got.append((d, rel, self.r.text(rel), m))
+                if blob in self.reused:
+                    why.append(f"{rel}: the same output is listed by another run folder")
+                    continue
+                txt = self.r.text(rel)
+                # Refuter round 5: a run made from the commit cannot have started before the commit existed. An output
+                # without the engine's stamps cannot be placed in time and is not read.
+                ct, stamps = self.r.git("show", "-s", "--format=%ct", m["commit"]), log_stamps(txt)
+                if not stamps or not (ct and ct[0] == 0) or stamps[0] < int(ct[1].strip()):
+                    why.append(f"{rel}: " + ("no engine time stamps" if not stamps else f"starts before commit {m['commit'][:8]} was made"))
+                    continue
+                got.append((d, rel, txt, m))
         return got, why
 
 
@@ -492,7 +521,9 @@ def bench_runs_bound(r):
     bound, why = game_outputs(r)
     used = {}
     for kind, packaged in (("editor", False), ("packaged", True)):
-        logs = [(rel, bench_log(txt)) for _, rel, txt, m in bound if m.get("build") == kind and rel.endswith(".log")]
+        # Refuter round 5: the log must agree with its declared build (an editor run loads UnrealEditor modules).
+        logs = [(rel, bench_log(txt)) for _, rel, txt, m in bound if m.get("build") == kind and rel.endswith(".log")
+                and ("UnrealEditor" in txt) == (kind == "editor")]
         logs = [(rel, d) for rel, d in logs if d]
         if {d["phase"] for _, d in logs} == set(PHASES):
             runs = [x for x in runs if x[1] != packaged] + [(d["phase"], packaged, rel, d) for rel, d in logs]
@@ -655,7 +686,7 @@ def ch08(r):
         im = r.text(IMPORT_INPUTS[1])
         win = req(re.search(r"if ([\d.]+)<=when<([\d.]+)\]", im), "import_moth.py greeting window").groups()
         req((float(win[0]), float(win[1])) == (3 * segs[0] / segs[1], 4 * segs[0] / segs[1]), "import_moth.py samples segment 3")
-        bound, why = run_folders(r).outputs(list(IMPORT_INPUTS))
+        bound, why = run_folders(r).outputs(list(IMPORT_INPUTS), build="import")
         peaks = []
         for _, rel, txt, _ in bound:
             for cm in re.finditer(r"MOTH_CURVES A_Counter (\{[^\n]*\})[ \t]*\r?\n(?:[^\n]*\n)*?[^\n]*MOTH_LOADED A_Counter\b(?:[^\n]*\n)*?[^\n]*MOTH_OK\b", txt):
@@ -724,11 +755,9 @@ def ch11(r):
     # A run log, not a quote: a .log or .txt holding the logged turn line for all three phases. Round 5: files under the
     # run folders count only through a bound manifest, and there only as a whole unswitched run: no -MarketPhase on its
     # command line and the turns logged Midday, Evening, Morning in that order (the clock starts at midday).
-    evidence = [p for p in legacy_evidence(r.glob("Docs/**/*")) if p.endswith((".log", ".txt"))
-                and all(re.search(r"\bMOTH market " + ph + r"\b", (r.root / p).read_text(encoding="utf-8", errors="replace"))
-                        for ph in ("Morning", "Midday", "Evening"))]
+    # Refuter round 5: unbound files outside the run folders no longer count (a quoted line in any .txt under Docs/ did).
     bound, why = game_outputs(r)
-    evidence += [rel for _, rel, txt, _ in bound if unswitched_day(txt)]
+    evidence = [rel for _, rel, txt, _ in bound if unswitched_day(txt, day)]
     measured = f"phase at t=0/239.9/240/479.9/480 s: {seq}; 'MOTH market' logged at turns {logs}; unswitched-run logs in repo {len(evidence)}"
     if not code_ok:
         v, miss = DISPROVED, []
@@ -743,12 +772,15 @@ def ch11(r):
     return res
 
 
-def unswitched_day(txt):
-    """A whole run log of a market day: launched without -MarketPhase, turns logged Midday -> Evening -> Morning."""
+def unswitched_day(txt, day=720.):
+    """A whole run log of a market day: launched without -MarketPhase, turns logged Midday -> Evening -> Morning, each
+    turn engine-stamped and at least a third of MarketDay (less 1 s) after the one before (refuter round 5: >= 480 s)."""
     if re.search(r"-MarketPhase\b", txt) or not re.search(r"(?:Command Line:|commandline=)", txt):
         return False
-    turns = re.findall(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH market (Morning|Midday|Evening)[ \t]*\r?$", txt, re.M)
-    return any(turns[i:i + 3] == ["Midday", "Evening", "Morning"] for i in range(len(turns)))
+    turns = [(log_stamps(a)[0] if log_stamps(a) else None, b) for a, b in re.findall(
+        r"^((?:\[[^\]\n]*\])*)[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH market (Morning|Midday|Evening)[ \t]*\r?$", txt, re.M)]
+    return any([b for _, b in turns[i:i + 3]] == ["Midday", "Evening", "Morning"] and None not in [t for t, _ in turns[i:i + 3]]
+               and all(turns[i + j + 1][0] - turns[i + j][0] >= day / 3 - 1 for j in (0, 1)) for i in range(len(turns)))
 
 
 def porter_schedule(cart_x, far_x, carry_add, carry_mul, beat, speed, step=1 / 120, horizon=None, absolute=False):
@@ -3714,8 +3746,10 @@ def au04(r):
     header = "Three installed ElevenLabs masters, never regenerated" in a
     voices = bool(re.search(r"Speak|Speech|Voice\w*\(|FishAudio|Fish Audio", a + po, re.I) and re.search(r"Speak\(|FishAudio", a + po))
     ledgers = r.glob("**/*.ledger.json")
-    miss = [] if ledgers else ["*.ledger.json / provider ledger (gitignored)"]
-    v = DISPROVED if voices or not header else (UNKNOWN if miss else TESTED_ONLY)
+    miss = ["provider statement of charges (a *.ledger.json in the repository is not read as one)"] if ledgers else ["*.ledger.json / provider ledger (gitignored)"]
+    # Refuter round 5: spend cannot be established from the repository, and any file named *.ledger.json (an empty one
+    # did) is not a provider ledger, so ledgers never raise AU-04 above UNKNOWN.
+    v = DISPROVED if voices or not header else UNKNOWN
     return Result("AU-04", "audio", v, f"SFX header says installed ElevenLabs masters {header}; voice calls in pass {voices}; ledgers in repo {len(ledgers)}",
                   "0 routing violations; 0 unapproved charges", [at(AUDIO, a, "ElevenLabs"), ".gitignore (AGENTS.md, *.ledger.json)"],
                   "Spend cannot be established from the repository.", missing=miss)
@@ -3803,7 +3837,8 @@ def fp05(r):
         count = re.findall(r"MOTH vendors \d+ triangles \d+ maps (\d+) ", txt)
         if not maps:
             continue
-        if set(paths) != set(maps) or len(count) < 1 or any(int(c) != len(maps) for c in count):
+        if (set(paths) != set(maps) or len(count) < 1 or any(int(c) != len(maps) for c in count)
+                or not {e.split()[0] for e in mj.get("vendorMaps", [])} <= set(maps)):  # refuter round 5: no partial runs
             why.append(f"{rel}: vendor map lines incomplete")
             continue
         ok, reason = rf.bind(d, game_inputs(r), assets=sorted(paths.values()), game=True)
@@ -3857,7 +3892,9 @@ def fp07(r):
     vend_full = int(re.search(r"full (\d+)", mj["vendors"][0]).group(1))
     exceeded = [x for x in (("arrival", arrival), ("vendors LOD0", vend_full)) if x[1] > trig]
     reviews = review_records(r)
-    v = DISPROVED if exceeded and not reviews else (PROVED if not exceeded or reviews else UNKNOWN)
+    # Refuter round 5: a review record is a human claim any .md or .json under Docs/ can make (one sentence did); it
+    # can lift an exceeded trigger to UNKNOWN, never to PROVED.
+    v = PROVED if not exceeded else (UNKNOWN if reviews else DISPROVED)
     return Result("FP-07", "fidelity_performance", v, f"triggers exceeded {exceeded} (Moth.json skyline {mj['skyline']['geometryAfter']:,}); review records {reviews}",
                   f"a documented review per exceeded trigger (>{trig:,.0f} combined)", [at(CITY, city, "million combined"), at(DOC, doc, "Arrival geometry with"), MOTHJSON])
 

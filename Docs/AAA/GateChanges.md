@@ -413,3 +413,20 @@ The fixtures are pinned to e22c58a (`R5_COMMIT`, `BASE_R5`).
 - **`Round5Verdicts`:** the full verdict table on e22c58a, with no `Unparsed`.
 
 The suite has 237 tests.
+
+## 2026-12-18: round 5, hardening after the binding refuter
+
+Each change closes a way that forged, misplaced or reused run evidence made a verdict better than the truth.
+
+- **Reused outputs.** An output blob that two run folders list is read in neither. Before, one set of editor bench logs filed again as "packaged" turned SY-07 and AU-03 from DISPROVED to TESTED_ONLY.
+- **Declared build.** A bench log counts for the editor build only if it loads UnrealEditor modules, and for the packaged build only if it does not.
+- **Time.** A bound output is read only if its first engine time stamp (UTC) is not earlier than the committer time of the manifest's commit. An output with no stamps is not read. The CombinedTip bench logs (04:41Z) and MothImport.log (05:02Z) both start before 4fb9e23 was committed (05:06Z), so neither can be bound to it.
+- **Commit.** The manifest's `commit` must be a commit object in HEAD's history. A tree id, or a dangling commit with HEAD's tree, was accepted before.
+- **Content.** Assets.json is a game input, so it must be listed in `files` and be unchanged from the run's commit to HEAD. Before, only FP-05 bound any content.
+- **CH-08.** Only a run folder whose `build` is "import" is read.
+- **CH-11 and SY-06.** Unbound .log and .txt files outside the run folders no longer count. Before, one quoted line in any .txt under Docs/ (even one with -MarketPhase in it) gave TESTED_ONLY, which was easier than the bound rule. A bound day now needs every turn stamped, with at least MarketDay/3 - 1 s between turns, so the run lasts at least 480 s.
+- **FP-05.** A bound vendor run replaces Moth.json only if it reports every map that Moth.json lists. Before, a run that reported one 2048 px map turned FP-05 from DISPROVED to UNKNOWN.
+- **Contended.** A folder segment containing "contended" in any letter case marks the run as contended.
+
+`LaterShapes.test_run_log_with_all_three_turns_counts` now expects UNKNOWN. `BindingRound5`'s fixture commits are dated 2026-12-01, and its packaged bench logs are distinct, non-editor copies. `BindingRefuteRound5` (10 tests) and `RecordsRefuteRound5` (2 tests) add one test for each blocked attack. All 12 fail on 5a07474. The suite has 249 tests.
+- **FP-07 and AU-04 (outside the run folders).** One sentence ("Geometry review approved.") in any .md under Docs/ turned FP-07 from DISPROVED to PROVED. An empty `x.ledger.json` turned AU-04 from UNKNOWN to TESTED_ONLY. A review record now lifts an exceeded trigger only to UNKNOWN, and AU-04 never goes above UNKNOWN, because spend cannot be established from the repository.

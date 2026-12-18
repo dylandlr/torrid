@@ -131,10 +131,11 @@ class LaterShapes(Fixture):
         self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
 
     def test_run_log_with_all_three_turns_counts(self):
+        # Refuter round 5: an unbound log outside the run folders no longer counts (BindingRound5 has the bound case).
         (self.tmp / "Docs/Spindle").mkdir(parents=True, exist_ok=True)
         (self.tmp / "Docs/Spindle/Day.log").write_text(
             "LogTemp: Display: MOTH market Midday\nLogTemp: Display: MOTH market Evening\nLogTemp: Display: MOTH market Morning\n", encoding="utf-8")
-        self.assertEqual(self.verdict(g.ch11).verdict, g.TESTED_ONLY)
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
 
     LATTICE = ("static int VeyTowerStyle(const FLot& L)\n{\n"
                "    const int Ix=FMath::FloorToInt(L.Front.X/45.),Iy=FMath::FloorToInt(L.Front.Y/45.);\n"
@@ -1667,10 +1668,14 @@ class R5Bound(R5Fixture):
                 shutil.copy(BASE_R5 / rel, self.tmp / rel)
         self.commit = self.git_commit("source")
 
-    def git(self, *args):
+    WHEN = "2026-12-01T00:00:00+00:00"  # before the CombinedTip logs' stamps, so they may come from these commits
+
+    def git(self, *args, check=True):
+        import os
         import subprocess
+        env = {**os.environ, "GIT_AUTHOR_DATE": self.WHEN, "GIT_COMMITTER_DATE": self.WHEN}
         return subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-                               "-c", "commit.gpgsign=false", *args], capture_output=True, text=True, check=True).stdout.strip()
+                               "-c", "commit.gpgsign=false", *args], capture_output=True, text=True, check=check, env=env).stdout.strip()
 
     def git_commit(self, msg):
         if not (self.tmp / ".git").exists():
@@ -1704,8 +1709,8 @@ class R5Bound(R5Fixture):
         return (BASE_R5 / g.RUNS / "CombinedTip" / name).read_text(encoding="utf-8")
 
 
-DAY = ("LogInit: Command Line: -game -AshStairs\nLogTemp: Display: MOTH market Midday\n[1]LogTemp: Display: MOTH market Evening\n"
-       "LogTemp: Display: MOTH market Morning\n")
+DAY = ("LogInit: Command Line: -game -AshStairs\n[2026.12.18-06.00.00:000][  0]LogTemp: Display: MOTH market Midday\n"
+       "[2026.12.18-06.04.00:000][1]LogTemp: Display: MOTH market Evening\n[2026.12.18-06.08.00:000][  2]LogTemp: Display: MOTH market Morning\n")
 
 
 class BindingRound5(R5Bound):
@@ -1771,7 +1776,7 @@ class BindingRound5(R5Bound):
         self.assertIn("bound import run", r.measured)
 
     def test_ch08_zero_curves_disprove(self):
-        zero = ("LogPython: MOTH_CURVES A_Counter {\"LidL\": 0.0, \"Jaw\": 0.0}\nLogPython: MOTH_LOADED A_Counter\n"
+        zero = ("[2026.12.18-06.00.00:000][  0]LogPython: MOTH_CURVES A_Counter {\"LidL\": 0.0, \"Jaw\": 0.0}\nLogPython: MOTH_LOADED A_Counter\n"
                 "LogPython: MOTH_OK\n")
         self.make_run("Import", {"MothImport.log": zero}, build="import", inputs=list(g.IMPORT_INPUTS))
         self.assertEqual(self.verdict(g.ch08).verdict, g.DISPROVED)
@@ -1813,6 +1818,8 @@ class BindingRound5(R5Bound):
 
     def bench(self, folder, build, contended=False, edit=None):
         logs = {f"Bench{p}.log": self.tip(f"Bench{p}.log") for p in g.PHASES}
+        if build == "packaged":  # a packaged run loads no editor modules (refuter round 5), and is not the editor run's file
+            logs = {k: v.replace("UnrealEditor", "Torrid") for k, v in logs.items()}
         if edit:
             logs = {k: edit(v) for k, v in logs.items()}
         return self.make_run(folder, logs, build=build, contended=contended)
@@ -1850,7 +1857,7 @@ class BindingRound5(R5Bound):
 
     def test_contended_runs_never_count_for_timing(self):
         self.make_run("Contended", {"Run.log": DAY}, contended=False)
-        self.make_run("Busy", {"Run.log": DAY}, contended=True)
+        self.make_run("Busy", {"Run.log": DAY + "\n"}, contended=True)
         rf = g.run_folders(g.Repo(self.tmp))
         got, why = rf.outputs(g.game_inputs(g.Repo(self.tmp)), game=True, timing=True)
         self.assertEqual(got, [])
@@ -1858,6 +1865,99 @@ class BindingRound5(R5Bound):
                          [g.RUNS + "Busy: contended, never evidence for timing", g.RUNS + "Contended: contended, never evidence for timing"])
         got, _ = rf.outputs(g.game_inputs(g.Repo(self.tmp)), game=True)
         self.assertEqual(len(got), 2)
+
+
+class BindingRefuteRound5(R5Bound):
+    """Refuter round 5: forged, misplaced or reused run evidence never makes a verdict better."""
+
+    def bench(self, folder, build, logs=None):
+        logs = logs or {f"Bench{p}.log": self.tip(f"Bench{p}.log") for p in g.PHASES}
+        return self.make_run(folder, logs, build=build)
+
+    def test_one_log_filed_as_both_builds_is_neither(self):
+        self.bench("Editor", "editor")
+        self.bench("Packaged", "packaged")  # byte-identical copies of the editor logs
+        for check in (g.sy07, g.au03):
+            self.assertEqual(self.verdict(check).verdict, g.DISPROVED, check.__name__)
+
+    def test_editor_log_labelled_packaged_is_not_read(self):
+        self.bench("Editor", "editor")
+        self.bench("Packaged", "packaged", {f"Bench{p}.log": self.tip(f"Bench{p}.log") + "\n" for p in g.PHASES})
+        self.assertNotIn("'packaged'", self.verdict(g.sy07).measured)
+        self.assertEqual(self.verdict(g.au03).verdict, g.DISPROVED)
+
+    def test_log_older_than_its_commit_is_not_read(self):
+        self.WHEN = "2026-12-19T00:00:00+00:00"  # the manifest's commit is made after the logs' stamps
+        self.put("Docs/x.md", "x")
+        self.commit = self.git_commit("later")
+        self.make_run("Day", {"Run.log": DAY})
+        r = self.verdict(g.ch11)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+
+    def test_unstamped_or_short_day_is_not_read(self):
+        self.make_run("Plain", {"Run.log": re.sub(r"\[[^\]\n]*\]", "", DAY)})
+        self.make_run("Fast", {"Run.log": DAY.replace("06.04.00", "06.00.01").replace("06.08.00", "06.00.02")})
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+
+    def test_commit_must_be_an_ancestor_commit(self):
+        tree = self.git("rev-parse", "HEAD^{tree}")
+        self.make_run("Tree", {"Run.log": DAY}, commit=tree)
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+        shutil.rmtree(self.tmp / g.RUNS)
+        self.git_commit("drop")
+        side = self.git("commit-tree", "HEAD^{tree}", "-m", "side")
+        self.make_run("Side", {"Run.log": DAY}, commit=side)
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+
+    def test_unbound_text_outside_run_folders_never_counts(self):
+        for rel in ("Docs/Spindle/day.txt", "Docs/Spindle/logs/Day/Run.log", "Docs/aaa/day.log"):
+            self.put(rel, DAY)
+        self.git_commit("texts")
+        for check in (g.ch11, g.sy06):
+            self.assertEqual(self.verdict(check).verdict, g.UNKNOWN, check.__name__)
+
+    def test_import_log_must_be_an_import_run(self):
+        self.make_run("Import", {"MothImport.log": self.tip("MothImport.log")}, build="editor", inputs=list(g.IMPORT_INPUTS))
+        self.assertEqual(self.verdict(g.ch08).verdict, g.UNKNOWN)
+
+    def test_partial_vendor_run_does_not_supersede(self):
+        log = self.tip("BenchMorning.log")
+        keep = "T_Loom_Twill_Base"
+        lines = [l for l in log.splitlines(True) if "MOTH vendor " not in l or keep in l]
+        part = "".join(lines)
+        part = re.sub(r"(MOTH vendors \d+ triangles \d+ maps )\d+", r"\g<1>1", part)
+        assets = sorted({"Content/" + p + ".uasset" for _, p in re.findall(r"MOTH vendor mips (\w+) source .*? /Game/(\S+)\.\1\s*$", part, re.M)})
+        self.make_run("Bench", {"BenchMorning.log": part}, assets=assets)
+        r = self.verdict(g.fp05)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertNotIn("in bound runs", r.measured)
+
+    def test_content_changed_after_run_is_unbound(self):
+        self.make_run("Day", {"Run.log": DAY})
+        self.assertEqual(self.verdict(g.ch11).verdict, g.TESTED_ONLY)
+        self.put("Assets.json", (self.tmp / "Assets.json").read_text(encoding="utf-8") + "\n")
+        self.git_commit("content")
+        self.assertEqual(self.verdict(g.ch11).verdict, g.UNKNOWN)
+
+    def test_contended_folder_any_case(self):
+        self.make_run("contended", {"Run.log": DAY}, contended=False)
+        rf = g.run_folders(g.Repo(self.tmp))
+        got, _ = rf.outputs(g.game_inputs(g.Repo(self.tmp)), game=True, timing=True)
+        self.assertEqual(got, [])
+
+
+class RecordsRefuteRound5(R5Bound):
+    """Refuter round 5: a planted record outside the run folders never makes FP-07 PROVED or AU-04 TESTED_ONLY."""
+
+    def test_review_sentence_is_not_proof(self):
+        self.put("Docs/Notes/review.md", "Geometry review approved.\n")
+        self.assertEqual(self.verdict(g.fp07).verdict, g.UNKNOWN)
+
+    def test_empty_ledger_is_not_a_ledger(self):
+        self.put("Docs/Notes/x.ledger.json", "{}\n")
+        r = self.verdict(g.au04)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertTrue(r.missing)
 
 
 class Round5Verdicts(unittest.TestCase):
