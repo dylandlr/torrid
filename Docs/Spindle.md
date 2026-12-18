@@ -294,15 +294,15 @@ Wes Claywyn's hold and the residents' giving way are described under the ice por
 
 ### Score duck and loop density
 
-Six more positioned loops sit at the stalls through the installed cue path: coin at the nearest pear house, wood at the pottery, chime at the instrument pitch, wind over the canopy, the sweep at the swept walk and the fan hum. The street song no longer restarts at the Old Chimes room switch: when both areas share a track, the audio moves only the reverb and remixes. The benchmark hushes the loops at Orso's counter and reads the score alone, then the loops alone, from the main submix.
+Six more positioned loops sit at the stalls through the installed cue path: coin at the nearest pear house, wood at the pottery, chime at the instrument pitch, wind over the canopy, the sweep at the swept walk and the fan hum. The street song no longer restarts at the Old Chimes room switch: when both areas share a track, the audio moves only the reverb and remixes. The benchmark reads the duck at Orso's counter from the main submix; through round 4 and on 9a9833f it hushed the loops and read 2 s of bench time with the score and whatever the hush left on, then 2 s with the loops back, and took the loops as the difference. From the commit after c227ab2 it takes [the interleaved duck reading](#the-interleaved-duck-reading).
 
 | Round | Duck in the market | Counter loops | Margin, loops over score (dB) |
 |---|---|---|---|
 | 1 | 0.35 | .34 / .16 / .24 / .12 | 2.9 / −0.5 / −3.6 |
 | 2 | 0.12 | .42 / .22 / .30 / .16 | 1.8 / 4.9 / 5.0 |
 | 3 | 0.07 | .48 / .26 / .34 / .18 | 4.7 / 4.9 / 4.0 |
-| 4 | 0.07 | .58 / .31 / .41 / .22 | 7.1 / 5.5 / 5.4 (combined tip; the Contended runs of the same build read 5.1 / 8.5 / 7.4) |
-| 5 | .045 at the counter, .07 across the parcels | .58 / .31 / .41 / .22 | not yet measured; predicted 9.7 / 8.3 / 7.4 |
+| 4 | 0.07 | .58 / .31 / .41 / .22 | 7.1 / 5.5 / 5.4 (combined tip; the Contended runs of the same build read 5.1 / 8.5 / 7.4; the porter build 9a9833f, same audio, read Morning 4.9) |
+| 5 | .045 at the counter, .07 across the parcels | .58 / .31 / .41 / .22 | not yet measured; on the old windows predicted 9.7 / 8.3 / 7.4 from the combined tip, 6.9 Morning from 9a9833f; on the interleaved reading expected 10 to 12 in each phase (see below) |
 
 The target is 6 dB in all three phases. Rounds 3 and 4 assumed that the score-only reading had a floor near 0.011 that the duck no longer moved. The round 4 benches do not bear that out. The score is a 2D loop, so it reads the same everywhere. At the Public tap and the Skyline, with the market loops 60 to 90 m off, the mixer reads 0.0090 at .07, and in the Chimes edition bench (Docs/Spindle/BenchMiddayChimes.json, round 1 loop levels) the Public tap, then in the street room with the score undipped, read 0.127. 0.0090 / 0.127 is 0.071, so most of each score-only reading is the ducked score itself. The rest, 0.001 to 0.008, is what the hush leaves on: the bell strikes and hoist lift cues, which run on the wall clock and fall in the 2 s windows by chance. The helper's schedule and those strikes also move the loops reading from run to run (0.0187 to 0.0240 on one build), and that is why the margins swing by 3 dB between runs of the same phase. Raising the counter loops again would make the market louder everywhere, so round 5 moves the score instead, and only where the market's voices crowd.
 
@@ -319,7 +319,46 @@ The prediction for round 5 takes each round 4 bench, keeps its loops and its non
 | Contended Midday | 0.00907 | 0.00112 | 0.02400 | 8.5 | 0.00589 | 12.2 |
 | Contended Evening | 0.00983 | 0.00395 | 0.02313 | 7.4 | 0.00701 | 10.4 |
 
-These are predictions, not measurements. The 0.0090 at the far stops also holds the tap, the fan hum and any strikes there, so the ducked score is at most 0.0090; at 0.0085 the predictions fall by 0.2 to 0.4 dB (Contended Morning 6.5). What the hush leaves on still limits the margin: a run that combines the lowest loops seen (0.0187) with the largest remainder seen (0.0083) would read 5.3 dB even at .045. With no score at all, that run would read 7.1 dB, so no duck depth can guarantee 6 dB while those sounds stay on in the score window. `BENCH duck depth` logs the depth at the counter and the bell strikes struck in each window. The count is a clue, not an excuse: a peal struck just before the window rings into it, and the hoist lift cues and the porter's cart (whose level the hush does not touch) are not counted. Every run is reported as measured.
+These are predictions, not measurements. The 0.0090 at the far stops also holds the tap, the fan hum and any strikes there, so the ducked score is at most 0.0090; at 0.0085 the predictions fall by 0.2 to 0.4 dB (Contended Morning 6.5). What the hush leaves on still limits the margin: a run that combines the lowest loops seen (0.0187) with the largest remainder seen (0.0083) would read 5.3 dB even at .045. With no score at all, that run would read 7.1 dB, so no duck depth can guarantee 6 dB while those sounds stay on in the score window. Until the interleaved reading, `BENCH duck depth` logged the depth at the counter and the bell strikes struck in each window. The count is a clue, not an excuse: a peal struck just before the window rings into it, and the hoist lift cues and the porter's cart (whose level the hush does not touch) are not counted. Every run is reported as measured.
+
+#### Why the 9a9833f Morning moved
+
+The porter build 9a9833f (Docs/Spindle/Logs/Round5) changed only `Porter.inl`; the audio code and the duck (.07) are the combined tip's. Its Morning read score 0.01158, loops 0.02047, margin 4.9 dB, against 0.01029, 0.02320 and 7.1 dB on the combined tip. The porter's hold did not put her in the windows. She held 11.0 s at the Tram 02 approach, so stage 3 came at frame 294 instead of 203, the exchange finished at frame 396 instead of 312 and she left at frame 615 instead of 531. All of that is before the bench reached the counter at frame 697, and the windows ran from frame 847 to 895. Her cart loop was at 0 in both runs, and no exchange line played in either window.
+
+The windows were fixed in bench frames, but every sound that changed between the runs keeps wall time. The helper turns 8 s and rests 1.5 s in the morning on `FPlatformTime`. The bells ring 6 strikes 1.9 s apart every 120 s from the market clock, the hoist cues every 96 s, and the wind and the score passage run on as well. Where those fall in the windows depends on the launch time and on every frame time before the counter. At frame 697 the 9a9833f run had the helper resting (WorksMole 0.00) where the combined tip had it turning (0.58). Both runs struck their 6 strikes during the counter stop, but these builds do not log in which window. The non-score part of the score-only reading rose from 0.00499 to 0.00729 (each the square root of score-only squared minus 0.0090 squared). The loops fell by 1.1 dB, which fits a helper rest falling in the 2.4 s with-loops window. The logs fit this, but they cannot prove which strike or rest fell where. The window was also 2.4 s of audio at the usual 100 ms a frame and up to 4.5 s in the Contended runs, so its length followed the frame time. A long enough hold would also have put the cart (which the old hush left on, so it counted as score) and the exchange lines (which duck the score by .33 in one window and not the other) in the windows.
+
+On the 9a9833f levels the .045 duck clears 6 dB with little room left. Using the same model as the prediction above, the score part becomes 0.0090 x .045 / .07 = 0.00579 and the rest stays at 0.00729. The score-only reading becomes sqrt(0.00579^2 + 0.00729^2) = 0.00930, and the margin is 20 log10(0.02047 / 0.00930) = 6.9 dB. With the ducked score at 0.0085 instead, it is 6.6 dB. Midday and Evening have no 9a9833f run. The porter walks only in the morning, so the combined tip's 8.3 and 7.4 dB predictions still stand, with the same 3 dB swing from run to run. The worst case above (5.3 dB) shows that no duck depth can make the two-window reading safe, so the next commit changes the reading rather than the depth.
+
+#### The interleaved duck reading
+
+Once the camera has stood at Orso's counter for 8 s (12.5 s of bench time after arriving), the duck reading runs for 24 s of wall time, or less if the stop would end first. It works in 1.2 s slices. Each slice puts the counter in one of four mixes:
+
+| Mix | Market loops | Score | What it holds |
+|---|---|---|---|
+| 0 rest | hushed | muted | bells, hoist lift cues, lines, footsteps, weather |
+| 1 score | hushed | on | the score and the rest |
+| 2 loops | on | muted | the loops and the rest |
+| 3 all | on | on | everything a player at the counter hears |
+
+The hush now includes the porter's cart (`LevelCart`). The score is muted with `UTideAudio::BenchScoreGain`, a gain on the score component that takes effect at once and leaves the duck itself (`DuckScore`, .045 here) alone. The mixes take turns in a golden-ratio order (`BenchMixOf`), so each mix samples the whole span: the same score passages, the helper's duty cycle and whatever bells, cues, lines or porter fall in it. A fixed rotation could lock onto the helper's 12 s midday cycle. The meter adds a buffer to a mix only after the slice's first two frames and its first 0.25 s, once the change has reached the mixer. Each mix gets roughly 4 to 6 s of audio. The stop's own `BENCH mixer 2` reading pauses during the duck reading and then resumes.
+
+The reading separates the score and the loops from the rest:
+
+- score = sqrt(mix1^2 - mix0^2)
+- loops = sqrt(mix2^2 - mix0^2)
+- margin = 20 log10(loops / score)
+
+That margin is the loops over the score: how far the market's beds stand above the music at the counter. The 6 dB target applies to it. Sounds that are neither, such as a bell peal, no longer count as score in one window and as loops in the next. The same log also gives the margin over score and rest, 20 log10(loops / mix1), which treats every non-loop sound as score, as the old windows did. It is reported every run and never dropped. The log lines are:
+
+```
+BENCH duck score <score> with <mix3> loops <loops> margin <dB> dB
+BENCH duck rest <mix0> margin over score and rest <dB> dB span <s> s seconds <mix0> <mix1> <mix2> <mix3>
+BENCH duck depth <depth> strikes <per mix 0..3> lifts <per mix 0..3> speech <frames> porter <frames> frames
+```
+
+`BENCH duck short: mix <m> heard <s> s` is a warning that any mix got less than 2 s of audio. `Tools/moth_bench.py` records all of it in the duck block (`scoreOnly` is now the isolated score and `withLoops` is mix 3). Interleaved readings cannot be compared one for one with the two-window readings in the table.
+
+What to expect at .045 is a forecast, not a measurement. The score alone is at most 0.0090 x .045 / .07 = 0.0058. The loops read from 0.0187 to 0.0240 in the windows so far. Averaged over the span, they should sit near the helper-on value in the morning (it turns 84 % of the time) and lower at midday (25 %). That gives a margin of 20 log10(0.0187 / 0.0058) = 10.2 dB at the lowest loops seen, 11.0 dB at the 9a9833f Morning loops and 12.4 dB at the highest, with 6 dB reached only if the loops fall to 0.0116. The margin over score and rest depends on how much bell and cue energy the 24 s holds. With the 9a9833f Morning rest of 0.0073 it is 6.9 dB, with 0.0050 it is 8.6 dB, and with the worst rest and lowest loops seen it is 5.3 dB.
 
 ### Live mechanisms
 

@@ -35,6 +35,9 @@ public:
     UAudioComponent* LoopOn(const FString& Name, USceneComponent* Parent, FVector Offset, float Level, bool bMachine = true);
     // A linear gain on the score only, for places whose own sounds should lead (1 restores it).
     void DuckScore(float Linear);
+    // For the benchmark's duck reading: a gain on the score alone, on top of
+    // the mix and applied at once, so the meter can hear the mix without it (1 restores it).
+    void BenchScoreGain(float Linear);
     void StormCall(USceneComponent* Leader);
     void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);
     void SetQuiet(bool bQuiet);
@@ -84,6 +87,7 @@ private:
     int32 Foot = 2;
     bool bDialogueQuiet = false;
     float ScoreDuck = 1.f;
+    float BenchScore = 1.f;
     bool bMasterMuted = false;
     bool bTrial = false;
     bool bEnding = false;

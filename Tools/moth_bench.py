@@ -90,8 +90,18 @@ def bench(phase,edition,stem,m):
     for s in stops:s['audio']=audio.get(s['index'],'');s['mixer']=mixer.get(s['index'])
     duck=re.search(r'BENCH duck score ([\d.]+) with ([\d.]+) loops ([\d.]+) margin (-?[\d.]+) dB',text)
     duckRecord=dict(scoreOnly=float(duck[1]),withLoops=float(duck[2]),loops=float(duck[3]),marginDb=float(duck[4])) if duck else None
-    window=re.search(r'BENCH duck depth ([\d.]+) strikes score (\d+) with (\d+)',text)
-    if duckRecord and window:duckRecord.update(depth=float(window[1]),strikesScore=int(window[2]),strikesWith=int(window[3]))
+    # Since the interleaved duck reading (Docs/Spindle.md) it interleaves four mixes over a span (Benchmark.inl): score and loops are each isolated
+    # from the rest, and withLoops is the whole mix as heard. Older logs carry the two-window reading instead.
+    rest=re.search(r'BENCH duck rest ([\d.]+) margin over score and rest (-?[\d.]+) dB span ([\d.]+) s seconds ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)',text)
+    if duckRecord and rest:duckRecord.update(rest=float(rest[1]),marginOverScoreAndRestDb=float(rest[2]),spanSeconds=float(rest[3]),
+        mixSeconds=dict(rest=float(rest[4]),score=float(rest[5]),loops=float(rest[6]),all=float(rest[7])))
+    window=re.search(r'BENCH duck depth ([\d.]+) strikes (\d+) (\d+) (\d+) (\d+) lifts (\d+) (\d+) (\d+) (\d+) speech (\d+) porter (\d+) frames',text)
+    if duckRecord and window:duckRecord.update(depth=float(window[1]),strikes=[int(window[i]) for i in range(2,6)],lifts=[int(window[i]) for i in range(6,10)],
+        speechFrames=int(window[10]),porterFrames=int(window[11]))
+    old=re.search(r'BENCH duck depth ([\d.]+) strikes score (\d+) with (\d+)',text)
+    if duckRecord and old:duckRecord.update(depth=float(old[1]),strikesScore=int(old[2]),strikesWith=int(old[3]))
+    duckShort=re.findall(r'BENCH duck short: mix (\d) heard ([\d.]+) s',text)
+    if duckRecord and duckShort:duckRecord['short']=[dict(mix=int(m),seconds=float(t)) for m,t in duckShort]
     exchange=[m.group(1) for m in re.finditer(r'MOTH exchange (.+)',text)]
     towers=[m.group(0) for m in re.finditer(r'BENCH towers \d+ live \d+ strikes \d+ hoists \d+ wind [-\d.]+',text)]
     record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,duck=duckRecord,exchange=exchange,towers=towers,

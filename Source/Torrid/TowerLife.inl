@@ -12,7 +12,7 @@
     };
     TArray<FTowerPiece> TowerPieces;
     double TowerLast=0.,MarketWind=.4;
-    int TowerStrikesHeard=0,HoistCycles=0;
+    int TowerStrikesHeard=0,HoistCycles=0,LiftCuesHeard=0;
     static constexpr double HoistPeriod=96.,BellEvery=120.;
     void RetireTowerLife()
     {
@@ -111,7 +111,7 @@
                 const double Reach=FMath::Max(2.,Piece.Size-2.6);
                 const double Drop=T<.3?Reach*(T/.3):T<.55?Reach:T<.85?Reach*(1.-(T-.55)/.3):0.;
                 const int Leg=T<.3?1:T<.55?2:T<.85?3:0;
-                if(Leg!=Piece.Struck){Piece.Struck=Leg;if(Leg==1 || Leg==3){Pawn->Sound->CueAt(TEXT("Lift"),Piece.Stand->GetComponentTransform().TransformPosition(At));if(Leg==1)++HoistCycles;}}
+                if(Leg!=Piece.Struck){Piece.Struck=Leg;if(Leg==1 || Leg==3){Pawn->Sound->CueAt(TEXT("Lift"),Piece.Stand->GetComponentTransform().TransformPosition(At));++LiftCuesHeard;if(Leg==1)++HoistCycles;}}
                 Piece.Parts[0]->SetRelativeTransform(FTransform(Turn,At,Z(1,1,FMath::Max(.05,Drop*100.))));
                 if(Piece.Parts.Num()>1)Piece.Parts[1]->SetRelativeTransform(FTransform(Turn*FQuat(Z::UpVector,.08*FMath::Sin(Now*.9+Piece.Phase)),At-Z(0,0,Drop*100.)));
             }
