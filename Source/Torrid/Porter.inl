@@ -8,8 +8,9 @@
     UProceduralMeshComponent *Cart=nullptr,*IceCarried=nullptr,*IceLanded=nullptr;
     UPrimitiveComponent* PorterStand=nullptr;
     FTransform PorterFrame;
-    double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.,PorterWaitSince=0.;
+    double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.,PorterWaitSince=0.,PorterParkSince=0.;
     int PorterOverlaps=0,PorterBrushes=0,PorterWaits=0;
+    uint64 PorterCounted=MAX_uint64;    // the GFrameCounter her overlap frames were last counted in
     bool PorterWaiting=false,PorterParked=false,PorterGone=false,PorterDue=false,CartShown=false;
     V PorterAt=V::ZeroVector,CartAt=V::ZeroVector;
     double CartYaw=0.;
@@ -311,7 +312,7 @@
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
         PorterStart=FPlatformTime::Seconds();PorterLast=PorterStart;PorterStage=0;
-        PorterHeld=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
+        PorterHeld=0.;PorterParkSince=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterCounted=MAX_uint64;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
         PorterPose={FarX,WalkY,0.,true,true};
         PutCart(FarX-1.25,WalkY,90.,true);
         // Every walk position she will use, checked against the same rule as the residents.
@@ -447,9 +448,15 @@
         const double Beat=ExchangeBeat();
         const double Stages[]={Haul,Haul+1.5,Haul+1.5+Carry,Haul+1.5+Carry+Beat,Haul+1.5+Carry+Beat+Carry,Haul+1.5+Carry+Beat+Carry+Haul};
         // Where her schedule puts her if she walks on this frame. That move is tried below before she takes it.
-        const double T=Now-PorterStart-PorterHeld;
+        double T=Now-PorterStart-PorterHeld;
         int Stage=0;
         while(Stage<6 && T>=Stages[Stage])++Stage;
+        // One stage a tick: a frame longer than a stage (a hitch, a stall, a breakpoint) would otherwise jump her over
+        // it, and stage 3 is where the exchange starts and the ice is set down, stage 1 where the cart parks. She takes
+        // the next stage from its start instead, and the time skipped is added to PorterHeld below when she moves (a
+        // held frame already adds it), so the schedule runs on from there.
+        double Skipped=0.;
+        if(Stage>PorterStage+1){Skipped=T-Stages[PorterStage];T=Stages[PorterStage];Stage=PorterStage+1;}
         double X=FarX,Y=WalkY,Yaw=0.;
         bool Pulling=false,Carrying=true,Stride=false;
         if(Stage==0){X=FMath::Lerp(FarX,CartX,T/Haul);Pulling=true;Stride=true;}
@@ -479,8 +486,12 @@
         // The resident she holds for steps aside too, even where the 2 m sweep, sampled at other points, just misses
         // them: a resident who stopped at its edge would otherwise hold her for as long as they stand there.
         if(By.Kind==HeldByResident && By.Index<VeyResidents)Way|=1u<<By.Index;
-        const bool Parking=Stall && PorterStage==0 && Stage>=1 && !CartClear(*Stall)
-            && !(PorterWaiting && Now-PorterWaitSince>3.);
+        // The 3 s run from when the cart's place was first not clear, not from the start of a hold that may have
+        // begun for someone in her way, so a hold for a resident at the end of the haul does not use up the parking hold.
+        const bool ParkWait=Stall && PorterStage==0 && Stage>=1 && !CartClear(*Stall);
+        if(!ParkWait)PorterParkSince=0.;
+        else if(PorterParkSince<=0.)PorterParkSince=Now;
+        const bool Parking=ParkWait && Now-PorterParkSince<=3.;
         const bool Waiting=Blocked || Parking;
         // Who holds her this frame: whoever her move comes too near, else the player by the cart's place. Each run of
         // frames with one holder logs 'MOTH porter held by <holder> at stage <the stage she holds in> for <s> s' when
@@ -492,7 +503,15 @@
             PorterByFor=0.;
         }
         if(Waiting){if(!PorterWaiting){++PorterWaits;PorterWaitSince=Now;}PorterHeld+=Now-PorterLast;PorterByFor+=Now-PorterLast;PorterBy=Holder;}
-        else if(PorterWaiting)UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s"),PorterWaits,PorterHeld);
+        else
+        {
+            if(PorterWaiting)UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s"),PorterWaits,PorterHeld);
+            if(Skipped>0.)
+            {
+                PorterHeld+=Skipped;
+                UE_LOG(LogTemp,Display,TEXT("MOTH porter long frame skipped %.2f s into stage %d"),Skipped,Stage);
+            }
+        }
         PorterWaiting=Waiting;
         PorterLast=Now;
         Walking(Stride && !Waiting);
@@ -525,7 +544,14 @@
         {
             // Overlap frames, held or not: someone within 0.45 m of where she stands, or within the player's 0.22 m
             // padding of the ice she carries or of the cart wherever it is shown. The player in PorterOverlaps (the
-            // scripted block test), residents in PorterBrushes; a resident she brushes also steps aside (Way).
+            // scripted block test), residents in PorterBrushes; a resident she brushes also steps aside (Way). Counted
+            // once an engine frame: TendMoth can run more than once in one (Stream(true) calls FocusStock(true), and
+            // the spindle check's greeting test calls TendMoth twice). Way is marked on every call, since PorterWay
+            // below takes this call's Way. Her clock, her holds and StepAside need no such guard: each advances by
+            // the wall-clock time since its last call (PorterLast, PorterAsideLast), so a second call in the same
+            // frame adds only the moments between the two.
+            const bool CountsNow=PorterCounted!=GFrameCounter;
+            PorterCounted=GFrameCounter;
             auto Touches=[&](const V& Who)
             {
                 const V L=PorterLocal(*Stall,Who);
@@ -533,10 +559,10 @@
             };
             for(int I=0;I<Pawn->StreetPeople.Num();++I)if(PorterResident(I) && Touches(PorterResidentAt(I)))
             {
-                ++PorterBrushes;
+                if(CountsNow)++PorterBrushes;
                 if(I<VeyResidents)Way|=1u<<I;
             }
-            if(Touches(Here))++PorterOverlaps;
+            if(CountsNow && Touches(Here))++PorterOverlaps;
         }
         PorterWay=Way;PorterBay=Bay;
     }
