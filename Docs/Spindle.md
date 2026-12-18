@@ -181,6 +181,12 @@ The cart also never parks where its block would shut anyone in. The first time p
 
 She has no way around anyone: she waits for as long as someone stands in her way, and the stage times in the table above then come later by the time held. With no one in her way she never holds and the table is unchanged. A morning run logs `MOTH porter waits N held S s` each time a hold ends. On leaving it logs `... overlaps K residents R`: the frames, held or not, in which the player (K) or a resident (R) stood within 0.45 m of her, or within 0.22 m of the ice she carries or of the cart wherever it is shown. Residents do not avoid her and can still walk into her or the cart (R). A player who walks into her, or into the cart while it rolls or stands unparked, counts in K. The line is written only when she leaves, so a reseating (the block leaving LOD 2, or the phase turning) drops an unfinished walk's count. None of this has been run. The only check is a throwaway Python re-implementation of the rule (not kept in the repository). It used her path from the code's own schedule at 0.3, 1.11 and 3.34 m/s and 20 and 60 frames a second, with a player standing still at every point of a 5 cm grid over the walk, the cart's places and the counter side. It found no approach closer than 0.55 m by her and none closer than 0.34 m by the cart or the ice (sampled between frames, turns included, against the 0.22 m padding). It found no parking nearer than 0.45 m, and no seating or midday showing onto the player. A moving player, and residents, were not modelled. Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
 
+#### The scripted block test
+
+`-SpindleCheck -PorterBlockTest[=list] -MarketPhase=Morning` ([`PorterBlock.inl`](../Source/Torrid/PorterBlock.inl)) stands the player still at each point of a list and lets her run her morning. The list is comma separated: `X:Y` in pitch-local metres on the Moth pitch (along the row, across it, the same frame as her own `FarX` and `WalkY`), `Known` (the default: the eight still-player points the gate has named, (-15.15, 3.1), (-3.65, -1.25), (-3.3, 3.1), (-3.3, 1.85), (-3.334, 1.54), (-26.45, 2.2), (-28.25, 2.47) and (-10, 2.47)), `Grid` (0.25 m over the walk band, X -29.5 to -0.5 by Y 1.25 to 3.5: 1,170 points) or `Grid:X0:X1:Y0:Y1:Step`. `-PorterBlockFrom=N -PorterBlockCount=M` runs a piece of a list, `-PorterBlockTimeout=` (240 s) and `-PorterBlockStuck=` (30 s) bound each point. For each point the Moth block is retired and built again, as the phase turn does, so every point is a fresh morning with no parked cart; the player is put at the point before she is seated. Each frame the test tends the market and records the nearest her centre (swept along her step), the ice she carries and the cart she pulls (swept through poses 0.02 m and 2 degrees apart) come to the player, and fails the run if anything moves the player. A point ends when she has left and the cart has parked (or two seconds after she left), when she has held without a break for the stuck time, when her seat stays taken that long, or at the timeout. It logs `PORTERBLOCK point i=.. x=.. y=.. stand seated stage waits held left parked end body cart ice overlaps residents secs`, with her own overlap count, and her own leave line when she left. Then, with the cart where it ended, it searches 0.1 m steps along the world's axes that `Allowed()` lets the player take (as `Step` slides) to the edge of a window 6 m round the point and the cart's parked place, and walks the player out by `Step` itself to the nearest edge cell of each side reached (`PORTERBLOCK exit`). `PORTERBLOCK trap` compares the sides reached at the start of the morning with those at the end: a point is trapped when some side was reachable and none is. [`Tools/porter_block.py`](../Tools/porter_block.py) runs it from the editor launcher or a packaged edition, parses every `PORTERBLOCK` line strictly (fixed keys in a fixed order) and writes `Docs/Spindle/Logs/<Run>/PorterBlock.json` beside the log, with each point's verdicts against her 0.45 m overlap radius and the player's 0.22 m padding. The game logs the commit it was built from (`sha=` on the begin line, from a header `Torrid.Build.cs` writes from git); the driver records the tree it ran on and whether they match.
+
+What it does not cover: a moving player, a resident in her way (residents are counted, not placed), the evening and midday cart, and the narrow gaps the player's movement may find hard to use (the search takes any 0.1 m step `Allowed()` accepts). A still player on her line holds her for good, so such a point ends stuck and only the part of the walk before the hold is tested; the grid's points on or close beside her line end that way. The search for the ways out at the start of a morning runs in the frame she is seated, so her first step spans the time it takes (her hold and the test's distances are both swept over a step of any length). At about a minute a point, the whole grid takes most of a day and is meant to be run in pieces. None of it has been compiled or run yet.
+
 ### Decals and the approach camera
 
 The brine rings and salt crust are projected decals now: two 2K masks drawn locally by [`Tools/moth_masks.py`](../Tools/moth_masks.py) (ring and spill noise, crust speckle), imported and built into `M_Brine_Decal` and `M_Salt_Decal` by [`Tools/moth_decals.py`](../Tools/moth_decals.py) as deferred decals with a mask-driven opacity, a dark wet colour at low roughness and a pale dry one at high roughness. Four decal components cover the counter top and the paving behind it, with no triangles added. The Tram 02 approach camera stands 4.2 m up with a 13-degree pitch, so the crowns clear the frame and no passer-by fills the foreground.
@@ -287,9 +293,25 @@ Six more positioned loops sit at the stalls through the installed cue path: coin
 | 1 | 0.35 | .34 / .16 / .24 / .12 | 2.9 / −0.5 / −3.6 |
 | 2 | 0.12 | .42 / .22 / .30 / .16 | 1.8 / 4.9 / 5.0 |
 | 3 | 0.07 | .48 / .26 / .34 / .18 | 4.7 / 4.9 / 4.0 |
-| 4 | 0.07 | .58 / .31 / .41 / .22 | see Docs/Spindle/AudioClimb.json |
+| 4 | 0.07 | .58 / .31 / .41 / .22 | 7.1 / 5.5 / 5.4 (combined tip; the Contended runs of the same build read 5.1 / 8.5 / 7.4) |
+| 5 | .045 at the counter, .07 across the parcels | .58 / .31 / .41 / .22 | not yet measured; predicted 9.7 / 8.3 / 7.4 |
 
-The score-only reading stops falling below about 0.011: with the loops hushed, the meter still hears the street bed, wind and distant cues, so from round 3 the climb raises the counter loops instead of ducking further. The target is 6 dB in all three phases.
+The target is 6 dB in all three phases. Rounds 3 and 4 assumed that the score-only reading had a floor near 0.011 that the duck no longer moved. The round 4 benches do not bear that out. The score is a 2D loop, so it reads the same everywhere. At the Public tap and the Skyline, with the market loops 60 to 90 m off, the mixer reads 0.0090 at .07, and in the Chimes edition bench (Docs/Spindle/BenchMiddayChimes.json, round 1 loop levels) the Public tap, then in the street room with the score undipped, read 0.127. 0.0090 / 0.127 is 0.071, so most of each score-only reading is the ducked score itself. The rest, 0.001 to 0.008, is what the hush leaves on: the bell strikes and hoist lift cues, which run on the wall clock and fall in the 2 s windows by chance. The helper's schedule and those strikes also move the loops reading from run to run (0.0187 to 0.0240 on one build), and that is why the margins swing by 3 dB between runs of the same phase. Raising the counter loops again would make the market louder everywhere, so round 5 moves the score instead, and only where the market's voices crowd.
+
+The mix intent: inside the charter parcels the market leads and the score stays under it as a bed. Across the parcels the score sits at .07 (-23 dB from the street mix). Round Orso's stall it goes to .045 (-27 dB), about 11 dB under the counter loops. The helper, the sweep, the still-hour bed, the wind and the nearest trades all play there. A smoothstep from 6 to 24 m, held to four steps of about 1 dB, eases it back, each step a 0.9 s S-curve: .045 to 10 m, .05125 to 13.5 m, .0575 to 16.5 m, .06375 to 20 m and .07 beyond. A step holds until the visitor is 1 m past its edge, so standing on an edge does not flap. The duck under dialogue is unchanged: while a line plays, the score takes a further .33. The far stops (Instruments, Public tap, Skyline) keep .07 and their mixer readings. `MARKET duck` logs each step with the distance from the counter.
+
+The prediction for round 5 takes each round 4 bench, keeps its loops and its non-score remainder (the square root of score-only squared minus 0.0090 squared), and scales the score part to 0.0090 x .045 / .07 = 0.0058:
+
+| Round 4 run | Score only | Remainder | Loops | Margin now | Score only at .045 | Predicted margin |
+|---|---|---|---|---|---|---|
+| Morning | 0.01029 | 0.00499 | 0.02320 | 7.1 | 0.00764 | 9.7 |
+| Midday | 0.00995 | 0.00424 | 0.01870 | 5.5 | 0.00717 | 8.3 |
+| Evening | 0.01146 | 0.00709 | 0.02137 | 5.4 | 0.00915 | 7.4 |
+| Contended Morning | 0.01223 | 0.00828 | 0.02188 | 5.1 | 0.01010 | 6.7 |
+| Contended Midday | 0.00907 | 0.00112 | 0.02400 | 8.5 | 0.00589 | 12.2 |
+| Contended Evening | 0.00983 | 0.00395 | 0.02313 | 7.4 | 0.00701 | 10.4 |
+
+These are predictions, not measurements. The 0.0090 at the far stops also holds the tap, the fan hum and any strikes there, so the ducked score is at most 0.0090; at 0.0085 the predictions fall by 0.2 to 0.4 dB (Contended Morning 6.5). What the hush leaves on still limits the margin: a run that combines the lowest loops seen (0.0187) with the largest remainder seen (0.0083) would read 5.3 dB even at .045. With no score at all, that run would read 7.1 dB, so no duck depth can guarantee 6 dB while those sounds stay on in the score window. `BENCH duck depth` logs the depth at the counter and the bell strikes struck in each window. The count is a clue, not an excuse: a peal struck just before the window rings into it, and the hoist lift cues and the porter's cart (whose level the hush does not touch) are not counted. Every run is reported as measured.
 
 ### Live mechanisms
 
@@ -321,6 +343,39 @@ The figures describe generated locations. The street streams nearby parcels as t
 
 The Windows test visits Old Chimes and checks 1,972 walk positions around its 34 concessions, confirms the 34 counter centers block entry, checks four docket readings and their duplicates, a turn away from the counter, the final deduction and the working tap. Its scripted camera and interaction calls run offscreen, with no audio device or manual input. It does not test a full save reload or prove a frame rate. The bare garden switch retains the survey for matching cameras and removes the stalls, water stations and new seats from that control. Resident placements can differ between passes. At the same crossing as the older Carillon build, the first layout left the ice porters' side empty. The last comparison uses the original view and west-gate layout.
 
+### Run records
+
+Each bench and capture run writes `Docs/Spindle/Logs/<Run>/run.json`. [`Tools/run_manifest.py`](../Tools/run_manifest.py) writes it, using only the Python standard library. `Tools/moth_bench.py` and `Tools/spindle_capture.py` take `--run=<Run>`. Without it the name is the UTC start time and the short commit, for example `20261218T101500Z-98b3d27a`. The bench copies its engine log and record into the folder as `Bench<Phase>[<Edition>].log` and `.json`. The capture copies `Run.log` and `Result.json` as `<Edition><Tag>.log` and `.json`. The review exports (`moth_review.py`, `spindle_review.py`, `moth_bench_compare.py`, `moth_films_manifest.py`, `moth_release.py`), the Orso import and any other command do not write one themselves. Run them through the wrapper to get one. Name the files it writes with `--keep` to copy them into the folder, or with `--wrote` to hash them where they are:
+
+```powershell
+python -B Tools/run_manifest.py run --run=<Run> --keep=Saved/Logs/MothImport.log -- powershell -NoProfile -ExecutionPolicy Bypass -File Tools/ImportMoth.ps1
+```
+
+One folder holds one commit. A runner refuses to start, before it launches anything, in three cases: `run.json` records a different commit from `HEAD`; the folder holds a file that no `run.json` entry lists; or a file it would copy already exists there. So the logs from before this record, in `Logs/CombinedTip` and `Logs/Round2Baseline`, have no `run.json` and nothing can be added to them. They stay unbound to a commit. `*.log` is ignored by git, so add a run folder with `git add -f`.
+
+`run.json` holds `format` (1), `run`, `commit`, and `dirty` and `contended` (each true if any invocation was, null if one could not tell). It also holds `invocations`, one entry for each runner call, appended in order. Each entry records:
+
+| Field | Meaning |
+| --- | --- |
+| `commit`, `commitAtEnd` | `git rev-parse HEAD` when the runner started, and again when it ended |
+| `dirty`, `dirtyPaths` | whether `git status --porcelain --untracked-files=all` listed anything at the start, and every path it listed (ignored files such as `Saved/`, `Binaries/` and `*.log` are not listed) |
+| `dirtyOutsideDocs`, `dirtyOutsideDocsAtEnd` | the listed paths outside `Docs/`, at the start and at the end. Earlier runs in the same session make `Docs/Spindle` dirty, and `Docs/` does not reach the binary |
+| `diffSha256`, `diffOutsideDocsSha256` | sha256 of `git diff HEAD --binary`, for the whole tree and for the tree outside `Docs/`. This covers tracked changes; untracked files are listed but not hashed |
+| `module` | the project binary the run executed (`Binaries/Win64/UnrealEditor-Torrid.dll` for the editor launcher, else the packaged `Torrid.exe`): its path, `sha256` and size; `stamps`, every build stamp for that digest; `builtFrom`, the commits of the stamps whose commit and tree outside `Docs/` did not change while they built; `builtClean`, those of them built with nothing dirty outside `Docs/`; `matchesHead`, whether `commit` is among `builtFrom`; `cleanAtHead`, whether `commit` is among `builtClean`. A stamp from a dirty build still counts for `matchesHead`, so a binary built from this commit with uncommitted source changes is bound to it only by `cleanAtHead` |
+| `config`, `configSource` | the build configuration: from the stamps if they agree (`stamp`), else from UBT's file naming (`file name`: no suffix is Development) |
+| `engine` | the installed engine's `Engine/Build/Build.version` under `UE_ROOT` (null if unreadable) |
+| `logged` | from the first kept engine log: `Engine Version`, `Build Configuration` (the engine's, for the editor launcher), `ExecutableName`, `Command Line` |
+| `start`, `end` | UTC, ISO 8601, to the second |
+| `command`, `child`, `cwd` | the runner's own command line, the engine or game command line it launched, and the working folder |
+| `launched` | false for `spindle_capture.py --read`, which re-reads an earlier log. That entry's times and contention describe the re-read, not the game run |
+| `contended`, `contention` | whether any `UnrealEditor*` or `blender*` process that this run did not start was seen. Python samples the process table at the start, every 5 s, and at the end (Toolhelp on Windows, `ps` elsewhere). The run's own processes and their descendants are left out. `others` lists each process seen with its pid and first and last sample. `contended` is null if no sample could be read. Shader workers and other processes are not watched. A process that lived between two samples can be missed |
+| `status`, `error`, `exitCode` | `ok` or `failed`, with the exception or the child's exit code. A failed run still writes its record and keeps its log |
+| `outputs` | every file the run kept or wrote: `file` (the copy in this folder) or `path` (where it was written in the repository), `source`, `sha256` and `bytes`. The digest is taken when the file is written. Entries are `missing` if the file did not exist, or `stale` (hashed, not copied) if it was last written before the invocation started |
+
+The bench lists its record `Docs/Spindle/Bench<Phase>.json` and the per-stop stills as written. The film's digest stays in the record (`filmSha`).
+
+The commit a binary was built from comes from a build stamp, not from `HEAD` at run time. `Tools/Build.ps1`, `Tools/BuildWorkshop.ps1` and `Tools/PackageInlay.ps1` (unless `-SkipBuild`) call `run_manifest.py begin` before the build and `run_manifest.py stamp` after a successful one. The stamp goes to `Saved/BuildStamps/<sha256 of the module>.json` and is appended to any earlier stamp for the same digest: UBT leaves a module unchanged when nothing it compiles changed. Each stamp records the script, target, config, module path, UTC start and end, the commit and the dirty state before the build, `commitAtEnd`, `consistent` and the installed engine. A run looks its module up by digest, so a stamp cannot be attached to a different binary. A binary with no stamp shows `stamps: []` and `builtFrom: []`. That covers anything built in the editor, by Live Coding or before this record. Python must be on `PATH` for a build to be stamped; without it the build runs unstamped. A module that a run hashes is not proven to be the only code it loaded: engine and plugin binaries are not hashed.
+
 ### Rebuild
 
 Restore the [runtime archives](../README.md) first. Use fresh output directories for a capture session. Keep the original Carillon comparison in Docs. Use an MSVC developer shell, or the project's Windows SDK and compiler layout. Run these from the repository root.
@@ -329,10 +384,10 @@ Restore the [runtime archives](../README.md) first. Use fresh output directories
 python -B Tools/spindle_survey.py
 ./Tools/BuildWorkshop.ps1
 ./Tools/PackageInlay.ps1 -Edition Westgate
-python -B Tools/spindle_capture.py Control --plain --westgate
-python -B Tools/spindle_capture.py Live --westgate
-python -B Tools/spindle_capture.py MothControl --plain --westgate --editor
-python -B Tools/spindle_capture.py MothLive --westgate --editor
+python -B Tools/spindle_capture.py Control --plain --westgate --run=<Run>
+python -B Tools/spindle_capture.py Live --westgate --run=<Run>
+python -B Tools/spindle_capture.py MothControl --plain --westgate --editor --run=<Run>
+python -B Tools/spindle_capture.py MothLive --westgate --editor --run=<Run>
 python -B Tools/moth_review.py --westgate --editor
 python -B Tools/carillon_capture.py Westgate --westgate
 python -B Tools/spindle_review.py --westgate

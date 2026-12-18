@@ -14,6 +14,8 @@
     TArray<FMarketLoop> MarketLoops;
     UPrimitiveComponent* MarketStand=nullptr;
     bool MarketAudioFailed=false,MarketRoom=false,MarketHushed=false;
+    // The score's duck inside the charter parcels (1 outside them); see MarketDuckAt.
+    float MarketDuck=1.f;
     // Off for the silent capture runs (-NoSound) as well as on request.
     const bool MarketAudioOff=FParse::Param(FCommandLine::Get(),TEXT("NoMarketAudio")) || FParse::Param(FCommandLine::Get(),TEXT("NoSound"));
     static constexpr int32 OldChimesArea=5,StreetArea=4;
@@ -22,6 +24,7 @@
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid()){Loop.Voice->Stop();Loop.Voice->DestroyComponent();}
         MarketLoops.Reset();MarketStand=nullptr;
         if(MarketRoom && Pawn && Pawn->Sound){Pawn->Sound->SetLocation(StreetArea);Pawn->Sound->DuckScore(1.f);MarketRoom=false;}
+        MarketDuck=1.f;
     }
     bool StartLoop(const TCHAR* Name,USceneComponent* Mount,const Z& Offset,float Level,bool Machine)
     {
@@ -93,10 +96,37 @@
         {
             MarketRoom=InMarket;
             Pawn->Sound->SetLocation(InMarket?OldChimesArea:StreetArea);
-            // The market's own voices lead inside the charter parcels: the score sits back by about 9 dB.
-            Pawn->Sound->DuckScore(InMarket?.07f:1.f);
             UE_LOG(LogTemp,Display,TEXT("MARKET room %s"),InMarket?TEXT("Old Chimes"):TEXT("street"));
         }
+        // The market's own voices lead inside the charter parcels, and the score
+        // goes furthest back where they crowd, round Orso's counter.
+        const FSpindle* Stall=MothPitch();
+        const double Metres=Stall?(Stall->Centre-Here).Size():1.e9;
+        float Duck=MarketRoom?MarketDuckAt(Metres):1.f;
+        // A step holds until the visitor is a metre past its edge, so walking
+        // or standing on the edge does not flap the score.
+        if(MarketRoom && MarketDuck>=MarketDuckAt(Metres-1.) && MarketDuck<=MarketDuckAt(Metres+1.))Duck=MarketDuck;
+        if(Duck!=MarketDuck)
+        {
+            MarketDuck=Duck;
+            Pawn->Sound->DuckScore(Duck);
+            UE_LOG(LogTemp,Display,TEXT("MARKET duck %.4f at %.1f m from the counter"),Duck,Metres);
+        }
+    }
+    // The score's gain inside the parcels against the distance from Orso's stall.
+    // Across the parcels it is .07 (-23 dB). Round the stall, where the helper,
+    // the sweep, the still-hour bed, the wind and the trade loops crowd the
+    // counter, it is .045 (-27 dB), which keeps the score near 11 dB under the
+    // counter loops. A smoothstep from 6 to 24 m, held to four steps of .00625,
+    // eases it back: .045 to 10 m, then .05125, .0575 from 13.5 m, .06375 from
+    // 16.5 m and .07 from 20 m. Each step is wider than DuckScore's .005
+    // tolerance, so every step reaches the mixer and the depth at the counter
+    // is exact.
+    static float MarketDuckAt(double Metres)
+    {
+        constexpr float Heart=.045f,Parcels=.07f;
+        const double K=FMath::RoundToDouble(FMath::SmoothStep(6.,24.,Metres)*4.)/4.;
+        return float(Heart+(Parcels-Heart)*K);
     }
     // The helper sounds only while its drum turns on its schedule, and not
     // while the benchmark hushes the market.

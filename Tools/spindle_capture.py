@@ -1,14 +1,22 @@
-"""Capture the twelve market views and verify the displayed stock and walkable paths."""
+"""Capture the twelve market views and verify the displayed stock and walkable paths.
+
+--run=<Name> keeps Run.log and Result.json as <Edition><Tag>.log/.json, with run.json (commit, dirty paths,
+build, engine, times, contention, digests), in Docs/Spindle/Logs/<Name>/.
+"""
 import os,sys,re,time,subprocess,json,hashlib
 from pathlib import Path
 from PIL import Image,ImageStat
-import studio
+import studio,run_manifest
 R=studio.R
 def run(tag):
     assert __debug__ and tag.isalnum()
+    edition='Westgate' if '--westgate' in sys.argv else 'Docket' if '--docket' in sys.argv else 'Spindle'
+    name=edition+tag
+    with run_manifest.Run('Tools/spindle_capture.py',keep=[name+'.log',name+'.json'],launched='--read' not in sys.argv) as m,m.keeping(studio.S/edition/tag/'Run.log',name+'.log',fresh='--read' not in sys.argv):
+        capture(tag,edition,name,m)
+def capture(tag,edition,name,m):
     editor='--editor' in sys.argv
     plain='--plain' in sys.argv
-    edition='Westgate' if '--westgate' in sys.argv else 'Docket' if '--docket' in sys.argv else 'Spindle'
     out=studio.S/edition/tag
     log=out/'Run.log'
     shots=out/'Saved/Screenshots'
@@ -41,9 +49,12 @@ def run(tag):
             studio.event('Unreal',tag+(' / tram approach' if i==13 else ' / proprietor' if i==12 else ' / water station' if i>=10 else ' / stalls'),f'Old Chimes, view {i+1}.',p,'Reference' if plain else 'Review',old if not plain and old.is_file() else None)
             seen.add(i)
         studio.job('Unreal',edition+' / '+tag,'Old Chimes, the four trades','running',len(list(shots.glob('Pitch*.png'))),len(wanted))
+    m.module(R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe)
     if '--read' not in sys.argv:
         out.mkdir(parents=True,exist_ok=False);update()
+        m.launch(cmd)
         with subprocess.Popen(cmd,cwd=R if editor else exe.parent,creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+            m.own(proc.pid)
             try:
                 start=time.monotonic()
                 while proc.poll() is None:
@@ -97,5 +108,6 @@ def run(tag):
         frames[i]=hashlib.sha256(p.read_bytes()).hexdigest()
     record=dict(phase=phase,crowns=re.findall(r'SPINDLE crowns (.*)',t),porter=re.findall(r'MOTH porter (.*)',t),tally=t.count('MOTH tally read'),plainTowers='--plain-towers' in sys.argv,geometry=re.findall(r'SPINDLE geometry (.*)',t),dressing=re.findall(r'MOTH dressing (.*)',t),vendors=vendors,vendorMaps=re.findall(r'MOTH vendor map (.*)',t),vendorMips=re.findall(r'MOTH vendor mips (.*)',t),frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,moth=moth,rig=rig,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
     studio.write(out/'Result.json',json.dumps(record,indent=1))
+    m.keep(out/'Result.json',name+'.json')
     studio.job('Unreal',edition+' / '+tag,'Fourteen views checked','done',14,14)
 if __name__=='__main__':run(sys.argv[1])

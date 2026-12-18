@@ -134,6 +134,7 @@
         return true;
     }
 #if !UE_BUILD_SHIPPING
+#include "PorterBlock.inl"
     bool FairReview=FParse::Param(FCommandLine::Get(),TEXT("SpindleCheck"));
     int FairFrame=0;
     FSpindle FocusPitch{};
@@ -159,6 +160,7 @@
     void CheckFair()
     {
         if(BenchReview){RunBench();return;}
+        if(PorterBlockReview){RunPorterBlock();return;}
         if(FScreenshotRequest::IsScreenshotRequested())return;
         auto Fail=[](const TCHAR* Why){UE_LOG(LogTemp,Error,TEXT("SPINDLE fail %s"),Why);FPlatformMisc::RequestExit(false);};
         const int N=FairFrame++,Shot=N/38,F=N%38;

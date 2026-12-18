@@ -3,20 +3,24 @@
 python -B Tools/moth_bench.py <Phase> [--night] [--windows=<Edition>]
 Encodes Saved/Studio/Westgate/Bench/<Phase>.mp4 at 12 fps from piped frames (each frame is
 deleted once encoded, except one still per stop), writes Docs/Spindle/Bench<Phase>.json and
-Docs/Spindle/Bench<Phase><Stop>.webp.
+Docs/Spindle/Bench<Phase><Stop>.webp. --run=<Name> keeps the run log and the record, with run.json
+(commit, dirty paths, build, engine, times, contention, digests), in Docs/Spindle/Logs/<Name>/.
 """
 import os,sys,re,time,json,hashlib,shutil,subprocess,tempfile
 from pathlib import Path
 from PIL import Image
-import studio
+import studio,run_manifest
 from movies import executable
 R=studio.R
 RATE,SECONDS=12,300
 STOPS=['Tram','Row','Orso','Cart','Pear','Pottery','Instruments','Tap','Skyline']
 def run(phase):
     assert phase in ('Morning','Midday','Evening')
-    night='--night' in sys.argv
     edition=next((a.split('=')[1] for a in sys.argv if a.startswith('--windows=')),None)
+    stem=f'Bench{phase}{edition or ""}'  # not 'name': the stills loop below uses that for each stop
+    with run_manifest.Run('Tools/moth_bench.py',keep=[stem+'.log',stem+'.json']) as m:bench(phase,edition,stem,m)
+def bench(phase,edition,stem,m):
+    night='--night' in sys.argv
     out=studio.S/'Westgate/Bench'/(edition or '')
     out.mkdir(parents=True,exist_ok=True)
     film=out/f'{phase}.mp4'
@@ -24,7 +28,7 @@ def run(phase):
     root=Path(os.environ.get('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))
     exe=root/'Engine/Binaries/Win64/UnrealEditor.exe'
     assert shutil.disk_usage(R).free>3*1024**3,'Need room for the frame pipe'
-    with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'Bench{phase}_') as folder:
+    with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'Bench{phase}_') as folder,m.keeping(Path(folder)/'Run.log',stem+'.log'):
         dest=Path(folder)
         log=dest/'Run.log'
         if edition:
@@ -37,6 +41,7 @@ def run(phase):
              '-Abslog='+str(log),'-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0','-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
         cmd+=['-MarketPhase='+phase]  # fixed for a deterministic film; the clock still runs in play
         if night:cmd+=['-MarketNight']
+        m.module(exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll');m.launch(cmd)
         seq=dest/'Saved/Screenshots'
         total=RATE*SECONDS
         frames=[seq/('Bench%05d.png'%i) for i in range(total)]
@@ -45,6 +50,7 @@ def run(phase):
              '-threads','4','-c:v','libx264','-pix_fmt','yuv420p','-crf','21','-preset','fast','-movflags','+faststart',str(film)]
         with subprocess.Popen(enc,stdin=subprocess.PIPE) as encoder:
             with subprocess.Popen(cmd,cwd=exe.parent if edition else R,creationflags=subprocess.CREATE_NO_WINDOW) as play:
+                m.own(play.pid)
                 try:
                     for i,path in enumerate(frames):
                         while play.poll() is None and (i+3>=len(frames) or not frames[i+3].exists()):
@@ -84,12 +90,16 @@ def run(phase):
     for s in stops:s['audio']=audio.get(s['index'],'');s['mixer']=mixer.get(s['index'])
     duck=re.search(r'BENCH duck score ([\d.]+) with ([\d.]+) loops ([\d.]+) margin (-?[\d.]+) dB',text)
     duckRecord=dict(scoreOnly=float(duck[1]),withLoops=float(duck[2]),loops=float(duck[3]),marginDb=float(duck[4])) if duck else None
+    window=re.search(r'BENCH duck depth ([\d.]+) strikes score (\d+) with (\d+)',text)
+    if duckRecord and window:duckRecord.update(depth=float(window[1]),strikesScore=int(window[2]),strikesWith=int(window[3]))
     exchange=[m.group(1) for m in re.finditer(r'MOTH exchange (.+)',text)]
     towers=[m.group(0) for m in re.finditer(r'BENCH towers \d+ live \d+ strikes \d+ hoists \d+ wind [-\d.]+',text)]
     record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,duck=duckRecord,exchange=exchange,towers=towers,
         film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
         module=hashlib.sha256((exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())
     record['edition']=edition
-    studio.write(docs/f'Bench{phase}{edition or ""}.json',json.dumps(record,indent=1)+'\n')
+    studio.write(docs/f'{stem}.json',json.dumps(record,indent=1)+'\n')
+    m.wrote(docs/f'{stem}.json');m.keep(docs/f'{stem}.json')
+    for s in stops:m.wrote(docs/s['still'])
     print(phase,done[1],done[2],[(s['name'],s['prompt'],s['mapsResident'],s['maps'],s['meanMs']) for s in stops],flush=True)
 if __name__=='__main__':run(sys.argv[1])
