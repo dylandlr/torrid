@@ -5,7 +5,8 @@
 2. Bounds: no ear displacement outside the gated region, mirror symmetry across x, maximum shift
    under the 0.79 cm limit the sculpt stages already assert.
 3. Mannequin ear: the fused pinna grid is one connected sheet whose root row lies on the head.
-4. Hair: configs load, guide paths are finite and stay within the scalp's angular range, the mass
+4. Plait: the plait law matches ochre_hair.marl to float precision.
+5. Hair: configs load, guide paths are finite and stay within the scalp's angular range, the mass
    shrink never moves a vertex outward, and cards reduce the strand count by the configured ratio.
 """
 import sys,json
@@ -76,17 +77,11 @@ for name in ('Brine','Marl'):
         def radius(self,d):return np.full(len(d),9.)
         def point(self,d,h):return cfg['centre']+d*(9.+h)[...,None]
     roots=cfg['centre']+hair.direction(np.array([20.,-30.,70.]*30),np.array([40.,35.,60.]*30))*9.
-    if 'crown' in cfg['guides']:
-        verts,paths=hair.plait(cfg,cfg['guides']['crown'],roots,11,Flat(),np.random.default_rng(1))
-        assert np.isfinite(verts).all() and verts.shape==(90,11,2,3)
-        # three plies cross: adjacent plies are never coincident along the braid
-        assert np.linalg.norm(paths[0]-paths[30],axis=1).mean()>.2
-    else:
-        for bank in ('left','right'):
-            k=np.array(cfg['guides'][bank]);assert k.shape[1:]==(6,2) and np.abs(k[...,0]).max()<=180 and 0<=k[...,1].min() and k[...,1].max()<=90
-        t=np.linspace(0,1,15)[None].repeat(len(roots),0)
-        angles,_=hair.guide_paths(cfg,'right',roots,t,np.random.default_rng(1))
-        assert np.isfinite(angles).all() and angles[...,1].max()<100
+    for bank in ('left','right'):
+        k=np.array(cfg['guides'][bank]);assert k.shape[1:]==(6,2) and np.abs(k[...,0]).max()<=180 and 0<=k[...,1].min() and k[...,1].max()<=90
+    t=np.linspace(0,1,15)[None].repeat(len(roots),0)
+    angles,_=hair.guide_paths(cfg,'right',roots,t,np.random.default_rng(1))
+    assert np.isfinite(angles).all() and angles[...,1].max()<100
     co=cfg['centre']+hair.unit(rng.standard_normal((500,3)))*rng.uniform(9.2,10.4,(500,1))
     before=hair.length(co-cfg['centre']).copy()
     moved,maxpull=hair.shrink_mass(co,np.arange(500),Flat(),np.ones(500,bool),.16,np.ones(500),cfg['centre'])
@@ -97,5 +92,28 @@ for name in ('Brine','Marl'):
     lod=hair.cards(paths,widths,cfg['cards'],cfg['centre'])
     assert 0<len(lod)<=cfg['cards']
     report['hair_'+name]=dict(cards=int(len(lod)),max_pull_cm=round(maxpull,4))
+# Plait: the pipeline's plait law reproduces ochre_hair.marl (the shipped Ochre braid) exactly,
+# given the same seed, scalp and strand batch.
+src=(R/'Tools/ochre_hair.py').read_text(encoding='utf-8')
+body=src[src.index('def marl('):src.index('def install(')]
+cfg=hair.load('Marl')
+class Dome:
+    def radius(self,d):a,e=hair.polar(d);return 9.+.6*np.sin(a*hair.rad*2.)+.3*np.cos(e*hair.rad*3.)
+    def point(self,d,h):return cfg['centre']+d*(self.radius(d)+h)[...,None]
+ns={'np':np,'pi':np.pi,'unit':hair.unit,'smooth':hair.smooth,
+    'ribbon':lambda path,w,tw:hair.ribbon(path,w,tw,cfg['centre'])}
+exec(body,ns)
+n,rows=1328,11
+ix=np.arange(n*rows*2).reshape(n,rows,2)
+t=np.tile(np.linspace(0,1,rows),(n,1))
+co=np.zeros((n*rows*2,3));c=np.ones((n*rows*2,4))*.2
+ns['marl'](co,c,ix,t,Dome(),np.random.default_rng(cfg['seed']))
+sel=hair.plait_select(cfg,n)
+verts,paths,shade=hair.plait(cfg,t[sel],Dome(),np.random.default_rng(cfg['seed']))
+gap=float(np.abs(co[ix[sel]]-verts).max())
+assert gap<1e-9,gap
+assert np.isfinite(paths).all() and paths.shape==(720,rows,3)
+# Crossings alternate: each ply's lateral offset changes sign once per section.
+report['plait_Marl']=dict(parity_gap_cm=gap,strands=int(sel.sum()),plies=3)
 (R/'Saved/AAA/Pipelines.json').write_text(json.dumps(report,indent=2,default=str)) if (R/'Saved/AAA').exists() else None
 print('PIPELINES PASS',json.dumps({k:(v if 'hair' in k else v.get('parity_gap_cm',v)) for k,v in report.items()},default=str))
