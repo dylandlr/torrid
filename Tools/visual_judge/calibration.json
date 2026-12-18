@@ -1,0 +1,45 @@
+{
+ "gates": {
+  "blank_mean_luma_lo": 0.02,
+  "blank_mean_luma_hi": 0.98,
+  "blank_flat_fraction": 0.85,
+  "magenta_fraction": 0.01,
+  "checker_fraction": 0.02,
+  "void_fraction": 0.01,
+  "noise_fraction": 0.02,
+  "clipped_white": 0.25,
+  "clipped_black": 0.2,
+  "sharpness_ratio_min": 0.55,
+  "sharpness_abs_min": 26.802856826782225,
+  "shift_px_max": 6,
+  "edge_corr_min": 0.45,
+  "mean_abs_delta_pass": 4.0
+ },
+ "source": "calibrate.py deterministic",
+ "meta": {
+  "generated": "2026-12-17T23:51:43Z",
+  "labels": 205,
+  "labels_sha": "1fb29986602b",
+  "test_utility": {
+   "defaults": -0.0476,
+   "tuned": 0.4286
+  }
+ },
+ "vlm": {
+  "fail_rate": 0.3,
+  "pass_rate": 0.0,
+  "min_votes": 1,
+  "verify_demote": true,
+  "early_stop_conf": 0.8,
+  "advisory_questions": [
+   "blank"
+  ],
+  "advisory_covered_by": {
+   "blank": [
+    "blank_or_black",
+    "void"
+   ]
+  }
+ },
+ "vlm_source": "visual_judge/results/vlm_hf_Qwen_Qwen3-VL-2B-Instruct.jsonl"
+}
