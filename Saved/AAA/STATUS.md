@@ -1,16 +1,15 @@
-# AAA status (2026-12-18)
+# AAA status (2026-12-18, 03:xx UTC)
 
-Merged origin's a8645b0 into the worktree and kept its plait law (parity-tested against ochre_hair.marl, gap 0.0). My
-earlier guide-type plait was dropped, and Marl keeps the 0.9 cm pull cap. test_pipelines and test_atelier_retarget pass.
-The Marl hair run gives 720 plait strands, 7,781 shell vertices pulled (max 0.9 cm), 18 LOD cards and 413,779 head tris
-(Silk 165,006, unchanged because the strand slot is reused). Matched views in Previews/Bistre/Marl_* are closer to Ochre
-than the earlier run in all four views, with no silhouette gained. One small gap remains: a thin dark seam at the front
-of the braid where the first crossing starts, and the plies sit slightly looser than Ochre's. The Atelier retarget
-(Tools/atelier_retarget.py) never ran before; I fixed two stale-reference crashes and made the hand chain relative to the
-forearm so it layers over body clips. Sef and Mara EX_*_indicate are exported as A_Rigger_Atelier_{Sef,Mara}.fbx with
-.json records: 32 bones keyed, 181 frames, 50 of 61/64 bones shared. The 14 player-only bones (metacarpals, toes,
-patellae, flaps) stay at rest, and the 11 Cast face bones are unused. OPEN: in the hand renders
-(Previews/Oakum/Atelier/*_Sheet.png) the Rigger fingers still play nearly straight. The Cast rest pose holds an 11-15
-degree knuckle curl and the Rigger rest pose is straight. The new `--fingers local` mode (parent-relative digits) did not
-visibly change the render. The next check is whether the capture applies the imported action (slot assignment) or the
-glove mesh hides the joints. Unreal work is untouched, waiting for the physics build.
+Hands: the Atelier hand clips are right. The flat fingers in the earlier renders came from the capture, not the clip.
+Re-importing the FBX onto Rigger.blend does not drive its bones (the importer folds the pose into its own bone rest).
+The clip carries the curl: digit1_1_L is at 11.0 deg at frame 90 when keyed and in the imported FBX armature, the same
+as the Cast source. atelier_retarget.py now saves the keyed rig as A_Rigger_Atelier_<Who>.blend beside the FBX and
+atelier_hand_capture.py renders from it. digit*_0 now hangs from its metacarpal (meta_*, held at rest) rather than the
+hand. The rest-frame mismatch is about 21 deg on average either way (better for index/middle, worse for ring/pinky).
+Sef and Mara EX_*_indicate were rerun: 32 bones, 181 frames. Previews/Oakum/Atelier/{Sef,Mara}_Sheet.png show the
+fingers curled and the wrist reaching as in the Cast hands. The braid seam is not a config fix. Tighter plies plus less
+end sink scored worse against Ochre (crown 3.48 vs 3.04), and 1.25x strand width was neutral (2.97 vs 3.04 crown,
+5.57 vs 5.53 front). Head-on, the Ochre braid covers the hairline more fully and the Bistre braid lets the shell show at
+the first crossing. That needs a change to the law (coverage at the braid head, or excluding the braid footprint from
+the shell pull), not parameters. Marl.json is back on the parity-tested law, and the matched views are rebuilt from it.
+Unreal is untouched, waiting for the physics thread.
