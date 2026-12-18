@@ -30,6 +30,8 @@ def fbx(name,path,bind=None):
               convert_scene=True,convert_scene_unit=True,use_t0_as_ref_pose=False)
     else:
         props(opt,skeleton=bind)
+        # The reel carries SK_Orso with its blend-shape channels; keep them as morph curves.
+        props(opt.get_editor_property('skeletal_mesh_import_data'),import_morph_targets=True)
         obj=opt.get_editor_property('anim_sequence_import_data')
         props(obj,use_default_sample_rate=False,custom_sample_rate=30,remove_redundant_keys=False,
               import_bone_tracks=True,convert_scene=True,convert_scene_unit=True)
@@ -71,7 +73,15 @@ for name,digest in jobs.items():
         props(asset,materials=slots)
         save(asset)
         if name=='SK_Orso':assert len(asset.get_editor_property('morph_targets'))==38
-    else:assert abs(asset.get_play_length()-15)<.01
+    else:
+        assert abs(asset.get_play_length()-15)<.01
+        # The face must move in the greeting, 9 to 12 s: dump each morph curve's peak there.
+        peaks={}
+        for curve in ue.AnimationLibrary.get_animation_curve_names(asset,ue.RawCurveTrackTypes.RCT_FLOAT):
+            times,values=ue.AnimationLibrary.get_float_keys(asset,curve)
+            peaks[str(curve)]=max([abs(v) for when,v in zip(times,values) if 9<=when<12] or [0.])
+        ue.log('MOTH_CURVES '+name+' '+json.dumps(peaks,sort_keys=True))
+        assert any(v>.01 for v in peaks.values()),peaks
     done[name]=digest
     receipt.write_text(json.dumps(done,indent=2))
     ue.log('MOTH_LOADED '+name)
