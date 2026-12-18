@@ -9,8 +9,8 @@
     UPrimitiveComponent* PorterStand=nullptr;
     FTransform PorterFrame;
     double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.,PorterWaitSince=0.;
-    int PorterOverlaps=0,PorterWaits=0;
-    bool PorterWaiting=false,PorterParked=false;
+    int PorterOverlaps=0,PorterBrushes=0,PorterWaits=0;
+    bool PorterWaiting=false,PorterParked=false,PorterGone=false;
     V PorterAt=V::ZeroVector;
     // Anyone within reach ahead of her in her own lane: the player, a resident on the street, or a vendor at a
     // counter. Only the corridor 0.6 m either side of her line counts, so a vendor behind a counter beside the walk
@@ -20,14 +20,15 @@
         const V Lane=Forward.GetSafeNormal();
         auto Ahead=[&](const V& Who,double Reach){const V D=Who-At;const double Along=Dot(D,Lane);return Along>0. && Along<Reach && FMath::Abs(Dot(D,Left(Lane)))<.6;};
         if(Ahead(Here,1.1))return true;
-        for(const FVector& Person:Pawn->StreetPeople)
-        {
-            const V Who=V(Person.X,Person.Y)/100.+Shift;
-            if(Ahead(Who,1.0))return true;
-        }
+        for(int I=0;I<Pawn->StreetPeople.Num();++I)
+            if(PorterResident(I) && Ahead(PorterResidentAt(I),1.0))return true;
         for(const auto& Vendor:Vendors)if(Ahead(Vendor.Foot,.9))return true;
         return false;
     }
+    // A resident on the street in pitch-local metres. StreetPeople is world space, which carries the borough Anchor
+    // (like every walker's Pose.Base). A hidden resident (StepPhase -1) keeps a stale position, so it never counts.
+    bool PorterResident(int I)const{return Pawn->StepPhase.IsValidIndex(I) && Pawn->StepPhase[I]>=0.f;}
+    V PorterResidentAt(int I)const{return V(Pawn->StreetPeople[I]-Anchor)*.01+Shift;}
     int PorterStage=-1,PorterPhase=-1;
     bool PorterBeat=false,PorterFailed=false;
     FString PorterName;
@@ -47,7 +48,7 @@
     {
         for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
         if(Porter.IsValid())Porter->DestroyComponent();
-        Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;
+        Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;PorterGone=false;
     }
     UProceduralMeshComponent* PorterPiece(TFunctionRef<void(FPen&)> Draw,UPrimitiveComponent* Parent)
     {
@@ -125,7 +126,7 @@
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
         PorterStart=FPlatformTime::Seconds();PorterLast=PorterStart;PorterStage=0;
-        PorterHeld=0.;PorterWaits=0;PorterOverlaps=0;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
+        PorterHeld=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
         // Every walk position she will use, checked against the same rule as the residents.
         int Samples=0,Clear=0;
         auto Check=[&](double X,double Y)
@@ -144,7 +145,7 @@
         return {Stall.Centre+Stall.Axis*CartX+Left(Stall.Axis)*CartY,Stall.Axis,V(.95*.5+.22,1.75*.5+.22)};
     }
     // Never parked onto the player: while they stand in its footprint the cart stays passable and the
-    // parking is tried again each frame (TendPorter), so it can never shut them in.
+    // parking is tried again each frame (TendPorter), also after she has left, so it can never shut them in.
     void ParkCart()
     {
         if(!Cart || PorterParked)return;
@@ -158,7 +159,7 @@
     void TendPorter()
     {
         SeatPorter();
-        if(Cart && !PorterParked && (GMarketPhase==MarketMidday || PorterStage>=1))ParkCart();
+        if(Cart && !PorterParked && (GMarketPhase==MarketMidday || PorterStage>=1 || PorterGone))ParkCart();
         if(!Porter.IsValid() || PorterStage<0)return;
         const FSpindle* Stall=MothPitch();
         const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-PorterLast,.25);
@@ -196,7 +197,7 @@
         else if(Stage==3){X=-1.35;Y=1.95;Yaw=-40.;Walking(false);Carrying=false;PorterBeat=true;}
         else if(Stage==4){X=FMath::Lerp(-1.35,CartX,(T-Stages[3])/Carry);Y=1.95;Yaw=180.;Walking(!Waiting);Carrying=false;PorterBeat=false;}
         else if(Stage==5){X=FMath::Lerp(CartX,FarX,(T-Stages[4])/Haul);Y=FMath::Lerp(1.95,WalkY,FMath::Min(1.,(T-Stages[4])/1.5));Yaw=180.;Walking(!Waiting);Carrying=false;}
-        else {Porter->SetVisibility(false,true);PorterStage=-1;UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s overlaps %d"),PorterWaits,PorterHeld,PorterOverlaps);UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left"),*PorterName);return;}
+        else {Porter->SetVisibility(false,true);PorterStage=-1;PorterGone=true;UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s overlaps %d residents %d"),PorterWaits,PorterHeld,PorterOverlaps,PorterBrushes);UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left"),*PorterName);return;}
         if(Stage!=PorterStage)
         {
             if(Stage==1 && Cart)ParkCart();
@@ -216,8 +217,9 @@
         if(Stall)
         {
             PorterAt=Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y;
-            // Overlap check against everyone, each frame she moves.
-            for(const FVector& Person:Pawn->StreetPeople){const V Who=V(Person.X,Person.Y)/100.+Shift;if((Who-PorterAt).Size()<.45)++PorterOverlaps;}
+            // Overlap frames: the player in PorterOverlaps (the scripted block test), residents, who do not
+            // avoid her, in PorterBrushes.
+            for(int I=0;I<Pawn->StreetPeople.Num();++I)if(PorterResident(I) && (PorterResidentAt(I)-PorterAt).Size()<.45)++PorterBrushes;
             if((Here-PorterAt).Size()<.45)++PorterOverlaps;
         }
         if(IceCarried)IceCarried->SetVisibility(Carrying);
