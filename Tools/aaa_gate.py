@@ -24,6 +24,7 @@ Python 3.11 standard library only. The gate only reads files.
 from __future__ import annotations
 
 import argparse
+import calendar
 import collections
 import ast
 import dataclasses
@@ -88,6 +89,7 @@ class Repo:
     def __init__(self, root):
         self.root = Path(root)
         self.read = set()
+        self._runs = None
 
     def has(self, rel):
         return (self.root / rel).is_file()
@@ -267,11 +269,20 @@ def cexpr(src, env):
         tree = ast.parse(s, mode="eval")
     except SyntaxError:
         raise Unparsed(f"expression {src!r}")
-    ops = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b}
+    # Round 5 (second refuter): C++ arithmetic on integer literals is integer arithmetic, so 2/3 is 0, not 0.667 (the
+    # gate read '(T-Stages[0])*(2/3)' as a smooth move when the compiled code teleports). An integer literal (no '.', no
+    # exponent) stays an int, int op int stays an int and int / int truncates toward zero, as in C++. Names from env are
+    # read as doubles (every name the gate puts there is a double in the code it read); the result is a float.
+    def cdiv(a, b):
+        if isinstance(a, int) and isinstance(b, int):
+            q = abs(a) // abs(b)
+            return q if (a >= 0) == (b >= 0) else -q
+        return a / b
+    ops = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b, ast.Div: cdiv}
 
     def ev(n):
         if isinstance(n, ast.Constant) and type(n.value) in (int, float):
-            return float(n.value)
+            return n.value
         if isinstance(n, ast.Name) and n.id in env and type(env[n.id]) in (int, float):
             return float(env[n.id])
         if isinstance(n, ast.UnaryOp) and type(n.op) in (ast.USub, ast.UAdd):
@@ -285,9 +296,203 @@ def cexpr(src, env):
                 and isinstance(n.slice, ast.Constant) and type(n.slice.value) is int and 0 <= n.slice.value < len(env[n.value.id])):
             return float(env[n.value.id][n.slice.value])
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _CFUNCS and not n.keywords:
-            return float(_CFUNCS[n.func.id](*[ev(a) for a in n.args]))
+            v = _CFUNCS[n.func.id](*[ev(a) for a in n.args])
+            return v if n.func.id != "lerp" else float(v)
         raise Unparsed(f"term {ast.dump(n)[:60]} in {src!r}")
-    return ev(tree.body)
+    return float(ev(tree.body))
+
+
+# ---------------------------------------------------------------- run evidence (round 5)
+#
+# The PC commits run logs under Docs/Spindle/Logs/<Run>/. Logs, bench JSON and import dumps record no commit (the bench
+# and capture JSON carry a 'module' sha256 of the built binary, a build stamp the repository cannot map to a commit), so a
+# run counts as evidence only through a committed manifest, Docs/Spindle/Logs/<Run>/run.json:
+#
+#   {"commit": "<40-hex commit the build and the tools ran from>", "dirty": false,
+#    "build": "editor" | "packaged" | "import",
+#    "contended": false,
+#    "files":   {"<repo path>": "<git blob id, as `git hash-object <path>` prints>", ...},
+#    "assets":  {"Content/...uasset": "<sha256 of the file's bytes>", ...},
+#    "outputs": {"<name inside the run folder>": "<git blob id of the committed output>", ...}}
+#
+# A run is bound for a check only when: this checkout is a git work tree; the commit exists in it; dirty is false; every
+# input file the check depends on is listed, its listed blob equals both the commit's blob and this checkout's file (so it
+# is unchanged from the run's commit to HEAD), and (for the game) no Source/ file was added or removed between them;
+# every asset the check depends on is listed with the sha256 Assets.json records at HEAD. Only the listed outputs whose
+# blob matches, here and as committed at HEAD, are read; run.json itself must be committed as it is. A contended run (contended true, or any path segment 'Contended') never counts for timing.
+# Anything under Docs/Spindle/Logs/ that no bound manifest lists is not evidence for anything, either way.
+RUNS = "Docs/Spindle/Logs/"
+MANIFEST = "run.json"
+GAME_INPUT_DIRS = ("Source/", "Config/")
+# Refuter round 5: Assets.json (the record of Content/, which is not in git) is a game input too, so a run made before
+# the content changed is not bound after it.
+GAME_INPUT_FILES = ("Torrid.uproject", "Assets.json")
+# The engine's log stamp, UTC by default: [2026.12.18-04.41.25:584].
+_STAMP = re.compile(r"^\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d):\d+\]", re.M)
+
+
+def log_stamps(txt):
+    """UTC epoch seconds of every engine-stamped line, in order."""
+    return [calendar.timegm((int(a), int(b), int(c), int(d), int(e), int(f), 0, 0, 0)) for a, b, c, d, e, f in _STAMP.findall(txt)]
+IMPORT_INPUTS = ("Tools/moth_tailor.py", "Tools/import_moth.py")
+ASSETS = "Assets.json"
+
+
+def legacy_evidence(paths):
+    """Paths outside the run folders: the evidence scans read these as before; run folders count only when bound."""
+    return [p for p in paths if not p.startswith(RUNS)]
+
+
+def game_inputs(r):
+    """Every input of the game build in this checkout: all of Source/ (one module: Borough.cpp includes the .inl files,
+    so the gate cannot show an edit in one file leaves another's runtime unchanged, e.g. ParkCart's solid and SY-07's
+    stand), Config/ and the project file."""
+    out = [p for d in GAME_INPUT_DIRS for p in r.glob(d + "**/*")]
+    return sorted(set(out) | {p for p in GAME_INPUT_FILES if r.has(p)})
+
+
+def _blob(data):
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+class Runs:
+    """The run folders under RUNS, their manifests and the binding test, cached per gate run."""
+
+    def __init__(self, r):
+        self.r = r
+        self.trees = {}
+        self.dirs = sorted({str(Path(p).parent).replace("\\", "/") for p in r.glob(RUNS + "**/*")})
+        self.manifests = {}
+        for d in self.dirs:
+            rel = d + "/" + MANIFEST
+            if r.has(rel):
+                try:
+                    m = json.loads((r.root / rel).read_text(encoding="utf-8"))
+                    self.manifests[d] = m if isinstance(m, dict) else None
+                except json.JSONDecodeError:
+                    self.manifests[d] = None
+        # Refuter round 5: an output blob listed by two run folders (one log filed as both the editor and the packaged run,
+        # or as two of SY-07's three runs) is evidence for neither.
+        seen = collections.Counter(b for m in self.manifests.values() if isinstance(m, dict)
+                                   for b in set((m.get("outputs") or {}).values()) if isinstance(m.get("outputs"), dict))
+        self.reused = {b for b, n in seen.items() if n > 1}
+        top = r.git("rev-parse", "--show-toplevel")
+        self.git = bool(top and top[0] == 0 and Path(top[1].strip()).resolve() == r.root.resolve())
+
+    def unmanifested(self):
+        return [d for d in self.dirs if d not in self.manifests]
+
+    def tree(self, commit):
+        if commit not in self.trees:
+            out = self.r.git("ls-tree", "-r", "--full-tree", commit)
+            self.trees[commit] = None if not out or out[0] != 0 else {
+                line.split("\t", 1)[1]: line.split()[2] for line in out[1].splitlines() if "\t" in line}
+        return self.trees[commit]
+
+    def bind(self, d, inputs, assets=(), game=False):
+        """(bound, reason): may the run in folder d speak for a check that reads inputs (and assets)?"""
+        m = self.manifests.get(d)
+        if m is None:
+            return False, f"{d}: no committed {MANIFEST}" if d not in self.manifests else f"{d}/{MANIFEST} is not a JSON object"
+        c = m.get("commit")
+        if not (isinstance(c, str) and re.fullmatch(r"[0-9a-f]{40}", c)):
+            return False, f"{d}/{MANIFEST}: commit is not a 40-hex id"
+        if m.get("dirty") is not False:
+            return False, f"{d}/{MANIFEST}: dirty is not false"
+        if not self.git:
+            return False, "this checkout is not a git work tree, so a run's commit cannot be checked"
+        head, rel = self.tree("HEAD"), d + "/" + MANIFEST
+        if head is None or head.get(rel) != _blob((self.r.root / rel).read_bytes()):
+            return False, f"{rel} is not committed as it is here"
+        tree = self.tree(c)
+        if tree is None:
+            return False, f"{d}/{MANIFEST}: commit {c[:8]} is not in this repository"
+        # Refuter round 5: a commit (not a tree id), and one in HEAD's history (not a dangling or another branch's commit).
+        kind, anc = self.r.git("cat-file", "-t", c), self.r.git("merge-base", "--is-ancestor", c, "HEAD")
+        if not (kind and kind[0] == 0 and kind[1].strip() == "commit" and anc and anc[0] == 0):
+            return False, f"{d}/{MANIFEST}: {c[:8]} is not a commit in HEAD's history"
+        files = m.get("files") if isinstance(m.get("files"), dict) else {}
+        if game:
+            old = {p for p in tree if p.startswith(GAME_INPUT_DIRS) or p in GAME_INPUT_FILES}
+            if old != set(inputs):
+                diff = sorted(old ^ set(inputs))
+                return False, f"{d}: game inputs added or removed since {c[:8]} ({diff[:2]})"
+        for p in inputs:
+            if p not in files:
+                return False, f"{d}/{MANIFEST}: {p} not listed"
+            here = _blob((self.r.root / p).read_bytes()) if self.r.has(p) else None
+            if not (files[p] == tree.get(p) == here):
+                return False, f"{d}: {p} differs between {c[:8]} and this checkout (or from the manifest)"
+        if assets:
+            have = assets_json(self.r)
+            listed = m.get("assets") if isinstance(m.get("assets"), dict) else {}
+            for a in assets:
+                if a not in have:
+                    return False, f"{a} is not in {ASSETS}"
+                if listed.get(a) != have[a]:
+                    return False, f"{d}/{MANIFEST}: {a} not listed with {ASSETS}'s sha256"
+        return True, ""
+
+    def outputs(self, inputs, assets=(), game=False, timing=False, build=None):
+        """Bound outputs: [(folder, rel, text, manifest)], and the reasons the other run folders were not bound."""
+        got, why = [], []
+        for d in self.dirs:
+            ok, reason = self.bind(d, inputs, assets, game)
+            if not ok:
+                why.append(reason)
+                continue
+            m = self.manifests[d]
+            if build is not None and m.get("build") != build:
+                continue
+            contended = m.get("contended") is not False or any("contended" in s.lower() for s in d.split("/"))
+            if timing and contended:
+                why.append(f"{d}: contended, never evidence for timing")
+                continue
+            for name, blob in sorted((m.get("outputs") or {}).items()):
+                rel = d + "/" + name
+                if ("/" in name or not self.r.has(rel) or _blob((self.r.root / rel).read_bytes()) != blob
+                        or (self.tree("HEAD") or {}).get(rel) != blob):
+                    why.append(f"{rel}: not present or not the listed output")
+                    continue
+                if blob in self.reused:
+                    why.append(f"{rel}: the same output is listed by another run folder")
+                    continue
+                txt = self.r.text(rel)
+                # Refuter round 5: a run made from the commit cannot have started before the commit existed. An output
+                # without the engine's stamps cannot be placed in time and is not read.
+                ct, stamps = self.r.git("show", "-s", "--format=%ct", m["commit"]), log_stamps(txt)
+                if not stamps or not (ct and ct[0] == 0) or stamps[0] < int(ct[1].strip()):
+                    why.append(f"{rel}: " + ("no engine time stamps" if not stamps else f"starts before commit {m['commit'][:8]} was made"))
+                    continue
+                got.append((d, rel, txt, m))
+        return got, why
+
+
+def run_folders(r):
+    if r._runs is None:
+        r._runs = Runs(r)
+    return r._runs
+
+
+def assets_json(r):
+    """Content path -> sha256 from Assets.json at HEAD (empty when absent)."""
+    if not r.has(ASSETS):
+        return {}
+    d = r.json(ASSETS)
+    return {k: v for a in (d.get("archives") or {}).values() for k, v in (a.get("files") or {}).items()}
+
+
+def game_outputs(r, timing=False, assets=(), build=None):
+    rf = run_folders(r)
+    return rf.outputs(game_inputs(r), assets=assets, game=True, timing=timing, build=build)
+
+
+def unbound_note(why):
+    why = sorted(set(why))
+    none = [w for w in why if w.endswith(f": no committed {MANIFEST}")]
+    if none and len(none) == len(why):
+        return f"no run.json in any of the {len(none)} run folders"
+    return "; ".join(why[:2]) + (f"; {len(why) - 2} more" if len(why) > 2 else "")
 
 
 def bench_runs(r):
@@ -296,6 +501,44 @@ def bench_runs(r):
         d = r.json(rel)
         runs.append((phase, packaged, rel, d))
     return runs
+
+
+_STOP = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*BENCH stop (\d+) (.+?) frame (\d+) stand ([01]) counter ([01]) "
+                   r"prompt ([01]) receipts (\d+) maps (\d+)/(\d+) ", re.M)
+_AUDIO = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*BENCH audio (\d+) (.*?)\r?$", re.M)
+_DONE = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*BENCH complete frames (\d+) receipts (\d+) phase (Morning|Midday|Evening)\b", re.M)
+
+
+def bench_log(txt):
+    """A whole bench run read from its log (Benchmark.inl's BENCH stop/audio/complete lines), shaped like Bench*.json's
+    stops; None unless it completed with stops 0..8 each logged once."""
+    done = _DONE.findall(txt)
+    stops = _STOP.findall(txt)
+    if len(done) != 1 or [int(x[0]) for x in stops] != list(range(9)):
+        return None
+    audio = {int(i): a for i, a in _AUDIO.findall(txt)}
+    return {"phase": done[0][2], "frames": int(done[0][0]),
+            "stops": [{"index": int(i), "name": n, "frame": int(f), "stand": st == "1", "counterSolid": c == "1",
+                       "prompt": pr == "1", "receipts": int(rc), "mapsResident": int(a), "maps": int(b), "audio": audio.get(int(i), "")}
+                      for i, n, f, st, c, pr, rc, a, b in stops]}
+
+
+def bench_runs_bound(r):
+    """bench_runs(), with each build's canonical Bench*.json replaced by bound bench logs of that build when bound logs
+    cover all three phases (round 5). Returns (runs, which builds came from bound logs, why other run folders were not
+    bound). Bound logs are never used for timing here: SY-07 and AU-03 read stands, counters and rooms only."""
+    runs = bench_runs(r)
+    bound, why = game_outputs(r)
+    used = {}
+    for kind, packaged in (("editor", False), ("packaged", True)):
+        # Refuter round 5: the log must agree with its declared build (an editor run loads UnrealEditor modules).
+        logs = [(rel, bench_log(txt)) for _, rel, txt, m in bound if m.get("build") == kind and rel.endswith(".log")
+                and ("UnrealEditor" in txt) == (kind == "editor")]
+        logs = [(rel, d) for rel, d in logs if d]
+        if {d["phase"] for _, d in logs} == set(PHASES):
+            runs = [x for x in runs if x[1] != packaged] + [(d["phase"], packaged, rel, d) for rel, d in logs]
+            used[kind] = [rel for rel, _ in logs]
+    return runs, used, why
 
 
 def stops_by_name(d):
@@ -440,13 +683,46 @@ def ch08(r):
     flex = req(re.search(r"\[(-?\d+(?:,-?\d+){4})\]\[action\]\+4\*wave", t), "finger flex table").group(1)
     flex = [int(x) for x in flex.split(",")]
     morph_curves = 0 if (targets == {"rotation_quaternion"} and clears and armature_only) else None
+    sources = [at(TAILOR, t, "shape_keys.animation_data_clear()"), at(TAILOR, t, "keyframe_insert"), at(TAILOR, t, "output('A_Counter',None)")]
+    notes = (f"Hands clause holds ({len(set(flex))} distinct flex values). Assumes the imported A_Counter is this script's "
+             "output (cuts.json/imported.json are gitignored).")
+    miss, dump = [], ""
+    if morph_curves is None:
+        # Round 5: the bake keys the shape keys now, so the script alone cannot say what the imported A_Counter holds. The
+        # curve dump Tools/import_moth.py logs (MOTH_CURVES A_Counter {curve: peak |value| in the greeting window}) counts
+        # from an import run bound to these two scripts; a dump from other scripts (A_CounterReadback.txt, a Blender
+        # readback by no committed script) does not.
+        segs = int(num(r"action=frame//(\d+)%5", t, "segment frames")), num(r"S\.render\.fps=(\d+)", t, "fps")
+        im = r.text(IMPORT_INPUTS[1])
+        win = req(re.search(r"if ([\d.]+)<=when<([\d.]+)\]", im), "import_moth.py greeting window").groups()
+        req((float(win[0]), float(win[1])) == (3 * segs[0] / segs[1], 4 * segs[0] / segs[1]), "import_moth.py samples segment 3")
+        bound, why = run_folders(r).outputs(list(IMPORT_INPUTS), build="import")
+        peaks = []
+        for _, rel, txt, _ in bound:
+            for cm in re.finditer(r"MOTH_CURVES A_Counter (\{[^\n]*\})[ \t]*\r?\n(?:[^\n]*\n)*?[^\n]*MOTH_LOADED A_Counter\b(?:[^\n]*\n)*?[^\n]*MOTH_OK\b", txt):
+                try:
+                    vals = json.loads(cm.group(1))
+                except json.JSONDecodeError:
+                    continue
+                peaks.append((rel, {k: float(x) for k, x in vals.items()}))
+        sources += [at(IMPORT_INPUTS[1], im, "MOTH_CURVES")] + [p for p, _ in peaks]
+        if peaks:
+            rel, pk = peaks[-1]
+            live = sorted(k for k, x in pk.items() if abs(x) > 0)
+            morph_curves = len(live)
+            dump = f"; bound import run {rel}: {len(pk)} curves, non-zero in {win[0]}-{win[1]} s: {live}"
+            if any(len([k for k, x in q.items() if abs(x) > 0]) == 0 for _, q in peaks):
+                morph_curves = 0
+        else:
+            miss = ["a curve dump of the imported A_Counter (Tools/import_moth.py's MOTH_CURVES line, then MOTH_LOADED "
+                    "A_Counter and MOTH_OK) in a run folder whose run.json binds it to Tools/moth_tailor.py and "
+                    "Tools/import_moth.py as they are here" + (f" ({unbound_note(why)})" if why else "")]
     measured = (f"keyed channels {sorted(targets)}; shape keys cleared {clears}; A_Counter exported armature-only "
-                f"{armature_only}; morph curves in segment 3 = {morph_curves}; finger flex per action {flex}")
-    v = DISPROVED if morph_curves == 0 else UNKNOWN
+                f"{armature_only}; morph curves in segment 3 = {morph_curves}{dump}; finger flex per action {flex}")
+    hands = len(set(flex)) > 1
+    v = DISPROVED if morph_curves == 0 or not hands else (TESTED_ONLY if morph_curves else UNKNOWN)
     return Result("CH-08", "characters", v, measured, ">=1 non-zero morph curve in segment 3; finger curl varies per action",
-                  [at(TAILOR, t, "shape_keys.animation_data_clear()"), at(TAILOR, t, "keyframe_insert"), at(TAILOR, t, "output('A_Counter',None)")],
-                  f"Hands clause holds ({len(set(flex))} distinct flex values). Assumes the imported A_Counter is this script's "
-                  "output (cuts.json/imported.json are gitignored).")
+                  sources, notes, missing=miss)
 
 
 def ch10(r):
@@ -486,19 +762,35 @@ def ch11(r):
         return "Morning" if x < 1 / 3 else "Midday" if x < 2 / 3 else "Evening"
     seq = [phase(t) for t in (0, 239.9, 240, 479.9, 480)]
     code_ok = seq == ["Midday", "Midday", "Evening", "Evening", "Morning"] and logs
-    # A run log, not a quote: a .log or .txt holding the logged turn line for all three phases.
-    evidence = [p for p in r.glob("Docs/**/*") if p.endswith((".log", ".txt"))
-                and all(re.search(r"\bMOTH market " + ph + r"\b", (r.root / p).read_text(encoding="utf-8", errors="replace"))
-                        for ph in ("Morning", "Midday", "Evening"))]
+    # A run log, not a quote: a .log or .txt holding the logged turn line for all three phases. Round 5: files under the
+    # run folders count only through a bound manifest, and there only as a whole unswitched run: no -MarketPhase on its
+    # command line and the turns logged Midday, Evening, Morning in that order (the clock starts at midday).
+    # Refuter round 5: unbound files outside the run folders no longer count (a quoted line in any .txt under Docs/ did).
+    bound, why = game_outputs(r)
+    evidence = [rel for _, rel, txt, _ in bound if unswitched_day(txt, day)]
     measured = f"phase at t=0/239.9/240/479.9/480 s: {seq}; 'MOTH market' logged at turns {logs}; unswitched-run logs in repo {len(evidence)}"
     if not code_ok:
         v, miss = DISPROVED, []
     else:
         v, miss = (TESTED_ONLY, []) if evidence else (UNKNOWN, ["log of an unswitched run >= 480 s"])
+    if miss:
+        miss = ["log of an unswitched run >= 480 s, in a run folder bound by its run.json to this source"
+                + (f" (run folders not bound: {unbound_note(why)})" if why else "")]
     res = Result("CH-11", "characters", v, measured, "all three phases in one continuous run, 'MOTH market' at each turn",
                  [at(MOTH, m, "MarketStart="), at(MOTH, m, "int MarketClock()")],
                  "Code clauses hold. Clock is wall time (FPlatformTime): pauses and menus advance it.", missing=miss)
     return res
+
+
+def unswitched_day(txt, day=720.):
+    """A whole run log of a market day: launched without -MarketPhase, turns logged Midday -> Evening -> Morning, each
+    turn engine-stamped and at least a third of MarketDay (less 1 s) after the one before (refuter round 5: >= 480 s)."""
+    if re.search(r"-MarketPhase\b", txt) or not re.search(r"(?:Command Line:|commandline=)", txt):
+        return False
+    turns = [(log_stamps(a)[0] if log_stamps(a) else None, b) for a, b in re.findall(
+        r"^((?:\[[^\]\n]*\])*)[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH market (Morning|Midday|Evening)[ \t]*\r?$", txt, re.M)]
+    return any([b for _, b in turns[i:i + 3]] == ["Midday", "Evening", "Morning"] and None not in [t for t, _ in turns[i:i + 3]]
+               and all(turns[i + j + 1][0] - turns[i + j][0] >= day / 3 - 1 for j in (0, 1)) for i in range(len(turns)))
 
 
 def porter_schedule(cart_x, far_x, carry_add, carry_mul, beat, speed, step=1 / 120, horizon=None, absolute=False):
@@ -522,9 +814,35 @@ def porter_schedule(cart_x, far_x, carry_add, carry_mul, beat, speed, step=1 / 1
     return carry, st, seen, (None if beat_len is None else round(beat_len - beat_start, 2))
 
 
-def porter_model(po):
+EXCHANGE = SRC + "Exchange.inl"
+# Round 5: TendPorter's Beat is ExchangeBeat() (Exchange.inl), CheckExchange()?ExchangeHold:4.5. CheckExchange latches
+# its answer (whether both voice takes are on disk) the first time it is asked, so Beat is one constant per process, but
+# which one the repository cannot say: the model runs the schedule at both. Both functions are pinned as read on e22c58a.
+EXCHANGE_PINS = {r"bool CheckExchange\(\)": "6e059e8b1a9e00c2", r"double ExchangeBeat\(\)": "ee9a1143771dc089"}
+EXCHANGE_WRITES = ["ExchangeChecked=false", "ExchangeChecked=true", "ExchangeReady=false", "ExchangeReady=true"]
+
+
+def exchange_beats(ex, srcs=()):
+    """The values Beat=ExchangeBeat() can take, read from Exchange.inl (comments blanked): (held, fallback)."""
+    code = blank(ex)
+    req(not _DIRECTIVE.search(ex), "Exchange.inl holds no preprocessor directive")
+    for h, fp in EXCHANGE_PINS.items():
+        req(_fp(body(code, h)) == fp, f"{h.split(chr(92))[0].split()[-1]} as read on e22c58a (changed: re-read it)")
+    m = req(re.fullmatch(r"returnCheckExchange\(\)\?(\w+):([\d.]+);", re.sub(r"\s+", "", body(code, r"double ExchangeBeat\(\)"))),
+            "ExchangeBeat: CheckExchange()?<constant>:<number>")
+    req(len(re.findall(r"\b%s\s*=" % m.group(1), code)) == 1, f"{m.group(1)} defined once")
+    hold = cexpr(req(re.search(r"\bstatic constexpr double [^;]*\b%s=([\d.]+)[,;]" % m.group(1), code), m.group(1)).group(1), {})
+    # The latch: ExchangeChecked and ExchangeReady are written only as read on e22c58a, anywhere in the source: their
+    # declaration (ExchangeReady, the first name on its line, is not listed) and the pinned CheckExchange.
+    writes = porter_state_writes(srcs, r"ExchangeChecked|ExchangeReady")
+    req(writes == EXCHANGE_WRITES, f"ExchangeChecked/ExchangeReady written only in CheckExchange ({sorted(set(writes) ^ set(EXCHANGE_WRITES))[:2]})")
+    return (hold, float(m.group(2)))
+
+
+def porter_model(po, ex=None, srcs=()):
     """Read TendPorter/SeatPorter (comments and #if 0 blanked) into a small model: constants, the Carry
-    form, the Stages[] expressions, each stage branch's X and Y expressions, the spawn point and the walk check."""
+    form, the Stages[] expressions, each stage branch's X and Y expressions, the spawn point and the walk check.
+    ex: Exchange.inl's text, needed when Beat is ExchangeBeat() (round 5); srcs: every source text, for its latch."""
     code = blank(po)
     tp = body(code, r"void TendPorter\(\)")
     sp = body(code, r"void SeatPorter\(\)")
@@ -544,7 +862,12 @@ def porter_model(po):
         "no porter constant or PorterSpeed redeclared or assigned in TendPorter")
     cm = req(re.search(r"\bconst double Carry=(FMath::Abs)?\(CartX\+([\d.]+)\)/PorterSpeed\*([\d.]+);", tp), "Carry formula")
     haul = req(re.search(r"\bconst double Haul=([^;]+);", tp), "Haul").group(1)
-    beat = num(r"\bconst double Beat=([\d.]+);", tp, "Beat")
+    if re.search(r"\bconst double Beat=ExchangeBeat\(\);", tp):
+        req(ex is not None, "Exchange.inl for Beat=ExchangeBeat()")
+        beats = exchange_beats(ex, srcs)
+    else:
+        beats = (num(r"\bconst double Beat=([\d.]+);", tp, "Beat"),)
+    beat = beats[0]
     stages = split_top(req(re.search(r"\bconst double Stages\[\]=\{([^}]*)\};", tp), "Stages[]").group(1))
     req(len(stages) == 6 and "while(Stage<6 && T>=Stages[Stage])++Stage;" in tp, "stage selection")
     x0, y0 = req(re.search(r"\bdouble X=([^,;]+),Y=([^,;]+),", tp), "default position").groups()
@@ -584,15 +907,83 @@ def porter_model(po):
         and flat.count("Samples") == 3 and flat.count("Clear") == 3 and "intSamples=0,Clear=0;" in flat
         and "samplesclear%d\"),*PorterName,PorterSpeed,Samples,Clear);" in flat, "walk check counts Allowed() results")
     return {"env": env, "absolute": bool(cm.group(1)), "add": float(cm.group(2)), "mul": float(cm.group(3)),
-            "haul": haul, "beat": beat, "stages": stages, "pos": pos, "spawn": spawn, "checks": checks}
+            "haul": haul, "beat": beat, "beats": beats, "stages": stages, "pos": pos, "spawn": spawn, "checks": checks}
 
 
-def porter_run(model, speed):
-    """The schedule and the position function at one pace, cross-checked against the code's own Stages[]."""
+def source_texts(r):
+    return [r.text(rel) for rel in r.glob(SRC + "*") if rel.endswith((".inl", ".cpp", ".h"))]
+
+
+# Round 5 (second refuter). CH-12 and FP-10 read the porter's model without the guards SY-09 had: a '#define
+# ExchangeBeat() .5' round SpindleRun.inl's include of Porter.inl made TendPorter's beat 0.5 s while the gate modelled 11
+# or 4.5. Every model read now passes the preprocessor guard (no directive in the modelled files, each included once
+# outside any #if, Exchange.inl too) and no macro anywhere under Source/ is named like an identifier of Porter.inl or
+# Exchange.inl.
+def porter_source_guard(r):
+    preproc_guard(r)
+    names = set(re.findall(r"\b[A-Za-z_]\w*\b", blank(r.text(PORTER))))
+    if (r.root / EXCHANGE).exists():
+        ex = uncomment(r.text(EXCHANGE))
+        d = [m.group(0).strip() for m in _DIRECTIVE.finditer(ex)]
+        req(not d, f"{EXCHANGE} holds no preprocessor directive ({d[:2]})")
+        files = {rel: uncomment(r.text(rel)) for rel in cpp_files(r)}
+        inc = [(rel, m.start()) for rel, t in files.items()
+               for m in re.finditer(r'^[ \t]*#[ \t]*include[ \t]*[<"](?:[^">\n]*/)?Exchange\.inl[">]', t, re.M)]
+        req(len(inc) == 1 and cond_depth(files[inc[0][0]], inc[0][1]) == 0, f"Exchange.inl included once, outside any #if ({len(inc)})")
+        names |= set(re.findall(r"\b[A-Za-z_]\w*\b", blank(r.text(EXCHANGE))))
+    macros = sorted(macro_names(r) & names)
+    req(not macros, f"no macro named like an identifier of the porter's or the exchange's code ({macros[:3]})")
+
+
+# The porter's code as read by hand on e22c58a, pinned whole (comments blanked, whitespace removed). The walk check's
+# own 'for(double X=..;X<=..;X+=..)Check(X,..);' loops are left out of the Porter.inl print, so a walk check that samples
+# more positions (the PC's CH-12 task) keeps the pin; walk_check_gap() reads those loops. Before, CH-12 and FP-10 pinned
+# nothing and SY-09 pinned 19 functions of Porter.inl while the helpers they call were free: mirroring PorterLocal hid
+# the player from every sweep and the overlap counter, and a condition added round Porter->SetVisibility in
+# Exchange.inl left her invisible after her line, with no verdict or measured text changing.
+# The 'static constexpr double' constant lists are left out too: the CH-12 and SY-09 models read them as numbers.
+_CONSTS = re.compile(r"staticconstexprdouble[^;{}]*;")
+_WALK_LOOP = re.compile(r"for\(doubleX=[^;]+;X<=[^;]+;X\+=[\d.]+\)Check\(X,[^()]+\);")
+PORTER_FILE_PINS_R5 = {"Porter.inl (walk-check loops and constants aside)": "7475b8b14649c8bf", "Exchange.inl": "6750212f087700b9",
+                       "TendMoth": "6a3a1512926011b2", "MothPitch": "6fcec681541bc60b"}
+PORTER_HELPERS_R5 = ("staticdoubleDot(VA,VB){returnA.X*B.X+A.Y*B.Y;}", "staticVLeft(VD){returnV(-D.Y,D.X);}")
+
+
+def porter_pins_r5(r):
+    """The pieces of porter code that differ from the e22c58a read (empty when all match)."""
+    got = {}
+    try:
+        got["Porter.inl (walk-check loops and constants aside)"] = _fp(_CONSTS.sub("", _WALK_LOOP.sub("", re.sub(r"\s+", "", blank(r.text(PORTER))))))
+        got["Exchange.inl"] = _fp(blank(r.text(EXCHANGE))) if (r.root / EXCHANGE).exists() else None
+        m = blank(r.text(MOTH))
+        got["TendMoth"] = _fp(body(m, r"void TendMoth\(\)"))
+        got["MothPitch"] = _fp(body(m, r"const FSpindle\* MothPitch\(\)const"))
+    except Unparsed:
+        pass
+    off = [k for k, v in PORTER_FILE_PINS_R5.items() if got.get(k) != v]
+    defs = [re.sub(r"\s+", "", m.group(0)) for rel in cpp_files(r)
+            for m in re.finditer(r"(?:\b(?:static|inline|constexpr|FORCEINLINE)\s+)*\b(?:double|V|FVector2D|auto)\s+(?:Dot|Left)\s*\([^)]*\)\s*\{[^{}]*\}", blank(r.text(rel)))]
+    if sorted(defs) != sorted(PORTER_HELPERS_R5):
+        off.append("Dot/Left (Borough.cpp)")
+    return off
+
+
+def read_porter_model(r, po):
+    """porter_model() with Exchange.inl and the source texts when TendPorter's Beat is ExchangeBeat()."""
+    porter_source_guard(r)
+    if re.search(r"\bconst double Beat=ExchangeBeat\(\);", blank(po)):
+        return porter_model(po, r.text(EXCHANGE), source_texts(r))
+    return porter_model(po)
+
+
+def porter_run(model, speed, beat=None):
+    """The schedule and the position function at one pace (and one Beat, default the model's first), cross-checked
+    against the code's own Stages[]."""
+    beat = model["beat"] if beat is None else beat
     env = dict(model["env"], PorterSpeed=speed)
-    carry, st, seen, beat_len = porter_schedule(env["CartX"], env["FarX"], model["add"], model["mul"], model["beat"], speed,
+    carry, st, seen, beat_len = porter_schedule(env["CartX"], env["FarX"], model["add"], model["mul"], beat, speed,
                                                 absolute=model["absolute"])
-    env.update(Haul=cexpr(model["haul"], env), Carry=carry, Beat=model["beat"])
+    env.update(Haul=cexpr(model["haul"], env), Carry=carry, Beat=beat)
     req(abs(env["Haul"] - (env["CartX"] - env["FarX"]) / speed) < 1e-9, "Haul is (CartX-FarX)/PorterSpeed")
     code_st = [cexpr(s, env) for s in model["stages"]]
     req(all(abs(a - b) < 1e-9 for a, b in zip(code_st, st)), "Stages[] matches the modelled schedule")
@@ -651,71 +1042,148 @@ def walk_check_gap(model, run):
 
 
 def porter_logs(r):
-    """Run logs (.log/.txt under Docs/) with the porter's stage, leave and walk-check lines."""
+    """Run logs with the porter's stage, leave and walk-check lines: (path, stages, left, path lines, bound, text). Round 5
+    (second refuter): only logs in a bound run folder are evidence for CH-12; the .log/.txt files elsewhere under Docs/
+    are read as before, but only for counterexamples (a planted unbound log made CH-12 TESTED_ONLY)."""
     out = []
-    for p in r.glob("Docs/**/*"):
-        if not p.endswith((".log", ".txt")):
-            continue
-        txt = (r.root / p).read_text(encoding="utf-8", errors="replace")
+    bound, _ = game_outputs(r)
+    texts = [(p, (r.root / p).read_text(encoding="utf-8", errors="replace"), False) for p in legacy_evidence(r.glob("Docs/**/*"))
+             if p.endswith((".log", ".txt"))] + [(rel, txt, True) for _, rel, txt, _ in bound if rel.endswith((".log", ".txt"))]
+    for p, txt, b in texts:
         stages = [int(s) for s in re.findall(r"\bMOTH porter .+? stage (\d) at\b", txt)]
         path = re.findall(r"\bMOTH porter .+? speed [\d.]+ path (\d+) samples clear (\d+)", txt)
         if stages or path:
-            out.append((p, stages, bool(re.search(r"\bMOTH porter .+? left\b", txt)), [(int(a), int(b)) for a, b in path]))
+            out.append((p, stages, bool(re.search(r"\bMOTH porter .+? left\b", txt)), [(int(a), int(b_)) for a, b_ in path], b, txt))
     return out
+
+
+def porter_seatings(txt):
+    """A porter log split at its seatings: SeatPorter logs the path line when she is seated, TendPorter logs each stage
+    with its schedule time T (held time excluded) and 'left' at stage 6. A seating is 'cut' when a new path line comes
+    before 'left' (she was retired and seated again: the block left LOD 2 or was rebuilt), 'open' when the log ends first."""
+    seats, cur = [], None
+    for m in re.finditer(r"\bMOTH porter (?:.+? speed ([\d.]+) path (\d+) samples clear (\d+)|.+? stage (\d) at ([\d.]+) s|(?!waits )\S.*? left)[ \t]*\r?$",
+                         txt, re.M):
+        if m.group(1):
+            if cur:
+                cur["end"] = "cut"
+                seats.append(cur)
+            cur = {"speed": float(m.group(1)), "path": (int(m.group(2)), int(m.group(3))), "stages": [], "end": "open"}
+        elif m.group(4):
+            if cur is None:
+                cur = {"speed": None, "path": None, "stages": [], "end": "open"}
+            cur["stages"].append((int(m.group(4)), float(m.group(5))))
+        elif cur is not None:
+            cur["end"] = "left"
+            seats.append(cur)
+            cur = None
+    if cur:
+        seats.append(cur)
+    return seats
+
+
+def seating_timing(model, seat):
+    """Whether a seating's logged stage times fit the schedule at its logged speed (printed to 0.01 m/s, so +-0.005) for
+    some value of Beat: stage k is logged when T first reaches Stages[k-1], and T excludes held time, so each logged time
+    lies in [Stages[k-1], Stages[k]) (0.05 s for the printed rounding, 0.25 s past the end for a frame). Returns
+    (ok, why). Before, the times were never read, so a 0.5 s beat logged as stages 3 and 4 counted."""
+    v = seat["speed"]
+    if v is None or v <= .01 or not seat["stages"]:
+        return False, "no speed or no stages"
+    whys = []
+    for b in model["beats"]:
+        lo, hi = porter_run(model, v + .005, b)["st"], porter_run(model, v - .005, b)["st"]
+        bad = [(k, t) for k, t in seat["stages"] if not (1 <= k <= 5 and lo[k - 1] - .05 <= t < hi[k] + .25)]
+        if not bad:
+            return True, ""
+        k, t = bad[0]
+        whys.append(f"Beat {b:g}: stage {k} at {t} s, modelled {lo[k - 1]:.2f}-{hi[k]:.2f} s" if 1 <= k <= 5 else f"stage {k}")
+    return False, "; ".join(whys)
 
 
 def ch12(r):
     po, doc = r.text(PORTER), r.text(DOC)
-    model = porter_model(po)
+    model = read_porter_model(r, po)
     speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
     run = porter_run(model, speed)
     stages = [s for s, _ in run["seen"]]
-    # Stage order and continuity hold for every pace if they hold at these (the stage ends scale with 1/v).
-    paces = sorted({speed, .3, 1.0028 / .3})
-    runs = [porter_run(model, v) for v in paces]
+    logs = porter_logs(r)
+    seats = [(p, s) for p, *_, b, txt in logs if b for s in porter_seatings(txt)]
+    # Stage order and continuity hold for every pace if they hold at these (the stage ends scale with 1/v), and at every
+    # value Beat can take (round 5: ExchangeBeat() is 11 s with both voice takes on disk, else 4.5 s). The pace is the
+    # hurry clip's (PorterSpeed=1.0028/max(.3, PlayLength)), which the repository does not hold: Spindle.md's figure is a
+    # label, not the code's. Round 5 (second refuter): the walk check's reach is measured at every pace and Beat too (it
+    # was measured at Spindle.md's pace and the first Beat only), and at each speed a bound log reports.
+    paces = sorted({speed, .3, 1.0028 / .3} | {s["speed"] for _, s in seats if s["speed"] and s["speed"] > .01})
+    runs = [porter_run(model, v, b) for v in paces for b in model["beats"]]
     in_order = all([s for s, _ in x["seen"]] == [0, 1, 2, 3, 4, 5, 6] for x in runs)
     worst = max((j for x in runs for j in x["jumps"]), key=lambda j: j[0])
     continuous = worst[0] <= .01
-    nsamp, tol, gap, off = walk_check_gap(model, run)
+    gaps = [walk_check_gap(model, x) for x in runs]
+    nsamp, tol = gaps[0][0], gaps[0][1]
+    gap, off = max(x[2] for x in gaps), sorted({s for x in gaps for s in x[3]})
+    shortest = min(min(b_ - a_ for a_, b_ in zip([0.] + x["st"], x["st"])) for x in runs)
     cx, add = model["env"]["CartX"], model["add"]
     form = f"{'abs' if model['absolute'] else ''}({cx}+{add:g})/v*{model['mul']:g}"
     sign = "positive" if model["absolute"] and cx + add != 0 else f"sign of {cx + add:.2f}"
     where = (f"stage {worst[1]}->{worst[2]} at {worst[3]} s" if not continuous
              else f"over {sum(len(x['jumps']) for x in runs)} stage changes incl. spawn")
+    code = blank(po)
+    flat_tp, flat_sp = re.sub(r"\s+", "", body(code, r"void TendPorter\(\)")), re.sub(r"\s+", "", body(code, r"void SeatPorter\(\)"))
+    evening = "if(GMarketPhase==MarketEvening)return;" in flat_sp and flat_sp.find("if(GMarketPhase==MarketEvening)return;") < flat_sp.find("Cart=PorterPiece(")
+    ice = "if(Stage==3&&!IceLanded){if(auto*B=Blocks.Find({-12,4})){IceLanded=PorterPiece(" in flat_tp
+    midday = "if(Cart&&!PorterParked&&(GMarketPhase==MarketMidday||" in flat_tp
+    pins = porter_pins_r5(r)
     measured = (f"Carry={form} = {run['carry']:.3f} s at v={speed} ({sign} for every v>0); "
-                f"stages reached {stages}; beat {run['beat_len']} s (Beat {model['beat']:g}); "
+                f"stages reached {stages}; beat {run['beat_len']} s (Beat {model['beat']:g}"
+                + (f"; ExchangeBeat() {' or '.join(f'{b:g}' for b in model['beats'])} s, both modelled" if len(model["beats"]) > 1 else "") + "); "
                 f"largest position jump {worst[0]:.2f} m ({where}; paces {[round(v, 2) for v in paces]} m/s); "
-                f"walk check {nsamp} samples, positions more than {tol:g} m off its lines in stages {off} (worst {gap} m)")
-    logs = porter_logs(r)
+                f"walk check {nsamp} samples, positions more than {tol:g} m off its lines in stages {off} (worst {gap} m over every pace and Beat); "
+                f"code read: no cart built in the evening {evening}, ice set down at stage 3 {ice}, cart parked at midday {midday}; "
+                f"code as read on e22c58a {not pins}" + (f" (differs: {pins})" if pins else ""))
+    why = game_outputs(r)[1] if r.glob(RUNS + "**/*") else []
 
-    def mornings(s):  # a log may hold several runs: a new run starts when the stage number does not rise
+    def mornings(s):  # unbound logs (counterexamples only): a new run starts when the stage number does not rise
         out = []
         for k in s:
             if not out or k <= out[-1][-1]:
                 out.append([])
             out[-1].append(k)
         return out
-    # A log's walk check must have taken as many samples as this code's loops take; a count from other code
-    # (an older, shorter check) does not speak for this one.
-    full = [p for p, s, left, path in logs if [1, 2, 3, 4, 5] in mornings(s) and left and path and all(a == nsamp for a, _ in path)]
-    other = [(p, a) for p, *_, path in logs for a, _ in path if a != nsamp]
-    short = [(p, a, b) for p, *_, path in logs for a, b in path if b < a]
+    other = [(p, a) for p, *_, path, b, _ in logs for a, _ in path if a != nsamp]
+    short = [(p, a, b_) for p, *_, path, b, _ in logs for a, b_ in path if b_ < a]
     # A skipped or repeated stage contradicts the model; a run cut short before stage 5 is only incomplete.
     broken = [(p, s) for p, s, *_ in logs if any(m != list(range(1, len(m) + 1)) or len(m) > 5 for m in mornings(s))]
+    broken += [(p, [k for k, _ in s["stages"]]) for p, s in seats if [k for k, _ in s["stages"]] != list(range(1, len(s["stages"]) + 1))]
+    # Bound seatings: complete ones must fit the schedule's times; a log that re-seats her (a cut seating) is not counted.
+    timing = [(p, seating_timing(model, s)) for p, s in seats if s["stages"]]
+    late = [(p, w) for p, (ok, w) in timing if not ok]
+    complete = [(p, s) for p, s in seats if s["end"] == "left" and [k for k, _ in s["stages"]] == [1, 2, 3, 4, 5] and s["path"]]
+    cut = sorted({p for p, s in seats if s["end"] == "cut"})
+    full = sorted({p for p, s in complete if p not in cut and s["path"][0] == nsamp})
     miss = []
     if not (in_order and continuous):
         v = DISPROVED
-    elif short or broken:
+    elif short or broken or late:
         v = DISPROVED
     elif not full:
         v = UNKNOWN
-        miss = [f"morning-run log with 'MOTH porter ... stage 1..5', '... left' and 'path {nsamp} samples clear {nsamp}'"
-                + (f" (log {other[0][0]} has {other[0][1]} samples, not this code's {nsamp})" if other else "")]
+        miss = [f"morning-run log with 'MOTH porter ... stage 1..5', '... left' and 'path {nsamp} samples clear {nsamp}', its stage "
+                f"times on the schedule at its logged speed, in a run folder whose run.json binds it to this source"
+                + (f" (log {other[0][0]} has {other[0][1]} samples, not this code's {nsamp})" if other else "")
+                + (f" (logs {cut[:2]} re-seat her mid-morning and are not counted)" if cut else "")
+                + (f" ({unbound_note(why)})" if why else "")]
+        if off:  # round 5: a log alone would not close it, so say so now
+            miss.append(f"a walk check that samples the stage {off} positions (it checks only the walk and counter lines)")
     elif off:
         v = UNKNOWN
         miss = [f"a walk check that samples the stage {off} positions (it checks only the walk and counter lines)"]
     else:
         v = TESTED_ONLY
+    if v != DISPROVED and pins:
+        v = UNKNOWN
+        miss.append(f"the gate re-read for this porter code ({', '.join(pins)} differ from the e22c58a read; the pins guard what the "
+                    "model does not read: the helpers, the exchange's visibility calls, the cart's evening and midday rules, the ice)")
     table = re.findall(r"^\| (\d) \|.*\| ([\d.]+) s \|\s*$", doc, re.M)
     if "PORTER_TABLE" in doc:
         tnote = "PORTER_TABLE in Spindle.md is still a placeholder"
@@ -724,13 +1192,18 @@ def ch12(r):
         tnote = f"Spindle.md porter table {'agrees with' if agree else 'differs from'} the modelled stage ends at {speed} m/s"
     else:
         tnote = "Spindle.md has no porter table"
-    notes = (f"{tnote}. Code read proves the order and continuity; 'clear == samples' is the runtime Allowed() result, "
-             f"so only a morning-run log can carry it (logs found {len(logs)}). Stage 0 and 6 are not logged as 'stage' lines: "
-             f"SeatPorter sets stage 0 and stage 6 logs 'left'. Porter reuses SK_EX_Mara.")
+    notes = (f"{tnote}. Code read proves the order and continuity for frames shorter than the shortest stage ({shortest:.2f} s "
+             "at these paces): TendPorter's while loop can move several stages in one tick and runs the stage-entry code (ParkCart, "
+             "StartExchange, the ice) only for the stage it lands on, so a longer frame skips stages. 'clear == samples' is the "
+             f"runtime Allowed() result, so only a bound morning-run log can carry it (logs found {len(logs)}, bound "
+             f"{len({p for p, *_ in seats})}). Stage 0 and 6 are not logged as 'stage' lines: SeatPorter sets stage 0 and stage 6 "
+             "logs 'left'. Porter reuses SK_EX_Mara.")
     if short:
         notes += f" Counterexample: {short[0][0]} path {short[0][1]} samples clear {short[0][2]}."
     elif broken:
         notes += f" Counterexample: {broken[0][0]} logs stages {broken[0][1]}."
+    elif late:
+        notes += f" Counterexample: {late[0][0]} (bound) logs stage times off the schedule: {late[0][1]}."
     return Result("CH-12", "characters", v, measured, "stages 0..6 in order, continuous positions, clear == samples",
                   [at(PORTER, po, "const double Carry="), at(PORTER, po, "static constexpr double CartX"), at(PORTER, po, "Check(X,WalkY)"),
                    at(DOC, doc, "m/s")], notes, missing=miss)
@@ -1094,27 +1567,95 @@ def en05(r):
                   [at(MOTH, m, "void PoseHelper()"), at(MOTH, m, "const int Teeth")])
 
 
+_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"')
+
+
+def literal_groups(code):
+    """The string literals of C++ text (comments already blanked) as the compiler joins them: adjacent literals ("a" "b",
+    TEXT("a") TEXT("b"), TEXT("a" "b")) are one string. [(start, end, value)]."""
+    out, last = [], None
+    for m in _LITERAL.finditer(code):
+        if last is not None and re.fullmatch(r"\s*(?:\)\s*TEXT\s*\(\s*)?", code[last.end():m.start()]):
+            out[-1] = (out[-1][0], m.end(), out[-1][2] + m.group(0)[1:-1])
+        else:
+            out.append((m.start(), m.end(), m.group(0)[1:-1]))
+        last = m
+    return out
+
+
+def joined_literals(code):
+    return [v for _, _, v in literal_groups(code)]
+
+
+def helper_loops(a):
+    """Names of the loops MarketAudio.inl starts on the helper: StartLoop(TEXT(<joined literal>),Helper[..."""
+    out = []
+    for st, en, val in literal_groups(a):
+        if re.search(r"\bStartLoop\s*\(\s*TEXT\s*\(\s*$", a[:st]) and re.match(r"\s*\)\s*,\s*Helper\s*\[", a[en:]):
+            out.append(val)
+    return out
+
+
+# EN-16 as read by hand on e22c58a (comments blanked, whitespace removed): TurnHelper takes its pump, rest and shaft speed
+# from GMarketPhase; InspectHelper shows the helper's duty for the phase; WorkBrineValve is G at the helper.
+EN16_PINS = {r"void TurnHelper\(\)": "d1a12a6682ce1083", r"void InspectHelper\(\)": "55ed3b07d13db2bb",
+             r"bool WorkBrineValve\(\)": "64361431969494fc"}
+EN16_INSPECT = "if(!R.Watch&&InspectKey&&R.NearPitch()&&R.Helper.Num()==2&&R.LooksAt(R.Helper[1],1.9)){R.InspectHelper();returntrue;}"
+EN16_VALVE = "if(Helper.Num()==2&&LooksAt(Helper[1],1.9))returnWorkBrineValve();"
+
+
 def en16(r):
-    m, a = r.text(MOTH), r.text(AUDIO)
+    m, a = blank(r.text(MOTH)), blank(r.text(AUDIO))
     th = body(m, r"void TurnHelper\(\)")
-    own = re.findall(r'StartLoop\(TEXT\("(\w+)"\),Helper\[', a)
-    others = [rel for rel in r.glob(SRC + "*") if rel != AUDIO and own
-              and own[0] in (r.root / rel).read_text(encoding="utf-8", errors="replace")]
-    own_elsewhere = bool(others)
-    run = r.text(RUN)
-    visit = r.text(VISIT) + body(run, r"bool ReadPitch\(\)")
+    # Round 5: the helper's loop is WorksMole. It is its own only if no other code names that sound. Round 5 (second
+    # refuter): literals are read as the compiler joins them (TEXT("Works" "Mole") is "WorksMole", and hid the service
+    # run's use), and a sound name can be built at run time (TEXT("Works")+Codes[K], a Printf): when any literal anywhere
+    # under Source/ is a part (3+ characters) of the name, the name's being the helper's own cannot be established.
+    own = helper_loops(a)
+    req(len(own) == 1, "one helper loop")
+    name = own[0]
+    lits = {rel: joined_literals(blank(r.text(rel))) for rel in cpp_files(r)}
+    others = sorted(rel for rel, ls in lits.items() if rel != AUDIO and name in ls)
+    loops_here = sum(1 for st, en, val in literal_groups(a) if val == name and re.search(r"\bStartLoop\s*\(\s*TEXT\s*\(\s*$", a[:st]))
+    shared = bool(others) or loops_here != 1 or lits.get(AUDIO, []).count(name) != 1 + len(re.findall(r'Loop\.Name\s*[!=]=\s*TEXT\("%s"\)' % re.escape(name), a))
+    frags = sorted({(rel, piece) for rel, ls in lits.items() for lit in ls for piece in re.split(_FMT, lit)
+                    if piece != name and len(piece) >= 3 and piece in name})
+    config = [rel for rel in r.glob("Config/**/*") if name in r.text(rel)]
+    run, vis = blank(r.text(RUN)), blank(r.text(VISIT))
+    def opt_body(text, h):
+        try:
+            return body(text, h)
+        except Unparsed:
+            return None
+    rp = re.sub(r"\s+", "", opt_body(run, r"bool ReadPitch\(\)") or "")
+    bi = re.sub(r"\s+", "", opt_body(vis, r"bool ATidePawn::BoroughInput\(") or "")
+    pinned = {h: (x := opt_body(m, h)) is not None and _fp(x) == fp for h, fp in EN16_PINS.items()}
+    calls = len(re.findall(r"\bInspectHelper\s*\(", blank(r.text(VISIT), strings=True) + blank(r.text(RUN), strings=True)))
+    # Each feature is present (the code as read on e22c58a), absent (what the feature needs is not in the code at all:
+    # comments and string literals do not count) or unknown (changed code the gate has not re-read). Before, every
+    # feature was a regular expression over raw text: a comment '// was GMarketPhase' kept the schedule, a commented-out
+    # inspect call and the inspect prompt string kept the inspection view, and an early 'return;' went unseen.
     have = {
-        "job": "brine helper" in m,
-        "schedule": bool(re.search(r"GMarketPhase|MarketClock", th)),
-        "own sound": bool(own) and not own_elsewhere,
-        "player interaction": bool(re.search(r"\bHelper\b", visit)),
-        "inspection view": bool(re.search(r"Inspect\w*\(.*Helper|Helper.*Inspect", m + visit)),
+        "job": True if pinned[r"void TurnHelper\(\)"] and pinned[r"bool WorkBrineValve\(\)"] else None,
+        "schedule": True if pinned[r"void TurnHelper\(\)"] else (False if not re.search(r"\bGMarketPhase\b|\bMarketClock\b", th) else None),
+        "own sound": False if shared else (None if frags or config else True),
+        "player interaction": True if EN16_VALVE in rp and pinned[r"bool WorkBrineValve\(\)"] else
+                              (False if "WorkBrineValve()" not in rp and not re.search(r"\bHelper\b", bi) else None),
+        "inspection view": True if EN16_INSPECT in bi and pinned[r"void InspectHelper\(\)"] else (False if not calls else None),
     }
-    k = sum(have.values())
-    return Result("EN-16", "environment", PROVED if k == 5 else DISPROVED,
-                  f"present {k}/5 {have}; WardLoom also used in {others[:3]}",
+    k = sum(x is True for x in have.values())
+    v = PROVED if k == 5 else (DISPROVED if False in have.values() else UNKNOWN)
+    miss = [f"the gate re-read for the helper's {x} (code changed from the e22c58a read)" for x, y in have.items() if y is None and x != "own sound"]
+    if have["own sound"] is None:
+        miss.append(f"a helper loop name no other code can build: literals that are parts of {name!r}: {[p for _, p in frags][:4]}"
+                    + (f"; named in {config[:2]}" if config else ""))
+    return Result("EN-16", "environment", v,
+                  f"present {k}/5 {have}; helper loop {name}, also named in {others[:3]}"
+                  + (f", started {loops_here} times in MarketAudio.inl" if loops_here != 1 else "")
+                  + (f"; literals that are parts of the name {sorted({p for _, p in frags})[:4]}" if frags else ""),
                   "job, phase schedule, own sound, interaction, inspection view: 5/5",
-                  [at(MOTH, m, "void TurnHelper()"), at(AUDIO, a, "WardLoom"), VISIT, RUN])
+                  [at(MOTH, r.text(MOTH), "void TurnHelper()"), at(AUDIO, r.text(AUDIO), "Helper[")] + [at(x, r.text(x), name) for x in others[:3]] + [VISIT, RUN],
+                  "A sound is its own only by name: a redirector or a config mapping two names to one asset is not read.", missing=miss)
 
 
 def en06(r):
@@ -2074,7 +2615,8 @@ def sy06(r):
 
 def sy07(r):
     fails, counter, nonvac = [], 0, 0
-    for phase, packaged, rel, d in bench_runs(r):
+    runs, used, why = bench_runs_bound(r)
+    for phase, packaged, rel, d in runs:
         for s in d["stops"]:
             if not s["stand"]:
                 fails.append(f"{rel} stop {s['index']} {s['name']} frame {s['frame']} stand false")
@@ -2082,12 +2624,16 @@ def sy07(r):
             if s["name"] in ("Orso's counter", "Pear house", "Pottery", "Instruments"):
                 nonvac += 1
                 counter += bool(s["counterSolid"])
-    stand_pass = 6 * 9 - len(fails)
-    v = DISPROVED if fails else TESTED_ONLY
-    return Result("SY-07", "systems", v, f"stand {stand_pass}/54 over 6 runs; counter centre blocked {counter}/{nonvac} non-vacuous",
-                  "stand 27/27 per build; counter 12/12", [x[2] for x in BENCH] + [BENCHSRC + ":156-157"],
+    stand_pass = sum(len(d["stops"]) for *_, d in runs) - len(fails)
+    total = sum(len(d["stops"]) for *_, d in runs)
+    per = {k: sum(1 for x in runs if x[1] == (k == "packaged")) for k in ("editor", "packaged")}
+    v = DISPROVED if fails else (TESTED_ONLY if per == {"editor": 3, "packaged": 3} and nonvac == 24 else UNKNOWN)
+    return Result("SY-07", "systems", v, f"stand {stand_pass}/{total} over {len(runs)} runs; counter centre blocked {counter}/{nonvac} non-vacuous"
+                  + (f"; from bound run logs: {used}" if used else ""),
+                  "stand 27/27 per build; counter 12/12", [x[2] for x in runs] + [BENCHSRC + ":156-157"],
                   ("Smallest counterexample: " + fails[0] + ". " if fails else "") +
-                  "'stand' is Allowed(Here) at a scripted point, not physics collision.")
+                  "'stand' is Allowed(Here) at a scripted point, not physics collision."
+                  + ("" if used else " Run folders under Docs/Spindle/Logs are not read: " + unbound_note(why) + "." if why else ""))
 
 
 def sy08(r):
@@ -2574,7 +3120,9 @@ def porter_walk_into(run, hold, dt=1 / 20):
 def run_texts(r):
     """Run logs anywhere in the repository except the gate's own folders (Docs/AAA, Saved/AAA): .log and .txt, in any
     letter case (round 4: a failing 'real.LOG' was skipped while a passing 'a.txt' counted)."""
-    return [(p, (r.root / p).read_text(encoding="utf-8", errors="replace")) for p in r.glob("**/*") if p.lower().endswith((".log", ".txt"))]
+    bound, _ = game_outputs(r)
+    return [(p, (r.root / p).read_text(encoding="utf-8", errors="replace")) for p in legacy_evidence(r.glob("**/*"))
+            if p.lower().endswith((".log", ".txt"))] + [(rel, txt) for _, rel, txt, _ in bound if rel.lower().endswith((".log", ".txt"))]
 
 
 # The porter's leave line as the engine writes it: a whole line, after the optional '[time][frame]' stamps and the
@@ -2722,6 +3270,527 @@ def sy09_r4(r, po, code, nocol, srcs):
                   notes, missing=miss)
 
 
+# ---- SY-09 on the e22c58a shape (round 5)
+#
+# Round 5 (1baaca7, 98b3d27): her hold also sweeps what moves with her (PorterSweeps: the cart she pulls and the ice she
+# carries, turning with her, kept PorterPad from the player), she is seated only when her seat and the cart's and the
+# ice's first places are clear (PorterSeatFree), and the cart is shown, parked and made solid only where it leaves the
+# player PorterClear and closes no way (CartClear: CartGap, CartFreesPlayer, CartWay from CartLeavesWay). Every function
+# the model reads is pinned whole as read on e22c58a (comments blanked, whitespace removed): any edit is UNKNOWN.
+PORTER_PINS_R5 = {
+    r"void SeatPorter\(\)": "50c7b0a3b3dc06af", r"void TendPorter\(\)": "ee124377d1cf942d",
+    r"UProceduralMeshComponent\* PorterPiece\(": "d53e4f940d84fe6c",
+    r"bool PorterBlocked\(const V& From,const V& To\)const": "f6db63ea5d319208",
+    r"bool PorterSeatFree\(const FSpindle& Stall\)const": "eccda7e781dbc288",
+    r"bool PorterSweeps\(const FSpindle& Stall,const FPorterPose& From,const FPorterPose& To\)const": "8dc9b033e2e39f1c",
+    r"static double PorterBodyGap\(const V& P,const FPorterPose& Pose\)": "acc285777a9ed4c0",
+    r"static double PorterRectGap\(": "9dc5e82ed9cc4c7c", r"void ParkCart\(\)": "a8039a0d82618156",
+    r"bool CartClear\(const FSpindle& Stall\)": "5dc14a96f8acaf94", r"void PutCart\(double X,double Y,double Yaw,bool Show\)": "45630209453e2984",
+    r"FObstacle CartBox\(const FSpindle& Stall\)const": "a117512136626c81",
+    r"bool CartFreesPlayer\(const FSpindle& Stall\)const": "88747e30d3f354bf",
+    r"bool CartLeavesWay\(const FSpindle& Stall\)": "4bc7fc8e9f10f4a4", r"void RetirePorter\(\)": "5f5db12421a71cdc",
+    r"FTransform PorterPlace\(": "ef390e7fc1c772ce", r"static void DrawCart\(FPen& P\)": "c331de9223881ec6",
+    r"static void DrawIce\(FPen& P,double Size\)": "dbe19e19bf3f59ea", r"void Walking\(bool On\)": "5e8cacd4a321ee0f"}
+PB_SEAT_R5 = r"bool PorterSeatFree\(const FSpindle& Stall\)const"
+PORTER_SWEEPS = r"bool PorterSweeps\(const FSpindle& Stall,const FPorterPose& From,const FPorterPose& To\)const"
+# Every write to her hold, seat, parking and schedule state and to the cart's shown pose, anywhere in the source, as on
+# e22c58a (whitespace removed; a declaration's first name on its line, and brace initialisers, are not listed).
+PORTER_STATE_R5 = PORTER_STATE_R4 + r"|PorterPose|CartShown|CartAt|CartYaw|CartWay"
+PORTER_STATE_WRITES_R5 = sorted([
+    "CartAt=V(X", "CartAt=V::ZeroVector", "CartShown=Show", "CartShown=false", "CartShown=false", "CartWay=-1",
+    "CartWay=CartLeavesWay(Stall)?1:0", "CartYaw=Yaw", "PorterAt=Next", "PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY",
+    "PorterDue=!PorterSeatFree(*Stall)", "PorterDue=false", "PorterDue=false", "PorterGone=false", "PorterGone=false", "PorterGone=true",
+    "PorterHeld+=", "PorterHeld=0.", "PorterHeld=0.", "PorterLast=0.", "PorterLast=Now", "PorterLast=PorterStart", "PorterParked=false",
+    "PorterParked=false", "PorterParked=true", "PorterPose=Pose", "PorterPose={FarX", "PorterStage=-1", "PorterStage=-1", "PorterStage=0",
+    "PorterStage=Stage", "PorterStart=FPlatformTime::Seconds()", "PorterWaitSince=0.", "PorterWaitSince=Now", "PorterWaiting=Waiting",
+    "PorterWaiting=false"])
+# Every call on the cart, the carried ice and her rig anywhere in the source (e22c58a: the cart moves only in PutCart; the
+# counter exchange in Exchange.inl hides her rig while a poseable copy attached to it speaks).
+COMPONENT_CALLS_R5 = sorted([
+    "Cart->SetRelativeTransform(PorterPlace(X,Y,Yaw))", "Cart->SetVisibility(Show)",
+    "IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)))", "IceCarried->SetVisibility(Carrying)",
+    "Porter->DestroyComponent()", "Porter->GetAnimationMode()", "Porter->GetSkeletalMeshAsset()", "Porter->PlayAnimation(Want,true)",
+    "Porter->SetRelativeTransform(PorterPlace(X,Y,Yaw-90.))", "Porter->SetVisibility(false,false)", "Porter->SetVisibility(false,true)",
+    "Porter->SetVisibility(true,false)", "Porter->SetVisibility(true,false)"])
+PORTER_GET_R5 = sorted(["constZAt=L.Porter?MouthOf(Porter.Get(),TEXT(\"head\")):MouthOf(Orso.Get(),TEXT(\"head\"));",
+                        "Face->SetupAttachment(Porter.Get());", "PorterFace->CopyPoseFromSkeletalComponent(Porter.Get());"])
+PUT_CART_R5 = sorted(["PutCart(Morning?FarX-1.25:CartX,Morning?WalkY:CartY,Morning?90.:0.,false)", "PutCart(FarX-1.25,WalkY,90.,true)",
+                      "PutCart(CartX,CartY,0.,true)", "PutCart(X-1.25,Y,90.,true)"])
+# Trapping (the contract's second clause) on e22c58a. The cart is a solid only once parked, and ParkCart parks only where
+# CartLeavesWay found, on a 5 cm grid 2.5 m round CartBox against the solids Allowed() reads, every free cell next to the
+# box connected round it (so a way that crossed its place still runs round it), and CartFreesPlayer found it leaves the
+# player a way at least 2*CartWide wide where they had one. That argument is sound as far as it goes, but the gate cannot
+# finish it: the solids are runtime state (Blocks, East/North); CartWay and CartRoom are read once a seating while a
+# neighbouring block's solids can stream in or change LOD later without a re-check; the grid is 4-connected at 5 cm
+# against rotated solids; Allowed() also refuses coach positions (CoachBlocks), which the flood ignores.
+TRAP_MISSING_R5 = ("trapping: a scripted test in a bound run that parks the cart with the player standing at each place round "
+                   "CartBox and shows a way out from each (or a log of CartLeavesWay's flood with the solids it read), and "
+                   "a re-check of CartWay/CartRoom when a block within CartMargin of the cart changes LOD (the gate cannot "
+                   "see the runtime solids, and the cached check can go stale)")
+
+
+def porter_hold_r5(code):
+    """The e22c58a hold, seat, sweep and parking rules (Porter.inl, comments and #if 0 blanked), read into numbers. All
+    the functions read are pinned whole (PORTER_PINS_R5), so the regular expressions below read numbers from known text."""
+    for h, fp in PORTER_PINS_R5.items():
+        req(_fp(body(code, h)) == fp, f"{h.split(chr(92))[0].split()[-1]} as read on e22c58a (changed: re-read it)")
+    flat = re.sub(r"\s+", "", code)
+    fb = lambda h: re.sub(r"\s+", "", body(code, h))  # noqa: E731
+    k = {}
+    for decl in re.findall(r"staticconstexprdouble((?:\w+=-?[\d.]+,)*\w+=-?[\d.]+);", flat):
+        for part in decl.split(","):
+            n, v_ = part.split("=")
+            req(n not in k, f"{n} declared once")
+            k[n] = float(v_)
+    for n in ("CartX", "CartY", "WalkY", "FarX", "CartSide", "CartHandles", "CartTail", "IceSide", "IceNear", "IceFar", "PorterPad", "PorterClear"):
+        req(n in k and len(re.findall(r"(?<![\w.>])%s\s*(?:[-+*/]?=(?!=)|\+\+|--)|(?:\+\+|--|&)\s*%s\b" % (n, n), code)) == 1, f"{n}: one constant")
+    pb = re.fullmatch(
+        r"constVStep=To-From;constdoubleLen=Step\.Size\(\);if\(Len<([\d.]+e-\d+)\)returnfalse;constVSweep=Step\+Step/Len\*([\d.]+);"
+        r"autoNearer=\[&\]\(constV&Who\)\{constdoubleU=FMath::Clamp\(Dot\(Who-From,Sweep\)/Sweep\.SizeSquared\(\),0\.,1\.\);"
+        r"constdoubleD=\(Who-\(From\+Sweep\*U\)\)\.Size\(\);returnD<([\d.]+)&&D<\(Who-From\)\.Size\(\);\};"
+        r"if\(Nearer\(Here\)\)returntrue;.*returnfalse;", fb(r"bool PorterBlocked\(const V& From,const V& To\)const"))
+    req(pb, "PorterBlocked: her step swept ahead against the player")
+    sw = fb(PORTER_SWEEPS)
+    swm = req(re.fullmatch(
+        r"if\(!To\.Pulls&&!To\.Carries\)returnfalse;constVStep\(To\.X-From\.X,To\.Y-From\.Y\);"
+        r"constdoubleLen=Step\.Size\(\),Turn=FMath::FindDeltaAngleDegrees\(From\.Yaw,To\.Yaw\);"
+        r"constVReach=Len<([\d.]+e-\d+)\?V::ZeroVector:Step\*\(\(Len\+([\d.]+)\)/Len\);"
+        r"constintTurns=FMath::CeilToInt\(FMath::Abs\(Turn\)/([\d.]+)\),Steps=FMath::CeilToInt\(Reach\.Size\(\)/([\d.]+)\);"
+        r"autoNearer=\[&\]\(constV&Who\)\{FPorterPoseAt=To;At\.X=From\.X;At\.Y=From\.Y;At\.Yaw=From\.Yaw;constdoubleWas=PorterBodyGap\(Who,At\);"
+        r"doubleGap=Was;for\(intK=1;K<=Turns;\+\+K\)\{At\.Yaw=From\.Yaw\+Turn\*K/Turns;Gap=FMath::Min\(Gap,PorterBodyGap\(Who,At\)\);\}"
+        r"At\.Yaw=To\.Yaw;for\(intK=1;K<=Steps;\+\+K\)\{At\.X=From\.X\+Reach\.X\*K/Steps;At\.Y=From\.Y\+Reach\.Y\*K/Steps;"
+        r"Gap=FMath::Min\(Gap,PorterBodyGap\(Who,At\)\);\}returnGap<PorterPad&&Gap<Was;\};"
+        r"if\(Nearer\(PorterLocal\(Stall,Here\)\)\)returntrue;.*returnfalse;", sw), "PorterSweeps: the cart and the ice swept against the player")
+    bg = req(re.fullmatch(r"returnFMath::Min\(Pose\.Pulls\?CartGap\(P,Pose\.X-([\d.]+),Pose\.Y,([\d.]+)\):1\.e9,"
+                          r"Pose\.Carries\?IceGap\(P,Pose\.X,Pose\.Y,Pose\.Yaw\):1\.e9\);",
+                          fb(r"static double PorterBodyGap\(const V& P,const FPorterPose& Pose\)")), "PorterBodyGap")
+    req("staticdoubleCartGap(constV&P,doubleX,doubleY,doubleYaw){returnPorterRectGap(P,V(X,Y),Yaw,-CartSide,CartSide,CartHandles,CartTail);}" in flat
+        and "staticdoubleIceGap(constV&P,doubleX,doubleY,doubleYaw){returnPorterRectGap(P,V(X,Y),Yaw-90.,-IceSide,IceSide,IceNear,IceFar);}" in flat,
+        "CartGap and IceGap: the code's footprints")
+    req(fb(r"static double PorterRectGap\(") == "constVD=(P-Mid).GetRotated(-Yaw);returnFMath::Sqrt(FMath::Square(FMath::Max3(X0-D.X,0.,D.X-X1))"
+        "+FMath::Square(FMath::Max3(Y0-D.Y,0.,D.Y-Y1)));", "PorterRectGap: distance to a turned rectangle")
+    seat = req(re.match(r"constVSeat=Stall\.Centre\+Stall\.Axis\*FarX\+Left\(Stall\.Axis\)\*WalkY;constFPorterPoseFirst\{FarX,WalkY,([-\d.]+),true,true\};"
+                        r"autoClear=\[&\]\(constV&Who\)\{return\(Who-Seat\)\.Size\(\)>=([\d.]+)&&PorterBodyGap\(PorterLocal\(Stall,Who\),First\)>=PorterPad;\};"
+                        r"if\(!Clear\(Here\)\)returnfalse;", fb(PB_SEAT_R5)), "PorterSeatFree: her seat and the first poses clear")
+    clear = req(re.fullmatch(r"if\(CartWay<0\)\{CartWay=CartLeavesWay\(Stall\)\?1:0;if\(!CartWay\)UE_LOG\(LogTemp,Warning,TEXT\(\"[^\"]*\"\)\);\}"
+                             r"returnCartGap\(PorterLocal\(Stall,Here\),CartX,CartY,0\.\)>=PorterClear&&CartFreesPlayer\(Stall\);",
+                             fb(r"bool CartClear\(const FSpindle& Stall\)")), "CartClear")
+    req(fb(r"void ParkCart\(\)") == "if(!Cart||PorterParked)return;auto*B=Blocks.Find({-12,4});constFSpindle*Stall=MothPitch();"
+        "if(!B||!Stall||!CartClear(*Stall)||!CartWay)return;PutCart(CartX,CartY,0.,true);B->Solid.Add(CartBox(*Stall));PorterParked=true;",
+        "ParkCart: parks and shows the cart only when CartClear and CartWay")
+    req(fb(r"void PutCart\(double X,double Y,double Yaw,bool Show\)") ==
+        "Cart->SetRelativeTransform(PorterPlace(X,Y,Yaw));Cart->SetVisibility(Show);CartAt=V(X,Y);CartYaw=Yaw;CartShown=Show;", "PutCart")
+    sp, tp = fb(r"void SeatPorter\(\)"), fb(r"void TendPorter\(\)")
+    for x in ("Cart=PorterPiece([](FPen&P){DrawCart(P);},B->Mesh);constboolMorning=GMarketPhase==MarketMorning;"
+              "PutCart(Morning?FarX-1.25:CartX,Morning?WalkY:CartY,Morning?90.:0.,false);if(!Morning){ParkCart();return;}}"
+              "PorterDue=!PorterSeatFree(*Stall);if(PorterDue)return;",
+              "C->SetRelativeTransform(PorterPlace(FarX,WalkY,-90.));C->SetCollisionEnabled(ECollisionEnabled::NoCollision);",
+              "PorterPose={FarX,WalkY,0.,true,true};PutCart(FarX-1.25,WalkY,90.,true);"):
+        req(x in sp, f"SeatPorter: {x[:50]}")
+    req(tp.startswith("SeatPorter();if(Cart&&!PorterParked&&(GMarketPhase==MarketMidday||PorterStage>=1||PorterGone))ParkCart();"
+                      "if(!Porter.IsValid()||PorterStage<0)return;"), "TendPorter: seat, park, then walk")
+    parking = req(re.search(r"constboolParking=Stall&&PorterStage==0&&Stage>=1&&!CartClear\(\*Stall\)&&!\(PorterWaiting&&Now-PorterWaitSince>([\d.]+)\);", tp), "Parking")
+    for x in ("constFPorterPosePose{X,Y,Yaw,Pulling,Carrying};constboolBlocked=Stall&&(PorterBlocked(PorterAt,Next)||PorterSweeps(*Stall,PorterPose,Pose));",
+              "constboolWaiting=Blocked||Parking;if(Waiting){if(!PorterWaiting){++PorterWaits;PorterWaitSince=Now;}PorterHeld+=Now-PorterLast;}",
+              "if(Stage==1&&Cart)ParkCart();", "PorterAt=Next;PorterPose=Pose;if(IceCarried)IceCarried->SetVisibility(Carrying);if(Pulling&&Cart)PutCart(X-1.25,Y,90.,true);"):
+        req(x in tp, f"TendPorter: {x[:50]}")
+    over = req(re.search(r"autoTouches=\[&\]\(constV&Who\)\{constVL=PorterLocal\(\*Stall,Who\);return\(Who-PorterAt\)\.Size\(\)<([\d.]+)\|\|"
+                         r"PorterBodyGap\(L,PorterPose\)<([\d.]+)\|\|\(Cart&&CartShown&&CartGap\(L,CartAt\.X,CartAt\.Y,CartYaw\)<([\d.]+)\);\};"
+                         r"for\(intI=0;I<Pawn->StreetPeople\.Num\(\);\+\+I\)if\(PorterResident\(I\)&&Touches\(PorterResidentAt\(I\)\)\)\+\+PorterBrushes;"
+                         r"if\(Touches\(Here\)\)\+\+PorterOverlaps;\}$", tp), "overlap counter: her point, the ice and the cart, every frame")
+    req(over.group(2) == over.group(3), "one player padding for the ice and the cart")
+    writes = re.findall(r"PorterOverlaps(?:\+\+|\+=|-=|--|=(?!=)[^,;]*)|(?:\+\+|--)PorterOverlaps|&PorterOverlaps", flat)
+    req(writes.count("++PorterOverlaps") == 1 and writes.count("PorterOverlaps=0") == 2 and len(writes) == 3 and "PorterOverlaps=0;" in sp,
+        "PorterOverlaps counted only by the overlap test, set to 0 only where declared and when she is seated")
+    req('"MOTHporterwaits%dheld%.1fsoverlaps%dresidents%d"),PorterWaits,PorterHeld,PorterOverlaps,PorterBrushes);' in flat,
+        "the leave line logs PorterOverlaps")
+    # The stage table: her yaw, what she pulls and carries. Set nowhere else (TendPorter is pinned).
+    req("doubleX=FarX,Y=WalkY,Yaw=0.;boolPulling=false,Carrying=true,Stride=false;if(Stage==0){" in tp, "her yaw 0, the ice carried, nothing pulled unless a stage says so")
+    yaw, carry, pull = {}, {}, {}
+    for b in re.finditer(r"(?:else)?if\(Stage==(\d)\)\{([^{}]*)\}", tp):
+        y_ = re.findall(r"(?<!\w)Yaw=([-\d.]+);", b.group(2))
+        yaw[int(b.group(1))] = float(y_[0]) if y_ else 0.
+        carry[int(b.group(1))] = "Carrying=false" not in b.group(2)
+        pull[int(b.group(1))] = "Pulling=true" in b.group(2)
+    req(sorted(yaw) == [0, 1, 2, 3, 4, 5], "a yaw for each stage")
+    off, pyaw = float(bg.group(1)), float(bg.group(2))
+    req((off, pyaw) == (1.25, 90.) and "PutCart(X-1.25,Y,90.,true)" in tp and "PutCart(FarX-1.25,WalkY,90.,true)" in sp,
+        "the cart is drawn where PorterBodyGap sweeps it, 1.25 m behind her, turned 90")
+    # The code's footprints must hold what is drawn: DrawCart's pieces and DrawIce's boxes on her rig.
+    parts = cart_parts(code)
+    req(min(p[0] for p in parts) >= -k["CartSide"] - 1e-9 and max(p[1] for p in parts) <= k["CartSide"] + 1e-9
+        and min(p[2] for p in parts) >= k["CartHandles"] - 1e-9 and max(p[3] for p in parts) <= k["CartTail"] + 1e-9,
+        "DrawCart's pieces lie inside CartGap's footprint")
+    ice = req(re.search(r"Porter=C;IceCarried=PorterPiece\(\[\]\(FPen&P\)\{DrawIce\(P,([\d.]+)\);\},C\);"
+                        r"IceCarried->SetRelativeTransform\(FTransform\(FRotator\(0,0,0\),Z\(([-\d.]+),([-\d.]+),([-\d.]+)\)\)\);", sp), "the carried ice")
+    ox, oy = float(ice.group(2)) / 100., float(ice.group(3)) / 100.
+    ice_parts = []
+    for _, st in top_statements(fb(r"static void DrawIce\(FPen& P,double Size\)")):
+        b = req(re.fullmatch(r"P\.Box\((.*)\);", st), f"DrawIce statement {st[:40]!r}")
+        x, y, _, w, d = (cexpr(a, {"Size": float(ice.group(1))}) for a in split_top(b.group(1))[:5])
+        ice_parts.append((x - abs(w) / 2 + ox, x + abs(w) / 2 + ox, y - abs(d) / 2 + oy, y + abs(d) / 2 + oy, "ice"))
+    req(min(p[0] for p in ice_parts) >= -k["IceSide"] - 1e-9 and max(p[1] for p in ice_parts) <= k["IceSide"] + 1e-9
+        and min(p[2] for p in ice_parts) >= k["IceNear"] - 1e-9 and max(p[3] for p in ice_parts) <= k["IceFar"] + 1e-9,
+        "DrawIce's boxes on her rig lie inside IceGap's footprint")
+    return {"k": k, "eps": float(pb.group(1)), "ahead": float(pb.group(2)), "reach": float(pb.group(3)), "nearer": True,
+            "sw_eps": float(swm.group(1)), "sw_ahead": float(swm.group(2)), "turn_step": float(swm.group(3)), "sw_step": float(swm.group(4)),
+            "pull": (off, pyaw), "seat": float(seat.group(2)), "seat_yaw": float(seat.group(1)), "release": float(parking.group(1)),
+            "radius": float(over.group(1)), "pad": k["PorterPad"], "pad_player": float(over.group(2)), "parts": parts, "ice": ice_parts,
+            "yaw": yaw, "carry": carry, "pulls": pull}
+
+
+def _rect_gap(p, mid, yaw, x0, x1, y0, y1):
+    """PorterRectGap: (P-Mid).GetRotated(-Yaw), then the distance to the box X0..X1 by Y0..Y1."""
+    a = math.radians(-yaw)
+    dx, dy = p[0] - mid[0], p[1] - mid[1]
+    lx, ly = dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
+    return math.hypot(max(x0 - lx, 0., lx - x1), max(y0 - ly, 0., ly - y1))
+
+
+def _delta_deg(a, b):
+    """FMath::FindDeltaAngleDegrees(A, B): B - A wrapped to [-180, 180]."""
+    d = (b - a) % 360.
+    return d - 360. if d > 180. else d
+
+
+def porter_walk_into_r5(run, hold, dt=1 / 20):
+    """Still-player block test by model, on the e22c58a rule. A player stands still at each place (0.05 m grid, every
+    place within the overlap radius of her path or within the player padding of any place the cart or the ice is drawn)
+    from before the morning starts. As TendPorter does it: she is seated only if PorterSeatFree (her seat 0.6 m, the cart
+    and the ice at their first pose PorterPad, by the code's footprints), else never (the cart stays hidden); each frame
+    the schedule's next pose is tried with PorterBlocked(PorterAt,Next) || PorterSweeps(PorterPose,Pose), sampled exactly
+    as the code samples it, and taken only if both pass, else she holds for good (her clock pauses, so the next frame
+    tries the same move); the parking hold waits while CartClear fails and gives up only the parking after 'release'
+    seconds. CartFreesPlayer and CartWay read runtime solids, so both outcomes are modelled: (A) the cart parks once its
+    footprint is PorterClear from the player, (B) it never parks and stays where she left it. Contact is measured on what
+    is drawn, not on the code's footprints: DrawCart's pieces and DrawIce's boxes (swept between frames of one stage, as
+    they move), against the player point padded by the overlap counter's 0.22 m, and her centre against its 0.45 m.
+
+    Returns [(x, y, gap, stage, scenario, kind)]: kind 'walk', 'ice', 'cart pass', 'cart parked', 'cart midday', 'seated'
+    (anything already within reach on her first frame)."""
+    k = hold["k"]
+    env, st = run["env"], run["st"]
+    pad, rad, padp = hold["pad"], hold["radius"], hold["pad_player"]
+    off, pyaw = hold["pull"]
+    side, back, tail = k["CartSide"], k["CartHandles"], k["CartTail"]
+    poses, t = [], 0.0
+    while run["stage"](t) < 6:
+        s = run["stage"](t)
+        x, y = run["where"](s, t)
+        poses.append((x, y, hold["yaw"][s], hold["pulls"][s], hold["carry"][s], s))
+        t += dt
+    req(len(poses) > 2, "porter path")
+    first = (env["FarX"], env["WalkY"], hold["seat_yaw"], True, True, 0)
+
+    def code_gap(p, ps):
+        g_ = 1e9
+        if ps[3]:
+            g_ = min(g_, _rect_gap(p, (ps[0] - off, ps[1]), pyaw, -side, side, back, tail))
+        if ps[4]:
+            g_ = min(g_, _rect_gap(p, (ps[0], ps[1]), ps[2] - 90., -k["IceSide"], k["IceSide"], k["IceNear"], k["IceFar"]))
+        return g_
+
+    def sweep_samples(a, b):
+        """The poses PorterSweeps(From=a, To=b) measures, in its order: (x, y, yaw, pulls, carries); None if it returns
+        false at once."""
+        if not b[3] and not b[4]:
+            return None
+        sx, sy = b[0] - a[0], b[1] - a[1]
+        ln, turn = math.hypot(sx, sy), _delta_deg(a[2], b[2])
+        rx, ry = (0., 0.) if ln < hold["sw_eps"] else (sx * (ln + hold["sw_ahead"]) / ln, sy * (ln + hold["sw_ahead"]) / ln)
+        turns, steps = math.ceil(abs(turn) / hold["turn_step"]), math.ceil(math.hypot(rx, ry) / hold["sw_step"])
+        out = [(a[0], a[1], a[2], b[3], b[4])]
+        out += [(a[0], a[1], a[2] + turn * q / turns, b[3], b[4]) for q in range(1, turns + 1)]
+        out += [(a[0] + rx * q / steps, a[1] + ry * q / steps, b[2], b[3], b[4]) for q in range(1, steps + 1)]
+        return out
+
+    def sweeps(p, samples):  # PorterSweeps for a still player at p: Gap<PorterPad && Gap<Was
+        was = code_gap(p, samples[0])
+        gap = min([was] + [code_gap(p, x) for x in samples[1:]])
+        return gap < pad and gap < was
+
+    def rect_box(mid, yaw, x0, x1, y0, y1):
+        c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        xs = [mid[0] + lx * c - ly * s_ for lx in (x0, x1) for ly in (y0, y1)]
+        ys = [mid[1] + lx * s_ + ly * c for lx in (x0, x1) for ly in (y0, y1)]
+        return (min(xs), max(xs), min(ys), max(ys))
+
+    def pose_boxes(ps):
+        out = []
+        if ps[3]:
+            out.append(rect_box((ps[0] - off, ps[1]), pyaw, -side, side, back, tail))
+        if ps[4]:
+            out.append(rect_box((ps[0], ps[1]), ps[2] - 90., -k["IceSide"], k["IceSide"], k["IceNear"], k["IceFar"]))
+        return out
+
+    def union(boxes, grow):
+        return (min(q[0] for q in boxes) - grow, max(q[1] for q in boxes) + grow, min(q[2] for q in boxes) - grow, max(q[3] for q in boxes) + grow)
+
+    def placed(parts, x, y, yaw):
+        return _placed(parts, x, y, yaw)
+
+    def cart_at(ps):
+        return placed(hold["parts"], ps[0] - off, ps[1], pyaw)
+
+    def ice_at(ps):
+        return placed(hold["ice"], ps[0], ps[1], ps[2] - 90.) if ps[4] else None
+
+    def bound2(a, b):
+        return [(min(r[0], q[0]), max(r[1], q[1]), min(r[2], q[2]), max(r[3], q[3]), r[4]) for r, q in zip(a, b)]
+    # Drawn footprints per frame (swept from the frame before within one stage), and the cart's last pulled place.
+    drawn_cart, drawn_ice = [], []
+    for i, ps in enumerate(poses):
+        prev = poses[i - 1] if i else None
+        same = prev is not None and prev[5] == ps[5]
+        c = cart_at(ps) if ps[3] else None
+        drawn_cart.append(bound2(cart_at(prev), c) if c and same and prev[3] else c)
+        ic = ice_at(ps)
+        if ic and same and prev[4]:
+            req(abs(ps[0] - prev[0]) < 1e-12 or abs(ps[1] - prev[1]) < 1e-12, f"stage {ps[5]} moves along one axis while she carries the ice")
+            ic = bound2(ice_at(prev), ic)
+        drawn_ice.append(ic)
+    k1 = next((i for i, ps in enumerate(poses) if not ps[3]), len(poses))
+    req(k1 > 0 and all(ps[3] for ps in poses[:k1]) and not any(ps[3] for ps in poses[k1:]), "she pulls the cart on stage 0 only")
+    parked = placed(hold["parts"], env["CartX"], env["CartY"], 0.)
+    # Per frame, what the rule measures (candidate-independent) and the box outside which neither test can hold her: the
+    # swept footprints' box grown by PorterPad, and PorterBlocked's swept segment grown by its reach. The same for what
+    # is drawn (contact). A 0.5 m grid indexes both, so each place is tested only on frames that can touch it.
+    samples, block_box, touch_box = [], [], []
+    for i, ps in enumerate(poses):
+        a = poses[i - 1] if i else first
+        sm = sweep_samples(a, ps)
+        samples.append(sm)
+        boxes = []
+        if sm:
+            boxes.append(union([q for x in (sm[0], sm[-1]) + tuple(sm[1:-1] if sm[0][2] != ps[2] else ()) for q in pose_boxes(x)], pad))
+        sx, sy = ps[0] - a[0], ps[1] - a[1]
+        ln = math.hypot(sx, sy)
+        if ln >= hold["eps"]:
+            ex, ey = a[0] + sx + sx / ln * hold["ahead"], a[1] + sy + sy / ln * hold["ahead"]
+            boxes.append((min(a[0], ex) - hold["reach"], max(a[0], ex) + hold["reach"], min(a[1], ey) - hold["reach"], max(a[1], ey) + hold["reach"]))
+        block_box.append(union(boxes, 0.) if boxes else None)
+        tb = [(ps[0] - rad, ps[0] + rad, ps[1] - rad, ps[1] + rad)]
+        tb += [union([q[:4] for q in rects], padp) for rects in (drawn_cart[i], drawn_ice[i]) if rects]
+        touch_box.append(union(tb, 0.))
+    cell = .5
+
+    def index(boxes):
+        ix = collections.defaultdict(list)
+        for i, bx in enumerate(boxes):
+            if bx is None:
+                continue
+            for cx_ in range(math.floor(bx[0] / cell), math.floor(bx[1] / cell) + 1):
+                for cy_ in range(math.floor(bx[2] / cell), math.floor(bx[3] / cell) + 1):
+                    ix[(cx_, cy_)].append(i)
+        return ix
+    bix, tix = index(block_box), index(touch_box)
+
+    def inside(p, bx):
+        return bx[0] <= p[0] <= bx[1] and bx[2] <= p[1] <= bx[3]
+    g = .05
+    cand = set()
+
+    def grid(x0, x1, y0, y1, keep):
+        for gx in range(math.floor(x0 / g), math.ceil(x1 / g) + 1):
+            for gy in range(math.floor(y0 / g), math.ceil(y1 / g) + 1):
+                if keep(gx * g, gy * g):
+                    cand.add((round(gx * g, 3), round(gy * g, 3)))
+    for ps in poses:
+        grid(ps[0] - rad, ps[0] + rad, ps[1] - rad, ps[1] + rad, lambda px, py, ps=ps: (px - ps[0]) ** 2 + (py - ps[1]) ** 2 < rad * rad)
+    # Within one stage the cart and the ice move along one axis, so the union of a piece's drawn places is the bound of
+    # its first and last: the candidates are the grid points within the padding of those swept pieces.
+    per_stage = {}
+    for i, ps in enumerate(poses):
+        for what, rects in (("cart", drawn_cart[i]), ("ice", drawn_ice[i])):
+            if rects:
+                kk = (ps[5], what)
+                per_stage[kk] = bound2(per_stage[kk], rects) if kk in per_stage else rects
+    for rects in [parked] + list(per_stage.values()):
+        for rr in rects:
+            grid(rr[0] - padp, rr[1] + padp, rr[2] - padp, rr[3] + padp, lambda px, py, rr=rr: _cart_gap((px, py), [rr]) < padp)
+    seat = (env["FarX"], env["WalkY"])
+    out = []
+    for p in sorted(cand):
+        px, py = p
+        key = (math.floor(px / cell), math.floor(py / cell))
+        gm = _cart_gap(p, parked)
+        clear_a = _rect_gap(p, (env["CartX"], env["CartY"]), 0., -side, side, back, tail) >= k["PorterClear"]
+        if clear_a and gm < padp:  # the midday cart (and the parked one, A) is shown only where CartClear holds
+            out.append((px, py, round(gm, 2), -1, "A", "cart midday"))
+        if math.hypot(px - seat[0], py - seat[1]) < hold["seat"] or code_gap(p, first) < pad:
+            continue  # never seated while the player stands here; the cart stays hidden
+        stop = len(poses)
+        for i in sorted(set(bix.get(key, ()))):
+            if not inside(p, block_box[i]):
+                continue
+            a = poses[i - 1] if i else first
+            if porter_blocked(a[:2], poses[i][:2], p, hold) or (samples[i] and sweeps(p, samples[i])):
+                stop = i
+                break
+        hits = []
+        for i in sorted(set(tix.get(key, ()))):
+            if i >= stop:
+                break
+            if not inside(p, touch_box[i]):
+                continue
+            ps = poses[i]
+            d = math.hypot(px - ps[0], py - ps[1])
+            if d < rad:
+                hits.append((d, ps[5], "seated" if i == 0 else "walk"))
+            if drawn_ice[i]:
+                gi = _cart_gap(p, drawn_ice[i])
+                if gi < padp:
+                    hits.append((gi, ps[5], "seated" if i == 0 else "ice"))
+            if drawn_cart[i]:
+                gc = _cart_gap(p, drawn_cart[i])
+                if gc < padp:
+                    hits.append((gc, ps[5], "seated" if i == 0 else "cart pass"))
+        for d, s_, kind in hits:  # the same in A and B: parking changes when she walks on, not where
+            out.append((px, py, round(d, 2), s_, "A+B", kind))
+        if k1 < stop and clear_a and gm < padp:
+            out.append((px, py, round(gm, 2), 1, "A", "cart parked"))
+    return out
+
+
+_R5_CACHE = {}
+
+
+def porter_hits_r5(model, hold, speed):
+    """porter_walk_into_r5 at every value Beat can take, cached on what it reads (the tests run it on one fixture often)."""
+    key = (repr(sorted((k_, v_) for k_, v_ in hold.items())), repr(sorted((k_, repr(v_)) for k_, v_ in model.items())), speed)
+    if key not in _R5_CACHE:
+        hits = []
+        for b in model["beats"]:
+            hits += porter_walk_into_r5(porter_run(model, speed, b), hold)
+        _R5_CACHE[key] = sorted(set(hits))
+    return _R5_CACHE[key]
+
+
+def sy09_r5(r, po, code, nocol, srcs):
+    """SY-09 on the e22c58a shape: her step and what moves with her swept, the seat and the cart's places kept clear."""
+    flats = [re.sub(r"\s+", "", blank(t)) for t in srcs]
+    seen = "".join(body(code, h) for h in PORTER_PINS_R5)
+    macros = sorted(macro_names(r) & set(re.findall(r"\b[A-Za-z_]\w*\b", seen)))
+    req(not macros, f"no macro named like an identifier the porter code reads ({macros[:3]})")
+    writes = porter_state_writes(srcs, PORTER_STATE_R5)
+    req(writes == PORTER_STATE_WRITES_R5, f"porter hold/schedule/cart state written only as modelled ({sorted(set(writes) ^ set(PORTER_STATE_WRITES_R5))[:3]})")
+    calls = sorted(m.group(0) for t in flats for m in re.finditer(
+        r"(?<![\w>.])(?:Cart|IceCarried|Porter)(?:\.Get\(\))?->\w+(?:\((?:[^;()]|\((?:[^;()]|\([^;()]*\))*\))*\))?", t))
+    req([c for c in calls if not c.startswith("Porter->AnimationData")] == COMPONENT_CALLS_R5,
+        f"the cart, the carried ice and her rig are moved only as modelled ({sorted(set(calls) ^ set(COMPONENT_CALLS_R5))[:2]})")
+    gets = []
+    for t in flats:
+        for m in re.finditer(r"(?<![\w>.])(Porter|Cart|IceCarried)\.Get\(\)", t):
+            a = max(t.rfind(";", 0, m.start()), t.rfind("{", 0, m.start()), t.rfind("}", 0, m.start())) + 1
+            gets.append(t[a:t.find(";", m.end()) + 1])
+    req(sorted(gets) == PORTER_GET_R5, f"her rig is read through .Get() only by the counter exchange ({sorted(set(gets) ^ set(PORTER_GET_R5))[:2]})")
+    req(sum(len(re.findall(r"(?<!&)&Cart\b", t)) for t in flats) == 1 and not any(re.search(r"(?<![=!<>])=Cart[;,)]", t) for t in flats)
+        and sum(len(re.findall(r"(?<!&)&IceCarried\b", t)) for t in flats) == 1 and not any(re.search(r"(?<![=!<>])=IceCarried[;,)]", t) for t in flats),
+        "no alias of the cart or the ice (only RetirePorter's destroy list takes their address)")
+    args = []
+    for t in flats:
+        for m in re.finditer(r"(?<=[(,])(?:Cart|IceCarried)(?=[,)])", t):
+            if re.search(r"(?<![\w>.])(?:if|while)\($", t[:m.start()]):
+                continue
+            a = max(t.rfind(";", 0, m.start()), t.rfind("{", 0, m.start()), t.rfind("}", 0, m.start())) + 1
+            args.append(t[a:t.find(";", m.end())])
+    req(args == ['if(Cart)Ok&=StartLoop(TEXT("WorksPorter"),Cart,Z(0,0,40.),0.f,true)'],
+        f"the cart and the ice passed to no function but the porter's audio loop ({args[:2]})")
+    puts = sorted(m.group(0) for t in flats for m in re.finditer(r"(?<![\w>.])PutCart\([^;]*\)(?=;)", t))
+    req(puts == PUT_CART_R5, f"the cart is put only where modelled ({sorted(set(puts) ^ set(PUT_CART_R5))[:2]})")
+    addr = [m.group(0) for t in flats for m in re.finditer(r"(?<![&\w)\]])&(?:this->)?(?:Porter|Cart)\w*", t)]
+    req(sorted(addr) == ["&Cart"], f"no address of porter or cart state ({[a for a in addr if a != '&Cart'][:2]})")
+    moves = [m.group(1) for t in srcs for m in re.finditer(r"\bPorter\s*(?:\.\s*Get\s*\(\s*\)\s*)?->\s*(\w+)\s*\(", blank(t))]
+    req(moves.count("SetRelativeTransform") == 1, "the porter is moved only by TendPorter's one transform")
+    req(not any(re.search(r"PorterOverlaps\s*(?:\+\+|--|[-+*/]?=(?!=))|(?:\+\+|--|&)\s*PorterOverlaps", blank(r.text(rel)))
+                for rel in r.glob(SRC + "*") if rel != PORTER and rel.endswith((".inl", ".cpp", ".h"))), "PorterOverlaps written only in Porter.inl")
+    require_geometry_sites(r, "SY-09", memory_only=True)
+    hold = porter_hold_r5(code)
+    # Round 5 (second refuter): the pinned functions call helpers that were free (PorterLocal mirrored across the row hid
+    # the player from every sweep, the seat and parking checks and the overlap counter), and Exchange.inl shows and hides
+    # her rig: the whole of Porter.inl and Exchange.inl, TendMoth, MothPitch and Dot/Left are pinned as read on e22c58a.
+    pins = porter_pins_r5(r)
+    req(not pins, f"porter code as read on e22c58a ({', '.join(pins)} changed: re-read it)")
+    req(hold["radius"] >= .45 and hold["pad_player"] >= .22, f"overlap radius {hold['radius']} m and padding {hold['pad_player']} m at least as set")
+    model = read_porter_model(r, po)
+    req(tuple(model["spawn"]) == ("FarX", "WalkY") and "CartY" in model["env"], "she is seated at the seat PorterSeatFree checks")
+    req(all(abs(model["env"][n] - hold["k"][n]) < 1e-12 for n in ("CartX", "CartY", "WalkY", "FarX")), "one set of porter constants")
+    doc = r.text(DOC)
+    speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
+    # Round 5 (second refuter): at every pace the code can take, not only Spindle.md's label: PorterSpeed is
+    # 1.0028/max(.3, PlayLength), so at most 1.0028/.3 m/s, and a slower pace only samples the same poses more finely.
+    paces = sorted({speed, .3, 1.0028 / .3})
+    hits = sorted({h for v_ in paces for h in porter_hits_r5(model, hold, v_)})
+    kinds = {k_: [h for h in hits if h[5] == k_] for k_ in ("walk", "ice", "cart pass", "cart parked", "cart midday", "seated")}
+    parts = hold["parts"]
+    fx = (round(min(p[0] for p in parts), 3), round(max(p[1] for p in parts), 3))
+    fy = (round(min(p[2] for p in parts), 3), round(max(p[3] for p in parts), 3))
+    bound, why = game_outputs(r)
+    runs = [(rel, int(a), float(b), int(c), int(d)) for _, rel, txt, _ in bound if rel.lower().endswith((".log", ".txt"))
+            for a, b, c, d in LEAVE_LINE.findall(txt)]
+    unbound_logs = [(p, int(a), int(c)) for p, txt in run_texts(r) for a, b, c, d in LEAVE_LINE.findall(txt) if p not in {x[0] for x in runs}]
+    unbound_logs += [(p, int(a), int(c)) for p in r.glob(RUNS + "**/*") if p.lower().endswith((".log", ".txt"))
+                     and p not in {x[0] for x in runs} for a, b, c, d in LEAVE_LINE.findall((r.root / p).read_text(encoding="utf-8", errors="replace"))]
+    bad = [x for x in runs if x[3] > 0]
+    good = [x for x in runs if x[3] == 0 and x[1] >= 1]
+    k = hold["k"]
+    measured = (f"porter NoCollision {nocol}; holds (no time release) when her next step, swept {hold['ahead']:g} m further, comes within "
+                f"{hold['reach']:g} m of the player and nearer, or when the cart she pulls or the ice she carries, swept "
+                f"{hold['sw_ahead']:g} m further in {hold['sw_step']:g} m and {hold['turn_step']:g} deg samples, comes within PorterPad "
+                f"{hold['pad']:g} m and nearer; seated only with the player {hold['seat']:g} m from her seat and PorterPad from the cart "
+                f"and the ice at their first pose; the cart shown, parked and solid only {k['PorterClear']:g} m clear (CartClear), "
+                f"parking hold given up {hold['release']:g} s after the hold began (PorterWaitSince: any hold, so after a resident's hold "
+                f"of {hold['release']:g} s she does not hold for parking at all; the model starts it at the parking); code footprints hold the drawing: cart "
+                f"{len(parts)} pieces x {fx} y {fy} m inside +-{k['CartSide']:g} x [{k['CartHandles']:g}, {k['CartTail']:g}], ice inside "
+                f"+-{k['IceSide']:g} x [{k['IceNear']:g}, {k['IceFar']:g}]; Beat {' and '.join(f'{b:g}' for b in model['beats'])} s modelled; "
+                f"paces {[round(v_, 2) for v_ in paces]} m/s; modelled still-player places reached (drawn geometry, {hold['pad_player']:g} m padding; her centre {hold['radius']:g} m): "
+                f"{len(kinds['walk'])} by her, {len(kinds['ice'])} by the ice, {len(kinds['cart pass'])} by the pulled cart, "
+                f"{len(kinds['cart parked'])} parked onto, {len(kinds['cart midday'])} drawn onto at midday, {len(kinds['seated'])} on her first frame; "
+                f"bound run logs with the leave line {len(runs)} (overlaps 0 with a hold: {len(good)}; overlaps > 0: {len(bad)}); "
+                f"leave lines in unbound logs {len(unbound_logs)} (not evidence)")
+    gaps = ("Code reading can at best show that avoidance exists; 0 interpenetrations rests on a scripted block test. Modelled: a player "
+            "who stands still, at 20 frames/s, with CartFreesPlayer/CartWay either letting the cart park once it is PorterClear (A) or "
+            "never (B), the drawn cart and ice swept between frames of one stage. Not modelled: a moving player (she, the cart and the ice "
+            "are NoCollision; the overlap counter, now counting her point, the ice and the cart with 0.22 m, is the runtime check), "
+            "residents and vendors, the landed ice block on the counter (placed at stage 3 without a check; not the porter or the moving "
+            "cart), and the poseable copy the counter exchange attaches to her (it follows her pose). Her body is a point with a "
+            "0.45 m reach, not checked against the Mara mesh as the cart is against DrawCart. Once she has left (stage 6) TendPorter "
+            "returns before the overlap counter, so a cart left unparked on the walk (CartWay or CartClear refused it) is shown and "
+            "not solid with nothing counting a player inside it. A frame longer than the shortest stage skips stages (TendPorter's "
+            "while loop), and the stage-1 entry that parks the cart with them. ")
+    miss = []
+    walked = kinds["walk"] + kinds["ice"] + kinds["cart pass"] + kinds["cart parked"]
+    placed_on = kinds["cart midday"] + kinds["seated"]
+    src = [at(PORTER, po, "bool PorterBlocked("), at(PORTER, po, "bool PorterSweeps("), at(PORTER, po, "bool PorterSeatFree("),
+           at(PORTER, po, "bool CartClear("), at(PORTER, po, "bool CartLeavesWay("), at(PORTER, po, "const bool Parking="),
+           at(PORTER, po, "static void DrawCart("), at(PORTER, po, "++PorterOverlaps"), at(EXCHANGE, r.text(EXCHANGE), "double ExchangeBeat()")]
+    if walked:
+        x, y, d, s, sc, kind = min(walked, key=lambda h: h[2])
+        v = DISPROVED
+        notes = (f"Counterexample: a player standing still at ({x}, {y}) m (pitch-local) is reached by {kind} at {d} m in stage {s} "
+                 f"(scenario {sc}). " + gaps)
+    elif bad:
+        v, notes = DISPROVED, f"Counterexample: {bad[0][0]} (bound run) logs overlaps {bad[0][3]}. " + gaps
+    elif placed_on:
+        w = placed_on[0]
+        v, notes = UNKNOWN, gaps
+        miss = [f"the cart's and her first places kept clear of a player standing there (e.g. at ({w[0]}, {w[1]}) m), or a test that shows they are",
+                TRAP_MISSING_R5]
+    elif good:
+        v = UNKNOWN
+        notes = gaps + f"Bound run log {good[0][0]}: waits {good[0][1]}, overlaps 0, residents {good[0][4]}."
+        miss = [TRAP_MISSING_R5]
+    else:
+        v, notes = UNKNOWN, gaps
+        miss = ["a scripted block-test log of this source (the player standing in her path, at the cart's and the ice's reach, and at "
+                "the parking place) in a run folder whose run.json binds it, with 'MOTH porter waits N held S s overlaps 0 residents R', "
+                "N >= 1" + (f" ({unbound_note(why)})" if why else ""), TRAP_MISSING_R5]
+    if v == UNKNOWN:  # round 5 (second refuter): the runtime counter stops when she leaves, the cart may not have
+        miss.append("a block test that also stands the player inside a cart left unparked on the walk after she has gone "
+                    "(TendPorter returns before its overlap counter at stage 6)")
+    return Result("SY-09", "systems", v, measured, "0 interpenetrations in a scripted block test", src, notes, missing=miss)
+
+
 def sy09(r):
     po = r.text(PORTER)
     preproc_guard(r)
@@ -2737,7 +3806,10 @@ def sy09(r):
                       "0 interpenetrations in a scripted block test", [at(PORTER, po, "NoCollision"), at(PORTER, po, "void ParkCart()")],
                       "No avoidance: her positions are a function of the time since she was seated, so a player standing on "
                       "the walk line is passed through.")
-    # Two hold shapes are modelled, each exactly: gate/r3 (186920d), a lane ahead of her; a68737b, her next step swept.
+    # Three hold shapes are modelled, each exactly: gate/r3 (186920d), a lane ahead of her; a68737b, her next step swept;
+    # e22c58a (round 5), her step and what moves with her swept.
+    if re.search(PORTER_SWEEPS, code):
+        return sy09_r5(r, po, code, nocol, srcs)
     r4 = bool(re.search(PB, code))
     pbh = PB if r4 else PB_R3
     seen = tp + body(code, pbh)
@@ -2871,16 +3943,19 @@ def au03(r):
     a = r.text(AUDIO)
     radius = re.search(r"\(Here-Stall->Centre\)\.Size\(\)<([\d.]+)", a)
     bad = []
-    for phase, packaged, rel, d in bench_runs(r):
+    runs, used, why = bench_runs_bound(r)
+    for phase, packaged, rel, d in runs:
         for s in d["stops"]:
             if s["name"] in ("Orso's counter", "Pear house", "Pottery", "Instruments", "Market row") and "room Old Chimes" not in s["audio"]:
                 bad.append(f"{rel} stop {s['index']} {s['name']} frame {s['frame']}: '{s['audio'].split(';')[-1].strip()}'")
     v = DISPROVED if radius or bad else TESTED_ONLY
     return Result("AU-03", "audio", v,
-                  f"switch rule: {'radius ' + radius.group(1) + ' m from the Moth stall' if radius else 'not a radius'}; market stops outside the room {len(bad)}",
+                  f"switch rule: {'radius ' + radius.group(1) + ' m from the Moth stall' if radius else 'not a radius'}; market stops outside the room {len(bad)}"
+                  + (f"; from bound run logs: {used}" if used else ""),
                   "room 'Old Chimes' at every market stop and 'street' beyond; boundary matches the parcels",
-                  [at(AUDIO, a, "Size()<"), BENCHSRC + ":89-92 (Instruments is FindPitch on block (-12,4))"] + [x[2] for x in BENCH],
-                  ("Smallest counterexample: " + bad[0] + "." if bad else ""))
+                  [at(AUDIO, a, "Size()<"), BENCHSRC + ":89-92 (Instruments is FindPitch on block (-12,4))"] + [x[2] for x in runs],
+                  ("Smallest counterexample: " + bad[0] + "." if bad else "")
+                  + ("" if used else " Run folders under Docs/Spindle/Logs are not read: " + unbound_note(why) + "." if why else ""))
 
 
 def au04(r):
@@ -2888,8 +3963,10 @@ def au04(r):
     header = "Three installed ElevenLabs masters, never regenerated" in a
     voices = bool(re.search(r"Speak|Speech|Voice\w*\(|FishAudio|Fish Audio", a + po, re.I) and re.search(r"Speak\(|FishAudio", a + po))
     ledgers = r.glob("**/*.ledger.json")
-    miss = [] if ledgers else ["*.ledger.json / provider ledger (gitignored)"]
-    v = DISPROVED if voices or not header else (UNKNOWN if miss else TESTED_ONLY)
+    miss = ["provider statement of charges (a *.ledger.json in the repository is not read as one)"] if ledgers else ["*.ledger.json / provider ledger (gitignored)"]
+    # Refuter round 5: spend cannot be established from the repository, and any file named *.ledger.json (an empty one
+    # did) is not a provider ledger, so ledgers never raise AU-04 above UNKNOWN.
+    v = DISPROVED if voices or not header else UNKNOWN
     return Result("AU-04", "audio", v, f"SFX header says installed ElevenLabs masters {header}; voice calls in pass {voices}; ledgers in repo {len(ledgers)}",
                   "0 routing violations; 0 unapproved charges", [at(AUDIO, a, "ElevenLabs"), ".gitignore (AGENTS.md, *.ledger.json)"],
                   "Spend cannot be established from the repository.", missing=miss)
@@ -2929,7 +4006,7 @@ def au08(r):
 # ---------------------------------------------------------------- fidelity and performance
 
 def fp02(r):
-    hits = [p for p in r.glob("**/*.json") if "SK_Orso" in (r.root / p).read_text(encoding="utf-8", errors="replace")
+    hits = [p for p in legacy_evidence(r.glob("**/*.json")) if "SK_Orso" in (r.root / p).read_text(encoding="utf-8", errors="replace")
             and re.search(r"skin|roundtrip|round-trip", (r.root / p).read_text(encoding="utf-8", errors="replace"), re.I)]
     return Result("FP-02", "fidelity_performance", UNKNOWN, f"round-trip comparator outputs for SK_Orso/SK_Oilskin in repo: {len(hits)}",
                   "comparator passes with --materials and --skin", [".agents/skills/unreal-import-fidelity/SKILL.md"],
@@ -2958,10 +4035,49 @@ def fp05(r):
         w, h = map(int, size.split("x"))
         if min(w, h) < floor:
             small.append((name, size))
+    measured = f"vendor maps below {floor}: {len(small)} of {len(mj.get('vendorMaps', []))} (e.g. {small[:1]})"
+    sources = [MOTHJSON + " vendorMaps", at(CHEATSHEET, cs, "Texture floor")]
+    notes = f"Moth.json is from module {mj.get('module', '?')[:8]}; the vendor textures are content assets not changed by later source. px/m audit absent."
+    # Round 5: a run bound to this source, whose vendor textures are the ones Assets.json records at HEAD, supersedes
+    # Moth.json for the vendor maps. Its size per map is the smaller of the 'MOTH vendor map' line (itself the smaller
+    # of source and built) and, in an editor run, the forced build's 'after' size.
+    rf = run_folders(r)
+    bound, why = game_outputs(r)
+    runs = []
+    for d, rel, txt, m in bound:
+        maps = {}
+        for name, w, h in re.findall(r"MOTH vendor map (\w+) (\d+)x(\d+)\s*$", txt, re.M):
+            maps[name] = min(maps.get(name, 10 ** 9), int(w), int(h))
+        for name, w, h in re.findall(r"MOTH vendor build (\w+) before \d+x\d+ \d+ mips pending \d after (\d+)x(\d+) ", txt):
+            maps[name] = min(maps.get(name, 10 ** 9), int(w), int(h))
+        paths = {n: "Content/" + p_ + ".uasset" for n, p_ in re.findall(r"MOTH vendor mips (\w+) source .*? /Game/(\S+)\.\1\s*$", txt, re.M)}
+        count = re.findall(r"MOTH vendors \d+ triangles \d+ maps (\d+) ", txt)
+        if not maps:
+            continue
+        if (set(paths) != set(maps) or len(count) < 1 or any(int(c) != len(maps) for c in count)
+                or not {e.split()[0] for e in mj.get("vendorMaps", [])} <= set(maps)):  # refuter round 5: no partial runs
+            why.append(f"{rel}: vendor map lines incomplete")
+            continue
+        ok, reason = rf.bind(d, game_inputs(r), assets=sorted(paths.values()), game=True)
+        if not ok:
+            why.append(reason)
+            continue
+        runs.append((rel, maps))
     v = DISPROVED if small else UNKNOWN
-    return Result("FP-05", "fidelity_performance", v, f"vendor maps below {floor}: {len(small)} of {len(mj.get('vendorMaps', []))} (e.g. {small[:1]})",
-                  f"minimum {floor} px; counter goods 1024-2048 px/m", [MOTHJSON + " vendorMaps", at(CHEATSHEET, cs, "Texture floor")],
-                  f"Moth.json is from module {mj.get('module', '?')[:8]}; the vendor textures are content assets not changed by later source. px/m audit absent.")
+    miss = []
+    if runs:
+        low = sorted({(n, x) for _, mp in runs for n, x in mp.items() if x < floor})
+        measured = (f"vendor maps below {floor} in bound runs: {len(low)} of {len(runs[0][1])} ({[rel for rel, _ in runs]}; e.g. {low[:1]})"
+                    f"; Moth.json (module {mj.get('module', '?')[:8]}, superseded) {len(small)}")
+        sources += [rel for rel, _ in runs]
+        notes = "Vendor maps from runs bound to this source and to Assets.json's textures. px/m audit absent; Orso, porter, dressing, decal and tower maps not audited."
+        v = DISPROVED if low else UNKNOWN
+        if not low:
+            miss = ["texture dimension and UV-density (px/m) audit of every map on the route beyond the vendors' (Orso, porter, dressing, decals, towers), counter goods 1024-2048 px/m"]
+    elif why:
+        notes += " Run folders under Docs/Spindle/Logs are not read: " + unbound_note(why) + "."
+    return Result("FP-05", "fidelity_performance", v, measured,
+                  f"minimum {floor} px; counter goods 1024-2048 px/m", sources, notes, missing=miss)
 
 
 def fp06(r):
@@ -2976,13 +4092,35 @@ def fp06(r):
                   "One sampled frame per stop; consistency between builds, not fidelity.")
 
 
-def review_records(r):
-    found = []
-    for p in r.glob("Docs/**/*.md") + r.glob("Docs/**/*.json"):
-        txt = (r.root / p).read_text(encoding="utf-8", errors="replace")
-        if re.search(r"(geometry|triangle)[- ]review (record|approved|signed)|\"geometryReview\"", txt, re.I):
-            found.append(p)
-    return found
+# Round 5 (second refuter): one sentence ("Geometry review approved.") in any .md under Docs/ moved FP-07 and FP-08 from
+# DISPROVED to UNKNOWN. A review record is now a committed JSON file under Docs/ (not the gate's own Docs/AAA/) holding
+#   {"geometryReview": [{"trigger": "<name>", "measured": <the exact count reviewed>, "reviewer": "...",
+#                        "date": "YYYY-MM-DD", "decision": "..."}, ...]}
+# one entry per exceeded trigger, each naming the count the gate measures now (a review of another count is not a review
+# of this one). In a git work tree the file must be committed as it is at HEAD. Prose does not count.
+def review_records(r, triggers):
+    """{trigger name: [files reviewing it at the measured count]} for the given {name: measured count}."""
+    rf = run_folders(r)
+    head = rf.tree("HEAD") if rf.git else None
+    got = {k: [] for k in triggers}
+    for p in legacy_evidence(r.glob("Docs/**/*.json")):
+        raw = (r.root / p).read_bytes()
+        if head is None or head.get(p) != _blob(raw):
+            continue
+        try:
+            d = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        ents = d.get("geometryReview") if isinstance(d, dict) else None
+        for e in (ents if isinstance(ents, list) else [ents] if isinstance(ents, dict) else []):
+            if not isinstance(e, dict) or e.get("trigger") not in triggers:
+                continue
+            ok = (type(e.get("measured")) is int and e["measured"] == triggers[e["trigger"]]
+                  and all(isinstance(e.get(k), str) and e[k].strip() for k in ("reviewer", "decision"))
+                  and isinstance(e.get("date"), str) and re.fullmatch(r"\d{4}-\d\d-\d\d", e["date"]))
+            if ok:
+                got[e["trigger"]].append(p)
+    return got
 
 
 def fp07(r):
@@ -2992,8 +4130,11 @@ def fp07(r):
     arrival = int(req(re.search(r"Arrival geometry with the tower families \| ([\d,]+) faces", doc), "arrival").group(1).replace(",", ""))
     vend_full = int(re.search(r"full (\d+)", mj["vendors"][0]).group(1))
     exceeded = [x for x in (("arrival", arrival), ("vendors LOD0", vend_full)) if x[1] > trig]
-    reviews = review_records(r)
-    v = DISPROVED if exceeded and not reviews else (PROVED if not exceeded or reviews else UNKNOWN)
+    got = review_records(r, dict(exceeded))
+    reviews = sorted({p for ps in got.values() for p in ps})
+    # Refuter round 5: a review record is a human claim, so it lifts an exceeded trigger to UNKNOWN, never to PROVED; and
+    # (second refuter) only a structured, committed record per exceeded trigger at its measured count counts.
+    v = PROVED if not exceeded else (UNKNOWN if all(got.values()) else DISPROVED)
     return Result("FP-07", "fidelity_performance", v, f"triggers exceeded {exceeded} (Moth.json skyline {mj['skyline']['geometryAfter']:,}); review records {reviews}",
                   f"a documented review per exceeded trigger (>{trig:,.0f} combined)", [at(CITY, city, "million combined"), at(DOC, doc, "Arrival geometry with"), MOTHJSON])
 
@@ -3005,11 +4146,61 @@ def fp08(r):
     line = vp["frameTimeMs"]["LodMoth"]["vendors"][0]
     lod2, lod1 = int(re.search(r"triangles (\d+)", line).group(1)), int(re.search(r"near (\d+)", line).group(1))
     r2, r1 = 100 * lod2 / arrival, 100 * lod1 / arrival
-    reviews = review_records(r)
-    v = DISPROVED if r2 > pct and not reviews else (PROVED if r2 <= pct else UNKNOWN)
+    got = review_records(r, {"vendors LOD2 rise": lod2})
+    reviews = sorted({p for ps in got.values() for p in ps})
+    v = PROVED if r2 <= pct else (UNKNOWN if reviews else DISPROVED)
     return Result("FP-08", "fidelity_performance", v, f"vendors alone: LOD2 {r2:.2f}%, LOD1 {r1:.2f}% of {arrival:,}; review records {reviews}",
                   f"rise <= {pct:g}% or reviewed", [at(CITY, city, "% rise"), at(DOC, doc, "Arrival geometry with"), D + "VendorPerf.json"],
                   "Spindle.md's '3%' limit is the agent's own; vendors-only is a lower bound on the pass's rise.")
+
+
+def film_record_history(r, films_rel, bench_rels):
+    """Round 5 (second refuter). Every commit in HEAD's history that touched Films.json or the editor Bench*.json records,
+    read for the release Films.json names now: [(commit, record)] where a bench record's filmSha differed from Films.json's
+    sha256 for the same film. None when this checkout is not a git work tree. The film bytes are not in the repository, so
+    the hashes are compared record to record: one hand edit (a bench filmSha copied from Films.json, or Films.json's
+    sha256 copied from the bench) made them agree and turned FP-10 from DISPROVED to UNKNOWN, and with a doc edit to
+    PROVED. A published release's films do not change, so a mismatch once committed for this release stands until a new
+    release (a new name in Films.json) is hashed from the films that were run."""
+    if not run_folders(r).git:
+        return None
+    cur = r.json(films_rel).get("release")
+    log = r.git("log", "--format=%H", "HEAD", "--", films_rel, *bench_rels)
+    if not log or log[0] != 0:
+        return None
+
+    def show(c, rel):
+        o = r.git("show", f"{c}:{rel}")
+        if not o or o[0] != 0:
+            return None
+        try:
+            return json.loads(o[1])
+        except json.JSONDecodeError:
+            return None
+    found = []
+    for c in log[1].split():
+        films = show(c, films_rel)
+        if not isinstance(films, dict) or films.get("release") != cur:
+            continue
+        sha = {f.get("source"): f.get("sha256") for f in films.get("films", []) if isinstance(f, dict)}
+        for rel in bench_rels:
+            d = show(c, rel)
+            if isinstance(d, dict) and d.get("film") in sha and sha[d["film"]] != d.get("filmSha"):
+                found.append((c[:8], rel.rsplit("/", 1)[-1]))
+    return found
+
+
+def porter_at_stop(txt, stop):
+    """In a whole bench log, the porter when the bench logged the named stop: 'on' (seated and not yet gone), 'gone'
+    (seated, then left) or None (no such stop, or never seated before it)."""
+    m = next((x for x in _STOP.finditer(txt) if x.group(2) == stop), None)
+    if not m:
+        return None
+    before = txt[:m.start()]
+    seated = [x.end() for x in re.finditer(r"\bMOTH porter .+? speed [\d.]+ path \d+ samples clear \d+", before)]
+    if not seated:
+        return None
+    return "gone" if re.search(r"\bMOTH porter (?!waits )\S.*? left[ \t]*\r?$", before[seated[-1]:], re.M) else "on"
 
 
 def fp10(r):
@@ -3023,12 +4214,7 @@ def fp10(r):
         if not packaged:
             rows.append((phase, sha.get(d["film"]) == d["filmSha"]))
     verified = sorted(rel_.get("verified", [])) == sorted(f["name"] for f in films["films"])
-    # When does the porter leave, in wall seconds after the visitor starts?
-    # The same porter model as CH-12 (signed or FMath::Abs carry); a shape it cannot read is Unparsed -> UNKNOWN.
-    speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
-    seen = porter_run(porter_model(po), speed)["seen"]
-    req(seen and seen[-1][0] == 6, "porter leaves within the modelled horizon")
-    leave = seen[-1][1]
+    history = film_record_history(r, D + "Films.json", [rel for _, packaged, rel in BENCH if not packaged])
     morning = r.json(f"{D}BenchMorning.json")
     spawn = max(float(x[3]) for x in morning["audioStarts"])
     prev, wall = 0, 0.0
@@ -3037,20 +4223,73 @@ def fp10(r):
             break
         wall += (s["frame"] - prev) * s["meanMs"] / 1000
         prev = s["frame"]
-    delivery_at_cart = spawn + leave >= min(cart_start, wall)
-    ok = okshape and all(x for _, x in rows) and verified and delivery_at_cart
-    v = PROVED if ok else DISPROVED
     cart = next((s for s in morning["stops"] if s["name"] == "Ice cart"), None)
+    # When does the porter leave, in wall seconds after the visitor starts? The same porter model as CH-12, at the pace
+    # Spindle.md documents (the code's pace follows the hurry clip, which the repository does not hold). Round 5 (second
+    # refuter): the model only ever disproves. 'Not gone yet' is not 'shown' (and a doc edit to 0.40 m/s made it PROVED);
+    # a counterexample must hold whichever Beat runs, so it takes the latest leave; and her hold excuses an early leave
+    # only when the hold is live, that is, the porter code is the pinned e22c58a read (a 'Stall && false && ...' left the
+    # text 'PorterBlocked(' in place and FP-10 UNKNOWN when she left before the stop).
+    speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
+    parse, late, held, leave = None, False, False, None
+    try:
+        model = read_porter_model(r, po)
+        leaves = []
+        for b in model["beats"]:
+            seen = porter_run(model, speed, b)["seen"]
+            req(seen and seen[-1][0] == 6, "porter leaves within the modelled horizon")
+            leaves.append(seen[-1][1])
+        leave = max(leaves)
+        late = spawn + leave < min(cart_start, wall) and cart is not None
+        has_hold = bool(re.search(r"\bPorterBlocked\s*\(", body(blank(po), r"void TendPorter\(\)")))
+        held = has_hold and not porter_pins_r5(r)
+        if late and has_hold and not held:
+            parse = "her hold rule is not the pinned e22c58a read, so whether it is live is unknown"
+    except Unparsed as e:
+        parse = str(e)
+    # Delivery shown: a bound morning bench log of this source in which she is seated and not yet gone at the Ice cart stop.
+    # A bound one where she has already left is a counterexample (the CombinedTip morning bench, unbound, is one: she
+    # leaves at 04:43:07, the Ice cart stop is logged at 04:44).
+    bound, why = game_outputs(r)
+    at_stop = [(rel, porter_at_stop(txt, "Ice cart")) for _, rel, txt, m_ in bound if rel.endswith(".log") and (d := bench_log(txt))
+               and d["phase"] == "Morning" and ("UnrealEditor" in txt) == (m_.get("build") == "editor")]
+    shown = [rel for rel, w in at_stop if w == "on"]
+    gone = [rel for rel, w in at_stop if w == "gone"]
+    unbound_gone = [p for p in r.glob(RUNS + "**/*.log") if p not in {x for x, _ in at_stop}
+                    and (t_ := (r.root / p).read_text(encoding="utf-8", errors="replace")) and bench_log(t_)
+                    and porter_at_stop(t_, "Ice cart") == "gone"]
     fails = ([] if okshape else ["frame/stop shape"]) + [f"Bench{p}.json filmSha differs from Films.json" for p, x in rows if not x] \
         + ([] if verified else ["Release.json verified list"]) \
-        + ([] if delivery_at_cart or not cart else [f"BenchMorning.json 'Ice cart' (frame {prev}-{cart['frame']}) after the porter has left"])
+        + [f"{rel} filmSha differed from Films.json for release {films.get('release')} at {c}" for c, rel in (history or [])][:3] \
+        + ([f"BenchMorning.json 'Ice cart' (frame {prev}-{cart['frame']}) after the porter has left"] if late and not held and not parse else []) \
+        + [f"{rel} (bound): the porter has left before the Ice cart stop" for rel in gone[:2]]
+    if fails:
+        v, miss = DISPROVED, []
+    elif parse or not shown or history is None:
+        v = UNKNOWN
+        miss = ([f"parse: {parse}"] if parse else []) \
+            + ([] if shown else ["a morning bench log of this source (bound by run.json) with the porter seated and not yet gone at the "
+                                 "Ice cart stop" + (f" ({unbound_note(why)})" if why else "")]) \
+            + (["a git work tree, to read the history of the film records"] if history is None else [])
+    else:
+        v, miss = TESTED_ONLY, []
+    note = ""
+    if late and held:
+        note = (f" Her unheld schedule leaves before the Ice cart stop (frame {prev}-{cart['frame']}); her hold can only delay "
+                "her, so that is not a counterexample by itself.")
     return Result("FP-10", "fidelity_performance", v,
                   f"3600 frames at 12 fps x9 stops in all 6 runs {okshape}; editor film sha == Films.json {rows}; release verified {verified}; "
-                  f"porter gone by ~{spawn + leave:.1f} s wall (spawn <= {spawn:.2f} s + {leave:.1f} s) vs Ice cart stop at {cart_start:g} s film / ~{wall:.0f} s wall",
+                  f"record history mismatches for this release {history if history is None else len(history)}; "
+                  + (f"porter gone by ~{spawn + leave:.1f} s wall at Spindle.md's {speed} m/s (spawn <= {spawn:.2f} s + {leave:.1f} s, the later Beat) "
+                     if leave is not None else "porter model unread ") +
+                  f"vs Ice cart stop at {cart_start:g} s film / ~{wall:.0f} s wall; bound morning bench logs with her on the route at the stop {len(shown)}, "
+                  f"gone {len(gone)}; unbound bench logs where she has gone before it {unbound_gone[:2]} (not evidence)",
                   "one take >= 300 s, 9/9 stops in order, delivery shown, SHA-256 matches Films.json",
                   [D + "Films.json", D + "Release.json", at(BENCHSRC, bs, "Ice cart"), at(PORTER, po, "const double Carry=")] + [x[2] for x in BENCH],
-                  "Film bytes are not in the repo, so hashes are compared record-to-record only. Pawn jumps per stop with Stream(true); "
-                  "the camera is scripted." + (" Counterexamples: " + "; ".join(fails) + "." if fails else ""))
+                  "Film bytes are not in the repo, so hashes are compared record-to-record only, and never credited beyond TESTED_ONLY. "
+                  "Pawn jumps per stop with Stream(true); the camera is scripted. The modelled leave is at Spindle.md's pace, a label: "
+                  "it can disprove, never show the delivery." + (" Counterexamples: " + "; ".join(fails) + "." if fails else "") + note,
+                  missing=miss)
 
 
 def fp21(r):
