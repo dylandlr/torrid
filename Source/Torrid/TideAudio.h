@@ -33,6 +33,8 @@ public:
     // A looping voice on a component, spatialised like a cue in the machine or
     // the passing space. The caller keeps the component and stops it.
     UAudioComponent* LoopOn(const FString& Name, USceneComponent* Parent, FVector Offset, float Level, bool bMachine = true);
+    // A linear gain on the score only, for places whose own sounds should lead (1 restores it).
+    void DuckScore(float Linear);
     void StormCall(USceneComponent* Leader);
     void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);
     void SetQuiet(bool bQuiet);
@@ -81,6 +83,7 @@ private:
     int32 Area = 0;
     int32 Foot = 2;
     bool bDialogueQuiet = false;
+    float ScoreDuck = 1.f;
     bool bMasterMuted = false;
     bool bTrial = false;
     bool bEnding = false;

@@ -206,15 +206,31 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     };
     const double Hand=Seed%2?-1.:1.;
     const double Twist=(Seed%33)-16.;
+    // Each permit lays out its own stock from one of twelve plans per trade,
+    // picked by its place in the trade's register (SpindleRows). A plan puts
+    // one of three goods in each of the three places: 0 is the trade's own
+    // casting, 1 and 2 are its other goods. The twelve rows are every way to
+    // fill the places that shows the trade's own goods at least once, one
+    // row per mirror pair, so no two houses of one trade in the charter show
+    // the same goods in the same order, read from either end.
+    static const int Plans[12][3]={{0,1,2},{0,0,1},{1,0,2},{0,2,0},{0,1,1},{0,0,2},
+                                   {1,0,1},{0,2,1},{0,1,0},{0,2,2},{2,0,2},{0,0,0}};
+    const int Layout=Pitch.Order%12;
+    const int* Plan=Plans[Layout];
     if(Kind==0)
     {
         // Shallow zinc trays with pairs of upright brined fish. Moth's trays
         // run full in the morning and down to one fish and salt by evening.
+        // Along the row each house has sold down its own way: fish (0), a
+        // heap of salt (1) or the next delivery's parcels (2) in each tray.
         for(int N=-1;N<=1;++N)
         {
             Tray(N*.844,.388,0x668284);
-            if(!Moth || Phase<MarketEvening || N==0)
-                Stock(TEXT("S02"),N*.844,0,Tall+.061,1.21-.12*N,Twist+N*24.+(N==1?180.:0.));
+            const int Good=Plan[N+1];
+            const bool Fish=Moth || Good==0;
+            if(Fish)
+                if(!Moth || Phase<MarketEvening || N==0)
+                    Stock(TEXT("S02"),N*.844,0,Tall+.061,1.21-.12*N,Twist+N*24.+(N==1?180.:0.));
             // Each casting is 50,000 triangles, so the morning's extra stock is
             // paper-wrapped parcels tied with twine rather than more fish.
             if(Moth && Phase==MarketMorning)for(int J=0;J<3;++J)
@@ -225,26 +241,69 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
             }
             if(Moth && Phase==MarketEvening && N!=0)
                 D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
+            if(!Fish && Good==1)
+                D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
+            if(!Fish && Good==2)for(int J=0;J<3;++J)
+            {
+                const double X=N*.844+(J-1)*.2,Y=(J-1)*.04;
+                P.Box(X,Y,Tall+.1+.012*J,.17,.11,.07,J%2?0xd9c9a4:0xc9b893,8);
+                P.Beam({X,Y-.06,Tall+.14+.012*J},{X,Y+.06,Tall+.14+.012*J},.008,0x6b5a3c);
+            }
         }
     }
     else if(Kind==1)
     {
         for(int N=-1;N<=1;++N)Tray(N*.81,.352,Oak);
-        Stock(TEXT("S10"),-.81,0,Tall+.061,1.6,Twist);
-        Stock(TEXT("S03"),0,0,Tall+.061,1.32,Twist-55.);
-        Stock(TEXT("S10"),.81,0,Tall+.061,1.97,Twist+161.);
+        // Pears (0), pitchers (1) or a tray left empty (2). The first pear
+        // from the left is the house's best and the largest.
+        bool Best=true;
+        for(int N=-1;N<=1;++N)
+        {
+            if(Plan[N+1]==0)
+            {
+                Stock(TEXT("S10"),N*.81,0,Tall+.061,Best?1.97:1.6,Twist+(Best?161.:0.));
+                Best=false;
+            }
+            else if(Plan[N+1]==1)
+                Stock(TEXT("S03"),N*.81,0,Tall+.061,1.32,Twist-55.);
+        }
     }
     else if(Kind==2)
     {
-        Stock(TEXT("S03"),Hand*.914,0,Tall,1.39,Twist+13.);
-        Stock(TEXT("S01"),0,0,Tall,1.48,Twist);
-        Stock(TEXT("S03"),-Hand*.882,0,Tall,1.11,Twist-86.);
+        // Winged basins (0), pitchers (1) or a straw-packed crate of seconds
+        // (2). The centre basin is the large one, the first pitcher the tall one.
+        const double Spot[]={Hand*.914,0.,-Hand*.882};
+        bool Large=true;
+        for(int N=0;N<3;++N)
+        {
+            if(Plan[N]==0)
+                Stock(TEXT("S01"),Spot[N],0,Tall,N==1?1.48:1.16,Twist);
+            else if(Plan[N]==1)
+            {
+                Stock(TEXT("S03"),Spot[N],0,Tall,Large?1.39:1.11,Twist+(Large?13.:-86.));
+                Large=false;
+            }
+            else
+            {
+                const double X=Spot[N];
+                P.Box(X,0,Tall+.12,.42,.34,.24,0x8a6a42,4);
+                for(double S:{-1.,1.})P.Box(X,S*.172,Tall+.12,.43,.012,.05,0x5e4429,4);
+                P.Box(X,0,Tall+.245,.38,.3,.018,0xcfb46e,8);
+                D.Flare(X+.06,.02,Tall+.24,Tall+.3,.07,.11,0xa0603a,0.,12);
+            }
+        }
     }
     else
     {
-        Stock(TEXT("S05"),-.815*Hand,0,Tall,1.12,Twist);
-        Stock(TEXT("S09"),0,0,Tall,1.05,Twist+10.);
-        Stock(TEXT("S07"),Hand*.87,0,Tall,1.34,Twist-29.);
+        // The bell (0), the saltbush (1) or the cuttlefish (2) at each place.
+        const double Spot[]={-.815*Hand,0.,Hand*.87};
+        for(int N=0;N<3;++N)
+        {
+            if(Plan[N]==0)
+                Stock(TEXT("S07"),Spot[N],0,Tall,1.34,Twist-29.);
+            else
+                Stock(Plan[N]==1?TEXT("S05"):TEXT("S09"),Spot[N],0,Tall,Plan[N]==1?1.12:1.05,Twist+N*5.);
+        }
     }
     // The tin measure rack is common to all four guilds.
     for(int S:{-1,1})
@@ -261,6 +320,16 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     if(!Moth)return;
     // A day's work at the salt fish counter.
     constexpr uint32 Stain=0x4a4f45,Salt=0xe9e3d3,Wet=0x5c574d,Ice=0xd6e6e9,Sack=0xa08a63,Ochre=0xcd973f;
+    // Orso's own line, which no other fish house carries: split and pressed
+    // salt cod, laid flat at the front of the centre tray below the upright
+    // fish. Three in the morning, two at midday, the last one by evening, so
+    // the centre tray never reads like another house's tray of fish alone.
+    for(int K=0;K<3-Phase;++K)
+    {
+        const double CodX=.03*(K%2?-1.:1.),CodY=-.215+.012*K,CodZ=Tall+.061+.015*K;
+        P.Box(CodX,CodY,CodZ+.006,.3,.13,.012,0x8f8a7e,7);
+        P.Quad({CodX-.16,CodY-.1,CodZ+.013},{CodX+.16,CodY-.025,CodZ+.013},{CodX+.16,CodY+.025,CodZ+.013},{CodX-.16,CodY+.1,CodZ+.013},0xd8cdb0,7);
+    }
     // Brine rings and salt crust are decals now (Moth.inl, M_Brine_Decal and
     // M_Salt_Decal over the counter top and the paving). The lighter band on
     // the front lip where the baskets drag stays in the mesh.
@@ -294,6 +363,26 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
         D.Flare(PX,SY,Tall+.12,Tall+.145,.095,.08,Brass,0.,16);
     }
     Stock(TEXT("S10"),SX-.27,SY,Tall+.145,.55,Twist+40.);
+    // The dressing adds no casting beyond the weights, so the other two trades
+    // are turned and boxed here. Brine weeps through an unglazed body: Orso
+    // ladles it from a salt-glazed crock bought on the potters' row, banded
+    // in their guild green under the rim.
+    const double CX=-.42,CY=.44;
+    D.Flare(CX,CY,Tall,Tall+.05,.075,.1,0x8b6b4a,0.,16);
+    D.Flare(CX,CY,Tall+.05,Tall+.17,.1,.085,0x8b6b4a,0.,16);
+    D.Flare(CX,CY,Tall+.17,Tall+.19,.085,.07,Colours[2],0.,16);
+    D.Flare(CX,CY,Tall+.19,Tall+.2,.07,.076,0x8b6b4a,0.,16);
+    D.Spun({CX,CY,Tall+.18},{CX,CY,Tall+.185},.071,.071,Wet,7);
+    P.Beam({CX+.02,CY,Tall+.12},{CX+.1,CY-.06,Tall+.33},.008,Oak);
+    // The instrument makers' hand bell hangs from the vendor-side post to call
+    // the ice porters. Orso pays for it in isinglass: dried swim bladders for
+    // their glue pot, wrapped and tagged in their guild colour, wait on the
+    // counter for collection.
+    P.Beam({-2.17,1.38,2.02},{-1.9,1.38,2.02},.016,Brass);
+    D.Bell(-1.9,1.38,2.02,.22);
+    P.Box(-.78,.47,Tall+.035,.16,.1,.07,0xd9c9a4,8);
+    P.Beam({-.78,.42,Tall+.072},{-.78,.52,Tall+.072},.008,0x6b5a3c);
+    P.Box(-.695,.47,Tall+.04,.006,.04,.05,Colours[3],8);
     // Ochre patch sewn over a tear in the street valance.
     P.Face(-.72,-1.962,H(-.72)-.09,.58,.13,Ochre,5);
     for(int K=0;K<6;++K)P.Beam({-.98+K*.104,-1.966,H(-.72)-.155},{-.98+K*.104,-1.966,H(-.72)-.025},.006,Coal);
@@ -464,7 +553,13 @@ static void SpindleRows(FPen& P,const TArray<FWay>& Ways,const TArray<V>& Plan,i
                 FString::Printf(TEXT("%s %s"),Houses[(Serial*7+(Salt/7)%16)%16],Trades[Trade]):
                 FString::Printf(TEXT("%s %s%s  /  %s"),RegisterNames::Given[Page%64],RegisterNames::Roots[(Page/64)%32],
                     RegisterNames::Ends[Page/2048],Trades[Trade]);
-            FSpindle Lease{Room.Mid,U,Trade,Seed,Sign};
+            // Charter permits take stock plans in register order across the
+            // three parcels: for each trade the main parcel holds 0-3, (-12,3)
+            // 4-6 and (-11,3) 7-9, so no two charter houses of one trade lay
+            // out the same stock. Other parcels count on from a parcel offset.
+            int Entry=Main?0:Chartered?(ParcelI==-12?4:7):Key(Parcel,Trade,613)%12;
+            for(const auto& Other:Block.Pitches)if(Other.Trade==Trade)++Entry;
+            FSpindle Lease{Room.Mid,U,Trade,Seed,Sign,Entry};
             Block.Pitches.Add(Lease);
             if(Control)continue;
             DressPitch(P,Lease);

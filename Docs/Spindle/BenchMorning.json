@@ -14,20 +14,20 @@
    "counterSolid": true,
    "prompt": true,
    "receipts": 0,
-   "mapsResident": 9,
-   "maps": 9,
-   "vendorResident": 3,
-   "vendorMaps": 12,
+   "mapsResident": 6,
+   "maps": 6,
+   "vendorResident": 0,
+   "vendorMaps": 9,
    "fallback": 0,
-   "meanMs": 113.68,
-   "p95Ms": 102.17,
+   "meanMs": 146.78,
+   "p95Ms": 123.81,
    "notice": "",
    "still": "BenchMorningTram.webp",
-   "audio": "WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; room Old Chimes",
+   "audio": "WorksMole 15.9m on 0.58; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.31; WardCoin 10.2m on 0.41; WardWood 5.5m on 0.41; WardChime 12.9m on 0.41; SlipWind 16.6m on 0.14; WorksSweep 15.6m on 0.22; WorksDew 92.1m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 1658,
-    "rmsLeft": 0.12366,
-    "rmsRight": 0.11947
+    "buffers": 1861,
+    "rmsLeft": 0.0175,
+    "rmsRight": 0.01126
    }
   },
   {
@@ -38,20 +38,20 @@
    "counterSolid": true,
    "prompt": true,
    "receipts": 0,
-   "mapsResident": 21,
-   "maps": 21,
-   "vendorResident": 6,
-   "vendorMaps": 12,
+   "mapsResident": 18,
+   "maps": 18,
+   "vendorResident": 3,
+   "vendorMaps": 9,
    "fallback": 0,
-   "meanMs": 98.3,
-   "p95Ms": 103.11,
+   "meanMs": 106.56,
+   "p95Ms": 116.22,
    "notice": "",
    "still": "BenchMorningRow.webp",
-   "audio": "WardLoom 2.8m on 0.34; WorksPorter 4.4m on 0.00; StillHour 2.4m on 0.16; room Old Chimes",
+   "audio": "WorksMole 2.8m on 0.00; WorksPorter 4.4m on 0.00; StillHour 2.4m on 0.31; WardCoin 7.3m on 0.41; WardWood 14.2m on 0.41; WardChime 28.1m on 0.41; SlipWind 1.8m on 0.14; WorksSweep 4.4m on 0.22; WorksDew 93.4m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 1658,
-    "rmsLeft": 0.12742,
-    "rmsRight": 0.12275
+    "buffers": 1798,
+    "rmsLeft": 0.02495,
+    "rmsRight": 0.02346
    }
   },
   {
@@ -62,20 +62,20 @@
    "counterSolid": true,
    "prompt": true,
    "receipts": 1,
-   "mapsResident": 50,
-   "maps": 50,
-   "vendorResident": 6,
-   "vendorMaps": 12,
+   "mapsResident": 47,
+   "maps": 47,
+   "vendorResident": 3,
+   "vendorMaps": 9,
    "fallback": 0,
-   "meanMs": 97.45,
-   "p95Ms": 103.76,
+   "meanMs": 103.85,
+   "p95Ms": 117.5,
    "notice": "1 / 4     No ice delivered. The meltwater cart went up to th",
    "still": "BenchMorningOrso.webp",
-   "audio": "WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; room Old Chimes",
+   "audio": "WorksMole 3.0m on 0.58; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.31; WardCoin 7.3m on 0.41; WardWood 14.2m on 0.41; WardChime 28.1m on 0.41; SlipWind 2.0m on 0.14; WorksSweep 4.6m on 0.22; WorksDew 93.6m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 2193,
-    "rmsLeft": 0.12919,
-    "rmsRight": 0.12457
+    "buffers": 1384,
+    "rmsLeft": 0.02692,
+    "rmsRight": 0.02462
    }
   },
   {
@@ -91,15 +91,15 @@
    "vendorResident": 0,
    "vendorMaps": 0,
    "fallback": 0,
-   "meanMs": 96.87,
-   "p95Ms": 102.79,
+   "meanMs": 108.65,
+   "p95Ms": 122.62,
    "notice": "1 / 4     No ice delivered. The meltwater cart went up to th",
    "still": "BenchMorningCart.webp",
-   "audio": "WardLoom 4.5m on 0.34; WorksPorter 3.5m on 0.00; StillHour 3.6m on 0.16; room Old Chimes",
+   "audio": "WorksMole 4.5m on 0.58; WorksPorter 3.5m on 0.00; StillHour 3.6m on 0.31; WardCoin 9.6m on 0.41; WardWood 16.5m on 0.41; WardChime 30.4m on 0.41; SlipWind 3.0m on 0.14; WorksSweep 6.0m on 0.22; WorksDew 94.6m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 1308,
-    "rmsLeft": 0.13683,
-    "rmsRight": 0.13045
+    "buffers": 1466,
+    "rmsLeft": 0.03609,
+    "rmsRight": 0.01253
    }
   },
   {
@@ -110,20 +110,20 @@
    "counterSolid": true,
    "prompt": true,
    "receipts": 2,
-   "mapsResident": 30,
-   "maps": 30,
-   "vendorResident": 12,
-   "vendorMaps": 24,
+   "mapsResident": 24,
+   "maps": 24,
+   "vendorResident": 6,
+   "vendorMaps": 18,
    "fallback": 0,
-   "meanMs": 97.99,
-   "p95Ms": 103.88,
+   "meanMs": 104.53,
+   "p95Ms": 111.83,
    "notice": "2 / 4     Paid for twelve barrels. All twelve arrived full o",
    "still": "BenchMorningPear.webp",
-   "audio": "WardLoom 6.6m on 0.34; WorksPorter 10.8m on 0.00; StillHour 7.6m on 0.16; room Old Chimes",
+   "audio": "WorksMole 6.6m on 0.58; WorksPorter 10.8m on 0.00; StillHour 7.6m on 0.31; WardCoin 2.3m on 0.41; WardWood 7.5m on 0.41; WardChime 21.2m on 0.41; SlipWind 7.4m on 0.14; WorksSweep 6.7m on 0.22; WorksDew 91.6m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 1653,
-    "rmsLeft": 0.13027,
-    "rmsRight": 0.12712
+    "buffers": 1764,
+    "rmsLeft": 0.01701,
+    "rmsRight": 0.03665
    }
   },
   {
@@ -134,20 +134,20 @@
    "counterSolid": true,
    "prompt": true,
    "receipts": 3,
-   "mapsResident": 18,
-   "maps": 18,
-   "vendorResident": 12,
-   "vendorMaps": 24,
+   "mapsResident": 12,
+   "maps": 12,
+   "vendorResident": 6,
+   "vendorMaps": 18,
    "fallback": 0,
-   "meanMs": 98.49,
-   "p95Ms": 103.54,
+   "meanMs": 105.38,
+   "p95Ms": 112.7,
    "notice": "3 / 4     A fresh kiln seal on every barrel. The warden lent",
    "still": "BenchMorningPottery.webp",
-   "audio": "WardLoom 13.2m on 0.34; WorksPorter 17.5m on 0.00; StillHour 14.3m on 0.16; room Old Chimes",
+   "audio": "WorksMole 13.2m on 0.58; WorksPorter 17.5m on 0.00; StillHour 14.3m on 0.31; WardCoin 7.3m on 0.41; WardWood 2.3m on 0.41; WardChime 14.2m on 0.41; SlipWind 14.2m on 0.14; WorksSweep 12.7m on 0.22; WorksDew 89.7m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 1663,
-    "rmsLeft": 0.12838,
-    "rmsRight": 0.12426
+    "buffers": 1778,
+    "rmsLeft": 0.01491,
+    "rmsRight": 0.02902
    }
   },
   {
@@ -158,20 +158,20 @@
    "counterSolid": true,
    "prompt": true,
    "receipts": 4,
-   "mapsResident": 18,
-   "maps": 18,
-   "vendorResident": 9,
-   "vendorMaps": 21,
+   "mapsResident": 15,
+   "maps": 15,
+   "vendorResident": 6,
+   "vendorMaps": 18,
    "fallback": 0,
-   "meanMs": 97.96,
-   "p95Ms": 103.53,
+   "meanMs": 106.23,
+   "p95Ms": 116.56,
    "notice": "The warden sells the market's water twice. His own meter era",
    "still": "BenchMorningInstruments.webp",
-   "audio": "WardLoom 78.3m on 0.34; WorksPorter 81.7m on 0.00; StillHour 79.4m on 0.16; room street",
+   "audio": "WorksMole 78.3m on 0.58; WorksPorter 81.7m on 0.00; StillHour 79.4m on 0.31; WardCoin 74.4m on 0.41; WardWood 69.4m on 0.41; WardChime 61.1m on 0.41; SlipWind 80.2m on 0.14; WorksSweep 77.0m on 0.22; WorksDew 44.8m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 1761,
-    "rmsLeft": 0.1321,
-    "rmsRight": 0.12702
+    "buffers": 1891,
+    "rmsLeft": 0.01303,
+    "rmsRight": 0.01292
    }
   },
   {
@@ -187,22 +187,22 @@
    "vendorResident": 0,
    "vendorMaps": 0,
    "fallback": 0,
-   "meanMs": 92.76,
-   "p95Ms": 97.62,
+   "meanMs": 102.25,
+   "p95Ms": 114.17,
    "notice": "Cistern water     /     Cool and clear",
    "still": "BenchMorningTap.webp",
-   "audio": "WardLoom 92.6m on 0.34; WorksPorter 94.1m on 0.00; StillHour 93.3m on 0.16; room street",
+   "audio": "WorksMole 92.6m on 0.58; WorksPorter 94.1m on 0.00; StillHour 93.3m on 0.31; WardCoin 91.5m on 0.41; WardWood 89.5m on 0.41; WardChime 88.0m on 0.41; SlipWind 94.4m on 0.14; WorksSweep 91.2m on 0.22; WorksDew 2.1m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 1872,
-    "rmsLeft": 0.12729,
-    "rmsRight": 0.12297
+    "buffers": 2052,
+    "rmsLeft": 0.0094,
+    "rmsRight": 0.00887
    }
   },
   {
    "index": 8,
    "name": "Skyline",
    "frame": 3600,
-   "stand": false,
+   "stand": true,
    "counterSolid": true,
    "prompt": true,
    "receipts": 4,
@@ -211,41 +211,101 @@
    "vendorResident": 0,
    "vendorMaps": 0,
    "fallback": 0,
-   "meanMs": 88.52,
-   "p95Ms": 94.6,
+   "meanMs": 97.64,
+   "p95Ms": 110.64,
    "notice": "Cistern water     /     Cool and clear",
    "still": "BenchMorningSkyline.webp",
-   "audio": "WardLoom 62.6m on 0.34; WorksPorter 64.6m on 0.00; StillHour 63.4m on 0.16; room Old Chimes",
+   "audio": "WorksMole 63.6m on 0.58; WorksPorter 65.6m on 0.00; StillHour 64.4m on 0.31; WardCoin 61.9m on 0.41; WardWood 59.4m on 0.41; WardChime 57.7m on 0.41; SlipWind 65.5m on 0.14; WorksSweep 62.2m on 0.22; WorksDew 28.4m on 0.20; room Old Chimes",
    "mixer": {
-    "buffers": 2489,
-    "rmsLeft": 0.12992,
-    "rmsRight": 0.1254
+    "buffers": 2746,
+    "rmsLeft": 0.00893,
+    "rmsRight": 0.00862
    }
   }
  ],
  "audioStarts": [
   [
-   "WardLoom",
-   "0.34",
+   "WorksMole",
+   "0.58",
    "1",
-   "8.98"
+   "16.67"
   ],
   [
    "WorksPorter",
    "0.00",
    "1",
-   "8.99"
+   "16.67"
   ],
   [
    "StillHour",
-   "0.16",
+   "0.31",
    "0",
-   "8.99"
+   "16.68"
+  ],
+  [
+   "WardCoin",
+   "0.41",
+   "1",
+   "16.68"
+  ],
+  [
+   "WardWood",
+   "0.41",
+   "1",
+   "16.69"
+  ],
+  [
+   "WardChime",
+   "0.41",
+   "1",
+   "16.69"
+  ],
+  [
+   "SlipWind",
+   "0.14",
+   "0",
+   "16.70"
+  ],
+  [
+   "WorksSweep",
+   "0.22",
+   "1",
+   "16.70"
+  ],
+  [
+   "WorksDew",
+   "0.20",
+   "1",
+   "16.71"
   ]
  ],
+ "duck": {
+  "scoreOnly": 0.01158,
+  "withLoops": 0.02352,
+  "loops": 0.02047,
+  "marginDb": 4.9
+ },
+ "exchange": [
+  "ready lengths 4.57 5.28",
+  "starts, morning 1",
+  "line 0 Porter_Ice at X=-2932.560 Y=-449081.940 Z=518.544 speech 1 side left -16.4 m from 18.7 m",
+  "line 1 Orso_Count at X=-2822.720 Y=-448965.183 Z=534.228 speech 1 side right 0.4 m from 3.2 m",
+  "done after 11.0 s"
+ ],
+ "towers": [
+  "BENCH towers 0 live 3 strikes 0 hoists 1 wind 0.18",
+  "BENCH towers 1 live 3 strikes 0 hoists 1 wind 0.63",
+  "BENCH towers 2 live 3 strikes 6 hoists 2 wind -0.26",
+  "BENCH towers 3 live 3 strikes 6 hoists 2 wind 0.38",
+  "BENCH towers 4 live 3 strikes 6 hoists 3 wind 0.42",
+  "BENCH towers 5 live 3 strikes 12 hoists 3 wind 0.26",
+  "BENCH towers 6 live 0 strikes 12 hoists 3 wind 0.26",
+  "BENCH towers 7 live 2 strikes 12 hoists 3 wind 0.42",
+  "BENCH towers 8 live 2 strikes 18 hoists 3 wind 0.57"
+ ],
  "film": "Saved/Studio/Westgate/Bench/Morning.mp4",
- "filmBytes": 67336299,
- "filmSha": "6f2c08be03b63425d1d1c6f72d2c21cc3108a22b2006468d08635b05b882e947",
- "module": "8742a8993844339a221a10e35f070a1d347746a3b8ed451da4512f9c637665b2",
+ "filmBytes": 67847026,
+ "filmSha": "cad616ab2f8a22639fddb2e147ca852de85298ab9d59efac09d4ecdf03533871",
+ "module": "dbaee0b513bb38a906c07d373d6779993876eee30864573e8671dea18b94b76e",
  "edition": null
 }

@@ -38,6 +38,7 @@
         BenchMeter->Left=BenchMeter->Right=0.;BenchMeter->Buffers.store(0);BenchMeter->Open.store(true);
     }
     int BenchFrame=0,BenchStopAt=-1;
+    double BenchScoreOnly=0.;
     double BenchWall=0.;
     TArray<double> BenchTimes;
     Z BenchEyeA,BenchEyeB;FRotator BenchAimA,BenchAimB;float BenchFovA=70.f,BenchFovB=70.f;
@@ -104,8 +105,13 @@
             return true;
         }
         // Skyline: from the park centre, looking up over the market towards the towers.
+        // Step back along the same view line until the spot clears the cistern beds.
         const V Out=(Moth->Centre-B->Site).GetSafeNormal();
-        Here=B->Site-Out*6.;
+        for(double Back:{6.,6.5,7.,7.5,8.,8.5})
+        {
+            Here=B->Site-Out*Back;
+            if(Allowed(Here,false))break;
+        }
         Look=FRotator(14.,Z(Out,0).Rotation().Yaw,0.);
         Stream(true);
         Eye=Anchor+Z(Here-Shift,Height(Here)+.14+1.7)*100.;Aim=Look;Fov=66.f;
@@ -158,6 +164,7 @@
         UE_LOG(LogTemp,Display,TEXT("BENCH stop %d %s frame %d stand %d counter %d prompt %d receipts %d maps %d/%d vendors %d/%d fallback %d ms %.2f p95 %.2f notice %s"),
             Index,Stop.Name,BenchFrame,Stand,Solid,Prompt,Impressions(),Resident,Maps,VendorResident,VendorMaps,Fallback,Mean,P95,*Notice.Left(60));
         UE_LOG(LogTemp,Display,TEXT("BENCH audio %d %s"),Index,*MarketAudioReport());
+        UE_LOG(LogTemp,Display,TEXT("BENCH towers %d live %d strikes %d hoists %d wind %.2f"),Index,TowerPieces.Num(),TowerStrikesHeard,HoistCycles,MarketWind);
         if(BenchMeter)
         {
             BenchMeter->Open.store(false);
@@ -209,6 +216,28 @@
             if(Stop.Trade==-5)ReviewAim.Yaw=BenchAimB.Yaw-22.+44.*BenchEase(Hold/40.);
             else if(Stop.Trade==-1)ReviewEye=BenchEyeB+Z(0,0,0)+(FRotator(0,BenchAimB.Yaw,0).Vector()*(Hold*28.));
             else ReviewAim.Yaw=BenchAimB.Yaw+2.5*FMath::Sin(Hold*.35);
+        }
+        // At Orso's counter: two seconds of the score alone, then two with the
+        // market loops, metered separately, so the loops can be placed against it.
+        if(Stop.Trade==0)
+        {
+            const double Tick=1./(2*BenchRate);
+            if(FMath::IsNearlyEqual(Since,Travel+8.,Tick)){HushMarket(true);BenchMeterOn(true);}
+            if(FMath::IsNearlyEqual(Since,Travel+10.,Tick) && BenchMeter)
+            {
+                const int32 Heard=BenchMeter->Buffers.load();
+                BenchScoreOnly=Heard?FMath::Sqrt((BenchMeter->Left+BenchMeter->Right)/Heard/512.):0.;
+                HushMarket(false);BenchMeterOn(true);
+            }
+            if(FMath::IsNearlyEqual(Since,Travel+12.,Tick) && BenchMeter)
+            {
+                const int32 Heard=BenchMeter->Buffers.load();
+                const double With=Heard?FMath::Sqrt((BenchMeter->Left+BenchMeter->Right)/Heard/512.):0.;
+                const double Loops=FMath::Sqrt(FMath::Max(0.,With*With-BenchScoreOnly*BenchScoreOnly));
+                UE_LOG(LogTemp,Display,TEXT("BENCH duck score %.5f with %.5f loops %.5f margin %.1f dB"),BenchScoreOnly,With,Loops,
+                    (Loops>0. && BenchScoreOnly>0.)?20.*FMath::LogX(10.,Loops/BenchScoreOnly):0.);
+                BenchMeterOn(true);
+            }
         }
         // The work at each stop happens once the camera has settled.
         if(FMath::IsNearlyEqual(Since,Travel+2.,1./(2*BenchRate)))

@@ -32,7 +32,7 @@ The [residency check](../.agents/skills/unreal-import-fidelity/scripts/residency
 
 The Moth Salt Fish pitch on the main charter parcel now has a permanent proprietor. Orso Moth stands 1.02 m behind the counter on the vendor side, facing the street, and works a fifteen-second reel of five three-second actions: weighing, wrapping, serving, acknowledging a customer and closing up. His body uses Brine's 64-bone skeleton with the 38 facial controls. The oilskin apron is a separate skeletal mesh that follows the body as a leader pose. Both reuse the compiled skin and clothing materials. The figure is attached to the streamed block for the parcel and is retired with it. The bare garden switch places nobody.
 
-When the player stands at his counter, the reel cuts to the greeting on the next shared rest between actions. Away from a customer the greeting is skipped two times in three. The salt fish stock and the docket are unchanged. His skin and apron maps are requested at full resolution within 24 m, with the same refresh rule as the stock. There is no daily routine yet; the game exposes no clock to drive one.
+When the player stands at his counter, the reel cuts to the greeting on the next shared rest between actions. Away from a customer, an action outside the current phase's work is replaced at the next rest three times in four (`Key(...)%4` in `TendMoth`) by one of that phase's actions; the greeting is one of the midday actions. The salt fish stock and the docket are unchanged. His skin and apron maps are requested at full resolution within 24 m, with the same refresh rule as the stock. His routine follows the market day clock (`MarketClock` in `Moth.inl`, described below): the phase picks what he works at.
 
 The Windows test adds a thirteenth camera at conversation distance, 2.5 m from the street side at eye height, and checks that the proprietor exists on the current block, that the counter prompt reaches him, that a forced cut lands on the greeting segment, and that every observed skin and oilskin map is fully resident. The [Blender studies](../Saved/Studio/Moth/Blender) came from `Tools/moth_tailor.py` and `Tools/moth_look.py`; the import receipt is `Art/Moth/imported.json`.
 
@@ -45,7 +45,7 @@ The Windows test adds a thirteenth camera at conversation distance, 2.5 m from t
 | Texture uses at the counter camera | 29 / 29 full chain, 29 distinct maps |
 | Counter camera, Control against Live | mean RGB difference 32.1 |
 
-Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. Still below the brief: no ice porter and no delivery discrepancy.
+Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. The ice porter and the delivery discrepancy once listed here as missing are now in the code; see the ice porter and the tally below.
 
 ### The counter and the market
 
@@ -57,6 +57,8 @@ Each fal casting is 50,000 triangles, so the dressing adds exactly one casting, 
 
 The market day is a twelve-minute clock for the Old Chimes visitor, four minutes a phase: morning deliveries, midday trade, evening cleanup. `-MarketPhase=Morning|Midday|Evening` fixes it for matched captures. When the phase turns, the three charter parcels retire and build again with the new stock, cart and canopy; nothing else in the city, and no story time or save, is touched. In the morning the parcels stack behind full trays, the cart carries two ice blocks and Orso weighs and wraps. At midday he trades, serves and greets. In the evening one fish is left, salt is heaped in the empty trays, the vendor-side bolt is rolled onto the ridge, the cart is gone and he closes up.
 
+Orso also carries a line no other fish house does: split, pressed salt cod, laid flat at the front of the centre tray below the upright fish. It is procedural (a thin skin-side slab with a pale kite-shaped top, 14 triangles each, no casting), three in the morning, two at midday and the last one in the evening, so it runs down with the rest of the stock. It is there so that his trays never repeat another salt-fish house's plan: without it his midday trays (three fish) matched plan row 11 and his evening trays (salt, fish, salt) matched row 6, which the fish trade's order 6 shows on parcel (-12,3) if that parcel's Salt gives the trade a third permit. With it, his centre tray holds fish and salt cod in every phase, which no row of the twelve plans holds. Not verified: the slabs have not been built or seen in Unreal; whether they clear the S02 casting's footprint in the centre tray and read at the counter camera rests on the next run and stills; the face counts in the table below were recorded before the brine and salt decals, the trade-link pieces and the salt cod, so they are not current; by count the salt cod alone adds 42, 28 and 14 faces in the morning, midday and evening over a run of the same phase without it, and leaves the castings at 4, 4 and 2. The formal gate (round 3) still reports EN-07 as UNKNOWN with the Moth evening clash, because its model of the Moth goods (`moth_plans()`) is fixed in the gate and reads only the shared salt-fish branch, not the Moth-only tail where the salt cod is drawn; the gate needs re-deriving before it can confirm this.
+
 | Check (editor launcher, 1280 × 720) | Morning | Midday | Evening |
 | --- | ---: | ---: | ---: |
 | Dressing faces added at LOD 2 | 9,446 | 9,218 | 8,624 |
@@ -67,7 +69,7 @@ The market day is a twelve-minute clock for the Old Chimes visitor, four minutes
 | Counter camera, Control against Live, mean RGB | 33.1 | 32.9 | 32.2 |
 | Orso at the forced cut | greeting 9.01 s | greeting 9.01 s | greeting 9.01 s |
 
-Not verified: the day clock turning during play (only the command-line phases were captured), the cart from a close camera, the packaged game. Still below the brief: no ice porter walking the cart in, no delivery discrepancy, no clockwork helper beyond the brine drum, no sound for the helper or the cart, and stains that are flat tiles rather than decals.
+Not verified: the day clock turning during play (only the command-line phases were captured), the cart from a close camera, the packaged game. Still below the brief: no clockwork helper beyond the brine drum, no sound for the helper or the cart, and stains that are flat tiles rather than decals.
 
 ### Permanent vendors
 
@@ -149,29 +151,56 @@ Not verified: the families from street level inside the tower districts themselv
 | Evening cleanup, night | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.9 / 98.7 |
 | Evening cleanup, night | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 88.5 / 95.6 |
 
-`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks, so a fresh checkout must restore the runtime archives and then run `Tools/VendorLods.ps1` again, or the next runtime release must carry the LOD-bearing assets. Not verified: a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: no ice porter, no delivery discrepancy, two vendor faces, towers whose lower floors repeat, no audio on the route.
+`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks, so a fresh checkout must restore the runtime archives and then run `Tools/VendorLods.ps1` again, or the next runtime release must carry the LOD-bearing assets. Not verified: a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night now falls with the evening phase, or at any phase with `-MarketNight`: the sun sits at a dusk angle and dims with the sky and the fog, the ambient falls, the exposure opens two stops and every city lantern goes from 18 to 44 candelas; the evening film, stills and numbers above predate this change and are daylit, and no night run has been filmed yet. Still below the brief: vendor faces from only two sculpts (the two cast faces plus eight heads deformed from them in `Tools/vendor_heads.py`, so at most ten faces for fifteen vendors), towers whose lower floors repeat, no audio on the route.
 
 ### The ice porter and the tally
 
-Each morning **Wes Claywyn**, named from the register and not from any sign, hauls the hand cart in along the vendor walk from the western end of the row at the pace of Mara's hurry (1.11 m/s), parks it at the row end, carries a block to Orso's counter, shares a beat with him (his reel cuts to the greeting while she stands there), sets the block down by the refuse side of the counter and goes back the way she came. The cart is a moving piece now ([`Porter.inl`](../Source/Torrid/Porter.inl)): walked in each morning, parked through midday with its own collision block, gone by evening. Every walk position she uses is checked against the same rule as the residents when she is seated; the count is logged.
+Each morning **Wes Claywyn**, named from the register and not from any sign, hauls the hand cart in along the vendor walk from the western end of the row at the pace of Mara's hurry (1.11 m/s), parks it at the row end, carries a block to Orso's counter, shares a beat with him (his reel cuts to the greeting while she stands there), sets the block down by the refuse side of the counter and goes back the way she came. The cart is a moving piece now ([`Porter.inl`](../Source/Torrid/Porter.inl)): walked in each morning, parked through midday with its own collision block over its whole footprint, gone by evening, and shown only where nobody stands. Every walk position she uses is checked against the same rule as the residents when she is seated; the count is logged.
 
 At the Moth counter the docket key reads a fifth item once the docket is held: Orso's ice tally, paid for 240 litres against the porter's chit for 240 and a drum that took 190. It does not count towards the four trades; when the deduction fires it adds one line about the fifty litres that went up the same hill. The test reads the Moth counter twice and sees the tally exactly once.
 
-PORTER_TABLE
+The porter's morning is a fixed schedule in `TendPorter`, timed from when she is seated, less any time she has held for someone in her path. The positions are pitch-local metres along the row and across it (the counter is at 0, the walk at 2.47). The end times use the documented pace of 1.11 m/s; the code takes her speed from the length of Mara's hurry clip (1.0028 m a cycle).
 
-Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
+| Stage | What the code does | Position | Clip | Stage ends at | At 1.11 m/s |
+| --- | --- | --- | --- | --- | ---: |
+| 0 | Hauls the cart in from the western end, the cart 1.25 m behind her | along −27 to −3.3, across 2.47 | hurry | Haul = (CartX − FarX) / v = 23.7 / v | 21.35 s |
+| 1 | Parks the cart (it gains its collision block) and steps across to the counter side | along −3.3, across 2.47 to 1.95 | gesture | Haul + 1.5 s | 22.85 s |
+| 2 | Carries the block to the counter | along −3.3 to −1.35, across 1.95 | hurry | + Carry, Carry = abs(CartX + 1.35) / v × 1.2 = 2.108 s | 24.96 s |
+| 3 | The beat: the block is set down by the counter (−1.25, 0.3, 0.938 m up) and Orso cuts to the greeting | along −1.35, across 1.95 | gesture | + 4.5 s | 29.46 s |
+| 4 | Walks back to the cart | along −1.35 to −3.3, across 1.95 | hurry | + Carry | 31.57 s |
+| 5 | Walks back out to the west | along −3.3 to −27, across 1.95 to 2.47 over the first 1.5 s | hurry | + Haul | 52.92 s |
+| 6 | Hidden; logs that she left | none | none | none | none |
+
+Carry takes the distance from the cart to the counter as a magnitude, so every stage is positive and the stages run 0 to 6 in order. Earlier `Carry = (CartX + 1.35) / v × 1.2` was negative, so stages 2 and 4 were skipped, she jumped 1.95 m and then about 4.3 m, and `PorterBeat` was never cleared. Stage 5 now eases across from the counter line to the walk over 1.5 s instead of stepping 0.52 m sideways. The times above are worked out from the code, not measured; the real pace follows the hurry clip's length. Not verified: a morning run's `MOTH porter ... stage N` log with all seven stages.
+
+Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), and that neither she nor the cart she pulls ever passes through the player or shuts them in. What the code does: each frame she works out where her schedule would put her and takes that step only if it is clear. Her own step (`PorterBlocked`) is swept along its direction, with 0.45 m more ahead of it, against the player, every resident on the street and every vendor; if it would take her within 0.55 m of any of them, and nearer than she already is, she holds where she stands and her clock pauses. The same move is also swept for what moves with her (`PorterSweeps`): the cart she pulls in stage 0 (1.25 m behind her, turned across the walk; from `DrawCart`, its wheels reach 0.44 m either side of her line, its handles 1.515 m from its centre and its tailboard 0.775 m) and the ice block she carries in stages 0 to 2 (from `DrawIce` on her rig, 0.175 m either side and 0.21 to 0.47 m ahead of her, turning with her). The sweep turns her in place from the yaw she is drawn at to the new one, since a stage change turns her at once, and then moves her with 0.45 m more ahead, in samples 0.02 m and 2 degrees apart. If the cart or the ice would come within 0.35 m of the player or a resident, and nearer than it already is, she holds. That is 0.13 m more than the player's own 0.22 m padding, which covers the sampling. Vendors are left out of this sweep: along the row they stand 1.02 m in from their pitch's centre line, 1.45 m from her walk line where their pitch lines up with Orso's. A pitch can sit up to 0.7 m nearer her line than his, which puts its vendor 0.75 m from it: the cart's 0.44 m then passes them at about 0.3 m, outside the 0.22 m padding but inside the 0.35 m she keeps from the player. Adding vendors to the sweep would hold her for good beside such a pitch, since vendors never move. This applies to every moving stage in the direction she is actually going, including the stage 1 step across from the walk to the counter line, the turn at the start of it, and the eased return in stage 5. So a person in her way stops her and the cart about a metre short. One beside her path is passed no nearer than 0.55 m by her, and the cart and the ice stay outside the player's 0.22 m padding.
+
+The cart is made hidden when the block is built and is shown only where nobody is. In the morning she is not seated (her clock does not start, and the cart and the ice are not shown) while the player or a resident stands within 0.6 m of her seat at the west end of the walk, or within 0.35 m of the cart or the ice in her first pose. If her rig fails to bind, the morning cart is never shown. At midday the cart is first shown when it parks. It parks only while the player stands at least 0.45 m from its whole footprint, handles included, which puts them outside its collision block. That block (`CartBox`) now covers the whole footprint, handles included, padded 0.22 m like every other solid, so a player can no longer walk through the parked handles. She holds before parking while the player stands that near. If they stay for 3 s she leaves the cart unparked (shown, standing where she let go of it, passable), and it parks once they step away, even after she has gone. That release gives up only the parking, and her next step is checked like any other, so it never moves her into them.
+
+The cart also never parks where its block would shut anyone in. The first time parking is asked about after a seating, `CartLeavesWay` lays a 5 cm grid 2.5 m round `CartBox` over the solids `Allowed()` reads. Every free cell next to the block must reach every other one without crossing it. Then any way that ran over the cart's place still runs round it, so the block cuts no space off. If that fails the cart stays unparked and passable for the phase, and a warning is logged. A throwaway Python check of the Moth stall's own solids (the counter, the four posts and the refuse basket, with or without a neighbouring stall 7 m west, set up to 0.7 m either way across the row) found every way left open. But some of the ways round the block are narrow. Between the block and the west end of the counter, the ways out are the 0.1 m gaps between the block and the two west posts and the 0.2 m strip between the counter and the street-side post. Those are gaps for the player's point between padded solids: 0.54 m and 0.65 m between the real faces. Before the block covered the handles, that spot had an open way out to the street. The player moves in steps of up to 0.12 m and slides only along the world's axes, so a gap that narrow may be hard to find. So the same pass also marks, with the block and without it, every cell that reaches the edge of the grid by gaps of at least 0.24 m (0.68 m between real faces). The cart does not park, and she holds before parking as she does for the footprint, while the player stands where such a way out existed without the block but not with it (`CartFreesPlayer`). For the Moth stall that is the space between the block and the counter's west end. They can still walk in there after it has parked, by the narrow gaps they came in by. Not checked: the block's other solids in the game, and how the player's movement copes with those gaps. Neither the porter nor the moving cart has collision, so neither can pin the player. Only the parked block is solid.
+
+She has no way around anyone: she waits for as long as someone stands in her way, and the stage times in the table above then come later by the time held. With no one in her way she never holds and the table is unchanged. A morning run logs `MOTH porter waits N held S s` each time a hold ends. On leaving it logs `... overlaps K residents R`: the frames, held or not, in which the player (K) or a resident (R) stood within 0.45 m of her, or within 0.22 m of the ice she carries or of the cart wherever it is shown. Residents do not avoid her and can still walk into her or the cart (R). A player who walks into her, or into the cart while it rolls or stands unparked, counts in K. The line is written only when she leaves, so a reseating (the block leaving LOD 2, or the phase turning) drops an unfinished walk's count. None of this has been run. The only check is a throwaway Python re-implementation of the rule (not kept in the repository). It used her path from the code's own schedule at 0.3, 1.11 and 3.34 m/s and 20 and 60 frames a second, with a player standing still at every point of a 5 cm grid over the walk, the cart's places and the counter side. It found no approach closer than 0.55 m by her and none closer than 0.34 m by the cart or the ice (sampled between frames, turns included, against the 0.22 m padding). It found no parking nearer than 0.45 m, and no seating or midday showing onto the player. A moving player, and residents, were not modelled. Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
 
 ### Decals and the approach camera
 
 The brine rings and salt crust are projected decals now: two 2K masks drawn locally by [`Tools/moth_masks.py`](../Tools/moth_masks.py) (ring and spill noise, crust speckle), imported and built into `M_Brine_Decal` and `M_Salt_Decal` by [`Tools/moth_decals.py`](../Tools/moth_decals.py) as deferred decals with a mask-driven opacity, a dark wet colour at low roughness and a pale dry one at high roughness. Four decal components cover the counter top and the paving behind it, with no triangles added. The Tram 02 approach camera stands 4.2 m up with a 13-degree pitch, so the crowns clear the frame and no passer-by fills the foreground.
 
-DECAL_TABLE
+The four decals as `DressDecals` lays them, in pitch-local metres (the counter top is 0.938 m up):
+
+| Decal | Material | Centre (along, across, height) | Footprint | Projection depth | Yaw | Sort order |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Counter, brine | `M_Brine_Decal` | 0, 0, 0.958 | 2.5 × 1.02 m | 0.2 m | 0° | 10 |
+| Counter, salt | `M_Salt_Decal` | 0, 0.02, 0.958 | 2.5 × 1.02 m | 0.2 m | 180° | 11 |
+| Paving, brine | `M_Brine_Decal` | 0.3, 0.95, 0.19 | 1.7 × 0.8 m | 0.1 m | 37° | 10 |
+| Paving, salt | `M_Salt_Decal` | −0.2, 1.05, 0.19 | 3.2 × 0.6 m | 0.1 m | 205° | 11 |
+
+Each one fades out below a screen size of 0.002 and is removed with the Moth block in `RetireMoth`. If either material fails to load, no decal is placed and `MOTH decals missing` is logged.
 
 Not verified: decals under the night sun, decal cost on the GPU (not measured), the packaged game. Still below the brief: the masks are procedural noise, not photographed salt; one ring pattern repeats on counter and paving.
 
 ### Route audio
 
-The Old Chimes market plays three installed ElevenLabs masters, never regenerated, as looping emitters through the game's own spatial path from the spatial-audio pass: `UTideAudio::LoopOn`, a small public entry added for this, makes a mono point-source loop on a component and sends it through `Emit`, so each loop takes the machine attenuation space (inner and outer radii, the custom falloff, the low-pass with distance, occlusion traces on the visibility channel and the reverb send) or the wide passing space for the bed. The loom clatter sits on the brine helper's drum, the porters' works on the ice cart while it rolls, the still-hour bed over the counter. Old Chimes has its own reverb room, a sixth area in the location table (cloth canopies over stone paving, 0.94 s decay) that the visitor enters inside the charter parcels and leaves beyond them; the street room returns outside. The tap keeps its existing cue. [`MarketAudio.inl`](../Source/Torrid/MarketAudio.inl) holds the market side; the engine side is in `TideAudio.cpp`.
+The Old Chimes market plays three installed ElevenLabs masters, never regenerated, as looping emitters through the game's own spatial path from the spatial-audio pass: `UTideAudio::LoopOn`, a small public entry added for this, makes a mono point-source loop on a component and sends it through `Emit`, so each loop takes the machine attenuation space (inner and outer radii, the custom falloff, the low-pass with distance, occlusion traces on the visibility channel and the reverb send) or the wide passing space for the bed. The mole's gear rasp and regulator hum sit on the brine helper's drum and sound only while the drum turns on its schedule, the porters' works on the ice cart while it rolls, the still-hour bed over the counter. Old Chimes has its own reverb room, a sixth area in the location table (cloth canopies over stone paving, 0.94 s decay) that the visitor enters inside the charter parcels and leaves beyond them; the street room returns outside. The tap keeps its existing cue. [`MarketAudio.inl`](../Source/Torrid/MarketAudio.inl) holds the market side; the engine side is in `TideAudio.cpp`.
 
 **Dependency.** From this pass on, the Old Chimes branch depends on the spatial-audio branch (`claude/spatial-audio-tide`, commit 22f0dc0, merged in from main): the market loops call its `Emit` path and its area table.
 
@@ -183,7 +212,7 @@ The benchmark logs each emitter's distance, state and the current room at every 
 | Midday | 3 | WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; room Old Chimes |
 | Evening | 2 | WardLoom 3.0m on 0.34; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; StillHour 16.9m on 0.16; room Old Chimes |
 
-Not verified: the mix by ear (the films are captured on the null mixer, which drives the emitters without a device), occlusion in practice (the street meshes carry no collision, so the traces find nothing), the packaged game. Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market, and the area switch restarts the street song at the market boundary because the area table ties music to room.
+Not verified: the mix by ear (the films are captured on the null mixer, which drives the emitters without a device), occlusion in practice (near street blocks now carry a hidden copy of their surfaces more than 0.3 m above the ground that blocks only the visibility channel, on a separate actor because the trace ignores the sound's owner, and switched off indoors, but no meter reading with and without an occluder has been taken), the packaged game. Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market, and the area switch restarts the street song at the market boundary because the area table ties music to room.
 
 ### The packaged build
 
@@ -220,6 +249,61 @@ Worst mean RGB difference 2.31 of 255 against a threshold of 4: pass. Every pack
 | Evening | Instruments | 1.60 | 98.2 / 96.0 |
 | Evening | Public tap | 1.44 | 92.9 / 89.6 |
 | Evening | Skyline | 0.50 | 88.5 / 85.1 |
+
+### Vendor heads
+
+The row had two faces. `Tools/vendor_heads.py` derives more from the Sef and Mara cast sculpts in background Blender: one smooth deformation of the head (skull width, jaw depth, nose, brow ridge, cheek fullness, chin) applied to the rest mesh and carried onto the face bones, so lids, lips and teeth travel with the flesh. Weights, UVs, materials and the rest of the body are untouched. The recipes live in `Art/Vendors/recipes.json`; each export is digested into `Art/Vendors/cuts.json`.
+
+It took three rounds, judged on matched Workbench portraits (`Tools/vendor_portraits.py`, front and three-quarter, same camera for every head) and on two figures: the mean head shift from the source in millimetres (distinctness at 2.5 m) and whether the mouth stayed closed.
+
+| Round | Recipes | Mean shift | Result |
+|---|---|---|---|
+| 1 | subtle (skull .92 to 1.09, nose .8 to 1.35) | 0.4 to 1.4 mm | too close to the source at the counter distance |
+| 2 | amplified (skull .82 to 1.2, nose .55 to 1.95, chin −1.6 to 2.2) | 0.9 to 3.1 mm | V2, V3 and V5 split the mouth where the jaw ramp crossed the lips |
+| 3 | round 2 with the lips held and the jaw ramp started under them | 0.15 to 2.6 mm | mouths intact on all twelve; kept |
+
+Eight heads ship (`Art/Vendors/chosen.json`): V1, V2, V4 and V5 of each actor, the four with the largest shift that read as different people side by side. V3 and V6 are kept as rejects with their scores in `Art/Vendors/climb.json`. `Tools/import_vendor_heads.py` imports them on the street skeletons with the cast materials, `Tools/vendor_lods.py` gives them the same screen-size LODs as the source rigs, and `Vendors.inl` picks one per pitch by seed and place in the row; a derived Sef wears the sculpt's own coat, so the loom garments stay off him. A missing head keeps the source rig.
+
+### Crown styles and trade entrances
+
+The four tower trades had one crown each, so a street view with twenty towers repeated crowns three to eleven times (round 1: three builds per trade chosen by seed still left 3 to 11 duplicates per view). Round 2 reads a style from the lot's place on a 45 m lattice: index = column + 10 × row, mod 96. The nearest two lots that repeat a style stand 452 m apart, past the 420 m a view takes in, so the only way two crowns in one view can match is two tall lots inside one 45 m cell. The style splits into the build (three per trade), a height step (0.86 to 1.17), a radius step (0.9 to 1.12) and a brass-or-green trim. Each tall lot also shows its trade at the door: condensers a wet-stone gauge porch, pressure heads a riveted valve house, stores a loading dock with a hoist eye, bell houses a stepped portico with the municipal red.
+
+| Check | Round 1 | Round 2 |
+|---|---|---|
+| Duplicate crowns per view (all shots, four captures) | 3 to 11 | 0 |
+| Kinds in the Red Instruments view (21 towers) | 10 | 21 |
+| Geometry over the plain-tower control | +0.11% | +0.12% (6,405,285 to 6,413,052) |
+
+### Porter avoidance
+
+Wes Claywyn checks 1.1 m ahead against the player and the street people each frame she moves. While someone stands there she holds, and the clock she walks by stops with her, so her stages keep their timing. Overlaps under 0.45 m are counted every frame. Morning route: waits 0, overlaps 0, held 0.0 s.
+
+### Score duck and loop density
+
+Six more positioned loops sit at the stalls through the installed cue path: coin at the nearest pear house, wood at the pottery, chime at the instrument pitch, wind over the canopy, the sweep at the swept walk and the fan hum. The street song no longer restarts at the Old Chimes room switch: when both areas share a track, the audio moves only the reverb and remixes. The benchmark hushes the loops at Orso's counter and reads the score alone, then the loops alone, from the main submix.
+
+| Round | Duck in the market | Counter loops | Margin, loops over score (dB) |
+|---|---|---|---|
+| 1 | 0.35 | .34 / .16 / .24 / .12 | 2.9 / −0.5 / −3.6 |
+| 2 | 0.12 | .42 / .22 / .30 / .16 | 1.8 / 4.9 / 5.0 |
+| 3 | 0.07 | .48 / .26 / .34 / .18 | 4.7 / 4.9 / 4.0 |
+| 4 | 0.07 | .58 / .31 / .41 / .22 | see Docs/Spindle/AudioClimb.json |
+
+The score-only reading stops falling below about 0.011: with the loops hushed, the meter still hears the street bed, wind and distant cues, so from round 3 the climb raises the counter loops instead of ducking further. The target is 6 dB in all three phases.
+
+### Live mechanisms
+
+Near the market the tall lots move. The store hoist lowers and raises its load on a 96 s cycle from the market clock with a lift cue at each start; the bell house rings the market hour (six strikes, twelve at midday) from a damped pendulum driven by strike impulses, each strike a positioned iron or full toll; the municipal red cloth hangs in eight strips that lean with a gust made of three sines. The pieces are procedural, hung on the block mesh at anchors the façade records, and retire with the block. The benchmark logs live pieces, strikes, hoist cycles and the wind value at every stop.
+
+### The counter exchange
+
+Two Fish Audio takes from the catalog (no new designs): the porter's "Morning ice, Orso. Four blocks, signed for." on the Woman voice 57d4a7fa and Orso's "Four. My tally says six left the yard." on the Old man voice 3d40669a, model s2.1-pro, 43 and 38 credits, 4.57 s and 5.28 s. The second pair of lines was quoted (96 credits) and not booked. Briefs are in Art/Moth; the ledgers with task IDs stay local.
+
+When she reaches the counter in the Morning phase her line plays at her head, then his at his, once per morning, through the positioned speech path. Orso's jaw, lips and press follow the recording's mouth pose; the porter's jaw opens on a poseable copy of her pose. The line shows as the notice with the speaker's name. The log records each line's played length against its source and the side it came from.
+
+### The contract
+
+`Docs/Spindle/Contract.json` freezes these criteria as testable properties; `Tools/old_chimes_contract.py` reads the delivered logs, films and files of one module digest and writes `ContractVerdicts.json`. A verdict is proved only for an exact predicate on the delivered data (duplicates, geometry growth, overlaps, head count, film digests); the duck margin, the looks and the frame times are measurements and stay "tested".
 
 ### Coverage and limits
 

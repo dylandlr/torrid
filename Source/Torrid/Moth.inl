@@ -116,14 +116,52 @@
         Helper[0]->SetRelativeTransform(FTransform(FQuat(Z::ForwardVector,HelperTheta),Pinion*100.)*HelperFrame);
         Helper[1]->SetRelativeTransform(FTransform(FQuat(Z::ForwardVector,-HelperTheta*.5),Wheel*100.)*HelperFrame);
     }
+    // The brine helper's job is Orso's brine trays, and its day follows the
+    // market's. Morning deliveries: it pumps brine up to fill the trays, long
+    // strokes with short rests. Midday trade: slow top-ups, a short stroke and
+    // a long rest. Evening cleanup: the shaft runs backwards and flushes the
+    // trays down to the drain. A shut brine valve stands it still.
+    bool BrineValve=true,HelperTurning=false;
+    double HelperDuty=0.;
     void TurnHelper()
     {
         if(Helper.Num()!=2)return;
         const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-HelperLast,.25);
         HelperLast=Now;
+        // Seconds turning, seconds resting and shaft speed for morning, midday and evening.
+        const int Phase=GMarketPhase;
+        constexpr double Pump[3]={8.,3.,6.},Gap[3]={1.5,9.,2.5},Speed[3]={1.15,.55,-1.6};
+        HelperDuty=FMath::Fmod(HelperDuty+Dt,Pump[Phase]+Gap[Phase]);
+        HelperTurning=BrineValve && HelperDuty<Pump[Phase];
         // A hand crank's pace with the load of the drum coming round.
-        HelperTheta=FMath::Fmod(HelperTheta+Dt*(1.15+.3*FMath::Sin(HelperTheta)),4.*UE_TWO_PI);
+        if(HelperTurning)HelperTheta=FMath::Fmod(HelperTheta+Dt*Speed[Phase]*(1.+.26*FMath::Sin(HelperTheta)),4.*UE_TWO_PI);
         PoseHelper();
+    }
+    // Whether the visitor stands within Reach metres of a part and looks at it.
+    bool LooksAt(const USceneComponent* Part,double Reach)const
+    {
+        if(!Part)return false;
+        const Z Sight=Part->GetComponentLocation()-CopperEye();
+        return Sight.Size()<Reach*100. && Z::DotProduct(Sight.GetSafeNormal(),Look.Vector())>.9;
+    }
+    // G at the helper: the brine valve between the trays and the drum.
+    bool WorkBrineValve()
+    {
+        BrineValve=!BrineValve;
+        Notice=BrineValve?TEXT("Brine valve open     /     The helper takes up its round again"):TEXT("Brine valve shut     /     The drum stands until the valve opens");
+        NoticeTime=4.;
+        UE_LOG(LogTemp,Display,TEXT("MOTH brine valve %s phase %s"),BrineValve?TEXT("open"):TEXT("shut"),MarketName(GMarketPhase));
+        return true;
+    }
+    // R at the helper: what it is, what its day asks of it and what it is doing now.
+    void InspectHelper()
+    {
+        const TCHAR* Duties[3]={TEXT("Morning: pumping brine up to fill the trays"),
+            TEXT("Midday: slow top-ups, long rests between strokes"),TEXT("Evening: running backwards to flush the trays down")};
+        Notice=FString::Printf(TEXT("Brine helper     12-tooth crank pinion, 24-tooth salt drum     %s     Valve %s, %s"),
+            Duties[GMarketPhase],BrineValve?TEXT("open"):TEXT("shut"),HelperTurning?TEXT("turning"):TEXT("resting"));
+        NoticeTime=7.;
+        UE_LOG(LogTemp,Display,TEXT("MOTH helper inspected phase %s valve %d turning %d"),MarketName(GMarketPhase),BrineValve,HelperTurning);
     }
     // Brine and salt as projected decals: one pair over the counter top, one
     // pair over the paving behind it. No triangles; two 2K masks.
@@ -155,6 +193,7 @@
     }
     void RetireMoth()
     {
+        RetireTowerLife();
         RetireMarketAudio();
         for(auto* Decal:Stains)if(Decal)Decal->DestroyComponent();
         Stains.Reset();
@@ -266,17 +305,31 @@
         Stream(true);
         UE_LOG(LogTemp,Display,TEXT("MOTH centre %s %.1f"),*Here.ToString(),Look.Yaw);
     }
-    // -MarketNight drops the sun to the horizon for the evening film. The
-    // story game's own light rig is untouched; this is the visitor only.
+    // Night falls with the evening phase, or at any phase with -MarketNight.
+    // The sun sits at a dusk angle and Animate dims it with the sky and the
+    // fog through NightHour; the ambient falls, the exposure opens for night
+    // and every lantern already in the city burns brighter. Unattended runs
+    // on the free clock stay in daylight so other captures do not change.
+    // The story game's own light rig is untouched; this is the visitor only.
     bool NightStand=FParse::Param(FCommandLine::Get(),TEXT("MarketNight"));
+    int NightShown=-1;
     void NightLight()
     {
-        if(!NightStand || !Pawn->Sun)return;
-        NightStand=false;
-        Pawn->Sun->SetRelativeRotation(FRotator(-5.,236.,0.));
-        Pawn->Sun->SetLightColor(FLinearColor(1.f,.46f,.22f));
-        Pawn->Sun->SetIntensity(Pawn->Sun->Intensity*.42f);
-        UE_LOG(LogTemp,Display,TEXT("MOTH night sun %s"),*Pawn->Sun->GetRelativeRotation().ToString());
+        if(!Pawn->Sun || !Pawn->Ambient)return;
+        const bool Nightfall=NightStand || (GMarketPhase==MarketEvening && (MarketFixed>=0 || !FApp::IsUnattended()));
+        if(int(Nightfall)==NightShown)return;
+        NightShown=Nightfall;
+        Pawn->NightHour=Nightfall?1.f:0.f;
+        Pawn->Sun->SetRelativeRotation(Nightfall?FRotator(-5.,236.,0.):FRotator(-32,223,0));
+        Pawn->Sun->SetLightColor(Nightfall?FLinearColor(.46f,.55f,.92f):FLinearColor(1.f,.743f,.496f));
+        Pawn->Ambient->SetIntensity(Nightfall?.11f:.82f);
+        Pawn->Eye->PostProcessSettings.AutoExposureBias=Nightfall?1.1f:-.90f;
+        // Finish lights a block's lanterns first, so they lead its BounceLights.
+        int Lit=0;
+        for(auto& Pair:Blocks)
+            for(int I=0;I<Pair.Value.Lanterns.Num() && I<Pair.Value.BounceLights.Num();++I)
+            {Pair.Value.BounceLights[I]->SetIntensity(Nightfall?FBrick::LanternNight:FBrick::LanternDay);++Lit;}
+        UE_LOG(LogTemp,Display,TEXT("MOTH night %d sun %s lanterns %d exposure %.2f"),int(Nightfall),*Pawn->Sun->GetRelativeRotation().ToString(),Lit,Pawn->Eye->PostProcessSettings.AutoExposureBias);
     }
     // The arrival along the kerb from the tram side: sixteen metres up the
     // row on the street side, the eye raised to 4.2 m so the crowns clear the
@@ -302,6 +355,8 @@
         SeatMoth();
         TendVendors();
         TendPorter();
+        TendExchange();
+        TendTowerLife();
         if(!Orso.IsValid())return;
         TurnHelper();
         TendMarketAudio();

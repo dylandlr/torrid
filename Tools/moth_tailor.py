@@ -28,7 +28,9 @@ for ob in S.objects:
         for k in ob.data.shape_keys.key_blocks:k.value=0
 S.frame_set(1)
 bpy.context.view_layer.update()
-def output(name,obj):
+def output(name,obj,anim=False):
+    # Blender 5.3's exporter triangulates a copy of the mesh and samples the shape keys from the copy's Key,
+    # which carries no animation, so an animated export keeps the mesh as is and samples the original Key.
     bpy.ops.object.select_all(action='DESELECT')
     for o in [rig,obj] if obj else [rig]:
         o.hide_set(False);o.select_set(True)
@@ -38,8 +40,8 @@ def output(name,obj):
         apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Y',axis_up='Z',
         object_types={'ARMATURE','MESH'} if obj else {'ARMATURE'},primary_bone_axis='Y',secondary_bone_axis='X',
         add_leaf_bones=False,use_armature_deform_only=True,armature_nodetype='NULL',
-        use_mesh_modifiers=False,mesh_smooth_type='FACE',use_triangles=True,use_tspace=True,
-        prioritize_active_color=True,colors_type='SRGB',embed_textures=False,path_mode='STRIP',bake_anim=not obj,
+        use_mesh_modifiers=False,mesh_smooth_type='FACE',use_triangles=not anim,use_tspace=not anim,
+        prioritize_active_color=True,colors_type='SRGB',embed_textures=False,path_mode='STRIP',bake_anim=anim,
         bake_anim_use_all_bones=True,bake_anim_use_nla_strips=False,bake_anim_use_all_actions=False,
         bake_anim_force_startend_keying=True,bake_anim_step=1.,bake_anim_simplify_factor=0.)
     return hashlib.sha256(file.read_bytes()).hexdigest()
@@ -120,6 +122,9 @@ def turn(name,q):
     bone.rotation_quaternion=rest.inverted()@q@rest
     bone.keyframe_insert('rotation_quaternion')
 def rot(axis,deg):return Quaternion({'X':(1,0,0),'Y':(0,1,0),'Z':(0,0,1)}[axis],math.radians(deg))
+# The face rides in the reel as morph curves on Brine's 38 controls.
+morph=mesh.shape_keys.key_blocks
+assert {'LidL','LidR','BrowL','BrowR','Smile','CheekL','CheekR','Jaw','Press','ChinRaise'}<=set(morph.keys()),morph.keys()
 for frame in range(451):
     S.frame_set(frame+1)
     action=frame//90%5;t=frame%90/90
@@ -131,6 +136,17 @@ for frame in range(451):
     turn('spine',body)
     turn('neck',rot('X',10+[6,7,-10,-14,8][action]*a))
     turn('head',rot('Z',-yaw*.52)@rot('X',-4+(6*wave if action==3 else wave*1.9)))
+    # One blink in every action, about three seconds apart through the reel. The
+    # greeting raises the brows into a smile with the mouth open; serving moves
+    # the jaw and lips a little.
+    blink=max(math.exp(-((frame-c)/2.6)**2) for c in (45,137,228,318,409))
+    greet=a if action==3 else 0.
+    serve=a if action==2 else 0.
+    for k,w in dict(LidL=.06+.94*blink,LidR=.07+.93*blink,BrowL=.42*greet,BrowR=.36*greet,Smile=.55*greet,
+                    CheekL=.3*greet,CheekR=.26*greet,Jaw=greet*(.16+.06*max(0,wave))+serve*(.07+.05*wave),
+                    Press=.18*serve,ChinRaise=.12*serve).items():
+        morph[k].value=w
+        morph[k].keyframe_insert('value')
     for i,s in [(-1,'_L'),(1,'_R')]:
         # Two-link analytic reach. Elbows pivot laterally as wrists converge.
         u,l,h=['upper'+s,'lower'+s,'hand'+s]
@@ -158,6 +174,6 @@ for frame in range(451):
                 turn(f'digit{j}_{n}'+s,rot('Y',i*flex*(.36 if j==0 else 1)))
 S.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=str(D/'Orso.blend'),compress=True)
-metadata['A_Counter']=output('A_Counter',None)
+metadata['A_Counter']=output('A_Counter',face,True)
 (D/'cuts.json').write_text(json.dumps(metadata,indent=2))
 print('MOTH_READY',metadata)

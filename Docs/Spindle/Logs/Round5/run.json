@@ -1,0 +1,40 @@
+{
+ "commit": "9a9833f77ee6645340bb524a0871cede58668877",
+ "treeDirtyAtBuild": false,
+ "treeNote": "Built straight after cherry-picking 1baaca7 and 98b3d27 onto 1ed8ce9 with no other edits; git status --porcelain for Source, Tools, Config and Torrid.uproject was empty when this file was written (0 changed tracked files there). The only tracked changes are the Docs/Spindle bench outputs this run wrote.",
+ "trackedChangesAfterRun": [
+  " M Docs/Spindle/BenchMorning.json",
+  " M Docs/Spindle/BenchMorningCart.webp",
+  " M Docs/Spindle/BenchMorningOrso.webp",
+  " M Docs/Spindle/BenchMorningPear.webp",
+  " M Docs/Spindle/BenchMorningPottery.webp",
+  " M Docs/Spindle/BenchMorningRow.webp",
+  " M Docs/Spindle/BenchMorningSkyline.webp",
+  " M Docs/Spindle/BenchMorningTap.webp",
+  " M Docs/Spindle/BenchMorningTram.webp"
+ ],
+ "target": "TorridEditor",
+ "platform": "Win64",
+ "configuration": "Development",
+ "engine": "UE 5.9 (installed, C:/Program Files/Epic Games/UE_5.9)",
+ "module": {
+  "path": "Binaries/Win64/UnrealEditor-Torrid.dll",
+  "sha256": "dbaee0b513bb38a906c07d373d6779993876eee30864573e8671dea18b94b76e",
+  "built": "2026-12-18T05:16:22Z"
+ },
+ "runs": [
+  {
+   "name": "SpindleCheck",
+   "tool": "Tools/spindle_capture.py R5Check --editor",
+   "result": "SPINDLE PASS receipts 4",
+   "note": "overlapped a torrid-physics editor started 4 s later; pass/fail only"
+  },
+  {
+   "name": "BenchMorning",
+   "tool": "Tools/moth_bench.py Morning via bench_keep_log.py",
+   "result": "BENCH complete frames 3600 receipts 4",
+   "note": "no other UnrealEditor or blender.exe seen during the run (sampled every 20 s)"
+  }
+ ],
+ "date": "2026-12-18T05:39:54Z"
+}
