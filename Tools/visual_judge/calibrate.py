@@ -227,7 +227,7 @@ def cmd_vlm(a):
     tag = "+".join(b.name.replace("/", "_").replace(":", "_") for b in be)
     outp = RESULTS / f"vlm_{tag}.jsonl"
     done = {json.loads(x)["id"] for x in outp.read_text().splitlines()} if outp.exists() else set()
-    t = J.thresholds()
+    t = J.thresholds([b.name for b in be])
     with outp.open("a") as fh:
         for n, r in enumerate(recs):
             if r["id"] in done:
@@ -247,7 +247,7 @@ def cmd_vlm(a):
             else:
                 glance_v = None
             res = J.judge_single(path, r["criterion"], caller, a.samples, None, {}, t, plan=a.plan)
-            row = {"id": r["id"], "criterion": r["criterion"], "label": r["label"], "defect": r.get("defect"), "size": r.get("size"),
+            row = {"model": "+".join(b.name for b in be), "id": r["id"], "criterion": r["criterion"], "label": r["label"], "defect": r.get("defect"), "size": r.get("size"),
                    "glance": glance_v, "judge": res["verdict"], "why": res["why"], "split": split(r),
                    "votes": res["_votes"], "gates": res["gates"], "sec": round(time.time() - t0, 1), "calls": caller.calls}
             fh.write(json.dumps(row) + "\n")
@@ -277,8 +277,8 @@ def report_vlm(p):
 
 def cmd_rescore(a):
     """Recompute the judge verdicts of a stored run with the CURRENT thresholds (no model calls) and report."""
-    t = J.thresholds()
     rows = [json.loads(x) for x in Path(a.results).read_text().splitlines() if x.strip()]
+    t = J.thresholds([rows[0]["model"]] if rows and rows[0].get("model") else None)
     for r in rows:
         if any(g["tripped"] and g["hard"] for g in r["gates"]):
             r["judge"] = "FAIL"
@@ -291,8 +291,11 @@ def cmd_rescore(a):
 
 def cmd_tune_vlm(a):
     rows = [json.loads(x) for x in Path(a.results).read_text().splitlines() if x.strip()]
-    base = J.thresholds()
-    base["vlm"]["advisory_questions"], base["vlm"]["advisory_covered_by"] = [], {}  # derive these from THIS run, not a previous model's
+    model = rows[0].get("model")
+    if not model:
+        raise SystemExit("rows carry no model name; run migrate_results or re-run calibrate vlm")
+    base = J.thresholds()  # defaults: tuning starts from the shipped vote settings, never from another model's
+    base["vlm"]["advisory_questions"], base["vlm"]["advisory_covered_by"] = [], {}
 
     def rescore(r, t):
         gates_hard = any(g["tripped"] and g["hard"] for g in r["gates"])
@@ -332,8 +335,9 @@ def cmd_tune_vlm(a):
     print("dev utility", round(best, 3), bt["vlm"], "| test: defaults", round(u(test, base), 3), "tuned", round(u(test, bt), 3))
     if u(test, bt) >= u(test, base) and a.write:
         cal = json.loads((HERE / "calibration.json").read_text()) if (HERE / "calibration.json").exists() else {"gates": base["gates"]}
-        cal["vlm"] = bt["vlm"]
-        cal["vlm_source"] = str(a.results)
+        cal.pop("vlm", None)
+        cal.pop("vlm_source", None)
+        cal.setdefault("vlm_by_model", {})[model] = {**bt["vlm"], "source": str(a.results)}
         (HERE / "calibration.json").write_text(json.dumps(cal, indent=1))
         print("written to calibration.json")
     return 0

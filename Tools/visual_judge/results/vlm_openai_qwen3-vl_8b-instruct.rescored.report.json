@@ -1,5 +1,5 @@
 {
- "file": "C:\\Users\\delar\\Documents\\ChatGPT\\torrid-vj\\Tools\\visual_judge\\results\\vlm_openai_qwen3-vl_8b-instruct.rescored.jsonl",
+ "file": "/home/user/torrid/Tools/visual_judge/results/vlm_openai_qwen3-vl_8b-instruct.rescored.jsonl",
  "n": 88,
  "arms": {
   "glance": {
@@ -74,38 +74,38 @@
   },
   "judge": {
    "n": 88,
-   "tp": 34,
-   "fn": 14,
+   "tp": 39,
+   "fn": 11,
    "fp": 1,
    "tn": 31,
-   "unsure_fail": 8,
+   "unsure_fail": 6,
    "unsure_pass": 0,
-   "recall_fail": 0.607,
+   "recall_fail": 0.696,
    "specificity": 0.969,
-   "precision_fail": 0.971,
-   "balanced_accuracy": 0.788,
-   "accuracy_decided": 0.812,
-   "coverage": 0.909,
-   "kappa_decided": 0.634,
-   "wrong": 15,
-   "utility": 0.227,
+   "precision_fail": 0.975,
+   "balanced_accuracy": 0.833,
+   "accuracy_decided": 0.854,
+   "coverage": 0.932,
+   "kappa_decided": 0.709,
+   "wrong": 12,
+   "utility": 0.386,
    "by_criterion": {
     "render_defects": {
      "n": 56,
-     "tp": 24,
-     "fn": 14,
+     "tp": 29,
+     "fn": 11,
      "fp": 1,
      "tn": 15,
-     "unsure_fail": 2,
+     "unsure_fail": 0,
      "unsure_pass": 0,
-     "recall_fail": 0.6,
+     "recall_fail": 0.725,
      "specificity": 0.938,
-     "precision_fail": 0.96,
-     "balanced_accuracy": 0.769,
-     "accuracy_decided": 0.722,
-     "coverage": 0.964,
-     "kappa_decided": 0.461,
-     "wrong": 15
+     "precision_fail": 0.967,
+     "balanced_accuracy": 0.831,
+     "accuracy_decided": 0.786,
+     "coverage": 1.0,
+     "kappa_decided": 0.558,
+     "wrong": 12
     },
     "resolution_holds": {
      "n": 32,
@@ -138,8 +138,8 @@
     "magenta_patch/small": "4/4",
     "noise_band/large": "2/4",
     "noise_band/small": "2/4",
-    "void_patch/large": "1/4",
-    "void_patch/small": "1/4"
+    "void_patch/large": "4/4",
+    "void_patch/small": "3/4"
    }
   }
  }

@@ -25,21 +25,23 @@
    "tuned": 0.4286
   }
  },
- "vlm": {
-  "fail_rate": 0.3,
-  "pass_rate": 0.0,
-  "min_votes": 1,
-  "verify_demote": true,
-  "early_stop_conf": 0.8,
-  "advisory_questions": [
-   "blank"
-  ],
-  "advisory_covered_by": {
-   "blank": [
-    "blank_or_black",
-    "void"
-   ]
+ "vlm_by_model": {
+  "hf:Qwen/Qwen3-VL-2B-Instruct": {
+   "fail_rate": 0.3,
+   "pass_rate": 0.0,
+   "min_votes": 1,
+   "verify_demote": true,
+   "early_stop_conf": 0.8,
+   "advisory_questions": [
+    "blank"
+   ],
+   "advisory_covered_by": {
+    "blank": [
+     "blank_or_black",
+     "void"
+    ]
+   },
+   "source": "visual_judge/results/vlm_hf_Qwen_Qwen3-VL-2B-Instruct.jsonl"
   }
- },
- "vlm_source": "visual_judge/results/vlm_hf_Qwen_Qwen3-VL-2B-Instruct.jsonl"
+ }
 }

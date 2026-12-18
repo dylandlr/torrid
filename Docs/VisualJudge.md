@@ -29,7 +29,7 @@ Recommended local model: Qwen3-VL (2B, 4B, 8B and larger; GGUF builds exist for 
 
     ollama run qwen3-vl:8b                      # then --model openai:qwen3-vl:8b@http://localhost:11434/v1
 
-Commands and flags above are from the model pages and not run on DylPC; check them once. The cloud container has no GPU and no model server, so every number below comes from Qwen3-VL-2B-Instruct on four CPU cores.
+Commands and flags above are from the model pages and not run on DylPC; check them once. The cloud container has no GPU, so the first run used Qwen3-VL-2B on four CPU cores. The second ran on DylPC through Ollama with `qwen3-vl:8b-instruct`.
 
 ## Accuracy so far
 
@@ -45,20 +45,28 @@ Labelled set: 205 records in `labels.jsonl`, 169 usable by the pixel layer. 142 
 
 By defect over all labels: magenta fallback 8/8, large checker 4/4 (small 0/4), blur, low-res, crush and blow-out 16/16, camera shift and tint 54/54, large void 2/4. Floating pieces and noise patches: 0/16. That gap is why the VLM is needed.
 
-**VLM, Qwen3-VL-2B-Instruct on CPU, 40 labelled frames (25 defects, 15 clean), full frame, one sample**
+**VLM, single glance versus the full judge, same labelled frames, full-frame view, 1 to 2 samples**
 
-| Arm | Defects flagged | Missed | Clean frames flagged | Unsure |
-| --- | --- | --- | --- | --- |
-| Single glance ("any rendering defect?") | 14 | 11 | 0 | 0 |
-| Judge (gates + 7 questions + tuned votes) | 16 | 6 | 0 | 3 |
+| Model | Frames | Arm | Defects flagged | Wrong verdicts | Unsure | Clean frames flagged |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen3-VL-8B (Ollama, DylPC, run by dyl) | 88 (56 defects, 32 clean) | Glance | 29 of 56 | 27 | 0 | 0 |
+| | | Judge | 39 of 56 | 12 | 6 | 1 |
+| Qwen3-VL-2B (CPU, cloud) | 40 (25 defects, 15 clean) | Glance | 14 of 25 | 11 | 0 | 0 |
+| | | Judge | 16 of 25 | 6 | 3 | 0 |
 
-The judge's lead over the glance is smaller than the design suggests, and most of it comes from the pixel gates (blur, low resolution, exposure), not the model. The 2B model alone cannot see floating pieces (0/4 for both arms), small noise or voids. Before the fix, its "blank" question flagged 6 of 8 clean frames, calling hazy sky and open plazas empty. Calibration found that, made the question advisory-only, and let the deterministic blank and void gates decide that concern. **That fix, and the vote thresholds, were tuned on the same 40 frames, so 0 false alarms is in-sample.** On the held-out half (about 20 frames) utility, defined as right minus 3 times wrong over n, went from 0.11 with the shipped defaults to 0.63 after tuning, but the blank-question fix was derived from all 40 frames, so that half is not clean. Treat all of it as a smoke test, not a guarantee.
+"Wrong" means a defect passed or a clean frame failed. UNSURE is an abstention, not an error. On the 8B model the judge wrongly passes 12 defects against 27 for the glance. Detection by defect with the 8B model, judge versus glance: magenta and checker patches 16/16 versus 16/16, blur 4/4 versus 3/4, low resolution 4/4 versus 0/4, void patches 7/8 versus 5/8, noise 4/8 versus 4/8, floating pieces 2/8 versus 0/8, crushed shadows 0/4 versus 0/4 (all four UNSURE), blown highlights 2/4 versus 1/4.
 
-Not measured: pairwise comparison and frame sequences (both need more model calls than the CPU run allowed), larger models, ensembles, and agreement with dyl.
+What this does and does not show:
+- A real part of the lead comes from the pixel gates (blur, low resolution, exposure warnings). The model-only gain is smaller and shows up on void patches.
+- Neither model sees floating pieces. That needs a bigger model, the `full+grid` deep scan, or real defect captures to tune against.
+- Vote thresholds and the list of advisory-only questions are per model. The 2B model needed its "blank" question demoted (6 of 8 clean frames flagged), so that setting is tuned in-sample on 40 frames. The 8B model flagged 0 of 16 clean frames on that question, and tuning did not beat the defaults on the held-out half (0.42 against 0.47), so it keeps the defaults.
+- The frames are synthetic defects on real captures. Crude patches are easier than real defects in one direction and harder in another, so these numbers say whether the pipeline works, not how often it will be right on the game.
+
+Not measured: pairwise comparison and frame sequences with a real model, the `full+quad` and `full+grid` deep scans, ensembles, and agreement with dyl.
 
 ## Next steps that change the numbers
 
-1. Run `calibrate vlm` with Qwen3-VL-8B or larger on DylPC (free, after the usage limit lifts Mon 22 Dec 12:00 local), then `tune-vlm --write`.
+1. Run `calibrate vlm --plan full+quad` on DylPC, and `judge compare` on a few before/after pairs, then a second model for the ensemble.
 2. Record dyl's accept or reject calls on real captures in `owner_labels.jsonl` as they happen. Only those calibrate toward dyl's taste.
 3. Add real defect captures (the known floating and sliding candidates in FP-11 and EN-17) to the set, since synthetic patches are crude.
 

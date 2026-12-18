@@ -62,12 +62,16 @@ DEFAULTS = {
 }
 
 
-def thresholds():
+def thresholds(models=None):
+    """Shipped defaults, then calibration.json. Gate thresholds are global. Vote thresholds and the advisory-only
+    question list are per model (a question that cries wolf for a 2B model may be fine for an 8B one), so they
+    apply only when exactly one model is named and calibrated; otherwise the defaults apply."""
     t = json.loads(json.dumps(DEFAULTS))
     if CAL_PATH.exists():
         cal = json.loads(CAL_PATH.read_text())
-        for k in ("gates", "vlm"):
-            t[k].update(cal.get(k, {}))
+        t["gates"].update(cal.get("gates", {}))
+        if models and len(models) == 1:
+            t["vlm"].update(cal.get("vlm_by_model", {}).get(models[0], {}))
     return t
 
 
@@ -261,7 +265,7 @@ def parse_vote(rec, backend, view):
 
 
 def judge_single(path, criterion, caller, samples=3, ref_path=None, ctx=None, t=None, plan=None):
-    t = t or thresholds()
+    t = t or thresholds([b.name for b in caller.backends] if caller else None)
     crit = RUBRICS["criteria"][criterion]
     if crit["kind"] != "single":
         raise SystemExit(f"{criterion} is a {crit['kind']} criterion; use the matching subcommand")
@@ -328,7 +332,7 @@ def verify_box(res, q, im, vs, caller, ctx, t):
 
 
 def judge_pair(a_path, b_path, criterion, caller, samples=2, t=None):
-    t = t or thresholds()
+    t = t or thresholds([b.name for b in caller.backends] if caller else None)
     crit = RUBRICS["criteria"][criterion]
     if crit["kind"] != "pair":
         raise SystemExit(f"{criterion} is a {crit['kind']} criterion")
@@ -376,7 +380,7 @@ def judge_pair(a_path, b_path, criterion, caller, samples=2, t=None):
 
 
 def judge_sequence(paths, criterion, caller, samples=3, t=None):
-    t = t or thresholds()
+    t = t or thresholds([b.name for b in caller.backends] if caller else None)
     crit = RUBRICS["criteria"][criterion]
     arrs = [M.load(p, 960) for p in paths]
     steps = [M.mean_abs_delta(arrs[i], arrs[i + 1]) for i in range(len(arrs) - 1)]
