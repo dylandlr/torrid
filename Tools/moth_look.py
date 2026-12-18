@@ -31,6 +31,11 @@ def views(stage):
     take(stage+'Serve',228,(-36,-250,145),(0,-24,128))
 rig=bpy.data.objects['Armature']
 head=bpy.data.objects['SK_Orso']
+# Orso.blend now keys the face for A_Counter (blinks at the Work and Serve
+# frames). These stills compare the fit with the returned meshes, which carry
+# no face keys, so hold the face at rest as before.
+head.data.shape_keys.animation_data_clear()
+for k in head.data.shape_keys.key_blocks:k.value=0
 with bpy.data.libraries.load(str(R/'Art/Player/Flax/Brine/Sculpt.blend'),link=False) as (src,dst):
     dst.objects=['SK_Rigger_Flax']
 old=dst.objects[0]
