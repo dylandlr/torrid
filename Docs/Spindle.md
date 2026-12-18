@@ -169,7 +169,7 @@ The porter's morning is a fixed schedule in `TendPorter`, timed from when she is
 | 5 | Walks back out to the west | along −3.3 to −27, across 2.47 | hurry | + Haul | 44.49 s |
 | 6 | Hidden; logs that she left | none | none | none | none |
 
-`CartX + 1.35` is negative, so Carry is negative at any speed (−2.11 s at 1.11 m/s) and the schedule is not in order. Stages 2 and 4 are never reached: she jumps 1.95 m from the cart to the counter at 22.85 s, and at 25.24 s she jumps from the counter to about −5.6 m along the walk, part way into stage 5. The ice block lands and the greeting fires as tabled.
+`CartX + 1.35` is negative, so Carry is negative at any speed (−2.11 s at 1.11 m/s) and the schedule is not in order. Stages 2 and 4 are never reached: she jumps 1.95 m from the cart to the counter at 22.85 s, and at 25.24 s she jumps from the counter to about −5.6 m along the walk, part way into stage 5. The ice block lands as tabled, but she stands at the counter for 2.39 s, not 4.5 s. The greeting does not end when she leaves: `PorterBeat` is set in stage 3 and cleared only in stage 4, which never runs, so Orso keeps cutting to the greeting at every rest for the rest of the morning, until the phase turns and `RetirePorter` clears it (with the phase fixed by switch, it never clears). The greeting "while she stands there" above holds only once stages 2 and 4 run.
 
 Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
 
