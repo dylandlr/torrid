@@ -128,3 +128,34 @@ Eyes (Tools/bistre.py, reruns with the Brine export; Saved/AAA/EyeCorner/Eyes_Be
   onto a 30-pass smoothed copy of the shell. Dark wedge pixels drop 36% (2,064 to 1,323) and the sliver reads as a
   small notch at normal scale. Extreme close-ups show some lumps at the margin; a hand sculpt would finish it.
 SK_Rigger_Bistre.fbx (Brine) is re-exported with these changes and waits for an Unreal slot to reimport.
+
+
+## Final summary (2026-12-18, 10:30Z)
+
+Done
+- Hair pipeline: the plait law is parity-tested against ochre_hair.marl (0.0). `plait.shield_cm` (Marl 1.8 cm) keeps the
+  mass shrink off the braid footprint, taking the four-view score against Ochre from 10.62 to 9.17. Groom radii are now
+  written in metres.
+- Grooms in Unreal: Brine (2,210 strands) and Marl (720-strand plait) are imported, bound to SK_Rigger_Bistre, simulated,
+  and use Hair-model materials M_Groom_Bistre. They were invisible because of an upside-down, mirrored Alembic
+  conversion and 100x-wide strands; the GPU skin cache is now on. Packaged Brine close-up cost: +0.75 ms frame and
+  +1.53 ms GPU at 1080p. Street: within noise.
+- Atelier hands: Sef and Mara retargeted with the curl kept, imported, and layered over the body and first-person arms
+  with `-AtelierHands`; walking fades them out.
+- Bistre face: the baked pale arcs above the brows are repainted (skin_streak.py, SkinBase swapped in Unreal, original
+  kept). Eye geometry, scripted in bistre.py: the lid fold is laid onto the skin, the canthus pocket relaxed (corner
+  +9 levels side-lit), the missed-ray Fold spike above the left eye tucked, and the brow fold-over flap shrinkwrapped
+  (dark wedge -36%). Reimported into Unreal; at the portrait camera these changes are barely visible (eye band diff
+  0.15, inner corners under 1.1 levels).
+- Build: TorridEditor builds (RenderCore linked); Rigger packaged and verified; draft release aaa-character-1 uploaded
+  with 8 archives and SHA256SUMS, sizes verified, waiting for dyl to publish.
+
+Still short of AAA
+- Inner-corner shadow and brow notch: softer, not gone. The Head mesh's medial pocket and the brow fold need a hand
+  sculpt. A small crease remains where the tucked Fold meets the skin above the left eye.
+- The temple streak is mostly removed, with a faint trace low on the temple.
+- Sef and Mara hand layers differ only in the arm: their indicate hand chains are within 0-8 deg of each other.
+- The groom has no per-strand colour variation or root-to-tip gradient (a single albedo per edition), and the groom
+  binding has no LODs or cards fallback tuned yet.
+- The game-thread figure in the RIGGER cost ledger reads about 200 ms in every run and is not usable; only GPU numbers
+  are trustworthy.

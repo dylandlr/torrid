@@ -18,6 +18,7 @@ Open [the review page](../Previews/Studio/AAA.html). Blender fits are Previews/O
 | Seams | `player_seams.py`: welts and 3,718 back-stitches along every sewn border of coat, trousers, belt tabs and knee guards on a skinned layer (SK_Rigger_Seams, 102,824 triangles, thread colour from the dye row), imported by `import_seams.py` and worn when present. |
 | Budget | `player_budget.py`: hands and gloves 293,176 → 80,000 triangles each, max 0.010 cm and p99 0.003 cm from the sculpt (the reference was oversampled, no new bake needed). LOD1/LOD2 for all 14 skinned meshes at the `player_lod.py` ratios, imported as Unreal LODs (every mesh reports 3). |
 | Animation | Stand, Walk, Sprint, BodyReach and BodyExamine from the tailored pipeline with cloth; camera hands re-recorded from Art/HandsRig.blend. |
+| Atelier hands | `Tools/atelier_retarget.py` carries the Cast hand chain (hand and 15 digits per side) onto the 64-bone rig: the hand rest-relative and anchored to the forearm, the digits parent-relative so the Cast rest curl survives (digit*_0 hangs from its metacarpal). A_Rigger_Atelier_Sef/Mara (EX_*_indicate, 181 frames, 60 fps) import with `Tools/ImportAtelier.ps1`. `-AtelierHands=Sef\|Mara` layers them over the body clips and the first-person arms: weight 1 standing, 0 while walking or during a body gesture. Captures: Previews/Oakum/Atelier. |
 
 Import: `TORRID_PLAYER=Oakum` with `Tools/import_player.py` (now also imports `*_LODn.fbx`, Tile.json materials and relief
 normals), then the verify pass. Receipt: Art/Player/Oakum/Verified.json; seam receipt Seams.import.json.
@@ -32,6 +33,6 @@ normals), then the verify pass. Receipt: Art/Player/Oakum/Verified.json; seam re
 
 - The hood and boot relief is derived from painted luminance, not a sculpted bake.
 - The seam layer is LOD0 only and heavier than Patina's thread layer; it needs its own reduction or a stitch-count cap per garment.
-- Atelier retarget written, not yet run: `Tools/atelier_retarget.py` moves the Atelier hand chain (hand and 15 digits per side, or the arm with `--chain arm`) from the 61-bone Cast skeleton to the 64-bone player rig by name, rest-relative in armature space, leaving the player-only metacarpals, toes, patellae and flaps at rest. `Tools/test_atelier_retarget.py` checks the bone map and the transfer. Until it runs on the PC and the clips are layered in PlayerRigger, the hand clips still come from the HandsRig recording.
+- The Atelier hand layer barely varies between performers: Sef's and Mara's indicate hand chains differ by 0-8 deg, because the gesture is carried by the arm, which the hand-only layer leaves out by design. A gesture-specific hand take, or `--chain arm` on an upper-body layer, would make them read differently.
 - The Signal gesture (Livery cape) is not built for Oakum.
-- Content/Art are gitignored: Art/Player/Oakum (FBX, maps, Rigger.blend) needs a release asset.
+- Content/Art are gitignored: Art/Player/Oakum, Bistre (Brine, Marl), the heron and their Content are in draft release aaa-character-1 (unpublished, SHA256SUMS; see Saved/AAA/Release.json).

@@ -7,6 +7,7 @@ from pathlib import Path
 import sys,json
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import unreal as ue
+import os
 import materials as mat
 from materials import ED,GRAPH,MP,TC,TOOLS,props,wire,save
 ROOT='/Game/Workshop/Player/'
@@ -18,16 +19,16 @@ def read(path,kind):
     return obj
 def hashfile(p):
     import hashlib;return hashlib.sha256(p.read_bytes()).hexdigest()
-def fbx(name,path,bind):
+def fbx(name,path,bind,replace=False):
     target=dest+'/'+name
-    if ED.does_asset_exist(target):return read(target,ue.SkeletalMesh)
+    if ED.does_asset_exist(target) and not replace:return read(target,ue.SkeletalMesh)
     opt=ue.FbxImportUI()
     props(opt,automated_import_should_detect_type=False,import_as_skeletal=True,import_mesh=True,import_animations=False,
           create_physics_asset=False,import_materials=False,import_textures=False,override_full_name=True,skeleton=bind,
           mesh_type_to_import=ue.FBXImportType.FBXIT_SKELETAL_MESH)
     props(opt.get_editor_property('skeletal_mesh_import_data'),vertex_color_import_option=ue.VertexColorImportOption.REPLACE,import_morph_targets=True,
           normal_import_method=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS,convert_scene=True,convert_scene_unit=True,use_t0_as_ref_pose=False)
-    job=props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=dest,destination_name=name,factory=ue.FbxFactory(),automated=True,replace_existing=False,save=True,options=opt)
+    job=props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=dest,destination_name=name,factory=ue.FbxFactory(),automated=True,replace_existing=replace,save=True,options=opt)
     TOOLS.import_asset_tasks([job])
     return read(target,ue.SkeletalMesh)
 def pupil_iris(ed,base_iris):
@@ -66,9 +67,11 @@ for ed in [e for e in ('Brine','Marl') if (D/e/'SK_Rigger_Bistre.fbx').exists()]
     file=folder/'SK_Rigger_Bistre.fbx'
     assert hashfile(file)==meta['sha256']
     receipt=folder/'Import.json'
-    if ED.does_asset_exist(dest+'/SK_Rigger_Bistre') and receipt.exists():
-        assert json.loads(receipt.read_text())['Bistre']['sha256']==meta['sha256'],'changed Bistre source needs a fresh namespace'
-    obj=fbx('SK_Rigger_Bistre',file,owner)
+    # TORRID_BISTRE_REIMPORT=Brine[,Marl] replaces the head in place (references such as the groom binding survive).
+    again=ed in os.getenv('TORRID_BISTRE_REIMPORT','').split(',')
+    if ED.does_asset_exist(dest+'/SK_Rigger_Bistre') and receipt.exists() and not again:
+        assert json.loads(receipt.read_text())['Bistre']['sha256']==meta['sha256'],'changed Bistre source needs a fresh namespace (or TORRID_BISTRE_REIMPORT)'
+    obj=fbx('SK_Rigger_Bistre',file,owner,replace=again)
     assert obj.get_editor_property('skeleton')==owner
     slots=obj.get_editor_property('materials');names=[]
     for j,slot in enumerate(slots):
