@@ -53,14 +53,12 @@ def build():
     wire(disc, soft, 'Base')
 
     tint = node('VertexColor', -1100, 260, desc='Colour and opacity from UTidePhysics')
-    alpha = node('ComponentMask', -880, 320, r=False, g=False, b=False, a=True)
-    wire(tint, alpha)
     shaped = node('Multiply', -240, 180)
     wire(soft, shaped, 'A')
-    wire(alpha, shaped, 'B')
+    wire(tint, shaped, 'B', 'A')  # the VertexColor A pin; its default output is RGB only
     # Fade where a puff cuts through a wall or the street.
     fade = node('DepthFade', -60, 180, fade_distance_default=45., opacity_default=1.)
-    wire(shaped, fade, 'InOpacity')
+    wire(shaped, fade, 'Opacity')
 
     # Unlit: the colour already carries the warmth of fresh steam against the
     # cooler grey of a spent puff, so it reads the same in sun and shade.
