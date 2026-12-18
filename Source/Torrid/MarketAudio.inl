@@ -2,8 +2,9 @@
     // path (UTideAudio: positioned loops, the machine attenuation space with
     // its low-pass, occlusion and reverb send, and a reverb room per area).
     // Three installed ElevenLabs masters, never regenerated: the mole's gear
-    // and regulator on the brine helper's drum while it turns, the porters' works on the ice cart while it
-    // rolls, and the still-hour bed over the square. The tap keeps its cue.
+    // and regulator on the brine helper's drum while it turns, the porters'
+    // works on the ice cart while it rolls, and the still-hour bed over the
+    // square. The tap keeps its cue.
     struct FMarketLoop
     {
         FString Name;
@@ -71,9 +72,7 @@
         // The cart rolls only while the porter hauls it, and not while she holds for someone in her path.
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksPorter"))
             Loop.Voice->SetVolumeMultiplier(PorterStage==0 && !PorterWaiting?.5f:0.f);
-        // The helper sounds only while its drum turns on its schedule.
-        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksMole"))
-            Loop.Voice->SetVolumeMultiplier(HelperTurning && !MarketHushed?Loop.Level:0.f);
+        LevelMole();
         // The market's own reverb room while the visitor stands in the charter
         // parcels; the open street's room again beyond them. A parcel runs to
         // the centre line of each street round it (the planes its footprint is
@@ -99,11 +98,21 @@
             UE_LOG(LogTemp,Display,TEXT("MARKET room %s"),InMarket?TEXT("Old Chimes"):TEXT("street"));
         }
     }
+    // The helper sounds only while its drum turns on its schedule, and not
+    // while the benchmark hushes the market.
+    void LevelMole()
+    {
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksMole"))
+            Loop.Voice->SetVolumeMultiplier(HelperTurning && !MarketHushed?Loop.Level:0.f);
+    }
     // For the benchmark: silence every market loop (true) or restore its level (false).
+    // The helper's loop takes its level at once, so the meter that starts
+    // right after this call does not hear it for a frame.
     void HushMarket(bool Hush)
     {
         MarketHushed=Hush;
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name!=TEXT("WorksPorter") && Loop.Name!=TEXT("WorksMole"))Loop.Voice->SetVolumeMultiplier(Hush?0.f:Loop.Level);
+        LevelMole();
     }
     FString MarketAudioReport()const
     {
