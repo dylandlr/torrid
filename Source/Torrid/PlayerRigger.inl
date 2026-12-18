@@ -17,7 +17,8 @@ struct FRigger
     TArray<TWeakObjectPtr<USkeletalMeshComponent>> Layers;
     FTake Loc[6];
     bool Livery=FParse::Param(FCommandLine::Get(),TEXT("Livery"));
-    bool Ochre=FParse::Param(FCommandLine::Get(),TEXT("Ochre"));
+    bool Bistre=FParse::Param(FCommandLine::Get(),TEXT("Bistre"));
+    bool Ochre=Bistre||FParse::Param(FCommandLine::Get(),TEXT("Ochre"));
     bool Sienna=Ochre||FParse::Param(FCommandLine::Get(),TEXT("Sienna"));
     bool Patina=Sienna||FParse::Param(FCommandLine::Get(),TEXT("Patina"));
     bool Umber=Patina||FParse::Param(FCommandLine::Get(),TEXT("Umber"));
@@ -46,8 +47,14 @@ struct FRigger
         }
     }
     double CueAge=-1.,CueWeight=0.,TurnLoad=0.,PitchLoad=0.;
-    bool Tailored=FParse::Param(FCommandLine::Get(),TEXT("Weave"));
+    // A cut built on the anatomical foundation says so with Models/<Edition>Tailored.txt,
+    // so the base body, body gestures and cloth are used without the -Weave switch.
+    bool Tailored=FParse::Param(FCommandLine::Get(),TEXT("Weave"))||FPaths::FileExists(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt")));
+    // A masked cut never shows its head: the hood stays on in every fitting view.
+    bool Masked=[](){FString Marker;return FFileHelper::LoadFileToString(Marker,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt"))))&&Marker.Contains(TEXT("masked"));}();
     TWeakObjectPtr<USkeletalMeshComponent> Foundation,Portrait;
+    TWeakObjectPtr<UGroomComponent> Groom;
+    bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
     bool Iris=FParse::Param(FCommandLine::Get(),TEXT("Iris"));
@@ -60,6 +67,12 @@ struct FRigger
     bool Rebase=true;
     int LastGesture=0;
     double GestureWeight=0.,LastLocalTime=0.;
+    // Atelier hand layer (-AtelierHands=Sef|Mara): A_Rigger_Atelier_<Who>, retargeted by Tools/atelier_retarget.py,
+    // keys only hand_X and the digits relative to the forearm, so its local rotations ride over any body clip.
+    FTake Atelier;
+    TArray<int32> HandChain;
+    TArray<FName> HandNames;
+    double AtelierTime=0.,AtelierWeight=0.;
     FVector LastFoot=FVector::ZeroVector;
     double Phase=0.,Time=0.,Move=0.,Run=0.,Heading=0.,WalkLength=0.,RunLength=0.;
     bool Located=false;
@@ -147,6 +160,11 @@ struct FRigger
             auto* Layer=Garment(P,Base,Name);if(!Layer)return false;
             Layers.Add(Layer);
         }
+        // Cuts with a sewn seam layer (welts and stitches on their own skinned mesh) wear it over the garments.
+        if(FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/SK_Rigger_Seams"),*PlayerEdition())))
+        {
+            if(auto* Sewn=Garment(P,Base,TEXT("Seams")))Layers.Add(Sewn);
+        }
         if(Tailored)
         {
             Foundation=Garment(P,Base,TEXT("Base"));
@@ -154,7 +172,8 @@ struct FRigger
             const TCHAR* FaceAsset=TEXT("Face");
             if(HasFace)
             {
-                if(Ochre) FaceAsset=TEXT("Ochre");
+                if(Bistre) FaceAsset=TEXT("Bistre");
+                else if(Ochre) FaceAsset=TEXT("Ochre");
                 else if(Sienna) FaceAsset=TEXT("Sienna");
                 else if(Patina) FaceAsset=TEXT("Patina");
                 else if(Umber) FaceAsset=TEXT("Umber");
@@ -168,6 +187,45 @@ struct FRigger
                 else FaceAsset=TEXT("Performance");
             }
             Portrait=Garment(P,Base,FaceAsset);
+            // Strand groom from the hair pipeline, bound to this head, simulated by the HairStrands plugin (-NoGroom skips it for cost comparisons).
+            if(Portrait.IsValid()&&!FParse::Param(FCommandLine::Get(),TEXT("NoGroom")))
+                UE_LOG(LogTemp,Display,TEXT("GROOM lookup /Game/Workshop/Player/%s/G_%s exists %d"),*PlayerEdition(),FaceAsset,
+                    int(FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s"),*PlayerEdition(),FaceAsset))));
+            if(Portrait.IsValid()&&!FParse::Param(FCommandLine::Get(),TEXT("NoGroom"))&&FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s"),*PlayerEdition(),FaceAsset)))
+            {
+                auto* Asset=LoadObject<UGroomAsset>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s.G_%s"),*PlayerEdition(),FaceAsset,FaceAsset));
+                auto* Binding=LoadObject<UGroomBindingAsset>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/GB_%s.GB_%s"),*PlayerEdition(),FaceAsset,FaceAsset));
+                if(!Asset)UE_LOG(LogTemp,Warning,TEXT("GROOM asset failed to load for %s (binding %d)"),FaceAsset,Binding?1:0);
+                if(Asset)
+                {
+                    auto* Hair=NewObject<UGroomComponent>(P);
+                    Hair->SetupAttachment(Portrait.Get());
+                    Hair->SetGroomAsset(Asset,Binding);
+                    if(auto* Strand=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/M_Groom_%s.M_Groom_%s"),*PlayerEdition(),FaceAsset,FaceAsset)))
+                        Hair->SetMaterial(0,Strand);
+                    Hair->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Hair->RegisterComponent();
+                    Groom=Hair;
+                    // Visibility diagnostics: -GroomLOD0 forces strands at LOD 0, -GroomNoSim rules out a sim collapse.
+                    if(FParse::Param(FCommandLine::Get(),TEXT("GroomLOD0")))Hair->SetForcedLOD(0);
+                    if(FParse::Param(FCommandLine::Get(),TEXT("GroomNoSim")))Hair->SetEnableSimulation(false);
+                    Hair->UpdateComponentToWorld();Hair->UpdateBounds();
+                    const FBox GB=Hair->Bounds.GetBox(),HB=Portrait->Bounds.GetBox();
+                    const USkeletalMesh* Target=Binding?Binding->GetTargetSkeletalMesh():nullptr;
+                    const UMaterialInterface* HairMat=Hair->GetMaterial(0);
+                    UE_LOG(LogTemp,Display,TEXT("GROOM bounds groom %s size %s head %s size %s target %s component %s match %d material %s"),
+                        *GB.GetCenter().ToString(),*GB.GetSize().ToString(),*HB.GetCenter().ToString(),*HB.GetSize().ToString(),
+                        Target?*Target->GetName():TEXT("none"),*Portrait->GetSkinnedAsset()->GetName(),int(Target==Portrait->GetSkinnedAsset()),
+                        HairMat?*HairMat->GetName():TEXT("none"));
+                    if(GroomOnly)
+                    {
+                        // Hide the ribbon strands so the groom is judged on its own.
+                        const int32 SilkSlot=Portrait->GetMaterialIndex(FName(TEXT("Silk")));
+                        if(SilkSlot!=INDEX_NONE)for(int32 Lod=0;Lod<Portrait->GetNumLODs();++Lod)Portrait->ShowMaterialSection(SilkSlot,0,false,Lod);
+                    }
+                    UE_LOG(LogTemp,Display,TEXT("GROOM bound %s groups %d binding %d ribbons %s"),*Asset->GetName(),Asset->GetNumHairGroups(),Binding?1:0,GroomOnly?TEXT("hidden"):TEXT("shown"));
+                }
+            }
             if(Livery)
             {
                 Outer=Garment(P,Base,Sienna?TEXT("SiennaCoat"):Patina?TEXT("PatinaCoat"):Loom?TEXT("LoomCoat"):TEXT("Livery"));
@@ -190,6 +248,19 @@ struct FRigger
             if(!Loc[3].Read(Mesh,TEXT("BodyReach"),true)||!Loc[4].Read(Mesh,TEXT("BodyExamine"),true))return false;
             const auto& Ref=Mesh->GetRefSkeleton();
             if(!MatchCameraSide(Ref,Loc[3])||!MatchCameraSide(Ref,Loc[4]))return false;
+            FString Who;
+            if(FParse::Value(FCommandLine::Get(),TEXT("AtelierHands="),Who))
+            {
+                const FString Clip=TEXT("Atelier_")+Who;
+                if(!Atelier.Read(Mesh,*Clip,true))return false;
+                for(int32 I=0;I<Ref.GetNum();++I)
+                {
+                    const FString Name=Ref.GetBoneName(I).ToString();
+                    if(Name.StartsWith(TEXT("hand_"))||Name.StartsWith(TEXT("digit"))){HandChain.Add(I);HandNames.Add(Ref.GetBoneName(I));}
+                }
+                UE_LOG(LogTemp,Display,TEXT("ATELIER hands %s keys %d chain %d"),*Clip,Atelier.Frames,HandChain.Num());
+                if(HandChain.Num()!=32)return false;
+            }
             int32 Core=Ref.FindBoneIndex(TEXT("spine"));
             Flap[0]=Ref.FindBoneIndex(TEXT("flap_L"));Flap[1]=Ref.FindBoneIndex(TEXT("flap_R"));
             if(Core<0||Flap[0]<0||Flap[1]<0)return false;
@@ -285,13 +356,14 @@ struct FRigger
             }
             Foundation->SetVisibility(Fitting);Foundation->SetCastShadow(Fitting);
             Portrait->SetVisibility(Full&&Dress==1);Portrait->SetCastShadow(Full&&Dress==1);
+            if(Groom.IsValid()){Groom->SetVisibility(Full&&Dress==1);Groom->SetCastShadow(Full&&Dress==1);}
             if(Full)
             {
                 Legs->SetVisibility(!Fitting);
                 for(int j=0;j<Layers.Num();++j)
                 {
                     // Hands remain visible in all three fits. The last layer is the hood.
-                    bool On=Fitting?j==7:(j!=8||Dress==0);
+                    bool On=Fitting?(j==7||(Masked&&j==8)):(j!=8||Dress==0||Masked);
                     Layers[j]->SetVisibility(On);Layers[j]->SetCastShadow(On);
                 }
                 Legs->SetCastShadow(!Fitting);
@@ -379,6 +451,17 @@ struct FRigger
                     const FTransform RestMotion=Poses[I];
                     Poses[I].Blend(RestMotion,Loc[LastGesture].At(I,LastLocalTime),Alpha);
                 }
+            }
+            if(Atelier.Frames)
+            {
+                // Full while standing, gone while walking or during a body gesture, eased like the gestures.
+                const double Want=(1.-Move)*(1.-GestureWeight);
+                AtelierWeight=FMath::FInterpTo(AtelierWeight,Want,Dt,6.);
+                AtelierTime=FMath::Fmod(AtelierTime+Dt,Atelier.End());
+                const float Alpha=float(AtelierWeight);
+                for(int32 I:HandChain)
+                    Poses[I].SetRotation(FQuat::Slerp(Poses[I].GetRotation(),Atelier.At(I,AtelierTime).GetRotation(),Alpha).GetNormalized());
+                if(Frame%30==0)UE_LOG(LogTemp,Display,TEXT("ATELIER layer %d weight %.3f time %.2f"),Frame,AtelierWeight,AtelierTime);
             }
             if(Livery)
             {
@@ -469,6 +552,9 @@ struct FRigger
         {
             Seen|=1u<<Action;
             if(Frame%6==0)UE_LOG(LogTemp,Display,TEXT("RIGGER frame %d action %d view %d move %.3f run %.3f phase %.3f"),Frame,Action,P->RiggerView,Move,Run,Phase);
+            // Frame-time ledger for the groom cost comparison: game, render and GPU thread times in ms.
+            if(Frame%6==0)UE_LOG(LogTemp,Display,TEXT("RIGGER cost %d view %d groom %d game %.2f render %.2f gpu %.2f"),Frame,P->RiggerView,Groom.IsValid()?1:0,
+                FPlatformTime::ToMilliseconds(GGameThreadTime),FPlatformTime::ToMilliseconds(GRenderThreadTime),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
             if(!WristSamples||Frame==96||(Frame>=114&&Frame<=141)||Frame==170||Frame==210||Frame==460||Frame==464)
                 FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Rigger%04d.png"),Frame),true,false);
         }

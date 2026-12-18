@@ -31,7 +31,9 @@ for s in ('_L','_R'):
         assert joint+s in body['bones']
 for k,v in items.items():
     assert hashlib.sha256((D/(k+'.fbx')).read_bytes()).hexdigest()==v['sha'],k
-    if k.startswith('SK_'):assert v['vertices']>1000 and len(v['slots'])>0
+    if k.startswith('SK_'):
+        # A masked cut keeps its hood on, so its separate head mesh is only the neck stub.
+        assert v['vertices']>(60 if k=='SK_Rigger_Face' and cfg.get('masked') else 1000) and len(v['slots'])>0
     else:
         assert 28<=v['frames']<=300
         if k in camera:assert v['max_delta_cm']<7

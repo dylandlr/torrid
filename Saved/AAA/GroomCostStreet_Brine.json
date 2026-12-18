@@ -1,0 +1,74 @@
+{
+  "with": {
+    "views": {
+      "0": {
+        "samples": 36,
+        "game_ms": 197.74,
+        "render_ms": 1.32,
+        "gpu_ms": 3.26
+      },
+      "1": {
+        "samples": 10,
+        "game_ms": 191.9,
+        "render_ms": 1.37,
+        "gpu_ms": 3.47
+      },
+      "2": {
+        "samples": 27,
+        "game_ms": 217.77,
+        "render_ms": 1.57,
+        "gpu_ms": 4.59
+      }
+    },
+    "bound": [
+      [
+        "G_Bistre",
+        "1"
+      ]
+    ],
+    "seconds": 120,
+    "log": "Saved\\Studio\\GroomCostPkg_Brine_on\\Run.log"
+  },
+  "without": {
+    "views": {
+      "0": {
+        "samples": 36,
+        "game_ms": 200.69,
+        "render_ms": 1.27,
+        "gpu_ms": 3.48
+      },
+      "1": {
+        "samples": 10,
+        "game_ms": 200.68,
+        "render_ms": 1.5,
+        "gpu_ms": 3.96
+      },
+      "2": {
+        "samples": 27,
+        "game_ms": 197.42,
+        "render_ms": 1.4,
+        "gpu_ms": 3.84
+      }
+    },
+    "bound": [],
+    "seconds": 121,
+    "log": "Saved\\Studio\\GroomCostPkg_Brine_off\\Run.log"
+  },
+  "delta": {
+    "0": {
+      "game_ms": -2.95,
+      "render_ms": 0.05,
+      "gpu_ms": -0.22
+    },
+    "1": {
+      "game_ms": -8.78,
+      "render_ms": -0.13,
+      "gpu_ms": -0.49
+    },
+    "2": {
+      "game_ms": 20.35,
+      "render_ms": 0.17,
+      "gpu_ms": 0.75
+    }
+  }
+}
