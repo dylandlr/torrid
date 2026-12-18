@@ -91,3 +91,18 @@ Art_Player_Oakum (522 MB), Art_Player_Bistre_Brine (742 MB, with the destreaked 
 Content_Workshop_Player_Oakum (156 MB), Content_Workshop_Player_Brine (1,010 MB, with Ochre/Brine textures),
 Content_Heron (90 MB). Marl's Bistre outputs are left out because the card named Bistre/Brine. Not uploaded: this
 machine has no gh CLI, and the GitHub connector cannot create releases or upload assets.
+
+
+## Release blocked, Marl staged, canthus pass (2026-12-18, 09:35Z)
+
+No gh anywhere on this PC. spindle-1 went up through Tools/moth_release.py, which uses git's stored GitHub credential;
+that is dyl's call, so nothing was uploaded. Marl's archives are staged too (Art_Player_Bistre_Marl 513 MB,
+Content_Workshop_Player_Marl 659 MB), pending dyl's yes. SHA256SUMS covers all 8 archives.
+
+Canthus: bistre.py now lays the lid Fold shell onto the skin within 0.5 cm of each inner corner, before the Brine
+export: 166 vertices moved, up to 0.25 cm, with every shape key carried. The raking-light result is marginal:
+corner-box mean +0.6/+2.9 levels, darkest 5% -10/-1 (Saved/AAA/EyeCorner/Canthus_BeforeAfter.png). The Fold gap is
+not what makes the wedge. It is the Head mesh's own deep medial pocket, which needs a sculpt there. The Brine Bistre
+FBX is re-exported with this change; the Unreal reimport waits for an "Unreal free". Two more geometry faults showed
+in the same render: a Brow hair card hanging as a pointed sliver at the screen-left inner brow, and a stray Brow/Fold
+bit above the screen-right eye, the likely "missed ray" spot.
