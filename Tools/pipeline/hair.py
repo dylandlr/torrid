@@ -216,7 +216,7 @@ def export_groom(paths,widths,out_path):
     for p,w in zip(paths,widths):
         s=cu.splines.new('POLY');s.points.add(len(p)-1)
         for k,(x,y,z) in enumerate(p):
-            s.points[k].co=(float(x)*.01,float(y)*.01,float(z)*.01,1.);s.points[k].radius=float(w[k])*.5
+            s.points[k].co=(float(x)*.01,float(y)*.01,float(z)*.01,1.);s.points[k].radius=float(w[k])*.5*.01   # metres, like the points
     ob=bpy.data.objects.new('Groom',cu);bpy.context.scene.collection.objects.link(ob)
     bpy.ops.object.select_all(action='DESELECT');ob.select_set(True);bpy.context.view_layer.objects.active=ob
     bpy.ops.wm.alembic_export(filepath=str(out_path),selected=True,curves_as_mesh=False,start=1,end=1,global_scale=1.)

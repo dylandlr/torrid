@@ -16,7 +16,7 @@ dest='/Game/Workshop/Player/'+ed
 src=mat.ART/'Player/Bistre'/ed/'Groom.abc'
 sha=hashlib.sha256(src.read_bytes()).hexdigest()
 receipt=src.with_name('Groom.import.json')
-if receipt.exists():assert json.loads(receipt.read_text())['sha']==sha,'changed groom needs a fresh namespace'
+if receipt.exists() and os.getenv('TORRID_GROOM_REIMPORT')!='1':assert json.loads(receipt.read_text())['sha']==sha,'changed groom needs a fresh namespace (or TORRID_GROOM_REIMPORT=1)'
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
@@ -31,8 +31,8 @@ if not ED.does_asset_exist(dest+'/'+gname):
     opt=ue.GroomImportOptions()
     conv=opt.get_editor_property('conversion_settings')
     # hair.py writes metres (Blender cm x .01) as Y-up Alembic; keep the importer's axis conversion, scale to cm.
-    # Blender's Alembic export is Y-up: rotate X by 90 so the crown stands up in Unreal's Z-up space.
-    d=conv.get_editor_property('scale');props(conv,scale=ue.Vector(d.x*100.,d.y*100.,d.z*100.),rotation=ue.Vector(90.,0.,0.))
+    # Blender's Alembic export is Y-up: X -90 stands the crown up in Unreal (+90 put it 171 cm below the floor, measured).
+    d=conv.get_editor_property('scale');props(conv,scale=ue.Vector(d.x*100.,d.y*100.,-d.z*100.),rotation=ue.Vector(-90.,0.,0.))   # z mirror: Blender is right-handed, Unreal left
     ue.log('GROOM conversion scale %s rotation %s'%(conv.get_editor_property('scale'),conv.get_editor_property('rotation')))
     task=props(ue.AssetImportTask(),filename=src.as_posix(),destination_path=dest,destination_name=gname,automated=True,replace_existing=False,save=True,options=opt)
     TOOLS.import_asset_tasks([task])
@@ -53,6 +53,23 @@ if not ED.does_asset_exist(dest+'/'+bname):
     assert binding is not None,'binding failed'
     save(binding)
 binding=read(dest+'/'+bname,ue.GroomBindingAsset)
+# Strand material: Hair shading model, flagged for hair strands, albedo = median linear Base of the strand slot in Hair.blend.
+ALBEDO={'Brine':(.0188,.0161,.0146),'Marl':(.0622,.0141,.0101)}
+mname='M_Groom_'+head.removeprefix('SK_Rigger_');mpath=dest+'/'+mname
+if os.getenv('TORRID_GROOM_REIMPORT')=='1' and ED.does_asset_exist(mpath):ED.delete_asset(mpath)
+if not ED.does_asset_exist(mpath):
+    M=ue.AssetToolsHelpers.get_asset_tools().create_asset(mname,dest,ue.Material,ue.MaterialFactoryNew())
+    M.set_editor_property('shading_model',ue.MaterialShadingModel.MSM_HAIR)
+    M.set_editor_property('used_with_hair_strands',True)
+    MEL=ue.MaterialEditingLibrary
+    c=MEL.create_material_expression(M,ue.MaterialExpressionConstant3Vector,-400,0)
+    c.set_editor_property('constant',ue.LinearColor(*ALBEDO.get(ed,(.03,.02,.015)),1.))
+    MEL.connect_material_property(c,'',ue.MaterialProperty.MP_BASE_COLOR)
+    for prop,val,y in ((ue.MaterialProperty.MP_ROUGHNESS,.38,150),(ue.MaterialProperty.MP_SPECULAR,.5,300)):
+        k=MEL.create_material_expression(M,ue.MaterialExpressionConstant,-400,y);k.set_editor_property('r',val)
+        MEL.connect_material_property(k,'',prop)
+    save(M)   # compiles on first load; the commandlet has no renderer
+ue.log('GROOM material '+mpath)
 def curves(g):
     try:return int(g.get_editor_property('num_curves'))
     except Exception:return None

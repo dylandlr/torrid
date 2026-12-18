@@ -197,6 +197,8 @@ struct FRigger
                     auto* Hair=NewObject<UGroomComponent>(P);
                     Hair->SetupAttachment(Portrait.Get());
                     Hair->SetGroomAsset(Asset,Binding);
+                    if(auto* Strand=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/M_Groom_%s.M_Groom_%s"),*PlayerEdition(),FaceAsset,FaceAsset)))
+                        Hair->SetMaterial(0,Strand);
                     Hair->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                     Hair->RegisterComponent();
                     Groom=Hair;
