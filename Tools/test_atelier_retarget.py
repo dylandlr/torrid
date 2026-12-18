@@ -28,4 +28,13 @@ out=ar.transfer(A,S,T)
 assert np.allclose(out@np.swapaxes(T,-1,-2),A@np.swapaxes(S,-1,-2))      # same world delta from rest
 assert np.allclose(out@np.swapaxes(out,-1,-2),I)                         # still a rotation
 assert np.allclose(ar.transfer(S,S,T),T)                                 # source at rest -> target at rest
+# Anchor: a forearm swing alone (every bone moved by F) leaves the hand chain at the target rest.
+F=rot([.3,.8,-.2],1.1)
+assert np.allclose(ar.transfer(F@S,S,T,np.broadcast_to(F,S.shape)),T)
+par={n:('lower'+n[-2:] if n.startswith('hand') else 'hand'+n[-2:]) for n in cast if n.startswith(('hand','digit'))}
+assert ar.anchor_of(list(m),par)=={'L':'lower_L','R':'lower_R'}
+# Local fingers: the source's parent-relative rotation (rest curl included) survives under any target parent.
+P0,C0,Q=S[0],S[1],T[2]
+out=ar.local_transfer(Q,P0,C0);assert np.allclose(Q.T@out,P0.T@C0)
+assert ar.local_bone('digit1_1_L') and not ar.local_bone('digit0_0_R') and not ar.local_bone('hand_L')
 print('ATELIER RETARGET PASS',len(m),'hand bones,',len(m2),'arm bones')
