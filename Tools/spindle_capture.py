@@ -78,9 +78,13 @@ def run(tag):
         porter=re.search(r'MOTH porter (.+?) speed ([\d.]+) path (\d+) samples clear (\d+)',t)
         if phase=='Morning':assert porter and porter[3]==porter[4],porter and porter.groups()
         else:assert not porter
-        for index,ids in enumerate([['S02']*fish+['S10'],['S10','S03','S10'],['S03','S01','S03'],['S05','S09','S07']]):
+        # Each house lays out one of its trade's stock plans (DressPitch), so the
+        # captured pitch may carry any of the trade's item sets.
+        plans=[[['S02']*fish+['S10']],[['S10','S03','S10'],['S10','S03','S03'],['S10','S10','S10']],
+               [['S03','S01','S03'],['S03','S01','S01']],[['S05','S09','S07'],['S05','S05','S07'],['S09','S09','S07']]]
+        for index,options in enumerate(plans):
             names=sorted(s.split()[1] for s in maps if s.startswith(str(index)+' '))
-            assert names==sorted(f'T_Vey_{v}_{j}' for v in ids for j in ('Base','Normal','MR')),names
+            assert any(names==sorted(f'T_Vey_{v}_{j}' for v in ids for j in ('Base','Normal','MR')) for ids in options),names
     else:assert not rig and not moth and not vendors,rig
     frames={}
     assert len(list(shots.glob('Pitch*.png')))==len(wanted)

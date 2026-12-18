@@ -111,6 +111,8 @@ struct FSpindle
     V Centre,Axis;
     int Trade,Seed;
     FString Title;
+    // The permit's place in its trade's register. It picks the stock plan.
+    int Order=0;
 };
 struct FBrick
 {
