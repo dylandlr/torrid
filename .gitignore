@@ -49,3 +49,7 @@ AGENTS.md
 # Personal provider links in internal notes
 /Docs/Weave.md
 /Docs/Rigger.md
+
+# visual judge raw-answer cache
+Tools/visual_judge/.cache/
+Tools/visual_judge/__pycache__/
