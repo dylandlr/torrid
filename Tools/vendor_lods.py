@@ -3,11 +3,13 @@
 LOD0 is untouched. LOD1 keeps about 35% of the triangles and LOD2 about 12%,
 with the head and hands weighted to survive. Screen sizes put a vendor behind
 a counter on LOD1 from about 6 m and on LOD2 from about 15 m at 1280 x 720.
-Repeatable: run through Tools/VendorLods.ps1. Writes Art/Vendors/lods.json.
+Repeatable: run through Tools/VendorLods.ps1. Writes Art/Vendors/lods.json, and
+Art/Vendors/derived.json with each rewritten Gait file's hash and the hash it started
+from, so Tools/restore_runtime.py can tell the LOD pass from a local edit.
 """
 import unreal as ue
 from pathlib import Path
-import sys,json
+import sys,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
 from materials import ED,TOOLS,props,save
@@ -22,6 +24,10 @@ SUB=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 out=mat.ART/'Vendors'
 out.mkdir(exist_ok=True)
 record={}
+CONTENT=mat.ART.parent/'Content'
+def hashes():
+    folder=CONTENT/GAIT[len('/Game/'):]
+    return {f.relative_to(mat.ART.parent).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in folder.rglob('*') if f.is_file()}
 verify='-VerifyLods' in sys.argv or ue.SystemLibrary.parse_param(ue.SystemLibrary.get_command_line(),'VerifyLods')
 def settings_asset():
     path=GAIT+'/LS_Vendors'
@@ -41,6 +47,7 @@ def group(keep,screen):
     ss=ue.PerPlatformFloat();props(ss,default=screen)
     props(g,screen_size=ss)
     return g
+before_files=hashes()
 lods=settings_asset()
 props(lods,lod_groups=[group(k,s) for k,s in LEVELS])
 save(lods)
@@ -62,4 +69,14 @@ for name in MESHES:
     record[name]=dict(lodsBefore=before,lods=count,verts=verts,screen=[s for _,s in LEVELS],keep=[k for k,_ in LEVELS])
     ue.log('VENDOR_LOD %s lods %d verts %s'%(name,count,verts))
 (out/'lods.json').write_text(json.dumps(record,indent=2))
+# Keep each file's first source hash across repeated passes, so the chain ends at the released file.
+_chain=out/'derived.json'
+prior=json.loads(_chain.read_text()) if _chain.exists() else {}
+chain={}
+for rel,digest in hashes().items():
+    if rel not in before_files:continue
+    source=before_files[rel]
+    if rel in prior and prior[rel]['sha256']==source:source=prior[rel]['source']
+    if source!=digest:chain[rel]=dict(source=source,sha256=digest)
+_chain.write_text(json.dumps(chain,indent=2))
 ue.log('VENDOR_LODS_OK')
