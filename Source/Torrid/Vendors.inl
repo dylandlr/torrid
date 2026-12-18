@@ -59,6 +59,19 @@
             const bool Her=Mara && MaraIdle && ((Item.Seed/7)%2==1);
             USkeletalMesh* Body=Her?Mara:Sef;
             UAnimSequence* Clip=Her?MaraIdle:SefIdle;
+            // Derived heads (Tools/vendor_heads.py): four builds of each face, chosen by pitch,
+            // so no two neighbours along the row share one. A missing head keeps the source rig.
+            static const TCHAR* Heads[]={TEXT("V1"),TEXT("V2"),TEXT("V4"),TEXT("V5")};
+            const int Head=int((Item.Seed/13+Vendors.Num())%5)-1;
+            FString HeadName=Her?TEXT("Mara"):TEXT("Sef");
+            if(Head>=0)
+            {
+                const FString Key=FString::Printf(TEXT("SK_EX_%s%s"),Her?TEXT("Mara"):TEXT("Sef"),Heads[Head]);
+                if(auto* Variant=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Motion/Editions/Gait/%s.%s"),*Key,*Key)))
+                    if(Variant->GetSkeleton()==Body->GetSkeleton()){Body=Variant;HeadName=Key.RightChop(6);}
+            }
+            // A derived Sef carries the sculpt's own coat, so the loom garments stay off him.
+            const bool Dressed=!Her && HeadName==TEXT("Sef");
             if(!Body || !Clip || Body->GetSkeleton()!=Clip->GetSkeleton())
             {
                 VendorsFailed=true;
@@ -80,7 +93,7 @@
             C->SetCastShadow(true);
             C->RegisterComponent();
             BackgroundTier(C);
-            if(!Her)for(const TCHAR* Part:{TEXT("Boots"),TEXT("Breeches"),TEXT("Jacket"),TEXT("Belt"),TEXT("Silk")})
+            if(Dressed)for(const TCHAR* Part:{TEXT("Boots"),TEXT("Breeches"),TEXT("Jacket"),TEXT("Belt"),TEXT("Silk")})
             {
                 const FString Name=FString(TEXT("SK_EX_Sef_"))+Part;
                 auto* Asset=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Motion/Editions/Gait/%s.%s"),*Name,*Name));
@@ -112,7 +125,7 @@
             }
             VendorTriangles+=Tier[2];
             VendorNear+=Tier[1];VendorFull+=Tier[0];
-            UE_LOG(LogTemp,Display,TEXT("MOTH vendor %s %s lods %d faces %d/%d/%d"),*Item.Title,Her?TEXT("Mara"):TEXT("Sef"),C->GetNumLODs(),Tier[0],Tier[1],Tier[2]);
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor %s %s lods %d faces %d/%d/%d"),*Item.Title,*HeadName,C->GetNumLODs(),Tier[0],Tier[1],Tier[2]);
             for(auto* Part:Parts)for(int I=0;I<Part->GetNumMaterials();++I)if(auto* Material=Part->GetMaterial(I))
             {
                 TArray<UTexture*> Tiles;

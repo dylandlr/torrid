@@ -13,6 +13,9 @@ import materials as mat
 from materials import ED,TOOLS,props,save
 GAIT='/Game/Workshop/Motion/Editions/Gait'
 MESHES=['SK_EX_Sef','SK_EX_Sef_Boots','SK_EX_Sef_Breeches','SK_EX_Sef_Jacket','SK_EX_Sef_Belt','SK_EX_Sef_Silk','SK_EX_Mara']
+# Derived vendor heads, when imported (Tools/import_vendor_heads.py).
+_heads=mat.ART/'Vendors/imported.json'
+if _heads.exists():MESHES+=sorted(json.loads(_heads.read_text()))
 LEVELS=[(1.,1.),(.35,.26),(.12,.10)]
 KEEP=['head','neck','jaw','eye_L','eye_R','hand_L','hand_R','Head','Neck','Hand_L','Hand_R']
 SUB=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)

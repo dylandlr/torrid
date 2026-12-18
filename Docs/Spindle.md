@@ -32,7 +32,7 @@ The [residency check](../.agents/skills/unreal-import-fidelity/scripts/residency
 
 The Moth Salt Fish pitch on the main charter parcel now has a permanent proprietor. Orso Moth stands 1.02 m behind the counter on the vendor side, facing the street, and works a fifteen-second reel of five three-second actions: weighing, wrapping, serving, acknowledging a customer and closing up. His body uses Brine's 64-bone skeleton with the 38 facial controls. The oilskin apron is a separate skeletal mesh that follows the body as a leader pose. Both reuse the compiled skin and clothing materials. The figure is attached to the streamed block for the parcel and is retired with it. The bare garden switch places nobody.
 
-When the player stands at his counter, the reel cuts to the greeting on the next shared rest between actions. Away from a customer the greeting is skipped two times in three. The salt fish stock and the docket are unchanged. His skin and apron maps are requested at full resolution within 24 m, with the same refresh rule as the stock. There is no daily routine yet; the game exposes no clock to drive one.
+When the player stands at his counter, the reel cuts to the greeting on the next shared rest between actions. Away from a customer, an action outside the current phase's work is replaced at the next rest three times in four (`Key(...)%4` in `TendMoth`) by one of that phase's actions; the greeting is one of the midday actions. The salt fish stock and the docket are unchanged. His skin and apron maps are requested at full resolution within 24 m, with the same refresh rule as the stock. His routine follows the market day clock (`MarketClock` in `Moth.inl`, described below): the phase picks what he works at.
 
 The Windows test adds a thirteenth camera at conversation distance, 2.5 m from the street side at eye height, and checks that the proprietor exists on the current block, that the counter prompt reaches him, that a forced cut lands on the greeting segment, and that every observed skin and oilskin map is fully resident. The [Blender studies](../Saved/Studio/Moth/Blender) came from `Tools/moth_tailor.py` and `Tools/moth_look.py`; the import receipt is `Art/Moth/imported.json`.
 
@@ -45,7 +45,7 @@ The Windows test adds a thirteenth camera at conversation distance, 2.5 m from t
 | Texture uses at the counter camera | 29 / 29 full chain, 29 distinct maps |
 | Counter camera, Control against Live | mean RGB difference 32.1 |
 
-Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. Still below the brief: no ice porter and no delivery discrepancy.
+Not verified: the packaged game, controller input at his counter, his look at night, how distinct his face reads in the street next to Brine. The ice porter and the delivery discrepancy once listed here as missing are now in the code; see the ice porter and the tally below.
 
 ### The counter and the market
 
@@ -67,7 +67,7 @@ The market day is a twelve-minute clock for the Old Chimes visitor, four minutes
 | Counter camera, Control against Live, mean RGB | 33.1 | 32.9 | 32.2 |
 | Orso at the forced cut | greeting 9.01 s | greeting 9.01 s | greeting 9.01 s |
 
-Not verified: the day clock turning during play (only the command-line phases were captured), the cart from a close camera, the packaged game. Still below the brief: no ice porter walking the cart in, no delivery discrepancy, no clockwork helper beyond the brine drum, no sound for the helper or the cart, and stains that are flat tiles rather than decals.
+Not verified: the day clock turning during play (only the command-line phases were captured), the cart from a close camera, the packaged game. Still below the brief: no clockwork helper beyond the brine drum, no sound for the helper or the cart, and stains that are flat tiles rather than decals.
 
 ### Permanent vendors
 
@@ -149,7 +149,7 @@ Not verified: the families from street level inside the tower districts themselv
 | Evening cleanup, night | Public tap | pass | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 92.9 / 98.7 |
 | Evening cleanup, night | Skyline | fail | pass | pass | 4 | 0 / 0 | 0 / 0 | 0 | 88.5 / 95.6 |
 
-`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks, so a fresh checkout must restore the runtime archives and then run `Tools/VendorLods.ps1` again, or the next runtime release must carry the LOD-bearing assets. Not verified: a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: no ice porter, no delivery discrepancy, two vendor faces, towers whose lower floors repeat, no audio on the route.
+`Tools/restore_runtime.py --verify` now stops at `SK_EX_Mara.uasset`: the vendor LOD pass rewrote the two street rigs and Sef's garments, which the runtime release tracks, so a fresh checkout must restore the runtime archives and then run `Tools/VendorLods.ps1` again, or the next runtime release must carry the LOD-bearing assets. Not verified: a true save reload (the visitor keeps dockets for the visit by design), controller input, the day clock turning during the film (each phase was fixed by switch), sustained frame rate outside the offscreen capture, sound. Night is the evening film with `-MarketNight`, which only lowers the visitor's sun; the lamps do not change. Still below the brief: vendor faces from only two sculpts (the two cast faces plus eight heads deformed from them in `Tools/vendor_heads.py`, so at most ten faces for fifteen vendors), towers whose lower floors repeat, no audio on the route.
 
 ### The ice porter and the tally
 
@@ -157,7 +157,19 @@ Each morning **Wes Claywyn**, named from the register and not from any sign, hau
 
 At the Moth counter the docket key reads a fifth item once the docket is held: Orso's ice tally, paid for 240 litres against the porter's chit for 240 and a drum that took 190. It does not count towards the four trades; when the deduction fires it adds one line about the fifty litres that went up the same hill. The test reads the Moth counter twice and sees the tally exactly once.
 
-PORTER_TABLE
+The porter's morning is a fixed schedule in `TendPorter`, timed from when she is seated. The positions are pitch-local metres along the row and across it (the counter is at 0, the walk at 2.47). The end times use the documented pace of 1.11 m/s; the code takes her speed from the length of Mara's hurry clip (1.0028 m a cycle).
+
+| Stage | What the code does | Position | Clip | Stage ends at | At 1.11 m/s |
+| --- | --- | --- | --- | --- | ---: |
+| 0 | Hauls the cart in from the western end, the cart 1.25 m behind her | along −27 to −3.3, across 2.47 | hurry | Haul = (CartX − FarX) / v = 23.7 / v | 21.35 s |
+| 1 | Parks the cart (it gains its collision block) and steps across to the counter side | along −3.3, across 2.47 to 1.95 | gesture | Haul + 1.5 s | 22.85 s |
+| 2 | Carries the block to the counter | along −3.3 to −1.35, across 1.95 | hurry | + Carry, Carry = abs(CartX + 1.35) / v × 1.2 = 2.108 s | 24.96 s |
+| 3 | The beat: the block is set down by the counter (−1.25, 0.3, 0.938 m up) and Orso cuts to the greeting | along −1.35, across 1.95 | gesture | + 4.5 s | 29.46 s |
+| 4 | Walks back to the cart | along −1.35 to −3.3, across 1.95 | hurry | + Carry | 31.57 s |
+| 5 | Walks back out to the west | along −3.3 to −27, across 1.95 to 2.47 over the first 1.5 s | hurry | + Haul | 52.92 s |
+| 6 | Hidden; logs that she left | none | none | none | none |
+
+Carry takes the distance from the cart to the counter as a magnitude, so every stage is positive and the stages run 0 to 6 in order. Earlier `Carry = (CartX + 1.35) / v × 1.2` was negative, so stages 2 and 4 were skipped, she jumped 1.95 m and then about 4.3 m, and `PorterBeat` was never cleared. Stage 5 now eases across from the counter line to the walk over 1.5 s instead of stepping 0.52 m sideways. The times above are worked out from the code, not measured; the real pace follows the hurry clip's length. Not verified: a morning run's `MOTH porter ... stage N` log with all seven stages.
 
 Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
 
@@ -165,7 +177,16 @@ Not verified: the porter in the packaged game, her LOD at distance, the tally in
 
 The brine rings and salt crust are projected decals now: two 2K masks drawn locally by [`Tools/moth_masks.py`](../Tools/moth_masks.py) (ring and spill noise, crust speckle), imported and built into `M_Brine_Decal` and `M_Salt_Decal` by [`Tools/moth_decals.py`](../Tools/moth_decals.py) as deferred decals with a mask-driven opacity, a dark wet colour at low roughness and a pale dry one at high roughness. Four decal components cover the counter top and the paving behind it, with no triangles added. The Tram 02 approach camera stands 4.2 m up with a 13-degree pitch, so the crowns clear the frame and no passer-by fills the foreground.
 
-DECAL_TABLE
+The four decals as `DressDecals` lays them, in pitch-local metres (the counter top is 0.938 m up):
+
+| Decal | Material | Centre (along, across, height) | Footprint | Projection depth | Yaw | Sort order |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Counter, brine | `M_Brine_Decal` | 0, 0, 0.958 | 2.5 × 1.02 m | 0.2 m | 0° | 10 |
+| Counter, salt | `M_Salt_Decal` | 0, 0.02, 0.958 | 2.5 × 1.02 m | 0.2 m | 180° | 11 |
+| Paving, brine | `M_Brine_Decal` | 0.3, 0.95, 0.19 | 1.7 × 0.8 m | 0.1 m | 37° | 10 |
+| Paving, salt | `M_Salt_Decal` | −0.2, 1.05, 0.19 | 3.2 × 0.6 m | 0.1 m | 205° | 11 |
+
+Each one fades out below a screen size of 0.002 and is removed with the Moth block in `RetireMoth`. If either material fails to load, no decal is placed and `MOTH decals missing` is logged.
 
 Not verified: decals under the night sun, decal cost on the GPU (not measured), the packaged game. Still below the brief: the masks are procedural noise, not photographed salt; one ring pattern repeats on counter and paving.
 
@@ -220,6 +241,20 @@ Worst mean RGB difference 2.31 of 255 against a threshold of 4: pass. Every pack
 | Evening | Instruments | 1.60 | 98.2 / 96.0 |
 | Evening | Public tap | 1.44 | 92.9 / 89.6 |
 | Evening | Skyline | 0.50 | 88.5 / 85.1 |
+
+### Vendor heads
+
+The row had two faces. `Tools/vendor_heads.py` derives more from the Sef and Mara cast sculpts in background Blender: one smooth deformation of the head (skull width, jaw depth, nose, brow ridge, cheek fullness, chin) applied to the rest mesh and carried onto the face bones, so lids, lips and teeth travel with the flesh. Weights, UVs, materials and the rest of the body are untouched. The recipes live in `Art/Vendors/recipes.json`; each export is digested into `Art/Vendors/cuts.json`.
+
+It took three rounds, judged on matched Workbench portraits (`Tools/vendor_portraits.py`, front and three-quarter, same camera for every head) and on two figures: the mean head shift from the source in millimetres (distinctness at 2.5 m) and whether the mouth stayed closed.
+
+| Round | Recipes | Mean shift | Result |
+|---|---|---|---|
+| 1 | subtle (skull .92 to 1.09, nose .8 to 1.35) | 0.4 to 1.4 mm | too close to the source at the counter distance |
+| 2 | amplified (skull .82 to 1.2, nose .55 to 1.95, chin −1.6 to 2.2) | 0.9 to 3.1 mm | V2, V3 and V5 split the mouth where the jaw ramp crossed the lips |
+| 3 | round 2 with the lips held and the jaw ramp started under them | 0.15 to 2.6 mm | mouths intact on all twelve; kept |
+
+Eight heads ship (`Art/Vendors/chosen.json`): V1, V2, V4 and V5 of each actor, the four with the largest shift that read as different people side by side. V3 and V6 are kept as rejects with their scores in `Art/Vendors/climb.json`. `Tools/import_vendor_heads.py` imports them on the street skeletons with the cast materials, `Tools/vendor_lods.py` gives them the same screen-size LODs as the source rigs, and `Vendors.inl` picks one per pitch by seed and place in the row; a derived Sef wears the sculpt's own coat, so the loom garments stay off him. A missing head keeps the source rig.
 
 ### Coverage and limits
 

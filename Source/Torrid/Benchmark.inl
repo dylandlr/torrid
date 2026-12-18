@@ -38,6 +38,7 @@
         BenchMeter->Left=BenchMeter->Right=0.;BenchMeter->Buffers.store(0);BenchMeter->Open.store(true);
     }
     int BenchFrame=0,BenchStopAt=-1;
+    double BenchScoreOnly=0.;
     double BenchWall=0.;
     TArray<double> BenchTimes;
     Z BenchEyeA,BenchEyeB;FRotator BenchAimA,BenchAimB;float BenchFovA=70.f,BenchFovB=70.f;
@@ -209,6 +210,28 @@
             if(Stop.Trade==-5)ReviewAim.Yaw=BenchAimB.Yaw-22.+44.*BenchEase(Hold/40.);
             else if(Stop.Trade==-1)ReviewEye=BenchEyeB+Z(0,0,0)+(FRotator(0,BenchAimB.Yaw,0).Vector()*(Hold*28.));
             else ReviewAim.Yaw=BenchAimB.Yaw+2.5*FMath::Sin(Hold*.35);
+        }
+        // At Orso's counter: two seconds of the score alone, then two with the
+        // market loops, metered separately, so the loops can be placed against it.
+        if(Stop.Trade==0)
+        {
+            const double Tick=1./(2*BenchRate);
+            if(FMath::IsNearlyEqual(Since,Travel+8.,Tick)){HushMarket(true);BenchMeterOn(true);}
+            if(FMath::IsNearlyEqual(Since,Travel+10.,Tick) && BenchMeter)
+            {
+                const int32 Heard=BenchMeter->Buffers.load();
+                BenchScoreOnly=Heard?FMath::Sqrt((BenchMeter->Left+BenchMeter->Right)/Heard/512.):0.;
+                HushMarket(false);BenchMeterOn(true);
+            }
+            if(FMath::IsNearlyEqual(Since,Travel+12.,Tick) && BenchMeter)
+            {
+                const int32 Heard=BenchMeter->Buffers.load();
+                const double With=Heard?FMath::Sqrt((BenchMeter->Left+BenchMeter->Right)/Heard/512.):0.;
+                const double Loops=FMath::Sqrt(FMath::Max(0.,With*With-BenchScoreOnly*BenchScoreOnly));
+                UE_LOG(LogTemp,Display,TEXT("BENCH duck score %.5f with %.5f loops %.5f margin %.1f dB"),BenchScoreOnly,With,Loops,
+                    (Loops>0. && BenchScoreOnly>0.)?20.*FMath::LogX(10.,Loops/BenchScoreOnly):0.);
+                BenchMeterOn(true);
+            }
         }
         // The work at each stop happens once the camera has settled.
         if(FMath::IsNearlyEqual(Since,Travel+2.,1./(2*BenchRate)))

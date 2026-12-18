@@ -66,6 +66,8 @@ struct FLot
     double Width,Depth;
     int Floors,Kind,Seed,Number,Directory;
     int Arcade=0;
+    // Written by VeyTowerNeighbours after the block is laid out.
+    int NeighbourFamily=-1,NeighbourStyle=0;
 };
 struct FInside
 {
@@ -111,6 +113,8 @@ struct FSpindle
     V Centre,Axis;
     int Trade,Seed;
     FString Title;
+    // The permit's place in its trade's register. It picks the stock plan.
+    int Order=0;
 };
 struct FBrick
 {
@@ -656,6 +660,7 @@ static void BuildBlock(FPen& P,int I,int J)
     if(!Green)Subdivide(Block,R,Plan,Salt);
     int Plot=((I+310)*640+(J+320))*48;
     for(auto& L:Block.Lots)L.Directory=Plot++;
+    VeyTowerNeighbours(Block.Lots);
     if(Tier==0)
     {
         P.Basis(Site,{1,0},-.27,true);

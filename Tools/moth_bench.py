@@ -82,7 +82,9 @@ def run(phase):
     mixer={int(m[1]):dict(buffers=int(m[2]),rmsLeft=float(m[3]),rmsRight=float(m[4])) for m in re.finditer(r'BENCH mixer (\d+) buffers (\d+) rms ([\d.]+) ([\d.]+)',text)}
     starts=re.findall(r'MARKET audio start (\S+) level ([\d.]+) (?:spatial|machine) (\d) at ([\d.]+) s',text)
     for s in stops:s['audio']=audio.get(s['index'],'');s['mixer']=mixer.get(s['index'])
-    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,
+    duck=re.search(r'BENCH duck score ([\d.]+) with ([\d.]+) loops ([\d.]+) margin (-?[\d.]+) dB',text)
+    duckRecord=dict(scoreOnly=float(duck[1]),withLoops=float(duck[2]),loops=float(duck[3]),marginDb=float(duck[4])) if duck else None
+    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,duck=duckRecord,
         film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
         module=hashlib.sha256((exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())
     record['edition']=edition

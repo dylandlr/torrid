@@ -20,7 +20,7 @@
     {
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid()){Loop.Voice->Stop();Loop.Voice->DestroyComponent();}
         MarketLoops.Reset();MarketStand=nullptr;
-        if(MarketRoom && Pawn && Pawn->Sound){Pawn->Sound->SetLocation(StreetArea);MarketRoom=false;}
+        if(MarketRoom && Pawn && Pawn->Sound){Pawn->Sound->SetLocation(StreetArea);Pawn->Sound->DuckScore(1.f);MarketRoom=false;}
     }
     bool StartLoop(const TCHAR* Name,USceneComponent* Mount,const Z& Offset,float Level,bool Machine)
     {
@@ -41,11 +41,25 @@
         RetireMarketAudio();
         bool Ok=true;
         // The brine helper: a loom's clatter stands in for its gear and drum rub.
-        Ok&=StartLoop(TEXT("WardLoom"),Helper[1],Z(0,0,0),.34f,true);
+        Ok&=StartLoop(TEXT("WardLoom"),Helper[1],Z(0,0,0),.48f,true);
         // The ice cart: the porters' works, silent until it rolls.
         if(Cart)Ok&=StartLoop(TEXT("WorksPorter"),Cart,Z(0,0,40.),0.f,true);
         // The square: a still-hour bed over the counter, on the wide passing space.
-        Ok&=StartLoop(TEXT("StillHour"),B->Mesh,Z(Stall->Centre-B->Site,Height(Stall->Centre)+2.5)*100.,.16f,false);
+        Ok&=StartLoop(TEXT("StillHour"),B->Mesh,Z(Stall->Centre-B->Site,Height(Stall->Centre)+2.5)*100.,.26f,false);
+        // One voice per neighbouring trade at the nearest counter of that trade:
+        // coins and weights at the pear house, handled ware at the potters,
+        // chimes at the instrument makers; the awning snapping over Orso's
+        // canopy; a broom at the swept walk; the dew fan's drip at the nearest tap.
+        const TCHAR* TradeLoops[]={nullptr,TEXT("WardCoin"),TEXT("WardWood"),TEXT("WardChime")};
+        for(int Trade=1;Trade<4;++Trade)
+        {
+            const FSpindle* Near=nullptr;double Best=1.e9;
+            for(const auto& Item:B->Pitches)if(Item.Trade==Trade){const double D=(Item.Centre-Stall->Centre).SizeSquared();if(D<Best){Best=D;Near=&Item;}}
+            if(Near)Ok&=StartLoop(TradeLoops[Trade],B->Mesh,Z(Near->Centre-B->Site,Height(Near->Centre)+1.1)*100.,.34f,true);
+        }
+        Ok&=StartLoop(TEXT("SlipWind"),B->Mesh,Z(Stall->Centre-Left(Stall->Axis)*1.2-B->Site,Height(Stall->Centre)+3.1)*100.,.14f,false);
+        Ok&=StartLoop(TEXT("WorksSweep"),B->Mesh,Z(Stall->Centre+Stall->Axis*1.9+Left(Stall->Axis)*1.5-B->Site,Height(Stall->Centre)+.4)*100.,.18f,true);
+        if(!B->Fans.IsEmpty())Ok&=StartLoop(TEXT("WorksDew"),B->Mesh,Z(B->Fans[0]-B->Site,Height(B->Fans[0])+2.4)*100.,.2f,true);
         if(!Ok){MarketAudioFailed=true;RetireMarketAudio();UE_LOG(LogTemp,Warning,TEXT("MARKET audio unavailable"));return;}
         MarketStand=B->Mesh;
     }
@@ -57,16 +71,34 @@
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksPorter"))
             Loop.Voice->SetVolumeMultiplier(PorterStage==0?.5f:0.f);
         // The market's own reverb room while the visitor stands in the charter
-        // parcels; the open street's room again beyond them.
-        const FSpindle* Stall=MothPitch();
-        if(!Stall)return;
-        const bool InMarket=(Here-Stall->Centre).Size()<70.;
+        // parcels; the open street's room again beyond them. A parcel runs to
+        // the centre line of each street round it (the planes its footprint is
+        // clipped by), so the three charter parcels meet without a gap and the
+        // test holds while TurnMarket rebuilds them. Once inside, the visitor
+        // must stand 2 m past the line before the street returns, so standing
+        // on the boundary does not flap.
+        const double Slack=MarketRoom?2.:0.;
+        bool InMarket=false;
+        for(const FIntPoint& Parcel:{FIntPoint(-12,4),FIntPoint(-12,3),FIntPoint(-11,3)})
+        {
+            const V Site=Survey(Parcel.X,Parcel.Y);
+            bool Inside=true;
+            for(const FWay& Way:Streets(Parcel.X,Parcel.Y,Site))if(Dot(Here-Site,Way.Normal)>Way.Plane+Slack){Inside=false;break;}
+            if(Inside){InMarket=true;break;}
+        }
         if(InMarket!=MarketRoom)
         {
             MarketRoom=InMarket;
             Pawn->Sound->SetLocation(InMarket?OldChimesArea:StreetArea);
+            // The market's own voices lead inside the charter parcels: the score sits back by about 9 dB.
+            Pawn->Sound->DuckScore(InMarket?.07f:1.f);
             UE_LOG(LogTemp,Display,TEXT("MARKET room %s"),InMarket?TEXT("Old Chimes"):TEXT("street"));
         }
+    }
+    // For the benchmark: silence every market loop (true) or restore its level (false).
+    void HushMarket(bool Hush)
+    {
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name!=TEXT("WorksPorter"))Loop.Voice->SetVolumeMultiplier(Hush?0.f:Loop.Level);
     }
     FString MarketAudioReport()const
     {

@@ -382,7 +382,15 @@ float UTideAudio::ScoreLevel() const
     {
         return Level * .28f;
     }
-    return Level * (Speech.IsValid() ? .33f : (bDialogueQuiet ? .58f : 1.f));
+    return Level * ScoreDuck * (Speech.IsValid() ? .33f : (bDialogueQuiet ? .58f : 1.f));
+}
+
+void UTideAudio::DuckScore(float Linear)
+{
+    const float Next = FMath::Clamp(Linear, 0.f, 1.f);
+    if (FMath::IsNearlyEqual(Next, ScoreDuck, .005f)) return;
+    ScoreDuck = Next;
+    Mix(.9f);
 }
 
 void UTideAudio::Mix(float Duration)
@@ -410,8 +418,14 @@ void UTideAudio::SetLocation(int32 InLocation)
         return;
     }
 
-    TidePcm::FadeGroup(Cues,TEXT("Trade"),.28f);
-    TidePcm::FadeGroup(Cues, TidePcm::StreetTag, .095f);
+    // The same song across two areas changes only the room: no restart at the boundary.
+    const bool bSameSong = Score.IsValid() && Score->IsPlaying() &&
+        FCString::Strcmp(TidePcm::Locations[Next].Music, TidePcm::Locations[Area].Music) == 0;
+    if (!bSameSong)
+    {
+        TidePcm::FadeGroup(Cues,TEXT("Trade"),.28f);
+        TidePcm::FadeGroup(Cues, TidePcm::StreetTag, .095f);
+    }
     Area = Next;
     // Short, dry returns in open air. The stone vault has a longer, darker tail.
     struct FRoom { float Decay, Delay, HighRatio, Wet; };
@@ -433,6 +447,11 @@ void UTideAudio::SetLocation(int32 InLocation)
         Rooms[Area] = Effect;
     }
     UGameplayStatics::ActivateReverbEffect(this, Rooms[Area], TidePcm::RoomTag, 0.f, Room.Wet, .65f);
+    if (bSameSong)
+    {
+        Mix(.9f);
+        return;
+    }
     InterruptSpeech();
     TidePcm::FadeGroup(Cues, TidePcm::ListenTag, .21f);
     const float Duration = 1.26f;
