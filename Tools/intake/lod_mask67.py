@@ -1,12 +1,16 @@
 """Per-mesh FBX files with LODs for Mask67 and HoodNeck. Unreal merges every mesh in one FBX into a single
 skeletal mesh, so each piece is exported on its own with the Armature, as LOD0 plus decimated LOD1/LOD2.
-Usage: blender -b -P lod_mask67.py -- --blend Mask67.blend --out DIR [--lod1 0.4 --lod2 0.15]"""
+Usage: blender -b -P lod_mask67.py -- (--blend Mask67.blend | --fbx Mask67.fbx) --out DIR [--lod1 0.4 --lod2 0.15]"""
 import bpy, sys, os, json
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(k, d=None): return argv[argv.index(k) + 1] if k in argv else d
 BLEND = arg('--blend'); OUT = os.path.abspath(arg('--out')); os.makedirs(OUT, exist_ok=True)
 RATIOS = {1: float(arg('--lod1', '0.4')), 2: float(arg('--lod2', '0.15'))}
-bpy.ops.wm.open_mainfile(filepath=BLEND)
+if BLEND:
+    bpy.ops.wm.open_mainfile(filepath=BLEND)
+else:  # Mask67.fbx as written by build_mask67.py: one Armature, both meshes skinned to it
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=arg('--fbx'))
 arm = bpy.data.objects['Armature']
 def sel(*objs):
     for o in bpy.context.selected_objects: o.select_set(False)
