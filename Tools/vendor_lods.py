@@ -3,11 +3,13 @@
 LOD0 is untouched. LOD1 keeps about 35% of the triangles and LOD2 about 12%,
 with the head and hands weighted to survive. Screen sizes put a vendor behind
 a counter on LOD1 from about 6 m and on LOD2 from about 15 m at 1280 x 720.
-Repeatable: run through Tools/VendorLods.ps1. Writes Art/Vendors/lods.json.
+Repeatable: run through Tools/VendorLods.ps1. Writes Art/Vendors/lods.json, and
+Art/Vendors/derived.json with each rewritten mesh's hash and the hash it started
+from, so Tools/restore_runtime.py can tell the LOD pass from a local edit.
 """
 import unreal as ue
 from pathlib import Path
-import sys,json
+import sys,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
 from materials import ED,TOOLS,props,save
@@ -22,6 +24,12 @@ SUB=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 out=mat.ART/'Vendors'
 out.mkdir(exist_ok=True)
 record={}
+CONTENT=mat.ART.parent/'Content'
+def package(name):
+    return (CONTENT/GAIT[len('/Game/'):]/(name+'.uasset')).relative_to(mat.ART.parent).as_posix()
+def digest(rel):
+    f=mat.ART.parent/rel
+    return hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() else None
 verify='-VerifyLods' in sys.argv or ue.SystemLibrary.parse_param(ue.SystemLibrary.get_command_line(),'VerifyLods')
 def settings_asset():
     path=GAIT+'/LS_Vendors'
@@ -41,9 +49,26 @@ def group(keep,screen):
     ss=ue.PerPlatformFloat();props(ss,default=screen)
     props(g,screen_size=ss)
     return g
+# Only the packages this pass saves (the meshes and LS_Vendors) can be recorded as derived.
+before_files={rel:digest(rel) for rel in map(package,MESHES+['LS_Vendors'])}
+after_files=dict(before_files)
+_chain=out/'derived.json'
+prior=json.loads(_chain.read_text(encoding='utf-8')) if _chain.exists() else {}
+def write_chain(saved):
+    # Keep each file's first source hash across repeated passes, so the chain ends at the released file.
+    # Rewritten after every save, so a pass that fails part way still leaves its saved meshes traceable.
+    after_files[package(saved)]=digest(package(saved))
+    chain={}
+    for rel,source in before_files.items():
+        now=after_files[rel]
+        if source is None or now is None:continue
+        if rel in prior and prior[rel]['sha256']==source:source=prior[rel]['source']
+        if source!=now:chain[rel]=dict(source=source,sha256=now)
+    _chain.write_text(json.dumps(chain,indent=2),encoding='utf-8')
 lods=settings_asset()
 props(lods,lod_groups=[group(k,s) for k,s in LEVELS])
 save(lods)
+write_chain('LS_Vendors')
 for name in MESHES:
     path=GAIT+'/'+name
     mesh=ED.load_asset(path)
@@ -56,6 +81,7 @@ for name in MESHES:
         if not SUB.regenerate_lod(mesh,new_lod_count=len(LEVELS),regenerate_even_if_imported=True,generate_base_lod=False):
             raise RuntimeError('LOD generation failed for '+name)
         save(mesh)
+        write_chain(name)
     count=SUB.get_lod_count(mesh)
     verts=[SUB.get_num_verts(mesh,i) for i in range(count)]
     assert count==len(LEVELS) and SUB.get_num_verts(mesh,0)==verts0,(name,count,verts0,verts)

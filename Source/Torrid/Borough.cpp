@@ -26,6 +26,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
 #include "UnrealClient.h"
 
 namespace VeyMetro
@@ -127,6 +128,7 @@ struct FBrick
     int LOD=-1;
     V Site=V::ZeroVector;
     UProceduralMeshComponent* Mesh=nullptr;
+    UProceduralMeshComponent* Occluder=nullptr;
     TArray<UStaticMeshComponent*> Exhibits;
     TSharedPtr<FStormRig> Storm;
     TArray<UPointLightComponent*> BounceLights;
@@ -145,6 +147,7 @@ struct FBrick
         Exhibits.Reset();
         for(auto* Fill:BounceLights)Fill->DestroyComponent();
         BounceLights.Reset();
+        if(Occluder){Occluder->DestroyComponent();Occluder=nullptr;}
         if(Mesh){Mesh->ClearAllMeshSections();Mesh->DestroyComponent();Mesh=nullptr;}
     }
     TArray<FObstacle> Solid;
@@ -153,11 +156,26 @@ struct FBrick
     V VaultAxis=V(1,0),VaultMid=V::ZeroVector;
     double VaultHalf=0.,VaultRise=0.;
     TArray<Z> Lanterns;
+    // Candelas for each lantern's light; Moth.inl swaps them at nightfall.
+    static constexpr double LanternDay=18.,LanternNight=44.;
     TArray<TPair<V,V>> Pavements,Gates;
     int Count=0;
     bool Hatch=false;
     V Lid=V::ZeroVector;
 };
+// A sound attached to a block mesh is owned by the pawn, and the engine's
+// occlusion trace ignores the sound's owner, so the visibility-channel copy of
+// each near street block lives on this separate hidden actor instead.
+static AActor* OcclusionHost(ATidePawn* Pawn)
+{
+    static TWeakObjectPtr<AActor> OcclusionActor;
+    if(!OcclusionActor.IsValid() || OcclusionActor->GetWorld()!=Pawn->GetWorld())
+    {
+        OcclusionActor=Pawn->GetWorld()->SpawnActor<AActor>();
+        if(OcclusionActor.IsValid())OcclusionActor->SetActorHiddenInGame(true);
+    }
+    return OcclusionActor.Get();
+}
 struct FPen
 {
     FBrick& BlockData;
@@ -262,7 +280,7 @@ struct FPen
         Z U=(End-A).GetSafeNormal(),R=Z::CrossProduct(U,FMath::Abs(U.Z)<.95?Z::UpVector:Z::ForwardVector).GetSafeNormal();
         Prism((End+A)*.5,R*(W*.5),Z::CrossProduct(U,R)*(W*.5),(End-A)*.5,RGB,Style,Glow);
     }
-    void Finish(ATidePawn* Pawn,V Shift)
+    void Finish(ATidePawn* Pawn,V Shift,bool Occlude=false)
     {
         auto* G=NewObject<UProceduralMeshComponent>(Pawn);
         G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -328,12 +346,54 @@ struct FPen
         }
         G->RegisterComponent();
         BlockData.Mesh=G;
+        // Near street blocks get one hidden, query-only copy of their surfaces
+        // that blocks the visibility channel only, for the sound occlusion
+        // traces. Only Stream asks for it: the coach parts, the rooms and the
+        // bench pieces stay without one. Movement and walkability never trace,
+        // so they are unchanged. One section means one cook, done off the game
+        // thread. Faces within 0.3 m of the ground stay out: paving, roadbed
+        // and kerbs would otherwise catch sources on the ground, such as the
+        // walkers' footfalls placed at the sole.
+        if(Occlude)if(AActor* Host=OcclusionHost(Pawn))
+        {
+            TArray<Z> Silhouette;TArray<int32> SilhouetteFaces;
+            auto Raised=[&](const Z& Cm){return Cm.Z*.01-Height(BlockData.Site+V(Cm)*.01)>=.3;};
+            for(const FBatch& Batch:B)
+            {
+                const int32 First=Silhouette.Num();
+                Silhouette.Append(Batch.Points);
+                for(int32 Tri=0;Tri+2<Batch.Indices.Num();Tri+=3)
+                {
+                    const int32 P0=Batch.Indices[Tri],P1=Batch.Indices[Tri+1],P2=Batch.Indices[Tri+2];
+                    if(!Raised(Batch.Points[P0]) && !Raised(Batch.Points[P1]) && !Raised(Batch.Points[P2]))continue;
+                    SilhouetteFaces.Append({First+P0,First+P1,First+P2});
+                }
+            }
+            if(SilhouetteFaces.Num())
+            {
+                auto* Copy=NewObject<UProceduralMeshComponent>(Host);
+                Copy->bUseAsyncCooking=true;
+                Copy->bUseComplexAsSimpleCollision=true;
+                Copy->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+                Copy->SetCollisionResponseToAllChannels(ECR_Ignore);
+                Copy->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+                Copy->SetGenerateOverlapEvents(false);
+                Copy->SetCanEverAffectNavigation(false);
+                Copy->SetCastShadow(false);
+                Copy->SetVisibility(false);
+                Copy->SetHiddenInGame(true);
+                Copy->SetupAttachment(G);
+                Copy->CreateMeshSection(0,Silhouette,SilhouetteFaces,{},{},{},{},{},{},{},true);
+                Copy->RegisterComponent();
+                BlockData.Occluder=Copy;
+            }
+        }
         for(const Z& At:BlockData.Lanterns)
         {
             auto* Lamp=NewObject<UPointLightComponent>(Pawn);
             Lamp->SetupAttachment(G);Lamp->SetRelativeLocation(At*100.);
             Lamp->SetIntensityUnits(ELightUnits::Candelas);
-            Lamp->SetIntensity(18.);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
+            Lamp->SetIntensity(Pawn->NightHour>0.f?FBrick::LanternNight:FBrick::LanternDay);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
             Lamp->SetCastShadows(false);Lamp->SetSourceRadius(19.);
             Lamp->SetAttenuationRadius(670.);Lamp->SetVolumetricScatteringIntensity(.55);
             Lamp->RegisterComponent();BlockData.BounceLights.Add(Lamp);
@@ -1021,7 +1081,7 @@ struct FRun
             B.Site=Survey(R.Value.X,R.Value.Y);
             FPen Pen(B);
             BuildBlock(Pen,R.Value.X,R.Value.Y);
-            Pen.Finish(Pawn,Shift);
+            Pen.Finish(Pawn,Shift,B.LOD==2);
             ++Generated;++Total;
         }
         for(auto It=Blocks.CreateIterator();It;++It)
@@ -1243,7 +1303,13 @@ struct FRun
         ResetViewHistory();
         Home=L;ClearRoom();Floor=(Level>=101 && Level<=104)?Level:FMath::Clamp(Level,0,L.Floors-1);
         Pawn->Sound->StormCall(nullptr);
-        for(auto& Pair:Blocks)Pair.Value.Mesh->SetVisibility(false,true);
+        // The room reuses the street's local coordinates, so the hidden street
+        // must stop occluding as well as drawing.
+        for(auto& Pair:Blocks)
+        {
+            Pair.Value.Mesh->SetVisibility(false,true);
+            if(Pair.Value.Occluder)Pair.Value.Occluder->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        }
         FPen Pen(Suite);Suite.LOD=2;
 #if !UE_BUILD_SHIPPING
         if(Home.Arcade>=4)ReedFloor(Pen,Home,Floor,Room,Claim);
@@ -1335,6 +1401,7 @@ struct FRun
         for(auto& Pair:Blocks)
         {
             Pair.Value.Mesh->SetVisibility(true,true);
+            if(Pair.Value.Occluder)Pair.Value.Occluder->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
             if(Pair.Value.Storm)Pair.Value.Storm->Rest();
         }
         Look=FRotator(4,Z(-Left(Home.X),0).Rotation().Yaw,0);

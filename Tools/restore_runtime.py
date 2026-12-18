@@ -4,6 +4,12 @@ from pathlib import Path, PurePosixPath
 
 ROOT=Path(__file__).resolve().parents[1]
 REPO='dylandlr/torrid'
+# Released files that Tools/VendorLods.ps1 rewrites with reduction LODs (MESHES in
+# Tools/vendor_lods.py). It records each rewrite against its released hash in DERIVED.
+LODDED={'Content/Workshop/Motion/Editions/Gait/'+n+'.uasset' for n in
+    ('SK_EX_Sef','SK_EX_Sef_Boots','SK_EX_Sef_Breeches','SK_EX_Sef_Jacket','SK_EX_Sef_Belt','SK_EX_Sef_Silk','SK_EX_Mara')}
+DERIVED=ROOT/'Art/Vendors/derived.json'
+LOD_STEP=r'powershell -NoProfile -ExecutionPolicy Bypass -File Tools\VendorLods.ps1'
 
 def sha(f):
     return hashlib.file_digest(f,'sha256').hexdigest()
@@ -65,6 +71,8 @@ def main():
     tag=data['tag']
     if data['repository']!=REPO or not re.fullmatch('[a-z0-9-]+',tag):raise ValueError('Unknown release')
     total=0
+    record=json.loads(DERIVED.read_text(encoding='utf-8')) if DERIVED.is_file() else {}
+    derived,pending=[],[]
     for name,info in data['archives'].items():
         if not re.fullmatch(r'Torrid-(?:Hand-R|Runtime-\d+)\.zip',name):raise ValueError(name)
         if args.hand_only and name!='Torrid-Hand-R.zip':continue
@@ -83,9 +91,18 @@ def main():
             missing=[]
             for q,h in files.items():
                 p=target(q)
-                if valid(p,h):continue
+                if valid(p,h):
+                    if q in LODDED:pending.append(q)
+                    continue
+                # A file rewritten by the LOD step passes only as the exact bytes that step
+                # recorded, and only if it started from this released file.
+                d=record.get(q)
+                if d and d['source']==h and valid(p,d['sha256']):
+                    derived.append(q)
+                    continue
                 if p.exists():raise FileExistsError('Local edits preserved at '+q)
                 if args.verify:raise FileNotFoundError(q)
+                if q in LODDED:pending.append(q)
                 missing.append(q)
             if missing:
                 path=fetch(name,info,release,args.archives)
@@ -106,4 +123,8 @@ def main():
         total+=len(files)
         print('Verified',name,len(files),flush=True)
     print('Checked',total,'files')
+    if derived:print('Of these',len(derived),'carry the recorded vendor LOD pass from',DERIVED.relative_to(ROOT).as_posix())
+    if pending:
+        print('Required follow-up: the vendor LOD pass has not run on',len(pending),'released street rig files')
+        print('Run:',LOD_STEP)
 if __name__=='__main__':main()
