@@ -41,11 +41,11 @@
         RetireMarketAudio();
         bool Ok=true;
         // The brine helper: a loom's clatter stands in for its gear and drum rub.
-        Ok&=StartLoop(TEXT("WardLoom"),Helper[1],Z(0,0,0),.48f,true);
+        Ok&=StartLoop(TEXT("WardLoom"),Helper[1],Z(0,0,0),.58f,true);
         // The ice cart: the porters' works, silent until it rolls.
         if(Cart)Ok&=StartLoop(TEXT("WorksPorter"),Cart,Z(0,0,40.),0.f,true);
         // The square: a still-hour bed over the counter, on the wide passing space.
-        Ok&=StartLoop(TEXT("StillHour"),B->Mesh,Z(Stall->Centre-B->Site,Height(Stall->Centre)+2.5)*100.,.26f,false);
+        Ok&=StartLoop(TEXT("StillHour"),B->Mesh,Z(Stall->Centre-B->Site,Height(Stall->Centre)+2.5)*100.,.31f,false);
         // One voice per neighbouring trade at the nearest counter of that trade:
         // coins and weights at the pear house, handled ware at the potters,
         // chimes at the instrument makers; the awning snapping over Orso's
@@ -55,10 +55,10 @@
         {
             const FSpindle* Near=nullptr;double Best=1.e9;
             for(const auto& Item:B->Pitches)if(Item.Trade==Trade){const double D=(Item.Centre-Stall->Centre).SizeSquared();if(D<Best){Best=D;Near=&Item;}}
-            if(Near)Ok&=StartLoop(TradeLoops[Trade],B->Mesh,Z(Near->Centre-B->Site,Height(Near->Centre)+1.1)*100.,.34f,true);
+            if(Near)Ok&=StartLoop(TradeLoops[Trade],B->Mesh,Z(Near->Centre-B->Site,Height(Near->Centre)+1.1)*100.,.41f,true);
         }
         Ok&=StartLoop(TEXT("SlipWind"),B->Mesh,Z(Stall->Centre-Left(Stall->Axis)*1.2-B->Site,Height(Stall->Centre)+3.1)*100.,.14f,false);
-        Ok&=StartLoop(TEXT("WorksSweep"),B->Mesh,Z(Stall->Centre+Stall->Axis*1.9+Left(Stall->Axis)*1.5-B->Site,Height(Stall->Centre)+.4)*100.,.18f,true);
+        Ok&=StartLoop(TEXT("WorksSweep"),B->Mesh,Z(Stall->Centre+Stall->Axis*1.9+Left(Stall->Axis)*1.5-B->Site,Height(Stall->Centre)+.4)*100.,.22f,true);
         if(!B->Fans.IsEmpty())Ok&=StartLoop(TEXT("WorksDew"),B->Mesh,Z(B->Fans[0]-B->Site,Height(B->Fans[0])+2.4)*100.,.2f,true);
         if(!Ok){MarketAudioFailed=true;RetireMarketAudio();UE_LOG(LogTemp,Warning,TEXT("MARKET audio unavailable"));return;}
         MarketStand=B->Mesh;

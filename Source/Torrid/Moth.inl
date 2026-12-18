@@ -155,6 +155,7 @@
     }
     void RetireMoth()
     {
+        RetireTowerLife();
         RetireMarketAudio();
         for(auto* Decal:Stains)if(Decal)Decal->DestroyComponent();
         Stains.Reset();
@@ -302,6 +303,8 @@
         SeatMoth();
         TendVendors();
         TendPorter();
+        TendExchange();
+        TendTowerLife();
         if(!Orso.IsValid())return;
         TurnHelper();
         TendMarketAudio();

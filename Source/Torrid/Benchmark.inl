@@ -159,6 +159,7 @@
         UE_LOG(LogTemp,Display,TEXT("BENCH stop %d %s frame %d stand %d counter %d prompt %d receipts %d maps %d/%d vendors %d/%d fallback %d ms %.2f p95 %.2f notice %s"),
             Index,Stop.Name,BenchFrame,Stand,Solid,Prompt,Impressions(),Resident,Maps,VendorResident,VendorMaps,Fallback,Mean,P95,*Notice.Left(60));
         UE_LOG(LogTemp,Display,TEXT("BENCH audio %d %s"),Index,*MarketAudioReport());
+        UE_LOG(LogTemp,Display,TEXT("BENCH towers %d live %d strikes %d hoists %d wind %.2f"),Index,TowerPieces.Num(),TowerStrikesHeard,HoistCycles,MarketWind);
         if(BenchMeter)
         {
             BenchMeter->Open.store(false);

@@ -189,12 +189,16 @@ static void VeyTowerCrown(FPen& P,const FLot& L,const FStreetLivery& C,uint32 Pa
         }
         P.Beam(Z(W*.33,Y-D*.5+.3,Deck-1.2),Z(W*.33,Y-D*.5+.3,Deck+Ridge+3.4),.3,Ink,7);
         P.Beam(Z(W*.33,Y-D*.5+.3,Deck+Ridge+3.4),Z(W*.33,Y-D*.5-1.9,Deck+Ridge+3.2),.22,Ink,7);
-        if(Detail>=1)
+        if(Detail==1)
         {
             P.Beam(Z(W*.33,Y-D*.5-1.9,Deck+Ridge+3.2),Z(W*.33,Y-D*.5-1.9,Deck+Ridge+1.4),.04,Trim);
             P.Box(W*.33,Y-D*.5-1.9,Deck+Ridge+1.2,.3,.3,.4,Trim,1);
-            P.Face(W*.33,-.06,Deck-1.9,2.4,3.2,Ink,7);
         }
+        if(Detail>=1)P.Face(W*.33,-.06,Deck-1.9,2.4,3.2,Ink,7);
+#if !UE_BUILD_SHIPPING
+        // Near the market the load hangs from a live rope (TowerLife.inl).
+        if(Detail==2)P.BlockData.Review.Add(FString::Printf(TEXT("Hoist%d"),L.Number),FTransform(FRotator(0,Z(P.XAxis,0).Rotation().Yaw,0),P.World(Z(W*.33,Y-D*.5-1.9,Deck+Ridge+3.2))*100.,Z(Deck+Ridge+3.2,0,0)));
+#endif
         if(Detail==2)for(int S:{-1,1})P.Box(S*W*.3,Y+D*.2,Deck+Ridge+.9,W*.2,.4,.08,Salt,7);
         return;
     }
@@ -224,7 +228,15 @@ static void VeyTowerCrown(FPen& P,const FLot& L,const FStreetLivery& C,uint32 Pa
         P.Beam(Z(AX,AY,Deck+Cage*K/4.),Z(BX,BY,Deck+Cage*K/4.),.09,Ink,7);
     }
     P.Beam(Apex,Apex+Z(0,0,1.8),.08,Gold);
-    if(Detail>=1)
+#if !UE_BUILD_SHIPPING
+    if(Detail==2)
+    {
+        const double S=FMath::Clamp(Half*.9,1.2,2.2),Hook=Deck+Cage-.3;
+        P.BlockData.Review.Add(FString::Printf(TEXT("Bell%d"),L.Number),FTransform(FRotator(0,Z(P.XAxis,0).Rotation().Yaw,0),P.World(Z(0,Y,Hook))*100.,Z(S,0,0)));
+        P.BlockData.Review.Add(FString::Printf(TEXT("Cloth%d"),L.Number),FTransform(FRotator(0,Z(P.XAxis,0).Rotation().Yaw,0),P.World(Z(0,Y-Half-.1,Deck+Cage*.4))*100.,Z(Half*1.2,Cage*.4+3.4,0)));
+    }
+#endif
+    if(Detail==1)
     {
         // The ration bell: iron hanger, brass waist, bronze lip, dark mouth.
         const double S=FMath::Clamp(Half*.9,1.2,2.2),Hook=Deck+Cage-.3,B0=Hook-S;
@@ -235,6 +247,12 @@ static void VeyTowerCrown(FPen& P,const FLot& L,const FStreetLivery& C,uint32 Pa
         Band(Nb,.349*S,B0+.226*S,.506*S,B0+.112*S,0xaf693e,1);
         Band(Nb,.506*S,B0+.112*S,.018*S,B0+.331*S,Ink,7);
         P.Box(0,Y,B0+.122*S,.136*S,.136*S,.393*S,Ink,7);
+        P.Quad({-Half*.6,Y-Half-.08,Deck+Cage*.4},{Half*.6,Y-Half-.08,Deck+Cage*.4},{Half*.6,Y-Half-.12,Deck-3.4},{-Half*.6,Y-Half-.12,Deck-3.4},Red,5);
+    }
+    if(Detail==0)
+    {
+        const double S=FMath::Clamp(Half*.9,1.2,2.2),Hook=Deck+Cage-.3,B0=Hook-S;
+        Band(8,.349*S,B0+.573*S,.506*S,B0+.112*S,Brass,1);
         P.Quad({-Half*.6,Y-Half-.08,Deck+Cage*.4},{Half*.6,Y-Half-.08,Deck+Cage*.4},{Half*.6,Y-Half-.12,Deck-3.4},{-Half*.6,Y-Half-.12,Deck-3.4},Red,5);
     }
     if(Detail==2)

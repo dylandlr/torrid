@@ -43,6 +43,7 @@
     {
         for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
         if(Porter.IsValid())Porter->DestroyComponent();
+        StopExchange();ExchangeStart=0.;
         Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;
     }
     UProceduralMeshComponent* PorterPiece(TFunctionRef<void(FPen&)> Draw,UPrimitiveComponent* Parent)
@@ -141,24 +142,33 @@
         const FSpindle* Stall=MothPitch();
         if(B && Stall)B->Solid.Add({Stall->Centre+Stall->Axis*CartX+Left(Stall->Axis)*CartY,Stall->Axis,V(.95*.5+.22,1.75*.5+.22)});
     }
+    void Walking(bool On)
+    {
+        if(!Porter.IsValid() || Porter->GetAnimationMode()!=EAnimationMode::AnimationSingleNode)return;
+        auto* Want=On?PorterWalk:PorterGesture;
+        if(Porter->AnimationData.AnimToPlay!=Want){Porter->PlayAnimation(Want,true);}
+    }
     void TendPorter()
     {
         SeatPorter();
         if(!Porter.IsValid() || PorterStage<0)return;
-        const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-PorterLast,.25),T=Now-PorterStart;
+        const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-PorterLast,.25);
         PorterLast=Now;
+        // She waits for whoever stands in her way, then goes on; the clock she walks by stops with her.
+        const FSpindle* Stall=MothPitch();
+        if(Stall && PorterStage>=0 && PorterStage!=3)
+        {
+            const double Dir=(PorterStage>=4)?-1.:1.;
+            const V Forward=(PorterStage==1)?-Left(Stall->Axis):Stall->Axis*Dir;
+            if(PorterBlocked(PorterAt,Forward)){PorterHeld+=Dt;++PorterWaits;Walking(false);return;}
+        }
+        const double T=Now-PorterStart-PorterHeld;
         const double Haul=(CartX-FarX)/PorterSpeed;        // walk in with the cart
         const double Carry=(CartX+1.35)/PorterSpeed*1.2;   // from the cart to the counter
-        const double Beat=4.5;
+        const double Beat=ExchangeBeat();
         const double Stages[]={Haul,Haul+1.5,Haul+1.5+Carry,Haul+1.5+Carry+Beat,Haul+1.5+Carry+Beat+Carry,Haul+1.5+Carry+Beat+Carry+Haul};
         int Stage=0;
         while(Stage<6 && T>=Stages[Stage])++Stage;
-        auto Walking=[&](bool On)
-        {
-            if(Porter->GetAnimationMode()!=EAnimationMode::AnimationSingleNode)return;
-            auto* Want=On?PorterWalk:PorterGesture;
-            if(Porter->AnimationData.AnimToPlay!=Want){Porter->PlayAnimation(Want,true);}
-        };
         double X=FarX,Y=WalkY,Yaw=0.;
         bool Pulling=false,Carrying=true;
         if(Stage==0){X=FMath::Lerp(FarX,CartX,T/Haul);Pulling=true;Walking(true);}
@@ -167,10 +177,11 @@
         else if(Stage==3){X=-1.35;Y=1.95;Yaw=-40.;Walking(false);Carrying=false;PorterBeat=true;}
         else if(Stage==4){X=FMath::Lerp(-1.35,CartX,(T-Stages[3])/Carry);Y=1.95;Yaw=180.;Walking(true);Carrying=false;PorterBeat=false;}
         else if(Stage==5){X=FMath::Lerp(CartX,FarX,(T-Stages[4])/Haul);Y=WalkY;Yaw=180.;Walking(true);Carrying=false;}
-        else {Porter->SetVisibility(false,true);PorterStage=-1;UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left"),*PorterName);return;}
+        else {Porter->SetVisibility(false,true);PorterStage=-1;UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left waits %d overlaps %d held %.1f s"),*PorterName,PorterWaits,PorterOverlaps,PorterHeld);return;}
         if(Stage!=PorterStage)
         {
             if(Stage==1 && Cart)ParkCart();
+            if(Stage==3)StartExchange();
             if(Stage==3 && !IceLanded)
             {
                 if(auto* B=Blocks.Find({-12,4}))

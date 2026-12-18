@@ -8,6 +8,7 @@
 #include "Dom/JsonObject.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Components/DecalComponent.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Components/AudioComponent.h"
 #include "AudioDevice.h"
 #include "ISubmixBufferListener.h"
