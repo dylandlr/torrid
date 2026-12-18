@@ -59,7 +59,7 @@
         const double Spoken=Current>=0?Now-ExchangeLineStart:0.;
         if(Current<0 || Spoken>ExchangeLength[Current]+ExchangeGap)
         {
-            if(Current>=ExchangeCount-1){StopExchange();ExchangeStart=0.;UE_LOG(LogTemp,Display,TEXT("MOTH exchange done after %.1f s"),Now-ExchangeStart);return;}
+            if(Current>=ExchangeCount-1){const double Took=Now-ExchangeStart;StopExchange();ExchangeStart=0.;UE_LOG(LogTemp,Display,TEXT("MOTH exchange done after %.1f s"),Took);return;}
             if(!Porter.IsValid()){StopExchange();ExchangeStart=0.;return;}
             const int Next=Current+1;
             const FExchangeLine& L=ExchangeLines[Next];
@@ -68,8 +68,8 @@
             Pawn->Notification=FString::Printf(TEXT("%s:   %s"),L.Speaker,L.Text);
             Pawn->NotifyTime=float(ExchangeLength[Next]+ExchangeGap);
             ExchangeLine=Next;ExchangeLineStart=Now;ExchangeSpoken=true;
-            // Side of the listener: positive is to the camera's right.
-            const FVector Eye=Pawn->GetActorLocation();const FRotator Gaze=Pawn->GetControlRotation();
+            // Side of the listener at the visitor's eye (CopperEye, as MarketAudioReport): positive is to the right.
+            const FVector Eye=CopperEye();const FRotator Gaze=Pawn->GetControlRotation();
             const double Side=FVector::DotProduct(At-Eye,FRotationMatrix(Gaze).GetUnitAxis(EAxis::Y));
             UE_LOG(LogTemp,Display,TEXT("MOTH exchange line %d %s at %s speech %d side %s %.1f m from %.1f m"),Next,L.Node,*At.ToString(),Pawn->Sound->HasSpeech(),Side<0?TEXT("left"):TEXT("right"),Side/100.,(At-Eye).Size()/100.);
             return;
