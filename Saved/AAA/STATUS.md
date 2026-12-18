@@ -75,3 +75,87 @@ the packaged run the Bistre head fits but the groom never binds (no GROOM line),
 editor. The build now logs the groom lookup and any load failure. Next: repackage, run Tools/groom_cost_packaged.py
 (csv capture cut to 520 frames because the film ends at 638), then the packaged-versus-editor captures. No release
 was uploaded.
+
+
+## Packaged groom cost and release staging (2026-12-18, 09:20Z)
+
+The repackaged Rigger build binds the groom ("GROOM lookup ... exists 1", "GROOM bound G_Bistre"). The first package was
+cooked from an older state. Brine close-up (Bell portrait camera, 1080p, 115 frames between screenshot readbacks,
+csvprofile): with the groom, median frame 6.08 ms and GPU 5.54 ms; without, 5.32 and 4.00. That is +0.75 ms frame and
++1.53 ms GPU (Saved/AAA/GroomCostPackaged_Brine.json). Street (RiggerFilm views, ledger GPU): within noise, -0.2 ms in
+view 0 and +0.75 ms in view 2, since the head is small or off screen (GroomCostStreet_Brine.json). The ledger's
+game-thread figure reads about 200 ms with and without the groom in both builds and is not usable.
+
+Release: dyl approved a draft release (09:09Z card). Staged in Builds/Release/aaa-character-1 with SHA256SUMS:
+Art_Player_Oakum (522 MB), Art_Player_Bistre_Brine (742 MB, with the destreaked skin base), Art_Heron (74 MB),
+Content_Workshop_Player_Oakum (156 MB), Content_Workshop_Player_Brine (1,010 MB, with Ochre/Brine textures),
+Content_Heron (90 MB). Marl's Bistre outputs are left out because the card named Bistre/Brine. Not uploaded: this
+machine has no gh CLI, and the GitHub connector cannot create releases or upload assets.
+
+
+## Release blocked, Marl staged, canthus pass (2026-12-18, 09:35Z)
+
+No gh anywhere on this PC. spindle-1 went up through Tools/moth_release.py, which uses git's stored GitHub credential;
+that is dyl's call, so nothing was uploaded. Marl's archives are staged too (Art_Player_Bistre_Marl 513 MB,
+Content_Workshop_Player_Marl 659 MB), pending dyl's yes. SHA256SUMS covers all 8 archives.
+
+Canthus: bistre.py now lays the lid Fold shell onto the skin within 0.5 cm of each inner corner, before the Brine
+export: 166 vertices moved, up to 0.25 cm, with every shape key carried. The raking-light result is marginal:
+corner-box mean +0.6/+2.9 levels, darkest 5% -10/-1 (Saved/AAA/EyeCorner/Canthus_BeforeAfter.png). The Fold gap is
+not what makes the wedge. It is the Head mesh's own deep medial pocket, which needs a sculpt there. The Brine Bistre
+FBX is re-exported with this change; the Unreal reimport waits for an "Unreal free". Two more geometry faults showed
+in the same render: a Brow hair card hanging as a pointed sliver at the screen-left inner brow, and a stray Brow/Fold
+bit above the screen-right eye, the likely "missed ray" spot.
+
+
+## Draft release and eye pass (2026-12-18, 10:25Z)
+
+Draft release aaa-character-1 (dyl approved 09:24Z, git's saved login via moth_release.token): 8 archives (Marl
+included) plus SHA256SUMS, unpublished and not a prerelease, target claude/project-thread-rah3mb, every remote size equal
+to the local one (Saved/AAA/Release.json). Draft URL:
+https://github.com/dylandlr/torrid/releases/tag/untagged-0cdf51d3f1783382f39a (it becomes aaa-character-1 on publish).
+
+Eyes (Tools/bistre.py, reruns with the Brine export; Saved/AAA/EyeCorner/Eyes_BeforeAfter.png, side-lit):
+- Canthus pocket: Laplacian relax plus a small outward push at each medial canthus, lid margin pinned, deltas on every
+  shape key. Hill-climbed 0.4/0.8/1.2, kept 1.2: corner mean +8.8 (right eye) and +9.2 (left eye) levels; the darkest
+  5% barely move (-10/-2). Softer, not gone.
+- Missed ray: the bright blob above Brine's left eye (x +3.3, z 166.3) is a spike of the lid Fold shell (it shows
+  only when the Fold slot renders). 12 vertices standing more than 0.05 cm proud of the skin are tucked 0.05 cm behind
+  it. The blob is gone; a small crease remains where the Fold meets the skin.
+- Inner-brow sliver: it is a fold-over flap of the Head shell itself at the right inner brow crease, not a brow card.
+  Plain Laplacian smoothing (up to 40 passes) did not flatten it. flap() finds the 12 Head faces whose normals point
+  more than 90 deg from their 2-ring average, then shrinkwraps their 21 vertices (and a 38-vertex margin at half weight)
+  onto a 30-pass smoothed copy of the shell. Dark wedge pixels drop 36% (2,064 to 1,323) and the sliver reads as a
+  small notch at normal scale. Extreme close-ups show some lumps at the margin; a hand sculpt would finish it.
+SK_Rigger_Bistre.fbx (Brine) is re-exported with these changes and waits for an Unreal slot to reimport.
+
+
+## Final summary (2026-12-18, 10:30Z)
+
+Done
+- Hair pipeline: the plait law is parity-tested against ochre_hair.marl (0.0). `plait.shield_cm` (Marl 1.8 cm) keeps the
+  mass shrink off the braid footprint, taking the four-view score against Ochre from 10.62 to 9.17. Groom radii are now
+  written in metres.
+- Grooms in Unreal: Brine (2,210 strands) and Marl (720-strand plait) are imported, bound to SK_Rigger_Bistre, simulated,
+  and use Hair-model materials M_Groom_Bistre. They were invisible because of an upside-down, mirrored Alembic
+  conversion and 100x-wide strands; the GPU skin cache is now on. Packaged Brine close-up cost: +0.75 ms frame and
+  +1.53 ms GPU at 1080p. Street: within noise.
+- Atelier hands: Sef and Mara retargeted with the curl kept, imported, and layered over the body and first-person arms
+  with `-AtelierHands`; walking fades them out.
+- Bistre face: the baked pale arcs above the brows are repainted (skin_streak.py, SkinBase swapped in Unreal, original
+  kept). Eye geometry, scripted in bistre.py: the lid fold is laid onto the skin, the canthus pocket relaxed (corner
+  +9 levels side-lit), the missed-ray Fold spike above the left eye tucked, and the brow fold-over flap shrinkwrapped
+  (dark wedge -36%). Reimported into Unreal; at the portrait camera these changes are barely visible (eye band diff
+  0.15, inner corners under 1.1 levels).
+- Build: TorridEditor builds (RenderCore linked); Rigger packaged and verified; draft release aaa-character-1 uploaded
+  with 8 archives and SHA256SUMS, sizes verified, waiting for dyl to publish.
+
+Still short of AAA
+- Inner-corner shadow and brow notch: softer, not gone. The Head mesh's medial pocket and the brow fold need a hand
+  sculpt. A small crease remains where the tucked Fold meets the skin above the left eye.
+- The temple streak is mostly removed, with a faint trace low on the temple.
+- Sef and Mara hand layers differ only in the arm: their indicate hand chains are within 0-8 deg of each other.
+- The groom has no per-strand colour variation or root-to-tip gradient (a single albedo per edition), and the groom
+  binding has no LODs or cards fallback tuned yet.
+- The game-thread figure in the RIGGER cost ledger reads about 200 ms in every run and is not usable; only GPU numbers
+  are trustworthy.
