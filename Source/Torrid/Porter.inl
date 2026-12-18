@@ -170,6 +170,11 @@
     bool PorterBeat=false,PorterFailed=false;
     FString PorterName;
     UAnimSequence *PorterWalk=nullptr,*PorterGesture=nullptr;
+    // Her two clips held against garbage collection: the component references only the clip it is playing, so the
+    // other one (the walk through the exchange, the gesture through the walk) had no reference and could be collected
+    // under her, and Walking() then played a freed clip (round 10 block test, point 2: access violation at the turn to
+    // stage 4 after the exchange).
+    TStrongObjectPtr<UAnimSequence> PorterWalkHeld,PorterGestureHeld;
     static constexpr double CartX=-3.3,CartY=.45,WalkY=2.47,FarX=-27.;
     // The footprints of what moves with her, in metres, from the drawing code. The cart in its own frame (DrawCart):
     // the wheels and hubs reach 0.44 m either side, the handle bar 1.515 m to the handle end, the tailboard 0.775 m.
@@ -361,6 +366,7 @@
             UE_LOG(LogTemp,Error,TEXT("MOTH porter failed binding"));
             return;
         }
+        PorterWalkHeld.Reset(PorterWalk);PorterGestureHeld.Reset(PorterGesture);
         // Mara's hurry covers 1.0028 m a cycle in the gait register.
         PorterSpeed=1.0028/FMath::Max(.3,double(PorterWalk->GetPlayLength()));
         auto* C=NewObject<USkeletalMeshComponent>(Pawn);
