@@ -11,7 +11,7 @@ def run(groom):
     tag=f'GroomCost_{ed}_{"on" if groom else "off"}'
     user=R/'Saved/Studio'/tag;user.mkdir(parents=True,exist_ok=True);log=user/'Run.log'
     args=[str(ue),str(R/'Torrid.uproject'),'-game','-AshStairs','-WideCity','-HandsStudy','-Rigger','-RiggerFilm',f'-RiggerEdition={ed}',
-          '-Weave','-BellFilm','-Iris','-Livery','-Ochre','-Bistre','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-NoSteam',
+          '-Weave','-Iris','-Livery','-Ochre','-Bistre','-NoGamepad','-DisablePlugins=XInputDevice,ModelContextProtocol','-NoSteam',
           '-NoScreenMessages','-RenderOffscreen','-windowed','-ResX=1920','-ResY=1080','-ForceRes','-Unattended','-NoSound','-NoSplash',
           '-NoLiveCoding','-NoP4',f'-UserDir={user}',f'-Abslog={log}','-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
     if not groom:args.append('-NoGroom')
