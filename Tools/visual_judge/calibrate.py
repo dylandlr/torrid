@@ -292,6 +292,7 @@ def cmd_rescore(a):
 def cmd_tune_vlm(a):
     rows = [json.loads(x) for x in Path(a.results).read_text().splitlines() if x.strip()]
     base = J.thresholds()
+    base["vlm"]["advisory_questions"], base["vlm"]["advisory_covered_by"] = [], {}  # derive these from THIS run, not a previous model's
 
     def rescore(r, t):
         gates_hard = any(g["tripped"] and g["hard"] for g in r["gates"])
