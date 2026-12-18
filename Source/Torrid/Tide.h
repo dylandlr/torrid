@@ -17,6 +17,7 @@
 class UCameraComponent;
 class UProceduralMeshComponent;
 class UTideAudio;
+class UTidePhysics;
 class UTideCinema;
 class USkyLightComponent;
 class UPointLightComponent;
@@ -392,6 +393,7 @@ public:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Airborne;
     UPROPERTY() TObjectPtr<UCameraComponent> Eye;
     UPROPERTY() TObjectPtr<UTideAudio> Sound;
+    UPROPERTY() TObjectPtr<UTidePhysics> Physics;
     UPROPERTY() TObjectPtr<UTideCinema> Cinema;
     UPROPERTY() TObjectPtr<UTexture2D> KeeperIcon;
     UPROPERTY() TObjectPtr<UTexture2D> Origins;
