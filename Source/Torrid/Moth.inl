@@ -304,17 +304,31 @@
         Stream(true);
         UE_LOG(LogTemp,Display,TEXT("MOTH centre %s %.1f"),*Here.ToString(),Look.Yaw);
     }
-    // -MarketNight drops the sun to the horizon for the evening film. The
-    // story game's own light rig is untouched; this is the visitor only.
+    // Night falls with the evening phase, or at any phase with -MarketNight.
+    // The sun sits at a dusk angle and Animate dims it with the sky and the
+    // fog through NightHour; the ambient falls, the exposure opens for night
+    // and every lantern already in the city burns brighter. Unattended runs
+    // on the free clock stay in daylight so other captures do not change.
+    // The story game's own light rig is untouched; this is the visitor only.
     bool NightStand=FParse::Param(FCommandLine::Get(),TEXT("MarketNight"));
+    int NightShown=-1;
     void NightLight()
     {
-        if(!NightStand || !Pawn->Sun)return;
-        NightStand=false;
-        Pawn->Sun->SetRelativeRotation(FRotator(-5.,236.,0.));
-        Pawn->Sun->SetLightColor(FLinearColor(1.f,.46f,.22f));
-        Pawn->Sun->SetIntensity(Pawn->Sun->Intensity*.42f);
-        UE_LOG(LogTemp,Display,TEXT("MOTH night sun %s"),*Pawn->Sun->GetRelativeRotation().ToString());
+        if(!Pawn->Sun || !Pawn->Ambient)return;
+        const bool Nightfall=NightStand || (GMarketPhase==MarketEvening && (MarketFixed>=0 || !FApp::IsUnattended()));
+        if(int(Nightfall)==NightShown)return;
+        NightShown=Nightfall;
+        Pawn->NightHour=Nightfall?1.f:0.f;
+        Pawn->Sun->SetRelativeRotation(Nightfall?FRotator(-5.,236.,0.):FRotator(-32,223,0));
+        Pawn->Sun->SetLightColor(Nightfall?FLinearColor(.46f,.55f,.92f):FLinearColor(1.f,.743f,.496f));
+        Pawn->Ambient->SetIntensity(Nightfall?.11f:.82f);
+        Pawn->Eye->PostProcessSettings.AutoExposureBias=Nightfall?1.1f:-.90f;
+        // Finish lights a block's lanterns first, so they lead its BounceLights.
+        int Lit=0;
+        for(auto& Pair:Blocks)
+            for(int I=0;I<Pair.Value.Lanterns.Num() && I<Pair.Value.BounceLights.Num();++I)
+            {Pair.Value.BounceLights[I]->SetIntensity(Nightfall?FBrick::LanternNight:FBrick::LanternDay);++Lit;}
+        UE_LOG(LogTemp,Display,TEXT("MOTH night %d sun %s lanterns %d exposure %.2f"),int(Nightfall),*Pawn->Sun->GetRelativeRotation().ToString(),Lit,Pawn->Eye->PostProcessSettings.AutoExposureBias);
     }
     // The arrival along the kerb from the tram side: sixteen metres up the
     // row on the street side, the eye raised to 4.2 m so the crowns clear the

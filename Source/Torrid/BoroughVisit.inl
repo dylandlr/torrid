@@ -97,6 +97,8 @@ void ATidePawn::LeaveRegion()
     Sun->SetLightColor(FLinearColor(1.f,.60f,.32f));
     Sun->SetDynamicShadowDistanceMovableLight(5100.f);
     Sun->SetLightSourceAngle(2.1f);
+    if(NightHour>0.f)Eye->PostProcessSettings.AutoExposureBias=-.90f;
+    NightHour=0;
     Mist->SetFogDensity(.032f);Mist->SetFogHeightFalloff(.153f);
     Mist->SetFogMaxOpacity(.94f);Mist->SetStartDistance(200.f);
     Mist->SetVolumetricFogDistance(9000.f);

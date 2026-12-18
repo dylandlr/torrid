@@ -432,7 +432,7 @@ public:
     FRotator View=FRotator(11,0,0);
     FVector2D Momentum=FVector2D::ZeroVector;
     int32 Focus=INDEX_NONE, Selected=0, Leaf=0, Hover=INDEX_NONE;
-    float Clock=0, Age=0, Distance=0, Lift=0, Wheel=0, Storm=0, Echo=0, SaveFlash=0, Tip=0, Speed=1;
+    float Clock=0, Age=0, Distance=0, Lift=0, Wheel=0, Storm=0, Echo=0, SaveFlash=0, Tip=0, Speed=1, NightHour=0;
     bool bMuted=false, bGuide=false, bShotDone=false, bCanResume=false, bTest=false, bClean=false, bSaveError=false;
 };
 

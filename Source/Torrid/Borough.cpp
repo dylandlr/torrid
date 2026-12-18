@@ -156,6 +156,8 @@ struct FBrick
     V VaultAxis=V(1,0),VaultMid=V::ZeroVector;
     double VaultHalf=0.,VaultRise=0.;
     TArray<Z> Lanterns;
+    // Candelas for each lantern's light; Moth.inl swaps them at nightfall.
+    static constexpr double LanternDay=18.,LanternNight=44.;
     TArray<TPair<V,V>> Pavements,Gates;
     int Count=0;
     bool Hatch=false;
@@ -391,7 +393,7 @@ struct FPen
             auto* Lamp=NewObject<UPointLightComponent>(Pawn);
             Lamp->SetupAttachment(G);Lamp->SetRelativeLocation(At*100.);
             Lamp->SetIntensityUnits(ELightUnits::Candelas);
-            Lamp->SetIntensity(18.);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
+            Lamp->SetIntensity(Pawn->NightHour>0.f?FBrick::LanternNight:FBrick::LanternDay);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
             Lamp->SetCastShadows(false);Lamp->SetSourceRadius(19.);
             Lamp->SetAttenuationRadius(670.);Lamp->SetVolumetricScatteringIntensity(.55);
             Lamp->RegisterComponent();BlockData.BounceLights.Add(Lamp);
