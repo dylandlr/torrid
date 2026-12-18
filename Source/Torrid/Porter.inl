@@ -447,9 +447,15 @@
         const double Beat=ExchangeBeat();
         const double Stages[]={Haul,Haul+1.5,Haul+1.5+Carry,Haul+1.5+Carry+Beat,Haul+1.5+Carry+Beat+Carry,Haul+1.5+Carry+Beat+Carry+Haul};
         // Where her schedule puts her if she walks on this frame. That move is tried below before she takes it.
-        const double T=Now-PorterStart-PorterHeld;
+        double T=Now-PorterStart-PorterHeld;
         int Stage=0;
         while(Stage<6 && T>=Stages[Stage])++Stage;
+        // One stage a tick: a frame longer than a stage (a hitch, a stall, a breakpoint) would otherwise jump her over
+        // it, and stage 3 is where the exchange starts and the ice is set down, stage 1 where the cart parks. She takes
+        // the next stage from its start instead, and the time skipped is added to PorterHeld below when she moves (a
+        // held frame already adds it), so the schedule runs on from there.
+        double Skipped=0.;
+        if(Stage>PorterStage+1){Skipped=T-Stages[PorterStage];T=Stages[PorterStage];Stage=PorterStage+1;}
         double X=FarX,Y=WalkY,Yaw=0.;
         bool Pulling=false,Carrying=true,Stride=false;
         if(Stage==0){X=FMath::Lerp(FarX,CartX,T/Haul);Pulling=true;Stride=true;}
@@ -492,7 +498,15 @@
             PorterByFor=0.;
         }
         if(Waiting){if(!PorterWaiting){++PorterWaits;PorterWaitSince=Now;}PorterHeld+=Now-PorterLast;PorterByFor+=Now-PorterLast;PorterBy=Holder;}
-        else if(PorterWaiting)UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s"),PorterWaits,PorterHeld);
+        else
+        {
+            if(PorterWaiting)UE_LOG(LogTemp,Display,TEXT("MOTH porter waits %d held %.1f s"),PorterWaits,PorterHeld);
+            if(Skipped>0.)
+            {
+                PorterHeld+=Skipped;
+                UE_LOG(LogTemp,Display,TEXT("MOTH porter long frame skipped %.2f s into stage %d"),Skipped,Stage);
+            }
+        }
         PorterWaiting=Waiting;
         PorterLast=Now;
         Walking(Stride && !Waiting);
