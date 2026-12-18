@@ -1,0 +1,212 @@
+{
+ "format": 1,
+ "run": "Round8",
+ "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+ "invocations": [
+  {
+   "tool": "Tools/spindle_capture.py",
+   "command": [
+    "C:\\Users\\delar\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "Tools/spindle_capture.py",
+    "R8Check",
+    "--editor",
+    "--run=Round8"
+   ],
+   "cwd": "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844",
+   "launched": true,
+   "child": [
+    "C:\\Program Files\\Epic Games\\UE_5.9\\Engine\\Binaries\\Win64\\UnrealEditor.exe",
+    "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Torrid.uproject",
+    "-game",
+    "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False",
+    "-AshStairs",
+    "-WideCity",
+    "-SpindleCheck",
+    "-GuildAudit",
+    "-NoSteam",
+    "-NoScreenMessages",
+    "-RenderOffscreen",
+    "-windowed",
+    "-ResX=1280",
+    "-ResY=720",
+    "-ForceRes",
+    "-unattended",
+    "-NoSound",
+    "-NoSplash",
+    "-NoLiveCoding",
+    "-NoP4",
+    "-usefixedtimestep",
+    "-fps=24",
+    "-NoGamepad",
+    "-DisablePlugins=XInputDevice,ModelContextProtocol",
+    "-UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\Studio\\Spindle\\R8Check",
+    "-Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\Studio\\Spindle\\R8Check\\Run.log",
+    "-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100"
+   ],
+   "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+   "dirty": false,
+   "dirtyPaths": [],
+   "dirtyOutsideDocs": [],
+   "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "config": "Development",
+   "engine": {
+    "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+    "version": "5.9.0-61469031",
+    "branch": "++UE5+Release-5.9",
+    "buildVersion": {
+     "MajorVersion": 5,
+     "MinorVersion": 9,
+     "PatchVersion": 0,
+     "Changelist": 61469031,
+     "CompatibleChangelist": 0,
+     "IsLicenseeVersion": 0,
+     "IsPromotedBuild": 1,
+     "BranchName": "++UE5+Release-5.9"
+    }
+   },
+   "logged": {
+    "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+    "buildConfiguration": "Development",
+    "executable": "UnrealEditor.exe",
+    "commandLine": "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False -AshStairs -WideCity -SpindleCheck -GuildAudit -NoSteam -NoScreenMessages -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ForceRes -unattended -NoSound -NoSplash -NoLiveCoding -NoP4 -usefixedtimestep -fps=24 -NoGamepad -DisablePlugins=XInputDevice,ModelContextProtocol -UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\Studio\\Spindle\\R8Check -Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\Studio\\Spindle\\R8Check\\Run.log -ExecCmds=\"r.DynamicRes.OperationMode 0,r.ScreenPercentage 100\" -game"
+   },
+   "module": {
+    "path": "Binaries/Win64/UnrealEditor-Torrid.dll",
+    "sha256": "96bf7ac7c8c2742919b33aa7425455fa421196fdfb681e0892d61966b03ae3ed",
+    "bytes": 3373056,
+    "stamps": [
+     {
+      "script": "Tools/Build.ps1",
+      "target": "TorridEditor",
+      "config": "Development",
+      "module": "Binaries/Win64/UnrealEditor-Torrid.dll",
+      "start": "2026-12-18T09:22:11Z",
+      "end": "2026-12-18T09:22:59Z",
+      "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+      "commitAtEnd": "723d022c89a176b50cf21cdaf562071c0400075d",
+      "dirty": false,
+      "dirtyPaths": [],
+      "dirtyOutsideDocs": [],
+      "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "consistent": true,
+      "engine": {
+       "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+       "version": "5.9.0-61469031",
+       "branch": "++UE5+Release-5.9",
+       "buildVersion": {
+        "MajorVersion": 5,
+        "MinorVersion": 9,
+        "PatchVersion": 0,
+        "Changelist": 61469031,
+        "CompatibleChangelist": 0,
+        "IsLicenseeVersion": 0,
+        "IsPromotedBuild": 1,
+        "BranchName": "++UE5+Release-5.9"
+       }
+      }
+     }
+    ],
+    "builtFrom": [
+     "723d022c89a176b50cf21cdaf562071c0400075d"
+    ],
+    "builtClean": [
+     "723d022c89a176b50cf21cdaf562071c0400075d"
+    ],
+    "matchesHead": true,
+    "cleanAtHead": true,
+    "configFromName": "Development"
+   },
+   "host": {
+    "platform": "win32",
+    "python": "3.11.9"
+   },
+   "start": "2026-12-18T09:25:05Z",
+   "end": "2026-12-18T09:26:14Z",
+   "status": "ok",
+   "error": null,
+   "exitCode": null,
+   "contention": {
+    "contended": true,
+    "others": [
+     {
+      "name": "blender.exe",
+      "pid": 2616,
+      "firstSeen": "2026-12-18T09:26:11Z",
+      "samples": 1,
+      "lastSeen": "2026-12-18T09:26:11Z"
+     },
+     {
+      "name": "blender.exe",
+      "pid": 14436,
+      "firstSeen": "2026-12-18T09:25:36Z",
+      "samples": 1,
+      "lastSeen": "2026-12-18T09:25:36Z"
+     },
+     {
+      "name": "blender.exe",
+      "pid": 46232,
+      "firstSeen": "2026-12-18T09:25:41Z",
+      "samples": 6,
+      "lastSeen": "2026-12-18T09:26:06Z"
+     },
+     {
+      "name": "blender-mcp.exe",
+      "pid": 47356,
+      "firstSeen": "2026-12-18T09:25:05Z",
+      "samples": 15,
+      "lastSeen": "2026-12-18T09:26:14Z"
+     },
+     {
+      "name": "blender.exe",
+      "pid": 68528,
+      "firstSeen": "2026-12-18T09:25:10Z",
+      "samples": 5,
+      "lastSeen": "2026-12-18T09:25:31Z"
+     },
+     {
+      "name": "blender-mcp.exe",
+      "pid": 77972,
+      "firstSeen": "2026-12-18T09:25:05Z",
+      "samples": 15,
+      "lastSeen": "2026-12-18T09:26:14Z"
+     },
+     {
+      "name": "blender.exe",
+      "pid": 89540,
+      "firstSeen": "2026-12-18T09:26:14Z",
+      "samples": 1,
+      "lastSeen": "2026-12-18T09:26:14Z"
+     }
+    ],
+    "samples": 15,
+    "failedSamples": 0,
+    "intervalSeconds": 5.0,
+    "methods": [
+     "toolhelp"
+    ]
+   },
+   "outputs": [
+    {
+     "file": "SpindleR8Check.json",
+     "source": "Saved/Studio/Spindle/R8Check/Result.json",
+     "sha256": "74ea356dd0c24bdb50c574f8bf44f6802d6c41b430082719987e1687f2f8621b",
+     "bytes": 9555
+    },
+    {
+     "file": "SpindleR8Check.log",
+     "source": "Saved/Studio/Spindle/R8Check/Run.log",
+     "sha256": "2ed6254f44cd928719e0b3b882e4e7c43dbdbecc004f7b1a5540e7d60ac5d627",
+     "bytes": 313216
+    }
+   ],
+   "configSource": "stamp",
+   "contended": true,
+   "commitAtEnd": "723d022c89a176b50cf21cdaf562071c0400075d",
+   "dirtyOutsideDocsAtEnd": []
+  }
+ ],
+ "dirty": false,
+ "contended": true
+}

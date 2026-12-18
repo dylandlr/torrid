@@ -1,0 +1,760 @@
+{
+ "format": 1,
+ "run": "Round8Bench",
+ "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+ "invocations": [
+  {
+   "tool": "Tools/moth_bench.py",
+   "command": [
+    "C:\\Users\\delar\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "Tools/moth_bench.py",
+    "Morning",
+    "--run=Round8Bench"
+   ],
+   "cwd": "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844",
+   "launched": true,
+   "child": [
+    "C:\\Program Files\\Epic Games\\UE_5.9\\Engine\\Binaries\\Win64\\UnrealEditor.exe",
+    "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Torrid.uproject",
+    "-game",
+    "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False",
+    "-AshStairs",
+    "-WideCity",
+    "-SpindleCheck",
+    "-SpindleBench",
+    "-GuildAudit",
+    "-NoSteam",
+    "-NoScreenMessages",
+    "-RenderOffscreen",
+    "-windowed",
+    "-ResX=1280",
+    "-ResY=720",
+    "-ForceRes",
+    "-unattended",
+    "-AudioMixer",
+    "-AudioMixerPlatform=AudioMixerNull",
+    "-NoSplash",
+    "-NoLiveCoding",
+    "-NoP4",
+    "-usefixedtimestep",
+    "-fps=12",
+    "-NoGamepad",
+    "-DisablePlugins=XInputDevice,ModelContextProtocol",
+    "-UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchMorning_209te0q3",
+    "-Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchMorning_209te0q3\\Run.log",
+    "-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0",
+    "-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100",
+    "-MarketPhase=Morning"
+   ],
+   "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+   "dirty": true,
+   "dirtyPaths": [
+    "Docs/Spindle/Logs/Round8/PorterBlock.json",
+    "Docs/Spindle/Logs/Round8/SpindleR8Check.json",
+    "Docs/Spindle/Logs/Round8/run.json"
+   ],
+   "dirtyOutsideDocs": [],
+   "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "config": "Development",
+   "engine": {
+    "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+    "version": "5.9.0-61469031",
+    "branch": "++UE5+Release-5.9",
+    "buildVersion": {
+     "MajorVersion": 5,
+     "MinorVersion": 9,
+     "PatchVersion": 0,
+     "Changelist": 61469031,
+     "CompatibleChangelist": 0,
+     "IsLicenseeVersion": 0,
+     "IsPromotedBuild": 1,
+     "BranchName": "++UE5+Release-5.9"
+    }
+   },
+   "logged": {
+    "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+    "buildConfiguration": "Development",
+    "executable": "UnrealEditor.exe",
+    "commandLine": "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False -AshStairs -WideCity -SpindleCheck -SpindleBench -GuildAudit -NoSteam -NoScreenMessages -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ForceRes -unattended -AudioMixer -AudioMixerPlatform=AudioMixerNull -NoSplash -NoLiveCoding -NoP4 -usefixedtimestep -fps=12 -NoGamepad -DisablePlugins=XInputDevice,ModelContextProtocol -UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchMorning_209te0q3 -Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchMorning_209te0q3\\Run.log -ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0 -ExecCmds=\"r.DynamicRes.OperationMode 0,r.ScreenPercentage 100\" -MarketPhase=Morning -game"
+   },
+   "module": {
+    "path": "Binaries/Win64/UnrealEditor-Torrid.dll",
+    "sha256": "96bf7ac7c8c2742919b33aa7425455fa421196fdfb681e0892d61966b03ae3ed",
+    "bytes": 3373056,
+    "stamps": [
+     {
+      "script": "Tools/Build.ps1",
+      "target": "TorridEditor",
+      "config": "Development",
+      "module": "Binaries/Win64/UnrealEditor-Torrid.dll",
+      "start": "2026-12-18T09:22:11Z",
+      "end": "2026-12-18T09:22:59Z",
+      "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+      "commitAtEnd": "723d022c89a176b50cf21cdaf562071c0400075d",
+      "dirty": false,
+      "dirtyPaths": [],
+      "dirtyOutsideDocs": [],
+      "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "consistent": true,
+      "engine": {
+       "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+       "version": "5.9.0-61469031",
+       "branch": "++UE5+Release-5.9",
+       "buildVersion": {
+        "MajorVersion": 5,
+        "MinorVersion": 9,
+        "PatchVersion": 0,
+        "Changelist": 61469031,
+        "CompatibleChangelist": 0,
+        "IsLicenseeVersion": 0,
+        "IsPromotedBuild": 1,
+        "BranchName": "++UE5+Release-5.9"
+       }
+      }
+     }
+    ],
+    "builtFrom": [
+     "723d022c89a176b50cf21cdaf562071c0400075d"
+    ],
+    "builtClean": [
+     "723d022c89a176b50cf21cdaf562071c0400075d"
+    ],
+    "matchesHead": true,
+    "cleanAtHead": true,
+    "configFromName": "Development"
+   },
+   "host": {
+    "platform": "win32",
+    "python": "3.11.9"
+   },
+   "start": "2026-12-18T09:34:16Z",
+   "end": "2026-12-18T09:42:19Z",
+   "status": "ok",
+   "error": null,
+   "exitCode": null,
+   "contention": {
+    "contended": true,
+    "others": [
+     {
+      "name": "blender-mcp.exe",
+      "pid": 47356,
+      "firstSeen": "2026-12-18T09:34:17Z",
+      "samples": 97,
+      "lastSeen": "2026-12-18T09:42:19Z"
+     },
+     {
+      "name": "blender-mcp.exe",
+      "pid": 77972,
+      "firstSeen": "2026-12-18T09:34:17Z",
+      "samples": 97,
+      "lastSeen": "2026-12-18T09:42:19Z"
+     }
+    ],
+    "samples": 97,
+    "failedSamples": 0,
+    "intervalSeconds": 5.0,
+    "methods": [
+     "toolhelp"
+    ]
+   },
+   "outputs": [
+    {
+     "file": "BenchMorning.log",
+     "source": "Saved/BenchMorning_209te0q3/Run.log",
+     "sha256": "ddbeb91de434adaa6a14530dfcde7308956454e7e7e69060e437648f24308fd5",
+     "bytes": 699309
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorning.json",
+     "sha256": "2061a630bf3ee5ee9fc250cf8adb4d666c27fa7b8f64e9d4e45fe5ad3bbc55f3",
+     "bytes": 8970
+    },
+    {
+     "file": "BenchMorning.json",
+     "source": "Docs/Spindle/BenchMorning.json",
+     "sha256": "2061a630bf3ee5ee9fc250cf8adb4d666c27fa7b8f64e9d4e45fe5ad3bbc55f3",
+     "bytes": 8970
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningTram.webp",
+     "sha256": "0f195c1e174de1ea92bb9d497d77f7dc2aa565a9cbcd8122a7fea492788bceb2",
+     "bytes": 167472
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningRow.webp",
+     "sha256": "19464e2dcfe4e9d1381289e8133d3887a785d539f8f4c1e5318e063d74d714b4",
+     "bytes": 200274
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningOrso.webp",
+     "sha256": "c1eb8434080a4ac20364573aa0b2d25c01ce00ceafdc189b89c3ededc2f7819f",
+     "bytes": 185772
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningCart.webp",
+     "sha256": "e642fa73b182c7e8f6ef87f97ef8209954c470939544cfcdfdc6d59e7fcaaf61",
+     "bytes": 162382
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningPear.webp",
+     "sha256": "89e4e8c5277a36f1992023a2ce0271dd37c93bc13347fefc37cf7d599ac309a0",
+     "bytes": 185830
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningPottery.webp",
+     "sha256": "15bc692ca499d47e71991ebc2aba4d2f139c4e2fd118992e3413af1f357049ae",
+     "bytes": 169122
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningInstruments.webp",
+     "sha256": "0c05d7ee9ff79254763c3ab330815f4be51d1b28b21d36cdee321ebc6a64d5cf",
+     "bytes": 167560
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningTap.webp",
+     "sha256": "ca41b42db2352fbe053e7f0100a47565e892059a84d25a2a0432c54cd69d57f7",
+     "bytes": 140036
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMorningSkyline.webp",
+     "sha256": "5e86ec3493e9ff8d5e4b79d46eb421d43361e280ee04b5d8a82ff5914da47c28",
+     "bytes": 143500
+    }
+   ],
+   "configSource": "stamp",
+   "contended": true,
+   "commitAtEnd": "723d022c89a176b50cf21cdaf562071c0400075d",
+   "dirtyOutsideDocsAtEnd": []
+  },
+  {
+   "tool": "Tools/moth_bench.py",
+   "command": [
+    "C:\\Users\\delar\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "Tools/moth_bench.py",
+    "Midday",
+    "--run=Round8Bench"
+   ],
+   "cwd": "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844",
+   "launched": true,
+   "child": [
+    "C:\\Program Files\\Epic Games\\UE_5.9\\Engine\\Binaries\\Win64\\UnrealEditor.exe",
+    "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Torrid.uproject",
+    "-game",
+    "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False",
+    "-AshStairs",
+    "-WideCity",
+    "-SpindleCheck",
+    "-SpindleBench",
+    "-GuildAudit",
+    "-NoSteam",
+    "-NoScreenMessages",
+    "-RenderOffscreen",
+    "-windowed",
+    "-ResX=1280",
+    "-ResY=720",
+    "-ForceRes",
+    "-unattended",
+    "-AudioMixer",
+    "-AudioMixerPlatform=AudioMixerNull",
+    "-NoSplash",
+    "-NoLiveCoding",
+    "-NoP4",
+    "-usefixedtimestep",
+    "-fps=12",
+    "-NoGamepad",
+    "-DisablePlugins=XInputDevice,ModelContextProtocol",
+    "-UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchMidday_bmd8j0og",
+    "-Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchMidday_bmd8j0og\\Run.log",
+    "-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0",
+    "-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100",
+    "-MarketPhase=Midday"
+   ],
+   "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+   "dirty": true,
+   "dirtyPaths": [
+    "Docs/Spindle/BenchMorning.json",
+    "Docs/Spindle/BenchMorningCart.webp",
+    "Docs/Spindle/BenchMorningOrso.webp",
+    "Docs/Spindle/BenchMorningPear.webp",
+    "Docs/Spindle/BenchMorningPottery.webp",
+    "Docs/Spindle/BenchMorningRow.webp",
+    "Docs/Spindle/BenchMorningSkyline.webp",
+    "Docs/Spindle/BenchMorningTap.webp",
+    "Docs/Spindle/BenchMorningTram.webp",
+    "Docs/Spindle/Logs/Round8/PorterBlock.json",
+    "Docs/Spindle/Logs/Round8/SpindleR8Check.json",
+    "Docs/Spindle/Logs/Round8/run.json",
+    "Docs/Spindle/Logs/Round8Bench/BenchMorning.json",
+    "Docs/Spindle/Logs/Round8Bench/run.json"
+   ],
+   "dirtyOutsideDocs": [],
+   "diffSha256": "956ac811d745476e7e287a343b969605983621d567bab8be2c6abb322dfe0dd8",
+   "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "config": "Development",
+   "engine": {
+    "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+    "version": "5.9.0-61469031",
+    "branch": "++UE5+Release-5.9",
+    "buildVersion": {
+     "MajorVersion": 5,
+     "MinorVersion": 9,
+     "PatchVersion": 0,
+     "Changelist": 61469031,
+     "CompatibleChangelist": 0,
+     "IsLicenseeVersion": 0,
+     "IsPromotedBuild": 1,
+     "BranchName": "++UE5+Release-5.9"
+    }
+   },
+   "logged": {
+    "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+    "buildConfiguration": "Development",
+    "executable": "UnrealEditor.exe",
+    "commandLine": "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False -AshStairs -WideCity -SpindleCheck -SpindleBench -GuildAudit -NoSteam -NoScreenMessages -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ForceRes -unattended -AudioMixer -AudioMixerPlatform=AudioMixerNull -NoSplash -NoLiveCoding -NoP4 -usefixedtimestep -fps=12 -NoGamepad -DisablePlugins=XInputDevice,ModelContextProtocol -UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchMidday_bmd8j0og -Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchMidday_bmd8j0og\\Run.log -ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0 -ExecCmds=\"r.DynamicRes.OperationMode 0,r.ScreenPercentage 100\" -MarketPhase=Midday -game"
+   },
+   "module": {
+    "path": "Binaries/Win64/UnrealEditor-Torrid.dll",
+    "sha256": "96bf7ac7c8c2742919b33aa7425455fa421196fdfb681e0892d61966b03ae3ed",
+    "bytes": 3373056,
+    "stamps": [
+     {
+      "script": "Tools/Build.ps1",
+      "target": "TorridEditor",
+      "config": "Development",
+      "module": "Binaries/Win64/UnrealEditor-Torrid.dll",
+      "start": "2026-12-18T09:22:11Z",
+      "end": "2026-12-18T09:22:59Z",
+      "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+      "commitAtEnd": "723d022c89a176b50cf21cdaf562071c0400075d",
+      "dirty": false,
+      "dirtyPaths": [],
+      "dirtyOutsideDocs": [],
+      "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "consistent": true,
+      "engine": {
+       "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+       "version": "5.9.0-61469031",
+       "branch": "++UE5+Release-5.9",
+       "buildVersion": {
+        "MajorVersion": 5,
+        "MinorVersion": 9,
+        "PatchVersion": 0,
+        "Changelist": 61469031,
+        "CompatibleChangelist": 0,
+        "IsLicenseeVersion": 0,
+        "IsPromotedBuild": 1,
+        "BranchName": "++UE5+Release-5.9"
+       }
+      }
+     }
+    ],
+    "builtFrom": [
+     "723d022c89a176b50cf21cdaf562071c0400075d"
+    ],
+    "builtClean": [
+     "723d022c89a176b50cf21cdaf562071c0400075d"
+    ],
+    "matchesHead": true,
+    "cleanAtHead": true,
+    "configFromName": "Development"
+   },
+   "host": {
+    "platform": "win32",
+    "python": "3.11.9"
+   },
+   "start": "2026-12-18T09:42:24Z",
+   "end": "2026-12-18T09:49:55Z",
+   "status": "ok",
+   "error": null,
+   "exitCode": null,
+   "contention": {
+    "contended": true,
+    "others": [
+     {
+      "name": "blender.exe",
+      "pid": 43952,
+      "firstSeen": "2026-12-18T09:49:12Z",
+      "samples": 10,
+      "lastSeen": "2026-12-18T09:49:55Z"
+     },
+     {
+      "name": "blender-mcp.exe",
+      "pid": 47356,
+      "firstSeen": "2026-12-18T09:42:24Z",
+      "samples": 91,
+      "lastSeen": "2026-12-18T09:49:55Z"
+     },
+     {
+      "name": "blender-mcp.exe",
+      "pid": 77972,
+      "firstSeen": "2026-12-18T09:42:24Z",
+      "samples": 91,
+      "lastSeen": "2026-12-18T09:49:55Z"
+     }
+    ],
+    "samples": 91,
+    "failedSamples": 0,
+    "intervalSeconds": 5.0,
+    "methods": [
+     "toolhelp"
+    ]
+   },
+   "outputs": [
+    {
+     "file": "BenchMidday.log",
+     "source": "Saved/BenchMidday_bmd8j0og/Run.log",
+     "sha256": "32e860b504415f5317cfe5507ba1b3a943109bcbd62abf52278dadf32ad618a4",
+     "bytes": 695518
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMidday.json",
+     "sha256": "09b22547c732de565266b86f408bbbc1c50b1e40384b3b02b8828246bb4149d4",
+     "bytes": 8719
+    },
+    {
+     "file": "BenchMidday.json",
+     "source": "Docs/Spindle/BenchMidday.json",
+     "sha256": "09b22547c732de565266b86f408bbbc1c50b1e40384b3b02b8828246bb4149d4",
+     "bytes": 8719
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddayTram.webp",
+     "sha256": "c37e9d728c58ba4e436643d12c6ffb47fbef1953f39a625b00431cfeb2ddea33",
+     "bytes": 166752
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddayRow.webp",
+     "sha256": "66d735772b18dbdf5cbe58d72038aba7b1769c3a20424657369e23bcffef7eb0",
+     "bytes": 199810
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddayOrso.webp",
+     "sha256": "da344437c4ec4563b6a47fa1a98e26acf699c5588f67ece499b355f71107bb57",
+     "bytes": 184966
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddayCart.webp",
+     "sha256": "3fd5320576e3a256bc86e57cb8fe648a1c9b541a719bc36d7396eb439c3028af",
+     "bytes": 158930
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddayPear.webp",
+     "sha256": "ee998f967104d861d2edc9d2b7055b59fa5c0d73a99d653202d031d705a90c73",
+     "bytes": 185828
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddayPottery.webp",
+     "sha256": "3d35219a05ea70ee880e2ec0d924b6026a9a616f34358bdeeac5891d74766951",
+     "bytes": 168730
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddayInstruments.webp",
+     "sha256": "6f140e7ef3c38f5a0b906480b588065b9f699a58fb48dc8fa03b7a8a42f523eb",
+     "bytes": 172696
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddayTap.webp",
+     "sha256": "af53be4447fb6f037751743263b1db7843d058fca04ab897c9caa628a2dd17e3",
+     "bytes": 139998
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchMiddaySkyline.webp",
+     "sha256": "115a5ba8a548dc6b5e5c73f2427abdf5b946b328079893c65f7be764c905d9af",
+     "bytes": 138850
+    }
+   ],
+   "configSource": "stamp",
+   "contended": true,
+   "commitAtEnd": "723d022c89a176b50cf21cdaf562071c0400075d",
+   "dirtyOutsideDocsAtEnd": []
+  },
+  {
+   "tool": "Tools/moth_bench.py",
+   "command": [
+    "C:\\Users\\delar\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "Tools/moth_bench.py",
+    "Evening",
+    "--run=Round8Bench"
+   ],
+   "cwd": "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844",
+   "launched": true,
+   "child": [
+    "C:\\Program Files\\Epic Games\\UE_5.9\\Engine\\Binaries\\Win64\\UnrealEditor.exe",
+    "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Torrid.uproject",
+    "-game",
+    "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False",
+    "-AshStairs",
+    "-WideCity",
+    "-SpindleCheck",
+    "-SpindleBench",
+    "-GuildAudit",
+    "-NoSteam",
+    "-NoScreenMessages",
+    "-RenderOffscreen",
+    "-windowed",
+    "-ResX=1280",
+    "-ResY=720",
+    "-ForceRes",
+    "-unattended",
+    "-AudioMixer",
+    "-AudioMixerPlatform=AudioMixerNull",
+    "-NoSplash",
+    "-NoLiveCoding",
+    "-NoP4",
+    "-usefixedtimestep",
+    "-fps=12",
+    "-NoGamepad",
+    "-DisablePlugins=XInputDevice,ModelContextProtocol",
+    "-UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchEvening_pxyq167f",
+    "-Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchEvening_pxyq167f\\Run.log",
+    "-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0",
+    "-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100",
+    "-MarketPhase=Evening"
+   ],
+   "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+   "dirty": true,
+   "dirtyPaths": [
+    "Docs/Spindle/BenchMidday.json",
+    "Docs/Spindle/BenchMiddayCart.webp",
+    "Docs/Spindle/BenchMiddayOrso.webp",
+    "Docs/Spindle/BenchMiddayPear.webp",
+    "Docs/Spindle/BenchMiddayPottery.webp",
+    "Docs/Spindle/BenchMiddayRow.webp",
+    "Docs/Spindle/BenchMiddaySkyline.webp",
+    "Docs/Spindle/BenchMiddayTap.webp",
+    "Docs/Spindle/BenchMiddayTram.webp",
+    "Docs/Spindle/BenchMorning.json",
+    "Docs/Spindle/BenchMorningCart.webp",
+    "Docs/Spindle/BenchMorningOrso.webp",
+    "Docs/Spindle/BenchMorningPear.webp",
+    "Docs/Spindle/BenchMorningPottery.webp",
+    "Docs/Spindle/BenchMorningRow.webp",
+    "Docs/Spindle/BenchMorningSkyline.webp",
+    "Docs/Spindle/BenchMorningTap.webp",
+    "Docs/Spindle/BenchMorningTram.webp",
+    "Docs/Spindle/Logs/Round8/PorterBlock.json",
+    "Docs/Spindle/Logs/Round8/SpindleR8Check.json",
+    "Docs/Spindle/Logs/Round8/run.json",
+    "Docs/Spindle/Logs/Round8Bench/BenchMidday.json",
+    "Docs/Spindle/Logs/Round8Bench/BenchMorning.json",
+    "Docs/Spindle/Logs/Round8Bench/run.json"
+   ],
+   "dirtyOutsideDocs": [],
+   "diffSha256": "a696d964d504c0211330f2c54bc3d7752db254b444960d356307b543f1488e0a",
+   "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "config": "Development",
+   "engine": {
+    "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+    "version": "5.9.0-61469031",
+    "branch": "++UE5+Release-5.9",
+    "buildVersion": {
+     "MajorVersion": 5,
+     "MinorVersion": 9,
+     "PatchVersion": 0,
+     "Changelist": 61469031,
+     "CompatibleChangelist": 0,
+     "IsLicenseeVersion": 0,
+     "IsPromotedBuild": 1,
+     "BranchName": "++UE5+Release-5.9"
+    }
+   },
+   "logged": {
+    "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+    "buildConfiguration": "Development",
+    "executable": "UnrealEditor.exe",
+    "commandLine": "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False -AshStairs -WideCity -SpindleCheck -SpindleBench -GuildAudit -NoSteam -NoScreenMessages -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ForceRes -unattended -AudioMixer -AudioMixerPlatform=AudioMixerNull -NoSplash -NoLiveCoding -NoP4 -usefixedtimestep -fps=12 -NoGamepad -DisablePlugins=XInputDevice,ModelContextProtocol -UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchEvening_pxyq167f -Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\BenchEvening_pxyq167f\\Run.log -ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0 -ExecCmds=\"r.DynamicRes.OperationMode 0,r.ScreenPercentage 100\" -MarketPhase=Evening -game"
+   },
+   "module": {
+    "path": "Binaries/Win64/UnrealEditor-Torrid.dll",
+    "sha256": "96bf7ac7c8c2742919b33aa7425455fa421196fdfb681e0892d61966b03ae3ed",
+    "bytes": 3373056,
+    "stamps": [
+     {
+      "script": "Tools/Build.ps1",
+      "target": "TorridEditor",
+      "config": "Development",
+      "module": "Binaries/Win64/UnrealEditor-Torrid.dll",
+      "start": "2026-12-18T09:22:11Z",
+      "end": "2026-12-18T09:22:59Z",
+      "commit": "723d022c89a176b50cf21cdaf562071c0400075d",
+      "commitAtEnd": "723d022c89a176b50cf21cdaf562071c0400075d",
+      "dirty": false,
+      "dirtyPaths": [],
+      "dirtyOutsideDocs": [],
+      "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "consistent": true,
+      "engine": {
+       "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+       "version": "5.9.0-61469031",
+       "branch": "++UE5+Release-5.9",
+       "buildVersion": {
+        "MajorVersion": 5,
+        "MinorVersion": 9,
+        "PatchVersion": 0,
+        "Changelist": 61469031,
+        "CompatibleChangelist": 0,
+        "IsLicenseeVersion": 0,
+        "IsPromotedBuild": 1,
+        "BranchName": "++UE5+Release-5.9"
+       }
+      }
+     }
+    ],
+    "builtFrom": [
+     "723d022c89a176b50cf21cdaf562071c0400075d"
+    ],
+    "builtClean": [
+     "723d022c89a176b50cf21cdaf562071c0400075d"
+    ],
+    "matchesHead": true,
+    "cleanAtHead": true,
+    "configFromName": "Development"
+   },
+   "host": {
+    "platform": "win32",
+    "python": "3.11.9"
+   },
+   "start": "2026-12-18T09:55:15Z",
+   "end": "2026-12-18T10:02:39Z",
+   "status": "ok",
+   "error": null,
+   "exitCode": null,
+   "contention": {
+    "contended": true,
+    "others": [
+     {
+      "name": "blender.exe",
+      "pid": 43952,
+      "firstSeen": "2026-12-18T09:55:15Z",
+      "samples": 90,
+      "lastSeen": "2026-12-18T10:02:39Z"
+     },
+     {
+      "name": "blender-mcp.exe",
+      "pid": 47356,
+      "firstSeen": "2026-12-18T09:55:15Z",
+      "samples": 90,
+      "lastSeen": "2026-12-18T10:02:39Z"
+     },
+     {
+      "name": "blender-mcp.exe",
+      "pid": 77972,
+      "firstSeen": "2026-12-18T09:55:15Z",
+      "samples": 90,
+      "lastSeen": "2026-12-18T10:02:39Z"
+     }
+    ],
+    "samples": 90,
+    "failedSamples": 0,
+    "intervalSeconds": 5.0,
+    "methods": [
+     "toolhelp"
+    ]
+   },
+   "outputs": [
+    {
+     "file": "BenchEvening.log",
+     "source": "Saved/BenchEvening_pxyq167f/Run.log",
+     "sha256": "1b811103591ea82bfbdb0ff6c429c1239865db35096f2d70dcb23990497f6e75",
+     "bytes": 695572
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEvening.json",
+     "sha256": "54579451ecc82f1b3e1cd12f41c0bc75e0b2119ae6b3dfacb02ecb92264ac919",
+     "bytes": 8422
+    },
+    {
+     "file": "BenchEvening.json",
+     "source": "Docs/Spindle/BenchEvening.json",
+     "sha256": "54579451ecc82f1b3e1cd12f41c0bc75e0b2119ae6b3dfacb02ecb92264ac919",
+     "bytes": 8422
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningTram.webp",
+     "sha256": "998639bea29e52daa89c02b563301bc56ea6864ab5fa378b0a2073f75620c43a",
+     "bytes": 175604
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningRow.webp",
+     "sha256": "2e03fcfbd8ce5368282fd8463517a4b3df075a0a646c683b50a5387769113762",
+     "bytes": 194618
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningOrso.webp",
+     "sha256": "1c59545a32cfa54952c9ca66aff538e4f59ff7b06d83fe954bd6ff5b45e3dff8",
+     "bytes": 183590
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningCart.webp",
+     "sha256": "9b391aef6893278c448776ca295899ac6d6937156b790bee8fb4e22c618797ef",
+     "bytes": 137882
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningPear.webp",
+     "sha256": "07c9a378fefbaa4a77ccbd257fd04ea61f080a71cdb2a97c4d86baf3e594f9fa",
+     "bytes": 174540
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningPottery.webp",
+     "sha256": "ec4c413cf6b531832192e45e378206c097368ea30abec72450ff49a1b9a4732d",
+     "bytes": 169410
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningInstruments.webp",
+     "sha256": "0d37888f6a1f8e7f663cbb0a1abc7022102edd6d7cdbe9b7fcd3abb95bbe3d8f",
+     "bytes": 184000
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningTap.webp",
+     "sha256": "920d8194a9e7a9f815cccba174d88b667934c72d4c4d6f81c4c3286dcaddf3ac",
+     "bytes": 138010
+    },
+    {
+     "file": null,
+     "path": "Docs/Spindle/BenchEveningSkyline.webp",
+     "sha256": "5c03bbcbc0d3c2bb23cee68fa7602eca69150f3ed1a7762c8c709a3f29438ed8",
+     "bytes": 150222
+    }
+   ],
+   "configSource": "stamp",
+   "contended": true,
+   "commitAtEnd": "723d022c89a176b50cf21cdaf562071c0400075d",
+   "dirtyOutsideDocsAtEnd": []
+  }
+ ],
+ "dirty": true,
+ "contended": true
+}
