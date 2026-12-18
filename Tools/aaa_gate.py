@@ -970,13 +970,14 @@ def porter_pins_r5(r):
 
 # Gate round 6: the porter's code as read on the round-10 tip (fix10/porter c0dfd83 merged into gate/r6), pinned whole
 # like the round-5 read: Porter.inl (its walk-check loops and its plain 'static constexpr double' lists aside, which the
-# models read as numbers), Exchange.inl, PorterBlock.inl (the scripted block test whose log SY-09 reads), TendMoth,
+# models read as numbers; the constants no model reads are pinned by value, porter_unread_consts_r6), Exchange.inl, PorterBlock.inl (the scripted block test whose log SY-09 reads), TendMoth,
 # MothPitch and Dot/Left. Every statement outside those three files that names the porter's state or calls is pinned
 # too (the bench's porter hold, the market audio's cart loop, the residents' PorterAside, the stall's RetirePorter and
 # TendPorter calls): before, an edit outside Porter.inl could move or hide her without changing any pin.
 PORTER_FILE_PINS_R6 = {"Porter.inl (walk-check loops and constants aside)": "71b4a7e11639dcf1", "Exchange.inl": "6750212f087700b9",
                        "PorterBlock.inl": "dc413d6de6aba3d8", "TendMoth": "6a3a1512926011b2", "MothPitch": "6fcec681541bc60b",
-                       "porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl": "61d676114e9e4fec"}
+                       "porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl": "928872993d46c751",
+                       "Porter.inl constants no model reads": "a47ccb21370c1a7e"}
 PORTER_BLOCK = SRC + "PorterBlock.inl"
 _PORTER_NAMES_R6 = re.compile(r"\b(?:Porter\w*|Cart(?:At|Yaw|Way|Room|Shown|Box|Gap|Clear|FreesPlayer|LeavesWay|X|Y|Side|Handles|Tail|Cell|Margin|Wide)?|"
                               r"IceCarried|IceLanded|RoundOffset|GiveWay\w*|StepNears|StepAside|PutCart|ParkCart|TendPorter|SeatPorter|"
@@ -985,17 +986,54 @@ _PORTER_NAMES_R6 = re.compile(r"\b(?:Porter\w*|Cart(?:At|Yaw|Way|Room|Shown|Box|
 
 def porter_outside_r6(r):
     """Each statement outside Porter.inl, Exchange.inl and PorterBlock.inl (comments and string contents blanked,
-    whitespace removed) that names the porter's state, her calls or the block test's, prefixed with its file."""
+    whitespace removed) that names the porter's state, her calls or the block test's, prefixed with its file and the
+    headers of every block it sits in (the function, each 'if', loop or 'else' round it). Refuter round 6: each
+    occurrence is kept, duplicates too, and the enclosing headers with it. Before, the list was a set of bare
+    statements, so a second 'RetirePorter();' in a file that already had one, or an existing statement moved under a
+    new 'if(...){...}', changed no pin."""
     out = []
     for rel in cpp_files(r):
         if rel in (PORTER, EXCHANGE, PORTER_BLOCK):
             continue
         t = re.sub(r"\s+", "", blank(r.text(rel), strings=True))
-        for m in _PORTER_NAMES_R6.finditer(t):
-            a = max(t.rfind(";", 0, m.start()), t.rfind("{", 0, m.start()), t.rfind("}", 0, m.start())) + 1
+        hits = [m for m in _PORTER_NAMES_R6.finditer(t)]
+        if not hits:
+            continue
+        cut = lambda i: max(t.rfind(";", 0, i), t.rfind("{", 0, i), t.rfind("}", 0, i)) + 1  # noqa: E731
+        stack, opens, j = [], {}, 0
+        for m in hits:
+            while j < m.start():
+                if t[j] == "{":
+                    stack.append(j)
+                elif t[j] == "}" and stack:
+                    stack.pop()
+                j += 1
+            opens[m.start()] = list(stack)
+        for m in hits:
+            a = cut(m.start())
             z = t.find(";", m.end())
-            out.append(rel.rsplit("/", 1)[-1] + ":" + t[a:(len(t) if z < 0 else z + 1)])
-    return sorted(set(out))
+            heads = [t[cut(b):b] for b in opens[m.start()]]
+            out.append(rel.rsplit("/", 1)[-1] + ":" + "".join(h + "{>" for h in heads) + t[a:(len(t) if z < 0 else z + 1)])
+    return sorted(out)
+
+
+# Refuter round 6: the 'static constexpr double' lists are cut from the Porter.inl pin because the models read them as
+# numbers, but rounds 7 to 10 added constants no model reads (the way round's pace, ease, retry and widths' timers,
+# the residents' give-way, CartLeavesWay's cells, the seat-past delay). A change to PorterRoundPace (how fast she
+# steps out sideways) or PorterRoundEase (how fast she eases back) changed no pin. Those are pinned here by value.
+PORTER_READ_CONSTS_R6 = ("CartX", "CartY", "WalkY", "FarX", "CartSide", "CartHandles", "CartTail", "IceSide", "IceNear", "IceFar",
+                         "PorterPad", "PorterClear")
+
+
+def porter_unread_consts_r6(text):
+    """Porter.inl's 'static constexpr double' declarations (comments blanked, whitespace removed) that no round-6 model
+    reads, as 'name=value' strings, sorted, duplicates kept."""
+    out = []
+    for decl in _CONSTS.findall(re.sub(r"\s+", "", blank(text))):
+        for part in split_top(decl[len("staticconstexprdouble"):-1]):
+            if part.split("=", 1)[0] not in PORTER_READ_CONSTS_R6:
+                out.append(part)
+    return sorted(out)
 
 
 def porter_pins_r6(r):
@@ -1009,6 +1047,7 @@ def porter_pins_r6(r):
         got["TendMoth"] = _fp(body(m, r"void TendMoth\(\)"))
         got["MothPitch"] = _fp(body(m, r"const FSpindle\* MothPitch\(\)const"))
         got["porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl"] = _fp("\n".join(porter_outside_r6(r)))
+        got["Porter.inl constants no model reads"] = _fp("\n".join(porter_unread_consts_r6(r.text(PORTER))))
     except Unparsed:
         pass
     off = [k for k, v in PORTER_FILE_PINS_R6.items() if got.get(k) != v]
@@ -4235,6 +4274,17 @@ def porter_block_log(txt):
                                                      "trapped": t.group(6) == "1"}})
         if t is None:
             err.append(f"point {i} has no trap line")
+    # Refuter round 6: the harness writes left=1 exactly when it ends a seated point 'left', and its complete line sums
+    # the seated points' overlaps and counts the trapped points. A log whose lines disagree is not one run of it: before,
+    # 'left=0 ... end=left' counted as left, and a complete line with overlaps the point lines did not show was read.
+    odd = [r_["i"] for r_ in rows if (r_["end"] == "left") != r_["left"] or (r_["left"] and not r_["seated"])]
+    if odd:
+        err.append(f"left= and end= disagree at points {odd[:3]}")
+    if len(done) == 1:
+        tot = sum(r_["overlaps"] for r_ in rows if r_["seated"] and r_["overlaps"] is not None)
+        ntrap = sum(1 for r_ in rows if r_["trap"] and r_["trap"]["trapped"])
+        if (int(done[0][1]), int(done[0][2])) != (tot, ntrap):
+            err.append(f"the complete line's overlaps and trapped ({done[0][1]}, {done[0][2]}) differ from the point and trap lines ({tot}, {ntrap})")
     return {"sha": sha, "points": rows, "phase": phase, "stuck": float(stuck), "timeout": float(timeout), "errors": err,
             "complete": tuple(int(x) for x in done[0]) if len(done) == 1 else None,
             "format": "round 10" if shapes == {True} else "round 8" if shapes == {False} else "mixed"}

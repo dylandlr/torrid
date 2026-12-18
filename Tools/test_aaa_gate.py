@@ -2405,6 +2405,62 @@ class RefuteRound6(R6Fixture):
             self.assertIn(x, bench)
 
 
+class RefuteRound6Holes(R6Fixture):
+    """Refuter round 6: holes found in the round-6 gate and closed."""
+
+    def test_unread_porter_constants_are_pinned(self):
+        # PorterRoundPace sets how fast she steps out sideways on a way round, PorterRoundEase how fast she eases back.
+        # No model reads them, and the 'static constexpr double' lists were cut from the Porter.inl pin, so a change
+        # to either changed no pin and CH-12 still reported no position jump.
+        for old, new in (("PorterRoundPace=.6", "PorterRoundPace=600."), ("PorterRoundEase=2.5", "PorterRoundEase=0."),
+                         ("PorterSeatAfter=3.;", "PorterSeatAfter=3.,PorterSpare=1.;"), ("GiveWayClear=1.5", "GiveWayClear=.1")):
+            with self.subTest(old):
+                self.tearDown()
+                self.setUp()
+                self.edit(g.PORTER, old, new)
+                self.assertIn("Porter.inl constants no model reads", g.porter_pins(self.repo()))
+        self.tearDown()
+        self.setUp()
+        r = self.verdict(g.ch12)
+        self.assertNotIn("differs", r.measured)
+        self.edit(g.PORTER, "PorterRoundPace=.6", "PorterRoundPace=600.")
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("Porter.inl constants no model reads", r.measured)
+        self.assertEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+
+    def test_repeated_outside_statement_unpins(self):
+        # A second 'RetirePorter();' in Moth.inl, which already has one (in RetireMoth), retires her mid-walk; the
+        # outside statements were a set, so the copy changed no pin.
+        self.edit(g.SRC + "Moth.inl", "        const int Phase=MarketClock();\n",
+                  "        const int Phase=MarketClock();\n        RetirePorter();\n")
+        self.assertIn("porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl", g.porter_pins(self.repo()))
+
+    def test_outside_statement_under_a_new_condition_unpins(self):
+        # The bench's release 'PorterFailed=false;' put under a new braced condition: the statement itself is unchanged,
+        # so only the enclosing headers, now kept with it, show the change.
+        self.edit(g.SRC + "Benchmark.inl", "        PorterFailed=false;BenchPorterHold=2;",
+                  "        if(N>1){PorterFailed=false;}BenchPorterHold=2;")
+        self.assertIn("porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl", g.porter_pins(self.repo()))
+
+    def test_block_log_lines_must_agree(self):
+        r = self.repo()
+        pts = known_points(r)
+        good = block_text(R8_SHA, pts)
+        self.assertEqual(g.porter_block_log(good)["errors"], [])
+        # left=0 with end=left: before, end alone made the point 'left'.
+        odd = good.replace("left=1 parked=0 end=left", "left=0 parked=0 end=left", 1)
+        self.assertTrue(any(e.startswith("left= and end= disagree") for e in g.porter_block_log(odd)["errors"]))
+        # A complete line with overlaps (or trapped points) the point and trap lines do not show.
+        for c in ((len(pts), 5, 0), (len(pts), 0, 1)):
+            with self.subTest(c):
+                d = g.porter_block_log(block_text(R8_SHA, pts, complete=c))
+                self.assertTrue(any("complete line's overlaps and trapped" in e for e in d["errors"]))
+        # A consistent log with an overlap is still read (and disproves when bound).
+        pts2 = [dict(p, overlaps=2) if i == 3 else p for i, p in enumerate(pts)]
+        self.assertEqual(g.porter_block_log(block_text(R8_SHA, pts2))["errors"], [])
+
+
 class R6Bound(R5Bound):
     """Run folders bound by a committed run.json, in a git work tree made from the R6_COMMIT files."""
 

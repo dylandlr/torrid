@@ -542,3 +542,15 @@ The fixtures use the merge commit 729c3a9 (R6_COMMIT). There are three new class
 - `Round6Verdicts` (1): the recorded verdicts on the R6_COMMIT files.
 
 The suite has 293 tests.
+
+**Refuter round 6**
+
+A refuter tried to break the round-6 gate. It found three holes, all in what the gate pins or reads. None changes a verdict on this source: the summary is the same, PROVED 15, DISPROVED 12, TESTED_ONLY 7, UNKNOWN 8, with 20 mandatory obligations failing.
+
+- **Constants no model reads were not pinned.** The Porter.inl pin leaves out the `static constexpr double` lists because the models read them as numbers. Rounds 7 to 10 added fifteen constants that no model reads: the way round's PorterRoundPace, PorterRoundEase, PorterRoundAfter, PorterRoundRetry, PorterRoundAhead, PorterRestAfter and PorterStillMove; the residents' GiveWayAhead, GiveWaySpeed, GiveWayReach and GiveWayClear; CartLeavesWay's CartCell, CartMargin and CartWide; and PorterSeatAfter. Setting PorterRoundPace to 600 makes her step 1.2 m sideways in one tick, yet no pin changed and CH-12 still reported a largest position jump of 0.00 m. These constants are now pinned by value (`porter_unread_consts_r6`, the pin "Porter.inl constants no model reads"). The twelve the models read (CartX, CartY, WalkY, FarX, the cart and ice footprints, PorterPad and PorterClear) are still read as numbers, and a new constant in any list changes the pin.
+- **The outside statements were a set of bare statements.** `porter_outside_r6` kept each statement once and without what encloses it. A second `RetirePorter();` in Moth.inl, which already has one in RetireMoth, changed no pin, though it would retire her mid-walk. Nor did an existing statement put under a new braced condition, such as the bench's `PorterFailed=false;` inside `if(N>1){...}`. Each occurrence is now kept, duplicates too, with the headers of every block round it (the function, and each `if`, loop or `else`).
+- **A block-test log's lines were not checked against each other.** A point line with `left=0 ... end=left` counted as left, since only `end=` was read. A complete line whose overlaps or trapped count differed from the point and trap lines was read as one whole run. The harness writes `left=1` exactly when it ends a seated point "left", and its complete line sums the seated points' overlaps and counts the trapped points. A log that disagrees with this is now not one whole run of it, so it is not read.
+
+Four new tests in `RefuteRound6Holes` cover these. The suite has 297 tests.
+
+Checked and found sound: the round-10 schedule, stage table and stage branches as read against Porter.inl; one stage a tick; the seat moved past a taken seat (PorterSeatPast returns CartX when no place is free, which the gate models as not seated); the sweep slack (0.019 m is conservative, since the drawn pose's yaw is sampled exactly); the binding rules, which are unchanged; and the run-folder report, which feeds no verdict. SY-09 cannot pass on the round-10 shape whatever a bound log shows, because the two code items (the CartWay re-check and the overlap counter after she leaves) are always missing.
