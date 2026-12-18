@@ -26,12 +26,15 @@ ORDER = ["case", "voice", "quest", "trap"]
 def run(a):
     p = providers.Local(a.url)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    res = {}
+    path = out / f"run-{a.label}.json"
+    res = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     for t in ORDER:
+        if t in res:
+            continue  # resume after an interrupted run
         r = draft.run(t, p, takes=a.takes, n=3, seed=a.seed)
         res[t] = r
         print(a.label, t, [(x["ok"], x["seconds"], x["usage"].get("completion_tokens")) for x in r], flush=True)
-    (out / f"run-{a.label}.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+        path.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def packet(a):
