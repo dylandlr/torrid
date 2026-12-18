@@ -1,11 +1,11 @@
 # Tripo Studio MCP trial: Old Chimes market bell
 
-**Verdict: READY WITH CONDITIONS** for hero and mid-ground props. Tripo beat our existing FAL Rodin route
+**Verdict: READY WITH CONDITIONS (confirmed after the UE 5.9 import test)** for hero and mid-ground props. Tripo beat our existing FAL Rodin route
 on the same concept image at the same 50k budget, and the best text-to-3D bell matches every element of
 the brief at 49k tris with full PBR. It isn't a drop-in yet. The conditions are listed at the end.
 
-UE 5.9 import test: **pending**. Unreal was busy with the physics thread's packaging, and the coordinator
-asked me not to launch it.
+UE 5.9 import test: **done, 18 Dec**. Use **FBX**. Tripo's default GLB **does not import** into UE 5.9
+(EXT_meshopt_compression is unsupported). Details below.
 
 ## Tool location
 - MCP: `tripo`, HTTP `https://msapi.tripo3d.ai/mcp`, user scope in `~/.claude.json`, OAuth with dynamic
@@ -134,3 +134,44 @@ Same input (`Art/Commissions/S07.png`), same 50k budget, same lighting:
   aren't from identical directions.
 - Credits are reference rates from the skill's `credit-rules.md`. There's no balance tool, so actual
   account charges are unverified.
+
+
+## UE 5.9 import test (r2a bell)
+Run with `Tools/tripo/ImportTripoTest.ps1`, which drives `Tools/tripo/import_tripo_ue.py` through
+UnrealEditor-Cmd `-run=pythonscript`. FBX goes through the legacy importer, as in our other
+`Tools/import_*.py` scripts; GLB goes through Interchange. Follow-up checks are in
+`Tools/tripo/check_tripo_ue.py`. Everything was written under `/Game/Workshop/TripoTest` only.
+`Content/` is gitignored, so those assets stay local.
+
+| route | imports? | warnings / errors | PBR wired into material | tris after import | size as imported |
+|---|---|---|---|---|---|
+| FBX (`tripo_export_model` fbx, embedded textures) | yes | "Scanning intermediate mips for alpha" on base colour and roughness (harmless) | base colour, normal, roughness. **Metallic not wired**: the JPG is embedded but the legacy importer neither creates nor connects it | 49,352 (Nanite off) | 59.7 × 99.4 × 100 cm |
+| GLB as exported (meshopt) | **no** | `LogInterchangeEngine: Error: Not all required extensions are supported. (Unsupported extensions: EXT_meshopt_compression)` and "There was nothing to import" | – | – | – |
+| GLB decoded (`gltf-transform copy`, still KHR_mesh_quantization) | yes | none | base colour, normal and ORM as MetallicRoughness on Interchange `MI_Default_Opaque` | Nanite on: 6,306-tri fallback, full mesh rendered by Nanite | 59.7 × 99.4 × 100 cm |
+| GLB plain (`gltf-transform dequantize`) | yes | none | same as decoded | same as decoded | same as decoded |
+
+- **Compression:** UE 5.9's Interchange glTF importer does **not** support EXT_meshopt_compression. It
+  does accept KHR_mesh_quantization. Draco wasn't tested, because Tripo doesn't emit it.
+- **Scale:** imports as the 1 m normalised size. The fix in the import script (FBX
+  `import_uniform_scale = 90 / height`) gives **53.7 × 89.4 × 90 cm**, with the bell at about 0.6 m of
+  that, matching the prompt. The same fix on the GLB route, LOD0 `build_scale3d` through the deprecated
+  `EditorStaticMeshLibrary`, did **not** take effect in the commandlet (bounds stayed 100 cm). Scale GLB
+  imports on placement or in an editor-session script.
+- **Forward axis:** in UE the yoke runs along **Y**, so the broadside faces **+X**, our forward. No yaw
+  was needed for r2a. The script still measures the bounds and yaws 90° when X > Y; Tripo's direction
+  varies by model (the S07 import needed -90°).
+- **Screenshots** (headless SceneCapture2D, scaled FBX and plain GLB):
+  `renders/ue59_fbx_fixed.png`, `renders/ue59_glb_decoded_plain.png`. Both are textured and lit. The sky
+  is black because the commandlet has no sky capture; the bells are lit by the sun only.
+- **Not fixed in the commandlet:** wiring the metallic map into the legacy-FBX material
+  (`MaterialEditingLibrary.create_material_expression` returned None under `-run=pythonscript`). For
+  production this doesn't matter, because our import scripts use `import_materials=False` and assign
+  master materials through `Tools/materials.py`. The Tripo route should do the same, feeding base colour,
+  normal, roughness and **metallic** (from the FBX .fbm) or the glTF ORM.
+- Run note: the worktree has no compiled `Torrid` binaries, so I temporarily copied main's
+  `UnrealEditor-Torrid.dll` and `UnrealEditor.modules` (gitignored) into it and removed them afterwards.
+
+**Updated conditions for "ready":** 1) use FBX (or decode the GLB with `gltf-transform copy` first);
+2) import with `import_materials=False` and a master material that takes the metallic/ORM map;
+3) set the uniform scale from the asset spec and yaw so the broadside faces +X; 4) keep the
+Blender scoring and metallic-on-non-metal gate; 5) confirm actual credit spend in Tripo Studio.
