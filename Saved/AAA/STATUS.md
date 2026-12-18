@@ -75,3 +75,19 @@ the packaged run the Bistre head fits but the groom never binds (no GROOM line),
 editor. The build now logs the groom lookup and any load failure. Next: repackage, run Tools/groom_cost_packaged.py
 (csv capture cut to 520 frames because the film ends at 638), then the packaged-versus-editor captures. No release
 was uploaded.
+
+
+## Packaged groom cost and release staging (2026-12-18, 09:20Z)
+
+The repackaged Rigger build binds the groom ("GROOM lookup ... exists 1", "GROOM bound G_Bistre"). The first package was
+cooked from an older state. Brine close-up (Bell portrait camera, 1080p, 115 frames between screenshot readbacks,
+csvprofile): with the groom, median frame 6.08 ms and GPU 5.54 ms; without, 5.32 and 4.00. That is +0.75 ms frame and
++1.53 ms GPU (Saved/AAA/GroomCostPackaged_Brine.json). Street (RiggerFilm views, ledger GPU): within noise, -0.2 ms in
+view 0 and +0.75 ms in view 2, since the head is small or off screen (GroomCostStreet_Brine.json). The ledger's
+game-thread figure reads about 200 ms with and without the groom in both builds and is not usable.
+
+Release: dyl approved a draft release (09:09Z card). Staged in Builds/Release/aaa-character-1 with SHA256SUMS:
+Art_Player_Oakum (522 MB), Art_Player_Bistre_Brine (742 MB, with the destreaked skin base), Art_Heron (74 MB),
+Content_Workshop_Player_Oakum (156 MB), Content_Workshop_Player_Brine (1,010 MB, with Ochre/Brine textures),
+Content_Heron (90 MB). Marl's Bistre outputs are left out because the card named Bistre/Brine. Not uploaded: this
+machine has no gh CLI, and the GitHub connector cannot create releases or upload assets.
