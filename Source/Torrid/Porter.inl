@@ -145,10 +145,12 @@
     {
         SeatPorter();
         if(!Porter.IsValid() || PorterStage<0)return;
+        const FSpindle* Stall=MothPitch();
         const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-PorterLast,.25),T=Now-PorterStart;
         PorterLast=Now;
         const double Haul=(CartX-FarX)/PorterSpeed;        // walk in with the cart
-        const double Carry=(CartX+1.35)/PorterSpeed*1.2;   // from the cart to the counter
+        // The counter at -1.35 is east of the cart, so the distance is the magnitude of the gap.
+        const double Carry=FMath::Abs(CartX+1.35)/PorterSpeed*1.2;   // from the cart to the counter
         const double Beat=4.5;
         const double Stages[]={Haul,Haul+1.5,Haul+1.5+Carry,Haul+1.5+Carry+Beat,Haul+1.5+Carry+Beat+Carry,Haul+1.5+Carry+Beat+Carry+Haul};
         int Stage=0;
@@ -166,7 +168,7 @@
         else if(Stage==2){X=FMath::Lerp(CartX,-1.35,(T-Stages[1])/Carry);Y=1.95;Walking(true);}
         else if(Stage==3){X=-1.35;Y=1.95;Yaw=-40.;Walking(false);Carrying=false;PorterBeat=true;}
         else if(Stage==4){X=FMath::Lerp(-1.35,CartX,(T-Stages[3])/Carry);Y=1.95;Yaw=180.;Walking(true);Carrying=false;PorterBeat=false;}
-        else if(Stage==5){X=FMath::Lerp(CartX,FarX,(T-Stages[4])/Haul);Y=WalkY;Yaw=180.;Walking(true);Carrying=false;}
+        else if(Stage==5){X=FMath::Lerp(CartX,FarX,(T-Stages[4])/Haul);Y=FMath::Lerp(1.95,WalkY,FMath::Min(1.,(T-Stages[4])/1.5));Yaw=180.;Walking(true);Carrying=false;}
         else {Porter->SetVisibility(false,true);PorterStage=-1;UE_LOG(LogTemp,Display,TEXT("MOTH porter %s left"),*PorterName);return;}
         if(Stage!=PorterStage)
         {
