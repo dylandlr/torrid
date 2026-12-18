@@ -31,13 +31,8 @@ def shoot(rig,label):
 bpy.ops.wm.open_mainfile(filepath=str(R/'Art/Motion/Editions/Atelier'/(who+'_Performance.blend')),load_ui=False)
 src=next(o for o in bpy.data.objects if o.type=='ARMATURE');src.animation_data.action=bpy.data.actions[take]
 shoot(src,'Cast')
-bpy.ops.wm.open_mainfile(filepath=str(R/'Art/Player'/ed/'Rigger.blend'),load_ui=False)
+# The retarget saves its keyed rig beside the FBX; re-importing the FBX onto Rigger.blend leaves the fingers at rest.
+bpy.ops.wm.open_mainfile(filepath=str(R/'Art/Player'/ed/('A_Rigger_Atelier_%s.blend'%who)),load_ui=False)
 rig=bpy.data.objects['Armature']
-before=set(bpy.data.actions)
-bpy.ops.import_scene.fbx(filepath=str(R/'Art/Player'/ed/('A_Rigger_Atelier_%s.fbx'%who)),automatic_bone_orientation=False,primary_bone_axis='Y',secondary_bone_axis='X')
-new=[x for x in bpy.data.actions if x not in before]
-for o in list(bpy.context.selected_objects):bpy.data.objects.remove(o)
-rig.animation_data_create();rig.animation_data.action=new[0]
-if hasattr(rig.animation_data,'action_slot') and new[0].slots:rig.animation_data.action_slot=new[0].slots[0]
 shoot(rig,'Rigger')
-print('ATELIER_CAPTURE_OK',who,new[0].name,flush=True)
+print('ATELIER_CAPTURE_OK',who,rig.animation_data.action.name,flush=True)

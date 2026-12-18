@@ -100,6 +100,7 @@ def run(source,target,out,chain='hand',take=None,fingers='local'):
     tgt=next(o for o in bpy.data.objects if o.type=='ARMATURE')
     mapping,extra_target,extra_source=bone_map(src_names,[b.name for b in tgt.data.bones],chain)
     trest={b.name:_rot(b.matrix_local) for b in tgt.data.bones}
+    tparent={b.name:b.parent.name if b.parent else None for b in tgt.data.bones}
     act=bpy.data.actions.new('A_Rigger_Atelier_'+Path(source).stem.split('_')[0])
     tgt.animation_data_create();tgt.animation_data.action=act
     order=[b.name for b in tgt.data.bones if b.name in mapping]   # parents before children
@@ -112,7 +113,10 @@ def run(source,target,out,chain='hand',take=None,fingers='local'):
             pb=tgt.pose.bones[n]
             a=anchors[n[-1]];P=parents[mapping[n]]
             if fingers=='local' and local_bone(n) and P in cur:
-                r=local_transfer(cur[P],frames[f][P],frames[f][mapping[n]])
+                Q=cur[P]
+                if tparent[n]!=P:   # digit*_0 hangs from meta_* (held at rest on the hand) on the player rig
+                    Q=Q@trest[P].T@trest[tparent[n]]
+                r=local_transfer(Q,frames[f][P],frames[f][mapping[n]])
             else:
                 r=transfer(frames[f][mapping[n]],rest[mapping[n]],trest[n],frames[f][a]@rest[a].T)
             cur[n]=r
@@ -127,6 +131,9 @@ def run(source,target,out,chain='hand',take=None,fingers='local'):
     bpy.ops.export_scene.fbx(filepath=str(out),use_selection=True,object_types={'ARMATURE'},add_leaf_bones=False,
         use_armature_deform_only=True,armature_nodetype='NULL',bake_anim=True,bake_anim_use_all_bones=True,
         bake_anim_use_nla_strips=False,bake_anim_use_all_actions=False,primary_bone_axis='Y',secondary_bone_axis='X')
+    # The keyed rig as a .blend beside the FBX: re-importing the FBX onto Rigger.blend does not drive its bones
+    # (the importer folds the pose into its own bone rest), so captures read this file instead.
+    bpy.ops.wm.save_as_mainfile(filepath=str(out.with_suffix('.blend')),compress=True)
     rec=dict(source=str(source),target=str(target),action=take,frames=[f0,f1],chain=chain,fingers=fingers,keyed=order,anchors=anchors,
              target_only=extra_target,source_only=extra_source)
     Path(str(out)+'.json').write_text(json.dumps(rec,indent=2))
