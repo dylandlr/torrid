@@ -10,17 +10,57 @@ static int VeyTowerFamily(const FLot& L)
 {
     static const bool Plain=FParse::Param(FCommandLine::Get(),TEXT("PlainTowers"));
     if(Plain || L.Floors<17)return TowerNone;
+    // The neighbour conflict pass below may move a tall lot off the family
+    // its seed gives, so that it never matches a tall lot beside it.
+    if(L.NeighbourFamily>=0)return L.NeighbourFamily;
     return (L.Seed/53)%4;
 }
 // Ninety-six styles of crown, read from the lot's place on a 45 m lattice
-// (index = column + 10 rows, mod 96): the nearest two lots that repeat a
-// style stand 452 m apart, past the 420 m a street view takes in. The style
-// splits into the build (three per trade), a height step, a radius step
-// and an accent, so crowns in one view never match.
+// (index = column + 10 rows, mod 96). The nearest two cells that repeat a
+// style have centres 452 m apart, but lots near their facing corners can
+// stand about 405 m apart, inside the 420 m a street view takes in, and two
+// lots in one cell share a style. The neighbour conflict pass keeps such
+// pairs within a block from also sharing a trade. The style splits into the
+// build (three per trade), a height step, a radius step and an accent.
 static int VeyTowerStyle(const FLot& L)
 {
     const int Ix=FMath::FloorToInt(L.Front.X/45.),Iy=FMath::FloorToInt(L.Front.Y/45.);
-    return ((Ix+10*Iy)%96+96)%96;
+    return ((Ix+10*Iy+L.NeighbourStyle)%96+96)%96;
+}
+// Neighbour conflict pass, run once a block is laid out. In the block's own
+// lot order, each tall lot looks at the tall lots before it whose fronts
+// stand within 120 m. If one of them already has its seed trade, it takes
+// the next trade none of them has. If all four trades are taken it keeps
+// its own and steps its crown style until no such neighbour shares both
+// trade and crown. It reads only seeds and fronts, so it is seed-stable.
+static void VeyTowerNeighbours(TArray<FLot>& Lots)
+{
+    for(auto& L:Lots){L.NeighbourFamily=-1;L.NeighbourStyle=0;}
+    for(int I=0;I<Lots.Num();++I)
+    {
+        FLot& L=Lots[I];
+        const int Own=VeyTowerFamily(L);
+        if(Own==TowerNone)continue;
+        bool Taken[4]={false,false,false,false};
+        for(int J=0;J<I;++J)
+        {
+            const int Other=VeyTowerFamily(Lots[J]);
+            if(Other!=TowerNone && (Lots[J].Front-L.Front).Size()<120.)Taken[Other]=true;
+        }
+        int Pick=Own;
+        for(int K=1;K<4 && Taken[Pick];++K)if(!Taken[(Own+K)%4])Pick=(Own+K)%4;
+        L.NeighbourFamily=Pick;
+        if(!Taken[Pick])continue;
+        for(int Step=0;Step<96;++Step)
+        {
+            bool Clash=false;
+            for(int J=0;J<I && !Clash;++J)
+                Clash=VeyTowerFamily(Lots[J])==Pick && (Lots[J].Front-L.Front).Size()<120.
+                      && VeyTowerStyle(Lots[J])==VeyTowerStyle(L);
+            if(!Clash)break;
+            ++L.NeighbourStyle;
+        }
+    }
 }
 static int VeyTowerVariant(const FLot& L){return VeyTowerStyle(L)%3;}
 static double VeyTowerTall(const FLot& L){static const double Steps[4]={.86,.95,1.05,1.17};return Steps[(VeyTowerStyle(L)/3)%4];}

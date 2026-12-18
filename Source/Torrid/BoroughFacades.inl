@@ -1023,15 +1023,16 @@ void Facade(FPen& P,const FLot& L,int Detail)
     const double W=L.Width,D=L.Depth,H=L.Floors*3.6;
     int Tiers=L.Floors>=24?3:L.Floors>=8?2:1;
     int Base=Tiers==1?L.Floors:FMath::Min(L.Floors-2,4+L.Seed%4);
-    int Crown=L.Floors-FMath::Max(3,L.Floors/6);
+    int Crown=L.Floors-FMath::Max(3,L.Floors/6),Spire=L.Floors;
     double Setback=1.;
     // The tower trades set the massing: a slender stepped condenser, one
-    // high setback to a pressure shaft, a solid store, a light bell top.
+    // high setback to a pressure shaft, a solid store, a bell top climbing
+    // in four light steps. Each trade keeps its own tier count and setback.
     const int Family=VeyTowerFamily(L);
     if(Family==TowerCondenser){Tiers=3;Base=FMath::Min(L.Floors-7,6+L.Seed%3);Crown=L.Floors-FMath::Max(4,L.Floors/4);Setback=1.45;}
     else if(Family==TowerPressure){Tiers=2;Base=L.Floors-FMath::Max(5,L.Floors/3);Setback=1.25;}
     else if(Family==TowerStore){Tiers=1;Base=L.Floors;}
-    else if(Family==TowerBell){Tiers=2;Base=L.Floors-3;Setback=.55;}
+    else if(Family==TowerBell){Tiers=4;Base=L.Floors-9;Crown=L.Floors-6;Spire=L.Floors-3;Setback=.55;}
     const int Form=VeyRoofForm(L);
     const bool HighWorks=(L.Kind==2 && L.Seed%3!=0) || (L.Floors>=12 && (L.Seed/7)%3==0)
                           || (L.Kind==4 && L.Seed%4==0);
@@ -1044,8 +1045,8 @@ void Facade(FPen& P,const FLot& L,int Detail)
     double LastWidth=W,LastDepth=D;
     for(int T=0;T<Tiers;++T)
     {
-        const int Start=T==0?0:T==1?Base:Crown;
-        const int Stop=T==Tiers-1?L.Floors:T==0?Base:Crown;
+        const int Start=T==0?0:T==1?Base:T==2?Crown:Spire;
+        const int Stop=T==Tiers-1?L.Floors:T==0?Base:T==1?Crown:Spire;
         const double A=Start*3.6,B=Stop*3.6;
         const double U=W*(1.-T*Inset*1.62),V=D*(1.-T*Inset*1.7);
         if(T!=0)
