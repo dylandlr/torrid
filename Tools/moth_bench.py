@@ -102,6 +102,8 @@ def bench(phase,edition,stem,m):
     if duckRecord and old:duckRecord.update(depth=float(old[1]),strikesScore=int(old[2]),strikesWith=int(old[3]))
     duckShort=re.findall(r'BENCH duck short: mix (\d) heard ([\d.]+) s',text)
     if duckRecord and duckShort:duckRecord['short']=[dict(mix=int(m),seconds=float(t)) for m,t in duckShort]
+    uneven=re.search(r'BENCH duck uneven: strikes and lift cues (\d+) (\d+) (\d+) in the rest, score and loops mixes',text)
+    if duckRecord and uneven:duckRecord['uneven']=[int(uneven[i]) for i in range(1,4)]
     exchange=[m.group(1) for m in re.finditer(r'MOTH exchange (.+)',text)]
     towers=[m.group(0) for m in re.finditer(r'BENCH towers \d+ live \d+ strikes \d+ hoists \d+ wind [-\d.]+',text)]
     record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,duck=duckRecord,exchange=exchange,towers=towers,
