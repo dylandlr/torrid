@@ -9,6 +9,7 @@ asserts the verdict that edit must produce. The repository itself is never chang
 import contextlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -17,6 +18,29 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
+# Fixtures and the recorded verdicts are pinned to the commit the contract was frozen on, so the
+# suite gives the same answers whatever branch is checked out. The live checkout is judged by
+# running the gate itself, not by these tests.
+BASE_COMMIT = "36b026d"
+BASE = None
+
+
+def setUpModule():
+    global BASE
+    import subprocess
+    import tarfile
+    BASE = Path(tempfile.mkdtemp(prefix="aaa_base_"))
+    data = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", BASE_COMMIT],
+                          capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(data)) as t:
+        try:
+            t.extractall(BASE, filter="data")
+        except TypeError:  # Python without tarfile filters; the archive is our own commit
+            t.extractall(BASE)
+
+
+def tearDownModule():
+    shutil.rmtree(BASE, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -26,13 +50,13 @@ FILES = [g.TAILOR, g.MASKS, g.DOC, g.CHEATSHEET, g.CITY]
 class Fixture(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_"))
-        shutil.copytree(REPO / g.SRC, self.tmp / g.SRC)
+        shutil.copytree(BASE / g.SRC, self.tmp / g.SRC)
         (self.tmp / g.D).mkdir(parents=True)
-        for p in (REPO / g.D).glob("*.json"):
+        for p in (BASE / g.D).glob("*.json"):
             shutil.copy(p, self.tmp / g.D / p.name)
         for rel in FILES:
             (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(REPO / rel, self.tmp / rel)
+            shutil.copy(BASE / rel, self.tmp / rel)
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -130,6 +154,419 @@ class LaterShapes(Fixture):
         self.assertEqual(self.verdict(g.au01).verdict, g.DISPROVED)
 
 
+# Shapes from the source-fixes round (fix/all, 2026-12-18), copied verbatim so the tests do not need that checkout.
+NEW_PLANS = '    // Each permit lays out its own stock from one of twelve plans per trade,\n    // picked by its place in the trade\'s register (SpindleRows), so no two\n    // houses of one trade in the charter show the same plan.\n    const int Layout=Pitch.Order%12;\n    if(Kind==0)\n    {\n        // Shallow zinc trays with pairs of upright brined fish. Moth\'s trays\n        // run full in the morning and down to one fish and salt by evening.\n        // Along the row each house has sold down its own way: one tray empty,\n        // or fish left in only one, the rest heaped with salt or stacked with\n        // the next delivery\'s parcels.\n        const int Odd=Layout%3-1;\n        const bool Heap=Layout/3%2==0;\n        for(int N=-1;N<=1;++N)\n        {\n            Tray(N*.844,.388,0x668284);\n            const bool Fish=Moth || (Layout<6)==(N!=Odd);\n            if(Fish)\n                if(!Moth || Phase<MarketEvening || N==0)\n                    Stock(TEXT("S02"),N*.844,0,Tall+.061,1.21-.12*N,Twist+N*24.+(N==1?180.:0.));\n            // Each casting is 50,000 triangles, so the morning\'s extra stock is\n            // paper-wrapped parcels tied with twine rather than more fish.\n            if(Moth && Phase==MarketMorning)for(int J=0;J<3;++J)\n            {\n                const double X=N*.844+(J-1)*.2+.05*FMath::Sin(N*3.+J),Y=.33+.03*J;\n                P.Box(X,Y,Tall+.1+.012*J,.17,.11,.07,J%2?0xd9c9a4:0xc9b893,8);\n                P.Beam({X,Y-.06,Tall+.14+.012*J},{X,Y+.06,Tall+.14+.012*J},.008,0x6b5a3c);\n            }\n            if(Moth && Phase==MarketEvening && N!=0)\n                D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);\n            if(!Fish && Heap)\n                D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);\n            if(!Fish && !Heap)for(int J=0;J<3;++J)\n            {\n                const double X=N*.844+(J-1)*.2,Y=(J-1)*.04;\n                P.Box(X,Y,Tall+.1+.012*J,.17,.11,.07,J%2?0xd9c9a4:0xc9b893,8);\n                P.Beam({X,Y-.06,Tall+.14+.012*J},{X,Y+.06,Tall+.14+.012*J},.008,0x6b5a3c);\n            }\n        }\n    }\n    else if(Kind==1)\n    {\n        for(int N=-1;N<=1;++N)Tray(N*.81,.352,Oak);\n        // The house\'s best pear takes one of the three trays. The other two\n        // hold a lesser pear and a pitcher in the order the house keeps, two\n        // pitchers, or two lesser pears.\n        const int Best=Layout%3-1,Fill=Layout/3;\n        Stock(TEXT("S10"),Best*.81,0,Tall+.061,1.97,Twist+161.);\n        for(int N=-1,Slot=0;N<=1;++N)\n        {\n            if(N==Best)continue;\n            const bool Pitcher=Fill==2 || (Fill<2 && (Slot==0)==(Fill==0));\n            ++Slot;\n            Stock(Pitcher?TEXT("S03"):TEXT("S10"),N*.81,0,Tall+.061,Pitcher?1.32:1.6,Twist+(Pitcher?-55.:0.));\n        }\n    }\n    else if(Kind==2)\n    {\n        // A winged basin at one of three places and the large pitcher at either\n        // of the other two. Half the potters set a second, smaller basin in\n        // place of the small pitcher.\n        const double Spot[]={Hand*.914,0.,-Hand*.882};\n        const int Basin=Layout%3;\n        const bool Flip=Layout/3%2==1,Twin=Layout>=6;\n        Stock(TEXT("S03"),Spot[(Basin+(Flip?2:1))%3],0,Tall,1.39,Twist+13.);\n        Stock(TEXT("S01"),Spot[Basin],0,Tall,Basin==1?1.48:1.16,Twist);\n        Stock(Twin?TEXT("S01"):TEXT("S03"),Spot[(Basin+(Flip?1:2))%3],0,Tall,Twin?1.02:1.11,Twist-86.);\n    }\n    else\n    {\n        // The bell hangs at one of three places. Beside it stand the saltbush\n        // and the cuttlefish in either order, or a pair of one of them.\n        const double Spot[]={-.815*Hand,0.,Hand*.87};\n        const int Bell=Layout%3,Pick=Layout/3;\n        const int Fore=Pick%2,Aft=Pick%3==0?1:0;\n        const TCHAR* Pair[]={TEXT("S05"),TEXT("S09")};\n        const double Grow[]={1.12,1.05};\n        Stock(TEXT("S07"),Spot[Bell],0,Tall,1.34,Twist-29.);\n        Stock(Pair[Fore],Spot[(Bell+1)%3],0,Tall,Grow[Fore],Twist);\n        Stock(Pair[Aft],Spot[(Bell+2)%3],0,Tall,Grow[Aft],Twist+10.);\n    }\n'
+MOTH_LINKS = "    // The dressing adds no casting beyond the weights, so the other two trades\n    // are turned and boxed here. Brine weeps through an unglazed body: Orso\n    // ladles it from a salt-glazed crock bought on the potters' row, banded\n    // in their guild green under the rim.\n    const double CX=-.42,CY=.44;\n    D.Flare(CX,CY,Tall,Tall+.05,.075,.1,0x8b6b4a,0.,16);\n    D.Flare(CX,CY,Tall+.05,Tall+.17,.1,.085,0x8b6b4a,0.,16);\n    D.Flare(CX,CY,Tall+.17,Tall+.19,.085,.07,Colours[2],0.,16);\n    D.Flare(CX,CY,Tall+.19,Tall+.2,.07,.076,0x8b6b4a,0.,16);\n    D.Spun({CX,CY,Tall+.18},{CX,CY,Tall+.185},.071,.071,Wet,7);\n    P.Beam({CX+.02,CY,Tall+.12},{CX+.1,CY-.06,Tall+.33},.008,Oak);\n    // The instrument makers' hand bell hangs from the vendor-side post to call\n    // the ice porters. Orso pays for it in isinglass: dried swim bladders for\n    // their glue pot, wrapped and tagged in their guild colour, wait on the\n    // counter for collection.\n    P.Beam({-2.17,1.38,2.02},{-1.9,1.38,2.02},.016,Brass);\n    D.Bell(-1.9,1.38,2.02,.22);\n    P.Box(-.78,.47,Tall+.035,.16,.1,.07,0xd9c9a4,8);\n    P.Beam({-.78,.42,Tall+.072},{-.78,.52,Tall+.072},.008,0x6b5a3c);\n    P.Box(-.695,.47,Tall+.04,.006,.04,.05,Colours[3],8);\n"
+ENTRY = ("            int Entry=Main?0:Chartered?(ParcelI==-12?4:7):Key(Parcel,Trade,613)%12;\n"
+         "            for(const auto& Other:Block.Pitches)if(Other.Trade==Trade)++Entry;\n"
+         "            FSpindle Lease{Room.Mid,U,Trade,Seed,Sign,Entry};")
+ABS_CARRY = "const double Carry=FMath::Abs(CartX+1.35)/PorterSpeed*1.2;"
+EASED_STAGE5 = "(T-Stages[4])/Haul);Y=FMath::Lerp(1.95,WalkY,FMath::Min(1.,(T-Stages[4])/1.5));"
+PORTER_LOG = ("LogTemp: Display: MOTH porter Wes Claywyn speed 1.11 path 56 samples clear 56\n"
+              + "".join(f"LogTemp: Display: MOTH porter Wes Claywyn stage {k} at {t} s\n" for k, t in ((1, 21.4), (2, 22.9), (3, 25.0), (4, 29.5), (5, 31.6)))
+              + "LogTemp: Display: MOTH porter Wes Claywyn left\n")
+# Extra walk-check lines across the stage 1 step and the stage 5 diagonal (0.15 m apart, 0.25 m steps).
+CROSS_CHECK = "".join(f"        for(double X=-5.5;X<=CartX;X+=.25)Check(X,{y});\n" for y in (2.1, 2.25, 2.4))
+# With CROSS_CHECK the walk check takes 56 + 3 x 9 = 83 samples; a log must report this code's count.
+CROSS_LOG = PORTER_LOG.replace("path 56 samples clear 56", "path 83 samples clear 83")
+
+
+class SourceFixesRound(Fixture):
+    """2026-12-18 shapes: abs carry and eased stage 5 (CH-12, FP-10), the porter's name in any sink (CH-15),
+    register-ordered stock plans (EN-07) and procedural trade links in the Moth tail (EN-08)."""
+
+    def porter_fixed(self):
+        self.edit(g.PORTER, "const double Carry=(CartX+1.35)/PorterSpeed*1.2;", ABS_CARRY)
+        self.edit(g.PORTER, "(T-Stages[4])/Haul);Y=WalkY;", EASED_STAGE5)
+
+    def log(self, text, rel="Docs/Spindle/PorterMorning.log"):
+        (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.tmp / rel).write_text(text, encoding="utf-8")
+
+    # ---- CH-12
+    def test_abs_carry_reaches_every_stage_continuously(self):
+        self.porter_fixed()
+        r = self.verdict(g.ch12)
+        self.assertIn("Carry=abs(-3.3+1.35)/v*1.2 = 2.108 s", r.measured)
+        self.assertIn("stages reached [0, 1, 2, 3, 4, 5, 6]", r.measured)
+        self.assertIn("largest position jump 0.00 m", r.measured)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("morning-run log", r.missing[0])
+
+    def test_signed_carry_keeps_its_negative_semantics(self):
+        self.edit(g.PORTER, "(T-Stages[4])/Haul);Y=WalkY;", EASED_STAGE5)
+        r = self.verdict(g.ch12)
+        self.assertIn("= -2.108 s", r.measured)
+        self.assertIn("stages reached [0, 1, 3, 5, 6]", r.measured)
+        self.assertEqual(r.verdict, g.DISPROVED)
+
+    def test_abs_carry_in_a_comment_does_not_count(self):
+        self.edit(g.PORTER, "const double Carry=(CartX+1.35)/PorterSpeed*1.2;", "//" + ABS_CARRY + "\n        const double Carry=(CartX+1.35)/PorterSpeed*1.2;")
+        self.edit(g.PORTER, "(T-Stages[4])/Haul);Y=WalkY;", EASED_STAGE5)
+        self.assertEqual(self.verdict(g.ch12).verdict, g.DISPROVED)
+
+    def test_abs_carry_with_a_jump_back_still_fails(self):
+        self.porter_fixed()
+        self.edit(g.PORTER, "else if(Stage==4){X=FMath::Lerp(-1.35,CartX,", "else if(Stage==4){X=FMath::Lerp(-1.0,CartX,")
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("largest position jump 0.35 m (stage 3->4", r.measured)
+
+    def test_unread_carry_is_unknown_not_a_crash(self):
+        self.edit(g.PORTER, "const double Carry=(CartX+1.35)/PorterSpeed*1.2;", "const double Carry=FMath::Max(CartX+1.35,.5)/PorterSpeed*1.2;")
+        for check in (g.ch12, g.fp10):
+            r = self.verdict(check)
+            self.assertEqual(r.verdict, g.UNKNOWN, check.__name__)
+            self.assertIn("parse: Carry formula", r.missing)
+
+    def test_fp10_reads_the_abs_carry(self):
+        self.porter_fixed()
+        r = self.verdict(g.fp10)
+        self.assertNotEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("+ 52.9 s", r.measured)  # 2 x 21.35 + 1.5 + 4.5 + 2 x 2.108 at 1.11 m/s
+
+    def test_run_log_without_cross_over_checks_stays_unknown(self):
+        self.porter_fixed()
+        self.log(PORTER_LOG)
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("stage [1, 5] positions", r.missing[0])
+
+    def test_run_log_with_covering_walk_check_is_tested_only(self):
+        self.porter_fixed()
+        self.edit(g.PORTER, "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n",
+                  "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n" + CROSS_CHECK)
+        self.log(CROSS_LOG)
+        self.assertEqual(self.verdict(g.ch12).verdict, g.TESTED_ONLY)
+
+    def test_run_log_with_blocked_samples_fails(self):
+        self.porter_fixed()
+        self.log(PORTER_LOG.replace("samples clear 56", "samples clear 54"))
+        self.assertEqual(self.verdict(g.ch12).verdict, g.DISPROVED)
+
+    def test_run_log_skipping_a_stage_fails(self):
+        self.porter_fixed()
+        self.log(PORTER_LOG.replace("stage 4 at 29.5 s\n", ""))
+        self.assertEqual(self.verdict(g.ch12).verdict, g.DISPROVED)
+
+    def test_two_mornings_in_one_log_count(self):
+        self.porter_fixed()
+        self.edit(g.PORTER, "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n",
+                  "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n" + CROSS_CHECK)
+        self.log(CROSS_LOG + CROSS_LOG)
+        self.assertEqual(self.verdict(g.ch12).verdict, g.TESTED_ONLY)
+
+    def test_run_cut_short_is_incomplete_not_a_counterexample(self):
+        self.porter_fixed()
+        self.log("".join(l + "\n" for l in PORTER_LOG.splitlines()[:4]))  # path line and stages 1-3, no 'left'
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("morning-run log", r.missing[0])
+
+    def test_porter_log_in_gate_records_is_not_evidence(self):
+        self.porter_fixed()
+        self.edit(g.PORTER, "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n",
+                  "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n" + CROSS_CHECK)
+        self.log(PORTER_LOG, "Docs/AAA/PorterMorning.log")
+        self.assertEqual(self.verdict(g.ch12).verdict, g.UNKNOWN)
+
+    # ---- CH-15
+    TALLY = 'Notice=FString::Printf(TEXT("Ice tally     Paid for 240 litres. The porter\'s chit says 240. The drum took 190."));'
+    SIGNED_FOR = 'Notice=FString::Printf(TEXT("Ice tally     Paid for 240 litres. The porter\'s chit says 240. The drum took 190.    Signed for: %s"),*PorterRegisterName());'
+    DOCKET = 'Notice=FString::Printf(TEXT("%d / 4     %s"),After,Slips[Stall->Trade]);'
+    ORSO = DOCKET + '\n        if(Stall->Title.StartsWith(TEXT("Moth Salt Fish")))Notice+=TEXT("    Signed: Orso Moth");'
+
+    def test_porter_name_in_a_notice_elsewhere_counts(self):
+        self.edit(g.RUN, self.TALLY, self.SIGNED_FOR)
+        self.edit(g.RUN, self.DOCKET, self.ORSO)
+        r = self.verdict(g.ch15)
+        self.assertEqual(r.verdict, g.PROVED)
+        self.assertIn("SpindleRun.inl:111 Notice", r.measured)
+
+    def _porter_variant(self, porter_line):
+        self.edit(g.RUN, self.DOCKET, self.ORSO)
+        self.edit(g.RUN, self.TALLY, self.TALLY + "\n            " + porter_line)
+        return self.verdict(g.ch15).verdict
+
+    def test_porter_name_in_ue_log_does_not_count(self):
+        self.assertEqual(self._porter_variant('UE_LOG(LogTemp,Display,TEXT("Notice=%s"),*PorterRegisterName());'), g.DISPROVED)
+
+    def test_porter_name_in_a_comment_does_not_count(self):
+        self.assertEqual(self._porter_variant('// Notice=FString::Printf(TEXT("%s"),*PorterRegisterName());'), g.DISPROVED)
+
+    def test_porter_name_in_a_block_comment_does_not_count(self):
+        self.assertEqual(self._porter_variant('/* Notice+=PorterName; */'), g.DISPROVED)
+
+    def test_porter_name_under_if0_does_not_count(self):
+        self.assertEqual(self._porter_variant('\n#if 0\n            Notice+=PorterName;\n#endif\n'), g.DISPROVED)
+
+    def test_porter_name_inside_a_string_does_not_count(self):
+        self.assertEqual(self._porter_variant('Notice+=TEXT("PorterRegisterName()");'), g.DISPROVED)
+
+    def test_local_named_notice_is_not_a_sink(self):
+        self.assertEqual(self._porter_variant('const FString Notice=PorterRegisterName();'), g.DISPROVED)
+
+    def test_sink_in_an_uncalled_function_does_not_count(self):
+        self.edit(g.RUN, self.DOCKET, self.ORSO)
+        self.edit(g.PORTER, "    void ParkCart()", "    void NamePorter(){Notice=PorterName;}\n    void ParkCart()")
+        self.assertEqual(self.verdict(g.ch15).verdict, g.DISPROVED)
+
+    def test_orso_in_a_comment_does_not_count(self):
+        self.edit(g.RUN, self.TALLY, self.SIGNED_FOR)
+        self.edit(g.RUN, self.DOCKET, self.DOCKET + '\n        // Notice+=TEXT("    Signed: Orso Moth");')
+        self.assertEqual(self.verdict(g.ch15).verdict, g.DISPROVED)
+
+    # ---- EN-07
+    def plans(self, plans=NEW_PLANS):
+        p = self.tmp / g.SPINDLE
+        text = p.read_text(encoding="utf-8")
+        a, b = text.index("    if(Kind==0)\n"), text.index("    // The tin measure rack")
+        p.write_text(text[:a] + plans + text[b:], encoding="utf-8")
+        self.edit(g.SPINDLE, "            FSpindle Lease{Room.Mid,U,Trade,Seed,Sign};", ENTRY)
+        self.edit(g.BOROUGH, "    FString Title;\n", "    FString Title;\n    int Order=0;\n")
+
+    def test_register_plans_are_modelled(self):
+        self.plans()
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("34 charter pitches", r.measured)
+        self.assertIn("'pear houses': [(0, 5)", r.measured)
+        self.assertIn("'potters': [(0, 2), (0, 3)", r.measured)
+        self.assertIn("count as different 0", r.measured)  # the verdict rests on the contract's ASSUMPTION, and says so
+        self.assertIn("rests on the contract's ASSUMPTION", r.notes)
+
+    def test_comment_only_edit_keeps_the_model(self):
+        self.plans(NEW_PLANS.replace("// The house's best pear", "// The best pear of the house"))
+        self.assertEqual(self.verdict(g.en07).verdict, g.DISPROVED)
+
+    def test_changed_plan_code_is_unknown_not_proved(self):
+        self.plans(NEW_PLANS.replace("const int Best=Layout%3-1,Fill=Layout/3;", "const int Best=Layout%3-1,Fill=Layout/3%4;"))
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("pear houses", r.notes)
+
+    def test_order_not_passed_to_the_pitch_is_unknown(self):
+        self.plans()
+        self.edit(g.SPINDLE, "FSpindle Lease{Room.Mid,U,Trade,Seed,Sign,Entry};", "FSpindle Lease{Room.Mid,U,Trade,Seed,Sign};")
+        self.assertEqual(self.verdict(g.en07).verdict, g.UNKNOWN)
+
+    def test_distinct_plans_would_prove(self):
+        self.plans()
+        original = g.stock_plan
+        g.stock_plan = lambda kind, layout: ((f"T{kind}L{layout}", 1.0), ("x", 1.0), ("y", 1.0))
+        try:
+            self.assertEqual(self.verdict(g.en07).verdict, g.PROVED)
+        finally:
+            g.stock_plan = original
+
+    def test_clash_only_on_an_optional_order_is_unknown(self):
+        self.plans()
+        original = g.stock_plan
+        g.stock_plan = lambda kind, layout: ((f"T{kind}L{5 if layout == 6 else layout}", 1.0), ("x", 1.0), ("y", 1.0))
+        try:
+            r = self.verdict(g.en07)
+            self.assertEqual(r.verdict, g.UNKNOWN)
+            self.assertIn("Salt", r.missing[0])
+        finally:
+            g.stock_plan = original
+
+    # ---- EN-08
+    ANCHOR = '    Stock(TEXT("S10"),SX-.27,SY,Tall+.145,.55,Twist+40.);\n'
+
+    def links(self, block=MOTH_LINKS):
+        self.edit(g.SPINDLE, self.ANCHOR, self.ANCHOR + block)
+
+    def test_procedural_trade_links_count(self):
+        self.links()
+        r = self.verdict(g.en08)
+        self.assertEqual(r.verdict, g.PROVED)
+        self.assertIn("'potters': ['D.Flare in Colours[2]", r.measured)
+        self.assertIn("'instrument makers': ['P.Box in Colours[3] 0.006x0.04x0.05 m']", r.measured)
+        self.assertEqual(self.verdict(g.en02).verdict, g.PROVED)  # no new casting: EN-02's 4/4/2 still holds
+
+    def test_comments_alone_do_not_link(self):
+        self.links("".join(l + "\n" for l in MOTH_LINKS.splitlines() if l.strip().startswith("//")))
+        r = self.verdict(g.en08)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("fish-trade links 1/3", r.measured)
+
+    def test_links_outside_the_moth_tail_do_not_count(self):
+        self.edit(g.SPINDLE, "    if(!Moth)return;\n", MOTH_LINKS + "    if(!Moth)return;\n")
+        self.assertEqual(self.verdict(g.en08).verdict, g.DISPROVED)
+
+    def test_one_trade_colour_does_not_count_for_another(self):
+        self.links(MOTH_LINKS.replace(".05,Colours[3],8);", ".05,Colours[2],8);"))
+        r = self.verdict(g.en08)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("'instrument makers': []", r.measured)
+
+    def test_bell_without_a_trade_colour_does_not_link(self):
+        self.links(MOTH_LINKS.replace("    P.Box(-.695,.47,Tall+.04,.006,.04,.05,Colours[3],8);\n", ""))
+        r = self.verdict(g.en08)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("'instrument makers': []", r.measured)
+
+    def test_zero_size_tag_does_not_link(self):
+        self.links(MOTH_LINKS.replace(".006,.04,.05,Colours[3]", "0,0,0,Colours[3]"))
+        self.assertEqual(self.verdict(g.en08).verdict, g.DISPROVED)
+
+    def test_conditional_or_unreachable_tag_does_not_link(self):
+        for block in (MOTH_LINKS.replace("    P.Box(-.695", "    if(false)P.Box(-.695"), "    return;\n" + MOTH_LINKS):
+            with self.subTest(block=block[:20]):
+                self.tearDown()
+                self.setUp()
+                self.links(block)
+                self.assertEqual(self.verdict(g.en08).verdict, g.DISPROVED)
+
+
+
+class RefuteRound2(Fixture):
+    """2026-12-18 adversarial review of the source fixes round: each test is a source state that breaks the
+    contract property but that the round's first version scored PROVED or TESTED_ONLY."""
+
+    # The fixture helpers of SourceFixesRound, without re-running its tests.
+    porter_fixed, log, _porter_variant = SourceFixesRound.porter_fixed, SourceFixesRound.log, SourceFixesRound._porter_variant
+    plans, links = SourceFixesRound.plans, SourceFixesRound.links
+    TALLY, SIGNED_FOR, DOCKET, ORSO, ANCHOR = (SourceFixesRound.TALLY, SourceFixesRound.SIGNED_FOR, SourceFixesRound.DOCKET,
+                                               SourceFixesRound.ORSO, SourceFixesRound.ANCHOR)
+
+    def covered(self, log=CROSS_LOG):
+        self.porter_fixed()
+        self.edit(g.PORTER, "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n",
+                  "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n" + CROSS_CHECK)
+        self.log(log)
+
+    # ---- CH-12
+    def test_covered_log_still_tested_only(self):  # the positive control for the cases below
+        self.covered()
+        self.assertEqual(self.verdict(g.ch12).verdict, g.TESTED_ONLY)
+
+    def test_teleport_after_the_stage_chain_is_not_continuous(self):
+        self.covered()
+        self.edit(g.PORTER, "        // The rig looks down its local", "        if(Stage==2)X=0.;\n        // The rig looks down its local")
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("X/Y written only in the stage branches", r.notes)
+
+    def test_abs_carry_in_a_lambda_does_not_hide_the_signed_one(self):
+        self.covered()
+        self.edit(g.PORTER, ABS_CARRY, "const double Carry=(CartX+1.35)/PorterSpeed*1.2;")
+        self.edit(g.PORTER, "        const double Haul=(CartX-FarX)/PorterSpeed;",
+                  "        auto Unused=[&]{" + ABS_CARRY + "return Carry;};\n        const double Haul=(CartX-FarX)/PorterSpeed;")
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("one top-level definition of Carry", r.notes)
+
+    def test_shadowed_constant_is_not_modelled(self):
+        self.covered()
+        self.edit(g.PORTER, "        const double Haul=(CartX-FarX)/PorterSpeed;", "        const double CartX=-1.0;\n        const double Haul=(CartX-FarX)/PorterSpeed;")
+        self.assertEqual(self.verdict(g.ch12).verdict, g.UNKNOWN)
+
+    def test_coarse_check_loop_does_not_widen_the_tolerance(self):
+        self.porter_fixed()
+        self.edit(g.PORTER, "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n",
+                  "        for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);\n        for(double X=CartX;X<=CartX;X+=10.)Check(X,2.2);\n")
+        self.log(PORTER_LOG.replace("path 56 samples clear 56", "path 57 samples clear 57"))
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("more than 0.25 m off", r.measured)
+        self.assertIn("stage [5] positions", r.missing[0])
+
+    def test_log_with_another_codes_sample_count_does_not_count(self):
+        self.covered(PORTER_LOG)  # 56 samples: the check before CROSS_CHECK was added
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("has 56 samples, not this code's 83", r.missing[0])
+
+    def test_walk_check_that_counts_clear_unconditionally(self):
+        self.covered()
+        self.edit(g.PORTER, "if(Allowed(Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y,false))++Clear;",
+                  "++Clear;if(!Allowed(Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y,false))")
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("walk check counts Allowed() results", r.notes)
+
+    # ---- CH-15 (Orso is on his docket in each case unless the test says otherwise)
+    def test_assigned_local_notice_is_not_a_sink(self):
+        self.assertEqual(self._porter_variant("{FString Notice;Notice=PorterRegisterName();}"), g.DISPROVED)
+
+    def test_name_only_in_a_condition_is_not_shown(self):
+        self.assertEqual(self._porter_variant('Notice=PorterRegisterName().IsEmpty()?TEXT("Ice"):TEXT("Ice.");'), g.DISPROVED)
+
+    def test_printf_argument_without_a_placeholder_is_not_shown(self):
+        self.assertEqual(self._porter_variant('Notice=FString::Printf(TEXT("Ice tally"),*PorterRegisterName());'), g.DISPROVED)
+
+    def test_field_of_a_local_object_is_not_a_sink(self):
+        self.assertEqual(self._porter_variant("struct FDbg{FString Notice;} Dbg;Dbg.Notice=PorterName;"), g.DISPROVED)
+
+    def test_store_overwritten_by_the_next_statement_is_not_shown(self):
+        self.assertEqual(self._porter_variant('Notice=PorterName;Notice=TEXT("Ice tally");'), g.DISPROVED)
+
+    def test_sink_reached_only_from_itself_does_not_count(self):
+        self.edit(g.RUN, self.DOCKET, self.ORSO)
+        self.edit(g.PORTER, "    void ParkCart()", "    void NamePorter(int N){if(N>0)NamePorter(N-1);Notice=PorterName;}\n    void ParkCart()")
+        self.assertEqual(self.verdict(g.ch15).verdict, g.DISPROVED)
+
+    def test_sink_reached_only_from_dead_code_does_not_count(self):
+        self.edit(g.RUN, self.DOCKET, self.ORSO)
+        self.edit(g.PORTER, "    void ParkCart()", "    void NamePorter(){Notice=PorterName;}\n    void NeverRun(){NamePorter();}\n    void ParkCart()")
+        self.assertEqual(self.verdict(g.ch15).verdict, g.DISPROVED)
+
+    def test_sink_after_a_nested_if_inside_if0_is_dead(self):
+        self.assertEqual(self._porter_variant("\n#if 0\n#if 1\n#endif\n            Notice+=PorterName;\n#endif\n"), g.DISPROVED)
+
+    def test_sink_under_if_false_is_dead(self):
+        self.assertEqual(self._porter_variant("\n#if false\n            NoticeTime=7.;Notice+=PorterName;\n#endif\n"), g.DISPROVED)
+
+    def test_sink_compiled_out_of_shipping_is_not_player_visible(self):
+        self.assertEqual(self._porter_variant("\n#if !UE_BUILD_SHIPPING\n            NoticeTime=7.;Notice+=PorterName;\n#endif\n"), g.DISPROVED)
+
+    def test_orso_only_in_a_condition_is_not_shown(self):
+        self.edit(g.RUN, self.TALLY, self.SIGNED_FOR)
+        self.edit(g.RUN, self.DOCKET, self.DOCKET + '\n        Notice+=FString(TEXT("Orso")).IsEmpty()?TEXT(""):TEXT(" ");')
+        self.assertEqual(self.verdict(g.ch15).verdict, g.DISPROVED)
+
+    # ---- EN-07
+    def test_short_street_survey_does_not_prove(self):
+        self.plans()
+
+        def short(d):
+            d["markets"] = [re.sub(r"pitches \d+", "pitches 4", m) for m in d["markets"]]
+        self.jedit(g.D + "Street.json", short)
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("all 34 charter pitches (it records 12)", r.missing[0])
+
+    # ---- EN-08
+    def test_table_indexed_by_kind_but_never_drawn_is_no_trade_colour(self):
+        self.edit(g.SPINDLE, "    const uint32 Hue=Colours[Kind],Silk=Awnings[Kind];\n",
+                  "    const uint32 Hue=Colours[Kind],Silk=Awnings[Kind];\n    const uint32 Tags[]={0x010101,0x020202,0x030303,0x040404};\n"
+                  "    const uint32 Unused=Tags[Kind];\n")
+        self.links(MOTH_LINKS.replace("Colours[2]", "Tags[2]").replace("Colours[3]", "Tags[3]"))
+        r = self.verdict(g.en08)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("trade colour tables ['Awnings', 'Colours']", r.measured)
+
+    def test_sub_centimetre_pieces_do_not_link(self):
+        self.links(MOTH_LINKS.replace("Tall+.17,Tall+.19,.085,.07,Colours[2]", "Tall+.17,Tall+.170001,.085,.07,Colours[2]")
+                   .replace(".006,.04,.05,Colours[3]", ".000001,.000001,.000001,Colours[3]"))
+        r = self.verdict(g.en08)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("fish-trade links 1/3", r.measured)
+
+    def test_pieces_buried_under_the_paving_do_not_link(self):
+        self.links(MOTH_LINKS.replace("D.Flare(CX,CY,Tall+.17,Tall+.19,", "D.Flare(CX,CY,-10.,-9.,")
+                   .replace("P.Box(-.695,.47,Tall+.04,", "P.Box(-.695,.47,-10.,"))
+        self.assertIn("fish-trade links 1/3", self.verdict(g.en08).measured)
+
+    def test_trade_colours_that_cannot_be_told_apart_tie_to_neither(self):
+        self.edit(g.SPINDLE, "0x215749,0x522539}", "0x215749,0x21574a}")
+        self.links()
+        r = self.verdict(g.en08)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("'potters': [], 'instrument makers': []", r.measured)
+
+
 class CodeReadFamily(Fixture):
     """Exhaustive reads of committed source (gear ratio, phase table, keys, audio path)."""
 
@@ -180,9 +617,11 @@ class CodeReadFamily(Fixture):
         self.assertEqual(self.verdict(g.au08).verdict, g.DISPROVED)
 
     def test_named_proprietor_good(self):
+        # 2026-12-18: the sink must be reachable, so NamePorter() now needs a caller (it had none here before).
         self.edit(g.RUN, 'Notice=FString::Printf(TEXT("Ice tally     Paid',
                   'Notice=FString::Printf(TEXT("Orso Moth\'s ice tally     Paid')
         self.edit(g.PORTER, "    void ParkCart()", "    void NamePorter(){Notice=PorterName;}\n    void ParkCart()")
+        self.edit(g.PORTER, "if(Stage==1 && Cart)ParkCart();", "if(Stage==1 && Cart){ParkCart();NamePorter();}")
         self.assertEqual(self.verdict(g.ch15).verdict, g.PROVED)
 
     def test_named_proprietor_committed(self):
@@ -210,11 +649,23 @@ class ModelFamily(Fixture):
         self.assertIn("[4, 4, 4]", r.measured)
 
     def test_porter_schedule_good(self):
+        # 2026-12-18: a positive carry alone (CartX=-1.0) no longer passes: the old stage 5 steps 0.52 m sideways,
+        # which the position model now catches (see test_positive_carry_with_sideways_step_fails). The good shape
+        # is the fix's: FMath::Abs carry and a stage 5 that eases Y back to the walk.
+        self.edit(g.PORTER, "const double Carry=(CartX+1.35)", "const double Carry=FMath::Abs(CartX+1.35)")
+        self.edit(g.PORTER, "(T-Stages[4])/Haul);Y=WalkY;", "(T-Stages[4])/Haul);Y=FMath::Lerp(1.95,WalkY,FMath::Min(1.,(T-Stages[4])/1.5));")
+        r = self.verdict(g.ch12)
+        self.assertIn("stages reached [0, 1, 2, 3, 4, 5, 6]", r.measured)
+        self.assertIn("largest position jump 0.00 m", r.measured)
+        self.assertEqual(r.verdict, g.UNKNOWN)  # code clauses hold; the run log is still required
+        self.assertTrue(r.missing)
+
+    def test_positive_carry_with_sideways_step_fails(self):
         self.edit(g.PORTER, "CartX=-3.3,", "CartX=-1.0,")
         r = self.verdict(g.ch12)
         self.assertIn("stages reached [0, 1, 2, 3, 4, 5, 6]", r.measured)
-        self.assertEqual(r.verdict, g.UNKNOWN)  # code clauses hold; the run log is still required
-        self.assertTrue(r.missing)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("largest position jump 0.52 m (stage 4->5", r.measured)
 
     def test_porter_schedule_committed(self):
         r = self.verdict(g.ch12)
@@ -407,16 +858,16 @@ class CommittedRepository(unittest.TestCase):
     }
 
     def test_verdicts_match_record(self):
-        got = {x.id: x.verdict for x in g.run_checks(REPO)}
+        got = {x.id: x.verdict for x in g.run_checks(BASE)}
         self.assertEqual(got, self.RECORDED)
 
     def test_every_check_names_a_source(self):
-        for x in g.run_checks(REPO):
+        for x in g.run_checks(BASE):
             self.assertTrue(x.sources, x.id)
 
     def test_main_exit_code(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
-            code = g.main(["--root", str(REPO)])
+            code = g.main(["--root", str(BASE)])
         self.assertEqual(code, 1)
         self.assertIn("AAA: NOT DECLARED", out.getvalue())
 

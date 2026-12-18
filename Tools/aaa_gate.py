@@ -24,7 +24,9 @@ Python 3.11 standard library only. The gate only reads files.
 from __future__ import annotations
 
 import argparse
+import ast
 import dataclasses
+import hashlib
 import itertools
 import json
 import re
@@ -163,6 +165,104 @@ def body(text, header):
 def num(pattern, text, what):
     m = req(re.search(pattern, text), what)
     return float(m.group(1))
+
+
+_CTOKEN = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', re.S)
+
+
+# Preprocessor conditions under which code is compiled out of a shipping build (CH-15 'player-visible' only).
+DEV_ONLY = r"!\s*UE_BUILD_SHIPPING(\s*\|\|\s*WITH_EDITOR)?|WITH_EDITOR"
+
+
+def blank(text, strings=False, dead_if=r"0|false"):
+    """Comments and #if 0 blocks (and, with strings=True, string-literal contents) become spaces.
+    Unlike strip_code, offsets and line numbers are unchanged, and '//' inside a string is not a comment."""
+    def sub(m):
+        s = m.group(0)
+        if s.startswith('"'):
+            return '"' + re.sub(r"[^\n]", " ", s[1:-1]) + '"' if strings else s
+        return re.sub(r"[^\n]", " ", s)
+    text = _CTOKEN.sub(sub, text)
+    # '#if 0' / '#if false' blocks up to their own #else, #elif or #endif, counting nested #if lines (a
+    # non-greedy match to the first #endif left the rest of an outer dead block live).
+    out, stack = [], []  # one entry per open #if: True while its current branch is '#if 0' / '#if false'
+    for line in text.split("\n"):
+        d = re.match(r"\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)", line)
+        if d and d.group(1).startswith("if"):
+            stack.append(d.group(1) == "if" and re.fullmatch(r"\s*\(?\s*(%s)\s*\)?\s*(//.*)?" % dead_if, d.group(2)) is not None)
+            dead = any(stack)
+        elif d and stack and d.group(1) in ("elif", "else"):
+            dead = any(stack)
+            stack[-1] = False  # the next branch is not known to be dead
+        elif d and stack and d.group(1) == "endif":
+            dead = any(stack)
+            stack.pop()
+        else:
+            dead = any(stack)
+        out.append(re.sub(r"[^\n]", " ", line) if dead else line)
+    return "\n".join(out)
+
+
+def split_top(s, sep=","):
+    """Split at sep outside (), [] and {}."""
+    out, depth, cur = [], 0, []
+    for ch in s:
+        depth += (ch in "([{") - (ch in ")]}")
+        if ch == sep and depth == 0:
+            out.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    if "".join(cur).strip():
+        out.append("".join(cur))
+    return out
+
+
+def brace_body(text, open_at):
+    """Text inside the brace that opens at index open_at, and the index after its closing brace."""
+    req(text[open_at] == "{", "brace")
+    depth, j = 0, open_at
+    while j < len(text):
+        depth += {"{": 1, "}": -1}.get(text[j], 0)
+        j += 1
+        if depth == 0:
+            return text[open_at + 1:j - 1], j
+    raise Unparsed("unbalanced braces")
+
+
+_CFUNCS = {"lerp": lambda a, b, t: a + (b - a) * t, "min": min, "max": max, "abs": abs}
+
+
+def cexpr(src, env):
+    """Evaluate a C++ arithmetic expression without eval(): numbers, names from env, + - * /, unary minus,
+    Name[k] subscripts and FMath::Lerp/Min/Max/Abs. Anything else is Unparsed."""
+    s = re.sub(r"FMath::(Lerp|Min|Max|Abs)\(", lambda m: m.group(1).lower() + "(", src.strip())
+    s = re.sub(r"(\d\.?\d*)[fF]\b", r"\1", s)
+    try:
+        tree = ast.parse(s, mode="eval")
+    except SyntaxError:
+        raise Unparsed(f"expression {src!r}")
+    ops = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b}
+
+    def ev(n):
+        if isinstance(n, ast.Constant) and type(n.value) in (int, float):
+            return float(n.value)
+        if isinstance(n, ast.Name) and n.id in env and type(env[n.id]) in (int, float):
+            return float(env[n.id])
+        if isinstance(n, ast.UnaryOp) and type(n.op) in (ast.USub, ast.UAdd):
+            return -ev(n.operand) if isinstance(n.op, ast.USub) else ev(n.operand)
+        if isinstance(n, ast.BinOp) and type(n.op) in ops:
+            try:
+                return ops[type(n.op)](ev(n.left), ev(n.right))
+            except ZeroDivisionError:
+                raise Unparsed(f"division by zero in {src!r}")
+        if (isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and isinstance(env.get(n.value.id), (list, tuple))
+                and isinstance(n.slice, ast.Constant) and type(n.slice.value) is int and 0 <= n.slice.value < len(env[n.value.id])):
+            return float(env[n.value.id][n.slice.value])
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _CFUNCS and not n.keywords:
+            return float(_CFUNCS[n.func.id](*[ev(a) for a in n.args]))
+        raise Unparsed(f"term {ast.dump(n)[:60]} in {src!r}")
+    return ev(tree.body)
 
 
 def bench_runs(r):
@@ -376,12 +476,15 @@ def ch11(r):
     return res
 
 
-def porter_schedule(cart_x, far_x, carry_add, carry_mul, beat, speed, step=1 / 120, horizon=200.0):
+def porter_schedule(cart_x, far_x, carry_add, carry_mul, beat, speed, step=1 / 120, horizon=None, absolute=False):
+    """Stage end times and the stages TendPorter's while loop reaches. absolute=True models
+    Carry=FMath::Abs(CartX+a)/v*m; the signed form keeps its sign (negative for CartX < -a)."""
     haul = (cart_x - far_x) / speed
-    carry = (cart_x + carry_add) / speed * carry_mul
+    carry = (abs(cart_x + carry_add) if absolute else (cart_x + carry_add)) / speed * carry_mul
     st = [haul, haul + 1.5, haul + 1.5 + carry, haul + 1.5 + carry + beat,
           haul + 1.5 + carry + beat + carry, haul + 1.5 + carry + beat + carry + haul]
     seen, t = [], 0.0
+    horizon = max(st) + 1.0 if horizon is None else horizon  # sample past the last stage end, however slow the pace
     while t < horizon:
         s = 0
         while s < 6 and t >= st[s]:
@@ -394,24 +497,218 @@ def porter_schedule(cart_x, far_x, carry_add, carry_mul, beat, speed, step=1 / 1
     return carry, st, seen, (None if beat_len is None else round(beat_len - beat_start, 2))
 
 
+def porter_model(po):
+    """Read TendPorter/SeatPorter (comments and #if 0 blanked) into a small model: constants, the Carry
+    form, the Stages[] expressions, each stage branch's X and Y expressions, the spawn point and the walk check."""
+    code = blank(po)
+    tp = body(code, r"void TendPorter\(\)")
+    sp = body(code, r"void SeatPorter\(\)")
+    env = {}
+    for part in split_top(req(re.search(r"static constexpr double ([^;]+);", code), "porter constants").group(1)):
+        name, val = req(re.fullmatch(r"\s*(\w+)\s*=\s*(.+?)\s*", part, re.S), "porter constant").groups()
+        env[name] = cexpr(val, {})
+    req(all(k in env for k in ("CartX", "FarX", "WalkY")), "CartX/FarX/WalkY")
+    # Each schedule name is defined exactly once in TendPorter, at its top level, and no constant or the pace is
+    # redeclared there: otherwise the model could read a definition (say, an Abs Carry in a lambda) that is not the one used.
+    for name in ("Carry", "Haul", "Beat", "Stages"):
+        defs = [m for m in re.finditer(r"\b%s\s*(?:\[\s*\])?\s*=(?!=)" % name, tp)]
+        req(len(defs) == 1 and depth_at(tp, defs[0].start()) == 0, f"one top-level definition of {name} in TendPorter")
+    fixed = "|".join(list(env) + ["PorterSpeed"])
+    req(not re.search(r"(?<![\w.>])(?:%s)\s*(?:[-+*/]?=(?!=))" % fixed, tp)
+        and not re.search(r"\b(?:double|float|auto|int)\s*[&*]?\s*(?:%s)\b" % fixed, tp),
+        "no porter constant or PorterSpeed redeclared or assigned in TendPorter")
+    cm = req(re.search(r"\bconst double Carry=(FMath::Abs)?\(CartX\+([\d.]+)\)/PorterSpeed\*([\d.]+);", tp), "Carry formula")
+    haul = req(re.search(r"\bconst double Haul=([^;]+);", tp), "Haul").group(1)
+    beat = num(r"\bconst double Beat=([\d.]+);", tp, "Beat")
+    stages = split_top(req(re.search(r"\bconst double Stages\[\]=\{([^}]*)\};", tp), "Stages[]").group(1))
+    req(len(stages) == 6 and "while(Stage<6 && T>=Stages[Stage])++Stage;" in tp, "stage selection")
+    x0, y0 = req(re.search(r"\bdouble X=([^,;]+),Y=([^,;]+),", tp), "default position").groups()
+    pos, end = {}, 0
+    for m in re.finditer(r"(?:\belse\s+)?\bif\(Stage==(\d)\)\{", tp):
+        text, end = brace_body(tp, m.end() - 1)
+        x, y = x0, y0
+        for st in split_top(text, ";"):
+            st = st.strip()
+            req(not re.search(r"\b[XY]\s*(\+=|-=|\*=|/=|\+\+|--)|(\+\+|--)\s*[XY]\b", st), f"stage {m.group(1)} updates X/Y in place")
+            a = re.fullmatch(r"([XY])=(?!=)(.+)", st, re.S)
+            if a:
+                x, y = (a.group(2), y) if a.group(1) == "X" else (x, a.group(2))
+            else:
+                req(not re.search(r"(?<![\w.>])[XY]\s*=(?!=)", st), f"stage {m.group(1)} assigns X/Y inside {st[:40]!r}")
+        pos[int(m.group(1))] = (x, y)
+    req(sorted(pos) == [0, 1, 2, 3, 4, 5], "stage branches 0..5")
+    lm = req(re.match(r"\s*else\s*\{([^{}]*)\}", tp[end:]), "stage 6 branch")
+    last = lm.group(1)
+    req("SetVisibility(false" in last, "stage 6 hides the porter")
+    # Outside the stage branches X and Y are only declared and then drawn once: no later write (a teleport after
+    # the chain), no write from a lambda, no alias, and the one transform uses PorterPlace(X,Y,..) unchanged.
+    first = re.search(r"(?:\belse\s+)?\bif\(Stage==0\)\{", tp).start()
+    outside = tp[:first] + " " * (end + lm.end() - first) + tp[end + lm.end():]
+    decl = req(re.search(r"\bdouble X=[^,;]+,Y=[^,;]+,", outside), "default position")
+    rest = outside[:decl.start()] + " " * len(decl.group(0)) + outside[decl.end():]
+    req(not re.search(r"(?<![\w.>])[XY]\s*(?:\+=|-=|\*=|/=|\+\+|--|=(?!=))|(?:\+\+|--)\s*[XY]\b|&\s*[XY]\b", rest),
+        "X/Y written only in the stage branches")
+    req(len(re.findall(r"\bPorter->SetRelativeTransform\(", tp)) == 1 and "Porter->SetRelativeTransform(PorterPlace(X,Y," in tp,
+        "one porter transform, PorterPlace(X,Y,..)")
+    spawn = req(re.search(r"C->SetRelativeTransform\(PorterPlace\(([^,]+),([^,]+),", sp), "spawn point").groups()
+    checks = re.findall(r"for\(double X=([^;]+);X<=([^;]+);X\+=([\d.]+)\)Check\(X,([^)]+)\);", sp)
+    # The walk check itself: Samples and Clear count only in this lambda, Clear only when Allowed() passes, and the
+    # path line logs both. Anything else could log 'clear == samples' without testing anything.
+    flat = re.sub(r"\s+", "", sp)
+    req("autoCheck=[&](doubleX,doubleY){++Samples;if(Allowed(Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y,false))++Clear;" in flat
+        and flat.count("Samples") == 3 and flat.count("Clear") == 3 and "intSamples=0,Clear=0;" in flat
+        and "samplesclear%d\"),*PorterName,PorterSpeed,Samples,Clear);" in flat, "walk check counts Allowed() results")
+    return {"env": env, "absolute": bool(cm.group(1)), "add": float(cm.group(2)), "mul": float(cm.group(3)),
+            "haul": haul, "beat": beat, "stages": stages, "pos": pos, "spawn": spawn, "checks": checks}
+
+
+def porter_run(model, speed):
+    """The schedule and the position function at one pace, cross-checked against the code's own Stages[]."""
+    env = dict(model["env"], PorterSpeed=speed)
+    carry, st, seen, beat_len = porter_schedule(env["CartX"], env["FarX"], model["add"], model["mul"], model["beat"], speed,
+                                                absolute=model["absolute"])
+    env.update(Haul=cexpr(model["haul"], env), Carry=carry, Beat=model["beat"])
+    req(abs(env["Haul"] - (env["CartX"] - env["FarX"]) / speed) < 1e-9, "Haul is (CartX-FarX)/PorterSpeed")
+    code_st = [cexpr(s, env) for s in model["stages"]]
+    req(all(abs(a - b) < 1e-9 for a, b in zip(code_st, st)), "Stages[] matches the modelled schedule")
+    env["Stages"] = st
+
+    def stage(t):
+        s = 0
+        while s < 6 and t >= st[s]:
+            s += 1
+        return s
+
+    def where(s, t):
+        e = dict(env, T=t)
+        return cexpr(model["pos"][s][0], e), cexpr(model["pos"][s][1], e)
+    # Positions at every stage change, from both sides: the left limit of the old stage and the new stage's value.
+    jumps = []
+    for b in sorted(set(st)):
+        s0, s1 = stage(b - 1e-9 * max(1.0, b)), stage(b)
+        if s0 != s1 and s1 < 6:
+            (ax, ay), (bx, by) = where(s0, b), where(s1, b)
+            jumps.append((round(((ax - bx) ** 2 + (ay - by) ** 2) ** .5, 3), s0, s1, round(b, 2)))
+    sx, sy = (cexpr(v, env) for v in model["spawn"])
+    x0, y0 = where(0, 0.0)
+    jumps.append((round(((sx - x0) ** 2 + (sy - y0) ** 2) ** .5, 3), "spawn", 0, 0.0))
+    return {"carry": carry, "st": st, "seen": seen, "beat_len": beat_len, "jumps": jumps, "stage": stage, "where": where, "env": env}
+
+
+WALK_TOL = .25
+
+
+def walk_check_gap(model, run):
+    """Largest distance from a modelled position (stages 0-5, every 1/60 s) to the nearest point the
+    SeatPorter walk check samples, and the stages where positions are off the check's lines."""
+    env = run["env"]
+    pts, steps = [], []
+    for a, b, step, y in model["checks"]:
+        x, hi, dy, stp = cexpr(a, env), cexpr(b, env), cexpr(y, env), float(step)
+        steps.append(stp)
+        while x <= hi:
+            pts.append((x, dy))
+            x += stp
+    req(pts, "walk check loops")
+    # A fixed tolerance: half the original 0.5 m walk-line step. Deriving it from the code's own steps let one
+    # coarse loop (X+=10.) widen it until every position counted as sampled.
+    tol = WALK_TOL
+    worst, off, t = 0.0, set(), 0.0
+    while t < run["st"][5]:
+        s = run["stage"](t)
+        px, py = run["where"](s, t)
+        d = min(((px - qx) ** 2 + (py - qy) ** 2) ** .5 for qx, qy in pts)
+        worst = max(worst, d)
+        if d > tol + 1e-9:
+            off.add(s)
+        t += 1 / 60
+    return len(pts), tol, round(worst, 2), sorted(off)
+
+
+def porter_logs(r):
+    """Run logs (.log/.txt under Docs/) with the porter's stage, leave and walk-check lines."""
+    out = []
+    for p in r.glob("Docs/**/*"):
+        if not p.endswith((".log", ".txt")):
+            continue
+        txt = (r.root / p).read_text(encoding="utf-8", errors="replace")
+        stages = [int(s) for s in re.findall(r"\bMOTH porter .+? stage (\d) at\b", txt)]
+        path = re.findall(r"\bMOTH porter .+? speed [\d.]+ path (\d+) samples clear (\d+)", txt)
+        if stages or path:
+            out.append((p, stages, bool(re.search(r"\bMOTH porter .+? left\b", txt)), [(int(a), int(b)) for a, b in path]))
+    return out
+
+
 def ch12(r):
     po, doc = r.text(PORTER), r.text(DOC)
-    cart_x = num(r"CartX=(-?[\d.]+)", po, "CartX")
-    far_x = num(r"FarX=(-?[\d.]+)", po, "FarX")
-    cm = req(re.search(r"Carry=\(CartX\+([\d.]+)\)/PorterSpeed\*([\d.]+);", po), "Carry formula")
-    beat = num(r"const double Beat=([\d.]+);", po, "Beat")
+    model = porter_model(po)
     speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
-    carry, st, seen, beat_len = porter_schedule(cart_x, far_x, float(cm.group(1)), float(cm.group(2)), beat, speed)
-    stages = [s for s, _ in seen]
-    jump = abs(-float(cm.group(1)) - cart_x)
-    sign_any_speed = cart_x + float(cm.group(1))
-    measured = (f"Carry=({cart_x}+{cm.group(1)})/v*{cm.group(2)} = {carry:.3f} s at v={speed} (sign of {sign_any_speed:.2f} "
-                f"for every v>0); stages reached {stages}; beat {beat_len} s (not {beat}); jump {jump:.2f} m cart->counter")
-    v = DISPROVED if stages != [0, 1, 2, 3, 4, 5, 6] else UNKNOWN
-    miss = [] if v == DISPROVED else ["morning-run log of 'MOTH porter ... stage' and 'path N samples clear M'"]
+    run = porter_run(model, speed)
+    stages = [s for s, _ in run["seen"]]
+    # Stage order and continuity hold for every pace if they hold at these (the stage ends scale with 1/v).
+    paces = sorted({speed, .3, 1.0028 / .3})
+    runs = [porter_run(model, v) for v in paces]
+    in_order = all([s for s, _ in x["seen"]] == [0, 1, 2, 3, 4, 5, 6] for x in runs)
+    worst = max((j for x in runs for j in x["jumps"]), key=lambda j: j[0])
+    continuous = worst[0] <= .01
+    nsamp, tol, gap, off = walk_check_gap(model, run)
+    cx, add = model["env"]["CartX"], model["add"]
+    form = f"{'abs' if model['absolute'] else ''}({cx}+{add:g})/v*{model['mul']:g}"
+    sign = "positive" if model["absolute"] and cx + add != 0 else f"sign of {cx + add:.2f}"
+    where = (f"stage {worst[1]}->{worst[2]} at {worst[3]} s" if not continuous
+             else f"over {sum(len(x['jumps']) for x in runs)} stage changes incl. spawn")
+    measured = (f"Carry={form} = {run['carry']:.3f} s at v={speed} ({sign} for every v>0); "
+                f"stages reached {stages}; beat {run['beat_len']} s (Beat {model['beat']:g}); "
+                f"largest position jump {worst[0]:.2f} m ({where}; paces {[round(v, 2) for v in paces]} m/s); "
+                f"walk check {nsamp} samples, positions more than {tol:g} m off its lines in stages {off} (worst {gap} m)")
+    logs = porter_logs(r)
+
+    def mornings(s):  # a log may hold several runs: a new run starts when the stage number does not rise
+        out = []
+        for k in s:
+            if not out or k <= out[-1][-1]:
+                out.append([])
+            out[-1].append(k)
+        return out
+    # A log's walk check must have taken as many samples as this code's loops take; a count from other code
+    # (an older, shorter check) does not speak for this one.
+    full = [p for p, s, left, path in logs if [1, 2, 3, 4, 5] in mornings(s) and left and path and all(a == nsamp for a, _ in path)]
+    other = [(p, a) for p, *_, path in logs for a, _ in path if a != nsamp]
+    short = [(p, a, b) for p, *_, path in logs for a, b in path if b < a]
+    # A skipped or repeated stage contradicts the model; a run cut short before stage 5 is only incomplete.
+    broken = [(p, s) for p, s, *_ in logs if any(m != list(range(1, len(m) + 1)) or len(m) > 5 for m in mornings(s))]
+    miss = []
+    if not (in_order and continuous):
+        v = DISPROVED
+    elif short or broken:
+        v = DISPROVED
+    elif not full:
+        v = UNKNOWN
+        miss = [f"morning-run log with 'MOTH porter ... stage 1..5', '... left' and 'path {nsamp} samples clear {nsamp}'"
+                + (f" (log {other[0][0]} has {other[0][1]} samples, not this code's {nsamp})" if other else "")]
+    elif off:
+        v = UNKNOWN
+        miss = [f"a walk check that samples the stage {off} positions (it checks only the walk and counter lines)"]
+    else:
+        v = TESTED_ONLY
+    table = re.findall(r"^\| (\d) \|.*\| ([\d.]+) s \|\s*$", doc, re.M)
+    if "PORTER_TABLE" in doc:
+        tnote = "PORTER_TABLE in Spindle.md is still a placeholder"
+    elif table:
+        agree = all(abs(float(t) - run["st"][int(k)]) < .01 for k, t in table)
+        tnote = f"Spindle.md porter table {'agrees with' if agree else 'differs from'} the modelled stage ends at {speed} m/s"
+    else:
+        tnote = "Spindle.md has no porter table"
+    notes = (f"{tnote}. Code read proves the order and continuity; 'clear == samples' is the runtime Allowed() result, "
+             f"so only a morning-run log can carry it (logs found {len(logs)}). Stage 0 and 6 are not logged as 'stage' lines: "
+             f"SeatPorter sets stage 0 and stage 6 logs 'left'. Porter reuses SK_EX_Mara.")
+    if short:
+        notes += f" Counterexample: {short[0][0]} path {short[0][1]} samples clear {short[0][2]}."
+    elif broken:
+        notes += f" Counterexample: {broken[0][0]} logs stages {broken[0][1]}."
     return Result("CH-12", "characters", v, measured, "stages 0..6 in order, continuous positions, clear == samples",
-                  [at(PORTER, po, "const double Carry="), at(PORTER, po, "static constexpr double CartX"), at(DOC, doc, "m/s")],
-                  "PORTER_TABLE in Spindle.md was never filled; porter reuses SK_EX_Mara.", missing=miss)
+                  [at(PORTER, po, "const double Carry="), at(PORTER, po, "static constexpr double CartX"), at(PORTER, po, "Check(X,WalkY)"),
+                   at(DOC, doc, "m/s")], notes, missing=miss)
 
 
 def ch14(r):
@@ -430,6 +727,204 @@ def ch14(r):
                   "ASSUMPTION: bands are proposed, not owner-approved. LOD1 average above the band means at least one vendor is above it. Orso/porter UNKNOWN.")
 
 
+# Player-visible sinks. Notice, Prompt and Hint are the HUD text fields (BoroughVisit.inl draws R.Notice and
+# Prompt, NinthBell.cpp draws B.Hint); Text and Wrap draw HUD text; Type letters a pitch sign.
+SINK = re.compile(r"\b(Notice|Prompt|Hint)\s*(?:\+=|=(?!=))|\b(Text|Wrap|Type)\s*\(")
+ENGINE_ENTRY = {"Tick", "DrawHUD", "BeginPlay", "EndPlay", "PostInitializeComponents", "SetupPlayerInputComponent", "NativeTick"}
+CONTROL = {"if", "for", "while", "switch", "catch", "return", "sizeof", "else", "do"}
+
+
+def _prev_word(b, i):
+    j = i - 1
+    while j >= 0 and b[j].isspace():
+        j -= 1
+    k = j
+    while k >= 0 and (b[k].isalnum() or b[k] == "_"):
+        k -= 1
+    return b[k + 1:j + 1], (b[j] if j >= 0 else "")
+
+
+def enclosing_function(b, pos):
+    """Name of the innermost named function around pos (lambdas and control blocks are looked through), or None."""
+    depth, i = 0, pos - 1
+    while i >= 0:
+        ch = b[i]
+        if ch == "}":
+            depth += 1
+        elif ch == "{":
+            if depth:
+                depth -= 1
+            else:
+                k = max(b.rfind(";", 0, i), b.rfind("{", 0, i), b.rfind("}", 0, i))
+                head = " ".join(b[k + 1:i].split())
+                m = re.search(r"(?:^|[\s*&:>])(\w+)\s*\(([^\[\]]*)\)\s*((?:const|override|noexcept|\s)*)$", head)
+                if m and m.group(1) not in CONTROL and not re.match(r"(if|for|while|switch|else|do)\b", head) and "[" not in head:
+                    return m.group(1), "override" in m.group(3)
+        i -= 1
+    return None
+
+
+def is_call(b, i):
+    word, ch = _prev_word(b, i)
+    if word:
+        return word in ("return", "else")
+    if ch == ":" and b[:i].rstrip().endswith("::"):
+        return False
+    return ch in ".>(),=!|&?:;{}+-/%<[" and not (ch in "&*" and not b[:i].rstrip().endswith("&&"))
+
+
+def function_spans(b):
+    """(open, close, name, override) of every named function body in b; lambdas and control blocks are not named."""
+    spans, stack = [], []
+    for i, ch in enumerate(b):
+        if ch == "{":
+            k = max(b.rfind(";", 0, i), b.rfind("{", 0, i), b.rfind("}", 0, i))
+            head = " ".join(b[k + 1:i].split())
+            m = re.search(r"(?:^|[\s*&:>])(\w+)\s*\(([^\[\]]*)\)\s*((?:const|override|noexcept|\s)*)$", head)
+            named = m and m.group(1) not in CONTROL and not re.match(r"(if|for|while|switch|else|do)\b", head) and "[" not in head
+            stack.append((i, m.group(1) if named else None, bool(named and "override" in m.group(3))))
+        elif ch == "}" and stack:
+            o, name, ov = stack.pop()
+            if name:
+                spans.append((o, i, name, ov))
+    return sorted(spans)
+
+
+def _innermost(spans, pos):
+    best = None
+    for o, c, name, ov in spans:
+        if o > pos:
+            break
+        if o < pos < c:
+            best = (o, c, name, ov)
+    return best
+
+
+def _in_scope_decl(b, lo, pos, name, value_only=False):
+    """If name is declared as a local between lo and pos in a block that still encloses pos, the index where
+    that block closes; else None. value_only: only a value object (not a reference or pointer) counts."""
+    pat = r"(?:\b(?!return\b|else\b|new\b|delete\b)[\w:>]+\s*([&*]?)\s*|\}\s*)\b%s\b\s*(?=[;=,{(\[])" % re.escape(name)
+    for m in re.finditer(pat, b[lo:pos]):
+        if value_only and m.group(1):
+            continue
+        before = b[lo:lo + m.start()].rstrip()
+        if before.endswith((".", "->", "::")):
+            continue
+        d, k = 0, lo + m.end()
+        while k < len(b):
+            d += {"{": 1, "}": -1}.get(b[k], 0)
+            if d < 0:
+                break
+            k += 1
+        if k > pos:
+            return k
+    return None
+
+
+_FMT = re.compile(r"%(?!%)[-+ #0]*\d*(?:\.\d+)?[a-zA-Z]")
+
+
+def shown(stmt, bare_stmt, a, z):
+    """Whether the term stmt[a:z] reaches the displayed text: not a condition, comparison or predicate
+    (Name.IsEmpty(), Name==X, Name?A:B) and, as a Printf argument, matched by a placeholder."""
+    j = z
+    while j < len(bare_stmt) and bare_stmt[j] in " )\t\n":
+        j += 1
+    if j < len(bare_stmt) and bare_stmt[j] not in ",;+:":
+        return False
+    i = a - 1
+    while i >= 0 and bare_stmt[i] in " (*\t\n":
+        i -= 1
+    if i >= 0 and (bare_stmt[i] in "!<>" or bare_stmt[max(0, i - 1):i + 1] in ("==", "!=")):
+        return False
+    for m in re.finditer(r"\bPrintf\s*\(", bare_stmt[:a]):
+        depth, k = 0, m.end() - 1
+        while k < len(bare_stmt):
+            depth += (bare_stmt[k] == "(") - (bare_stmt[k] == ")")
+            k += 1
+            if depth == 0:
+                break
+        if not (m.end() <= a and z <= k):
+            continue
+        args = split_top(bare_stmt[m.end():k - 1])
+        offs, o = [], m.end()
+        for x in args:
+            offs.append(o)
+            o += len(x) + 1
+        idx = max(n for n, o in enumerate(offs) if o <= a)
+        if idx > 0:
+            fmt = "".join(re.findall(r'TEXT\("((?:\\.|[^"\\])*)"\)', stmt[offs[0]:offs[0] + len(args[0])]))
+            if idx > len(_FMT.findall(fmt)):
+                return False
+    return True
+
+
+def player_sinks(r):
+    """Every reachable player-visible sink statement in Source/Torrid as (rel, line, sink, statement, bare statement).
+    Comments and #if 0 are blanked. Not sinks: a declaration ('const bool Prompt='), an assignment to a local of
+    the same name ('FString Notice; Notice=..') or to a field of a local value object ('FDbg Dbg; Dbg.Notice='),
+    a store that the next statement overwrites, and a sink in a function that no engine entry point, override or
+    bound function reaches through the call graph (a call only from itself or from dead code does not count)."""
+    files = {rel: r.text(rel) for rel in r.glob(SRC + "*") if rel.endswith((".inl", ".cpp", ".h"))}
+    # Code a shipping build compiles out (#if !UE_BUILD_SHIPPING, #if WITH_EDITOR) is not player-visible, nor is a
+    # file that is only ever included from such a block (ServiceTest.inl, ReedRun.inl, ...).
+    dead_if = r"0|false|" + DEV_ONLY
+    live_inc = {m.group(1) for t in files.values() for m in re.finditer(r'^\s*#\s*include\s+"([^"]+)"', blank(t, dead_if=dead_if), re.M)}
+    any_inc = {m.group(1) for t in files.values() for m in re.finditer(r'^\s*#\s*include\s+"([^"]+)"', t, re.M)}
+    files = {rel: t for rel, t in files.items() if rel.split("/")[-1] in live_inc or rel.split("/")[-1] not in any_inc}
+    code = {rel: blank(t, dead_if=dead_if) for rel, t in files.items()}
+    bare = {rel: blank(t, strings=True, dead_if=dead_if) for rel, t in files.items()}
+    spans = {rel: function_spans(b) for rel, b in bare.items()}
+    edges, roots = {}, set(ENGINE_ENTRY)
+    for rel, b in bare.items():
+        roots |= {name for *_, name, ov in spans[rel] if ov}
+        roots |= set(re.findall(r"&\s*\w+::(\w+)\b", b))
+        for m in re.finditer(r"\b(\w+)\s*\(", b):
+            if is_call(b, m.start()):
+                fn = _innermost(spans[rel], m.start())
+                if fn is None:
+                    roots.add(m.group(1))
+                elif fn[2] != m.group(1):
+                    edges.setdefault(fn[2], set()).add(m.group(1))
+    reach, todo = set(), list(roots)
+    while todo:
+        f = todo.pop()
+        if f not in reach:
+            reach.add(f)
+            todo += edges.get(f, ())
+    out = []
+    for rel in files:
+        c, b = code[rel], bare[rel]
+        for m in SINK.finditer(b):
+            word, _ = _prev_word(b, m.start())
+            if word and word not in ("return", "else"):
+                continue  # a declaration or a definition: 'const FString Notice=', 'void Text('
+            if m.group(2) and not is_call(b, m.start()):
+                continue
+            depth, j = 0, m.end()
+            while j < len(b) and not (b[j] == ";" and depth == 0):
+                depth += (b[j] in "([{") - (b[j] in ")]}")
+                j += 1
+            fn = _innermost(spans[rel], m.start())
+            if fn is not None and not (fn[3] or fn[2] in reach):
+                continue
+            lo = fn[0] if fn else 0
+            if m.group(1):
+                name = m.group(1)
+                q = re.search(r"(\w+)\s*(?:\.|->)\s*$", b[max(0, m.start() - 80):m.start()])
+                # A local of the sink's name (or a local value object holding the field) is drawn only if a
+                # Text/Wrap/Type call reads it later in its scope, as BoroughHUD does with its local Prompt.
+                local = q.group(1) if q else name
+                scope = _in_scope_decl(b, lo, m.start(), local, value_only=bool(q))
+                if scope is not None and not re.search(r"\b(?:Text|Wrap|Type)\s*\([^;]*\b%s\b" % re.escape(local), b[j:scope]):
+                    continue
+                target = (re.escape(q.group(1)) + r"\s*(?:\.|->)\s*" if q else "") + name
+                if re.match(r"\s*%s\s*=(?!=)" % target, b[j + 1:]):
+                    continue  # overwritten by the very next statement
+            out.append((rel, c.count("\n", 0, m.start()) + 1, m.group(1) or m.group(2), c[m.start():j], b[m.start():j]))
+    return out
+
+
 def ch15(r):
     hits = []
     for rel in r.glob(SRC + "*"):
@@ -440,21 +935,34 @@ def ch15(r):
             for lit in re.findall(r'TEXT\("([^"]*)"\)', l):
                 if "Orso" in lit:
                     kind = ("log" if "UE_LOG" in l else "asset path" if "/Game/" in lit
-                            else "bench label" if rel.endswith("Benchmark.inl") else "player-facing")
+                            else "bench label" if rel.endswith("Benchmark.inl") else "other")
                     hits.append((rel, i, lit, kind))
+    sinks = player_sinks(r)
+    # Orso: a TEXT literal naming him inside a sink statement. Porter: her register name (the
+    # PorterRegisterName() call or the PorterName field, outside string literals) inside a sink statement.
+    # The name must reach the drawn text: not only feed a condition, comparison or predicate, and as a Printf
+    # argument it needs a placeholder (shown()).
+    player = [(rel, n, s) for rel, n, s, stmt, bare_ in sinks
+              if any("Orso" in t.group(1) and shown(stmt, bare_, t.start(), t.end()) for t in re.finditer(r'TEXT\("([^"]*)"\)', stmt))]
+    porter_player = [(rel, n, s) for rel, n, s, stmt, bare_ in sinks
+                     if any(shown(stmt, bare_, t.start(), t.end()) for t in re.finditer(r"\bPorterRegisterName\s*\(\s*\)|\bPorterName\b", bare_))]
     porter_uses = []
     po = r.text(PORTER)
     for i, l in enumerate(po.splitlines(), 1):
         if "PorterName" in l and "FString PorterName" not in l:
             porter_uses.append((i, "log" if "UE_LOG" in l else "assign" if "PorterName=" in l else "other"))
-    player = [h for h in hits if h[3] == "player-facing"]
-    porter_player = [u for u in porter_uses if u[1] == "other"]
-    measured = (f"'Orso' literals {len(hits)} ({', '.join(sorted({h[3] for h in hits}))}); player-facing {len(player)}; "
-                f"porter name uses {[(i, k) for i, k in porter_uses]}")
+    short = lambda xs: [f"{rel.split('/')[-1]}:{n} {s}" for rel, n, s in xs]
+    measured = (f"'Orso' literals {len(hits)} ({', '.join(sorted({h[3] for h in hits}))}); in player-visible sinks {len(player)} {short(player)}; "
+                f"porter register name in player-visible sinks {len(porter_player)} {short(porter_player)}; "
+                f"Porter.inl name uses {[(i, k) for i, k in porter_uses]}")
     v = PROVED if player and porter_player else DISPROVED
     return Result("CH-15", "characters", v, measured, ">=1 player-visible string names Orso (and the porter)",
-                  [SRC + "*.inl/.cpp/.h", at(PORTER, po, "PorterName=")],
-                  "ASSUMPTION about 'named'. The sign 'Moth Salt Fish' carries the surname only.")
+                  [SRC + "*.inl/.cpp/.h (sinks: Notice/Prompt/Hint assignments, Text/Wrap/Type calls)", at(PORTER, po, "PorterName=")],
+                  "ASSUMPTION about 'named'. The sign 'Moth Salt Fish' carries the surname only. UE_LOG, comments, #if 0/false, "
+                  "code compiled out of shipping (#if !UE_BUILD_SHIPPING, WITH_EDITOR), declarations, undrawn locals, fields of "
+                  "local objects, stores the next statement overwrites, names used only in a condition or without a Printf "
+                  "placeholder, and sinks no engine entry reaches through the call graph do not count. Names that reach a sign "
+                  "only through a data table (Houses[]) are not traced, which can only under-count.")
 
 
 # ---------------------------------------------------------------- environment
@@ -620,31 +1128,312 @@ def trade_stock(dp):
     return branches, seeded_ids
 
 
+def kind_branches(dp):
+    """The four per-trade stock branches of DressPitch (dp already blanked): {0: text, 1: text, 2: text, 3: text}."""
+    out, pos = {}, req(dp.find("if(Kind==0)") + 1, "if(Kind==0)") - 1
+    for k, pat in enumerate((r"if\(Kind==0\)\s*\{", r"\s*else if\(Kind==1\)\s*\{", r"\s*else if\(Kind==2\)\s*\{", r"\s*else\s*\{")):
+        m = req(re.compile(pat).match(dp, pos), f"stock branch {k}")
+        out[k], pos = brace_body(dp, m.end() - 1)
+    return out
+
+
+# sha256[:16] of each stock branch with comments and all whitespace removed (fix/all, 2026-12-18).
+# stock_plan() below transcribes exactly that code; any edit to a branch leaves EN-07 UNKNOWN until
+# the model is re-derived from the new code.
+PLAN_CODE = {0: "836d3411d973607d", 1: "b285f2992e845a87", 2: "dad61a5724806b0b", 3: "332d5c09349de6e1"}
+
+
+def stock_plan(kind, layout):
+    """Goods of a non-Moth pitch (Phase is Midday) per slot, left to right in pitch-local X with Hand=+1,
+    as (goods, scale). Transcribed from DressPitch with Layout=Pitch.Order%12; Twist only turns each piece."""
+    L = layout
+    if kind == 0:  # Odd=Layout%3-1; Heap=Layout/3%2==0; Fish=(Layout<6)==(N!=Odd); salt heap or parcels on the others
+        odd, heap = L % 3 - 1, (L // 3) % 2 == 0
+        return tuple(("S02", round(1.21 - .12 * n, 2)) if (L < 6) == (n != odd) else ("salt heap" if heap else "parcels", 1.0)
+                     for n in (-1, 0, 1))
+    if kind == 1:  # Best=Layout%3-1, Fill=Layout/3; best pear S10 1.97; Pitcher=Fill==2||(Fill<2&&(Slot==0)==(Fill==0))
+        best, fill, slot, out = L % 3 - 1, L // 3, 0, []
+        for n in (-1, 0, 1):
+            if n == best:
+                out.append(("S10", 1.97))
+                continue
+            pitcher = fill == 2 or (fill < 2 and (slot == 0) == (fill == 0))
+            slot += 1
+            out.append(("S03", 1.32) if pitcher else ("S10", 1.6))
+        return tuple(out)
+    spot = {}
+    if kind == 2:  # Spot={Hand*.914,0,-Hand*.882}; Basin=Layout%3; Flip=Layout/3%2==1; Twin=Layout>=6
+        basin, flip, twin = L % 3, (L // 3) % 2 == 1, L >= 6
+        spot[(basin + (2 if flip else 1)) % 3] = ("S03", 1.39)
+        spot[basin] = ("S01", 1.48 if basin == 1 else 1.16)
+        spot[(basin + (1 if flip else 2)) % 3] = ("S01", 1.02) if twin else ("S03", 1.11)
+        return tuple(spot[i] for i in (2, 1, 0))  # X order with Hand=+1: -.882, 0, .914
+    bell, pick = L % 3, L // 3  # Spot={-.815*Hand,0,Hand*.87}; Fore=Pick%2; Aft=Pick%3==0?1:0; Pair={S05,S09}
+    fore, aft, pair, grow = pick % 2, 1 if pick % 3 == 0 else 0, ("S05", "S09"), (1.12, 1.05)
+    spot[bell] = ("S07", 1.34)
+    spot[(bell + 1) % 3] = (pair[fore], grow[fore])
+    spot[(bell + 2) % 3] = (pair[aft], grow[aft])
+    return tuple(spot[i] for i in (0, 1, 2))
+
+
+def plan_strict(plan):
+    """The contract's reading: goods by casting in place; scale and twist ignored; a mirror image is the same plan."""
+    ids = tuple(g for g, _ in plan)
+    return min(ids, ids[::-1])
+
+
+CHARTER_PITCHES = 34  # OldChimesContract.json EN-07 domain: "All 34 charter pitches"
+
+
+def charter_orders(r, sp):
+    """Register orders per trade for the 34 charter pitches, read from SpindleRows and Street.json counts.
+    Returns ({trade: guaranteed orders}, {trade: possible orders}, main fish orders, counts)."""
+    rows = re.sub(r"\s+", "", body(sp, r"static void SpindleRows\("))
+    for line in ("constboolMain=ParcelI==-12&&ParcelJ==4;", "constboolChartered=Main||(ParcelJ==3&&(ParcelI==-12||ParcelI==-11));",
+                 "constintSerial=Taken.Num();", "constintTrade=(Salt%4+Serial)%4;",
+                 "for(constauto&Other:Block.Pitches)if(Other.Trade==Trade)++Entry;", "FSpindleLease{Room.Mid,U,Trade,Seed,Sign,Entry};",
+                 "Block.Pitches.Add(Lease);"):
+        req(line in rows, f"SpindleRows: {line}")
+    lim = req(re.search(r"constintLimit=Main\?(\d+):Chartered\?(\d+):", rows), "permit limits")
+    base = req(re.search(r"intEntry=Main\?(\d+):Chartered\?\(ParcelI==-12\?(\d+):(\d+)\):", rows), "register bases")
+    bo = re.sub(r"\s+", "", blank(r.text(BOROUGH)))
+    req("structFSpindle{VCentre,Axis;intTrade,Seed;FStringTitle;intOrder=0;};" in bo, "FSpindle field order")
+    adds = sum(len(re.findall(r"\bPitches\.(?:Add|Emplace|Insert|Append)\w*\(", blank(r.text(rel))))
+               for rel in r.glob(SRC + "*") if rel.endswith((".inl", ".cpp", ".h")))
+    req(adds == 1, "Block.Pitches filled only by SpindleRows")
+    counts = {}
+    for x in r.json(D + "Street.json").get("markets", []):
+        m = re.match(r"(-?\d+) (-?\d+) pitches (\d+)", x)
+        if m:
+            counts[(int(m.group(1)), int(m.group(2)))] = int(m.group(3))
+    parcels = {(-12, 4): (int(base.group(1)), int(lim.group(1))), (-12, 3): (int(base.group(2)), int(lim.group(2))),
+               (-11, 3): (int(base.group(3)), int(lim.group(2)))}
+    req(all(k in counts and counts[k] <= parcels[k][1] for k in parcels), "Street.json charter pitch counts")
+    sure, maybe = {t: [] for t in range(4)}, {t: [] for t in range(4)}
+    for k, (b0, _) in parcels.items():
+        n = counts[k]
+        for t in range(4):  # Trade=(Salt%4+Serial)%4: each trade holds n//4 or n//4+1 of n permits, numbered from the base
+            sure[t] += range(b0, b0 + n // 4)
+            maybe[t] += range(b0, b0 + -(-n // 4))
+    main_fish = list(range(parcels[(-12, 4)][0], parcels[(-12, 4)][0] + -(-counts[(-12, 4)] // 4)))
+    return sure, maybe, main_fish, {k: counts[k] for k in parcels}
+
+
 def en07(r):
     sp = r.text(SPINDLE)
     dp = body(sp, r"static void DressPitch\(FPen& P,const FSpindle& Pitch\)")
-    branches, seeded = trade_stock(dp)
-    fixed = all(branches.get(k) for k in (1, 2, 3)) and not seeded
-    measured = f"per-trade item sets {dict(sorted(branches.items()))}; IDs depend on seed: {seeded}"
-    return Result("EN-07", "environment", DISPROVED if fixed else UNKNOWN, measured,
-                  "same-trade pitches differ in item set or arrangement (not only twist/handedness)",
-                  [at(SPINDLE, sp, "if(Kind==0)"), at(SPINDLE, sp, "else if(Kind==1)")],
-                  "Counterexample: any two pear-house pitches carry the identical set " + str(branches.get(1)) +
-                  ". ASSUMPTION: rotation/scale jitter is not a distinct layout.")
+    names = {0: "salt fish", 1: "pear houses", 2: "potters", 3: "instrument makers"}
+    if "Pitch.Order" not in strip_code(dp):
+        branches, seeded = trade_stock(dp)
+        fixed = all(branches.get(k) for k in (1, 2, 3)) and not seeded
+        measured = f"per-trade item sets {dict(sorted(branches.items()))}; IDs depend on seed: {seeded}"
+        return Result("EN-07", "environment", DISPROVED if fixed else UNKNOWN, measured,
+                      "same-trade pitches differ in item set or arrangement (not only twist/handedness)",
+                      [at(SPINDLE, sp, "if(Kind==0)"), at(SPINDLE, sp, "else if(Kind==1)")],
+                      "Counterexample: any two pear-house pitches carry the identical set " + str(branches.get(1)) +
+                      ". ASSUMPTION: rotation/scale jitter is not a distinct layout.")
+    code = blank(sp)
+    dpb = body(code, r"static void DressPitch\(FPen& P,const FSpindle& Pitch\)")
+    req(re.search(r"\bconst int Layout=Pitch\.Order%12;", dpb) and len(re.findall(r"\bLayout\s*=(?!=)", dpb)) == 1, "Layout=Pitch.Order%12")
+    req("const bool Moth=Pitch.Title.StartsWith(TEXT(\"Moth Salt Fish\"));" in dpb and "const int Phase=Moth?GMarketPhase:MarketMidday;" in dpb,
+        "non-Moth pitches dress at midday")
+    got = {k: hashlib.sha256(re.sub(r"\s+", "", t).encode()).hexdigest()[:16] for k, t in kind_branches(dpb).items()}
+    changed = [names[k] for k in got if got[k] != PLAN_CODE[k]]
+    if changed:
+        raise Unparsed(f"stock plan code for {changed} differs from the transcribed model (re-derive stock_plan)")
+    sure, maybe, main_fish, counts = charter_orders(r, code)
+    # Different trades never share a plan: their castings differ (S02 / S10+S03 / S01+S03 / S07+S05+S09).
+    cross = [(a, b) for a, b in itertools.combinations(range(4), 2)
+             if {plan_strict(stock_plan(a, L)) for L in range(12)} & {plan_strict(stock_plan(b, L)) for L in range(12)}]
+    req(not cross, f"trades {cross} share a stock plan")
+
+    def pairs(orders, key):
+        return [(a, b) for a, b in itertools.combinations(sorted(set(orders)), 2) if key(stock_plan(t, a % 12)) == key(stock_plan(t, b % 12))]
+    robust, possible, lenient = {}, {}, 0
+    for t in range(4):
+        # The Moth pitch is the one salt-fish permit dressed by the Moth-only tail; it may hold any main-parcel fish order.
+        moths = [None] + main_fish if t == 0 else [None]
+        found = {m: pairs([o for o in sure[t] if o != m], plan_strict) for m in moths}
+        common = sorted(set.intersection(*(set(x) for x in found.values())))
+        if common:
+            robust[names[t]] = common[:3]
+        elif all(found.values()):
+            robust[names[t]] = {f"Moth order {m}": x[0] for m, x in found.items() if m is not None}
+        pm = pairs(maybe[t], plan_strict)
+        if pm:
+            possible[names[t]] = pm[:3]
+        lenient += len(pairs(maybe[t], lambda p: p))
+    total = sum(counts.values())
+    measured = (f"{total} charter pitches (Street.json counts {dict((f'{i},{j}', n) for (i, j), n in counts.items())}); "
+                f"orders per trade {dict((names[t], sorted(set(maybe[t]))) for t in range(4))}; "
+                f"same-trade order pairs with the same castings in the same places (scale/twist ignored, mirror = same) "
+                f"for every Salt and Moth order {robust}; for some Salt {possible}; "
+                f"pairs alike when size classes and mirror images count as different {lenient}")
+    if robust:
+        v, miss = DISPROVED, []
+    elif total != CHARTER_PITCHES:
+        # The contract's domain is all 34 charter pitches. Street.json is a recorded survey; a record with fewer
+        # pitches would let a smaller set of orders (say 0, 4, 7 per trade) pass as 'all distinct'. A clash found
+        # among fewer pitches is still a clash, so only PROVED is held back.
+        v, miss = UNKNOWN, [f"Street.json survey of all {CHARTER_PITCHES} charter pitches (it records {total})"]
+    elif possible:
+        v, miss = UNKNOWN, ["Salt of parcels (-12,3) and (-11,3): which trade holds a third permit"]
+    else:
+        v, miss = PROVED, []
+    note = ("ASSUMPTION (contract): scale, twist and handedness do not make a distinct layout. "
+            "Adjacency is not enumerated: different trades never share a plan, so two neighbours share all five "
+            "attributes only if same-trade pitches share a plan.")
+    # Prefer a counterexample that needs only 'scale is not a layout' (identical castings, same places, no mirror).
+    plain = [(k, a, b) for k in (1, 2, 3, 0) if names[k] in robust and isinstance(robust[names[k]], list)
+             for a, b in robust[names[k]] if [g for g, _ in stock_plan(k, a)] == [g for g, _ in stock_plan(k, b)]]
+    if plain:
+        k, a, b = plain[0]
+        note = (f"Counterexample: {names[k]} orders {a} and {b} carry the same castings in the same places, "
+                f"{stock_plan(k, a)} vs {stock_plan(k, b)} (goods, scale, left to right); they differ only in scale and twist. " + note)
+    if v == DISPROVED and not lenient:
+        note += (" Every same-trade pair differs once size classes and mirror images count as different, so this "
+                 "verdict rests on the contract's ASSUMPTION; the owner can revise it.")
+    return Result("EN-07", "environment", v, measured,
+                  "same-trade pitches differ in item set or arrangement (not only twist/handedness); no two adjacent pitches share all five attributes",
+                  [at(SPINDLE, sp, "const int Layout=Pitch.Order%12;"), at(SPINDLE, sp, "int Entry=Main?"), at(BOROUGH, r.text(BOROUGH), "int Order=0;"),
+                   D + "Street.json"], note, missing=miss)
+
+
+def top_statements(text):
+    """(offset, statement) for each statement at brace depth 0; a compound statement (for/if with a block) is one."""
+    out, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if ch == "}" and depth == 0 and not text[i + 1:].lstrip().startswith((";", ",", ")")):
+                out.append((start, text[start:i + 1]))
+                start = i + 1
+        elif ch == ";" and depth == 0:
+            out.append((start, text[start:i + 1]))
+            start = i + 1
+    return [(s + len(t) - len(t.lstrip()), t.strip()) for s, t in out if t.strip()]
+
+
+# Procedural geometry calls whose size the gate can read: (dims from the evaluated arguments, colour argument index).
+GEOMETRY = {
+    "P.Box": (lambda a: (a[3], a[4], a[5]), 6),
+    "P.Face": (lambda a: (a[3], a[4]), 5),
+    "P.Beam": (lambda a: (sum((p - q) ** 2 for p, q in zip(a[0], a[1])) ** .5, a[2]), 3),
+    "D.Flare": (lambda a: (abs(a[3] - a[2]), 2 * max(a[4], a[5])), 6),
+    "D.Spun": (lambda a: (sum((p - q) ** 2 for p, q in zip(a[0], a[1])) ** .5, 2 * max(a[2], a[3])), 4),
+    "D.Tile": (lambda a: (a[3], a[4]), 5),
+}
+
+
+# Lowest point (pitch-local Z) of each GEOMETRY call, from the same evaluated arguments.
+GEOMETRY_LOW = {
+    "P.Box": lambda a: a[2], "P.Face": lambda a: a[2], "D.Tile": lambda a: a[2],
+    "P.Beam": lambda a: min(a[0][2], a[1][2]), "D.Spun": lambda a: min(a[0][2], a[1][2]),
+    "D.Flare": lambda a: min(a[2], a[3]),
+}
+MIN_LINK = .01  # m; ASSUMPTION: only excludes degenerate pieces, it does not establish visibility at play distance
+JND = 2.3       # CIE76 delta E of a just-noticeable colour difference
+
+
+def delta_e(a, b):
+    """CIE76 colour difference of two 0xRRGGBB sRGB colours (D65)."""
+    def lab(c):
+        rgb = [((c >> s) & 255) / 255 for s in (16, 8, 0)]
+        r_, g_, b_ = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in rgb]
+        xyz = (.4124 * r_ + .3576 * g_ + .1805 * b_) / .95047, .2126 * r_ + .7152 * g_ + .0722 * b_, (.0193 * r_ + .1192 * g_ + .9505 * b_) / 1.08883
+        f = [t ** (1 / 3) if t > .008856 else 7.787 * t + 16 / 116 for t in xyz]
+        return 116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])
+    return sum((p - q) ** 2 for p, q in zip(lab(a), lab(b))) ** .5
 
 
 def en08(r):
     sp = r.text(SPINDLE)
-    dp = body(sp, r"static void DressPitch\(FPen& P,const FSpindle& Pitch\)")
-    branches, _ = trade_stock(dp)
-    tail = dp.split("if(!Moth)return;", 1)[1]
-    used = set(re.findall(r'Stock\(TEXT\("(\w+)"\)', tail))
     names = {1: "pear houses", 2: "potters", 3: "instrument makers"}
-    links = {names[k]: bool(used & (set(branches[k]) - set(branches[0]))) for k in (1, 2, 3)}
-    k = sum(links.values())
-    return Result("EN-08", "environment", PROVED if k == 3 else DISPROVED, f"fish-trade links {k}/3 {links}",
+    code = blank(sp)
+    header = r"static void DressPitch\(FPen& P,const FSpindle& Pitch\)"
+    dp, raw = body(code, header), body(sp, header)
+    req('const bool Moth=Pitch.Title.StartsWith(TEXT("Moth Salt Fish"));' in dp, "Moth flag")
+    cuts = [m for m in re.finditer(r"\bif\(!Moth\)return;", dp) if depth_at(dp, m.start()) == 0]
+    req(len(cuts) == 1, "one top-level if(!Moth)return;")
+    head, tail, tail_raw = dp[:cuts[0].start()], dp[cuts[0].end():], raw[cuts[0].end():]
+    req(all(st == "if(!Near)return;" for _, st in top_statements(head) if re.search(r"\breturn\b", st) and not st.startswith(("auto ", "const "))),
+        "no other top-level return before the Moth tail")
+    # Trade goods: every stock ID a trade's branch lays out; a casting links only the trade that alone sells it.
+    goods = {k: set(re.findall(r'TEXT\("(S\d+)"\)', t)) for k, t in kind_branches(dp).items()}
+    only = {k: goods[k] - set().union(*(goods[j] for j in goods if j != k)) for k in names}
+    # Trade colour tables: four entries whose Kind entry paints the trade's own stall before the tail, i.e.
+    # TABLE[Kind], or a const alias of it (Hue=Colours[Kind]), is an argument of a P./D. geometry call there.
+    # A table only indexed by Kind (const uint32 Unused=Tags[Kind];) is not a trade colour anyone sees.
+    tables = {}
+    for m in re.finditer(r"\bconst uint32 (\w+)\[\]=\{([^}]*)\};", head):
+        vals = [int(x.strip(), 16) for x in m.group(2).split(",") if re.fullmatch(r"\s*0x[0-9a-fA-F]+\s*", x)]
+        refs = [re.escape(m.group(1)) + r"\[Kind\]"] + re.findall(r"\b(\w+)=%s\[Kind\]" % re.escape(m.group(1)), head)
+        if len(vals) == 4 and any(re.search(r"\b[PD]\.\w+\([^;]*(?<![\w.])%s(?!\w)" % x, head) for x in refs):
+            tables[m.group(1)] = vals
+    env = {"Tall": num(r"\bconst double Tall=Kind==0\?([\d.]+):", dp, "Tall for the salt fish")}
+    links = {n: [] for n in names.values()}
+    other = []
+    for _, st in top_statements(tail):
+        if re.search(r"\breturn\b", st):
+            break  # nothing after a return in the tail counts
+        d = re.fullmatch(r"const double (.+);", st, re.S)
+        if d:
+            for part in split_top(d.group(1)):
+                n, v = part.split("=", 1)
+                try:
+                    env[n.strip()] = cexpr(v, env)
+                except Unparsed:
+                    pass
+            continue
+        call = re.match(r"(P\.\w+|D\.\w+|Stock)\(", st)
+        if not call or not st.endswith(");"):
+            continue  # conditional or looped geometry, lambdas and declarations are not counted
+        args = split_top(st[call.end():-2])
+        if call.group(1) == "Stock":
+            sid = re.fullmatch(r'\s*TEXT\("(S\d+)"\)\s*', args[0])
+            try:
+                scale, low = cexpr(args[4], env), cexpr(args[3], env)
+            except (Unparsed, IndexError):
+                scale, low = 0, -1
+            for k in names:
+                if sid and sid.group(1) in only[k] and scale > 0 and low >= 0:
+                    links[names[k]].append(f"casting {sid.group(1)} (only the {names[k]} sell it)")
+            continue
+        if call.group(1) not in GEOMETRY:
+            other.append(call.group(1))
+            continue
+        dims_of, ci = GEOMETRY[call.group(1)]
+        colour = re.fullmatch(r"\s*(\w+)\[(\d)\]\s*", args[ci]) if len(args) > ci else None
+        if not colour or colour.group(1) not in tables or int(colour.group(2)) not in names:
+            continue
+        k, value = int(colour.group(2)), tables[colour.group(1)][int(colour.group(2))]
+        if any(delta_e(t[j], value) < JND for t in tables.values() for j in range(4) if j != k):
+            continue  # the colour is also another trade's (or cannot be told from it): it ties to neither
+        try:
+            vals = [[cexpr(x, env) for x in split_top(a.strip()[1:-1])] if a.strip().startswith("{") else cexpr(a, env) for a in args[:ci]]
+            dims, low = dims_of(vals), GEOMETRY_LOW[call.group(1)](vals)
+        except (Unparsed, IndexError, TypeError):
+            continue
+        # Every extent above zero, the two largest at least MIN_LINK (a degenerate or sub-centimetre piece is no
+        # visible link), and not below the pitch level (a piece buried under the paving is not seen).
+        if min(dims) > 0 and sorted(dims)[-2] >= MIN_LINK and low >= 0:
+            links[names[k]].append(f"{call.group(1)} in {colour.group(1)}[{k}] {'x'.join(f'{x:.3g}' for x in dims)} m")
+    mentioned = sorted({n for n, w in (("pear houses", "pear"), ("potters", "potter"), ("instrument makers", "instrument"))
+                        for c in re.findall(r"//[^\n]*|/\*.*?\*/", tail_raw, re.S) if w in c.lower()})
+    k = sum(bool(x) for x in links.values())
+    measured = (f"fish-trade links {k}/3 {links}; trade colour tables {sorted(tables)}; "
+                f"guilds named in Moth-tail comments {mentioned} (comments are not links); untied tail calls {sorted(set(other))}")
+    return Result("EN-08", "environment", PROVED if k == 3 else DISPROVED, measured,
                   "at least one concrete link to each of the other three trades",
-                  [at(SPINDLE, sp, "// Brass balance")], "Only link found: the pear-house weight in Orso's balance.")
+                  [at(SPINDLE, sp, "if(!Moth)return;"), at(SPINDLE, sp, "const uint32 Colours[]"), at(SPINDLE, sp, "// Brass balance")],
+                  "A link is unconditional geometry in the Moth-only tail (after the top-level if(!Moth)return;, before any return) "
+                  "tied to one trade by a casting only that trade sells or by that trade's entry in a colour table whose Kind entry "
+                  "paints the trade's own stall, and not within a just-noticeable difference (CIE76 dE < 2.3) of another trade's colour; "
+                  "a comment, a generic piece (D.Bell has no colour argument), a piece below the pitch level, or a piece whose two "
+                  f"largest extents are not both >= {MIN_LINK:g} m does not count. Visibility at play distance (occlusion, lighting) "
+                  "is not measured; sizes are listed, and the Orso stills are the check for that.")
 
 
 def tower_attrs(fa):
@@ -1016,10 +1805,10 @@ def fp10(r):
             rows.append((phase, sha.get(d["film"]) == d["filmSha"]))
     verified = sorted(rel_.get("verified", [])) == sorted(f["name"] for f in films["films"])
     # When does the porter leave, in wall seconds after the visitor starts?
-    cm = re.search(r"Carry=\(CartX\+([\d.]+)\)/PorterSpeed\*([\d.]+);", po)
+    # The same porter model as CH-12 (signed or FMath::Abs carry); a shape it cannot read is Unparsed -> UNKNOWN.
     speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
-    carry, st, seen, _ = porter_schedule(num(r"CartX=(-?[\d.]+)", po, "CartX"), num(r"FarX=(-?[\d.]+)", po, "FarX"),
-                                         float(cm.group(1)), float(cm.group(2)), num(r"Beat=([\d.]+)", po, "Beat"), speed)
+    seen = porter_run(porter_model(po), speed)["seen"]
+    req(seen and seen[-1][0] == 6, "porter leaves within the modelled horizon")
     leave = seen[-1][1]
     morning = r.json(f"{D}BenchMorning.json")
     spawn = max(float(x[3]) for x in morning["audioStarts"])
@@ -1032,13 +1821,17 @@ def fp10(r):
     delivery_at_cart = spawn + leave >= min(cart_start, wall)
     ok = okshape and all(x for _, x in rows) and verified and delivery_at_cart
     v = PROVED if ok else DISPROVED
+    cart = next((s for s in morning["stops"] if s["name"] == "Ice cart"), None)
+    fails = ([] if okshape else ["frame/stop shape"]) + [f"Bench{p}.json filmSha differs from Films.json" for p, x in rows if not x] \
+        + ([] if verified else ["Release.json verified list"]) \
+        + ([] if delivery_at_cart or not cart else [f"BenchMorning.json 'Ice cart' (frame {prev}-{cart['frame']}) after the porter has left"])
     return Result("FP-10", "fidelity_performance", v,
                   f"3600 frames at 12 fps x9 stops in all 6 runs {okshape}; editor film sha == Films.json {rows}; release verified {verified}; "
                   f"porter gone by ~{spawn + leave:.1f} s wall (spawn <= {spawn:.2f} s + {leave:.1f} s) vs Ice cart stop at {cart_start:g} s film / ~{wall:.0f} s wall",
                   "one take >= 300 s, 9/9 stops in order, delivery shown, SHA-256 matches Films.json",
                   [D + "Films.json", D + "Release.json", at(BENCHSRC, bs, "Ice cart"), at(PORTER, po, "const double Carry=")] + [x[2] for x in BENCH],
                   "Film bytes are not in the repo, so hashes are compared record-to-record only. Pawn jumps per stop with Stream(true); "
-                  "the camera is scripted. Counterexample: BenchMorning.json 'Ice cart' (frame 1176-1464) after the porter has left.")
+                  "the camera is scripted." + (" Counterexamples: " + "; ".join(fails) + "." if fails else ""))
 
 
 def fp21(r):
