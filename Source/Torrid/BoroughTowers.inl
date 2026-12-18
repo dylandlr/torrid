@@ -30,9 +30,11 @@ static int VeyTowerStyle(const FLot& L)
 // Neighbour conflict pass, run once a block is laid out. In the block's own
 // lot order, each tall lot looks at the tall lots before it whose fronts
 // stand within 120 m. If one of them already has its seed trade, it takes
-// the next trade none of them has. If all four trades are taken it keeps
-// its own and steps its crown style until no such neighbour shares both
-// trade and crown. It reads only seeds and fronts, so it is seed-stable.
+// the next trade none of them has. If all four trades are taken it takes
+// the trade whose nearest holder stands farthest off, so the lot next door
+// never shares its trade while a farther one could, then steps its crown
+// style until no such neighbour shares both trade and crown. It reads only
+// seeds and fronts, so it is seed-stable.
 static void VeyTowerNeighbours(TArray<FLot>& Lots)
 {
     for(auto& L:Lots){L.NeighbourFamily=-1;L.NeighbourStyle=0;}
@@ -41,16 +43,20 @@ static void VeyTowerNeighbours(TArray<FLot>& Lots)
         FLot& L=Lots[I];
         const int Own=VeyTowerFamily(L);
         if(Own==TowerNone)continue;
-        bool Taken[4]={false,false,false,false};
+        // Distance to the nearest earlier tall lot of each trade, 120 m or
+        // more when no such lot stands within reach.
+        double Nearest[4]={120.,120.,120.,120.};
         for(int J=0;J<I;++J)
         {
             const int Other=VeyTowerFamily(Lots[J]);
-            if(Other!=TowerNone && (Lots[J].Front-L.Front).Size()<120.)Taken[Other]=true;
+            if(Other!=TowerNone)Nearest[Other]=FMath::Min(Nearest[Other],(Lots[J].Front-L.Front).Size());
         }
+        // A free trade has 120 m and wins; ties keep the seed trade, then
+        // the next in order, exactly as a first-free search would.
         int Pick=Own;
-        for(int K=1;K<4 && Taken[Pick];++K)if(!Taken[(Own+K)%4])Pick=(Own+K)%4;
+        for(int K=1;K<4;++K)if(Nearest[(Own+K)%4]>Nearest[Pick])Pick=(Own+K)%4;
         L.NeighbourFamily=Pick;
-        if(!Taken[Pick])continue;
+        if(Nearest[Pick]>=120.)continue;
         for(int Step=0;Step<96;++Step)
         {
             bool Clash=false;
