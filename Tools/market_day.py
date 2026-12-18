@@ -241,10 +241,12 @@ def run():
             built=summary.get('builtSha')
             stale=built!=head
             if '--allow-stale' not in sys.argv:checks.append(('the binary was built from HEAD',not stale,f'built {built} HEAD {head}'))
-            record=dict(run=m.name,edition=edition,seconds=seconds,gapLimit=gap,started=started,exitCode=code,treeSha=head,treeDirty=bool(dirty),
+            # The summary's own fields first, then this run's: summary also carries builtSha, and a repeated keyword
+            # argument to dict() is a TypeError (round 10 crashed here after the day itself had passed).
+            record={**summary,**dict(run=m.name,edition=edition,seconds=seconds,gapLimit=gap,started=started,exitCode=code,treeSha=head,treeDirty=bool(dirty),
                 builtSha=built,shaMatch=not stale,workTable=work_table(),
                 module=hashlib.sha256(module.read_bytes()).hexdigest(),log=name+'.log',logSha=hashlib.sha256(log.read_bytes()).hexdigest(),
-                checks=[dict(name=n,passed=ok,detail=d) for n,ok,d in checks],passed=all(ok for _,ok,_ in checks),**summary)
+                checks=[dict(name=n,passed=ok,detail=d) for n,ok,d in checks],passed=all(ok for _,ok,_ in checks))}
             out=dest/'Result.json'
             with open(out,'w',encoding='utf-8',newline='\n') as f:f.write(json.dumps(record,indent=1)+'\n')
             m.keep(out,name+'.json')
