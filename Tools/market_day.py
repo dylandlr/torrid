@@ -195,9 +195,14 @@ def run():
     dirty=git('status','--porcelain','--untracked-files=all')
     tracked=run_manifest.game_inputs('HEAD') or {}
     extra=sorted(set(run_manifest.game_on_disk())-set(tracked))
+    # git status reads a checkout with core.autocrlf=true as clean, but its LF files then hold CRLF on disk, and run.json
+    # lists the game inputs only when every one has its commit's bytes (the gate compares git blob ids).
+    differ=[p for p,b in sorted(tracked.items()) if not (R/p).is_file() or run_manifest.blob((R/p).read_bytes())!=b]
     if '--allow-dirty' not in sys.argv:
         assert dirty=='',f'the tree is dirty, so run.json could not bind this run: {dirty.splitlines()[:4]} (commit or stash first, or --allow-dirty)'
         assert not extra,f'files under Source/ or Config/ that git does not track: {extra[:4]}'
+        assert not differ,(f'{len(differ)} game inputs differ from their bytes at HEAD ({differ[:3]}), so run.json could not bind this run: '
+                           'with core.autocrlf=true, run git config core.autocrlf false, then git rm -r --cached -q Source Config && git reset --hard')
     name='MarketDay'+(edition or '')
     with run_manifest.Run('Tools/market_day.py',keep=[name+'.log',name+'.json']) as m:
         m.bind('packaged' if edition else 'editor')

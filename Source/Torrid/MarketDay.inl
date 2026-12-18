@@ -84,8 +84,10 @@
             MarketDayPhaseLine();
             MarketDayPhase=GMarketPhase;
             ++MarketDayTurns;
+            // Read after FocusStock: the turn fell inside it, so a time read before could be a hair short of the turn.
+            const double TurnedAt=FPlatformTime::Seconds();
             UE_LOG(LogTemp,Display,TEXT("MARKETDAY turn i=%d phase=%s at=%.2f marks=%d marksafter=%d harbour=%.3f harbourafter=%.3f saves=%d"),
-                MarketDayTurns,MarketName(GMarketPhase),Now-MarketOpenedAt,MarksBefore,Pawn->Marks.Num(),HarbourBefore,Pawn->HarbourClock,MarketDaySaves);
+                MarketDayTurns,MarketName(GMarketPhase),TurnedAt-MarketOpenedAt,MarksBefore,Pawn->Marks.Num(),HarbourBefore,Pawn->HarbourClock,MarketDaySaves);
         }
         USkeletalMeshComponent* ReelAfter=Orso.Get();
         if(Reel && ReelAfter==Reel)
