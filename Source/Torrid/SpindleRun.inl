@@ -108,7 +108,7 @@
         {
             Clippings.Add(Tally);
             if(!Pawn->Marks.IsEmpty())Pawn->Marks.Add(Tally);
-            Notice=FString::Printf(TEXT("Ice tally     Paid for 240 litres. The porter's chit says 240. The drum took 190."));
+            Notice=FString::Printf(TEXT("Ice tally     Paid for 240 litres. The porter's chit says 240. The drum took 190.    Signed for: %s"),*PorterRegisterName());
             NoticeTime=7.;
             Pawn->Sound->Cue(TEXT("Chamber"));
             UE_LOG(LogTemp,Display,TEXT("MOTH tally read"));
@@ -118,6 +118,8 @@
         if(!Pawn->Marks.IsEmpty())Pawn->Marks.Add(Flag);
         const int After=Impressions();
         Notice=FString::Printf(TEXT("%d / 4     %s"),After,Slips[Stall->Trade]);
+        // The proprietor signs his own docket; this is where the player learns his name.
+        if(Stall->Title.StartsWith(TEXT("Moth Salt Fish")))Notice+=TEXT("    Signed: Orso Moth");
         if(After==4)VerdictAfter=6.;
         NoticeTime=7.;
         if(After>Before)
