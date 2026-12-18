@@ -21,9 +21,29 @@
         const double Day=FMath::Fmod(FPlatformTime::Seconds()-MarketStart,MarketDay)/MarketDay;
         return Day<1./3.?MarketMorning:Day<2./3.?MarketMidday:MarketEvening;
     }
-    static const TCHAR* MarketName(int Phase){return Phase==MarketMorning?TEXT("Morning deliveries"):Phase==MarketEvening?TEXT("Evening cleanup"):TEXT("Midday trade");}
+    // The phase as its switch spells it, so each 'MOTH market <phase>' turn line is a whole line a log reader can
+    // match, and the same word as -MarketPhase takes: Morning (deliveries), Midday (trade), Evening (cleanup).
+    static const TCHAR* MarketName(int Phase){return Phase==MarketMorning?TEXT("Morning"):Phase==MarketEvening?TEXT("Evening"):TEXT("Midday");}
+    // The first tick of the market opens the day. On the free clock it starts the day here, at midday, rather than
+    // when the borough was made, so the turns come 240 s and 480 s after this line however long the city took to
+    // load; with -MarketPhase the phase is fixed and only logged. Either way the day's first phase is logged as a
+    // whole 'MOTH market <phase>' line, like each turn after it. The charter blocks were built in this phase, so
+    // nothing is rebuilt; if the phase differs (a stale phase from an earlier visit), TurnMarket turns it next.
+    bool MarketOpened=false;
+    double MarketOpenedAt=0.;
+    void OpenMarket()
+    {
+        if(MarketOpened)return;
+        MarketOpened=true;
+        MarketOpenedAt=FPlatformTime::Seconds();
+        if(MarketFixed<0)MarketStart=MarketOpenedAt-MarketDay/3.;
+        if(MarketClock()==GMarketPhase)UE_LOG(LogTemp,Display,TEXT("MOTH market %s"),MarketName(GMarketPhase));
+    }
     // When the phase turns, the three charter parcels build again with the
-    // new stock, cart and canopy. Nothing else in the city is touched.
+    // new stock, cart and canopy. Nothing else in the city is touched. The
+    // turn logs one 'MOTH market retire X,Y built|absent' line a charter key
+    // and 'MOTH market rebuilt N evicted M': the blocks the street stream
+    // built and dropped while it put them back, so a log shows what turned.
     void TurnMarket()
     {
         const int Phase=MarketClock();
@@ -32,8 +52,14 @@
         UE_LOG(LogTemp,Display,TEXT("MOTH market %s"),MarketName(Phase));
         bool Rebuild=false;
         for(const FIntPoint& Key:{FIntPoint(-12,4),FIntPoint(-12,3),FIntPoint(-11,3)})
-            if(auto* B=Blocks.Find(Key)){B->Retire();Blocks.Remove(Key);Rebuild=true;}
+        {
+            auto* B=Blocks.Find(Key);
+            UE_LOG(LogTemp,Display,TEXT("MOTH market retire %d,%d %s"),Key.X,Key.Y,B?TEXT("built"):TEXT("absent"));
+            if(B){B->Retire();Blocks.Remove(Key);Rebuild=true;}
+        }
+        const int GeneratedBefore=Generated,EvictedBefore=Evicted;
         if(Rebuild && Floor<0)Stream(true);
+        UE_LOG(LogTemp,Display,TEXT("MOTH market rebuilt %d evicted %d"),Generated-GeneratedBefore,Evicted-EvictedBefore);
     }
     // Orso Moth keeps the Moth Salt Fish counter on the Old Chimes charter.
     // His body wears Brine's skeleton; the oilskin follows it as a leader pose.
