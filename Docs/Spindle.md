@@ -290,7 +290,7 @@ The four tower trades had one crown each, so a street view with twenty towers re
 
 ### Porter avoidance
 
-Wes Claywyn's hold and the residents' giving way are described under the ice porter above. Measured on the PC Morning bench: the combined tip (1ed8ce9) held her once for 0.5 s, overlaps 0, residents 0; round 5 (9a9833f), with the cart and ice sweep, held her 3 times for 11.0 s, overlaps 0, residents 8, and she left 70.3 s after she was seated against 59.8 s on the combined tip. The residents' giving way (after 4c741cd) has not been built or run.
+Wes Claywyn's hold and the residents' giving way are described under the ice porter above. Measured on the PC Morning bench: the combined tip (1ed8ce9) held her once for 0.5 s, overlaps 0, residents 0; round 5 (9a9833f), with the cart and ice sweep, held her 3 times for 11.0 s, overlaps 0, residents 8, and she left 70.3 s after she was seated against 59.8 s on the combined tip. The residents' giving way (after 4c741cd) built clean on the PC at 146fd82 but has not been run.
 
 ### Score duck and loop density
 
