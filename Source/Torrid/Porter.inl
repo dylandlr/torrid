@@ -61,7 +61,7 @@
     // The residents in her way, one bit each (VeyResidents fits): those her next move would hold her for if the sweeps
     // looked GiveWayAhead past the step instead of 0.45 m (Way), and, from the last stretch of her haul until the cart
     // parks, those within PorterClear of its parking place (Bay). StepAside moves them; TendPorter adds to Way anyone
-    // she brushes.
+    // she brushes and the resident she holds for.
     void PorterInWay(const FSpindle& Stall,const V& From,const V& To,const FPorterPose& PoseFrom,const FPorterPose& PoseTo,uint32& Way,uint32& Bay)const
     {
         static_assert(VeyResidents<=32,"one bit a resident");
@@ -98,8 +98,8 @@
         const double Now=FPlatformTime::Seconds(),Pace=GiveWaySpeed*FMath::Clamp(Now-PorterAsideLast,0.,.1);
         PorterAsideLast=Now;
         const FSpindle* Stall=MothPitch();
-        const bool Walking=Stall && Porter.IsValid() && PorterStage>=0;
-        if(!Walking)PorterWay=PorterBay=0;
+        const bool Afoot=Stall && Porter.IsValid() && PorterStage>=0;
+        if(!Afoot)PorterWay=PorterBay=0;
         for(int I=0;I<VeyResidents;++I)
         {
             V& Aside=PorterAside[I];
@@ -126,7 +126,7 @@
             else if(!Aside.IsZero())
             {
                 const V Back=Aside.Size()<=Pace?-Aside:-Aside.GetSafeNormal()*Pace,To=At+Back;
-                if(Walking && ((To-PorterAt).Size()<GiveWayClear || PorterBodyGap(PorterLocal(*Stall,To),PorterPose)<1.))continue;
+                if(Afoot && ((To-PorterAt).Size()<GiveWayClear || PorterBodyGap(PorterLocal(*Stall,To),PorterPose)<1.))continue;
                 if(!Allowed(To,false) && Allowed(At,false))continue;
                 Aside+=Back;
             }
@@ -476,6 +476,9 @@
         if(Stall)PorterInWay(*Stall,PorterAt,Next,PorterPose,Pose,Way,Bay);
         const FPorterHold By=Stall?PorterBlocked(*Stall,PorterAt,Next,PorterPose,Pose):FPorterHold();
         const bool Blocked=By.Kind!=HeldByNoOne;
+        // The resident she holds for steps aside too, even where the 2 m sweep, sampled at other points, just misses
+        // them: a resident who stopped at its edge would otherwise hold her for as long as they stand there.
+        if(By.Kind==HeldByResident && By.Index<VeyResidents)Way|=1u<<By.Index;
         const bool Parking=Stall && PorterStage==0 && Stage>=1 && !CartClear(*Stall)
             && !(PorterWaiting && Now-PorterWaitSince>3.);
         const bool Waiting=Blocked || Parking;
