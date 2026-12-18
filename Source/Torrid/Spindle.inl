@@ -320,6 +320,16 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     if(!Moth)return;
     // A day's work at the salt fish counter.
     constexpr uint32 Stain=0x4a4f45,Salt=0xe9e3d3,Wet=0x5c574d,Ice=0xd6e6e9,Sack=0xa08a63,Ochre=0xcd973f;
+    // Orso's own line, which no other fish house carries: split and pressed
+    // salt cod, laid flat at the front of the centre tray below the upright
+    // fish. Three in the morning, two at midday, the last one by evening, so
+    // the centre tray never reads like another house's tray of fish alone.
+    for(int K=0;K<3-Phase;++K)
+    {
+        const double CodX=.03*(K%2?-1.:1.),CodY=-.215+.012*K,CodZ=Tall+.061+.015*K;
+        P.Box(CodX,CodY,CodZ+.006,.3,.13,.012,0x8f8a7e,7);
+        P.Quad({CodX-.16,CodY-.1,CodZ+.013},{CodX+.16,CodY-.025,CodZ+.013},{CodX+.16,CodY+.025,CodZ+.013},{CodX-.16,CodY+.1,CodZ+.013},0xd8cdb0,7);
+    }
     // Brine rings and salt crust are decals now (Moth.inl, M_Brine_Decal and
     // M_Salt_Decal over the counter top and the paving). The lighter band on
     // the front lip where the baskets drag stays in the mesh.
