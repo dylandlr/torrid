@@ -207,22 +207,27 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     const double Hand=Seed%2?-1.:1.;
     const double Twist=(Seed%33)-16.;
     // Each permit lays out its own stock from one of twelve plans per trade,
-    // picked by its place in the trade's register (SpindleRows), so no two
-    // houses of one trade in the charter show the same plan.
+    // picked by its place in the trade's register (SpindleRows). A plan puts
+    // one of three goods in each of the three places: 0 is the trade's own
+    // casting, 1 and 2 are its other goods. The twelve rows are every way to
+    // fill the places that shows the trade's own goods at least once, one
+    // row per mirror pair, so no two houses of one trade in the charter show
+    // the same goods in the same order, read from either end.
+    static const int Plans[12][3]={{0,1,2},{0,0,1},{1,0,2},{0,2,0},{0,1,1},{0,0,2},
+                                   {1,0,1},{0,2,1},{0,1,0},{0,2,2},{2,0,2},{0,0,0}};
     const int Layout=Pitch.Order%12;
+    const int* Plan=Plans[Layout];
     if(Kind==0)
     {
         // Shallow zinc trays with pairs of upright brined fish. Moth's trays
         // run full in the morning and down to one fish and salt by evening.
-        // Along the row each house has sold down its own way: one tray empty,
-        // or fish left in only one, the rest heaped with salt or stacked with
-        // the next delivery's parcels.
-        const int Odd=Layout%3-1;
-        const bool Heap=Layout/3%2==0;
+        // Along the row each house has sold down its own way: fish (0), a
+        // heap of salt (1) or the next delivery's parcels (2) in each tray.
         for(int N=-1;N<=1;++N)
         {
             Tray(N*.844,.388,0x668284);
-            const bool Fish=Moth || (Layout<6)==(N!=Odd);
+            const int Good=Plan[N+1];
+            const bool Fish=Moth || Good==0;
             if(Fish)
                 if(!Moth || Phase<MarketEvening || N==0)
                     Stock(TEXT("S02"),N*.844,0,Tall+.061,1.21-.12*N,Twist+N*24.+(N==1?180.:0.));
@@ -236,9 +241,9 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
             }
             if(Moth && Phase==MarketEvening && N!=0)
                 D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
-            if(!Fish && Heap)
+            if(!Fish && Good==1)
                 D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
-            if(!Fish && !Heap)for(int J=0;J<3;++J)
+            if(!Fish && Good==2)for(int J=0;J<3;++J)
             {
                 const double X=N*.844+(J-1)*.2,Y=(J-1)*.04;
                 P.Box(X,Y,Tall+.1+.012*J,.17,.11,.07,J%2?0xd9c9a4:0xc9b893,8);
@@ -249,43 +254,56 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     else if(Kind==1)
     {
         for(int N=-1;N<=1;++N)Tray(N*.81,.352,Oak);
-        // The house's best pear takes one of the three trays. The other two
-        // hold a lesser pear and a pitcher in the order the house keeps, two
-        // pitchers, or two lesser pears.
-        const int Best=Layout%3-1,Fill=Layout/3;
-        Stock(TEXT("S10"),Best*.81,0,Tall+.061,1.97,Twist+161.);
-        for(int N=-1,Slot=0;N<=1;++N)
+        // Pears (0), pitchers (1) or a tray left empty (2). The first pear
+        // from the left is the house's best and the largest.
+        bool Best=true;
+        for(int N=-1;N<=1;++N)
         {
-            if(N==Best)continue;
-            const bool Pitcher=Fill==2 || (Fill<2 && (Slot==0)==(Fill==0));
-            ++Slot;
-            Stock(Pitcher?TEXT("S03"):TEXT("S10"),N*.81,0,Tall+.061,Pitcher?1.32:1.6,Twist+(Pitcher?-55.:0.));
+            if(Plan[N+1]==0)
+            {
+                Stock(TEXT("S10"),N*.81,0,Tall+.061,Best?1.97:1.6,Twist+(Best?161.:0.));
+                Best=false;
+            }
+            else if(Plan[N+1]==1)
+                Stock(TEXT("S03"),N*.81,0,Tall+.061,1.32,Twist-55.);
         }
     }
     else if(Kind==2)
     {
-        // A winged basin at one of three places and the large pitcher at either
-        // of the other two. Half the potters set a second, smaller basin in
-        // place of the small pitcher.
+        // Winged basins (0), pitchers (1) or a straw-packed crate of seconds
+        // (2). The centre basin is the large one, the first pitcher the tall one.
         const double Spot[]={Hand*.914,0.,-Hand*.882};
-        const int Basin=Layout%3;
-        const bool Flip=Layout/3%2==1,Twin=Layout>=6;
-        Stock(TEXT("S03"),Spot[(Basin+(Flip?2:1))%3],0,Tall,1.39,Twist+13.);
-        Stock(TEXT("S01"),Spot[Basin],0,Tall,Basin==1?1.48:1.16,Twist);
-        Stock(Twin?TEXT("S01"):TEXT("S03"),Spot[(Basin+(Flip?1:2))%3],0,Tall,Twin?1.02:1.11,Twist-86.);
+        bool Large=true;
+        for(int N=0;N<3;++N)
+        {
+            if(Plan[N]==0)
+                Stock(TEXT("S01"),Spot[N],0,Tall,N==1?1.48:1.16,Twist);
+            else if(Plan[N]==1)
+            {
+                Stock(TEXT("S03"),Spot[N],0,Tall,Large?1.39:1.11,Twist+(Large?13.:-86.));
+                Large=false;
+            }
+            else
+            {
+                const double X=Spot[N];
+                P.Box(X,0,Tall+.12,.42,.34,.24,0x8a6a42,4);
+                for(double S:{-1.,1.})P.Box(X,S*.172,Tall+.12,.43,.012,.05,0x5e4429,4);
+                P.Box(X,0,Tall+.245,.38,.3,.018,0xcfb46e,8);
+                D.Flare(X+.06,.02,Tall+.24,Tall+.3,.07,.11,0xa0603a,0.,12);
+            }
+        }
     }
     else
     {
-        // The bell hangs at one of three places. Beside it stand the saltbush
-        // and the cuttlefish in either order, or a pair of one of them.
+        // The bell (0), the saltbush (1) or the cuttlefish (2) at each place.
         const double Spot[]={-.815*Hand,0.,Hand*.87};
-        const int Bell=Layout%3,Pick=Layout/3;
-        const int Fore=Pick%2,Aft=Pick%3==0?1:0;
-        const TCHAR* Pair[]={TEXT("S05"),TEXT("S09")};
-        const double Grow[]={1.12,1.05};
-        Stock(TEXT("S07"),Spot[Bell],0,Tall,1.34,Twist-29.);
-        Stock(Pair[Fore],Spot[(Bell+1)%3],0,Tall,Grow[Fore],Twist);
-        Stock(Pair[Aft],Spot[(Bell+2)%3],0,Tall,Grow[Aft],Twist+10.);
+        for(int N=0;N<3;++N)
+        {
+            if(Plan[N]==0)
+                Stock(TEXT("S07"),Spot[N],0,Tall,1.34,Twist-29.);
+            else
+                Stock(Plan[N]==1?TEXT("S05"):TEXT("S09"),Spot[N],0,Tall,Plan[N]==1?1.12:1.05,Twist+N*5.);
+        }
     }
     // The tin measure rack is common to all four guilds.
     for(int S:{-1,1})
