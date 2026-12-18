@@ -204,7 +204,7 @@ The benchmark logs each emitter's distance, state and the current room at every 
 | Midday | 3 | WardLoom 3.0m on 0.34; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; WorksPorter 20.1m on 0.00; StillHour 16.9m on 0.16; room Old Chimes |
 | Evening | 2 | WardLoom 3.0m on 0.34; StillHour 2.6m on 0.16; room Old Chimes | WardLoom 15.9m on 0.34; StillHour 16.9m on 0.16; room Old Chimes |
 
-Not verified: the mix by ear (the films are captured on the null mixer, which drives the emitters without a device), occlusion in practice (near street blocks now carry a hidden copy that blocks only the visibility channel, on a separate actor because the trace ignores the sound's owner, but no meter reading with and without an occluder has been taken), the packaged game. Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market, and the area switch restarts the street song at the market boundary because the area table ties music to room.
+Not verified: the mix by ear (the films are captured on the null mixer, which drives the emitters without a device), occlusion in practice (near street blocks now carry a hidden copy of their surfaces more than 0.3 m above the ground that blocks only the visibility channel, on a separate actor because the trace ignores the sound's owner, and switched off indoors, but no meter reading with and without an occluder has been taken), the packaged game. Still below the brief: no mixer recording, no per-trade voices, three loops for a whole market, and the area switch restarts the street song at the market boundary because the area table ties music to room.
 
 ### The packaged build
 
