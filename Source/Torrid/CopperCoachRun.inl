@@ -7,7 +7,7 @@
     void ClearCoach()
     {
         if(Pawn->Physics)Pawn->Physics->Unbind(CoachRig);
-        CoachRigRoot=nullptr;
+        CoachRigRoot=nullptr;Coach.MountTilt=FQuat::Identity;Coach.MountLift=0.;
         Coach.Clear();IsParked=false;ScoutAt=V(1.e8,1.e8);
     }
     // The cab's body rocks on its springs and its boiler breathes through the
@@ -24,6 +24,8 @@
         D.Crank=Coach.Angle[0];
         D.Near=true;
         Pawn->Physics->Drive(CoachRig,D);
+        // Applied by the next Coach.Pose, in the platform's one write a frame.
+        Pawn->Physics->Sway(CoachRig,Coach.MountTilt,Coach.MountLift);
     }
     bool CoachBlocks(V Q)const
     {

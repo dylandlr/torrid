@@ -66,6 +66,21 @@ Pawn->Physics->Pulse(Rig,Strength);
 Pawn->Physics->Unbind(Rig);
 ```
 
+A caller that already sets the body's transform every frame should not let the
+layer write it a second time: the services hang their whole gear train (hundreds
+of hidden link meshes) off the body, and a second write moves every link again.
+The first like-for-like benchmark measured that as 18 to 40 ms of game thread per
+frame. Such callers fold the sway into their own single write instead:
+
+```cpp
+FQuat Tilt; double LiftCm;
+Pawn->Physics->Sway(Rig,Tilt,LiftCm);   // from then on the layer never writes Body
+Body->SetRelativeLocationAndRotation(Pose.GetLocation()+FVector(0,0,LiftCm),Tilt*Pose.GetRotation());
+```
+
+The service automata and the coach both do this. The layer's own write is only for
+bodies the caller poses once and leaves.
+
 `Root` is the frame the profile's ports are written in. `Body` is what rocks
 on the mount; it may be the root itself. `Drive` inputs: `Work` 0..1 effort at
 the station, `Motion` travel speed in m/s, `Crank` any angle in radians,

@@ -324,13 +324,25 @@ void UTidePhysics::Drive(int32 Handle,const TideRig::FDrive& In)
     R.In.Work=FMath::IsFinite(In.Work)?FMath::Clamp(In.Work,0.,1.):0.;
     R.In.Motion=FMath::IsFinite(In.Motion)?FMath::Clamp(In.Motion,-8.,8.):0.;
     R.In.Crank=FMath::IsFinite(In.Crank)?In.Crank:0.;
-    if(auto* Body=R.Body.Get())
+    if(auto* Body=R.External?nullptr:R.Body.Get())
     {
         // The caller reposed the part if it no longer sits where the mount left it.
         const FTransform Current=Body->GetRelativeTransform();
         if(!Current.Equals(R.Applied,1.e-3))R.Rest=Current;
     }
     R.Driven=true;
+}
+
+bool UTidePhysics::Sway(int32 Handle,FQuat& Tilt,double& LiftCm)
+{
+    Tilt=FQuat::Identity;LiftCm=0.;
+    if(!Rigs.IsValidIndex(Handle) || Rigs[Handle].Profile<0)return false;
+    FRig& R=Rigs[Handle];
+    R.External=true;
+    const FQuat Q(FRotator(R.Pitch,0.,R.Roll));
+    if(Q.ContainsNaN() || !FMath::IsFinite(R.Bob))return false;
+    Tilt=Q;LiftCm=R.Bob*100.;
+    return true;
 }
 
 void UTidePhysics::Pulse(int32 Handle,double Strength)
@@ -418,7 +430,7 @@ void UTidePhysics::Step(float DtIn,const FVector& Eye)
             R.In.Work=0.;R.In.Motion=0.;
         }
         Simulate(R,Dt,Accel,&Frame,Eye,Audio);
-        if(R.Driven)
+        if(R.Driven && !R.External)
         {
             if(auto* Body=R.Body.Get())
             {

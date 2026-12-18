@@ -87,6 +87,12 @@ public:
     // An exhaust stroke the caller times itself, for machines that already
     // own their piston cadence.
     void Pulse(int32 Handle,double Strength=1.);
+    // For a caller that poses the body itself every frame: returns the mount's
+    // current tilt (to pre-multiply onto the pose's rotation) and lift in cm,
+    // and from then on the layer never writes that body. A body that carries
+    // many attached parts must use this, because a second transform write per
+    // frame moves every attached part a second time.
+    bool Sway(int32 Handle,FQuat& Tilt,double& LiftCm);
     // Runs the frame for every bound rig. Eye is the camera in world cm.
     void Step(float Dt,const FVector& Eye);
     bool Healthy(int32 Handle) const;
@@ -114,7 +120,7 @@ private:
         int32 Profile=-1;
         TWeakObjectPtr<USceneComponent> Root,Body;
         FTransform Rest=FTransform::Identity,Applied=FTransform::Identity;
-        bool Driven=false,HasLast=false,Valve=false;
+        bool Driven=false,HasLast=false,Valve=false,External=false;
         TideRig::FDrive In;
         FVector LastAt=FVector::ZeroVector,LastVel=FVector::ZeroVector,Accel=FVector::ZeroVector;
         double Pitch=0.,Roll=0.,PitchRate=0.,RollRate=0.,Bob=0.,BobRate=0.;
