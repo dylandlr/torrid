@@ -97,3 +97,76 @@ Each change below closes a bypass in the round above: a source state that breaks
 ## 2026-12-18: tests pinned to the frozen commit
 
 The test fixtures used to copy source from whatever branch was checked out. After the source fixes were merged into this branch, 75 fixtures lost their edit anchors. Fixtures and the recorded-verdict test now read commit 36b026d through `git archive`, so the suite gives the same results on any checkout. The live code is judged by running the gate, not by the tests.
+
+## 2026-12-18: round 3, EN-07 and SY-09 re-derived from the changed source
+
+The source on gate/r3 (186920d) changed both checks' code. DressPitch now reads `Plan=Plans[Layout]` from a 12x3 table, and the porter holds for anyone in her lane. Before this round EN-07 was UNKNOWN ("stock plan code ... differs") and SY-09 kept a note that was no longer true. Each change has tests in `RefuteRound3` in Tools/test_aaa_gate.py. They run on a copy of 186920d's Source/ and Docs/Spindle, pinned through `git archive` like the other fixtures (`R3_COMMIT`).
+
+- **EN-07: the Plans table model.** `stock_plan()` is transcribed again from the four Kind branches, at Midday, with Hand=+1, left to right. Salt fish: fish, salt heap or parcels per tray. Pear houses: pear (the first from the left is the large one), pitcher, or an empty tray. Potters: basin, pitcher (the first in N order is the large one) or crate; Spot runs right to left, so the plan reads backwards. Instrument makers: bell, saltbush or cuttlefish. `PLAN_CODE` holds the new branch hashes. The fix/all shape keeps its own model, `stock_plan_r1()` with `PLAN_CODE_R1`, so the fixtures at 36b026d still get the same verdicts. Any other branch text is UNKNOWN.
+
+  The gate reads the Plans table from the source. It must equal `PLANS` exactly, or the verdict is UNKNOWN. The table is used only in this exact sequence at the top level of DressPitch: `static const int Plans[12][3]={..};`, then `const int Layout=Pitch.Order%12;`, then `const int* Plan=Plans[Layout];`, then `if(Kind==0){`. `Plans` must appear exactly twice. These must also hold:
+  - Kind is `Pitch.Trade` and Hand is plus or minus 1.
+  - The source has one DressPitch.
+  - SpindleRows hands DressPitch the lease straight after the `++Entry` count, with nothing in between.
+  - No macro anywhere in Source/Torrid has the name of an identifier that DressPitch reads.
+  - The Stock lambda is the one that loads `SM_Vey_<ID>` (`STOCK_CODE`).
+  - Between the Stock lambda and the Moth tail, nothing outside the four branches calls Stock, touches Exhibits, or returns. The one exception is `if(!Near)return;`, the far tier, which draws no stock for any pitch.
+  - Spindle.inl touches Exhibits only in Stock. Anywhere in the source, an exhibit list is changed only by the brick's component cleanup in Borough.cpp.
+- **EN-07: the Moth pitch is compared by phase.** Before, the Moth order was only removed from the comparison. Now `moth_plans()` gives its goods by phase from the same Kind==0 branch:
+  - morning: fish and parcels in every tray;
+  - midday: three fish, the same as Plans row 11;
+  - evening: salt heap, fish, salt heap, the same as row 6 {1,0,1}.
+
+  The gate compares these with every other salt-fish order. A clash that depends on the Moth pitch is "possible", because no charter pitch may be titled Moth. This change makes the check stricter, never easier.
+
+  On gate/r3, EN-07 is UNKNOWN. No two non-Moth pitches of one trade share a plan: each trade holds orders 0 to 9, which are distinct modulo 12, and the twelve rows are twelve different mirror classes. But in the evening, the Moth stall shows the same goods in the same places as salt-fish order 6. Order 6 exists only if Salt(-12,3) gives the fish trade a third permit there. The gate does not compute Salt, so the verdict names this as missing.
+
+  By hand (not by the gate), `Key(-12,3,1103) % 4 == 0`. The fish trade then holds serials 0, 4 and 8, so order 6 exists, and the clash is real every evening. When `moth_plans()` is patched to a plan of its own, the verdict is PROVED. So the Moth evening plan is the only thing that stops PROVED.
+- **SY-09: the hold rule, modelled.** The old check asked whether the path depends on the player. Its note said "positions are a function of time only". Both are stale: her schedule clock now pauses while she holds (`T=Now-PorterStart-PorterHeld`).
+
+  `porter_hold()` reads these, each in its exact shape, or the verdict is UNKNOWN:
+  - PorterBlocked's lane test: 1.1 m ahead, 0.6 m to either side;
+  - the Afoot stages;
+  - `Blocked` and `Waiting`;
+  - the parking hold and its 3 s release;
+  - the CartBox;
+  - the overlap counter.
+
+  `porter_walk_into()` then runs a block test by model. For each place within the 0.45 m overlap radius of her path (a 0.05 m grid, plus points just inside the CartBox edges), it asks whether she comes within 0.45 m of a player who stands still there. PorterStage and PorterAt lag one frame, as in TendPorter.
+
+  On gate/r3, SY-09 is DISPROVED. Stage 1, the 0.52 m step from the walk line to the counter line, moves with no hold check. A player standing still at (-3.3, 1.85) m is 0.62 m off the walk line, so outside her stage 0 lane, and outside the CartBox. She steps to 0.10 m from them. She also resumes through a blocker: a player inside the cart's footprint at (-3.334, 1.54) holds her for 3 s, then she walks on to 0.41 m from them.
+
+  Her lane hold itself has no time release in this code. A player who stands still ahead of her in her lane holds her for good. The 3 s release applies only to the parking hold. Adding stage 1 to Afoot does not fix this, because the lane still points along the row while she steps across it, and the test shows it.
+- **SY-09: what counts, and what can still pass.**
+  - DISPROVED if `Blocked`, `Waiting` or PorterBlocked reads a clock (Now, PorterWaitSince, PorterHeld, Seconds(), ...).
+  - DISPROVED if the model finds a walk-into.
+  - UNKNOWN if the only places are where she is seated: she is seated with NoCollision at the west end of the walk, onto anyone standing there. Not a walk into them, but not 0 interpenetrations either.
+  - Otherwise, TESTED_ONLY only on a log line `MOTH porter waits N held S s overlaps 0 residents R` with N >= 1 (a hold happened). The line must be in a .log or .txt outside Docs/AAA and Saved/AAA. Any `overlaps K>0` line is DISPROVED.
+
+  The log speaks only while the counter is honest, so these are required:
+  - radius at least 0.45 m;
+  - `++PorterOverlaps` at the top of the `if(Stall){PorterAt=..}` block, under no other condition;
+  - PorterOverlaps set to 0 only where it is declared and in SeatPorter, and written nowhere else in the source;
+  - every write to the hold and schedule state anywhere in the source equals `PORTER_STATE_WRITES`;
+  - the porter is moved only by TendPorter's one transform;
+  - no macro has the name of an identifier that TendPorter reads.
+
+  The 36b026d shape, with no PorterBlocked, keeps its old DISPROVED reasoning, with the note corrected.
+- **Bypasses tried, and closed.** Each has a test. "Before" means this round's first version, which had none of these closures. A bypass that "worked" did so only when the model found nothing else; on gate/r3, SY-09 stays DISPROVED through the stage 1 witness.
+  - EN-07, each tried from a PROVED baseline with the Moth evening clash patched out:
+    - a dead table (`Plan=Plans[0]`), a repointed Plan, a Plan shadowed in a new scope, a changed table row, an early `return` before the table, `P.Exhibits.Reset()` after the branches, one mesh for every ID in Stock, `#define Order Trade`, `Lease.Order=0` before DressPitch, and a different dress function at the call site. Each is UNKNOWN.
+    - `P.Exhibits.SetNum(0)` in SpindleRows after DressPitch was PROVED before. It is UNKNOWN now.
+  - SY-09:
+    - a clock release in Blocked, or in Waiting: DISPROVED;
+    - a release in a macro: UNKNOWN, never TESTED_ONLY;
+    - stage 1 in Afoot, or stage 1 as a jump: still DISPROVED;
+    - a log in Docs/AAA, in Saved/AAA, in a .md file or in a C++ comment, or with waits 0: does not count;
+    - an overlap radius of 0.01, or the counter inside `if(false){..}`: UNKNOWN.
+    - These three were TESTED_ONLY with a fake good log: `PorterOverlaps=0` just before the leave line (closed while writing), PorterHeld wound back from ParkCart after a 3 s hold, and `Porter->AddRelativeLocation` from ParkCart. They are UNKNOWN now.
+- **Still open.**
+  - A committed .log/.txt cannot be told from a real run. A clean model plus any such file gives TESTED_ONLY.
+  - Engine-header macros are not seen.
+  - Whether the SM_Vey_<ID> assets load is not checked.
+  - The SY-09 model covers a still player only. It does not cover a moving player, residents or the rolling cart. It treats NoCollision as no physical push. With collision on, a SetRelativeTransform move with no sweep would still overlap.
+  - The model's seat finding (the spawn at FarX) means SY-09 cannot reach TESTED_ONLY on this shape even with a clean log, until her seat is kept clear of the player.
+- **Changed tests.** `test_distinct_plans_would_prove` and `test_clash_only_on_an_optional_order_is_unknown` patched `g.stock_plan` on the fix/all-shaped fixture. That shape is now modelled by `stock_plan_r1`, so they patch that instead. The assertions are unchanged.

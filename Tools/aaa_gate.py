@@ -24,11 +24,13 @@ Python 3.11 standard library only. The gate only reads files.
 from __future__ import annotations
 
 import argparse
+import collections
 import ast
 import dataclasses
 import hashlib
 import itertools
 import json
+import math
 import re
 import subprocess
 import sys
@@ -1137,15 +1139,64 @@ def kind_branches(dp):
     return out
 
 
-# sha256[:16] of each stock branch with comments and all whitespace removed (fix/all, 2026-12-18).
-# stock_plan() below transcribes exactly that code; any edit to a branch leaves EN-07 UNKNOWN until
-# the model is re-derived from the new code.
-PLAN_CODE = {0: "836d3411d973607d", 1: "b285f2992e845a87", 2: "dad61a5724806b0b", 3: "332d5c09349de6e1"}
+# sha256[:16] of each stock branch with comments and all whitespace removed. Two code shapes are modelled, each
+# transcribed exactly; any other branch text leaves EN-07 UNKNOWN until the model is re-derived from the new code.
+# gate/r3 (186920d): each branch reads Plan=Plans[Layout] from the 12x3 table PLANS below; stock_plan() models it.
+PLAN_CODE = {0: "87e949e1b34f97a0", 1: "7cdc6f00584b3991", 2: "4877702796fe4e25", 3: "ead66df3a2750f39"}
+# fix/all (2026-12-18): per-trade arithmetic on Layout (Odd, Heap, Best, Fill, Basin, Flip, Twin, Bell, Pick); stock_plan_r1().
+PLAN_CODE_R1 = {0: "836d3411d973607d", 1: "b285f2992e845a87", 2: "dad61a5724806b0b", 3: "332d5c09349de6e1"}
+# The Stock lambda both shapes share: a casting is SM_Vey_<ID>, so the ID names the goods. Hashed like the branches.
+STOCK_CODE = "5260199b1bc177db"
+# 'static const int Plans[12][3]' in DressPitch, as stock_plan() reads it. The source must hold exactly this table.
+PLANS = ((0, 1, 2), (0, 0, 1), (1, 0, 2), (0, 2, 0), (0, 1, 1), (0, 0, 2),
+         (1, 0, 1), (0, 2, 1), (0, 1, 0), (0, 2, 2), (2, 0, 2), (0, 0, 0))
 
 
 def stock_plan(kind, layout):
-    """Goods of a non-Moth pitch (Phase is Midday) per slot, left to right in pitch-local X with Hand=+1,
-    as (goods, scale). Transcribed from DressPitch with Layout=Pitch.Order%12; Twist only turns each piece."""
+    """Goods of a non-Moth pitch (Phase is Midday) per place, left to right in pitch-local X with Hand=+1,
+    as (goods, scale). Transcribed from DressPitch on gate/r3: Plan=Plans[Layout], Layout=Pitch.Order%12;
+    Twist only turns each piece. Goods that are not castings are named: salt heap, parcels, empty tray, crate."""
+    plan = PLANS[layout]
+    if kind == 0:  # X=N*.844, N=-1..1 reads Plan[N+1]: 0 fish S02 at 1.21-.12*N, 1 salt heap (D.Flare), 2 parcels
+        return tuple(("S02", round(1.21 - .12 * n, 2)) if plan[n + 1] == 0 else ("salt heap", 1.0) if plan[n + 1] == 1
+                     else ("parcels", 1.0) for n in (-1, 0, 1))
+    if kind == 1:  # X=N*.81 reads Plan[N+1]: 0 pear S10 (the first from the left 1.97, later 1.6), 1 pitcher S03 1.32, 2 tray left empty
+        out, best = [], True
+        for n in (-1, 0, 1):
+            g = plan[n + 1]
+            if g == 0:
+                out.append(("S10", 1.97 if best else 1.6))
+                best = False
+            else:
+                out.append(("S03", 1.32) if g == 1 else ("empty tray", 1.0))
+        return tuple(out)
+    if kind == 2:  # Spot={Hand*.914,0,-Hand*.882}, N=0..2 reads Plan[N]: 0 basin S01 (1.48 at N==1, else 1.16),
+        # 1 pitcher S03 (the first in N order 1.39, later 1.11), 2 straw crate (boxes and a flare)
+        spot, large = {}, True
+        for n in range(3):
+            g = plan[n]
+            if g == 0:
+                spot[n] = ("S01", 1.48 if n == 1 else 1.16)
+            elif g == 1:
+                spot[n] = ("S03", 1.39 if large else 1.11)
+                large = False
+            else:
+                spot[n] = ("crate", 1.0)
+        return tuple(spot[i] for i in (2, 1, 0))  # X order with Hand=+1: -.882, 0, .914
+    # Spot={-.815*Hand,0,Hand*.87}, N=0..2 reads Plan[N]: 0 bell S07 1.34, 1 saltbush S05 1.12, 2 cuttlefish S09 1.05
+    return tuple(("S07", 1.34) if g == 0 else ("S05", 1.12) if g == 1 else ("S09", 1.05) for g in plan)
+
+
+def moth_plans():
+    """The Moth pitch's goods by phase, from the same Kind==0 branch (both shapes): Fish=Moth||..., so every tray
+    holds fish; the morning adds parcels to each tray; in the evening only the centre fish stays, salt on the others."""
+    return {"morning": (("S02+parcels", 1.33), ("S02+parcels", 1.21), ("S02+parcels", 1.09)),
+            "midday": (("S02", 1.33), ("S02", 1.21), ("S02", 1.09)),
+            "evening": (("salt heap", 1.0), ("S02", 1.21), ("salt heap", 1.0))}
+
+
+def stock_plan_r1(kind, layout):
+    """The fix/all shape (PLAN_CODE_R1): goods per slot, left to right with Hand=+1, as (goods, scale)."""
     L = layout
     if kind == 0:  # Odd=Layout%3-1; Heap=Layout/3%2==0; Fish=(Layout<6)==(N!=Odd); salt heap or parcels on the others
         odd, heap = L % 3 - 1, (L // 3) % 2 == 0
@@ -1219,9 +1270,28 @@ def charter_orders(r, sp):
     return sure, maybe, main_fish, {k: counts[k] for k in parcels}
 
 
+DRESS = r"static void DressPitch\(FPen& P,const FSpindle& Pitch\)"
+
+
+def plans_table(dpb):
+    """gate/r3 shape: the Plans table, Layout and Plan declared together and read only by the stock branches.
+    Returns the table as parsed. Anything else is Unparsed, so the model never reads a table the code does not use."""
+    flat = re.sub(r"\s+", "", dpb)
+    m = req(re.search(r"staticconstintPlans\[12\]\[3\]=\{((?:\{-?\d+,-?\d+,-?\d+\},?){12})\};", flat), "static const int Plans[12][3]")
+    table = tuple(tuple(int(x) for x in row) for row in re.findall(r"\{(-?\d+),(-?\d+),(-?\d+)\}", m.group(1)))
+    # Declared at the body's top level and followed at once by Layout, Plan and the stock branches: no return, scope
+    # or condition between the table and its use, and no second Plans (say a live one in another #if branch).
+    req(flat[m.end():].startswith("constintLayout=Pitch.Order%12;constint*Plan=Plans[Layout];if(Kind==0){"),
+        "Plans, Layout, Plan and the stock branches in sequence")
+    decl = req(re.search(r"\bstatic\s+const\s+int\s+Plans\b", dpb), "Plans declaration")
+    req(depth_at(dpb, decl.start()) == 0, "Plans at DressPitch top level")
+    req(len(re.findall(r"\bPlans\b", dpb)) == 2, "Plans declared once and read once (Plans[Layout])")
+    return table
+
+
 def en07(r):
     sp = r.text(SPINDLE)
-    dp = body(sp, r"static void DressPitch\(FPen& P,const FSpindle& Pitch\)")
+    dp = body(sp, DRESS)
     names = {0: "salt fish", 1: "pear houses", 2: "potters", 3: "instrument makers"}
     if "Pitch.Order" not in strip_code(dp):
         branches, seeded = trade_stock(dp)
@@ -1233,42 +1303,102 @@ def en07(r):
                       "Counterexample: any two pear-house pitches carry the identical set " + str(branches.get(1)) +
                       ". ASSUMPTION: rotation/scale jitter is not a distinct layout.")
     code = blank(sp)
-    dpb = body(code, r"static void DressPitch\(FPen& P,const FSpindle& Pitch\)")
+    dpb = body(code, DRESS)
     req(re.search(r"\bconst int Layout=Pitch\.Order%12;", dpb) and len(re.findall(r"\bLayout\s*=(?!=)", dpb)) == 1, "Layout=Pitch.Order%12")
+    req("const int Kind=Pitch.Trade,Seed=Pitch.Seed;" in dpb and "const double Hand=Seed%2?-1.:1.;" in dpb, "Kind=Pitch.Trade, Hand=+-1")
     req("const bool Moth=Pitch.Title.StartsWith(TEXT(\"Moth Salt Fish\"));" in dpb and "const int Phase=Moth?GMarketPhase:MarketMidday;" in dpb,
         "non-Moth pitches dress at midday")
-    got = {k: hashlib.sha256(re.sub(r"\s+", "", t).encode()).hexdigest()[:16] for k, t in kind_branches(dpb).items()}
-    changed = [names[k] for k in got if got[k] != PLAN_CODE[k]]
-    if changed:
+    # One DressPitch in the source, called with the lease just added to the block; no macro may rename anything it reads.
+    srcs = {rel: blank(r.text(rel)) for rel in r.glob(SRC + "*") if rel.endswith((".inl", ".cpp", ".h"))}
+    req(sum(len(re.findall(r"\bvoid\s+DressPitch\s*\(", t)) for t in srcs.values()) == 1, "one DressPitch definition")
+    idents = set(re.findall(r"\b[A-Za-z_]\w*\b", dpb))
+    macros = sorted({m for t in srcs.values() for m in re.findall(r"^[ \t]*#[ \t]*(?:define|undef)[ \t]+(\w+)", t, re.M)} & idents)
+    req(not macros, f"no macro named like an identifier DressPitch reads ({macros[:3]})")
+    # The castings a pitch shows are the Stock lambda's P.Exhibits.Add calls: nothing else in Spindle.inl touches
+    # Exhibits, and nowhere in the source is an exhibit list changed except the brick's own component cleanup.
+    req(len(re.findall(r"\bExhibits\b", blank(sp, strings=True))) == 1, "Spindle.inl touches Exhibits only in Stock")
+    edits = [(rel, m.group(0)) for rel, t in srcs.items() for m in re.finditer(
+        r"Exhibits\s*(?:\[[^\]]*\])?\s*(?:=(?!=)|\+=)|Exhibits\s*(?:\[[^\]]*\])?\s*(?:\.|->)\s*(?!Add\b|Num\b|IsValidIndex\b|Contains\b)\w+\s*\("
+        r"|&\s*(?:\w+\s*(?:\.|->)\s*)?Exhibits\b|Swap\(\s*(?:\w+\s*(?:\.|->)\s*)?Exhibits", t)]
+    req(len(edits) == 1 and edits[0][0] == BOROUGH and "Exhibit->DestroyComponent();Exhibits.Reset();" in re.sub(r"\s+", "", srcs[BOROUGH]),
+        f"exhibit lists changed only by the brick's component cleanup ({edits[:3]})")
+    stock = dpb.find("auto Stock=[&]")
+    req(stock >= 0 and dpb.count("auto Stock=") == 1, "one Stock lambda")
+    stock_end = brace_body(dpb, dpb.index("{", stock))[1]
+    req(hashlib.sha256(re.sub(r"\s+", "", dpb[stock:stock_end]).encode()).hexdigest()[:16] == STOCK_CODE,
+        "Stock lambda loads SM_Vey_<ID> (changed: re-derive the model)")
+    kb = kind_branches(dpb)
+    got = {k: hashlib.sha256(re.sub(r"\s+", "", t).encode()).hexdigest()[:16] for k, t in kb.items()}
+    if got == PLAN_CODE:
+        shape, table = "Plans table", plans_table(dpb)
+        req(table == PLANS, f"Plans table in the source differs from the modelled table: {table}")
+        model = lambda k, L: stock_plan(k, L)  # noqa: E731 (looked up at call time)
+    elif got == PLAN_CODE_R1:
+        shape, model = "fix/all arithmetic", (lambda k, L: stock_plan_r1(k, L))  # noqa: E731
+        req(not re.search(r"\bPlans?\b", dpb), "no Plan table in the fix/all shape")
+    else:
+        changed = [names[k] for k in got if got[k] != PLAN_CODE[k]]
         raise Unparsed(f"stock plan code for {changed} differs from the transcribed model (re-derive stock_plan)")
+    # Between the Stock lambda and the Moth-only tail, goods come only from the four branches: no casting added and
+    # no exhibit removed or replaced outside them, so the branches are the whole stock of a non-Moth pitch.
+    first = dpb.index("if(Kind==0)")
+    tail = req(dpb.find("if(!Moth)return;") + 1, "if(!Moth)return;") - 1
+    pos = first
+    for pat in (r"if\(Kind==0\)\s*\{", r"\s*else if\(Kind==1\)\s*\{", r"\s*else if\(Kind==2\)\s*\{", r"\s*else\s*\{"):
+        pos = brace_body(dpb, re.compile(pat).match(dpb, pos).end() - 1)[1]
+    outside = dpb[:stock] + " " * (stock_end - stock) + dpb[stock_end:first] + " " * (pos - first) + dpb[pos:tail]
+    for lam in re.finditer(r"\[[&=]?\]\s*\([^()]*\)\s*(?:->\s*\w+\s*)?\{", outside):  # a lambda's own return is not DressPitch's
+        e = brace_body(outside, lam.end() - 1)[1]
+        outside = outside[:lam.start()] + " " * (e - lam.start()) + outside[e:]
+    # The one early return allowed: the far tier (LOD 1) draws no stock at all, for every pitch alike.
+    req("const bool Near=P.BlockData.LOD==2;" in dpb and outside.count("if(!Near)return;") <= 1, "Near is the LOD 2 tier")
+    outside = outside.replace("if(!Near)return;", "")
+    req(not re.search(r"\bStock\s*\(|\bExhibits\b|\breturn\b|\bgoto\b|\bthrow\b", outside), "goods only from the stock branches; no early return")
+    req(depth_at(dpb, first) == 0 and depth_at(dpb, tail) == 0, "stock branches and Moth tail at top level")
     sure, maybe, main_fish, counts = charter_orders(r, code)
+    rows = re.sub(r"\s+", "", body(code, r"static void SpindleRows\("))
+    req("++Entry;FSpindleLease{Room.Mid,U,Trade,Seed,Sign,Entry};Block.Pitches.Add(Lease);if(Control)continue;DressPitch(P,Lease);" in rows
+        and re.search(r"intEntry=[^;]+;for\(constauto&Other:Block\.Pitches\)if\(Other\.Trade==Trade\)\+\+Entry;FSpindleLease", rows),
+        "DressPitch gets the lease with its register Entry unchanged")
     # Different trades never share a plan: their castings differ (S02 / S10+S03 / S01+S03 / S07+S05+S09).
     cross = [(a, b) for a, b in itertools.combinations(range(4), 2)
-             if {plan_strict(stock_plan(a, L)) for L in range(12)} & {plan_strict(stock_plan(b, L)) for L in range(12)}]
+             if {plan_strict(model(a, L)) for L in range(12)} & {plan_strict(model(b, L)) for L in range(12)}]
     req(not cross, f"trades {cross} share a stock plan")
 
     def pairs(orders, key):
-        return [(a, b) for a, b in itertools.combinations(sorted(set(orders)), 2) if key(stock_plan(t, a % 12)) == key(stock_plan(t, b % 12))]
-    robust, possible, lenient = {}, {}, 0
+        return [(a, b) for a, b in itertools.combinations(sorted(set(orders)), 2) if key(model(t, a % 12)) == key(model(t, b % 12))]
+    # The Moth pitch is the one salt-fish permit whose title starts 'Moth Salt Fish'. Its goods follow the phase, not
+    # its Layout (moth_plans), so it is compared by phase with every other salt-fish order it might meet.
+    mplans = moth_plans()
+
+    def moth_hits(orders, m):
+        return [(f"Moth {ph}", o) for ph, mp in mplans.items() for o in sorted(set(orders))
+                if o != m and plan_strict(mp) == plan_strict(model(0, o % 12))]
+    robust, possible, lenient, moth_possible = {}, {}, 0, []
     for t in range(4):
-        # The Moth pitch is the one salt-fish permit dressed by the Moth-only tail; it may hold any main-parcel fish order.
+        # The Moth pitch may hold any main-parcel fish order, or (None) no charter pitch is titled Moth.
         moths = [None] + main_fish if t == 0 else [None]
-        found = {m: pairs([o for o in sure[t] if o != m], plan_strict) for m in moths}
+        found = {m: pairs([o for o in sure[t] if o != m], plan_strict) + (moth_hits(sure[t], m) if t == 0 and m is not None else [])
+                 for m in moths}
         common = sorted(set.intersection(*(set(x) for x in found.values())))
         if common:
             robust[names[t]] = common[:3]
         elif all(found.values()):
             robust[names[t]] = {f"Moth order {m}": x[0] for m, x in found.items() if m is not None}
         pm = pairs(maybe[t], plan_strict)
+        if t == 0:
+            moth_possible = sorted({h for m in main_fish for h in moth_hits(maybe[t], m)})
+            pm += moth_possible
         if pm:
             possible[names[t]] = pm[:3]
         lenient += len(pairs(maybe[t], lambda p: p))
     total = sum(counts.values())
-    measured = (f"{total} charter pitches (Street.json counts {dict((f'{i},{j}', n) for (i, j), n in counts.items())}); "
+    measured = (f"{shape}; {total} charter pitches (Street.json counts {dict((f'{i},{j}', n) for (i, j), n in counts.items())}); "
                 f"orders per trade {dict((names[t], sorted(set(maybe[t]))) for t in range(4))}; "
                 f"same-trade order pairs with the same castings in the same places (scale/twist ignored, mirror = same) "
                 f"for every Salt and Moth order {robust}; for some Salt {possible}; "
-                f"pairs alike when size classes and mirror images count as different {lenient}")
+                f"pairs alike when size classes and mirror images count as different {lenient}; "
+                f"Moth pitch by phase against other salt-fish orders {moth_possible}")
     if robust:
         v, miss = DISPROVED, []
     elif total != CHARTER_PITCHES:
@@ -1278,25 +1408,34 @@ def en07(r):
         v, miss = UNKNOWN, [f"Street.json survey of all {CHARTER_PITCHES} charter pitches (it records {total})"]
     elif possible:
         v, miss = UNKNOWN, ["Salt of parcels (-12,3) and (-11,3): which trade holds a third permit"]
+        if moth_possible:
+            miss.append(f"whether salt-fish order(s) {sorted({o for _, o in moth_possible})} exist and a 'Moth Salt Fish' pitch "
+                        f"is on the charter: the Moth pitch's {sorted({p for p, _ in moth_possible})} goods match their plan")
     else:
         v, miss = PROVED, []
     note = ("ASSUMPTION (contract): scale, twist and handedness do not make a distinct layout. "
             "Adjacency is not enumerated: different trades never share a plan, so two neighbours share all five "
-            "attributes only if same-trade pitches share a plan.")
+            "attributes only if same-trade pitches share a plan. Not checked: that each SM_Vey_<ID> asset loads "
+            "(a missing one logs 'SPINDLE missing goods' and drops that piece), and engine-header macros. Stock is drawn "
+            "at the near tier (LOD 2) only; the far tier returns before it for every pitch alike.")
+    if moth_possible:
+        ph, o = moth_possible[0]
+        note = (f"Possible clash: the {ph} goods {mplans[ph.split()[1]]} equal salt-fish order {o}'s plan "
+                f"{model(0, o % 12)}; order {o} exists only if its parcel's Salt gives the fish trade a third permit. " + note)
     # Prefer a counterexample that needs only 'scale is not a layout' (identical castings, same places, no mirror).
     plain = [(k, a, b) for k in (1, 2, 3, 0) if names[k] in robust and isinstance(robust[names[k]], list)
-             for a, b in robust[names[k]] if [g for g, _ in stock_plan(k, a)] == [g for g, _ in stock_plan(k, b)]]
+             for a, b in robust[names[k]] if isinstance(a, int) and [g for g, _ in model(k, a)] == [g for g, _ in model(k, b)]]
     if plain:
         k, a, b = plain[0]
         note = (f"Counterexample: {names[k]} orders {a} and {b} carry the same castings in the same places, "
-                f"{stock_plan(k, a)} vs {stock_plan(k, b)} (goods, scale, left to right); they differ only in scale and twist. " + note)
+                f"{model(k, a)} vs {model(k, b)} (goods, scale, left to right); they differ only in scale and twist. " + note)
     if v == DISPROVED and not lenient:
         note += (" Every same-trade pair differs once size classes and mirror images count as different, so this "
                  "verdict rests on the contract's ASSUMPTION; the owner can revise it.")
     return Result("EN-07", "environment", v, measured,
                   "same-trade pitches differ in item set or arrangement (not only twist/handedness); no two adjacent pitches share all five attributes",
-                  [at(SPINDLE, sp, "const int Layout=Pitch.Order%12;"), at(SPINDLE, sp, "int Entry=Main?"), at(BOROUGH, r.text(BOROUGH), "int Order=0;"),
-                   D + "Street.json"], note, missing=miss)
+                  [at(SPINDLE, sp, "const int Layout=Pitch.Order%12;"), at(SPINDLE, sp, "static const int Plans[12][3]"),
+                   at(SPINDLE, sp, "int Entry=Main?"), at(BOROUGH, r.text(BOROUGH), "int Order=0;"), D + "Street.json"], note, missing=miss)
 
 
 def top_statements(text):
@@ -1609,20 +1748,229 @@ def sy08(r):
                   "Prompt is Near->Trade==Stop.Trade, not a visible UI prompt; true by definition at non-counter stops.")
 
 
+PORTER_STATE = r"PorterHeld|PorterStart|PorterWaitSince|PorterLast|PorterStage|PorterAt|PorterWaiting"
+# Every write to the porter's hold and schedule state in the source on gate/r3 (whitespace removed, declarations not
+# included). Any other write, anywhere (a helper that winds PorterHeld back after 3 s, say), is not modelled.
+PORTER_STATE_WRITES = sorted([
+    "PorterLast=0.", "PorterWaitSince=0.", "PorterHeld=0.",  # declarations after the first name on their line
+    "PorterStage=-1", "PorterWaiting=false",  # RetirePorter
+    "PorterStart=FPlatformTime::Seconds()", "PorterLast=PorterStart", "PorterStage=0", "PorterHeld=0.",  # SeatPorter
+    "PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY",
+    "PorterWaitSince=Now", "PorterHeld+=", "PorterWaiting=Waiting", "PorterLast=Now", "PorterStage=-1",  # TendPorter
+    "PorterStage=Stage", "PorterAt=Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y"])
+
+
+def porter_state_writes(texts):
+    pat = re.compile(r"(?<![\w&.>])(%s)(\+=|-=|\*=|/=|=(?!=)[^,;]*|\+\+|--)|(?:\+\+|--|(?<!&)&(?!&))(%s)\b" % (PORTER_STATE, PORTER_STATE))
+    return sorted(m.group(0) for t in texts for m in pat.finditer(re.sub(r"\s+", "", blank(t))))
+
+
+def porter_hold(code):
+    """The porter's hold rule on gate/r3 (Porter.inl, comments and #if 0 blanked), read into numbers: the lane test
+    in PorterBlocked, the stages that test it (Afoot), the parking hold and its time release, the CartBox, and the
+    overlap counter. Unparsed unless the code has exactly this shape, so a model is never read from other code."""
+    pb = re.sub(r"\s+", "", body(code, r"bool PorterBlocked\(const V& At,const V& Forward\)const"))
+    lane = req(re.match(r"constVLane=Forward\.GetSafeNormal\(\);autoAhead=\[&\]\(constV&Who,doubleReach\)\{constVD=Who-At;"
+                        r"constdoubleAlong=Dot\(D,Lane\);returnAlong>0\.&&Along<Reach&&FMath::Abs\(Dot\(D,Left\(Lane\)\)\)<([\d.]+);\};"
+                        r"if\(Ahead\(Here,([\d.]+)\)\)returntrue;", pb), "PorterBlocked: the player ahead in her lane")
+    tp = re.sub(r"\s+", "", body(code, r"void TendPorter\(\)"))
+    afoot = req(re.search(r"constboolAfoot=((?:PorterStage==\d\|\|)*PorterStage==\d);", tp), "Afoot stages")
+    blocked = req(re.search(r"constboolBlocked=([^;]*);", tp), "Blocked").group(1)
+    parking = req(re.search(r"constboolParking=Stall&&PorterStage==0&&Now-PorterStart-PorterHeld>=Stages\[0\]&&CartBox\(\*Stall\)"
+                            r"\.Contains\(Here\)(&&!\(PorterWaiting&&Now-PorterWaitSince>([\d.]+)\))?;", tp), "Parking")
+    for line in ("constboolWaiting=Blocked||Parking;",
+                 "if(Waiting){if(!PorterWaiting){++PorterWaits;PorterWaitSince=Now;}PorterHeld+=Now-PorterLast;}",
+                 "PorterWaiting=Waiting;PorterLast=Now;constdoubleT=Now-PorterStart-PorterHeld;",
+                 "PorterAt=Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y;"):
+        req(line in tp, f"TendPorter: {line}")
+    # The clock pauses only for a hold: no other write to PorterHeld, PorterStart or PorterWaitSince while she walks.
+    req(len(re.findall(r"\bPorter(?:Held|Start|WaitSince)(?:\+=|-=|=(?!=))", tp)) == 2, "hold clock written only by the hold")
+    # The overlap test runs every frame she is placed: in the top-level 'if(Stall){PorterAt=..;..}' block after the move.
+    blk = req(re.search(r"if\(Stall\)\{PorterAt=Stall->Centre\+Stall->Axis\*X\+Left\(Stall->Axis\)\*Y;", tp), "if(Stall){PorterAt=..}")
+    req(depth_at(tp, blk.start()) == 0, "overlap block at TendPorter top level")
+    inner = brace_body(tp, blk.end() - len("PorterAt=Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y;") - 1)[0]
+    over = req(re.search(r"(?:^|;|\})if\(\(Here-PorterAt\)\.Size\(\)<([\d.]+)\)\+\+PorterOverlaps;", inner), "overlap counter")
+    req(depth_at(inner, over.start()) == 0, "overlap counter not nested in another condition")
+    flat = re.sub(r"\s+", "", code)
+    writes = re.findall(r"PorterOverlaps(?:\+\+|\+=|-=|--|=(?!=)[^,;]*)|(?:\+\+|--)PorterOverlaps|&PorterOverlaps", flat)
+    req(writes.count("++PorterOverlaps") == 1 and writes.count("PorterOverlaps=0") == 2 and len(writes) == 3
+        and "intPorterOverlaps=0," in flat and "PorterOverlaps=0;" in re.sub(r"\s+", "", body(code, r"void SeatPorter\(\)")),
+        "PorterOverlaps counted only by the overlap test, set to 0 only where declared and when she is seated")
+    req('"MOTHporterwaits%dheld%.1fsoverlaps%dresidents%d"),PorterWaits,PorterHeld,PorterOverlaps,PorterBrushes);' in flat,
+        "the leave line logs PorterOverlaps")
+    box = req(re.search(r"FObstacleCartBox\(constFSpindle&Stall\)const\{return\{Stall\.Centre\+Stall\.Axis\*CartX\+Left\(Stall\.Axis\)\*CartY,"
+                        r"Stall\.Axis,V\(([^,()]+),([^,()]+)\)\};\}", flat), "CartBox")
+    return {"lane": float(lane.group(1)), "reach": float(lane.group(2)),
+            "afoot": {int(k) for k in re.findall(r"PorterStage==(\d)", afoot.group(1))}, "blocked": blocked,
+            "release": float(parking.group(2)) if parking.group(1) else None, "radius": float(over.group(1)),
+            "box": (cexpr(box.group(1), {}), cexpr(box.group(2), {}))}
+
+
+def porter_walk_into(run, hold, dt=1 / 20):
+    """Static-player block test by model: for every place within the overlap radius of her path (0.05 m grid), does
+    she come within the radius of a player who stands still there? She holds for good (Blocked has no release) while
+    the player is ahead in her lane on an Afoot stage; before parking she holds while the player is in CartBox, and
+    walks on after 'release' seconds. PorterStage and PorterAt lag one frame, as in TendPorter. Returns one witness per
+    place, at its closest approach before any lasting hold: (x, y, distance, stage, held first, already within the
+    radius on her first step, i.e. she is seated onto the player), pitch-local metres."""
+    env, st = run["env"], run["st"]
+    cx, cy, hx, hy = env["CartX"], env.get("CartY", 0.), hold["box"][0], hold["box"][1]
+    path, t = [], 0.0
+    while t < st[5]:
+        s = run["stage"](t)
+        path.append((t, s) + run["where"](s, t))
+        t += dt
+    cells = collections.defaultdict(list)
+    for i, (_, _, x, y) in enumerate(path):
+        cells[(math.floor(x / 1.3), math.floor(y / 1.3))].append(i)
+    i0 = next(i for i, p in enumerate(path) if p[0] >= st[0])
+    rad, g = hold["radius"], .05
+    cand = set()
+    for _, _, x, y in path:
+        for gx in range(math.floor((x - rad) / g), math.ceil((x + rad) / g) + 1):
+            for gy in range(math.floor((y - rad) / g), math.ceil((y + rad) / g) + 1):
+                if (gx * g - x) ** 2 + (gy * g - y) ** 2 < rad * rad:
+                    cand.add((round(gx * g, 3), round(gy * g, 3)))
+    # Places just inside the CartBox edges, which a grid can step over: there the parking hold, then its release, decide.
+    for k in range(-20, 21):
+        fx = cx + hx * k / 20.5
+        cand |= {(round(fx, 3), round(cy + sy * (hy - .005), 3)) for sy in (-1, 1)}
+    out = []
+    for px, py in sorted(cand):
+        in_box = abs(px - cx) < hx and abs(py - cy) < hy
+        near = {i for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                for i in cells.get((math.floor(px / 1.3) + dx, math.floor(py / 1.3) + dy), ())}
+        held, best = False, None
+        for i in sorted(near | {i0}):
+            if i == 0:
+                continue
+            _, s0, ax, ay = path[i - 1]
+            sign = 1 if s0 < 4 else -1
+            along, side = (px - ax) * sign, abs(py - ay)
+            if s0 in hold["afoot"] and 0 < along < hold["reach"] and side < hold["lane"]:
+                break  # held for as long as the player stands there
+            if s0 == 0 and path[i][0] >= st[0] and in_box:
+                if hold["release"] is None:
+                    break
+                held = True  # parking hold, then she walks on after the release time
+            _, s1, bx, by = path[i]
+            d = math.hypot(px - bx, py - by)
+            if d < rad and (best is None or d < best[2]):
+                best = (round(px, 3), round(py, 3), round(d, 2), s1, held, best[5] if best else i == 1)
+        if best:
+            out.append(best)
+    return out
+
+
+def run_texts(r):
+    """Run logs anywhere in the repository except the gate's own folders (Docs/AAA, Saved/AAA): .log and .txt."""
+    return [(p, (r.root / p).read_text(encoding="utf-8", errors="replace")) for p in r.glob("**/*") if p.endswith((".log", ".txt"))]
+
+
 def sy09(r):
-    po, doc = r.text(PORTER), r.text(DOC)
-    nocol = "C->SetCollisionEnabled(ECollisionEnabled::NoCollision);" in body(po, r"void SeatPorter\(\)")
-    tp = body(po, r"void TendPorter\(\)")
-    uses_player = bool(re.search(r"\bHere\b|Allowed\(", tp))
-    solid_only_parked = "B->Solid.Add" in body(po, r"void ParkCart\(\)") and "Solid" not in tp.replace("ParkCart", "")
-    admitted = "she walks through; no avoidance" in doc
-    v = DISPROVED if nocol and not uses_player else UNKNOWN
-    return Result("SY-09", "systems", v,
-                  f"porter NoCollision {nocol}; path depends on player {uses_player}; cart solid only when parked {solid_only_parked}",
-                  "0 interpenetrations in a scripted block test",
-                  [at(PORTER, po, "NoCollision"), at(PORTER, po, "void ParkCart()"), at(DOC, doc, "no avoidance")],
-                  "Positions are a function of time only, so a player standing on the walk line is passed through" +
-                  (" (Spindle.md admits it)." if admitted else "."))
+    po = r.text(PORTER)
+    code = blank(po)
+    nocol = "C->SetCollisionEnabled(ECollisionEnabled::NoCollision);" in body(code, r"void SeatPorter\(\)")
+    tp = body(code, r"void TendPorter\(\)")
+    srcs = [r.text(rel) for rel in r.glob(SRC + "*") if rel.endswith((".inl", ".cpp", ".h"))]
+    if not re.search(r"\bPorterBlocked\s*\(", tp):
+        # 36b026d shape: no hold at all. Her positions are a function of the time since she was seated.
+        uses_player = bool(re.search(r"\bHere\b|Allowed\(", tp))
+        v = DISPROVED if nocol and not uses_player else UNKNOWN
+        return Result("SY-09", "systems", v, f"porter NoCollision {nocol}; no hold rule; path depends on player {uses_player}",
+                      "0 interpenetrations in a scripted block test", [at(PORTER, po, "NoCollision"), at(PORTER, po, "void ParkCart()")],
+                      "No avoidance: her positions are a function of the time since she was seated, so a player standing on "
+                      "the walk line is passed through.")
+    # A macro can hide a release or rename what the model reads; with one, the code is not what it reads as.
+    idents = set(re.findall(r"\b[A-Za-z_]\w*\b", tp + body(code, r"bool PorterBlocked\(const V& At,const V& Forward\)const")))
+    macros = sorted({m for t in srcs for m in re.findall(r"^[ \t]*#[ \t]*(?:define|undef)[ \t]+(\w+)", blank(t), re.M)} & idents)
+    req(not macros, f"no macro named like an identifier TendPorter reads ({macros[:3]})")
+    writes = porter_state_writes(srcs)
+    req(writes == PORTER_STATE_WRITES, f"porter hold/schedule state written only as modelled ({sorted(set(writes) ^ set(PORTER_STATE_WRITES))[:3]})")
+    moves = [m.group(1) for t in srcs for m in re.finditer(r"\bPorter\s*->\s*(\w+)\s*\(", blank(t))]
+    req(moves.count("SetRelativeTransform") == 1 and not [x for x in moves if re.match(r"Set\w*(?:Location|Rotation|Transform)|Add\w*|Attach\w*|Teleport", x)
+                                                          and x != "SetRelativeTransform"], "the porter is moved only by TendPorter's one transform")
+    req(not any(re.search(r"PorterOverlaps\s*(?:\+\+|--|[-+*/]?=(?!=))|(?:\+\+|--|&)\s*PorterOverlaps", blank(r.text(rel)))
+                for rel in r.glob(SRC + "*") if rel != PORTER and rel.endswith((".inl", ".cpp", ".h"))),
+        "PorterOverlaps written only in Porter.inl")
+    bl = re.sub(r"\s+", "", req(re.search(r"\bconst bool Blocked=([^;]*);", tp), "Blocked").group(1))
+    wt = re.sub(r"\s+", "", req(re.search(r"\bconst bool Waiting=([^;]*);", tp), "Waiting").group(1))
+    pbb = re.sub(r"\s+", "", body(code, r"bool PorterBlocked\(const V& At,const V& Forward\)const"))
+    clock = r"\bNow\b|PorterWaitSince|PorterHeld|PorterLast|PorterStart|\bT\b|\bDt\b|Seconds\(|PorterWaits|GetWorld"
+    timed = next((f"{n}={x}" for n, x in (("Blocked", bl), ("Waiting", wt), ("PorterBlocked", pbb)) if re.search(clock, x)), None)
+    if timed:  # the lane hold itself ends on a clock: a player who stands still in her lane is walked into
+        return Result("SY-09", "systems", DISPROVED, f"porter NoCollision {nocol}; lane hold {timed[:160]} reads a clock",
+                      "0 interpenetrations in a scripted block test", [at(PORTER, po, "const bool Blocked=")],
+                      "Counterexample: a player who stands still ahead of her in her lane is held for, then walked through, "
+                      "once the clock in Blocked runs out.")
+    hold = porter_hold(code)
+    req(hold["blocked"] == "Stall&&Afoot&&PorterBlocked(PorterAt,PorterStage<4?Stall->Axis:-Stall->Axis)", "Blocked: the lane test on Afoot stages")
+    req(hold["radius"] >= .45, f"overlap radius {hold['radius']} m is at least the 0.45 m it was set at")
+    model = porter_model(po)
+    env = model["env"]
+    req("CartY" in env, "CartY")
+    doc = r.text(DOC)
+    speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
+    run = porter_run(model, speed)
+    moving = sorted(s for s in range(6) if run["where"](s, (st0 := (run["st"][s - 1] if s else 0.))) !=
+                    run["where"](s, (st0 + run["st"][s]) / 2))
+    unchecked = [s for s in moving if s not in hold["afoot"]]
+    allhits = porter_walk_into(run, hold)
+    seated_on = [h for h in allhits if h[5]]  # seated onto a player who stands where she appears: not a walk into them
+    hits = [h for h in allhits if not h[5]]
+    after_hold = [h for h in hits if h[4]]
+    by_stage = collections.Counter(h[3] for h in hits)
+    # Runtime evidence: the leave line of a morning run with at least one hold (a block test, not an empty walk).
+    pat = re.compile(r"\bMOTH porter waits (\d+) held ([\d.]+) s overlaps (\d+) residents (\d+)")
+    runs = [(p, int(a), float(b), int(c), int(d)) for p, txt in run_texts(r) for a, b, c, d in pat.findall(txt)]
+    bad = [x for x in runs if x[3] > 0]
+    good = [x for x in runs if x[3] == 0 and x[1] >= 1]
+    measured = (f"porter NoCollision {nocol}; holds for the player ahead within {hold['reach']:g} m in a lane +-{hold['lane']:g} m on stages "
+                f"{sorted(hold['afoot'])} (no time release); moving stages {moving}, of which not hold-checked {unchecked}; "
+                f"parking hold while the player is in CartBox, released after {hold['release']} s; "
+                f"modelled still-player places she comes within {hold['radius']:g} m of: {len(hits)} "
+                f"walking into them (by stage {dict(sorted(by_stage.items()))}, {len(after_hold)} after the parking hold), "
+                f"seated onto them {len(seated_on)}; "
+                f"run logs with the leave line {len(runs)} (overlaps 0 with a hold: {len(good)}; overlaps > 0: {len(bad)})")
+    notes = notes_tail = ("Code reading can at best show that avoidance exists; 0 interpenetrations rests on a scripted block test. "
+             "Her positions follow her schedule clock, which pauses while she holds (T=Now-PorterStart-PorterHeld), "
+             "so they are no longer a function of time alone. The model covers a player who stands still; a moving "
+             "player, residents (who do not avoid her) and the cart while it rolls are not modelled. ")
+    if seated_on:
+        notes = notes_tail = notes + (f"She is seated (NoCollision) at the west end of the walk whoever stands there: "
+                                      f"{len(seated_on)} still-player places are inside her from her first step. ")
+    miss = []
+    if hits:
+        x, y, d, s, _, _ = min(hits, key=lambda h: (h[3] not in unchecked, h[2]))  # the clearest: unchecked stage, closest
+        v = DISPROVED
+        notes = (f"Counterexample: a player standing still at ({x}, {y}) m (pitch-local: along the row, across it) is reached "
+                 f"at {d} m in stage {s}" +
+                 (f"; stage(s) {unchecked} move with no hold check (the stage 1 step from the walk to the counter line)" if unchecked else "") +
+                 ". ")
+        if after_hold:
+            x, y, d, s, _, _ = min(after_hold, key=lambda h: h[2])
+            notes += (f"She also resumes through a blocker: a player standing in the cart's footprint at ({x}, {y}) m holds her "
+                      f"{hold['release']:g} s before parking, then she walks on and reaches them at {d} m in stage {s}. ")
+        notes += ("Her lane hold (Blocked) has no time release in this code; a sidestep after a 3 s hold exists only on an "
+                  "unmerged branch. " + notes_tail)
+    elif bad:
+        v = DISPROVED
+        notes = f"Counterexample: {bad[0][0]} logs overlaps {bad[0][3]}. " + notes
+    elif seated_on:
+        # She is seated with NoCollision where she starts; a player standing there is inside her. Not a walk into
+        # them, but not 0 interpenetrations either: held back from TESTED_ONLY, not called a counterexample.
+        v = UNKNOWN
+        miss = [f"her seat kept clear of a player standing there (e.g. at ({seated_on[0][0]}, {seated_on[0][1]}) m), or a test that shows it is"]
+    elif good:
+        v = TESTED_ONLY
+        notes += f"Run log {good[0][0]}: waits {good[0][1]}, overlaps 0, residents {good[0][4]}. The log is not tied to this code's commit."
+    else:
+        v = UNKNOWN
+        miss = ["a scripted block-test log (.log/.txt outside Docs/AAA and Saved/AAA) with 'MOTH porter waits N held S s "
+                "overlaps 0 residents R', N >= 1"]
+    return Result("SY-09", "systems", v, measured, "0 interpenetrations in a scripted block test",
+                  [at(PORTER, po, "bool PorterBlocked("), at(PORTER, po, "const bool Afoot="), at(PORTER, po, "const bool Parking="),
+                   at(PORTER, po, "else if(Stage==1)"), at(PORTER, po, "++PorterOverlaps")], notes, missing=miss)
 
 
 # ---------------------------------------------------------------- audio

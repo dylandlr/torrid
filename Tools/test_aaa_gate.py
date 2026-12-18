@@ -23,24 +23,35 @@ REPO = HERE.parent
 # running the gate itself, not by these tests.
 BASE_COMMIT = "36b026d"
 BASE = None
+# The source the round 3 checks were re-derived from (gate/r3 before that round): the Plans table in DressPitch and the
+# porter's hold rule. Pinned the same way, for the R3 tests only.
+R3_COMMIT = "186920d"
+BASE_R3 = None
 
 
-def setUpModule():
-    global BASE
+def _extract(commit, *paths):
     import subprocess
     import tarfile
-    BASE = Path(tempfile.mkdtemp(prefix="aaa_base_"))
-    data = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", BASE_COMMIT],
+    out = Path(tempfile.mkdtemp(prefix="aaa_base_"))
+    data = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", commit, *paths],
                           capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(data)) as t:
         try:
-            t.extractall(BASE, filter="data")
+            t.extractall(out, filter="data")
         except TypeError:  # Python without tarfile filters; the archive is our own commit
-            t.extractall(BASE)
+            t.extractall(out)
+    return out
+
+
+def setUpModule():
+    global BASE, BASE_R3
+    BASE = _extract(BASE_COMMIT)
+    BASE_R3 = _extract(R3_COMMIT, "Source", "Docs/Spindle", "Docs/Spindle.md")
 
 
 def tearDownModule():
     shutil.rmtree(BASE, ignore_errors=True)
+    shutil.rmtree(BASE_R3, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -352,23 +363,23 @@ class SourceFixesRound(Fixture):
 
     def test_distinct_plans_would_prove(self):
         self.plans()
-        original = g.stock_plan
-        g.stock_plan = lambda kind, layout: ((f"T{kind}L{layout}", 1.0), ("x", 1.0), ("y", 1.0))
+        original = g.stock_plan_r1
+        g.stock_plan_r1 = lambda kind, layout: ((f"T{kind}L{layout}", 1.0), ("x", 1.0), ("y", 1.0))
         try:
             self.assertEqual(self.verdict(g.en07).verdict, g.PROVED)
         finally:
-            g.stock_plan = original
+            g.stock_plan_r1 = original
 
     def test_clash_only_on_an_optional_order_is_unknown(self):
         self.plans()
-        original = g.stock_plan
-        g.stock_plan = lambda kind, layout: ((f"T{kind}L{5 if layout == 6 else layout}", 1.0), ("x", 1.0), ("y", 1.0))
+        original = g.stock_plan_r1
+        g.stock_plan_r1 = lambda kind, layout: ((f"T{kind}L{5 if layout == 6 else layout}", 1.0), ("x", 1.0), ("y", 1.0))
         try:
             r = self.verdict(g.en07)
             self.assertEqual(r.verdict, g.UNKNOWN)
             self.assertIn("Salt", r.missing[0])
         finally:
-            g.stock_plan = original
+            g.stock_plan_r1 = original
 
     # ---- EN-08
     ANCHOR = '    Stock(TEXT("S10"),SX-.27,SY,Tall+.145,.55,Twist+40.);\n'
@@ -565,6 +576,219 @@ class RefuteRound2(Fixture):
         r = self.verdict(g.en08)
         self.assertEqual(r.verdict, g.DISPROVED)
         self.assertIn("'potters': [], 'instrument makers': []", r.measured)
+
+
+class R3Fixture(Fixture):
+    """A copy of the R3_COMMIT source (Source/, Docs/Spindle/*.json, Docs/Spindle.md)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_r3_"))
+        shutil.copytree(BASE_R3 / g.SRC, self.tmp / g.SRC)
+        (self.tmp / g.D).mkdir(parents=True)
+        for p in (BASE_R3 / g.D).glob("*.json"):
+            shutil.copy(p, self.tmp / g.D / p.name)
+        shutil.copy(BASE_R3 / g.DOC, self.tmp / g.DOC)
+
+    def put(self, rel, text):
+        (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.tmp / rel).write_text(text, encoding="utf-8")
+
+    @contextlib.contextmanager
+    def patched(self, name, value):
+        original = getattr(g, name)
+        setattr(g, name, value)
+        try:
+            yield
+        finally:
+            setattr(g, name, original)
+
+
+UNIQUE_MOTH = lambda: {"midday": (("moth-only", 1.0),) * 3}  # noqa: E731
+GOOD_LEAVE = "LogTemp: Display: MOTH porter waits 2 held 7.4 s overlaps 0 residents 1\n"
+
+
+class RefuteRound3(R3Fixture):
+    """2026-12-18 round 3: EN-07 re-derived for the Plans table, SY-09 for the porter's hold rule, and the edits
+    that try to make either say better than the source is."""
+
+    # ---- EN-07: the model
+    def test_plans_table_model_matches_a_hand_reading(self):
+        # Pear houses, order 2 = Plans[2] = {1,0,2}: pitcher, best pear, empty tray (N=-1..1 reads Plan[N+1]).
+        self.assertEqual(g.stock_plan(1, 2), (("S03", 1.32), ("S10", 1.97), ("empty tray", 1.0)))
+        # Potters, order 1 = {0,0,1}: Spot[N] = .914, 0, -.882 with Hand=+1, so left to right reads Plan[2], [1], [0];
+        # the first pitcher in N order is the large one.
+        self.assertEqual(g.stock_plan(2, 1), (("S03", 1.39), ("S01", 1.48), ("S01", 1.16)))
+        self.assertEqual(g.stock_plan(2, 4), (("S03", 1.11), ("S03", 1.39), ("S01", 1.16)))
+        # Instrument makers, order 7 = {0,2,1}: bell, cuttlefish, saltbush.
+        self.assertEqual(g.stock_plan(3, 7), (("S07", 1.34), ("S09", 1.05), ("S05", 1.12)))
+        for k in range(4):  # the twelve rows are twelve mirror classes, so each trade has twelve distinct plans
+            self.assertEqual(len({g.plan_strict(g.stock_plan(k, L)) for L in range(12)}), 12)
+
+    def test_plans_table_source_is_unknown_on_the_moth_evening_clash(self):
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("Plans table; 34 charter pitches", r.measured)
+        self.assertIn("for every Salt and Moth order {}", r.measured)
+        self.assertIn("[('Moth evening', 6)]", r.measured)
+        self.assertIn("Salt", r.missing[0])
+        self.assertIn("Moth evening", r.missing[1])
+
+    def test_without_the_moth_clash_it_would_prove(self):
+        with self.patched("moth_plans", UNIQUE_MOTH):
+            self.assertEqual(self.verdict(g.en07).verdict, g.PROVED)
+
+    # ---- EN-07: edits that must not prove (each starts from the PROVED state above)
+    def assert_not_proved(self, rel, old, new):
+        self.edit(rel, old, new)
+        with self.patched("moth_plans", UNIQUE_MOTH):
+            r = self.verdict(g.en07)
+        self.assertNotEqual(r.verdict, g.PROVED, r.notes)
+        return r
+
+    def test_dead_plans_table_does_not_prove(self):
+        self.assert_not_proved(g.SPINDLE, "const int* Plan=Plans[Layout];", "const int* Plan=Plans[0];")
+
+    def test_plan_repointed_after_its_declaration_does_not_prove(self):
+        self.assert_not_proved(g.SPINDLE, "const int* Plan=Plans[Layout];", "const int* Plan=Plans[Layout];Plan=Plans[0];")
+
+    def test_shadowed_plan_in_a_scope_does_not_prove(self):
+        self.edit(g.SPINDLE, "    // The tin measure rack is common", "    }\n    // The tin measure rack is common")
+        r = self.assert_not_proved(g.SPINDLE, "const int* Plan=Plans[Layout];\n    if(Kind==0)",
+                                   "const int* Plan=Plans[Layout];\n    {const int* Plan=Plans[0];\n    if(Kind==0)")
+        self.assertIn("in sequence", r.missing[0])
+
+    def test_changed_table_row_is_unknown(self):
+        r = self.assert_not_proved(g.SPINDLE, "{2,0,2},{0,0,0}}", "{2,0,2},{0,1,2}}")
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("Plans table in the source differs", r.notes)
+
+    def test_early_return_before_the_stock_does_not_prove(self):
+        self.assert_not_proved(g.SPINDLE, "    static const int Plans[12][3]", "    if(!Moth)return;\n    static const int Plans[12][3]")
+
+    def test_exhibits_cleared_after_the_branches_do_not_prove(self):
+        self.assert_not_proved(g.SPINDLE, "    // The tin measure rack is common", "    P.Exhibits.Reset();\n    // The tin measure rack is common")
+
+    def test_one_mesh_for_every_id_does_not_prove(self):
+        self.assert_not_proved(g.SPINDLE, 'SM_Vey_%s.SM_Vey_%s"),ID,ID)', 'SM_Vey_%s.SM_Vey_%s"),TEXT("S02"),TEXT("S02"))')
+
+    def test_macro_renaming_the_order_does_not_prove(self):
+        self.assert_not_proved(g.SPINDLE, "static void DressPitch(", "#define Order Trade\nstatic void DressPitch(")
+
+    def test_order_overwritten_before_dressing_does_not_prove(self):
+        self.assert_not_proved(g.SPINDLE, "            if(Control)continue;\n            DressPitch(P,Lease);",
+                               "            if(Control)continue;\n            Lease.Order=0;\n            DressPitch(P,Lease);")
+
+    def test_exhibits_dropped_after_dressing_do_not_prove(self):
+        r = self.assert_not_proved(g.SPINDLE, "            DressPitch(P,Lease);\n", "            DressPitch(P,Lease);\n            P.Exhibits.SetNum(0);\n")
+        self.assertIn("Exhibits", r.missing[0])
+
+    def test_another_dress_function_called_does_not_prove(self):
+        self.assert_not_proved(g.SPINDLE, "            DressPitch(P,Lease);", "            DressFlat(P,Lease);")
+
+    # ---- SY-09: the model
+    def test_unchecked_stage_1_step_walks_into_a_still_player(self):
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("of which not hold-checked [1]", r.measured)
+        self.assertIn("(-3.3, 1.85) m", r.notes)  # 0.62 m off the walk line: outside her stage 0 lane and the CartBox
+        self.assertIn("resumes through a blocker", r.notes)
+        self.assertIn("no longer a function of time alone", r.notes)
+        self.assertNotIn("function of time only", r.notes)
+
+    def test_stage_1_in_afoot_with_the_lane_still_along_the_row_is_still_disproved(self):
+        self.edit(g.PORTER, "const bool Afoot=PorterStage==0 ||", "const bool Afoot=PorterStage==0 || PorterStage==1 ||")
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("of which not hold-checked []", r.measured)
+
+    def test_lane_hold_with_a_time_release_is_disproved(self):
+        self.edit(g.PORTER, "PorterBlocked(PorterAt,PorterStage<4?Stall->Axis:-Stall->Axis);",
+                  "PorterBlocked(PorterAt,PorterStage<4?Stall->Axis:-Stall->Axis) && !(PorterWaiting && Now-PorterWaitSince>3.);")
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("reads a clock", r.measured)
+
+    def test_time_release_moved_into_waiting_is_disproved(self):
+        self.edit(g.PORTER, "const bool Waiting=Blocked || Parking;",
+                  "const bool Waiting=(Blocked && !(PorterWaiting && Now-PorterWaitSince>3.)) || Parking;")
+        self.assertEqual(self.verdict(g.sy09).verdict, g.DISPROVED)
+
+    def test_release_hidden_in_a_macro_is_not_passed(self):
+        self.edit(g.PORTER, "    TWeakObjectPtr<USkeletalMeshComponent> Porter;",
+                  "#define PORTER_HOLD(b) ((b) && !(PorterWaiting && Now-PorterWaitSince>3.))\n    TWeakObjectPtr<USkeletalMeshComponent> Porter;")
+        self.edit(g.PORTER, "const bool Blocked=Stall && Afoot && PorterBlocked(PorterAt,PorterStage<4?Stall->Axis:-Stall->Axis);",
+                  "const bool Blocked=PORTER_HOLD(Stall && Afoot && PorterBlocked(PorterAt,PorterStage<4?Stall->Axis:-Stall->Axis));")
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        with self.patched("porter_walk_into", lambda run, hold: []):
+            self.assertIn(self.verdict(g.sy09).verdict, (g.UNKNOWN, g.DISPROVED))
+
+    def test_stage_1_turned_into_a_jump_is_still_disproved(self):
+        self.edit(g.PORTER, "Y=FMath::Lerp(WalkY,1.95,(T-Stages[0])/1.5);Yaw=90.;", "Y=1.95;Yaw=90.;")
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("(-3.3, 1.85) m", r.notes)
+
+    def test_hold_clock_wound_on_elsewhere_voids_the_model(self):
+        # A release outside TendPorter: after 3 s held, skip her clock past the blocker. Not in the model, so no log counts.
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        self.edit(g.PORTER, "        if(!Cart || PorterParked)return;",
+                  "        if(PorterWaiting && FPlatformTime::Seconds()-PorterWaitSince>3.)PorterHeld-=2.;\n        if(!Cart || PorterParked)return;")
+        r = self.log_verdict()
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("state written only as modelled", r.missing[0])
+
+    def test_porter_moved_outside_the_schedule_voids_the_model(self):
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        self.edit(g.PORTER, "        if(!Cart || PorterParked)return;",
+                  "        if(Porter.IsValid())Porter->AddRelativeLocation(FVector(30.,0.,0.));\n        if(!Cart || PorterParked)return;")
+        self.assertEqual(self.log_verdict().verdict, g.UNKNOWN)
+
+    # ---- SY-09: the runtime log, with a model that finds nothing
+    def log_verdict(self):
+        with self.patched("porter_walk_into", lambda run, hold: []):
+            return self.verdict(g.sy09)
+
+    def test_no_log_is_unknown(self):
+        r = self.log_verdict()
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("overlaps 0", r.missing[0])
+
+    def test_block_test_log_with_no_overlap_is_tested_only(self):
+        self.put("Saved/Logs/Torrid.log", "LogTemp: Display: MOTH porter Wes Claywyn left\n" + GOOD_LEAVE)
+        self.assertEqual(self.log_verdict().verdict, g.TESTED_ONLY)
+
+    def test_log_with_an_overlap_is_disproved(self):
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE + GOOD_LEAVE.replace("overlaps 0", "overlaps 3"))
+        self.assertEqual(self.log_verdict().verdict, g.DISPROVED)
+
+    def test_logs_that_do_not_count(self):
+        for rel, text in (("Docs/AAA/Block.log", GOOD_LEAVE), ("Saved/AAA/Block.txt", GOOD_LEAVE),
+                          ("Docs/Spindle/Block.md", GOOD_LEAVE), ("Saved/Logs/Torrid.log", GOOD_LEAVE.replace("waits 2", "waits 0")),
+                          (g.SRC + "PorterLog.inl", "// " + GOOD_LEAVE)):
+            with self.subTest(rel=rel):
+                self.tearDown()
+                self.setUp()
+                self.put(rel, text)
+                self.assertEqual(self.log_verdict().verdict, g.UNKNOWN)
+
+    def test_weakened_overlap_counter_voids_the_log(self):
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        for old, new in (("if((Here-PorterAt).Size()<.45)++PorterOverlaps;", "if((Here-PorterAt).Size()<.01)++PorterOverlaps;"),
+                         ("if((Here-PorterAt).Size()<.45)++PorterOverlaps;", "if(false){if((Here-PorterAt).Size()<.45)++PorterOverlaps;}"),
+                         ("else {Porter->SetVisibility(false,true);", "else {PorterOverlaps=0;Porter->SetVisibility(false,true);")):
+            with self.subTest(new=new[:40]):
+                self.tearDown()
+                self.setUp()
+                self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+                self.edit(g.PORTER, old, new)
+                self.assertEqual(self.log_verdict().verdict, g.UNKNOWN)
+
+    def test_seated_onto_a_player_holds_back_tested_only(self):
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        with self.patched("porter_walk_into", lambda run, hold: [(-27.3, 2.47, .3, 0, False, True)]):
+            r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("her seat", r.missing[0])
 
 
 class CodeReadFamily(Fixture):
