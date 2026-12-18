@@ -84,6 +84,9 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     Eye->PostProcessSettings.AmbientOcclusionRadius=94.f;
     Sound->SetLocation(4);
     Echo=0;Quiet=0;bCamera=false;
+    // The first Stream above already ran NightLight, and the daylight rig just
+    // overwrote its sun and ambient; light the market's phase again over it.
+    R.NightShown=-1;R.NightLight();
 }
 void ATidePawn::LeaveRegion()
 {
