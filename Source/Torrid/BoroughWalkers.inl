@@ -179,8 +179,11 @@ bool ATidePawn::MetroWalker(int I,FJobLeg& Leg,FRoundPose& Pose,FVector& Relativ
     const double Travel=Time<Ease?SpeedM*.5*Time*Time/Ease:
         Remaining<Ease?Length-SpeedM*.5*Remaining*Remaining/Ease:SpeedM*(Time-.5*Ease);
     const V XY=A+(B-A)*(Travel/Length);
-    const double H=Height(XY)+.14;
-    auto World=[&](V Q){return Anchor+Z(Q-R.Shift,H)*100.;};
+    // A resident giving way to the ice porter (FRun::StepAside) stands aside with their whole leg, the route their
+    // steps are planted on included, so the feet stay under them; at the paving's height where they stand.
+    const V Aside=R.PorterAside[I];
+    const double H=Height(XY+Aside)+.14;
+    auto World=[&](V Q){return Anchor+Z(Q+Aside-R.Shift,H)*100.;};
     Leg.Points={World(A),World(B)};Leg.Distances={0.,Length*100.};Leg.Hold=Hold;
     Pose=FRoundPose();Pose.Base=World(XY);
     Pose.Travel=Travel*100;Pose.Yaw=Z(B-A,0).Rotation().Yaw;
