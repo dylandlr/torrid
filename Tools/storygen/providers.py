@@ -53,7 +53,7 @@ class Local:
             body["seed"] = seed
         req = urllib.request.Request(self.url + "/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=1800) as r:
+        with urllib.request.urlopen(req, timeout=int(os.environ.get("TORRID_STORY_TIMEOUT", "3600"))) as r:
             data = json.load(r)
         msg = data["choices"][0]["message"]
         return msg.get("content") or "", data.get("model", "local"), data.get("usage", {})
