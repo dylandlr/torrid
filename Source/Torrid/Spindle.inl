@@ -206,6 +206,14 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     };
     const double Hand=Seed%2?-1.:1.;
     const double Twist=(Seed%33)-16.;
+    // Each permit lays out its own stock. This pitch was added to the block
+    // just before dressing, so counting the trade's permits gives its place
+    // in the row: no two houses of one trade on a block share a layout. The
+    // block's first seed turns the table so each charter opens differently.
+    int Lot=-1;
+    for(const auto& Other:P.BlockData.Pitches)if(Other.Trade==Kind)++Lot;
+    const int First=P.BlockData.Pitches.Num()?P.BlockData.Pitches[0].Seed:Seed;
+    const int Layout=(First%6+FMath::Max(Lot,0))%6;
     if(Kind==0)
     {
         // Shallow zinc trays with pairs of upright brined fish. Moth's trays
@@ -230,21 +238,37 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     else if(Kind==1)
     {
         for(int N=-1;N<=1;++N)Tray(N*.81,.352,Oak);
-        Stock(TEXT("S10"),-.81,0,Tall+.061,1.6,Twist);
-        Stock(TEXT("S03"),0,0,Tall+.061,1.32,Twist-55.);
-        Stock(TEXT("S10"),.81,0,Tall+.061,1.97,Twist+161.);
+        // The house's best pear takes one of the three trays. The other two
+        // hold a lesser pear and a pitcher, in the order the house keeps.
+        const int Best=Layout%3-1;
+        Stock(TEXT("S10"),Best*.81,0,Tall+.061,1.97,Twist+161.);
+        for(int N=-1,Slot=0;N<=1;++N)
+        {
+            if(N==Best)continue;
+            const bool Pitcher=(Slot++==0)==(Layout<3);
+            Stock(Pitcher?TEXT("S03"):TEXT("S10"),N*.81,0,Tall+.061,Pitcher?1.32:1.6,Twist+(Pitcher?-55.:0.));
+        }
     }
     else if(Kind==2)
     {
-        Stock(TEXT("S03"),Hand*.914,0,Tall,1.39,Twist+13.);
-        Stock(TEXT("S01"),0,0,Tall,1.48,Twist);
-        Stock(TEXT("S03"),-Hand*.882,0,Tall,1.11,Twist-86.);
+        // A winged basin at one of three places. Half the potters set a
+        // second, smaller basin beside it in place of the small pitcher.
+        const double Spot[]={Hand*.914,0.,-Hand*.882};
+        const int Basin=Layout%3;
+        Stock(TEXT("S03"),Spot[(Basin+1)%3],0,Tall,1.39,Twist+13.);
+        Stock(TEXT("S01"),Spot[Basin],0,Tall,Basin==1?1.48:1.16,Twist);
+        Stock(Layout<3?TEXT("S03"):TEXT("S01"),Spot[(Basin+2)%3],0,Tall,Layout<3?1.11:1.02,Twist-86.);
     }
     else
     {
-        Stock(TEXT("S05"),-.815*Hand,0,Tall,1.12,Twist);
-        Stock(TEXT("S09"),0,0,Tall,1.05,Twist+10.);
-        Stock(TEXT("S07"),Hand*.87,0,Tall,1.34,Twist-29.);
+        // The bell hangs at one of three places, with the saltbush and the
+        // cuttlefish in either order around it.
+        const double Spot[]={-.815*Hand,0.,Hand*.87};
+        const int Bell=Layout%3;
+        const TCHAR* Pair[]={TEXT("S05"),TEXT("S09")};
+        Stock(TEXT("S07"),Spot[Bell],0,Tall,1.34,Twist-29.);
+        Stock(Pair[Layout/3],Spot[(Bell+1)%3],0,Tall,Layout<3?1.12:1.05,Twist);
+        Stock(Pair[1-Layout/3],Spot[(Bell+2)%3],0,Tall,Layout<3?1.05:1.12,Twist+10.);
     }
     // The tin measure rack is common to all four guilds.
     for(int S:{-1,1})
@@ -294,6 +318,26 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
         D.Flare(PX,SY,Tall+.12,Tall+.145,.095,.08,Brass,0.,16);
     }
     Stock(TEXT("S10"),SX-.27,SY,Tall+.145,.55,Twist+40.);
+    // The dressing adds no casting beyond the weights, so the other two trades
+    // are turned and boxed here. Brine weeps through an unglazed body: Orso
+    // ladles it from a salt-glazed crock bought on the potters' row, banded
+    // in their guild green under the rim.
+    const double CX=-.42,CY=.44;
+    D.Flare(CX,CY,Tall,Tall+.05,.075,.1,0x8b6b4a,0.,16);
+    D.Flare(CX,CY,Tall+.05,Tall+.17,.1,.085,0x8b6b4a,0.,16);
+    D.Flare(CX,CY,Tall+.17,Tall+.19,.085,.07,Colours[2],0.,16);
+    D.Flare(CX,CY,Tall+.19,Tall+.2,.07,.076,0x8b6b4a,0.,16);
+    D.Spun({CX,CY,Tall+.18},{CX,CY,Tall+.185},.071,.071,Wet,7);
+    P.Beam({CX+.02,CY,Tall+.12},{CX+.1,CY-.06,Tall+.33},.008,Oak);
+    // The instrument makers' hand bell hangs from the vendor-side post to call
+    // the ice porters. Orso pays for it in isinglass: dried swim bladders for
+    // their glue pot, wrapped and tagged in their guild colour, wait on the
+    // counter for collection.
+    P.Beam({-2.17,1.38,2.02},{-1.9,1.38,2.02},.016,Brass);
+    D.Bell(-1.9,1.38,2.02,.22);
+    P.Box(-.78,.47,Tall+.035,.16,.1,.07,0xd9c9a4,8);
+    P.Beam({-.78,.42,Tall+.072},{-.78,.52,Tall+.072},.008,0x6b5a3c);
+    P.Box(-.695,.47,Tall+.04,.006,.04,.05,Colours[3],8);
     // Ochre patch sewn over a tear in the street valance.
     P.Face(-.72,-1.962,H(-.72)-.09,.58,.13,Ochre,5);
     for(int K=0;K<6;++K)P.Beam({-.98+K*.104,-1.966,H(-.72)-.155},{-.98+K*.104,-1.966,H(-.72)-.025},.006,Coal);
