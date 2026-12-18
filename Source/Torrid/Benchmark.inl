@@ -105,8 +105,13 @@
             return true;
         }
         // Skyline: from the park centre, looking up over the market towards the towers.
+        // Step back along the same view line until the spot clears the cistern beds.
         const V Out=(Moth->Centre-B->Site).GetSafeNormal();
-        Here=B->Site-Out*6.;
+        for(double Back:{6.,6.5,7.,7.5,8.,8.5})
+        {
+            Here=B->Site-Out*Back;
+            if(Allowed(Here,false))break;
+        }
         Look=FRotator(14.,Z(Out,0).Rotation().Yaw,0.);
         Stream(true);
         Eye=Anchor+Z(Here-Shift,Height(Here)+.14+1.7)*100.;Aim=Look;Fov=66.f;
