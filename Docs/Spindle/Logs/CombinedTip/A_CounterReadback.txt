@@ -1,0 +1,12 @@
+OBJ SK_Orso keys 39 anim True
+FC key_blocks["LidL"].value 451 max 1.0 at9-12 1.0
+FC key_blocks["BrowL"].value 451 max 0.42 at9-12 0.42
+FC key_blocks["LidR"].value 451 max 1.0 at9-12 1.0
+FC key_blocks["BrowR"].value 451 max 0.36 at9-12 0.36
+FC key_blocks["Jaw"].value 451 max 0.22 at9-12 0.22
+FC key_blocks["Press"].value 451 max 0.18 at9-12 0.001
+FC key_blocks["Smile"].value 451 max 0.55 at9-12 0.55
+FC key_blocks["CheekL"].value 451 max 0.3 at9-12 0.3
+FC key_blocks["CheekR"].value 451 max 0.26 at9-12 0.26
+FC key_blocks["ChinRaise"].value 451 max 0.12 at9-12 0.0
+FCURVES 38
