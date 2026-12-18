@@ -343,6 +343,39 @@ The figures describe generated locations. The street streams nearby parcels as t
 
 The Windows test visits Old Chimes and checks 1,972 walk positions around its 34 concessions, confirms the 34 counter centers block entry, checks four docket readings and their duplicates, a turn away from the counter, the final deduction and the working tap. Its scripted camera and interaction calls run offscreen, with no audio device or manual input. It does not test a full save reload or prove a frame rate. The bare garden switch retains the survey for matching cameras and removes the stalls, water stations and new seats from that control. Resident placements can differ between passes. At the same crossing as the older Carillon build, the first layout left the ice porters' side empty. The last comparison uses the original view and west-gate layout.
 
+### Run records
+
+Each bench and capture run writes `Docs/Spindle/Logs/<Run>/run.json`. [`Tools/run_manifest.py`](../Tools/run_manifest.py) writes it, using only the Python standard library. `Tools/moth_bench.py` and `Tools/spindle_capture.py` take `--run=<Run>`. Without it the name is the UTC start time and the short commit, for example `20261218T101500Z-98b3d27a`. The bench copies its engine log and record into the folder as `Bench<Phase>[<Edition>].log` and `.json`. The capture copies `Run.log` and `Result.json` as `<Edition><Tag>.log` and `.json`. The review exports (`moth_review.py`, `spindle_review.py`, `moth_bench_compare.py`, `moth_films_manifest.py`, `moth_release.py`), the Orso import and any other command do not write one themselves. Run them through the wrapper to get one. Name the files it writes with `--keep` to copy them into the folder, or with `--wrote` to hash them where they are:
+
+```powershell
+python -B Tools/run_manifest.py run --run=<Run> --keep=Saved/Logs/MothImport.log -- powershell -NoProfile -ExecutionPolicy Bypass -File Tools/ImportMoth.ps1
+```
+
+One folder holds one commit. A runner refuses to start, before it launches anything, in three cases: `run.json` records a different commit from `HEAD`; the folder holds a file that no `run.json` entry lists; or a file it would copy already exists there. So the logs from before this record, in `Logs/CombinedTip` and `Logs/Round2Baseline`, have no `run.json` and nothing can be added to them. They stay unbound to a commit. `*.log` is ignored by git, so add a run folder with `git add -f`.
+
+`run.json` holds `format` (1), `run`, `commit`, and `dirty` and `contended` (each true if any invocation was, null if one could not tell). It also holds `invocations`, one entry for each runner call, appended in order. Each entry records:
+
+| Field | Meaning |
+| --- | --- |
+| `commit`, `commitAtEnd` | `git rev-parse HEAD` when the runner started, and again when it ended |
+| `dirty`, `dirtyPaths` | whether `git status --porcelain --untracked-files=all` listed anything at the start, and every path it listed (ignored files such as `Saved/`, `Binaries/` and `*.log` are not listed) |
+| `dirtyOutsideDocs`, `dirtyOutsideDocsAtEnd` | the listed paths outside `Docs/`, at the start and at the end. Earlier runs in the same session make `Docs/Spindle` dirty, and `Docs/` does not reach the binary |
+| `diffSha256`, `diffOutsideDocsSha256` | sha256 of `git diff HEAD --binary`, for the whole tree and for the tree outside `Docs/`. This covers tracked changes; untracked files are listed but not hashed |
+| `module` | the project binary the run executed (`Binaries/Win64/UnrealEditor-Torrid.dll` for the editor launcher, else the packaged `Torrid.exe`): its path, `sha256` and size; `stamps`, every build stamp for that digest; `builtFrom`, the commits of the stamps whose commit and tree outside `Docs/` did not change while they built; `builtClean`, those of them built with nothing dirty outside `Docs/`; `matchesHead`, whether `commit` is among `builtFrom` |
+| `config`, `configSource` | the build configuration: from the stamps if they agree (`stamp`), else from UBT's file naming (`file name`: no suffix is Development) |
+| `engine` | the installed engine's `Engine/Build/Build.version` under `UE_ROOT` (null if unreadable) |
+| `logged` | from the first kept engine log: `Engine Version`, `Build Configuration` (the engine's, for the editor launcher), `ExecutableName`, `Command Line` |
+| `start`, `end` | UTC, ISO 8601, to the second |
+| `command`, `child`, `cwd` | the runner's own command line, the engine or game command line it launched, and the working folder |
+| `launched` | false for `spindle_capture.py --read`, which re-reads an earlier log. That entry's times and contention describe the re-read, not the game run |
+| `contended`, `contention` | whether any `UnrealEditor*` or `blender*` process that this run did not start was seen. Python samples the process table at the start, every 5 s, and at the end (Toolhelp on Windows, `ps` elsewhere). The run's own processes and their descendants are left out. `others` lists each process seen with its pid and first and last sample. `contended` is null if no sample could be read. Shader workers and other processes are not watched. A process that lived between two samples can be missed |
+| `status`, `error`, `exitCode` | `ok` or `failed`, with the exception or the child's exit code. A failed run still writes its record and keeps its log |
+| `outputs` | every file the run kept or wrote: `file` (the copy in this folder) or `path` (where it was written in the repository), `source`, `sha256` and `bytes`. The digest is taken when the file is written. Entries are `missing` if the file did not exist, or `stale` (hashed, not copied) if it was last written before the invocation started |
+
+The bench lists its record `Docs/Spindle/Bench<Phase>.json` and the per-stop stills as written. The film's digest stays in the record (`filmSha`).
+
+The commit a binary was built from comes from a build stamp, not from `HEAD` at run time. `Tools/Build.ps1`, `Tools/BuildWorkshop.ps1` and `Tools/PackageInlay.ps1` (unless `-SkipBuild`) call `run_manifest.py begin` before the build and `run_manifest.py stamp` after a successful one. The stamp goes to `Saved/BuildStamps/<sha256 of the module>.json` and is appended to any earlier stamp for the same digest: UBT leaves a module unchanged when nothing it compiles changed. Each stamp records the script, target, config, module path, UTC start and end, the commit and the dirty state before the build, `commitAtEnd`, `consistent` and the installed engine. A run looks its module up by digest, so a stamp cannot be attached to a different binary. A binary with no stamp shows `stamps: []` and `builtFrom: []`. That covers anything built in the editor, by Live Coding or before this record. Python must be on `PATH` for a build to be stamped; without it the build runs unstamped. A module that a run hashes is not proven to be the only code it loaded: engine and plugin binaries are not hashed.
+
 ### Rebuild
 
 Restore the [runtime archives](../README.md) first. Use fresh output directories for a capture session. Keep the original Carillon comparison in Docs. Use an MSVC developer shell, or the project's Windows SDK and compiler layout. Run these from the repository root.
@@ -351,10 +384,10 @@ Restore the [runtime archives](../README.md) first. Use fresh output directories
 python -B Tools/spindle_survey.py
 ./Tools/BuildWorkshop.ps1
 ./Tools/PackageInlay.ps1 -Edition Westgate
-python -B Tools/spindle_capture.py Control --plain --westgate
-python -B Tools/spindle_capture.py Live --westgate
-python -B Tools/spindle_capture.py MothControl --plain --westgate --editor
-python -B Tools/spindle_capture.py MothLive --westgate --editor
+python -B Tools/spindle_capture.py Control --plain --westgate --run=<Run>
+python -B Tools/spindle_capture.py Live --westgate --run=<Run>
+python -B Tools/spindle_capture.py MothControl --plain --westgate --editor --run=<Run>
+python -B Tools/spindle_capture.py MothLive --westgate --editor --run=<Run>
 python -B Tools/moth_review.py --westgate --editor
 python -B Tools/carillon_capture.py Westgate --westgate
 python -B Tools/spindle_review.py --westgate
