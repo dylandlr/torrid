@@ -144,6 +144,16 @@
             // only if both the imported pixels and the built top mip that renders do. A packaged game has no source and
             // logs the built top mip. The mips line keeps source, built and resident apart, with the asset path, so the
             // cause of a gap between them can be found.
+#if WITH_EDITOR
+            // Rule out compile timing before reading the size: an editor texture whose platform data is still being
+            // built can report placeholder data. Finish its build, then log before and after with its settings.
+            const int PreX=Map->GetSizeX(),PreY=Map->GetSizeY(),PreMips=Map->GetNumMips();
+            const bool Pending=Map->IsDefaultTexture() || !Map->IsAsyncCacheComplete();
+            FTextureCompilingManager::Get().FinishCompilation({Map});
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor build %s before %dx%d %d mips pending %d after %dx%d %d mips group %d max %d bias %d cached %d mipgen %d compress %d source %d format %d"),
+                *Map->GetName(),PreX,PreY,PreMips,int(Pending),Map->GetSizeX(),Map->GetSizeY(),Map->GetNumMips(),int(Map->LODGroup),Map->MaxTextureSize,Map->LODBias,
+                Map->GetCachedLODBias(),int(Map->MipGenSettings),int(Map->CompressionSettings),int(Map->Source.IsValid()),int(Map->Source.GetFormat()));
+#endif
 #if WITH_EDITORONLY_DATA
             const int SourceX=int(Map->Source.GetSizeX()),SourceY=int(Map->Source.GetSizeY());
 #else

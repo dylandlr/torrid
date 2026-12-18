@@ -66,7 +66,8 @@ def run(tag):
     vendors=re.findall(r'MOTH vendors (.*)',t)
     rig=re.findall(r'MOTH rig (.*)',t)
     if not plain:
-        assert len(maps)==27+3*(fish+1),len(maps)
+        goods={k:int(v) for k,v in re.findall(r'SPINDLE goods (\d) (\d+)',t)}
+        assert goods.get('0')==fish+1 and len(maps)==3*sum(goods.values()),(len(maps),goods)
         assert all(m.endswith('2048x2048 12/12') for m in maps),[m for m in maps if not m.endswith('2048x2048 12/12')]
         assert 'VEY textile M_Suncloth' in t
         # Orso Moth stands at his counter with every skin and oilskin map resident.
@@ -78,10 +79,11 @@ def run(tag):
         porter=re.search(r'MOTH porter (.+?) speed ([\d.]+) path (\d+) samples clear (\d+)',t)
         if phase=='Morning':assert porter and porter[3]==porter[4],porter and porter.groups()
         else:assert not porter
-        # Each house lays out one of its trade's stock plans (DressPitch), so the
-        # captured pitch may carry any of the trade's item sets.
-        plans=[[['S02']*fish+['S10']],[['S10','S03','S10'],['S10','S03','S03'],['S10','S10','S10']],
-               [['S03','S01','S03'],['S03','S01','S01']],[['S05','S09','S07'],['S05','S05','S07'],['S09','S09','S07']]]
+        # Each house lays out one row of DressPitch's shared Plans[12][3] (Spindle.inl):
+        # the trade's own casting (0) or its other goods (1, 2) in each place. An empty
+        # pear tray and the potter's straw crate carry no cast stock.
+        rows=[(0,1,2),(0,0,1),(1,0,2),(0,2,0),(0,1,1),(0,0,2),(1,0,1),(0,2,1),(0,1,0),(0,2,2),(2,0,2),(0,0,0)]
+        plans=[[['S02']*fish+['S10']]]+[[[k[g] for g in r if k[g]] for r in rows] for k in (('S10','S03',None),('S01','S03',None),('S07','S05','S09'))]
         for index,options in enumerate(plans):
             names=sorted(s.split()[1] for s in maps if s.startswith(str(index)+' '))
             assert any(names==sorted(f'T_Vey_{v}_{j}' for v in ids for j in ('Base','Normal','MR')) for ids in options),names

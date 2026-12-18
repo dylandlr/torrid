@@ -125,6 +125,7 @@
     {
         for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
         if(Porter.IsValid())Porter->DestroyComponent();
+        StopExchange();ExchangeStart=0.;
         Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;PorterGone=false;PorterDue=false;
         CartShown=false;CartWay=-1;CartRoom.Reset();
     }
@@ -326,6 +327,12 @@
         B->Solid.Add(CartBox(*Stall));
         PorterParked=true;
     }
+    void Walking(bool On)
+    {
+        if(!Porter.IsValid() || Porter->GetAnimationMode()!=EAnimationMode::AnimationSingleNode)return;
+        auto* Want=On?PorterWalk:PorterGesture;
+        if(Porter->AnimationData.AnimToPlay!=Want){Porter->PlayAnimation(Want,true);}
+    }
     void TendPorter()
     {
         SeatPorter();
@@ -336,18 +343,12 @@
         const double Haul=(CartX-FarX)/PorterSpeed;        // walk in with the cart
         // The counter at -1.35 is east of the cart, so the distance is the magnitude of the gap.
         const double Carry=FMath::Abs(CartX+1.35)/PorterSpeed*1.2;   // from the cart to the counter
-        const double Beat=4.5;
+        const double Beat=ExchangeBeat();
         const double Stages[]={Haul,Haul+1.5,Haul+1.5+Carry,Haul+1.5+Carry+Beat,Haul+1.5+Carry+Beat+Carry,Haul+1.5+Carry+Beat+Carry+Haul};
         // Where her schedule puts her if she walks on this frame. That move is tried below before she takes it.
         const double T=Now-PorterStart-PorterHeld;
         int Stage=0;
         while(Stage<6 && T>=Stages[Stage])++Stage;
-        auto Walking=[&](bool On)
-        {
-            if(Porter->GetAnimationMode()!=EAnimationMode::AnimationSingleNode)return;
-            auto* Want=On?PorterWalk:PorterGesture;
-            if(Porter->AnimationData.AnimToPlay!=Want){Porter->PlayAnimation(Want,true);}
-        };
         double X=FarX,Y=WalkY,Yaw=0.;
         bool Pulling=false,Carrying=true,Stride=false;
         if(Stage==0){X=FMath::Lerp(FarX,CartX,T/Haul);Pulling=true;Stride=true;}
@@ -381,6 +382,7 @@
             if(Stage!=PorterStage)
             {
                 if(Stage==1 && Cart)ParkCart();
+                if(Stage==3)StartExchange();
                 if(Stage==3 && !IceLanded)
                 {
                     if(auto* B=Blocks.Find({-12,4}))
