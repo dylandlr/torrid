@@ -39,7 +39,7 @@
    "Midday": 5.5,
    "Evening": 5.4
   },
-  "note": "measured on the combined tip 1ed8ce9 (Docs/Spindle/Logs/CombinedTip); the Contended runs of the same build read 5.1 / 8.5 / 7.4"
+  "note": "measured on the combined tip 1ed8ce9 (Docs/Spindle/Logs/CombinedTip); the Contended runs of the same build read 5.1 / 8.5 / 7.4; the porter build 9a9833f (same audio, Docs/Spindle/Logs/Round5) read Morning 4.9 (score 0.01158, loops 0.02047)"
  },
  {
   "round": 5,
@@ -51,6 +51,11 @@
    "Midday": 8.3,
    "Evening": 7.4
   },
-  "note": "not yet measured. Predicted from the round 4 logs: the ducked score alone reads at most 0.0090 (Public tap and Skyline mixers at .07), so the score part of each score-only reading falls to 0.0058 and the rest (bell strikes, lift cues) stays. Worst round 4 run (Contended Morning 5.1) predicts 6.7."
+  "note": "not yet measured. On the two-window reading, predicted from the round 4 logs: the ducked score alone reads at most 0.0090 (Public tap and Skyline mixers at .07), so the score part of each score-only reading falls to 0.0058 and the rest (bell strikes, lift cues) stays. Worst round 4 run (Contended Morning 5.1) predicts 6.7; the 9a9833f Morning predicts 6.9. The bench now takes the interleaved reading (Docs/Spindle.md), which isolates the score and the loops from the rest over 24 s; expected 10.2 to 12.4 dB for loops of 0.0187 to 0.0240, with the margin over score and rest reported beside it.",
+  "predictedInterleavedDb": {
+   "lowestLoopsSeen": 10.2,
+   "morning9a9833fLoops": 11.0,
+   "highestLoopsSeen": 12.4
+  }
  }
 ]

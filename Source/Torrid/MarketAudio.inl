@@ -72,9 +72,7 @@
     {
         MountMarketAudio();
         if(MarketLoops.IsEmpty() || !Pawn->Sound)return;
-        // The cart rolls only while the porter hauls it, and not while she holds for someone in her path.
-        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksPorter"))
-            Loop.Voice->SetVolumeMultiplier(PorterStage==0 && !PorterWaiting?.5f:0.f);
+        LevelCart();
         LevelMole();
         // The market's own reverb room while the visitor stands in the charter
         // parcels; the open street's room again beyond them. A parcel runs to
@@ -128,6 +126,13 @@
         const double K=FMath::RoundToDouble(FMath::SmoothStep(6.,24.,Metres)*4.)/4.;
         return float(Heart+(Parcels-Heart)*K);
     }
+    // The cart rolls only while the porter hauls it, and not while she holds
+    // for someone in her path or while the benchmark hushes the market.
+    void LevelCart()
+    {
+        for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksPorter"))
+            Loop.Voice->SetVolumeMultiplier(PorterStage==0 && !PorterWaiting && !MarketHushed?.5f:0.f);
+    }
     // The helper sounds only while its drum turns on its schedule, and not
     // while the benchmark hushes the market.
     void LevelMole()
@@ -135,13 +140,15 @@
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name==TEXT("WorksMole"))
             Loop.Voice->SetVolumeMultiplier(HelperTurning && !MarketHushed?Loop.Level:0.f);
     }
-    // For the benchmark: silence every market loop (true) or restore its level (false).
-    // The helper's loop takes its level at once, so the meter that starts
-    // right after this call does not hear it for a frame.
+    // For the benchmark: silence every market loop, the cart and the helper
+    // included (true), or restore its level (false). Every loop takes its
+    // level at once, so the meter that opens after this call does not hear
+    // a loop it should not.
     void HushMarket(bool Hush)
     {
         MarketHushed=Hush;
         for(auto& Loop:MarketLoops)if(Loop.Voice.IsValid() && Loop.Name!=TEXT("WorksPorter") && Loop.Name!=TEXT("WorksMole"))Loop.Voice->SetVolumeMultiplier(Hush?0.f:Loop.Level);
+        LevelCart();
         LevelMole();
     }
     FString MarketAudioReport()const
