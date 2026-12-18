@@ -10,6 +10,7 @@
     FTransform PorterFrame;
     double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.,PorterWaitSince=0.,PorterParkSince=0.;
     int PorterOverlaps=0,PorterBrushes=0,PorterWaits=0;
+    uint64 PorterCounted=MAX_uint64;    // the GFrameCounter her overlap frames were last counted in
     bool PorterWaiting=false,PorterParked=false,PorterGone=false,PorterDue=false,CartShown=false;
     V PorterAt=V::ZeroVector,CartAt=V::ZeroVector;
     double CartYaw=0.;
@@ -311,7 +312,7 @@
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
         PorterStart=FPlatformTime::Seconds();PorterLast=PorterStart;PorterStage=0;
-        PorterHeld=0.;PorterParkSince=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
+        PorterHeld=0.;PorterParkSince=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterCounted=MAX_uint64;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;
         PorterPose={FarX,WalkY,0.,true,true};
         PutCart(FarX-1.25,WalkY,90.,true);
         // Every walk position she will use, checked against the same rule as the residents.
@@ -543,7 +544,14 @@
         {
             // Overlap frames, held or not: someone within 0.45 m of where she stands, or within the player's 0.22 m
             // padding of the ice she carries or of the cart wherever it is shown. The player in PorterOverlaps (the
-            // scripted block test), residents in PorterBrushes; a resident she brushes also steps aside (Way).
+            // scripted block test), residents in PorterBrushes; a resident she brushes also steps aside (Way). Counted
+            // once an engine frame: TendMoth can run more than once in one (Stream(true) calls FocusStock(true), and
+            // the spindle check's greeting test calls TendMoth twice). Way is marked on every call, since PorterWay
+            // below takes this call's Way. Her clock, her holds and StepAside need no such guard: each advances by
+            // the wall-clock time since its last call (PorterLast, PorterAsideLast), so a second call in the same
+            // frame adds only the moments between the two.
+            const bool CountsNow=PorterCounted!=GFrameCounter;
+            PorterCounted=GFrameCounter;
             auto Touches=[&](const V& Who)
             {
                 const V L=PorterLocal(*Stall,Who);
@@ -551,10 +559,10 @@
             };
             for(int I=0;I<Pawn->StreetPeople.Num();++I)if(PorterResident(I) && Touches(PorterResidentAt(I)))
             {
-                ++PorterBrushes;
+                if(CountsNow)++PorterBrushes;
                 if(I<VeyResidents)Way|=1u<<I;
             }
-            if(Touches(Here))++PorterOverlaps;
+            if(CountsNow && Touches(Here))++PorterOverlaps;
         }
         PorterWay=Way;PorterBay=Bay;
     }
