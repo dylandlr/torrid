@@ -28,7 +28,7 @@ public class Torrid : ModuleRules
         if (Head != null && Head.Length == 40)
         {
             Sha = Head;
-            string Changes = Git("status --porcelain -- :/Source");
+            string Changes = Git("--no-optional-locks status --porcelain -- :/Source");
             if (Changes == null) Sha += "+unread";
             else if (Changes.Length > 0) Sha += "+dirty";
             string GitDir = Git("rev-parse --absolute-git-dir");
@@ -44,16 +44,18 @@ public class Torrid : ModuleRules
         if (!File.Exists(Header) || File.ReadAllText(Header) != Text) File.WriteAllText(Header, Text);
         PrivateIncludePaths.Add(Folder);
     }
-    // One git command in the module's folder: its trimmed output, or null if git is missing or fails.
+    // One git command in the module's folder: its trimmed output, or null if git is missing or fails. Its error
+    // stream is drained as it comes, so a long warning cannot fill the pipe while its output is being read.
     string Git(string Arguments)
     {
         try
         {
             var Start = new ProcessStartInfo("git", Arguments) {WorkingDirectory = ModuleDirectory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true};
-            using (Process Run = Process.Start(Start))
+            using (System.Diagnostics.Process Run = System.Diagnostics.Process.Start(Start))
             {
+                Run.ErrorDataReceived += (Sender, Line) => {};
+                Run.BeginErrorReadLine();
                 string Out = Run.StandardOutput.ReadToEnd();
-                Run.StandardError.ReadToEnd();
                 Run.WaitForExit();
                 return Run.ExitCode == 0 ? Out.Trim() : null;
             }

@@ -124,6 +124,8 @@ def run(name):
     module=exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll'
     started=time.strftime('%Y-%m-%dT%H:%M:%S')
     if '--read' not in sys.argv:
+        # A run that writes no log must not leave an older run's log to be read as its own.
+        log.unlink(missing_ok=True)
         with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'PorterBlock{name}_') as folder:
             dest=Path(folder)
             cmd=[str(exe)] if edition else [str(exe),str(R/'Torrid.uproject'),'-game','-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False']
@@ -145,9 +147,10 @@ def run(name):
                         limit=600+(int(m[2])-int(m[1]))*(timeout+60) if m else 1800
                         if time.monotonic()-begun>limit:raise TimeoutError(f'{name}: no end after {limit:.0f} s')
                 finally:
-                    if play.poll() is None:play.terminate()
+                    if play.poll() is None:play.terminate();play.wait()
+                    # Kept even when the run timed out or the game died, so a failure can be read.
+                    if (dest/'Run.log').exists():shutil.copyfile(dest/'Run.log',log)
                 code=play.returncode
-            shutil.copyfile(dest/'Run.log',log)
     else:code=None
     text=log.read_text(errors='replace')
     records,fails,leaves=parse(text)
