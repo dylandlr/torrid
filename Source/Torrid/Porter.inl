@@ -792,7 +792,7 @@
             {
                 PorterRoundNext=Now+PorterRoundRetry;
                 if(PorterPlanRound(*Stall,Now-PorterStart-PorterHeld,By,Who))
-                    UE_LOG(LogTemp,Display,TEXT("MOTH porter steps round %s at stage %d by %.2f m, back at %.1f s"),*PorterHolderName(By),PorterStage,PorterRound.To.Size(),PorterRound.Back);
+                {UE_LOG(LogTemp,Display,TEXT("MOTH porter steps round %s at stage %d by %.2f m, back at %.1f s"),*PorterHolderName(By),PorterStage,PorterRound.To.Size(),PorterRound.Back);}
                 else if(!PorterRoundMissed)
                 {
                     PorterRoundMissed=true;
