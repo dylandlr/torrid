@@ -26,6 +26,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
 #include "UnrealClient.h"
 
 namespace VeyMetro
@@ -127,6 +128,7 @@ struct FBrick
     int LOD=-1;
     V Site=V::ZeroVector;
     UProceduralMeshComponent* Mesh=nullptr;
+    UProceduralMeshComponent* Occluder=nullptr;
     TArray<UStaticMeshComponent*> Exhibits;
     TSharedPtr<FStormRig> Storm;
     TArray<UPointLightComponent*> BounceLights;
@@ -145,6 +147,7 @@ struct FBrick
         Exhibits.Reset();
         for(auto* Fill:BounceLights)Fill->DestroyComponent();
         BounceLights.Reset();
+        if(Occluder){Occluder->DestroyComponent();Occluder=nullptr;}
         if(Mesh){Mesh->ClearAllMeshSections();Mesh->DestroyComponent();Mesh=nullptr;}
     }
     TArray<FObstacle> Solid;
@@ -158,6 +161,19 @@ struct FBrick
     bool Hatch=false;
     V Lid=V::ZeroVector;
 };
+// A sound attached to a block mesh is owned by the pawn, and the engine's
+// occlusion trace ignores the sound's owner, so the visibility-channel copy of
+// each near block lives on this separate hidden actor instead.
+static AActor* OcclusionHost(ATidePawn* Pawn)
+{
+    static TWeakObjectPtr<AActor> OcclusionActor;
+    if(!OcclusionActor.IsValid() || OcclusionActor->GetWorld()!=Pawn->GetWorld())
+    {
+        OcclusionActor=Pawn->GetWorld()->SpawnActor<AActor>();
+        if(OcclusionActor.IsValid())OcclusionActor->SetActorHiddenInGame(true);
+    }
+    return OcclusionActor.Get();
+}
 struct FPen
 {
     FBrick& BlockData;
@@ -328,6 +344,37 @@ struct FPen
         }
         G->RegisterComponent();
         BlockData.Mesh=G;
+        // Near blocks get one hidden, query-only copy of their surfaces that
+        // blocks the visibility channel only, for the sound occlusion traces.
+        // Movement and walkability never trace, so they are unchanged. One
+        // section means one cook, done off the game thread.
+        if(BlockData.LOD>=2)if(AActor* Host=OcclusionHost(Pawn))
+        {
+            TArray<Z> Silhouette;TArray<int32> SilhouetteFaces;
+            for(const FBatch& Batch:B)
+            {
+                for(int32 Corner:Batch.Indices)SilhouetteFaces.Add(Silhouette.Num()+Corner);
+                Silhouette.Append(Batch.Points);
+            }
+            if(SilhouetteFaces.Num())
+            {
+                auto* Copy=NewObject<UProceduralMeshComponent>(Host);
+                Copy->bUseAsyncCooking=true;
+                Copy->bUseComplexAsSimpleCollision=true;
+                Copy->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+                Copy->SetCollisionResponseToAllChannels(ECR_Ignore);
+                Copy->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+                Copy->SetGenerateOverlapEvents(false);
+                Copy->SetCanEverAffectNavigation(false);
+                Copy->SetCastShadow(false);
+                Copy->SetVisibility(false);
+                Copy->SetHiddenInGame(true);
+                Copy->SetupAttachment(G);
+                Copy->CreateMeshSection(0,Silhouette,SilhouetteFaces,{},{},{},{},{},{},{},true);
+                Copy->RegisterComponent();
+                BlockData.Occluder=Copy;
+            }
+        }
         for(const Z& At:BlockData.Lanterns)
         {
             auto* Lamp=NewObject<UPointLightComponent>(Pawn);
