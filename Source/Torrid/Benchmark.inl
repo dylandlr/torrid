@@ -241,8 +241,8 @@
         if(Stop.Trade==-3 && BenchPorterHold==2)
         {
             const bool SetDownSeen=BenchPorterSetDown==Index && BenchPorterSetDownAt>=Stop.Start+BenchTravel;
-            if(SetDownSeen)UE_LOG(LogTemp,Display,TEXT("BENCH porter delivery framed 1: set down in stop %d %s at %.1f s of film, the camera settled at %.1f s, stage %d at its end"),
-                Index,Stop.Name,BenchPorterSetDownAt,Stop.Start+BenchTravel,PorterStage);
+            if(SetDownSeen){UE_LOG(LogTemp,Display,TEXT("BENCH porter delivery framed 1: set down in stop %d %s at %.1f s of film, the camera settled at %.1f s, stage %d at its end"),
+                Index,Stop.Name,BenchPorterSetDownAt,Stop.Start+BenchTravel,PorterStage);}
             else UE_LOG(LogTemp,Warning,TEXT("BENCH porter delivery framed 0: set down in stop %d at %.1f s of film (the camera settled at %.1f s), stage %d at the end of stop %d %s"),
                 BenchPorterSetDown,BenchPorterSetDownAt,Stop.Start+BenchTravel,PorterStage,Index,Stop.Name);
         }

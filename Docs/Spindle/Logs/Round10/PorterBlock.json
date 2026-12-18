@@ -1,0 +1,233 @@
+{
+ "run": "Round10",
+ "shard": "",
+ "points": "Known",
+ "timeout": 240.0,
+ "stuck": 30.0,
+ "edition": null,
+ "started": "2026-12-18T05:01:15",
+ "exitCode": 3,
+ "thresholds": {
+  "body": 0.45,
+  "cart": 0.22,
+  "ice": 0.22
+ },
+ "builtSha": "288dab71790411a36a237395a4a54281eb21b4b6",
+ "treeSha": "288dab71790411a36a237395a4a54281eb21b4b6",
+ "treeDirty": false,
+ "shaMatch": true,
+ "module": "8977b67e22346f0196f84eafbb7c0b9bdb1a455b18a6e48c142c0baaffd4b8d8",
+ "log": "Docs/Spindle/Logs/Round10/PorterBlock.log",
+ "logSha": "a4efd3573161dfac7e1c1fffc5a3e87c6991fea9fef4c7ddd7bc2e0f82e0ea22",
+ "summary": {
+  "points": 2,
+  "complete": false,
+  "failures": [],
+  "passThrough": [],
+  "trapped": [],
+  "unfinished": {
+   "stuck": [],
+   "unseated": [],
+   "timeout": []
+  },
+  "unwalkable": [],
+  "held": [
+   0,
+   1
+  ],
+  "overlapsTotal": 0,
+  "minBody": 0.63,
+  "minCart": 0.442,
+  "minIce": 0.705,
+  "steppedRound": [
+   0
+  ],
+  "rested": [],
+  "seatedAlong": [],
+  "live": true,
+  "passed": false
+ },
+ "errors": [
+  "[2026.12.18-11.05.05:606][714]LogWindows: Error: === Critical error: ===",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: ",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: Fatal error!",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: ",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: Unhandled Exception: EXCEPTION_ACCESS_VIOLATION reading address 0x00000000000003e0",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: ",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff0294fec2 UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff02f778b5 UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff02f6977b UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00000180bf536171 UnrealEditor-Torrid.dll!VeyMetro::FRun::TendPorter() [C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Source\\Torrid\\Porter.inl",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00000180bf534ddb UnrealEditor-Torrid.dll!VeyMetro::FRun::TendMoth() [C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Source\\Torrid\\Moth.inl:384",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00000180bf43cba5 UnrealEditor-Torrid.dll!VeyMetro::FRun::FocusStock() [C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Source\\Torrid\\SpindleRun",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00000180bf4f0e72 UnrealEditor-Torrid.dll!VeyMetro::FRun::RunPorterBlock() [C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Source\\Torrid\\Porter",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00000180bf3fefb8 UnrealEditor-Torrid.dll!VeyMetro::FRun::CheckFair() [C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Source\\Torrid\\SpindleRun.",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00000180bf3dcf3c UnrealEditor-Torrid.dll!ATidePawn::BoroughInput() [C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Source\\Torrid\\BoroughVisit.",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00000180bf53a8c9 UnrealEditor-Torrid.dll!ATidePawn::Tick() [C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Source\\Torrid\\Tide.cpp:742]",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff0269281a UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff0264e1df UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff046635e7 UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff073f839e UnrealEditor-Core.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff073eaf4c UnrealEditor-Core.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff073eb0e9 UnrealEditor-Core.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff073eb7e8 UnrealEditor-Core.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff0468ace4 UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff04693bd5 UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff03682ad3 UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff032d357e UnrealEditor-Engine.dll!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007ff77bf56709 UnrealEditor.exe!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007ff77bf3ea6c UnrealEditor.exe!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007ff77bf3eb9a UnrealEditor.exe!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007ff77bf46716 UnrealEditor.exe!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007ff77bf59fa4 UnrealEditor.exe!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007ff77bf5d4ba UnrealEditor.exe!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: [Callstack] 0x00007fff63a3dda7 KERNEL32.DLL!UnknownFunction []",
+  "[2026.12.18-11.05.05:607][714]LogWindows: Error: "
+ ],
+ "rows": [
+  {
+   "i": 0,
+   "x": -15.15,
+   "y": 3.1,
+   "world": [
+    -1332.039,
+    295.531
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 39,
+   "held": 4.7,
+   "left": true,
+   "parked": true,
+   "end": "left",
+   "body": 0.63,
+   "cart": 0.442,
+   "ice": 0.705,
+   "overlaps": 0,
+   "residents": 20,
+   "secs": 65.2,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 6.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 10.4,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 17.5,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 1,
+   "rests": 0,
+   "steppedRound": [
+    {
+     "holder": "player",
+     "stage": 0,
+     "seconds": 6.32
+    }
+   ],
+   "plannedRounds": 1,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 39,
+     "held": 4.7,
+     "overlaps": 0,
+     "residents": 20
+    }
+   ]
+  },
+  {
+   "i": 1,
+   "x": -3.65,
+   "y": -1.25,
+   "world": [
+    -1326.437,
+    306.476
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 6,
+   "held": 4.6,
+   "left": true,
+   "parked": false,
+   "end": "left",
+   "body": 3.219,
+   "cart": 3.28,
+   "ice": 3.077,
+   "overlaps": 0,
+   "residents": 1171,
+   "secs": 66.4,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 7.3,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 7.1,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 0,
+   "rests": 0,
+   "steppedRound": [],
+   "plannedRounds": 0,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 6,
+     "held": 4.6,
+     "overlaps": 0,
+     "residents": 1171
+    }
+   ]
+  }
+ ]
+}
