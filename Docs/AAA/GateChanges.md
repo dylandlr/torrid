@@ -228,3 +228,54 @@ The source changed both checks' code again. 42441d7 gives the Moth stall split s
   - The cart is modelled by bounding each piece, so the gap between the handle shafts counts as cart, within 0.015 m on the slanted shafts.
   - A committed log still cannot be told from a real run.
 - **Changed tests.** Three R3 tests patched `g.porter_walk_into` to stand for "the model finds nothing". The round 3 model is now `porter_walk_into_r3`, so they patch that instead. The assertions are unchanged.
+
+## 2026-12-18: round 4, hardening after the refuters
+
+Two refuters attacked the round 4 gate (42250cc). Against EN-07, 13 of 23 attacks got through: EN-07 stayed PROVED while the C++ hid, sank, moved or dropped the salt cod. Every edit made inside the pinned Moth tail was blocked. Against SY-09, no attack made the verdict better than DISPROVED. But five kinds of edit got past the parser, and the model missed one real counterexample: the ice block she carries. Each fix below has a test in `RefuteRound4Hardening`, on the a68737b fixture, using the refuter's own patch. Each of those tests fails on 42250cc.
+
+- **The preprocessor and line splices (EN-07 attacks 9, 19, 20 and 11; SY-09 attack 6).**
+  - `blank()` read `#if 0 /*` + `*/ || 1` as `#if 0`. The compiler reads it as `#if 0 || 1`, which is true, so a live `return` or `#define` hid in a block the gate blanked.
+  - `blank()` now refuses two things (`_spliced()`): a block comment that carries a directive over a line end, and any backslash line splice. Either is UNKNOWN.
+  - The gate also read code under `#ifdef NEVER` / `#if defined(X)` as live, while the compiler built the `#else` branch. This hit the DressPitch tail and PorterBlocked/PorterSeatFree.
+  - `preproc_guard()`, run by EN-07 and SY-09, now requires:
+    - Spindle.inl, Moth.inl and Porter.inl hold no preprocessor directive at all;
+    - each of them, and SpindleRun.inl, is included exactly once, outside any `#if`;
+    - no `#include` is computed;
+    - SpindleRun.inl has nothing but its includes and balanced `#if !UE_BUILD_SHIPPING` blocks.
+  - The macro checks now use `macro_names()`. It covers every `#define`/`#undef` under Source/, at any depth and in dead branches too, and every name a `*.Build.cs`/`*.Target.cs` passes as a definition.
+- **EN-07: the salt cod counts only while the code it is drawn through is as read (attacks 10, 16, 17, 12, 13, 18, 15b).** Before, the only check between the stock and the tail was the text `Basis(`. `P.Alt-=5.`, `P.Base+=U*50.`, `P.Contour=...`, or a `const_cast` of `Phase` sank, moved or removed the cod. A colour or style skip in `FPen::Quad`, or `P.B[7].Indices.Reset()` after the `DressPitch` call, dropped it, and EN-07 stayed PROVED. Now, whenever the tail's goods count, `cod_pins()` requires all of these:
+  - the whole of DressPitch, SpindleRows, the FPen struct (Box, Quad, World, Map, Finish) and the FBatch struct match the fingerprints read on a68737b (`COD_PINS`), and FPen and FBatch sit outside any `#if`;
+  - `market_phase_writes()`: GMarketPhase is written only by its declaration, ReadMarketPhase and TurnMarket, each from a phase name or MarketClock(). MarketClock and ReadMarketPhase are pinned, MarketFixed is set only from ReadMarketPhase, and every other use of GMarketPhase reads it. This closes attack 14 (`GMarketPhase=Phase+(Phase==MarketEvening)`);
+  - `require_geometry_sites()`: every statement under Source/ that can change pen geometry already drawn, or write memory by address, matches the 121 read on a68737b (`GEOMETRY_SITES`, one fingerprint and per-file counts). These are FBatch members used other than to read, count or add, a `.B` array used other than as `B[i].Member`, `FMemory::Mem*`/`memset`/`memcpy`/`reinterpret_cast`, pointer offsets, and C-style casts of `this` or of an address.
+
+  If any of these fails, the cod is left out (as if not drawn) and the reason opens the "not counted" list. Leaving it out can only bring back the order 6 clash, so the verdict is UNKNOWN, never better. The EN-07 note now lists what the cod's proof rests on and what is not checked. That is helpers outside FPen (Left, Height, the V and Z types), the style-7 material and assets, engine code, and memory writes the lexical scan cannot recognise. It also states the visibility ASSUMPTION with numbers. The evening cod's top is 0.010 m below the rim and 0.073 m inside it, so from the street side the rim hides none of it above about 8 degrees of depression, and all of it only below about 2 degrees.
+- **SY-09: logs (attack 1).** `run_texts()` matches `.log`/`.txt` in any letter case, so a failing `real.LOG` is no longer skipped. `LEAVE_LINE` must be a whole line, optionally after the engine's `[time][frame]` stamps and its `LogTemp: Display:` category. A quoted leave line inside prose is not a run.
+- **SY-09: what the model reads is what is built (attacks 5b/c, 7, 8).**
+  - No address of any `Porter*` member may be taken anywhere. The raw memory sites must match the 12 read on a68737b (`MEMORY_SITES`). This closes `(&PorterBrushes)[-1]=0;` and `FMemory::Memzero(&PorterBrushes-1,...)`.
+  - Every call on the cart, the carried ice and her rig, anywhere in the source, must be one of `COMPONENT_CALLS`. A rescale, reset or `MoveComponent` is UNKNOWN, and so is `.Get()` on them.
+  - The cart and the ice may be passed to no function but the porter's audio loop.
+  - The porter's own move check now also catches Scale, Reset, MoveComponent, SetupAttachment and `Porter.Get()->`.
+  - SeatPorter, TendPorter and PorterPiece are pinned whole (`PORTER_PINS`). A shadowing local such as `const double FarX=-60.;` or `WalkY=3.6`, or a scale on a piece, is UNKNOWN.
+- **SY-09: model errors fixed.**
+  - **The carried ice.** `porter_hold()` now reads:
+    - DrawIce's boxes;
+    - IceCarried's fixed offset on her rig (`Z(0,34.,96.)` cm, not turned);
+    - the stage table's Yaw and Carrying, set nowhere else.
+
+    `porter_walk_into()` places the ice on her rig, turned with her (rig yaw = Yaw-90, the rig faces its local +Y), on the stages that carry it. It sweeps the ice between frames of one stage and turns it at once at a stage change. New kinds:
+    - `ice`: it reaches a still player as she steps or turns. This is DISPROVED.
+    - `ice seated`: it is on the player from her first frame. This is a placing, so UNKNOWN on its own.
+
+    On a68737b, 24 places are reached as she steps or turns. An example is (-3.3, 3.1) m: 0.63 m off her line, she faces +Y in stage 1 while stepping towards the counter, and the ice comes within 0.18 m. Another 33 are reached from her first frame, for example (-26.45, 2.2) m. That place is outside the 0.6 m seat check, but 0.13 m from the ice. The seat pose (rig yaw 0) is never drawn: TendPorter moves her in the same tick that seats her.
+  - **The midday seating.** A midday, and the turn to it, draws the cart at its parked place at once. The new kind `cart midday` is a placing, so UNKNOWN on its own. There are 1264 places, the handles at (-3.65, -1.25) m among them. A morning block reload seats her afresh, which is the morning start already modelled.
+  - **Trapping.** The contract's property is "neither pass through the player nor trap the player". Neither the model nor the leave line covers trapping. So a clean model with a clean log is now UNKNOWN, with `TRAP_MISSING` in missing, on the a68737b and 186920d shapes alike. **TESTED_ONLY is no longer reachable for SY-09.** Every UNKNOWN branch also lists trapping.
+  - The note now says that the leave line counts only her centre (0.45 m), not the cart or the ice. It also says the line is written only when a walk ends: a reseating (MothPitch() is null whenever the block is not at LOD 2) drops an unfinished walk's count.
+- **Verdicts on a68737b:** EN-07 is PROVED, unchanged. SY-09 is DISPROVED, unchanged, now by the cart (1882 pulled through, 255 parked onto) and by the ice (24). The summary line is unchanged.
+- **Still open.**
+  - EN-07: helpers outside FPen; the style-7 material and the assets; engine code; and writes through pointers the lexical scan cannot recognise, such as an alias made in one statement and written through in another.
+  - Visibility is an assumption, not a check.
+  - SY-09: a moving player; residents and vendors; trapping; and a committed log still cannot be told from a real run.
+  - The morning-start and midday placings are classed UNKNOWN, not DISPROVED. They happen deterministically each market day, so this is the cautious side of a judgement call.
+- **Changed tests.**
+  - `RefuteRound3.test_block_test_log_with_no_overlap_is_tested_only` and `RefuteRound4.test_clean_model_and_a_good_log_is_tested_only` now expect UNKNOWN with `TRAP_MISSING`. Both are renamed `..._is_unknown_without_trapping`. The fixtures are unchanged; only the expected verdict follows the trapping rule above.
+  - `RefuteRound4.edited_tail()` also registers the edited DressPitch in `COD_PINS`, as it already registered the tail in `MOTH_TAIL_CODE`. The tests that use it still test only the tail parser. Their assertions are unchanged.

@@ -758,9 +758,12 @@ class RefuteRound3(R3Fixture):
         self.assertEqual(r.verdict, g.UNKNOWN)
         self.assertIn("overlaps 0", r.missing[0])
 
-    def test_block_test_log_with_no_overlap_is_tested_only(self):
+    def test_block_test_log_with_no_overlap_is_unknown_without_trapping(self):
+        # Round 4 (hardening): UNKNOWN, not TESTED_ONLY; trapping (the contract's second clause) is not covered.
         self.put("Saved/Logs/Torrid.log", "LogTemp: Display: MOTH porter Wes Claywyn left\n" + GOOD_LEAVE)
-        self.assertEqual(self.log_verdict().verdict, g.TESTED_ONLY)
+        r = self.log_verdict()
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertEqual(r.missing, [g.TRAP_MISSING])
 
     def test_log_with_an_overlap_is_disproved(self):
         self.put("Saved/Logs/Torrid.log", GOOD_LEAVE + GOOD_LEAVE.replace("overlaps 0", "overlaps 3"))
@@ -862,8 +865,10 @@ class RefuteRound4(R4Fixture):
     def edited_tail(self, old, new, goods=()):
         """EN-07 with one tail edit accepted as a known tail recording the given goods."""
         self.edit(g.SPINDLE, old, new)
-        fp = self.tail()[2]
-        with self.patched("MOTH_TAIL_CODE", dict(g.MOTH_TAIL_CODE, **{fp: ("edited", goods)})):
+        _, dpb, fp = self.tail()
+        # Round 4 (hardening): the cod also needs the rest of DressPitch as read; the edit is accepted there too.
+        with self.patched("MOTH_TAIL_CODE", dict(g.MOTH_TAIL_CODE, **{fp: ("edited", goods)})), \
+                self.patched("COD_PINS", dict(g.COD_PINS, DressPitch=(g._fp(dpb),))):
             return self.verdict(g.en07)
 
     def assert_cod_not_counted(self, r, reason=None):
@@ -1002,10 +1007,14 @@ class RefuteRound4(R4Fixture):
     def clean_model(self, hits=()):
         return self.patched("porter_walk_into", lambda run, hold: list(hits))
 
-    def test_clean_model_and_a_good_log_is_tested_only(self):
+    def test_clean_model_and_a_good_log_is_unknown_without_trapping(self):
+        # Round 4 (hardening): no longer TESTED_ONLY. The contract also asks that the player is never trapped, which
+        # neither the model nor the leave line covers, so a clean model and a clean log leave SY-09 UNKNOWN.
         self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
         with self.clean_model():
-            self.assertEqual(self.verdict(g.sy09).verdict, g.TESTED_ONLY)
+            r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertEqual(r.missing, [g.TRAP_MISSING])
 
     def test_clean_model_without_a_log_is_unknown(self):
         with self.clean_model():
@@ -1046,6 +1055,197 @@ class RefuteRound4(R4Fixture):
         self.assertEqual(r.verdict, g.DISPROVED, r.notes)
         self.assertIn("0 parked onto", r.measured)
         self.assertIn("the cart passes through them", r.notes)
+
+TAIL_CUT = "    if(!Moth)return;\n"
+FAKE_DEAD = "#if 0 /*\n*/ || 1\n{}#endif\n"
+
+
+class RefuteRound4Hardening(R4Fixture):
+    """2026-12-18 round 4, after the refuters: each test is one attack that got through the first round 4 gate (42250cc),
+    with the patch the refuter used. EN-07 must not stay PROVED and SY-09 must not report better than the source is."""
+
+    def en07_not_proved(self, why=None):
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.UNKNOWN, r.measured[-300:])
+        if why:
+            self.assertIn(why, r.measured + r.notes)
+        return r
+
+    # ---- EN-07: the preprocessor and the line splice
+    def test_fake_dead_block_with_a_live_return_in_the_tail(self):  # attack 9
+        self.edit(g.SPINDLE, TAIL_CUT, TAIL_CUT + FAKE_DEAD.format("    if(Phase==MarketEvening)return;\n"))
+        self.en07_not_proved("carries a preprocessor directive")
+
+    def test_fake_dead_block_defining_a_macro_in_the_tail(self):  # attack 20
+        self.edit(g.SPINDLE, "    for(int K=0;K<3-Phase;++K)\n", FAKE_DEAD.format("#define Phase (Phase+1)\n") + "    for(int K=0;K<3-Phase;++K)\n")
+        self.en07_not_proved("carries a preprocessor directive")
+
+    def test_fake_dead_block_between_the_stock_and_the_tail(self):  # attack 19
+        self.edit(g.SPINDLE, TAIL_CUT, FAKE_DEAD.format("    if(Moth)P.Alt-=5.;\n") + TAIL_CUT)
+        self.en07_not_proved("carries a preprocessor directive")
+
+    def test_a_backslash_splice_is_unparsed(self):
+        self.edit(g.SPINDLE, TAIL_CUT, TAIL_CUT + "    // the cod, three by morning \\\n")
+        self.en07_not_proved("backslash line splice")
+
+    def test_tail_compiled_out_by_an_undefined_ifdef(self):  # attack 11
+        sp = (self.tmp / g.SPINDLE).read_text(encoding="utf-8")
+        m = re.search(g.DRESS, sp)
+        _, end = g.brace_body(sp, sp.index("{", m.end()))
+        sp = sp[:end - 1] + "}\n#else\n}\n#endif" + sp[end:]
+        (self.tmp / g.SPINDLE).write_text(sp.replace(TAIL_CUT, "#ifdef TORRID_NEVER_DEFINED\n" + TAIL_CUT, 1), encoding="utf-8")
+        self.en07_not_proved("holds no preprocessor directive")
+
+    def test_spindle_included_under_a_condition(self):
+        self.edit(g.BOROUGH, '#include "Spindle.inl"\n', '#if defined(TORRID_MODEL_ONLY)\n#include "Spindle.inl"\n#else\n#include "SpindleShip.inl"\n#endif\n')
+        self.en07_not_proved("included once, outside any #if")
+
+    def test_macro_in_a_dead_block_or_a_build_definition_still_counts(self):
+        for rel, old, new in ((g.BOROUGH, "struct FBatch\n", "#if 0\n#define Tall 0\n#endif\nstruct FBatch\n"),
+                              (SRC_BUILD, "PublicDependencyModuleNames", 'PublicDefinitions.Add("Phase=3");\n        PublicDependencyModuleNames')):
+            with self.subTest(rel=rel):
+                self.tearDown()
+                self.setUp()
+                self.edit(rel, old, new)
+                self.en07_not_proved("no macro named like an identifier DressPitch reads")
+
+    # ---- EN-07: the pen's basis, the phase, and the code the cod is drawn through
+    def test_writes_to_the_pen_or_the_phase_before_the_tail(self):  # attacks 10, 16, 17, 12
+        for line in ("    if(Moth)P.Alt-=5.;\n", "    if(Moth&&Phase==MarketEvening)P.Base+=U*50.;\n",
+                     "    P.Contour=Moth;P.Alt=-100;\n", "    if(Moth)const_cast<int&>(Phase)=3;\n"):
+            with self.subTest(line=line):
+                self.tearDown()
+                self.setUp()
+                self.edit(g.SPINDLE, TAIL_CUT, line + TAIL_CUT)
+                self.en07_not_proved("salt cod not counted: the salt cod is drawn through ['DressPitch']")
+
+    def test_pen_that_skips_the_cod(self):  # attacks 13, 18
+        for old, new in (("        Z Q[]={World(A),World(C),World(D),World(E)};", "        if(RGB==0xd8cdb0)return;\n        Z Q[]={World(A),World(C),World(D),World(E)};"),
+                         ("if(Norm.IsNearlyZero())return;", "if(Norm.IsNearlyZero()||(Style==7&&FMath::Abs(Norm.Z)>.99&&A.Z>.95&&A.Z<1.1))return;")):
+            with self.subTest(new=new[:40]):
+                self.tearDown()
+                self.setUp()
+                self.edit(g.BOROUGH, old, new)
+                self.en07_not_proved("salt cod not counted: the salt cod is drawn through ['FPen']")
+
+    def test_caller_drops_the_moth_geometry(self):  # attack 15b
+        self.edit(g.SPINDLE, "            DressPitch(P,Lease);\n",
+                  "            DressPitch(P,Lease);\n            if(Lease.Title.StartsWith(TEXT(\"Moth Salt Fish\")))P.B[7].Indices.Reset();\n")
+        self.en07_not_proved("salt cod not counted: the salt cod is drawn through ['SpindleRows']")
+
+    def test_geometry_removed_anywhere_else(self):
+        self.edit(g.MOTH, "        TendPorter();", "        if(auto* B=Blocks.Find({-12,4}))for(auto& G:B->Solid)G.Half*=1.;TendPorter();")
+        self.assertEqual(self.verdict(g.en07).verdict, g.PROVED)  # an edit that touches no geometry changes nothing
+        self.tearDown()
+        self.setUp()
+        self.edit(g.SRC + "BoroughCanopy.inl", "    FBatch& G=P.B[FPen::Suncloth];", "    P.B[7].Indices.SetNum(0);FBatch& G=P.B[FPen::Suncloth];")
+        self.en07_not_proved("the statements that can change pen geometry")
+
+    def test_phase_outside_the_three_values(self):  # attack 14
+        self.edit(g.MOTH, "        GMarketPhase=Phase;\n        return Phase;", "        GMarketPhase=Phase+(Phase==MarketEvening);\n        return Phase;")
+        self.en07_not_proved("GMarketPhase written only as read")
+
+    # ---- SY-09: the run logs
+    def test_a_quoted_leave_line_is_not_a_run(self):  # attack 1a (prose quote)
+        self.put("Docs/notes.txt", "expected NOT: MOTH porter waits 2 held 4.1 s overlaps 0 residents 0\n")
+        with self.patched("porter_walk_into", lambda run, hold: []):
+            r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("run logs with the leave line 0", r.measured)
+
+    def test_a_failing_log_counts_whatever_its_letter_case(self):  # attack 1c
+        self.put("Saved/Logs/a.txt", GOOD_LEAVE)
+        self.put("Saved/Logs/real.LOG", GOOD_LEAVE.replace("overlaps 0", "overlaps 7"))
+        with self.patched("porter_walk_into", lambda run, hold: []):
+            self.assertEqual(self.verdict(g.sy09).verdict, g.DISPROVED)
+
+    # ---- SY-09: what the model reads must be what is built
+    def sy09_unparsed(self, why):
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.measured, "evidence unparseable", r.notes)
+        self.assertIn(why, r.notes)
+
+    def test_counter_reset_through_a_neighbouring_field(self):  # attacks 5b, 5c
+        for line in ("(&PorterBrushes)[-1]=0;", "FMemory::Memzero(&PorterBrushes-1,sizeof(int));"):
+            with self.subTest(line=line):
+                self.tearDown()
+                self.setUp()
+                self.edit(g.MOTH, "        TendPorter();", "        " + line + "TendPorter();")
+                self.sy09_unparsed("no address of porter state")
+
+    def test_raw_memory_write_elsewhere(self):
+        self.edit(g.MOTH, "        TendPorter();", "        FMemory::Memzero(this,8);TendPorter();")
+        self.sy09_unparsed("write memory by address")
+
+    def test_modelled_body_under_an_ifdef(self):  # attack 6
+        self.edit(g.PORTER, "    bool PorterBlocked(const V& From,const V& To)const\n    {",
+                  "    bool PorterBlocked(const V& From,const V& To)const\n#ifdef TORRID_PORTER_MODEL_ONLY\n    {")
+        self.edit(g.PORTER, "        return false;\n    }\n    // She is seated", "        return false;\n    }\n#else\n    {return false;}\n#endif\n    // She is seated")
+        self.sy09_unparsed("holds no preprocessor directive")
+
+    def test_cart_moved_or_resized_outside_the_model(self):  # attack 7
+        for rel, old, new in ((g.MOTH, "        TendPorter();", "        TendPorter();if(Cart)Cart->SetRelativeScale3D(FVector(3.));"),
+                              (g.MOTH, "        TendPorter();", "        TendPorter();if(Cart)Cart->ResetRelativeTransform();"),
+                              (g.MOTH, "        TendPorter();", "        TendPorter();if(Cart)Cart->MoveComponent(FVector(100.,0.,0.),FQuat::Identity,false);"),
+                              (g.MOTH, "        TendPorter();", "        TendPorter();if(IceCarried)IceCarried->SetRelativeScale3D(FVector(3.));"),
+                              (g.MOTH, "        TendPorter();", "        TendPorter();if(Porter.IsValid())Porter->SetRelativeScale3D(FVector(3.));")):
+            with self.subTest(new=new[-50:]):
+                self.tearDown()
+                self.setUp()
+                self.edit(rel, old, new)
+                self.sy09_unparsed("moved only")
+
+    def test_a_shadowing_local_in_seat_or_tend_porter(self):  # attack 8
+        for old, new in (("        const auto* B=Blocks.Find({-12,4});\n        const FSpindle* Stall=MothPitch();\n        if(!Stall || !B || !B->Mesh)",
+                          "        const double FarX=-60.;\n        const auto* B=Blocks.Find({-12,4});\n        const FSpindle* Stall=MothPitch();\n        if(!Stall || !B || !B->Mesh)"),
+                         ("        const double Beat=4.5;", "        const double Beat=4.5,WalkY=3.6;")):
+            with self.subTest(new=new[:40]):
+                self.tearDown()
+                self.setUp()
+                self.edit(g.PORTER, old, new)
+                self.sy09_unparsed("as read on a68737b")
+
+    # ---- SY-09: the model's new pieces
+    def test_the_carried_ice_swings_into_a_still_player(self):
+        po = (self.tmp / g.PORTER).read_text(encoding="utf-8")
+        hold = g.porter_hold(g.blank(po))
+        self.assertEqual([tuple(round(v, 4) for v in p[:4]) for p in hold["ice"]], [(-.169, .169, .21, .47), (-.1742, .1742, .314, .366)])
+        self.assertEqual((hold["yaw"][1], hold["carry"][1], hold["carry"][3]), (90., True, False))
+        hits = g.porter_walk_into(g.porter_run(g.porter_model(po), 1.11), hold)
+        ice = {(h[0], h[1]): h for h in hits if h[5] == "ice"}
+        self.assertIn((-3.3, 3.1), ice)  # 0.63 m off her line, behind her as she steps to the counter; she faces +Y
+        self.assertEqual(ice[(-3.3, 3.1)][3], 1)
+        seated = {(h[0], h[1]) for h in hits if h[5] == "ice seated"}
+        self.assertIn((-26.45, 2.2), seated)  # outside the 0.6 m seat check, inside the ice's reach on her first frame
+
+    def test_ice_alone_disproves(self):
+        # With every cart finding left out, the ice she carries still reaches a still player.
+        real = g.porter_walk_into
+        with self.patched("porter_walk_into", lambda run, hold: [h for h in real(run, hold) if not h[5].startswith("cart")]):
+            r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED, r.notes)
+        self.assertIn("0 pulled through, 0 parked onto", r.measured)
+        self.assertIn("The ice block she carries reaches a player standing still at (-3.3, 3.1) m in stage 1", r.notes)
+
+    def test_midday_draws_the_cart_onto_a_player(self):
+        po = (self.tmp / g.PORTER).read_text(encoding="utf-8")
+        hits = g.porter_walk_into(g.porter_run(g.porter_model(po), 1.11), g.porter_hold(g.blank(po)))
+        midday = {(h[0], h[1]) for h in hits if h[5] == "cart midday"}
+        self.assertIn((-3.65, -1.25), midday)  # the handles, outside CartBox
+        self.assertIn("drawn onto when a midday starts", self.verdict(g.sy09).measured)
+
+    def test_placed_onto_only_is_unknown_and_names_trapping(self):
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        for kind in ("ice seated", "cart midday"):
+            with self.subTest(kind=kind), self.patched("porter_walk_into", lambda run, hold, kind=kind: [(-26.45, 2.2, .1, 0, False, kind)]):
+                r = self.verdict(g.sy09)
+                self.assertEqual(r.verdict, g.UNKNOWN)
+                self.assertIn("kept clear", r.missing[0])
+                self.assertIn(g.TRAP_MISSING, r.missing)
+
+
+SRC_BUILD = g.SRC + "Torrid.Build.cs"
+
 
 class CodeReadFamily(Fixture):
     """Exhaustive reads of committed source (gear ratio, phase table, keys, audio path)."""

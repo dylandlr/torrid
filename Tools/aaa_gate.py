@@ -176,9 +176,32 @@ _CTOKEN = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', re.S)
 DEV_ONLY = r"!\s*UE_BUILD_SHIPPING(\s*\|\|\s*WITH_EDITOR)?|WITH_EDITOR"
 
 
+def _spliced(text):
+    """Refuse C++ text whose lines a compiler joins differently from the gate. A backslash at the end of a line splices
+    the next line onto it (a '// ... \\' comment then swallows the next line, and an identifier split across the two
+    lines is one name), and a block comment that runs over a line end inside a preprocessor directive carries the
+    directive onto the comment's last line ('#if 0 /*' + '*/ || 1' is '#if 0 || 1', which is true). The gate reads
+    lines one at a time, so with either it would read code the compiler does not see, or miss code it does: Unparsed.
+    (Round 4: a fake '#if 0' around a live return in DressPitch's tail left EN-07 PROVED.)"""
+    if re.search(r"\\[ \t]*\r?\n", text):
+        raise Unparsed(f"a backslash line splice at line {text.count(chr(10), 0, re.search(r'[\\][ \t]*\r?\n', text).start()) + 1}")
+    for m in _CTOKEN.finditer(text):
+        s = m.group(0)
+        if not s.startswith("/*") or "\n" not in s:
+            continue
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        line_end = text.find("\n", m.end())
+        after = text[m.end():len(text) if line_end < 0 else line_end]
+        if text[line_start:m.start()].lstrip().startswith("#") or after.lstrip().startswith("#"):
+            raise Unparsed(f"a block comment carries a preprocessor directive over line {text.count(chr(10), 0, m.start()) + 1}")
+    return text
+
+
 def blank(text, strings=False, dead_if=r"0|false"):
     """Comments and #if 0 blocks (and, with strings=True, string-literal contents) become spaces.
     Unlike strip_code, offsets and line numbers are unchanged, and '//' inside a string is not a comment."""
+    text = _spliced(text)
+
     def sub(m):
         s = m.group(0)
         if s.startswith('"'):
@@ -1392,8 +1415,214 @@ def plans_table(dpb):
     return table
 
 
+# ---------------------------------------------------------------- round 4 hardening: what the compiler sees
+
+
+def cpp_files(r):
+    """Every C++ file under Source/ (any depth): .h, .hpp, .inl, .cpp."""
+    return [rel for rel in r.glob("Source/**/*") if rel.endswith((".h", ".hpp", ".inl", ".cpp"))]
+
+
+def uncomment(text):
+    """Comments blanked, every preprocessor branch kept (blank() with no branch taken as dead)."""
+    return blank(text, dead_if=r"(?!)")
+
+
+_DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(\w*)(.*)$", re.M)
+
+
+def cond_depth(text, pos):
+    """How many #if/#ifdef/#ifndef blocks are open at pos (text already uncommented)."""
+    depth = 0
+    for m in _DIRECTIVE.finditer(text, 0, pos):
+        if m.group(1) in ("if", "ifdef", "ifndef"):
+            depth += 1
+        elif m.group(1) == "endif":
+            depth -= 1
+    return depth
+
+
+# The files whose code the EN-07 and SY-09 models read. None of them may hold a preprocessor directive, and each is
+# included exactly once, outside any #if, so the code the gate reads is the code the compiler builds.
+MODELLED_INL = (SPINDLE, MOTH, PORTER)
+
+
+def macro_names(r):
+    """Every macro name #defined or #undefined anywhere under Source/ (dead #if branches included: the gate does not
+    decide which branch is built), and every name a *.Build.cs / *.Target.cs passes as a preprocessor definition."""
+    names = set()
+    for rel in cpp_files(r):
+        names |= set(re.findall(r"^[ \t]*#[ \t]*(?:define|undef)[ \t]+(\w+)", uncomment(r.text(rel)), re.M))
+    for rel in r.glob("Source/**/*.cs"):
+        for line in r.text(rel).splitlines():
+            if "Definitions" in line:
+                names |= {m for m in re.findall(r'"([A-Za-z_]\w*)', line)}
+    return names
+
+
+def preproc_guard(r):
+    """Round 4. The gate read DressPitch and the porter's code as written, but '#ifdef NEVER' (or '#if defined(X)',
+    '#if !1', ...) around a modelled body, with an '#else' the compiler takes, made it model code that is never built.
+    So: the modelled files hold no directive at all, and each (and SpindleRun.inl, which includes two of them) is
+    included once, outside any #if."""
+    for rel in MODELLED_INL:
+        d = [m.group(0).strip() for m in _DIRECTIVE.finditer(uncomment(r.text(rel)))]
+        req(not d, f"{rel} holds no preprocessor directive ({d[:2]})")
+    files = {rel: uncomment(r.text(rel)) for rel in cpp_files(r)}
+    for name in [x.rsplit("/", 1)[1] for x in MODELLED_INL] + [RUN.rsplit("/", 1)[1]]:
+        inc = [(rel, m.start()) for rel, t in files.items()
+               for m in re.finditer(r'^[ \t]*#[ \t]*include[ \t]*[<"](?:[^">\n]*/)?%s[">]' % re.escape(name), t, re.M)]
+        req(len(inc) == 1 and cond_depth(files[inc[0][0]], inc[0][1]) == 0, f"{name} included once, outside any #if ({len(inc)})")
+    computed = [rel for rel, t in files.items() if re.search(r'^[ \t]*#[ \t]*include[ \t]*[^<"\s]', t, re.M)]
+    req(not computed, f"no computed #include ({computed[:2]})")
+    run = [m.group(0).strip() for m in _DIRECTIVE.finditer(files[RUN]) if m.group(1) != "include"]
+    req(cond_depth(files[RUN], len(files[RUN])) == 0 and all(x.startswith("#if !UE_BUILD_SHIPPING") or x == "#endif" for x in run),
+        "SpindleRun.inl: only its include lines and balanced '#if !UE_BUILD_SHIPPING' blocks")
+
+
+def _fp(text):
+    return hashlib.sha256(re.sub(r"\s+", "", text).encode()).hexdigest()[:16]
+
+
+# When the Moth plan counts procedural tray goods (the a68737b salt cod), the proof rests on more than the tail: on the
+# rest of DressPitch (nothing may move the pen's basis, Alt, Contour or the phase before the tail), on SpindleRows
+# after the call (nothing may drop the faces DressPitch drew), and on FPen and FBatch (Box, Quad, World, Map, Finish:
+# nothing may skip a colour, a style or a height). Each is pinned by its fingerprint (comments blanked, whitespace
+# removed), read by hand on a68737b. Any edit leaves EN-07 UNKNOWN until it is read again.
+COD_PINS = {
+    "DressPitch": ("d660ab7304309b7d",),
+    "SpindleRows": ("076c3eb3a4f5fac3",),
+    "FPen": ("edbef8f2edeb500d",),
+    "FBatch": ("a282827235318b1e",),
+}
+# Every place in Source/ that can change or remove geometry already in a pen's batches, or write memory by address:
+# FBatch members not just read, counted or added to (Points, Normals, Indices, UV, Surface, Light, Colors, Tangents);
+# a '.B' / '->B' batch array used other than as B[i].Member; raw memory calls and pointer offsets. On a68737b these are
+# 121 statements (mesh uploads, UV/normal fixes on freshly added vertices, unrelated J.B / V.B vectors, file readers),
+# pinned as one fingerprint with per-file counts. Any added or changed one leaves EN-07 (with the cod) and SY-09 UNKNOWN.
+_BATCH_MEMBER = r"(?:\.|->)\s*(?:Points|Normals|Indices|UV|Surface|Light|Colors|Tangents)\b"
+_BATCH_SAFE = (r"\s*(?:\.\s*(?:Num|Add|Emplace|AddUnique|Reserve|IsEmpty|IsValidIndex|Append)\s*\(|"
+               r"\[[^\]\[]*\](?!\s*(?:[-+*/%&|^]?=(?!=)|\+\+|--)))")
+_BATCH_ARRAY = (r"(?:\.|->)\s*B\s*\[[^\]]*\]\s*(?:=(?!=)|\.\s*(?!Points|Normals|Indices|UV|Surface|Light|Colors|Tangents)\w+)"
+                r"|(?:\.|->)\s*B\s*[;,)+\-]")
+_RAW_MEMORY = (r"FMemory::Mem\w+|\bmem(?:set|cpy|move)\b|reinterpret_cast|\bstd::(?:fill|copy)\w*|"
+               r"\(\s*&\s*[\w.>-]+\s*\)\s*\[|(?<![&\w)\]])&\s*[\w.>-]+\s*[-+]\s*\w|"
+               r"\(\s*[\w:<>]+\s*\*+\s*\)\s*(?:this\b|&)|static_cast\s*<[^<>;]*\*\s*>\s*\(\s*(?:this\b|&)")
+GEOMETRY_SITES = ("b15722287686c1fa", {SRC + k: n for k, n in {
+    "AshMarket.inl": 3,
+    "Borough.cpp": 9,
+    "BoroughAllotment.inl": 8,
+    "BoroughCaseStock.inl": 14,
+    "BoroughFacades.inl": 3,
+    "BoroughRoomCraft.inl": 5,
+    "BoroughRooms.inl": 5,
+    "BoroughWalkers.inl": 2,
+    "Citizens.cpp": 1,
+    "CopperCoachRun.inl": 1,
+    "Figures.cpp": 1,
+    "HarbourLife.cpp": 4,
+    "Optics.cpp": 1,
+    "Rounds.cpp": 3,
+    "ServiceChassis.inl": 14,
+    "ServiceRoutes.inl": 8,
+    "ServiceRun.inl": 9,
+    "ServiceTest.inl": 2,
+    "Spindle.inl": 1,
+    "TideAudio.cpp": 7,
+    "WellMeter.inl": 9,
+    "WorksTrain.inl": 11,
+}.items()})
+
+
+# The raw memory sites alone (SY-09: a counter can be reset through a neighbouring field's address).
+MEMORY_SITES = ("33159adb7694532e", {SRC + "AshMarket.inl": 3, SRC + "BoroughCaseStock.inl": 1, SRC + "Figures.cpp": 1, SRC + "TideAudio.cpp": 7})
+
+
+def geometry_sites(r, memory_only=False):
+    """The pinned sites above: [(file, statement)], whitespace removed, sorted. memory_only: raw memory sites alone."""
+    out = []
+    for rel in cpp_files(r):
+        t = uncomment(r.text(rel))
+
+        def stmt(m):
+            a = max(t.rfind(";", 0, m.start()), t.rfind("{", 0, m.start()), t.rfind("}", 0, m.start())) + 1
+            b = t.find(";", m.end())
+            return re.sub(r"\s+", "", t[a:len(t) if b < 0 else b])
+        if not memory_only:
+            out += [(rel, stmt(m)) for m in re.finditer(_BATCH_MEMBER, t) if not re.match(_BATCH_SAFE, t[m.end():])]
+            out += [(rel, stmt(m)) for m in re.finditer(_BATCH_ARRAY, t)]
+        out += [(rel, stmt(m)) for m in re.finditer(_RAW_MEMORY, t)]
+    return sorted(out)
+
+
+def require_geometry_sites(r, why, memory_only=False):
+    sites = geometry_sites(r, memory_only)
+    fp = hashlib.sha256("\n".join(f"{a}\t{b}" for a, b in sites).encode()).hexdigest()[:16]
+    per = collections.Counter(a for a, _ in sites)
+    pinned = MEMORY_SITES if memory_only else GEOMETRY_SITES
+    want = pinned[1]
+    changed = sorted(k for k in set(per) | set(want) if per.get(k, 0) != want.get(k, 0))
+    req(fp == pinned[0], f"{why}: the statements that can {'' if memory_only else 'change pen geometry or '}write memory by address differ "
+        f"from the {sum(want.values())} read on a68737b (files {changed[:4] or 'same counts, changed text'}; re-read them)")
+
+
+def market_phase_writes(r):
+    """Round 4: GMarketPhase is only ever 0, 1 or 2. It is written in three places (its declaration, ReadMarketPhase and
+    TurnMarket), each from a value that is one of the three phase names; every other use reads it."""
+    req(re.search(r"\benum EMarketPhase\s*\{\s*MarketMorning\s*,\s*MarketMidday\s*,\s*MarketEvening\s*\}\s*;", blank(r.text(SPINDLE))),
+        "enum EMarketPhase { MarketMorning, MarketMidday, MarketEvening }")
+    writes, bad = [], []
+    for rel in cpp_files(r):
+        t = blank(r.text(rel), strings=True)
+        for m in re.finditer(r"\bGMarketPhase\b", t):
+            before = re.sub(r"\s+", "", t[max(0, m.start() - 40):m.start()])[-2:]
+            after = re.sub(r"\s+", "", t[m.end():m.end() + 40])[:2]
+            if re.match(r"=(?!=)", after):
+                a = max(t.rfind(";", 0, m.start()), t.rfind("{", 0, m.start()), t.rfind("}", 0, m.start())) + 1
+                writes.append(re.sub(r"\s+", " ", t[a:t.find(";", m.end())]).strip())
+            elif not (re.search(r"(?:==|!=|[(\[?,:]|(?<![=!<>+\-*/%&|^])=)$", before) and re.match(r"(?:==|!=|[)\];:,])", after)):
+                bad.append(f"{rel}: {re.sub(chr(92) + 's+', ' ', t[max(0, m.start() - 20):m.end() + 12])}")
+    req(not bad, f"GMarketPhase only read outside its three writes ({bad[:2]})")
+    req(sorted(writes) == ["GMarketPhase=Phase", "GMarketPhase=Phase", "static int GMarketPhase=MarketMidday"],
+        f"GMarketPhase written only as read on a68737b ({writes[:3]})")
+    mo = re.sub(r"\s+", "", blank(r.text(MOTH)))
+    req("staticintReadMarketPhase(){FStringName;if(!FParse::Value(FCommandLine::Get(),TEXT(\"MarketPhase=\"),Name))return-1;"
+        "constintPhase=Name.StartsWith(TEXT(\"Morn\"))?MarketMorning:Name.StartsWith(TEXT(\"Even\"))?MarketEvening:MarketMidday;"
+        "GMarketPhase=Phase;returnPhase;}" in mo, "ReadMarketPhase sets a phase name")
+    req("intMarketClock()const{if(MarketFixed>=0)returnMarketFixed;constdoubleDay=FMath::Fmod(FPlatformTime::Seconds()-MarketStart,MarketDay)/MarketDay;"
+        "returnDay<1./3.?MarketMorning:Day<2./3.?MarketMidday:MarketEvening;}" in mo, "MarketClock returns MarketFixed or a phase name")
+    req("voidTurnMarket(){constintPhase=MarketClock();if(Phase==GMarketPhase)return;GMarketPhase=Phase;" in mo, "TurnMarket sets MarketClock()")
+    fixed = []
+    for rel in cpp_files(r):
+        t = blank(r.text(rel), strings=True)
+        for m in re.finditer(r"\bMarketFixed\b", t):
+            before = re.sub(r"\s+", "", t[max(0, m.start() - 40):m.start()])
+            after = re.sub(r"\s+", "", t[m.end():m.end() + 40])
+            if re.match(r"(?:[-+*/%&|^]?=(?!=)|\+\+|--)", after) or re.search(r"(?:\+\+|--|(?<![&\w)])&)$", before):
+                fixed.append(re.sub(r"\s+", "", t[m.start():t.find(";", m.end())]))
+    req(fixed == ["MarketFixed=ReadMarketPhase()"], f"MarketFixed set only from ReadMarketPhase ({fixed[:3]})")
+
+
+def cod_pins(r, code, dpb):
+    """Round 4: what the salt cod's proof rests on outside the tail. Unparsed unless all of it is as read on a68737b."""
+    bo = blank(r.text(BOROUGH))
+    req(len(re.findall(r"\bstruct\s+FPen\s*\{", bo)) == 1 and len(re.findall(r"\bstruct\s+FBatch\s*\{", bo)) == 1, "one FPen, one FBatch")
+    bodies = {"DressPitch": dpb, "SpindleRows": body(code, r"static void SpindleRows\("),
+              "FPen": body(bo, r"\bstruct\s+FPen\s*(?=\{)"), "FBatch": body(bo, r"\bstruct\s+FBatch\s*(?=\{)")}
+    raw = uncomment(r.text(BOROUGH))
+    for name in ("FPen", "FBatch"):
+        at_ = re.search(r"\bstruct\s+%s\s*\{" % name, raw)
+        end = brace_body(raw, raw.index("{", at_.start()))[1]
+        req(cond_depth(raw, at_.start()) == 0 and not _DIRECTIVE.search(raw, at_.start(), end), f"{name} outside any #if, with no directive in it")
+    changed = [k for k, t in bodies.items() if _fp(t) not in COD_PINS[k]]
+    req(not changed, f"the salt cod is drawn through {changed}, changed since it was read (re-read the pen path before counting the cod)")
+    market_phase_writes(r)
+    require_geometry_sites(r, "the salt cod")
+
+
 def en07(r):
     sp = r.text(SPINDLE)
+    preproc_guard(r)
     dp = body(sp, DRESS)
     names = {0: "salt fish", 1: "pear houses", 2: "potters", 3: "instrument makers"}
     if "Pitch.Order" not in strip_code(dp):
@@ -1415,7 +1644,7 @@ def en07(r):
     srcs = {rel: blank(r.text(rel)) for rel in r.glob(SRC + "*") if rel.endswith((".inl", ".cpp", ".h"))}
     req(sum(len(re.findall(r"\bvoid\s+DressPitch\s*\(", t)) for t in srcs.values()) == 1, "one DressPitch definition")
     idents = set(re.findall(r"\b[A-Za-z_]\w*\b", dpb))
-    macros = sorted({m for t in srcs.values() for m in re.findall(r"^[ \t]*#[ \t]*(?:define|undef)[ \t]+(\w+)", t, re.M)} & idents)
+    macros = sorted(macro_names(r) & idents)
     req(not macros, f"no macro named like an identifier DressPitch reads ({macros[:3]})")
     # The castings a pitch shows are the Stock lambda's P.Exhibits.Add calls: nothing else in Spindle.inl touches
     # Exhibits, and nowhere in the source is an exhibit list changed except the brick's own component cleanup.
@@ -1476,6 +1705,14 @@ def en07(r):
     # The Moth pitch is the one salt-fish permit whose title starts 'Moth Salt Fish'. Its goods follow the phase, not
     # its Layout (moth_plans), so it is compared by phase with every other salt-fish order it might meet.
     tail_shape, tail_goods, tail_why = moth_tail(code, dpb)
+    if any(tail_goods.values()):
+        # The cod counts only while the code it is drawn through is as read; otherwise it is left out (as if not drawn),
+        # which can only bring back a clash, never remove one.
+        try:
+            cod_pins(r, code, dpb)
+        except Unparsed as e:
+            tail_why.insert(0, f"salt cod not counted: {e}")
+            tail_goods = {ph: {} for ph in tail_goods}
     mplans = {ph: tuple((g + "".join("+" + x for x in tail_goods.get(ph, {}).get(i, [])), sc) for i, (g, sc) in enumerate(mp))
               for ph, mp in moth_plans().items()}
 
@@ -1533,7 +1770,16 @@ def en07(r):
             "pinned by its fingerprint, so any edit to it is UNKNOWN until re-derived. The Moth pitch is compared with every "
             "salt-fish order any Salt could give (orders 0 to 9 of every trade, order 6 included). The salt cod is procedural "
             "geometry, not a Stock() casting; it is counted as an item of the Moth plan under the contract's 'different "
-            "item set or arrangement'.")
+            "item set or arrangement'. Because it is drawn geometry, counting it also needs the pen path it is drawn "
+            "through: the whole of DressPitch, SpindleRows, FPen and FBatch are pinned by fingerprint, GMarketPhase is "
+            "shown to take only the three phase values, the modelled files hold no preprocessor directive and are "
+            "included once outside any #if, and every statement in Source/ that can change pen geometry already drawn or "
+            "write memory by address is pinned (121 on a68737b). Not checked: helpers outside FPen (Left, Height, the V "
+            "and Z types), the style-7 material and the assets, engine code, and memory writes the lexical scan cannot "
+            "recognise. ASSUMPTION: the cod is visible at play distance. Only its size (MIN_LINK) is checked; the evening "
+            "cod's top is 0.010 m below the tray's rim and 0.073 m inside it, so from the street side the rim hides "
+            "none of it above about 8 degrees of depression and all of it only below about 2 degrees; views from behind "
+            "the upright fish are not checked.")
     if moth_possible:
         ph, o = moth_possible[0]
         note = (f"Possible clash: the {ph} goods {mplans[ph.split()[1]]} equal salt-fish order {o}'s plan "
@@ -2128,7 +2374,32 @@ def porter_hold(code):
     box = req(re.search(r"FObstacleCartBox\(constFSpindle&Stall\)const\{return\{Stall\.Centre\+Stall\.Axis\*CartX\+Left\(Stall\.Axis\)\*CartY,"
                         r"Stall\.Axis,V\(([\d.]+)\*\.5\+([\d.]+),([\d.]+)\*\.5\+([\d.]+)\)\};\}", flat), "CartBox")
     req(box.group(2) == box.group(4), "CartBox padded alike on both axes")
+    # Round 4 (refuter): the ice block she carries. DrawIce's boxes on her rig at a fixed offset (cm), turned with her
+    # (the rig faces its local +Y; her transform is PorterPlace(X,Y,Yaw-90)), shown on the stages that carry it.
+    req("if(GMarketPhase==MarketEvening)return;Cart=PorterPiece(" in sp and "if(!Morning){ParkCart();return;}}PorterDue=" in sp,
+        "SeatPorter: no cart in the evening; at midday the cart is drawn at its parked place and parked")
+    ice = req(re.search(r"Porter=C;IceCarried=PorterPiece\(\[\]\(FPen&P\)\{DrawIce\(P,([\d.]+)\);\},C\);"
+                        r"IceCarried->SetRelativeTransform\(FTransform\(FRotator\(0,0,0\),Z\(([-\d.]+),([-\d.]+),([-\d.]+)\)\)\);", sp),
+              "the carried ice: DrawIce on her rig at a fixed offset, not turned")
+    ox, oy = float(ice.group(2)) / 100., float(ice.group(3)) / 100.
+    ice_parts = []
+    for _, st in top_statements(re.sub(r"\s+", "", body(code, r"static void DrawIce\(FPen& P,double Size\)"))):
+        b = req(re.fullmatch(r"P\.Box\((.*)\);", st), f"DrawIce statement {st[:40]!r}")
+        x, y, _, w, d = (cexpr(a, {"Size": float(ice.group(1))}) for a in split_top(b.group(1))[:5])
+        ice_parts.append((x - abs(w) / 2 + ox, x + abs(w) / 2 + ox, y - abs(d) / 2 + oy, y + abs(d) / 2 + oy, "ice"))
+    req(ice_parts, "DrawIce pieces")
+    req("doubleX=FarX,Y=WalkY,Yaw=0.;boolPulling=false,Carrying=true,Stride=false;if(Stage==0){" in tp, "her yaw 0 and the ice carried unless a stage says otherwise")
+    yaw, carry = {}, {}
+    for b in re.finditer(r"(?:else)?if\(Stage==(\d)\)\{([^{}]*)\}", tp):
+        y_ = re.findall(r"(?<!\w)Yaw=([-\d.]+);", b.group(2))
+        yaw[int(b.group(1))] = float(y_[0]) if y_ else 0.
+        carry[int(b.group(1))] = "Carrying=false" not in b.group(2)
+    req(sorted(yaw) == [0, 1, 2, 3, 4, 5], "a yaw for each stage")
+    req(len(re.findall(r"(?<![\w.])Yaw(?:[-+*/]?=(?!=)|\+\+|--)", tp)) == 1 + sum(1 for b in re.finditer(r"(?:else)?if\(Stage==\d\)\{[^{}]*\bYaw=", tp))
+        and len(re.findall(r"(?<![\w.])Carrying(?:[-+*/|&]?=(?!=))", tp)) == 1 + sum(not c for c in carry.values())
+        and not re.search(r"&(?:Yaw|Carrying)\b", tp.replace("&&", "")), "Yaw and Carrying set only by the stage table")
     return {"ahead": float(m.group(2)), "reach": float(m.group(3)), "nearer": bool(m.group(4)), "eps": float(m.group(1)),
+            "ice": ice_parts, "yaw": yaw, "carry": carry,
             "seat": float(seat.group(1)), "release": float(parking.group(2)) if parking.group(1) else None,
             "radius": float(over.group(1)), "pad": float(box.group(2)),
             "box": (float(box.group(1)) * .5 + float(box.group(2)), float(box.group(3)) * .5 + float(box.group(4))),
@@ -2183,7 +2454,9 @@ def porter_walk_into(run, hold, dt=1 / 20):
     Returns one witness per place and kind, at the closest approach: (x, y, distance, stage, after the parking hold,
     kind). kind: 'walk' (she comes within the overlap radius after her first step), 'seated' (within it on her first
     step), 'cart pass' (the pulled cart reaches the player), 'cart parked' (parking puts the cart on the player),
-    'cart spawn' (the cart is drawn on the player before she is seated)."""
+    'cart spawn' (the cart is drawn on the player before she is seated), 'cart midday' (the cart is drawn at its parked
+    place on the player when a midday starts), 'ice' (the ice block she carries reaches the player as she steps or turns),
+    'ice seated' (the ice is on the player from her first frame)."""
     env, st = run["env"], run["st"]
     seat = run["where"](0, 0.0)
     path, t = [], 0.0
@@ -2208,6 +2481,20 @@ def porter_walk_into(run, hold, dt=1 / 20):
         b = _placed(parts, path[j][2] + off, path[j][3], pull_yaw)
         return [(min(r[0], q[0]), max(r[1], q[1]), min(r[2], q[2]), max(r[3], q[3]), r[4]) for r, q in zip(a, b)]
     full_pull = pulled(max(k1 - 1, 0))
+    # The carried ice (round 4, refuter): on her rig, turned with her, on the stages that carry it. Between two frames of
+    # one stage she moves along one axis, so the bound of the two placements is the swept footprint; at a stage change
+    # she turns at once, so only the new placement counts.
+    ice_local, ice_sw = hold.get("ice", []), [None] * len(path)
+    if ice_local:
+        prev = None
+        for k, (_, s_, x, y) in enumerate(path):
+            cur = _placed(ice_local, x, y, hold["yaw"][s_] - 90.) if hold["carry"][s_] else None
+            if cur and prev and path[k - 1][1] == s_:
+                req(abs(x - path[k - 1][2]) < 1e-12 or abs(y - path[k - 1][3]) < 1e-12, f"stage {s_} moves along one axis while she carries the ice")
+                ice_sw[k] = [(min(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), max(a[3], b[3]), a[4]) for a, b in zip(prev, cur)]
+            else:
+                ice_sw[k] = cur
+            prev = cur
     step = max(math.hypot(b[2] - a[2], b[3] - a[3]) for a, b in zip(path, path[1:]))
     bound = max(step + hold["ahead"] + hold["reach"], rad) + .01
     size = max(1.3, bound)
@@ -2224,7 +2511,7 @@ def porter_walk_into(run, hold, dt=1 / 20):
                     cand.add((round(gx * g, 3), round(gy * g, 3)))
     for _, _, x, y in path:
         grid(x - rad, x + rad, y - rad, y + rad, lambda px, py: (px - x) ** 2 + (py - y) ** 2 < rad * rad)
-    for rects in (spawn_r, parked_r, full_pull):
+    for rects in [spawn_r, parked_r, full_pull] + [x for x in ice_sw if x]:
         for r in rects:
             grid(r[0] - pad, r[1] + pad, r[2] - pad, r[3] + pad, lambda px, py, r=r: _cart_gap((px, py), [r]) < pad)
     for k in range(-20, 21):  # just inside the CartBox edges, which a grid can step over
@@ -2237,6 +2524,9 @@ def porter_walk_into(run, hold, dt=1 / 20):
         gap = _cart_gap(p, spawn_r)
         if gap < pad:
             out.append((px, py, round(gap, 2), -1, False, "cart spawn"))
+        gm = _cart_gap(p, parked_r)
+        if gm < pad:  # at midday (and when the phase turns to it) the cart is drawn at its parked place, whoever stands there
+            out.append((px, py, round(gm, 2), -1, False, "cart midday"))
         if math.hypot(px - seat[0], py - seat[1]) < hold["seat"]:
             continue  # never seated while the player stands here; the cart stays where it was drawn
         near = sorted({k for dx in (-1, 0, 1) for dy in (-1, 0, 1)
@@ -2258,6 +2548,14 @@ def porter_walk_into(run, hold, dt=1 / 20):
                 best = (px, py, round(d, 2), path[k][1], held_at is not None and k >= held_at, "seated" if k == 0 else "walk")
         if best:
             out.append(best)
+        for k in near:
+            if k >= stop:
+                break
+            if ice_sw[k]:
+                gi = _cart_gap(p, ice_sw[k])
+                if gi < pad:
+                    out.append((px, py, round(gi, 2), path[k][1], False, "ice seated" if k == 0 else "ice"))
+                    break
         if gap < pad:
             continue  # the cart was already on them before it moved
         j = min(stop, k1) - 1
@@ -2274,18 +2572,61 @@ def porter_walk_into(run, hold, dt=1 / 20):
 
 
 def run_texts(r):
-    """Run logs anywhere in the repository except the gate's own folders (Docs/AAA, Saved/AAA): .log and .txt."""
-    return [(p, (r.root / p).read_text(encoding="utf-8", errors="replace")) for p in r.glob("**/*") if p.endswith((".log", ".txt"))]
+    """Run logs anywhere in the repository except the gate's own folders (Docs/AAA, Saved/AAA): .log and .txt, in any
+    letter case (round 4: a failing 'real.LOG' was skipped while a passing 'a.txt' counted)."""
+    return [(p, (r.root / p).read_text(encoding="utf-8", errors="replace")) for p in r.glob("**/*") if p.lower().endswith((".log", ".txt"))]
+
+
+# The porter's leave line as the engine writes it: a whole line, after the optional '[time][frame]' stamps and the
+# 'LogTemp: Display: ' category. A quotation of it inside other text ("expected NOT: MOTH porter waits ...") is not a run.
+LEAVE_LINE = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*(?:Log\w+:[ \t]*(?:\w+:[ \t]*)?)?MOTH porter waits (\d+) held ([\d.]+) s overlaps (\d+) residents (\d+)[ \t]*\r?$", re.M)
+# Round 4: the contract's property is 'neither pass through the player nor trap the player'. The gate has no model of
+# trapping (the parked CartBox is a solid; the porter and the moving cart are not), and the leave line counts only
+# overlaps, so a clean model and a clean log are not enough for TESTED_ONLY.
+TRAP_MISSING = ("a trapping argument or test: that the parked cart's CartBox (a solid) with the stall's own solids never "
+                "encloses a player, and that she and the moving cart never pin one (the contract's second clause)")
+# a68737b: SeatPorter, TendPorter and PorterPiece are pinned whole (comments blanked, whitespace removed). porter_hold()
+# reads their numbers, but a statement it does not look for (a local 'const double FarX=-60.;' shadowing the seat,
+# a scale on the rig or a piece) would change what is built without changing what it reads.
+PORTER_PINS = {r"void SeatPorter\(\)": "059794372b3f43c2", r"void TendPorter\(\)": "a45a589a9c5d8f34",
+               r"UProceduralMeshComponent\* PorterPiece\(": "d53e4f940d84fe6c"}
+# Every call on the cart, the carried ice and the porter's rig anywhere in the source, whitespace removed. Any other
+# (SetRelativeScale3D, ResetRelativeTransform, MoveComponent, SetWorldScale3D, ...) is UNKNOWN.
+COMPONENT_CALLS = sorted(CART_MOVES + [
+    "IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)))", "IceCarried->SetVisibility(Carrying)",
+    "Porter->GetAnimationMode()", "Porter->PlayAnimation(Want,true)", "Porter->SetVisibility(false,true)",
+    "Porter->SetRelativeTransform(PorterPlace(X,Y,Yaw-90.))", "Porter->DestroyComponent()"])
 
 
 def sy09_r4(r, po, code, nocol, srcs):
     """SY-09 on the a68737b shape: her next step swept against the player, the seat kept clear, the cart modelled."""
     flats = [re.sub(r"\s+", "", blank(t)) for t in srcs]
-    moves = sorted(m.group(0) for t in flats for m in re.finditer(r"(?<![\w>.])Cart->(\w+)\([^;]*\)", t)
-                   if re.match(r"Set\w*(?:Location|Rotation|Transform)|Add\w*|Attach\w*|Teleport|K2_\w+|Detach\w*", m.group(1)))
-    req(moves == sorted(CART_MOVES), f"the cart is put only where the model puts it ({[x for x in moves if x not in CART_MOVES][:2]})")
+    for h, fp in PORTER_PINS.items():
+        req(_fp(body(code, h)) == fp, f"{h.split(chr(92))[0].split()[-1]} as read on a68737b (changed: re-read it)")
+    # Every call on the cart, the carried ice or her rig (round 4: a rescale or reset of the cart went unseen).
+    calls = sorted(m.group(0) for t in flats for m in re.finditer(
+        r"(?<![\w>.])(?:Cart|IceCarried|Porter)(?:\.Get\(\))?->\w+(?:\((?:[^;()]|\((?:[^;()]|\([^;()]*\))*\))*\))?", t))
+    req([c for c in calls if not c.startswith("Porter->AnimationData")] == COMPONENT_CALLS,
+        f"the cart, the carried ice and her rig are moved only as modelled ({sorted(set(calls) ^ set(COMPONENT_CALLS))[:2]})")
     req(sum(len(re.findall(r"(?<!&)&Cart\b", t)) for t in flats) == 1 and not any(re.search(r"(?<![=!<>])=Cart[;,)]", t) for t in flats),
         "no alias of the cart pointer (only RetirePorter's destroy list takes its address)")
+    req(sum(len(re.findall(r"(?<!&)&IceCarried\b", t)) for t in flats) == 1 and not any(re.search(r"(?<![=!<>])=IceCarried[;,)]", t) for t in flats)
+        and not any(re.search(r"(?<![\w>.])(?:Porter|Cart|IceCarried)\.Get\(\)", t) for t in flats),
+        "no alias of the ice or the rig")
+    args = []
+    for t in flats:
+        for m in re.finditer(r"(?<=[(,])(?:Cart|IceCarried)(?=[,)])", t):
+            if re.search(r"(?<![\w>.])(?:if|while)\($", t[:m.start()]):
+                continue  # a test of the pointer
+            a = max(t.rfind(";", 0, m.start()), t.rfind("{", 0, m.start()), t.rfind("}", 0, m.start())) + 1
+            args.append(t[a:t.find(";", m.end())])
+    req(args == ['if(Cart)Ok&=StartLoop(TEXT("WorksPorter"),Cart,Z(0,0,40.),0.f,true)'],
+        f"the cart and the ice passed to no function but the porter's audio loop ({args[:2]})")
+    # A counter reset through a neighbouring field's address ((&PorterBrushes)[-1]=0): no address of porter state, and the
+    # raw memory calls in the source are the ones read on a68737b.
+    addr = [m.group(0) for t in flats for m in re.finditer(r"(?<![&\w)\]])&(?:this->)?Porter\w*", t)]
+    req(not addr, f"no address of porter state ({addr[:2]})")
+    require_geometry_sites(r, "SY-09", memory_only=True)
     hold = porter_hold(code)
     req(hold["radius"] >= .45, f"overlap radius {hold['radius']} m is at least the 0.45 m it was set at")
     model = porter_model(po)
@@ -2295,14 +2636,14 @@ def sy09_r4(r, po, code, nocol, srcs):
     speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
     run = porter_run(model, speed)
     hits = porter_walk_into(run, hold)
-    kinds = {k: [h for h in hits if h[5] == k] for k in ("walk", "seated", "cart pass", "cart parked", "cart spawn")}
+    kinds = {k: [h for h in hits if h[5] == k] for k in ("walk", "seated", "cart pass", "cart parked", "cart spawn", "cart midday",
+                                                         "ice", "ice seated")}
     after_hold = [h for h in kinds["walk"] if h[4]]
     parts = hold["parts"]
     fx = (round(min(p[0] for p in parts), 3), round(max(p[1] for p in parts), 3))
     fy = (round(min(p[2] for p in parts), 3), round(max(p[3] for p in parts), 3))
     walk_y = model["env"]["WalkY"]
-    pat = re.compile(r"\bMOTH porter waits (\d+) held ([\d.]+) s overlaps (\d+) residents (\d+)")
-    runs = [(p, int(a), float(b), int(c), int(d)) for p, txt in run_texts(r) for a, b, c, d in pat.findall(txt)]
+    runs = [(p, int(a), float(b), int(c), int(d)) for p, txt in run_texts(r) for a, b, c, d in LEAVE_LINE.findall(txt)]
     bad = [x for x in runs if x[3] > 0]
     good = [x for x in runs if x[3] == 0 and x[1] >= 1]
     measured = (f"porter NoCollision {nocol}; holds when her next step, swept {hold['ahead']:g} m further, would come within "
@@ -2313,19 +2654,25 @@ def sy09_r4(r, po, code, nocol, srcs):
                 f"{hold['pad']:g} m (CartBox's); modelled still-player places she comes within {hold['radius']:g} m of: "
                 f"{len(kinds['walk'])} walking ({len(after_hold)} after the parking hold), {len(kinds['seated'])} seated onto; "
                 f"places the cart reaches: {len(kinds['cart pass'])} pulled through, {len(kinds['cart parked'])} parked onto, "
-                f"{len(kinds['cart spawn'])} drawn onto before she is seated; "
+                f"{len(kinds['cart spawn'])} drawn onto before she is seated, {len(kinds['cart midday'])} drawn onto when a midday starts; "
+                f"places the carried ice reaches: {len(kinds['ice'])} as she steps or turns, {len(kinds['ice seated'])} from her first frame; "
                 f"run logs with the leave line {len(runs)} (overlaps 0 with a hold: {len(good)}; overlaps > 0: {len(bad)})")
     gaps = ("Code reading can at best show that avoidance exists; 0 interpenetrations rests on a scripted block test. "
             "Her positions follow her schedule clock, which pauses while she holds (T=Now-PorterStart-PorterHeld). Her own "
             "hold cannot let a step end nearer than the reach to a player who stands still: a step that would is not "
-            "taken, whatever the frame time; the model checks this at 20 frames/s. Not modelled: a moving player, "
-            "residents and vendors (who do not avoid her), the cart's own collision with a player who walks into it "
-            "(NoCollision: the parked cart's handles reach past CartBox, and a moving player can walk through any of it), "
-            "a fresh seating when the block reloads or the phase changes, and whether she or the cart can trap the player "
-            "(the contract's second clause). The cart is modelled by the exact "
-            "footprint bounds of DrawCart's pieces, and the player as a point padded by CartBox's 0.22 m. ")
+            "taken, whatever the frame time; the model checks this at 20 frames/s. Her own reach is a point with the "
+            "0.45 m overlap radius; the ice block she carries (DrawIce on her rig, 0.21 to 0.47 m in front of her, "
+            "turned with her: in stage 1 she faces +Y while stepping towards the counter) and the cart are modelled by "
+            "their footprint bounds, the player as a point padded by CartBox's 0.22 m. A midday (and the turn to it) "
+            "draws the cart at its parked place at once; a block reload in the morning seats her afresh, which is the "
+            "morning start modelled here. Not modelled: a moving player, residents and vendors (who do not avoid "
+            "her), the cart's own collision with a player who walks into it (NoCollision: the parked cart's handles reach "
+            "past CartBox, and a moving player can walk through any of it), and whether she or the cart can trap the "
+            "player (the contract's second clause). The leave line counts only her centre against the player (0.45 m), "
+            "not the cart or the ice, and is written only when a walk ends: a reseating (MothPitch() is null whenever the "
+            "block is not at LOD 2) drops an unfinished walk's count. ")
     miss = []
-    if kinds["walk"] or kinds["cart pass"] or kinds["cart parked"]:
+    if kinds["walk"] or kinds["cart pass"] or kinds["cart parked"] or kinds["ice"]:
         v = DISPROVED
         notes = "Counterexample: "
         if kinds["cart pass"]:
@@ -2341,6 +2688,10 @@ def sy09_r4(r, po, code, nocol, srcs):
                                                                             abs(h[1] - model["env"]["CartY"]) - hy), -h[2]))
             notes += (f"Parking puts the cart on a player standing still at ({x}, {y}) m, outside CartBox ({d} m from a "
                       f"cart piece): ParkCart checks only CartBox, and the handles reach past it. ")
+        if kinds["ice"]:
+            x, y, d, s, _, _ = max(kinds["ice"], key=lambda h: (round(abs(h[1] - walk_y), 3), -abs(h[0] - model["env"]["CartX"])))
+            notes += (f"The ice block she carries reaches a player standing still at ({x}, {y}) m in stage {s}, {d} m from its "
+                      f"footprint: her hold checks only her own point, and the ice turns with her. ")
         if kinds["walk"]:
             x, y, d, s, _, _ = min(kinds["walk"], key=lambda h: h[2])
             notes += f"She walks to {d} m of a player standing still at ({x}, {y}) m in stage {s}. "
@@ -2350,20 +2701,21 @@ def sy09_r4(r, po, code, nocol, srcs):
         notes += gaps
     elif bad:
         v, notes = DISPROVED, f"Counterexample: {bad[0][0]} logs overlaps {bad[0][3]}. " + gaps
-    elif kinds["seated"] or kinds["cart spawn"]:
-        # Placed onto someone standing there when she or the cart first appears: not a walk into them, but not 0
+    elif kinds["seated"] or kinds["cart spawn"] or kinds["ice seated"] or kinds["cart midday"]:
+        # Placed onto someone standing there when she, the ice or the cart first appears: not a walk into them, but not 0
         # interpenetrations either. Held back from TESTED_ONLY, not called a counterexample.
-        w = (kinds["seated"] or kinds["cart spawn"])[0]
+        w = (kinds["seated"] or kinds["ice seated"] or kinds["cart spawn"] or kinds["cart midday"])[0]
         v, notes = UNKNOWN, gaps
-        miss = [f"her seat and the cart's first place kept clear of a player standing there (e.g. at ({w[0]}, {w[1]}) m), "
-                "or a test that shows they are"]
+        miss = [f"her seat, the ice she carries and the cart's first places (morning and midday) kept clear of a player "
+                f"standing there (e.g. at ({w[0]}, {w[1]}) m), or a test that shows they are", TRAP_MISSING]
     elif good:
-        v = TESTED_ONLY
+        v = UNKNOWN
         notes = gaps + f"Run log {good[0][0]}: waits {good[0][1]}, overlaps 0, residents {good[0][4]}. The log is not tied to this code's commit."
+        miss = [TRAP_MISSING]
     else:
         v, notes = UNKNOWN, gaps
         miss = ["a scripted block-test log (.log/.txt outside Docs/AAA and Saved/AAA) with 'MOTH porter waits N held S s "
-                "overlaps 0 residents R', N >= 1"]
+                "overlaps 0 residents R', N >= 1", TRAP_MISSING]
     return Result("SY-09", "systems", v, measured, "0 interpenetrations in a scripted block test",
                   [at(PORTER, po, "bool PorterBlocked("), at(PORTER, po, "bool PorterSeatFree("), at(PORTER, po, "const bool Parking="),
                    at(PORTER, po, "static void DrawCart("), at(PORTER, po, "if(Pulling && Cart)"), at(PORTER, po, "++PorterOverlaps")],
@@ -2372,6 +2724,7 @@ def sy09_r4(r, po, code, nocol, srcs):
 
 def sy09(r):
     po = r.text(PORTER)
+    preproc_guard(r)
     code = blank(po)
     nocol = "C->SetCollisionEnabled(ECollisionEnabled::NoCollision);" in body(code, r"void SeatPorter\(\)")
     tp = body(code, r"void TendPorter\(\)")
@@ -2393,14 +2746,15 @@ def sy09(r):
                                                  r"void ParkCart\(\)", r"static void DrawCart\(FPen& P\)"))
     # A macro can hide a release or rename what the model reads; with one, the code is not what it reads as.
     idents = set(re.findall(r"\b[A-Za-z_]\w*\b", seen))
-    macros = sorted({m for t in srcs for m in re.findall(r"^[ \t]*#[ \t]*(?:define|undef)[ \t]+(\w+)", blank(t), re.M)} & idents)
+    macros = sorted(macro_names(r) & idents)
     req(not macros, f"no macro named like an identifier TendPorter reads ({macros[:3]})")
     expect = PORTER_STATE_WRITES_R4 if r4 else PORTER_STATE_WRITES
     writes = porter_state_writes(srcs, PORTER_STATE_R4 if r4 else PORTER_STATE)
     req(writes == expect, f"porter hold/schedule state written only as modelled ({sorted(set(writes) ^ set(expect))[:3]})")
-    moves = [m.group(1) for t in srcs for m in re.finditer(r"\bPorter\s*->\s*(\w+)\s*\(", blank(t))]
-    req(moves.count("SetRelativeTransform") == 1 and not [x for x in moves if re.match(r"Set\w*(?:Location|Rotation|Transform)|Add\w*|Attach\w*|Teleport", x)
-                                                          and x != "SetRelativeTransform"], "the porter is moved only by TendPorter's one transform")
+    moves = [m.group(1) for t in srcs for m in re.finditer(r"\bPorter\s*(?:\.\s*Get\s*\(\s*\)\s*)?->\s*(\w+)\s*\(", blank(t))]
+    req(moves.count("SetRelativeTransform") == 1 and not [x for x in moves if re.match(
+        r"Set\w*(?:Location|Rotation|Transform|Scale3D|Scale)|Reset\w*|MoveComponent|Add\w*|Attach\w*|Teleport\w*|K2_\w+|Detach\w*|"
+        r"SetupAttachment|SetAbsolute|SetMobility", x) and x != "SetRelativeTransform"], "the porter is moved only by TendPorter's one transform")
     req(not any(re.search(r"PorterOverlaps\s*(?:\+\+|--|[-+*/]?=(?!=))|(?:\+\+|--|&)\s*PorterOverlaps", blank(r.text(rel)))
                 for rel in r.glob(SRC + "*") if rel != PORTER and rel.endswith((".inl", ".cpp", ".h"))),
         "PorterOverlaps written only in Porter.inl")
@@ -2437,8 +2791,7 @@ def sy09(r):
     after_hold = [h for h in hits if h[4]]
     by_stage = collections.Counter(h[3] for h in hits)
     # Runtime evidence: the leave line of a morning run with at least one hold (a block test, not an empty walk).
-    pat = re.compile(r"\bMOTH porter waits (\d+) held ([\d.]+) s overlaps (\d+) residents (\d+)")
-    runs = [(p, int(a), float(b), int(c), int(d)) for p, txt in run_texts(r) for a, b, c, d in pat.findall(txt)]
+    runs = [(p, int(a), float(b), int(c), int(d)) for p, txt in run_texts(r) for a, b, c, d in LEAVE_LINE.findall(txt)]
     bad = [x for x in runs if x[3] > 0]
     good = [x for x in runs if x[3] == 0 and x[1] >= 1]
     measured = (f"porter NoCollision {nocol}; holds for the player ahead within {hold['reach']:g} m in a lane +-{hold['lane']:g} m on stages "
@@ -2476,14 +2829,16 @@ def sy09(r):
         # She is seated with NoCollision where she starts; a player standing there is inside her. Not a walk into
         # them, but not 0 interpenetrations either: held back from TESTED_ONLY, not called a counterexample.
         v = UNKNOWN
-        miss = [f"her seat kept clear of a player standing there (e.g. at ({seated_on[0][0]}, {seated_on[0][1]}) m), or a test that shows it is"]
+        miss = [f"her seat kept clear of a player standing there (e.g. at ({seated_on[0][0]}, {seated_on[0][1]}) m), or a test that shows it is",
+                TRAP_MISSING]
     elif good:
-        v = TESTED_ONLY
+        v = UNKNOWN
         notes += f"Run log {good[0][0]}: waits {good[0][1]}, overlaps 0, residents {good[0][4]}. The log is not tied to this code's commit."
+        miss = [TRAP_MISSING]
     else:
         v = UNKNOWN
         miss = ["a scripted block-test log (.log/.txt outside Docs/AAA and Saved/AAA) with 'MOTH porter waits N held S s "
-                "overlaps 0 residents R', N >= 1"]
+                "overlaps 0 residents R', N >= 1", TRAP_MISSING]
     return Result("SY-09", "systems", v, measured, "0 interpenetrations in a scripted block test",
                   [at(PORTER, po, "bool PorterBlocked("), at(PORTER, po, "const bool Afoot="), at(PORTER, po, "const bool Parking="),
                    at(PORTER, po, "else if(Stage==1)"), at(PORTER, po, "++PorterOverlaps")], notes, missing=miss)
