@@ -62,7 +62,60 @@ def canthus(mesh):
         xyz[changed]+=delta[changed];key.data.foreach_set('co',xyz.ravel())
     mesh.vertices.foreach_set('co',new.ravel());mesh.update()
     return dict(moved=moved,max_gap_cm=round(max(gap,default=0.),4))
+def pocket(mesh,strength,radius=.4,iters=6,push=.02):
+    """Relax the Head-slot pocket at each medial canthus: Laplacian smoothing plus a small outward push along
+    the normal, smooth falloff from the corner, lid margin pinned (Head vertices shared with other slots or
+    on open edges). The basis delta is added to every shape key."""
+    if strength<=0:return dict(moved=0)
+    keys=mesh.shape_keys.key_blocks
+    co=np.zeros(len(mesh.vertices)*3,'f');keys[0].data.foreach_get('co',co);co=co.reshape(-1,3).astype('d')
+    head=mesh.materials.find('Head');fold=mesh.materials.find('Fold');iris=mesh.materials.find('Iris')
+    hv=set();other=set()
+    for p in mesh.polygons:(hv if p.material_index==head else other).update(p.vertices)
+    edges=np.zeros(len(mesh.edges)*2,'i');mesh.edges.foreach_get('vertices',edges);edges=edges.reshape(-1,2)
+    use=np.zeros(len(mesh.edges),'i')
+    for p in mesh.polygons:
+        if p.material_index==head:
+            for k in p.edge_keys:pass
+    nb={}
+    for a,b in edges:
+        if a in hv and b in hv:nb.setdefault(a,[]).append(b);nb.setdefault(b,[]).append(a)
+    # open-edge vertices of the head shell
+    from collections import Counter
+    cnt=Counter()
+    for p in mesh.polygons:
+        if p.material_index==head:cnt.update(tuple(sorted(k)) for k in p.edge_keys)
+    open_v={v for e,n in cnt.items() if n==1 for v in e}
+    pinned=(hv&other)|open_v
+    eye_z=float(co[sorted({v for p in mesh.polygons if p.material_index==iris for v in p.vertices})][:,2].mean())
+    fv=np.array(sorted({v for p in mesh.polygons if p.material_index==fold for v in p.vertices}))
+    nrm=np.zeros(len(mesh.vertices)*3,'f');mesh.vertices.foreach_get('normal',nrm);nrm=nrm.reshape(-1,3)
+    w=np.zeros(len(co));region=[]
+    for side in (1,-1):
+        band=fv[(np.sign(co[fv,0])==side)&(np.abs(co[fv,2]-eye_z)<.4)]
+        corner=co[band[np.argmin(np.abs(co[band,0]))]]
+        for v in hv:
+            if v in pinned:continue
+            d=np.hypot(co[v,0]-corner[0],co[v,2]-corner[2]) if abs(co[v,1]-corner[1])<.8 else 9
+            if d<radius:
+                t=1-d/radius;w[v]=max(w[v],strength*t*t*(3-2*t));region.append(v)
+    region=sorted(set(region));new=co.copy()
+    for _ in range(iters):
+        nxt=new.copy()
+        for v in region:
+            n=nb.get(v)
+            if n:nxt[v]=new[v]+w[v]*.5*(new[n].mean(0)-new[v])
+        new=nxt
+    for v in region:new[v]+=nrm[v]*push*w[v]
+    delta=(new-co).astype('f');changed=np.any(delta!=0,axis=1)
+    for key in keys:
+        xyz=np.zeros(len(mesh.vertices)*3,'f');key.data.foreach_get('co',xyz);xyz=xyz.reshape(-1,3)
+        xyz[changed]+=delta[changed];key.data.foreach_set('co',xyz.ravel())
+    mesh.vertices.foreach_set('co',new.astype('f').ravel());mesh.update()
+    return dict(moved=int(changed.sum()),pinned=len(pinned),max_cm=round(float(np.abs(delta).max()),4),strength=strength)
+import os
 closed=canthus(mesh)
+closed['pocket']=pocket(mesh,float(os.getenv('TORRID_CANTHUS_RELAX','0')))
 print('BISTRE canthus',closed,flush=True)
 face.name=mesh.name='SK_Rigger_Bistre'
 mesh.color_attributes.active_color=mesh.color_attributes['Base']
