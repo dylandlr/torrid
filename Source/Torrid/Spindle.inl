@@ -206,23 +206,26 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
     };
     const double Hand=Seed%2?-1.:1.;
     const double Twist=(Seed%33)-16.;
-    // Each permit lays out its own stock. This pitch was added to the block
-    // just before dressing, so counting the trade's permits gives its place
-    // in the row: no two houses of one trade on a block share a layout. The
-    // block's first seed turns the table so each charter opens differently.
-    int Lot=-1;
-    for(const auto& Other:P.BlockData.Pitches)if(Other.Trade==Kind)++Lot;
-    const int First=P.BlockData.Pitches.Num()?P.BlockData.Pitches[0].Seed:Seed;
-    const int Layout=(First%6+FMath::Max(Lot,0))%6;
+    // Each permit lays out its own stock from one of twelve plans per trade,
+    // picked by its place in the trade's register (SpindleRows), so no two
+    // houses of one trade in the charter show the same plan.
+    const int Layout=Pitch.Order%12;
     if(Kind==0)
     {
         // Shallow zinc trays with pairs of upright brined fish. Moth's trays
         // run full in the morning and down to one fish and salt by evening.
+        // Along the row each house has sold down its own way: one tray empty,
+        // or fish left in only one, the rest heaped with salt or stacked with
+        // the next delivery's parcels.
+        const int Odd=Layout%3-1;
+        const bool Heap=Layout/3%2==0;
         for(int N=-1;N<=1;++N)
         {
             Tray(N*.844,.388,0x668284);
-            if(!Moth || Phase<MarketEvening || N==0)
-                Stock(TEXT("S02"),N*.844,0,Tall+.061,1.21-.12*N,Twist+N*24.+(N==1?180.:0.));
+            const bool Fish=Moth || (Layout<6)==(N!=Odd);
+            if(Fish)
+                if(!Moth || Phase<MarketEvening || N==0)
+                    Stock(TEXT("S02"),N*.844,0,Tall+.061,1.21-.12*N,Twist+N*24.+(N==1?180.:0.));
             // Each casting is 50,000 triangles, so the morning's extra stock is
             // paper-wrapped parcels tied with twine rather than more fish.
             if(Moth && Phase==MarketMorning)for(int J=0;J<3;++J)
@@ -233,42 +236,56 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
             }
             if(Moth && Phase==MarketEvening && N!=0)
                 D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
+            if(!Fish && Heap)
+                D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
+            if(!Fish && !Heap)for(int J=0;J<3;++J)
+            {
+                const double X=N*.844+(J-1)*.2,Y=(J-1)*.04;
+                P.Box(X,Y,Tall+.1+.012*J,.17,.11,.07,J%2?0xd9c9a4:0xc9b893,8);
+                P.Beam({X,Y-.06,Tall+.14+.012*J},{X,Y+.06,Tall+.14+.012*J},.008,0x6b5a3c);
+            }
         }
     }
     else if(Kind==1)
     {
         for(int N=-1;N<=1;++N)Tray(N*.81,.352,Oak);
         // The house's best pear takes one of the three trays. The other two
-        // hold a lesser pear and a pitcher, in the order the house keeps.
-        const int Best=Layout%3-1;
+        // hold a lesser pear and a pitcher in the order the house keeps, two
+        // pitchers, or two lesser pears.
+        const int Best=Layout%3-1,Fill=Layout/3;
         Stock(TEXT("S10"),Best*.81,0,Tall+.061,1.97,Twist+161.);
         for(int N=-1,Slot=0;N<=1;++N)
         {
             if(N==Best)continue;
-            const bool Pitcher=(Slot++==0)==(Layout<3);
+            const bool Pitcher=Fill==2 || (Fill<2 && (Slot==0)==(Fill==0));
+            ++Slot;
             Stock(Pitcher?TEXT("S03"):TEXT("S10"),N*.81,0,Tall+.061,Pitcher?1.32:1.6,Twist+(Pitcher?-55.:0.));
         }
     }
     else if(Kind==2)
     {
-        // A winged basin at one of three places. Half the potters set a
-        // second, smaller basin beside it in place of the small pitcher.
+        // A winged basin at one of three places and the large pitcher at either
+        // of the other two. Half the potters set a second, smaller basin in
+        // place of the small pitcher.
         const double Spot[]={Hand*.914,0.,-Hand*.882};
         const int Basin=Layout%3;
-        Stock(TEXT("S03"),Spot[(Basin+1)%3],0,Tall,1.39,Twist+13.);
+        const bool Flip=Layout/3%2==1,Twin=Layout>=6;
+        Stock(TEXT("S03"),Spot[(Basin+(Flip?2:1))%3],0,Tall,1.39,Twist+13.);
         Stock(TEXT("S01"),Spot[Basin],0,Tall,Basin==1?1.48:1.16,Twist);
-        Stock(Layout<3?TEXT("S03"):TEXT("S01"),Spot[(Basin+2)%3],0,Tall,Layout<3?1.11:1.02,Twist-86.);
+        Stock(Twin?TEXT("S01"):TEXT("S03"),Spot[(Basin+(Flip?1:2))%3],0,Tall,Twin?1.02:1.11,Twist-86.);
     }
     else
     {
-        // The bell hangs at one of three places, with the saltbush and the
-        // cuttlefish in either order around it.
+        // The bell hangs at one of three places. Beside it stand the saltbush
+        // and the cuttlefish in either order, or a pair of one of them.
         const double Spot[]={-.815*Hand,0.,Hand*.87};
-        const int Bell=Layout%3;
+        const int Bell=Layout%3,Pick=Layout/3;
+        const int Fore=Pick%2,Aft=Pick%3==0?1:0;
         const TCHAR* Pair[]={TEXT("S05"),TEXT("S09")};
+        const double Grow[]={1.12,1.05};
         Stock(TEXT("S07"),Spot[Bell],0,Tall,1.34,Twist-29.);
-        Stock(Pair[Layout/3],Spot[(Bell+1)%3],0,Tall,Layout<3?1.12:1.05,Twist);
-        Stock(Pair[1-Layout/3],Spot[(Bell+2)%3],0,Tall,Layout<3?1.05:1.12,Twist+10.);
+        Stock(Pair[Fore],Spot[(Bell+1)%3],0,Tall,Grow[Fore],Twist);
+        Stock(Pair[Aft],Spot[(Bell+2)%3],0,Tall,Grow[Aft],Twist+10.);
     }
     // The tin measure rack is common to all four guilds.
     for(int S:{-1,1})
@@ -508,7 +525,13 @@ static void SpindleRows(FPen& P,const TArray<FWay>& Ways,const TArray<V>& Plan,i
                 FString::Printf(TEXT("%s %s"),Houses[(Serial*7+(Salt/7)%16)%16],Trades[Trade]):
                 FString::Printf(TEXT("%s %s%s  /  %s"),RegisterNames::Given[Page%64],RegisterNames::Roots[(Page/64)%32],
                     RegisterNames::Ends[Page/2048],Trades[Trade]);
-            FSpindle Lease{Room.Mid,U,Trade,Seed,Sign};
+            // Charter permits take stock plans in register order across the
+            // three parcels: for each trade the main parcel holds 0-3, (-12,3)
+            // 4-6 and (-11,3) 7-9, so no two charter houses of one trade lay
+            // out the same stock. Other parcels count on from a parcel offset.
+            int Entry=Main?0:Chartered?(ParcelI==-12?4:7):Key(Parcel,Trade,613)%12;
+            for(const auto& Other:Block.Pitches)if(Other.Trade==Trade)++Entry;
+            FSpindle Lease{Room.Mid,U,Trade,Seed,Sign,Entry};
             Block.Pitches.Add(Lease);
             if(Control)continue;
             DressPitch(P,Lease);
