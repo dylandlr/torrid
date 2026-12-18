@@ -186,8 +186,8 @@ struct FRigger
                 else FaceAsset=TEXT("Performance");
             }
             Portrait=Garment(P,Base,FaceAsset);
-            // Strand groom from the hair pipeline, bound to this head, simulated by the HairStrands plugin.
-            if(Portrait.IsValid()&&FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s"),*PlayerEdition(),FaceAsset)))
+            // Strand groom from the hair pipeline, bound to this head, simulated by the HairStrands plugin (-NoGroom skips it for cost comparisons).
+            if(Portrait.IsValid()&&!FParse::Param(FCommandLine::Get(),TEXT("NoGroom"))&&FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s"),*PlayerEdition(),FaceAsset)))
             {
                 auto* Asset=LoadObject<UGroomAsset>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s.G_%s"),*PlayerEdition(),FaceAsset,FaceAsset));
                 auto* Binding=LoadObject<UGroomBindingAsset>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/GB_%s.GB_%s"),*PlayerEdition(),FaceAsset,FaceAsset));
