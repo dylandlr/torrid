@@ -93,7 +93,7 @@ def run(tag):
         with Image.open(p) as im:
             assert im.size==res and ImageStat.Stat(im.convert('L')).stddev[0]>10
         frames[i]=hashlib.sha256(p.read_bytes()).hexdigest()
-    record=dict(phase=phase,crowns=re.findall(r'SPINDLE crowns (.*)',t),porter=re.findall(r'MOTH porter (.*)',t),tally=t.count('MOTH tally read'),plainTowers='--plain-towers' in sys.argv,geometry=re.findall(r'SPINDLE geometry (.*)',t),dressing=re.findall(r'MOTH dressing (.*)',t),vendors=vendors,vendorMaps=re.findall(r'MOTH vendor map (.*)',t),frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,moth=moth,rig=rig,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
+    record=dict(phase=phase,crowns=re.findall(r'SPINDLE crowns (.*)',t),porter=re.findall(r'MOTH porter (.*)',t),tally=t.count('MOTH tally read'),plainTowers='--plain-towers' in sys.argv,geometry=re.findall(r'SPINDLE geometry (.*)',t),dressing=re.findall(r'MOTH dressing (.*)',t),vendors=vendors,vendorMaps=re.findall(r'MOTH vendor map (.*)',t),vendorMips=re.findall(r'MOTH vendor mips (.*)',t),frames=frames,size=res,stops=re.findall('SPINDLE frame (.*)',t),markets=re.findall('SPINDLE block (.*)',t),maps=maps,moth=moth,rig=rig,samples=int(routes[2]),module=hashlib.sha256((R/'Binaries/Win64/UnrealEditor-Torrid.dll' if editor else exe).read_bytes()).hexdigest())
     studio.write(out/'Result.json',json.dumps(record,indent=1))
     studio.job('Unreal',edition+' / '+tag,'Fourteen views checked','done',14,14)
 if __name__=='__main__':run(sys.argv[1])
