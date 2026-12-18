@@ -256,6 +256,47 @@ It took three rounds, judged on matched Workbench portraits (`Tools/vendor_portr
 
 Eight heads ship (`Art/Vendors/chosen.json`): V1, V2, V4 and V5 of each actor, the four with the largest shift that read as different people side by side. V3 and V6 are kept as rejects with their scores in `Art/Vendors/climb.json`. `Tools/import_vendor_heads.py` imports them on the street skeletons with the cast materials, `Tools/vendor_lods.py` gives them the same screen-size LODs as the source rigs, and `Vendors.inl` picks one per pitch by seed and place in the row; a derived Sef wears the sculpt's own coat, so the loom garments stay off him. A missing head keeps the source rig.
 
+### Crown styles and trade entrances
+
+The four tower trades had one crown each, so a street view with twenty towers repeated crowns three to eleven times (round 1: three builds per trade chosen by seed still left 3 to 11 duplicates per view). Round 2 reads a style from the lot's place on a 45 m lattice: index = column + 10 × row, mod 96. The nearest two lots that repeat a style stand 452 m apart, past the 420 m a view takes in, so the only way two crowns in one view can match is two tall lots inside one 45 m cell. The style splits into the build (three per trade), a height step (0.86 to 1.17), a radius step (0.9 to 1.12) and a brass-or-green trim. Each tall lot also shows its trade at the door: condensers a wet-stone gauge porch, pressure heads a riveted valve house, stores a loading dock with a hoist eye, bell houses a stepped portico with the municipal red.
+
+| Check | Round 1 | Round 2 |
+|---|---|---|
+| Duplicate crowns per view (all shots, four captures) | 3 to 11 | 0 |
+| Kinds in the Red Instruments view (21 towers) | 10 | 21 |
+| Geometry over the plain-tower control | +0.11% | +0.12% (6,405,285 to 6,413,052) |
+
+### Porter avoidance
+
+Wes Claywyn checks 1.1 m ahead against the player and the street people each frame she moves. While someone stands there she holds, and the clock she walks by stops with her, so her stages keep their timing. Overlaps under 0.45 m are counted every frame. Morning route: waits 0, overlaps 0, held 0.0 s.
+
+### Score duck and loop density
+
+Six more positioned loops sit at the stalls through the installed cue path: coin at the nearest pear house, wood at the pottery, chime at the instrument pitch, wind over the canopy, the sweep at the swept walk and the fan hum. The street song no longer restarts at the Old Chimes room switch: when both areas share a track, the audio moves only the reverb and remixes. The benchmark hushes the loops at Orso's counter and reads the score alone, then the loops alone, from the main submix.
+
+| Round | Duck in the market | Counter loops | Margin, loops over score (dB) |
+|---|---|---|---|
+| 1 | 0.35 | .34 / .16 / .24 / .12 | 2.9 / −0.5 / −3.6 |
+| 2 | 0.12 | .42 / .22 / .30 / .16 | 1.8 / 4.9 / 5.0 |
+| 3 | 0.07 | .48 / .26 / .34 / .18 | 4.7 / 4.9 / 4.0 |
+| 4 | 0.07 | .58 / .31 / .41 / .22 | see Docs/Spindle/AudioClimb.json |
+
+The score-only reading stops falling below about 0.011: with the loops hushed, the meter still hears the street bed, wind and distant cues, so from round 3 the climb raises the counter loops instead of ducking further. The target is 6 dB in all three phases.
+
+### Live mechanisms
+
+Near the market the tall lots move. The store hoist lowers and raises its load on a 96 s cycle from the market clock with a lift cue at each start; the bell house rings the market hour (six strikes, twelve at midday) from a damped pendulum driven by strike impulses, each strike a positioned iron or full toll; the municipal red cloth hangs in eight strips that lean with a gust made of three sines. The pieces are procedural, hung on the block mesh at anchors the façade records, and retire with the block. The benchmark logs live pieces, strikes, hoist cycles and the wind value at every stop.
+
+### The counter exchange
+
+Two Fish Audio takes from the catalog (no new designs): the porter's "Morning ice, Orso. Four blocks, signed for." on the Woman voice 57d4a7fa and Orso's "Four. My tally says six left the yard." on the Old man voice 3d40669a, model s2.1-pro, 43 and 38 credits, 4.57 s and 5.28 s. The second pair of lines was quoted (96 credits) and not booked. Briefs are in Art/Moth; the ledgers with task IDs stay local.
+
+When she reaches the counter in the Morning phase her line plays at her head, then his at his, once per morning, through the positioned speech path. Orso's jaw, lips and press follow the recording's mouth pose; the porter's jaw opens on a poseable copy of her pose. The line shows as the notice with the speaker's name. The log records each line's played length against its source and the side it came from.
+
+### The contract
+
+`Docs/Spindle/Contract.json` freezes these criteria as testable properties; `Tools/old_chimes_contract.py` reads the delivered logs, films and files of one module digest and writes `ContractVerdicts.json`. A verdict is proved only for an exact predicate on the delivered data (duplicates, geometry growth, overlaps, head count, film digests); the duck margin, the looks and the frame times are measurements and stay "tested".
+
 ### Coverage and limits
 
 The [survey](../Tools/spindle_survey.py) builds a headless C++ harness from the production placement functions. It runs over the same parcel indices as the city census. It checks stall bounds, route endpoints, the gaps to streets and the separation of water canopies. The first design placed markets in all 13,033 garden parcels. The final rule gives a neighborhood one potential licensed parcel per 64 survey addresses. Only a garden can use that permit. Old Chimes has a separate three-parcel charter with the ice porters entering from the western frontage.
