@@ -1,0 +1,48 @@
+PASS command line logged 
+PASS no -MarketPhase anywhere in the log 
+PASS no -MarketNight 
+PASS no MARKETDAY fail line 
+PASS one begin, stand and complete line (1 1 1)
+PASS free clock 
+PASS held at least 500 s after the market opened (600.01 s)
+PASS longest gap between frames within 10 s (no pause or menu) (1.305 s)
+PASS the day opens at midday before the stand 
+PASS turns logged Midday, Evening, Morning in order (['Midday', 'Evening', 'Morning'] turns 2)
+PASS every turn line engine-stamped 
+PASS each turn at least MarketDay/3 - 1 s after the last (gate stamps, to the second) ([240, 240])
+PASS one MARKETDAY turn line a turn (['Evening', 'Morning'])
+PASS turns at 240 s and 480 s from the opening, less than 2 s late ([1.28, 1.3])
+PASS nothing retired when the day opens (0 lines)
+PASS Evening turn retires only (-12,4), (-12,3), (-11,3), all built ([(-12, 4), (-12, 3), (-11, 3)])
+PASS Evening turn builds the three again and drops nothing (rebuilt 3 evicted 0)
+PASS Morning turn retires only (-12,4), (-12,3), (-11,3), all built ([(-12, 4), (-12, 3), (-11, 3)])
+PASS Morning turn builds the three again and drops nothing (rebuilt 3 evicted 0)
+PASS no charter retired before the day opened 
+PASS one phase summary a phase (['Midday', 'Evening', 'Morning'])
+PASS Midday phase 0: work lines agree with its summary ([0, 9, 15, 9, 0] vs [0, 9, 15, 9, 0])
+PASS Midday phase 0: picks only from TendMoth's Midday set [1, 2, 3] ([1, 2, 3])
+PASS Evening phase 1: work lines agree with its summary ([0, 16, 0, 0, 31] vs [0, 16, 0, 0, 31])
+PASS Evening phase 1: picks only from TendMoth's Evening set [1, 4] ([1, 4])
+PASS Morning phase 2: work lines agree with its summary ([14, 5, 0, 0, 0] vs [14, 5, 0, 0, 0])
+PASS Morning phase 2: picks only from TendMoth's Morning set [0, 1] ([0, 1])
+PASS action set changes Midday -> Evening ([1, 2, 3] -> [1, 4])
+PASS action set changes Evening -> Morning ([1, 4] -> [0, 1])
+PASS Evening turn leaves the story's marks and harbour clock alone (marks 0->0 harbour 0.0->0.0)
+PASS Morning turn leaves the story's marks and harbour clock alone (marks 0->0 harbour 0.0->0.0)
+PASS no checkpoint written during the day (0)
+PASS no engine errors 
+{
+ "ok": true,
+ "builtSha": "288dab71790411a36a237395a4a54281eb21b4b6",
+ "seconds": 600.01,
+ "turns": 2,
+ "gap": 1.305,
+ "turnSpans": [
+  240,
+  240
+ ],
+ "lags": [
+  1.28,
+  1.3
+ ]
+}
