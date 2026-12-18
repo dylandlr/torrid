@@ -170,3 +170,61 @@ The source on gate/r3 (186920d) changed both checks' code. DressPitch now reads 
   - The SY-09 model covers a still player only. It does not cover a moving player, residents or the rolling cart. It treats NoCollision as no physical push. With collision on, a SetRelativeTransform move with no sweep would still overlap.
   - The model's seat finding (the spawn at FarX) means SY-09 cannot reach TESTED_ONLY on this shape even with a clean log, until her seat is kept clear of the player.
 - **Changed tests.** `test_distinct_plans_would_prove` and `test_clash_only_on_an_optional_order_is_unknown` patched `g.stock_plan` on the fix/all-shaped fixture. That shape is now modelled by `stock_plan_r1`, so they patch that instead. The assertions are unchanged.
+
+## 2026-12-18: round 4, EN-07 reads the Moth tail, SY-09 models the swept step and the cart
+
+The source changed both checks' code again. 42441d7 gives the Moth stall split salt cod in the centre tray, drawn in the Moth-only tail of DressPitch. 4332688 holds the porter on a swept check of her next step and seats her only when her seat is clear. Before this round, on a68737b, EN-07 was UNKNOWN: the gate's fixed `moth_plans()` did not see the cod, so it still found the evening clash with salt-fish order 6. SY-09 was UNKNOWN because the gate could not parse the new `PorterBlocked`. Each change has tests in `RefuteRound4` in Tools/test_aaa_gate.py. They run on a copy of a68737b's Source/ and Docs/Spindle, pinned through `git archive` like the other fixtures (`R4_COMMIT`).
+
+- **EN-07: the Moth tail is read, not assumed.** `moth_plans()` still gives the Kind==0 branch's goods by phase, which `PLAN_CODE` pins. The new `moth_tail()` reads the goods the tail adds to the trays, and `en07` joins them to the plans by slot.
+  - The tail, from the top-level `if(!Moth)return;` to the end of DressPitch, must have a fingerprint in `MOTH_TAIL_CODE`. Each fingerprint records the goods the parser must find there. The 36b026d and 186920d tails record none, and the a68737b tail records the salt cod. Any other tail, or a parse that disagrees with the record, is UNKNOWN. So any edit to the tail leaves EN-07 UNKNOWN until it is re-derived.
+  - The parser accepts one loop shape as goods: `for(int K=0;K<N-Phase;++K){const double ..;P.Box(..);P.Quad(..);}`. It evaluates every piece for every K in each phase. Phases come from `enum EMarketPhase`: Morning 0, Midday 1, Evening 2. The item counts in a phase only if all of these hold:
+    - N-Phase >= 1, so the loop draws it in that phase;
+    - every piece's two largest extents are at least 0.01 m (`MIN_LINK`), and a Quad's normal is not zero, which FPen::Quad needs to draw it;
+    - every piece's lowest point is at or above the tray top, read from `Tray` (Tall+0.061);
+    - every corner lies within the centre tray's radius, read from the fish branch (0.388 m at X=0);
+    - the loop is a top-level statement of the tail, with nothing before it that returns, jumps or calls `Basis(`.
+  - DressPitch must also have no `if(!Near)return;` and no basis change between the stock branches and the tail. So the cod is drawn at LOD 2 whenever the stock is: they share the one Near gate.
+  - On a68737b the cod counts in every phase: 3, 2 and 1 pieces. The Moth plans are then:
+    - morning: parcels-and-fish, fish with parcels and salt cod, parcels-and-fish;
+    - midday: fish, fish with salt cod, fish;
+    - evening: salt heap, fish with salt cod, salt heap.
+
+    None of them equals any salt-fish plan, mirror or not, for any order 0 to 11. That covers every order a Salt could give (0 to 9), order 6 included. **EN-07 is PROVED.** The note says that the cod is procedural geometry, not a Stock() casting. It counts as an item under the contract's "different item set or arrangement".
+  - Each requirement has a test that breaks only that requirement. In each, the cod is not counted, and the evening clash with order 6 comes back (UNKNOWN). The breaks are: a phase with no cod, a degenerate piece, a piece below the tray, a piece outside the centre tray, the loop under an `if`, an early return before it, and a basis change before it. A tail edit whose fingerprint is unknown is UNKNOWN. So is a parse that disagrees with the record, and a far-tier return moved between the stock and the tail. The 36b026d and 186920d tails read no tray goods, so their verdicts are unchanged.
+- **SY-09: the a68737b hold rule, modelled.** The round 3 model is kept as `porter_hold_r3()` and `porter_walk_into_r3()`, for the 186920d shape only. `sy09` picks the model from PorterBlocked's signature. The new `porter_hold()` reads each of these in its exact shape, or the verdict is UNKNOWN:
+  - PorterBlocked: the step swept 0.45 m further ahead; a hold when a point of the sweep would come within 0.55 m and nearer than she already is; the 1e-6 no-step cut.
+  - PorterSeatFree: 0.6 m.
+  - SeatPorter's order: draw the cart, check the seat, seat her at the point it checked.
+  - ParkCart: it parks unless the player is in CartBox.
+  - TendPorter: the next place from the schedule, then the hold test on it, then the move, with `PorterAt=Next`, then the cart pulled at X-1.25, turned 90 degrees.
+  - The parking hold and its 3 s release.
+  - CartBox, padded 0.22 m.
+  - The overlap counter.
+  - The cart's footprint, from DrawCart's pieces: `cart_parts()` gives the exact bounds of each P.Box, P.Beam and D.Spun. Any other statement is UNKNOWN.
+
+  These must also hold:
+  - Every write to the hold, seat, schedule and parking state anywhere in the source equals `PORTER_STATE_WRITES_R4`.
+  - The cart is put only by the three moves in `CART_MOVES`, with no alias of its pointer.
+  - No clock is read in Blocked, Waiting, PorterBlocked or PorterSeatFree. A clock read there is DISPROVED.
+  - No macro has the name of an identifier that TendPorter, PorterBlocked, PorterSeatFree, SeatPorter, ParkCart or DrawCart reads.
+
+  `porter_walk_into()` runs the still-player model frame by frame (20 frames/s), as TendPorter does it, including the one-frame lag of PorterStage and PorterAt. It tries every place within 0.45 m of her path. It also tries every place within the 0.22 m padding of anywhere the cart is drawn, pulled or parked, and points just inside the CartBox edges.
+  - She is seated only once no one is within 0.6 m of her seat.
+  - A swept-step hold on a still player is for good, because her clock pauses and the same step is tried again.
+  - The parking hold gives up only the parking.
+  - The cart is drawn at FarX-1.25 before she is seated. It is pulled behind her on stage 0, swept between frames, and parked at (CartX, CartY) unless the player is in CartBox.
+- **SY-09 on a68737b is DISPROVED, by the cart.** Her own hold is clean: no still player, at any of the three paces, comes within 0.45 m of her. No step she takes can end nearer than 0.55 m, and the seat check keeps 0.6 m. But the cart is NoCollision and wider than her reach:
+  - A player standing still at (-15.15, 3.1) m is 0.63 m beside the walk line. They never hold her, and the cart she pulls passes 0.19 m from them, inside the 0.22 m padding. The cart's wheels reach 0.44 m either side of her line. This is the "about 0.56 m beside the walk line" gap.
+  - Parking puts the cart on a player who stands outside CartBox: the handles reach 1.515 m from the cart's centre, past CartBox's 1.095 m. An example is (-3.65, -1.25) m.
+
+  1882 places are pulled through and 255 are parked onto. 1269 places have the cart drawn onto them before she is seated. Those last ones are counted like a seating onto a player: on their own they would hold the verdict at UNKNOWN, not DISPROVED. A test shows that even a 10 cm token cart trails 1.25 m behind her and rolls through a player on her line just behind her seat.
+- **SY-09: the verdict rules, in the round 3 spirit.** DISPROVED for any of these: a walk-into, the cart pulled through a still player, the cart parked onto one, a clock in the hold, or a log with `overlaps K>0`. UNKNOWN if the only findings are placings at spawn: her seat, or the cart drawn before she is seated. Otherwise TESTED_ONLY only on a `MOTH porter waits N held S s overlaps 0 residents R` line with N >= 1, in a .log or .txt outside Docs/AAA and Saved/AAA. With no such line it is UNKNOWN.
+- **Still open, and said in the SY-09 note.**
+  - A moving player. A player can walk through the NoCollision cart, both while it rolls and at the parked handles outside CartBox.
+  - Residents and vendors.
+  - Trapping, the contract's second clause.
+  - A fresh seating when the block reloads or the phase changes.
+  - The player is a point padded by CartBox's 0.22 m. Her own contact is the overlap counter's 0.45 m.
+  - The cart is modelled by bounding each piece, so the gap between the handle shafts counts as cart, within 0.015 m on the slanted shafts.
+  - A committed log still cannot be told from a real run.
+- **Changed tests.** Three R3 tests patched `g.porter_walk_into` to stand for "the model finds nothing". The round 3 model is now `porter_walk_into_r3`, so they patch that instead. The assertions are unchanged.

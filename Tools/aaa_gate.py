@@ -1188,11 +1188,114 @@ def stock_plan(kind, layout):
 
 
 def moth_plans():
-    """The Moth pitch's goods by phase, from the same Kind==0 branch (both shapes): Fish=Moth||..., so every tray
-    holds fish; the morning adds parcels to each tray; in the evening only the centre fish stays, salt on the others."""
+    """The Moth pitch's goods by phase from the Kind==0 branch alone (both shapes, pinned by PLAN_CODE): Fish=Moth||...,
+    so every tray holds fish; the morning adds parcels to each tray; in the evening only the centre fish stays, salt on
+    the others. Goods the Moth-only tail adds (moth_tail) are joined to these in en07."""
     return {"morning": (("S02+parcels", 1.33), ("S02+parcels", 1.21), ("S02+parcels", 1.09)),
             "midday": (("S02", 1.33), ("S02", 1.21), ("S02", 1.09)),
             "evening": (("salt heap", 1.0), ("S02", 1.21), ("salt heap", 1.0))}
+
+
+# sha256[:16] of DressPitch's Moth-only tail (from the top-level 'if(!Moth)return;' to the end of the body, comments
+# blanked, all whitespace removed), with the tray goods moth_tail() must read from it. Each tail was read by hand. Any
+# other tail leaves EN-07 UNKNOWN until moth_tail() is re-derived, so an edit cannot add, move or hide goods unseen.
+MOTH_TAIL_CODE = {
+    "52a68678a5d75430": ("36b026d", ()),
+    "6ff6e405e4dcdce4": ("gate/r3 186920d", ()),
+    "d4fb72b247055147": ("a68737b", ("salt cod",)),
+}
+# The one tail loop read as goods: 'for(int K=0;K<N-Phase;++K){const double ..;P.Box(..);P.Quad(..);}' (whitespace removed).
+_COD = re.compile(r"for\(int(\w+)=0;\1<(\d+)-Phase;\+\+\1\)\{constdouble([^;{}]+);((?:P\.(?:Box|Quad)\([^;]*\);)+)\}")
+
+
+def _mod_ternary(expr, var, value):
+    """'(K%2?a:b)' with the loop variable K known: the branch it takes. Other ternaries stay and cexpr refuses them."""
+    def pick(m):
+        return "(" + (m.group(3) if int(value) % int(m.group(2)) else m.group(4)) + ")"
+    return re.sub(r"\((%s)%%(\d+)\?([^:()?]+):([^:()?]+)\)" % re.escape(var), pick, expr)
+
+
+def moth_tail(code, dpb):
+    """The goods the Moth-only tail lays in the trays, by phase: {"morning": {slot: [goods]}, ...}, slot 0..2 left to
+    right like moth_plans(), and the reasons any candidate item did not count. code is Spindle.inl blanked; dpb is
+    DressPitch's body in it. Unparsed unless the tail is one whose fingerprint is in MOTH_TAIL_CODE and parses to the
+    goods recorded there.
+
+    An item counts in a phase only if, for every piece the loop draws in that phase: it is drawn at all (N-Phase >= 1);
+    it is a P.Box or P.Quad whose two largest extents are at least MIN_LINK (a Quad also has a non-zero normal, as
+    FPen::Quad requires to draw it); its lowest point is at or above the tray top (Tray's Spun, Tall+0.061 for the fish
+    trade); and its footprint lies within the centre tray's radius. The loop must be a top-level statement of the tail
+    with nothing before it in the tail that returns, jumps or changes the pen's basis, so it is drawn whenever the
+    stock is (the same Near gate) for the Moth pitch."""
+    cuts = [m for m in re.finditer(r"\bif\(!Moth\)return;", dpb) if depth_at(dpb, m.start()) == 0]
+    req(len(cuts) == 1 and len(re.findall(r"\bif\s*\(\s*!\s*Moth\s*\)", dpb)) == 1, "one top-level if(!Moth)return;")
+    tail = dpb[cuts[0].start():]
+    fp = hashlib.sha256(re.sub(r"\s+", "", tail).encode()).hexdigest()[:16]
+    req(fp in MOTH_TAIL_CODE, f"Moth tail {fp} is not one the gate has read (re-derive moth_tail)")
+    shape, expect = MOTH_TAIL_CODE[fp]
+    enum = req(re.search(r"\benum EMarketPhase\s*\{([^}]*)\};", code), "enum EMarketPhase")
+    names = [x.strip() for x in enum.group(1).split(",") if x.strip()]
+    req(names == ["MarketMorning", "MarketMidday", "MarketEvening"], "phases Morning=0, Midday=1, Evening=2")
+    phases = {n[len("Market"):].lower(): i for i, n in enumerate(names)}
+    tray = req(re.search(r"autoTray=\[&\]\(doubleX,doubleR,uint32C\)\{D\.Spun\(\{X,0,Tall\},\{X,0,Tall\+([\d.]+)\},R\*[\d.]+,R,C,\d+\);",
+                         re.sub(r"\s+", "", dpb)), "Tray: a Spun from Tall to its top")
+    top = float(tray.group(1))
+    k0 = kind_branches(dpb)[0]
+    slot = req(re.search(r"\bTray\(N\*([\d.]+),([\d.]+),0x[0-9a-fA-F]+\);", k0), "fish trays at N*pitch, radius")
+    req("for(int N=-1;N<=1;++N)" in k0, "three fish trays, N=-1..1")
+    radius = float(slot.group(2))  # the centre tray (N=0) sits at X=0
+    env0 = {"Tall": num(r"\bconst double Tall=Kind==0\?([\d.]+):", dpb, "Tall for the salt fish")}
+    goods = {ph: {} for ph in phases}
+    why, found = [], []
+    for _, st in top_statements(tail[len("if(!Moth)return;"):]):
+        flat = re.sub(r"\s+", "", st)
+        m = _COD.fullmatch(flat)
+        if not m:
+            # Anything before an item that leaves, jumps or moves the pen makes the item conditional or misplaced.
+            if re.search(r"\b(?:return|goto|throw|break|continue|longjmp|exit)\b|\bBasis\s*\(", flat):
+                break
+            continue
+        var, n0, decl, calls = m.group(1), int(m.group(2)), m.group(3), m.group(4)
+        found.append("salt cod")
+        for ph, p in phases.items():
+            count = n0 - p
+            if count < 1:
+                why.append(f"salt cod not drawn in the {ph} ({n0}-Phase = {count})")
+                continue
+            ok = True
+            for k in range(count):
+                env = dict(env0, **{var: k})
+                for part in split_top(decl):
+                    nm, ex = part.split("=", 1)
+                    env[nm] = cexpr(_mod_ternary(ex, var, k), env)
+                for c in re.finditer(r"P\.(Box|Quad)\(([^;]*)\);", calls):
+                    args = split_top(c.group(2))
+                    if c.group(1) == "Box":
+                        x, y, h, w, d, t = (cexpr(_mod_ternary(a, var, k), env) for a in args[:6])
+                        pts, dims, low = [(x + sx * w / 2, y + sy * d / 2) for sx in (-1, 1) for sy in (-1, 1)], (w, d, t), h - t / 2
+                        flat_ok = min(w, d, t) > 0
+                    else:
+                        q = [[cexpr(_mod_ternary(v, var, k), env) for v in split_top(a.strip()[1:-1])] for a in args[:4]]
+                        req(all(len(v) == 3 for v in q), "Quad corners")
+                        u = [q[1][i] - q[0][i] for i in range(3)]
+                        v_ = [q[2][i] - q[0][i] for i in range(3)]
+                        nrm = (u[1] * v_[2] - u[2] * v_[1], u[2] * v_[0] - u[0] * v_[2], u[0] * v_[1] - u[1] * v_[0])
+                        pts = [(a[0], a[1]) for a in q]
+                        dims = tuple(max(a[i] for a in q) - min(a[i] for a in q) for i in range(3))
+                        low, flat_ok = min(a[2] for a in q), sum(c_ * c_ for c_ in nrm) > 1e-12
+                    if not flat_ok or sorted(dims)[-2] < MIN_LINK:
+                        ok = False
+                        why.append(f"salt cod piece {c.group(1)} K={k} in the {ph} is degenerate {tuple(round(z, 3) for z in dims)}")
+                    if low < env0["Tall"] + top - 1e-9:
+                        ok = False
+                        why.append(f"salt cod piece {c.group(1)} K={k} in the {ph} sits {env0['Tall'] + top - low:.3f} m below the tray top")
+                    if any(math.hypot(px, py) > radius + 1e-9 for px, py in pts):
+                        ok = False
+                        why.append(f"salt cod piece {c.group(1)} K={k} in the {ph} reaches outside the centre tray (r {radius:g} m)")
+            if ok:
+                goods[ph].setdefault(1, []).append("salt cod")
+    req(tuple(found) == expect, f"Moth tail {shape}: parsed tray goods {found} differ from the recorded {list(expect)}")
+    return shape, goods, why
 
 
 def stock_plan_r1(kind, layout):
@@ -1352,6 +1455,9 @@ def en07(r):
         outside = outside[:lam.start()] + " " * (e - lam.start()) + outside[e:]
     # The one early return allowed: the far tier (LOD 1) draws no stock at all, for every pitch alike.
     req("const bool Near=P.BlockData.LOD==2;" in dpb and outside.count("if(!Near)return;") <= 1, "Near is the LOD 2 tier")
+    # ... and it comes before the stock, so the stock and the Moth tail's goods share the one Near gate.
+    req("if(!Near)return;" not in dpb[pos:tail] and not re.search(r"\bBasis\s*\(", dpb[pos:tail]),
+        "no Near return or basis change between the stock and the Moth tail")
     outside = outside.replace("if(!Near)return;", "")
     req(not re.search(r"\bStock\s*\(|\bExhibits\b|\breturn\b|\bgoto\b|\bthrow\b", outside), "goods only from the stock branches; no early return")
     req(depth_at(dpb, first) == 0 and depth_at(dpb, tail) == 0, "stock branches and Moth tail at top level")
@@ -1369,7 +1475,9 @@ def en07(r):
         return [(a, b) for a, b in itertools.combinations(sorted(set(orders)), 2) if key(model(t, a % 12)) == key(model(t, b % 12))]
     # The Moth pitch is the one salt-fish permit whose title starts 'Moth Salt Fish'. Its goods follow the phase, not
     # its Layout (moth_plans), so it is compared by phase with every other salt-fish order it might meet.
-    mplans = moth_plans()
+    tail_shape, tail_goods, tail_why = moth_tail(code, dpb)
+    mplans = {ph: tuple((g + "".join("+" + x for x in tail_goods.get(ph, {}).get(i, [])), sc) for i, (g, sc) in enumerate(mp))
+              for ph, mp in moth_plans().items()}
 
     def moth_hits(orders, m):
         return [(f"Moth {ph}", o) for ph, mp in mplans.items() for o in sorted(set(orders))
@@ -1398,6 +1506,8 @@ def en07(r):
                 f"same-trade order pairs with the same castings in the same places (scale/twist ignored, mirror = same) "
                 f"for every Salt and Moth order {robust}; for some Salt {possible}; "
                 f"pairs alike when size classes and mirror images count as different {lenient}; "
+                f"Moth tail {tail_shape}, goods by phase {dict((ph, tuple(g for g, _ in mp)) for ph, mp in mplans.items())}"
+                f"{' (not counted: ' + '; '.join(tail_why[:3]) + ')' if tail_why else ''}; "
                 f"Moth pitch by phase against other salt-fish orders {moth_possible}")
     if robust:
         v, miss = DISPROVED, []
@@ -1417,7 +1527,13 @@ def en07(r):
             "Adjacency is not enumerated: different trades never share a plan, so two neighbours share all five "
             "attributes only if same-trade pitches share a plan. Not checked: that each SM_Vey_<ID> asset loads "
             "(a missing one logs 'SPINDLE missing goods' and drops that piece), and engine-header macros. Stock is drawn "
-            "at the near tier (LOD 2) only; the far tier returns before it for every pitch alike.")
+            "at the near tier (LOD 2) only; the far tier returns before it for every pitch alike. The Moth pitch's goods are "
+            "the Kind==0 branch's by phase (moth_plans) plus the tray goods its Moth-only tail draws (moth_tail: an "
+            "unconditional, reachable, non-degenerate item on or above the centre tray counts in that slot); the tail is "
+            "pinned by its fingerprint, so any edit to it is UNKNOWN until re-derived. The Moth pitch is compared with every "
+            "salt-fish order any Salt could give (orders 0 to 9 of every trade, order 6 included). The salt cod is procedural "
+            "geometry, not a Stock() casting; it is counted as an item of the Moth plan under the contract's 'different "
+            "item set or arrangement'.")
     if moth_possible:
         ph, o = moth_possible[0]
         note = (f"Possible clash: the {ph} goods {mplans[ph.split()[1]]} equal salt-fish order {o}'s plan "
@@ -1760,12 +1876,7 @@ PORTER_STATE_WRITES = sorted([
     "PorterStage=Stage", "PorterAt=Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y"])
 
 
-def porter_state_writes(texts):
-    pat = re.compile(r"(?<![\w&.>])(%s)(\+=|-=|\*=|/=|=(?!=)[^,;]*|\+\+|--)|(?:\+\+|--|(?<!&)&(?!&))(%s)\b" % (PORTER_STATE, PORTER_STATE))
-    return sorted(m.group(0) for t in texts for m in pat.finditer(re.sub(r"\s+", "", blank(t))))
-
-
-def porter_hold(code):
+def porter_hold_r3(code):
     """The porter's hold rule on gate/r3 (Porter.inl, comments and #if 0 blanked), read into numbers: the lane test
     in PorterBlocked, the stages that test it (Afoot), the parking hold and its time release, the CartBox, and the
     overlap counter. Unparsed unless the code has exactly this shape, so a model is never read from other code."""
@@ -1806,8 +1917,8 @@ def porter_hold(code):
             "box": (cexpr(box.group(1), {}), cexpr(box.group(2), {}))}
 
 
-def porter_walk_into(run, hold, dt=1 / 20):
-    """Static-player block test by model: for every place within the overlap radius of her path (0.05 m grid), does
+def porter_walk_into_r3(run, hold, dt=1 / 20):
+    """Static-player block test by model (gate/r3 shape): for every place within the overlap radius of her path (0.05 m grid), does
     she come within the radius of a player who stands still there? She holds for good (Blocked has no release) while
     the player is ahead in her lane on an Afoot stage; before parking she holds while the player is in CartBox, and
     walks on after 'release' seconds. PorterStage and PorterAt lag one frame, as in TendPorter. Returns one witness per
@@ -1862,9 +1973,401 @@ def porter_walk_into(run, hold, dt=1 / 20):
     return out
 
 
+PB_R3 = r"bool PorterBlocked\(const V& At,const V& Forward\)const"
+PB = r"bool PorterBlocked\(const V& From,const V& To\)const"
+# a68737b: the hold, seat, parking and schedule state, with the cart's parking and her seating flags. Every write anywhere
+# in the source (whitespace removed, declarations after the first name on their line included) must be one of these.
+PORTER_STATE_R4 = PORTER_STATE + r"|PorterDue|PorterParked|PorterGone"
+PORTER_STATE_WRITES_R4 = sorted([
+    "PorterLast=0.", "PorterWaitSince=0.", "PorterHeld=0.", "PorterDue=false",  # declarations
+    "PorterParked=false", "PorterGone=false",
+    "PorterStage=-1", "PorterWaiting=false", "PorterParked=false", "PorterGone=false", "PorterDue=false",  # RetirePorter
+    "PorterDue=!PorterSeatFree(Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY)",  # SeatPorter
+    "PorterStart=FPlatformTime::Seconds()", "PorterLast=PorterStart", "PorterStage=0", "PorterHeld=0.",
+    "PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY",
+    "PorterParked=true",  # ParkCart
+    "PorterStage=-1", "PorterGone=true", "PorterWaitSince=Now", "PorterHeld+=", "PorterWaiting=Waiting",  # TendPorter
+    "PorterLast=Now", "PorterStage=Stage", "PorterAt=Next"])
+# The three places the cart is put, whitespace removed: drawn at the walk's west end (morning) or parked (midday), parked
+# by ParkCart, and pulled behind her on stage 0. porter_hold() reads the numbers from these; any other cart move is UNKNOWN.
+CART_MOVES = ["Cart->SetRelativeTransform(PorterPlace(Morning?FarX-1.25:CartX,Morning?WalkY:CartY,Morning?90.:0.))",
+              "Cart->SetRelativeTransform(PorterPlace(CartX,CartY,0.))", "Cart->SetRelativeTransform(PorterPlace(X-1.25,Y,90.))"]
+
+
+def porter_state_writes(texts, state=PORTER_STATE):
+    pat = re.compile(r"(?<![\w&.>])(%s)(\+=|-=|\*=|/=|=(?!=)[^,;]*|\+\+|--)|(?:\+\+|--|(?<!&)&(?!&))(%s)\b" % (state, state))
+    return sorted(m.group(0) for t in texts for m in pat.finditer(re.sub(r"\s+", "", blank(t))))
+
+
+def _unit(v):
+    n = math.sqrt(sum(c * c for c in v))
+    req(n > 1e-12, "zero-length cart piece")
+    return [c / n for c in v]
+
+
+def _cross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def cart_parts(code):
+    """DrawCart's pieces as footprints in the cart's own frame, metres: [(x0, x1, y0, y1, what)]. Each is the exact
+    axis-aligned bound of the piece as FPen/FKerbDetail draw it: P.Box (centred, W x D), P.Beam (a square prism of side
+    W along its segment; side axes as FPen::Beam picks them), D.Spun (a frustum of the larger radius along its
+    segment). Unparsed on any other statement, so an added piece cannot go unseen."""
+    dc = re.sub(r"\s+", "", body(code, r"static void DrawCart\(FPen& P\)"))
+    out = []
+
+    def piece(st, env):
+        m = req(re.fullmatch(r"(P\.Box|P\.Beam|D\.Spun)\((.*)\);", st), f"DrawCart statement {st[:40]!r}")
+        args = split_top(m.group(2))
+
+        def vec(a):
+            v = [cexpr(x, env) for x in split_top(req(re.fullmatch(r"\{(.*)\}", a), "vector").group(1))]
+            req(len(v) == 3, "3-vector")
+            return v
+        if m.group(1) == "P.Box":
+            x, y, _, w, d, _ = (cexpr(a, env) for a in args[:6])
+            out.append((x - abs(w) / 2, x + abs(w) / 2, y - abs(d) / 2, y + abs(d) / 2, "box"))
+            return
+        a, b, size = vec(args[0]), vec(args[1]), [cexpr(x, env) for x in args[2:4 if m.group(1) == "D.Spun" else 3]]
+        u = _unit([q - p for p, q in zip(a, b)])
+        if m.group(1) == "P.Beam":  # R=U x (|U.Z|<.95 ? Up : Forward), S=U x R, half side W/2
+            r_ = _unit(_cross(u, [0, 0, 1] if abs(u[2]) < .95 else [1, 0, 0]))
+            s_ = _cross(u, r_)
+            ex, ey = (abs(size[0]) / 2 * (abs(r_[i]) + abs(s_[i])) for i in (0, 1))
+        else:  # a ring of radius r about U: half extent r*sqrt(1-U_i^2) on axis i
+            rad = max(abs(size[0]), abs(size[1]))
+            ex, ey = (rad * math.sqrt(max(0., 1 - u[i] ** 2)) for i in (0, 1))
+        out.append((min(a[0], b[0]) - ex, max(a[0], b[0]) + ex, min(a[1], b[1]) - ey, max(a[1], b[1]) + ey, m.group(1)[2:].lower()))
+    for _, st in top_statements(dc):
+        if re.fullmatch(r"constexpruint32(?:\w+=0x[0-9a-fA-F]+,)*\w+=0x[0-9a-fA-F]+;|FKerbDetailD\(P,\d+\);", st):
+            continue
+        loop = re.fullmatch(r"for\(doubleS:\{([^{}]*)\}\)(.*)", st)
+        if loop:
+            inner = loop.group(2)
+            parts = [x for _, x in top_statements(inner[1:-1])] if inner.startswith("{") else [inner]
+            for s in (cexpr(v, {}) for v in split_top(loop.group(1))):
+                for x in parts:
+                    piece(x, {"S": s})
+        else:
+            piece(st, {})
+    req(len(out) >= 1, "DrawCart pieces")
+    return out
+
+
+def porter_hold(code):
+    """The porter's hold rule on a68737b (Porter.inl, comments and #if 0 blanked), read into numbers: PorterBlocked's
+    swept step (how far ahead it sweeps, the reach, the 'nearer than she already is' rule), PorterSeatFree's seat
+    radius, the parking hold and its release, the CartBox, the cart's pieces and the places it is put, and the overlap
+    counter. Unparsed unless the code has exactly this shape, so a model is never read from other code."""
+    flat = re.sub(r"\s+", "", code)
+    pb = re.sub(r"\s+", "", body(code, PB))
+    m = req(re.fullmatch(
+        r"constVStep=To-From;constdoubleLen=Step\.Size\(\);if\(Len<([\d.]+e-\d+)\)returnfalse;constVSweep=Step\+Step/Len\*([\d.]+);"
+        r"autoNearer=\[&\]\(constV&Who\)\{constdoubleU=FMath::Clamp\(Dot\(Who-From,Sweep\)/Sweep\.SizeSquared\(\),0\.,1\.\);"
+        r"constdoubleD=\(Who-\(From\+Sweep\*U\)\)\.Size\(\);returnD<([\d.]+)(&&D<\(Who-From\)\.Size\(\))?;\};"
+        r"if\(Nearer\(Here\)\)returntrue;for\(intI=0;I<Pawn->StreetPeople\.Num\(\);\+\+I\)"
+        r"if\(PorterResident\(I\)&&Nearer\(PorterResidentAt\(I\)\)\)returntrue;"
+        r"for\(constauto&Vendor:Vendors\)if\(Nearer\(Vendor\.Foot\)\)returntrue;returnfalse;", pb),
+        "PorterBlocked: her step swept ahead against the player, residents and vendors")
+    sf = re.sub(r"\s+", "", body(code, r"bool PorterSeatFree\(const V& Seat\)const"))
+    seat = req(re.fullmatch(r"if\(\(Here-Seat\)\.Size\(\)<([\d.]+)\)returnfalse;for\(intI=0;I<Pawn->StreetPeople\.Num\(\);\+\+I\)"
+                            r"if\(PorterResident\(I\)&&\(PorterResidentAt\(I\)-Seat\)\.Size\(\)<[\d.]+\)returnfalse;returntrue;", sf),
+               "PorterSeatFree: the player within a radius of her seat")
+    sp = re.sub(r"\s+", "", body(code, r"void SeatPorter\(\)"))
+    seq = ["constboolFresh=PorterStand!=B->Mesh||PorterPhase!=GMarketPhase;if(!Fresh&&!PorterDue)return;",
+           "Cart=PorterPiece([](FPen&P){DrawCart(P);},B->Mesh);",
+           "PorterDue=!PorterSeatFree(Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY);if(PorterDue)return;",
+           "C->SetRelativeTransform(PorterPlace(FarX,WalkY,0.));", "C->SetCollisionEnabled(ECollisionEnabled::NoCollision);",
+           "PorterAt=Stall->Centre+Stall->Axis*FarX+Left(Stall->Axis)*WalkY;"]
+    at_ = [sp.find(x) for x in seq]
+    req(all(i >= 0 for i in at_) and at_ == sorted(at_) and depth_at(sp, at_[2]) == 0 and sp.count("PorterSeatFree") == 1,
+        "SeatPorter: seated only once her seat is free, at the seat it checked")
+    spawn = req(re.search(r"Cart->SetRelativeTransform\(PorterPlace\(Morning\?([^:?]+):CartX,Morning\?([^:?]+):CartY,Morning\?([\d.]+):0\.\)\);", sp),
+                "the morning cart's first place")
+    req(re.sub(r"\s+", "", body(code, r"void ParkCart\(\)")) ==
+        "if(!Cart||PorterParked)return;auto*B=Blocks.Find({-12,4});constFSpindle*Stall=MothPitch();if(Stall&&CartBox(*Stall).Contains(Here))return;"
+        "Cart->SetRelativeTransform(PorterPlace(CartX,CartY,0.));if(B&&Stall)B->Solid.Add(CartBox(*Stall));PorterParked=true;",
+        "ParkCart: parks unless the player is in CartBox")
+    req("FTransformPorterPlace(doubleX,doubleY,doubleYaw,doubleH=0.)const{returnFTransform(FRotator(0,Yaw,0),Z(X,Y,H)*100.)*PorterFrame;}" in flat,
+        "PorterPlace: pitch-local metres and yaw")
+    req("FBrickBlank;FPenPen(Blank);Draw(Pen);Pen.Finish(Pawn,V::ZeroVector);" in flat, "PorterPiece draws in its own frame")
+    tp = re.sub(r"\s+", "", body(code, r"void TendPorter\(\)"))
+    req(tp.startswith("SeatPorter();if(Cart&&!PorterParked&&(GMarketPhase==MarketMidday||PorterStage>=1||PorterGone))ParkCart();"
+                      "if(!Porter.IsValid()||PorterStage<0)return;"), "TendPorter: seat, park, then walk")
+    parking = req(re.search(r"constboolParking=Stall&&PorterStage==0&&Stage>=1&&CartBox\(\*Stall\)\.Contains\(Here\)"
+                            r"(&&!\(PorterWaiting&&Now-PorterWaitSince>([\d.]+)\))?;", tp), "Parking")
+    seq = ["constdoubleT=Now-PorterStart-PorterHeld;intStage=0;while(Stage<6&&T>=Stages[Stage])++Stage;",
+           "boolPulling=false,Carrying=true,Stride=false;if(Stage==0){X=FMath::Lerp(FarX,CartX,T/Haul);Pulling=true;Stride=true;}",
+           "constVNext=Stall?Stall->Centre+Stall->Axis*X+Left(Stall->Axis)*Y:PorterAt;constboolBlocked=Stall&&PorterBlocked(PorterAt,Next);",
+           parking.group(0),
+           "constboolWaiting=Blocked||Parking;if(Waiting){if(!PorterWaiting){++PorterWaits;PorterWaitSince=Now;}PorterHeld+=Now-PorterLast;}",
+           "PorterWaiting=Waiting;PorterLast=Now;Walking(Stride&&!Waiting);if(!Waiting){"]
+    at_ = [tp.find(x) for x in seq]
+    req(all(i >= 0 for i in at_) and at_ == sorted(at_) and all(depth_at(tp, i) == 0 for i in at_),
+        "TendPorter: the schedule's next place, then the hold test on it, then the move")
+    req(re.findall(r"Pulling(?:[-+*/|&^]?=(?!=))(\w*)", tp) == ["false", "true"] and "&Pulling" not in tp.replace("&&Pulling", ""),
+        "she pulls the cart on stage 0 only")
+    walk, end = brace_body(tp, at_[-1] + len(seq[-1]) - 1)
+    pull = req(re.fullmatch(
+        r"if\(Stage!=PorterStage\)\{if\(Stage==1&&Cart\)ParkCart\(\);if\(Stage==3&&!IceLanded\)\{if\(auto\*B=Blocks\.Find\(\{-12,4\}\)\)\{"
+        r"IceLanded=PorterPiece\(\[\]\(FPen&P\)\{DrawIce\(P,[\d.]+\);\},B->Mesh\);IceLanded->SetRelativeTransform\([^;]*\);\}\}"
+        r"UE_LOG\(LogTemp,Display,TEXT\(\"MOTHporter%sstage%dat%\.1fs\"\),\*PorterName,Stage,T\);PorterStage=Stage;\}"
+        r"PorterBeat=Stage==3;Porter->SetRelativeTransform\(PorterPlace\(X,Y,Yaw-90\.\)\);PorterAt=Next;"
+        r"if\(IceCarried\)IceCarried->SetVisibility\(Carrying\);if\(Pulling&&Cart\)Cart->SetRelativeTransform\(PorterPlace\(X([-+][\d.]+),Y,([\d.]+)\)\);",
+        walk), "the move: stage change, her transform, PorterAt=Next, the cart behind her")
+    over = req(re.fullmatch(r"if\(Stall\)\{for\(intI=0;I<Pawn->StreetPeople\.Num\(\);\+\+I\)if\(PorterResident\(I\)&&\(PorterResidentAt\(I\)-PorterAt\)"
+                            r"\.Size\(\)<[\d.]+\)\+\+PorterBrushes;if\(\(Here-PorterAt\)\.Size\(\)<([\d.]+)\)\+\+PorterOverlaps;\}", tp[end:]),
+               "overlap counter: every frame, held or not, after the move, at TendPorter's end")
+    writes = re.findall(r"PorterOverlaps(?:\+\+|\+=|-=|--|=(?!=)[^,;]*)|(?:\+\+|--)PorterOverlaps|&PorterOverlaps", flat)
+    req(writes.count("++PorterOverlaps") == 1 and writes.count("PorterOverlaps=0") == 2 and len(writes) == 3
+        and "intPorterOverlaps=0," in flat and "PorterOverlaps=0;" in sp,
+        "PorterOverlaps counted only by the overlap test, set to 0 only where declared and when she is seated")
+    req('"MOTHporterwaits%dheld%.1fsoverlaps%dresidents%d"),PorterWaits,PorterHeld,PorterOverlaps,PorterBrushes);' in flat,
+        "the leave line logs PorterOverlaps")
+    box = req(re.search(r"FObstacleCartBox\(constFSpindle&Stall\)const\{return\{Stall\.Centre\+Stall\.Axis\*CartX\+Left\(Stall\.Axis\)\*CartY,"
+                        r"Stall\.Axis,V\(([\d.]+)\*\.5\+([\d.]+),([\d.]+)\*\.5\+([\d.]+)\)\};\}", flat), "CartBox")
+    req(box.group(2) == box.group(4), "CartBox padded alike on both axes")
+    return {"ahead": float(m.group(2)), "reach": float(m.group(3)), "nearer": bool(m.group(4)), "eps": float(m.group(1)),
+            "seat": float(seat.group(1)), "release": float(parking.group(2)) if parking.group(1) else None,
+            "radius": float(over.group(1)), "pad": float(box.group(2)),
+            "box": (float(box.group(1)) * .5 + float(box.group(2)), float(box.group(3)) * .5 + float(box.group(4))),
+            "cart_spawn": (spawn.group(1), spawn.group(2), float(spawn.group(3))), "cart_pull": (float(pull.group(1)), float(pull.group(2))),
+            "parts": cart_parts(code)}
+
+
+def porter_blocked(a, b, p, hold):
+    """PorterBlocked(From=a, To=b) for a still player at p, as the code computes it (pitch-local metres)."""
+    sx, sy = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(sx, sy)
+    if n < hold["eps"]:
+        return False
+    wx, wy = sx + sx / n * hold["ahead"], sy + sy / n * hold["ahead"]
+    u = min(1., max(0., ((p[0] - a[0]) * wx + (p[1] - a[1]) * wy) / (wx * wx + wy * wy)))
+    d = math.hypot(p[0] - (a[0] + wx * u), p[1] - (a[1] + wy * u))
+    return d < hold["reach"] and (not hold["nearer"] or d < math.hypot(p[0] - a[0], p[1] - a[1]))
+
+
+def _placed(parts, ox, oy, yaw):
+    """Cart pieces in pitch-local metres for a cart at (ox, oy) turned by yaw (a multiple of 90 degrees)."""
+    q = round(yaw / 90.)
+    req(abs(yaw - 90. * q) < 1e-9, f"cart yaw {yaw} is a multiple of 90")
+    out = []
+    for x0, x1, y0, y1, w in parts:
+        # yaw 90 maps the cart's (x, y) to pitch (-y, x): FRotator yaw turns +X towards +Y, as Left() does.
+        corners = [(x, y) for x in (x0, x1) for y in (y0, y1)]
+        for _ in range(q % 4):
+            corners = [(-y, x) for x, y in corners]
+        xs, ys = [c[0] + ox for c in corners], [c[1] + oy for c in corners]
+        out.append((min(xs), max(xs), min(ys), max(ys), w))
+    return out
+
+
+def _cart_gap(p, rects):
+    return min(math.hypot(max(r[0] - p[0], 0., p[0] - r[1]), max(r[2] - p[1], 0., p[1] - r[3])) for r in rects)
+
+
+def porter_walk_into(run, hold, dt=1 / 20):
+    """Still-player block test by model, on the a68737b rule. For every place within the overlap radius of her path and
+    every place within the player's padding (CartBox's 0.22 m) of anywhere the cart is put or pulled (0.05 m grid, plus
+    points just inside the CartBox edges), a player stands still there from before she is seated. Frame by frame
+    (dt), as TendPorter does it: she is seated only if no one is within the seat radius (else never; the cart stays
+    where it was drawn); each frame her schedule's next place is tried with PorterBlocked(PorterAt,Next) and taken only
+    if it passes, else she holds (her clock pauses, so the next frame tries the same step: with a still player, a
+    swept-step hold is for good); the parking hold waits while the player is in CartBox and, after its release, gives
+    up only the parking; PorterStage and PorterAt are last frame's. The cart is pulled at her X+offset on stage 0
+    (swept between frames), parked at (CartX, CartY) once she has taken a stage 1 step unless the player is in CartBox,
+    and otherwise left where it is. A cart piece counts as reaching the player when the player's point is within the
+    padding of the piece's footprint.
+
+    Returns one witness per place and kind, at the closest approach: (x, y, distance, stage, after the parking hold,
+    kind). kind: 'walk' (she comes within the overlap radius after her first step), 'seated' (within it on her first
+    step), 'cart pass' (the pulled cart reaches the player), 'cart parked' (parking puts the cart on the player),
+    'cart spawn' (the cart is drawn on the player before she is seated)."""
+    env, st = run["env"], run["st"]
+    seat = run["where"](0, 0.0)
+    path, t = [], 0.0
+    while run["stage"](t) < 6:
+        s = run["stage"](t)
+        path.append((t, s) + tuple(run["where"](s, t)))
+        t += dt
+    req(len(path) > 2, "porter path")
+    k1 = next((k for k, p in enumerate(path) if p[1] >= 1), len(path))
+    pull_y = {round(p[3], 9) for p in path[:k1]}
+    req(len(pull_y) == 1, "stage 0 runs along one line")
+    off, pull_yaw = hold["cart_pull"]
+    ce = dict(env)
+    spawn = (cexpr(hold["cart_spawn"][0], ce), cexpr(hold["cart_spawn"][1], ce), hold["cart_spawn"][2])
+    parts, pad, rad, (hx, hy) = hold["parts"], hold["pad"], hold["radius"], hold["box"]
+    cx, cy = env["CartX"], env["CartY"]
+    spawn_r = _placed(parts, *spawn)
+    parked_r = _placed(parts, cx, cy, 0.)
+
+    def pulled(j):  # the cart's footprint swept over stage-0 frames 0..j (it moves along X only)
+        a = _placed(parts, path[0][2] + off, path[0][3], pull_yaw)
+        b = _placed(parts, path[j][2] + off, path[j][3], pull_yaw)
+        return [(min(r[0], q[0]), max(r[1], q[1]), min(r[2], q[2]), max(r[3], q[3]), r[4]) for r, q in zip(a, b)]
+    full_pull = pulled(max(k1 - 1, 0))
+    step = max(math.hypot(b[2] - a[2], b[3] - a[3]) for a, b in zip(path, path[1:]))
+    bound = max(step + hold["ahead"] + hold["reach"], rad) + .01
+    size = max(1.3, bound)
+    cells = collections.defaultdict(list)
+    for k, (_, _, x, y) in enumerate(path):
+        cells[(math.floor(x / size), math.floor(y / size))].append(k)
+    g = .05
+    cand = set()
+
+    def grid(x0, x1, y0, y1, keep):
+        for gx in range(math.floor(x0 / g), math.ceil(x1 / g) + 1):
+            for gy in range(math.floor(y0 / g), math.ceil(y1 / g) + 1):
+                if keep(gx * g, gy * g):
+                    cand.add((round(gx * g, 3), round(gy * g, 3)))
+    for _, _, x, y in path:
+        grid(x - rad, x + rad, y - rad, y + rad, lambda px, py: (px - x) ** 2 + (py - y) ** 2 < rad * rad)
+    for rects in (spawn_r, parked_r, full_pull):
+        for r in rects:
+            grid(r[0] - pad, r[1] + pad, r[2] - pad, r[3] + pad, lambda px, py, r=r: _cart_gap((px, py), [r]) < pad)
+    for k in range(-20, 21):  # just inside the CartBox edges, which a grid can step over
+        fx = cx + hx * k / 20.5
+        cand |= {(round(fx, 3), round(cy + sy * (hy - .005), 3)) for sy in (-1, 1)}
+    out = []
+    for px, py in sorted(cand):
+        p = (px, py)
+        in_box = abs(px - cx) < hx and abs(py - cy) < hy
+        gap = _cart_gap(p, spawn_r)
+        if gap < pad:
+            out.append((px, py, round(gap, 2), -1, False, "cart spawn"))
+        if math.hypot(px - seat[0], py - seat[1]) < hold["seat"]:
+            continue  # never seated while the player stands here; the cart stays where it was drawn
+        near = sorted({k for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                       for k in cells.get((math.floor(px / size) + dx, math.floor(py / size) + dy), ())})
+        stop = len(path)
+        for k in near:
+            if k and porter_blocked(path[k - 1][2:], path[k][2:], p, hold):
+                stop = k
+                break
+        if k1 < stop and in_box and hold["release"] is None:
+            stop = k1  # held before parking for as long as the player is in CartBox
+        held_at = k1 if in_box else None  # a parking hold at k1, then (with a release) on as if never held
+        best = None
+        for k in near:
+            if k >= stop:
+                break
+            d = math.hypot(px - path[k][2], py - path[k][3])
+            if d < rad and (best is None or d < best[2]):
+                best = (px, py, round(d, 2), path[k][1], held_at is not None and k >= held_at, "seated" if k == 0 else "walk")
+        if best:
+            out.append(best)
+        if gap < pad:
+            continue  # the cart was already on them before it moved
+        j = min(stop, k1) - 1
+        if j >= 0:
+            gp = _cart_gap(p, pulled(j))
+            if gp < pad:
+                out.append((px, py, round(gp, 2), 0, False, "cart pass"))
+                continue
+        if k1 < stop and not in_box:
+            gk = _cart_gap(p, parked_r)
+            if gk < pad:
+                out.append((px, py, round(gk, 2), 1, False, "cart parked"))
+    return out
+
+
 def run_texts(r):
     """Run logs anywhere in the repository except the gate's own folders (Docs/AAA, Saved/AAA): .log and .txt."""
     return [(p, (r.root / p).read_text(encoding="utf-8", errors="replace")) for p in r.glob("**/*") if p.endswith((".log", ".txt"))]
+
+
+def sy09_r4(r, po, code, nocol, srcs):
+    """SY-09 on the a68737b shape: her next step swept against the player, the seat kept clear, the cart modelled."""
+    flats = [re.sub(r"\s+", "", blank(t)) for t in srcs]
+    moves = sorted(m.group(0) for t in flats for m in re.finditer(r"(?<![\w>.])Cart->(\w+)\([^;]*\)", t)
+                   if re.match(r"Set\w*(?:Location|Rotation|Transform)|Add\w*|Attach\w*|Teleport|K2_\w+|Detach\w*", m.group(1)))
+    req(moves == sorted(CART_MOVES), f"the cart is put only where the model puts it ({[x for x in moves if x not in CART_MOVES][:2]})")
+    req(sum(len(re.findall(r"(?<!&)&Cart\b", t)) for t in flats) == 1 and not any(re.search(r"(?<![=!<>])=Cart[;,)]", t) for t in flats),
+        "no alias of the cart pointer (only RetirePorter's destroy list takes its address)")
+    hold = porter_hold(code)
+    req(hold["radius"] >= .45, f"overlap radius {hold['radius']} m is at least the 0.45 m it was set at")
+    model = porter_model(po)
+    req("CartY" in model["env"], "CartY")
+    req(tuple(model["spawn"]) == ("FarX", "WalkY"), "she is seated at the seat PorterSeatFree checks")
+    doc = r.text(DOC)
+    speed = float(m.group(1)) if (m := re.search(r"\(([\d.]+) m/s\)", doc)) else 1.11
+    run = porter_run(model, speed)
+    hits = porter_walk_into(run, hold)
+    kinds = {k: [h for h in hits if h[5] == k] for k in ("walk", "seated", "cart pass", "cart parked", "cart spawn")}
+    after_hold = [h for h in kinds["walk"] if h[4]]
+    parts = hold["parts"]
+    fx = (round(min(p[0] for p in parts), 3), round(max(p[1] for p in parts), 3))
+    fy = (round(min(p[2] for p in parts), 3), round(max(p[3] for p in parts), 3))
+    walk_y = model["env"]["WalkY"]
+    pat = re.compile(r"\bMOTH porter waits (\d+) held ([\d.]+) s overlaps (\d+) residents (\d+)")
+    runs = [(p, int(a), float(b), int(c), int(d)) for p, txt in run_texts(r) for a, b, c, d in pat.findall(txt)]
+    bad = [x for x in runs if x[3] > 0]
+    good = [x for x in runs if x[3] == 0 and x[1] >= 1]
+    measured = (f"porter NoCollision {nocol}; holds when her next step, swept {hold['ahead']:g} m further, would come within "
+                f"{hold['reach']:g} m of the player{' and nearer than she already is' if hold['nearer'] else ''} (no time release); "
+                f"seated only with no one within {hold['seat']:g} m of her seat; parking hold while the player is in CartBox, "
+                f"released after {hold['release']} s (parking only); cart (NoCollision) {len(parts)} pieces, footprint x {fx} y {fy} m "
+                f"in its own frame, pulled at X{hold['cart_pull'][0]:+g} turned {hold['cart_pull'][1]:g} deg, player padding "
+                f"{hold['pad']:g} m (CartBox's); modelled still-player places she comes within {hold['radius']:g} m of: "
+                f"{len(kinds['walk'])} walking ({len(after_hold)} after the parking hold), {len(kinds['seated'])} seated onto; "
+                f"places the cart reaches: {len(kinds['cart pass'])} pulled through, {len(kinds['cart parked'])} parked onto, "
+                f"{len(kinds['cart spawn'])} drawn onto before she is seated; "
+                f"run logs with the leave line {len(runs)} (overlaps 0 with a hold: {len(good)}; overlaps > 0: {len(bad)})")
+    gaps = ("Code reading can at best show that avoidance exists; 0 interpenetrations rests on a scripted block test. "
+            "Her positions follow her schedule clock, which pauses while she holds (T=Now-PorterStart-PorterHeld). Her own "
+            "hold cannot let a step end nearer than the reach to a player who stands still: a step that would is not "
+            "taken, whatever the frame time; the model checks this at 20 frames/s. Not modelled: a moving player, "
+            "residents and vendors (who do not avoid her), the cart's own collision with a player who walks into it "
+            "(NoCollision: the parked cart's handles reach past CartBox, and a moving player can walk through any of it), "
+            "a fresh seating when the block reloads or the phase changes, and whether she or the cart can trap the player "
+            "(the contract's second clause). The cart is modelled by the exact "
+            "footprint bounds of DrawCart's pieces, and the player as a point padded by CartBox's 0.22 m. ")
+    miss = []
+    if kinds["walk"] or kinds["cart pass"] or kinds["cart parked"]:
+        v = DISPROVED
+        notes = "Counterexample: "
+        if kinds["cart pass"]:
+            mid = (model["env"]["FarX"] + model["env"]["CartX"]) / 2  # the clearest: furthest off her line, mid-walk
+            x, y, d, _, _, _ = max(kinds["cart pass"], key=lambda h: (round(abs(h[1] - walk_y), 3), -abs(h[0] - mid)))
+            notes += (f"a player standing still at ({x}, {y}) m (pitch-local: along the row, across it), {abs(y - walk_y):.2f} m "
+                      f"beside her stage 0 walk line, never holds her (her swept step stays {hold['reach']:g} m clear), "
+                      f"and the NoCollision cart she pulls passes {d} m from their point, inside the {hold['pad']:g} m "
+                      f"padding: the cart passes through them. ")
+        if kinds["cart parked"]:
+            hx, hy = hold["box"]  # the clearest: furthest outside CartBox
+            x, y, d, _, _, _ = max(kinds["cart parked"], key=lambda h: (max(abs(h[0] - model["env"]["CartX"]) - hx,
+                                                                            abs(h[1] - model["env"]["CartY"]) - hy), -h[2]))
+            notes += (f"Parking puts the cart on a player standing still at ({x}, {y}) m, outside CartBox ({d} m from a "
+                      f"cart piece): ParkCart checks only CartBox, and the handles reach past it. ")
+        if kinds["walk"]:
+            x, y, d, s, _, _ = min(kinds["walk"], key=lambda h: h[2])
+            notes += f"She walks to {d} m of a player standing still at ({x}, {y}) m in stage {s}. "
+        if after_hold:
+            x, y, d, s, _, _ = min(after_hold, key=lambda h: h[2])
+            notes += f"She resumes through a blocker after the parking hold: ({x}, {y}) m reached at {d} m in stage {s}. "
+        notes += gaps
+    elif bad:
+        v, notes = DISPROVED, f"Counterexample: {bad[0][0]} logs overlaps {bad[0][3]}. " + gaps
+    elif kinds["seated"] or kinds["cart spawn"]:
+        # Placed onto someone standing there when she or the cart first appears: not a walk into them, but not 0
+        # interpenetrations either. Held back from TESTED_ONLY, not called a counterexample.
+        w = (kinds["seated"] or kinds["cart spawn"])[0]
+        v, notes = UNKNOWN, gaps
+        miss = [f"her seat and the cart's first place kept clear of a player standing there (e.g. at ({w[0]}, {w[1]}) m), "
+                "or a test that shows they are"]
+    elif good:
+        v = TESTED_ONLY
+        notes = gaps + f"Run log {good[0][0]}: waits {good[0][1]}, overlaps 0, residents {good[0][4]}. The log is not tied to this code's commit."
+    else:
+        v, notes = UNKNOWN, gaps
+        miss = ["a scripted block-test log (.log/.txt outside Docs/AAA and Saved/AAA) with 'MOTH porter waits N held S s "
+                "overlaps 0 residents R', N >= 1"]
+    return Result("SY-09", "systems", v, measured, "0 interpenetrations in a scripted block test",
+                  [at(PORTER, po, "bool PorterBlocked("), at(PORTER, po, "bool PorterSeatFree("), at(PORTER, po, "const bool Parking="),
+                   at(PORTER, po, "static void DrawCart("), at(PORTER, po, "if(Pulling && Cart)"), at(PORTER, po, "++PorterOverlaps")],
+                  notes, missing=miss)
 
 
 def sy09(r):
@@ -1881,12 +2384,20 @@ def sy09(r):
                       "0 interpenetrations in a scripted block test", [at(PORTER, po, "NoCollision"), at(PORTER, po, "void ParkCart()")],
                       "No avoidance: her positions are a function of the time since she was seated, so a player standing on "
                       "the walk line is passed through.")
+    # Two hold shapes are modelled, each exactly: gate/r3 (186920d), a lane ahead of her; a68737b, her next step swept.
+    r4 = bool(re.search(PB, code))
+    pbh = PB if r4 else PB_R3
+    seen = tp + body(code, pbh)
+    if r4:  # the seat, the parking and the cart's drawing decide where she and the cart go too
+        seen += "".join(body(code, h) for h in (r"bool PorterSeatFree\(const V& Seat\)const", r"void SeatPorter\(\)",
+                                                 r"void ParkCart\(\)", r"static void DrawCart\(FPen& P\)"))
     # A macro can hide a release or rename what the model reads; with one, the code is not what it reads as.
-    idents = set(re.findall(r"\b[A-Za-z_]\w*\b", tp + body(code, r"bool PorterBlocked\(const V& At,const V& Forward\)const")))
+    idents = set(re.findall(r"\b[A-Za-z_]\w*\b", seen))
     macros = sorted({m for t in srcs for m in re.findall(r"^[ \t]*#[ \t]*(?:define|undef)[ \t]+(\w+)", blank(t), re.M)} & idents)
     req(not macros, f"no macro named like an identifier TendPorter reads ({macros[:3]})")
-    writes = porter_state_writes(srcs)
-    req(writes == PORTER_STATE_WRITES, f"porter hold/schedule state written only as modelled ({sorted(set(writes) ^ set(PORTER_STATE_WRITES))[:3]})")
+    expect = PORTER_STATE_WRITES_R4 if r4 else PORTER_STATE_WRITES
+    writes = porter_state_writes(srcs, PORTER_STATE_R4 if r4 else PORTER_STATE)
+    req(writes == expect, f"porter hold/schedule state written only as modelled ({sorted(set(writes) ^ set(expect))[:3]})")
     moves = [m.group(1) for t in srcs for m in re.finditer(r"\bPorter\s*->\s*(\w+)\s*\(", blank(t))]
     req(moves.count("SetRelativeTransform") == 1 and not [x for x in moves if re.match(r"Set\w*(?:Location|Rotation|Transform)|Add\w*|Attach\w*|Teleport", x)
                                                           and x != "SetRelativeTransform"], "the porter is moved only by TendPorter's one transform")
@@ -1895,15 +2406,20 @@ def sy09(r):
         "PorterOverlaps written only in Porter.inl")
     bl = re.sub(r"\s+", "", req(re.search(r"\bconst bool Blocked=([^;]*);", tp), "Blocked").group(1))
     wt = re.sub(r"\s+", "", req(re.search(r"\bconst bool Waiting=([^;]*);", tp), "Waiting").group(1))
-    pbb = re.sub(r"\s+", "", body(code, r"bool PorterBlocked\(const V& At,const V& Forward\)const"))
+    pbb = re.sub(r"\s+", "", body(code, pbh))
     clock = r"\bNow\b|PorterWaitSince|PorterHeld|PorterLast|PorterStart|\bT\b|\bDt\b|Seconds\(|PorterWaits|GetWorld"
-    timed = next((f"{n}={x}" for n, x in (("Blocked", bl), ("Waiting", wt), ("PorterBlocked", pbb)) if re.search(clock, x)), None)
+    gates = [("Blocked", bl), ("Waiting", wt), ("PorterBlocked", pbb)]
+    if r4:
+        gates.append(("PorterSeatFree", re.sub(r"\s+", "", body(code, r"bool PorterSeatFree\(const V& Seat\)const"))))
+    timed = next((f"{n}={x}" for n, x in gates if re.search(clock, x)), None)
     if timed:  # the lane hold itself ends on a clock: a player who stands still in her lane is walked into
         return Result("SY-09", "systems", DISPROVED, f"porter NoCollision {nocol}; lane hold {timed[:160]} reads a clock",
                       "0 interpenetrations in a scripted block test", [at(PORTER, po, "const bool Blocked=")],
                       "Counterexample: a player who stands still ahead of her in her lane is held for, then walked through, "
                       "once the clock in Blocked runs out.")
-    hold = porter_hold(code)
+    if r4:
+        return sy09_r4(r, po, code, nocol, srcs)
+    hold = porter_hold_r3(code)
     req(hold["blocked"] == "Stall&&Afoot&&PorterBlocked(PorterAt,PorterStage<4?Stall->Axis:-Stall->Axis)", "Blocked: the lane test on Afoot stages")
     req(hold["radius"] >= .45, f"overlap radius {hold['radius']} m is at least the 0.45 m it was set at")
     model = porter_model(po)
@@ -1915,7 +2431,7 @@ def sy09(r):
     moving = sorted(s for s in range(6) if run["where"](s, (st0 := (run["st"][s - 1] if s else 0.))) !=
                     run["where"](s, (st0 + run["st"][s]) / 2))
     unchecked = [s for s in moving if s not in hold["afoot"]]
-    allhits = porter_walk_into(run, hold)
+    allhits = porter_walk_into_r3(run, hold)
     seated_on = [h for h in allhits if h[5]]  # seated onto a player who stands where she appears: not a walk into them
     hits = [h for h in allhits if not h[5]]
     after_hold = [h for h in hits if h[4]]

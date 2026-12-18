@@ -27,6 +27,9 @@ BASE = None
 # porter's hold rule. Pinned the same way, for the R3 tests only.
 R3_COMMIT = "186920d"
 BASE_R3 = None
+# Round 4: the source after the salt cod (Spindle.inl's Moth tail) and the porter's swept step (Porter.inl).
+R4_COMMIT = "a68737b"
+BASE_R4 = None
 
 
 def _extract(commit, *paths):
@@ -44,14 +47,16 @@ def _extract(commit, *paths):
 
 
 def setUpModule():
-    global BASE, BASE_R3
+    global BASE, BASE_R3, BASE_R4
     BASE = _extract(BASE_COMMIT)
     BASE_R3 = _extract(R3_COMMIT, "Source", "Docs/Spindle", "Docs/Spindle.md")
+    BASE_R4 = _extract(R4_COMMIT, "Source", "Docs/Spindle", "Docs/Spindle.md")
 
 
 def tearDownModule():
     shutil.rmtree(BASE, ignore_errors=True)
     shutil.rmtree(BASE_R3, ignore_errors=True)
+    shutil.rmtree(BASE_R4, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -719,7 +724,7 @@ class RefuteRound3(R3Fixture):
         self.edit(g.PORTER, "const bool Blocked=Stall && Afoot && PorterBlocked(PorterAt,PorterStage<4?Stall->Axis:-Stall->Axis);",
                   "const bool Blocked=PORTER_HOLD(Stall && Afoot && PorterBlocked(PorterAt,PorterStage<4?Stall->Axis:-Stall->Axis));")
         self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
-        with self.patched("porter_walk_into", lambda run, hold: []):
+        with self.patched("porter_walk_into_r3", lambda run, hold: []):
             self.assertIn(self.verdict(g.sy09).verdict, (g.UNKNOWN, g.DISPROVED))
 
     def test_stage_1_turned_into_a_jump_is_still_disproved(self):
@@ -745,7 +750,7 @@ class RefuteRound3(R3Fixture):
 
     # ---- SY-09: the runtime log, with a model that finds nothing
     def log_verdict(self):
-        with self.patched("porter_walk_into", lambda run, hold: []):
+        with self.patched("porter_walk_into_r3", lambda run, hold: []):
             return self.verdict(g.sy09)
 
     def test_no_log_is_unknown(self):
@@ -785,11 +790,262 @@ class RefuteRound3(R3Fixture):
 
     def test_seated_onto_a_player_holds_back_tested_only(self):
         self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
-        with self.patched("porter_walk_into", lambda run, hold: [(-27.3, 2.47, .3, 0, False, True)]):
+        with self.patched("porter_walk_into_r3", lambda run, hold: [(-27.3, 2.47, .3, 0, False, True)]):
             r = self.verdict(g.sy09)
         self.assertEqual(r.verdict, g.UNKNOWN)
         self.assertIn("her seat", r.missing[0])
 
+
+class R4Fixture(R3Fixture):
+    """A copy of the R4_COMMIT source (Source/, Docs/Spindle/*.json, Docs/Spindle.md)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_r4_"))
+        shutil.copytree(BASE_R4 / g.SRC, self.tmp / g.SRC)
+        (self.tmp / g.D).mkdir(parents=True)
+        for p in (BASE_R4 / g.D).glob("*.json"):
+            shutil.copy(p, self.tmp / g.D / p.name)
+        shutil.copy(BASE_R4 / g.DOC, self.tmp / g.DOC)
+
+    def tail(self):
+        """moth_tail() on the fixture's DressPitch, and the tail's fingerprint as the gate computes it."""
+        code = g.blank((self.tmp / g.SPINDLE).read_text(encoding="utf-8"))
+        dpb = g.body(code, g.DRESS)
+        fp = g.hashlib.sha256(re.sub(r"\s+", "", dpb[dpb.index("if(!Moth)return;"):]).encode()).hexdigest()[:16]
+        return code, dpb, fp
+
+
+COD_LOOP = "    for(int K=0;K<3-Phase;++K)\n"
+COD_BOX = "P.Box(CodX,CodY,CodZ+.006,.3,.13,.012,0x8f8a7e,7);"
+COD_DECL = "const double CodX=.03*(K%2?-1.:1.),CodY=-.215+.012*K,CodZ=Tall+.061+.015*K;"
+
+
+class RefuteRound4(R4Fixture):
+    """2026-12-18 round 4: EN-07 reads the Moth tail's salt cod, SY-09 models the swept step, the seat and the cart.
+    Each EN-07 requirement on a tail item is shown failing on its own: the cod is then not counted, and the evening
+    clash with salt-fish order 6 that round 3 found comes back."""
+
+    # ---- EN-07: the salt cod, read from the tail
+    def test_salt_cod_is_read_from_the_tail(self):
+        code, dpb, fp = self.tail()
+        shape, goods, why = g.moth_tail(code, dpb)
+        self.assertEqual(shape, "a68737b")
+        self.assertEqual(goods, {"morning": {1: ["salt cod"]}, "midday": {1: ["salt cod"]}, "evening": {1: ["salt cod"]}})
+        self.assertEqual(why, [])
+
+    def test_salt_cod_tail_proves(self):
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.PROVED, r.notes)
+        self.assertIn("Moth tail a68737b", r.measured)
+        self.assertIn("'evening': ('salt heap', 'S02+salt cod', 'salt heap')", r.measured)
+        self.assertIn("for some Salt {}", r.measured)
+        self.assertIn("other salt-fish orders []", r.measured)
+        self.assertEqual(r.missing, [])
+
+    def test_no_permit_assignment_meets_the_moth_plan(self):
+        # Every order any Salt could give the fish trade (0..11 covers the 0..9 the charter can hold, order 6 included),
+        # every phase: the Moth goods match no plan, mirror or not.
+        moth = {"morning": ("S02+parcels", "S02+parcels+salt cod", "S02+parcels"), "midday": ("S02", "S02+salt cod", "S02"),
+                "evening": ("salt heap", "S02+salt cod", "salt heap")}
+        for ph, ids in moth.items():
+            for order in range(12):
+                with self.subTest(phase=ph, order=order):
+                    self.assertNotEqual(g.plan_strict(tuple((x, 1.0) for x in ids)), g.plan_strict(g.stock_plan(0, order)))
+        self.assertEqual(g.plan_strict(g.moth_plans()["evening"]), g.plan_strict(g.stock_plan(0, 6)))  # without the cod
+
+    def test_any_tail_edit_is_unknown_until_re_derived(self):
+        self.edit(g.SPINDLE, COD_BOX, COD_BOX.replace("0x8f8a7e", "0x8f8a7f"))
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("re-derive moth_tail", r.notes)
+
+    def edited_tail(self, old, new, goods=()):
+        """EN-07 with one tail edit accepted as a known tail recording the given goods."""
+        self.edit(g.SPINDLE, old, new)
+        fp = self.tail()[2]
+        with self.patched("MOTH_TAIL_CODE", dict(g.MOTH_TAIL_CODE, **{fp: ("edited", goods)})):
+            return self.verdict(g.en07)
+
+    def assert_cod_not_counted(self, r, reason=None):
+        self.assertEqual(r.verdict, g.UNKNOWN, r.notes)
+        self.assertIn("[('Moth evening', 6)]", r.measured)
+        if reason:
+            self.assertIn(reason, r.measured)
+
+    def test_cod_missing_in_a_phase_is_not_counted_there(self):
+        r = self.edited_tail(COD_LOOP, COD_LOOP.replace("K<3-Phase", "K<2-Phase"), ("salt cod",))
+        self.assert_cod_not_counted(r, "salt cod not drawn in the evening (2-Phase = 0)")
+        self.assertIn("'midday': ('S02', 'S02+salt cod', 'S02')", r.measured)
+
+    def test_degenerate_cod_is_not_counted(self):
+        r = self.edited_tail(COD_BOX, COD_BOX.replace(".3,.13,.012", ".005,.005,.012"), ("salt cod",))
+        self.assert_cod_not_counted(r, "is degenerate")
+
+    def test_cod_below_the_tray_is_not_counted(self):
+        r = self.edited_tail(COD_DECL, COD_DECL.replace("CodZ=Tall+.061+.015*K", "CodZ=Tall+.02+.015*K"), ("salt cod",))
+        self.assert_cod_not_counted(r, "below the tray top")
+
+    def test_cod_outside_the_centre_tray_is_not_counted(self):
+        r = self.edited_tail(COD_DECL, COD_DECL.replace("CodX=.03*", "CodX=.6+.03*"), ("salt cod",))
+        self.assert_cod_not_counted(r, "outside the centre tray")
+
+    def test_conditional_cod_is_not_counted(self):
+        r = self.edited_tail(COD_LOOP, "    if(Seed%2)\n" + COD_LOOP)
+        self.assert_cod_not_counted(r)
+
+    def test_cod_after_an_early_return_is_not_counted(self):
+        r = self.edited_tail(COD_LOOP, "    if(Seed%7==0)return;\n" + COD_LOOP)
+        self.assert_cod_not_counted(r)
+
+    def test_cod_after_a_basis_change_is_not_counted(self):
+        r = self.edited_tail(COD_LOOP, "    P.Basis(Origin,U,0,true);\n" + COD_LOOP)
+        self.assert_cod_not_counted(r)
+
+    def test_parser_and_fingerprint_must_agree(self):
+        r = self.edited_tail(COD_LOOP, "    if(Seed%2)\n" + COD_LOOP, ("salt cod",))
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("differ from the recorded", r.notes)
+
+    def test_far_tier_return_after_the_stock_is_unknown(self):
+        # The cod must share the stock's Near gate: a Near return between the stock and the tail splits them.
+        self.edit(g.SPINDLE, "    if(!Moth)return;\n    // A day's work", "    if(!Near)return;\n    if(!Moth)return;\n    // A day's work")
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+
+    def test_earlier_tails_read_no_tray_goods(self):
+        for base in (BASE, BASE_R3):
+            with self.subTest(base=str(base)):
+                code = g.blank((base / g.SPINDLE).read_text(encoding="utf-8"))
+                shape, goods, _ = g.moth_tail(code, g.body(code, g.DRESS))
+                self.assertIn(shape, ("36b026d", "gate/r3 186920d"))
+                self.assertEqual(goods, {"morning": {}, "midday": {}, "evening": {}})
+
+    # ---- SY-09: the swept step, the seat and the cart
+    def test_the_hold_rule_is_read_into_numbers(self):
+        hold = g.porter_hold(g.blank((self.tmp / g.PORTER).read_text(encoding="utf-8")))
+        self.assertEqual((hold["ahead"], hold["reach"], hold["nearer"], hold["seat"], hold["release"], hold["radius"], hold["pad"]),
+                         (.45, .55, True, .6, 3.0, .45, .22))
+        self.assertEqual(hold["cart_pull"], (-1.25, 90.0))
+        self.assertEqual(hold["cart_spawn"], ("FarX-1.25", "WalkY", 90.0))
+        self.assertEqual((min(p[0] for p in hold["parts"]), max(p[1] for p in hold["parts"])), (-.44, .44))
+        self.assertAlmostEqual(min(p[2] for p in hold["parts"]), -1.515)
+
+    def test_porter_blocked_by_hand(self):
+        hold = {"eps": 1e-6, "ahead": .45, "reach": .55, "nearer": True}
+        self.assertTrue(g.porter_blocked((0, 0), (.05, 0), (1.0, 0), hold))     # the step plus 0.45 m comes to 0.5 m
+        self.assertFalse(g.porter_blocked((0, 0), (.05, 0), (1.1, 0), hold))    # 0.6 m: clear
+        self.assertFalse(g.porter_blocked((0, 0), (.05, 0), (.5, .56), hold))   # 0.56 m beside her line: never held
+        self.assertFalse(g.porter_blocked((0, 0), (.05, 0), (-.3, 0), hold))    # behind her: she moves away
+        self.assertFalse(g.porter_blocked((0, 0), (0, 0), (.1, 0), hold))       # no step, no hold
+        self.assertTrue(g.porter_blocked((0, 0), (0, -.05), (0, -.9), hold))    # across the row (stage 1) too
+
+    def test_cart_passes_through_a_player_beside_the_walk_line(self):
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("0 walking (0 after the parking hold), 0 seated onto", r.measured)
+        self.assertIn("the cart passes through them", r.notes)
+        self.assertIn(", 3.1) m", r.notes)  # 0.63 m off the 2.47 m walk line: outside her reach, inside the cart's
+        self.assertIn("ParkCart checks only CartBox", r.notes)
+        self.assertIn("a moving player", r.notes)
+
+    def test_her_own_hold_never_walks_into_a_still_player(self):
+        po = (self.tmp / g.PORTER).read_text(encoding="utf-8")
+        model = g.porter_model(po)
+        hold = g.porter_hold(g.blank(po))
+        for speed in (.3, 1.11, 3.34):
+            with self.subTest(speed=speed):
+                hits = g.porter_walk_into(g.porter_run(model, speed), hold)
+                self.assertEqual([h for h in hits if h[5] in ("walk", "seated")], [])
+                self.assertTrue([h for h in hits if h[5] == "cart pass"])
+
+    def test_a_shorter_reach_walks_into_a_still_player(self):
+        self.edit(g.PORTER, "return D<.55 && D<(Who-From).Size();", "return D<.3 && D<(Who-From).Size();")
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertNotIn(" 0 walking", r.measured)
+        self.assertIn("She walks to", r.notes)
+
+    def test_a_smaller_seat_radius_seats_her_onto_a_player(self):
+        self.edit(g.PORTER, "if((Here-Seat).Size()<.6)return false;", "if((Here-Seat).Size()<.2)return false;")
+        r = self.verdict(g.sy09)
+        self.assertNotIn(", 0 seated onto", r.measured)
+
+    def test_clock_release_of_the_step_hold_is_disproved(self):
+        self.edit(g.PORTER, "const bool Blocked=Stall && PorterBlocked(PorterAt,Next);",
+                  "const bool Blocked=Stall && PorterBlocked(PorterAt,Next) && !(PorterWaiting && Now-PorterWaitSince>3.);")
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("reads a clock", r.measured)
+
+    def test_clock_in_the_seat_check_is_disproved(self):
+        self.edit(g.PORTER, "if((Here-Seat).Size()<.6)return false;", "if((Here-Seat).Size()<.6 && FPlatformTime::Seconds()<9.)return false;")
+        self.assertEqual(self.verdict(g.sy09).verdict, g.DISPROVED)
+
+    def test_shapes_the_model_does_not_read_are_unknown(self):
+        for old, new in (("if(Pulling && Cart)Cart->SetRelativeTransform(PorterPlace(X-1.25,Y,90.));",
+                          "if(Pulling && Cart)Cart->SetRelativeTransform(PorterPlace(X-1.25,Y,90.));Cart->AddRelativeLocation(FVector(1.,0.,0.));"),
+                         ("P.Box(.16,-.1,.69,.22,.2,.06,Ice,7);", "P.Box(.16,-.1,.69,.22,.2,.06,Ice,7);P.Face(0,0,1,1,1,Ice,7);"),
+                         ("    TWeakObjectPtr<USkeletalMeshComponent> Porter;", "#define PorterSeatFree(S) true\n    TWeakObjectPtr<USkeletalMeshComponent> Porter;"),
+                         ("        PorterWaiting=Waiting;", "        PorterWaiting=Waiting;PorterDue=false;"),
+                         ("PorterAt=Next;", "PorterAt=Next;PorterAt.X+=.1;"),
+                         ("if(PorterDue)return;", "if(PorterDue && PorterHeld<1.)return;"),
+                         ("if(Stall && CartBox(*Stall).Contains(Here))return;", "")):
+            with self.subTest(new=new[:50]):
+                self.tearDown()
+                self.setUp()
+                self.edit(g.PORTER, old, new)
+                r = self.verdict(g.sy09)
+                self.assertIn(r.verdict, (g.UNKNOWN, g.DISPROVED))
+                self.assertIn("unparseable", r.measured)
+
+    # ---- SY-09: the verdict rules once the model finds nothing
+    def clean_model(self, hits=()):
+        return self.patched("porter_walk_into", lambda run, hold: list(hits))
+
+    def test_clean_model_and_a_good_log_is_tested_only(self):
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        with self.clean_model():
+            self.assertEqual(self.verdict(g.sy09).verdict, g.TESTED_ONLY)
+
+    def test_clean_model_without_a_log_is_unknown(self):
+        with self.clean_model():
+            r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("overlaps 0", r.missing[0])
+
+    def test_clean_model_and_an_overlap_log_is_disproved(self):
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE.replace("overlaps 0", "overlaps 2"))
+        with self.clean_model():
+            self.assertEqual(self.verdict(g.sy09).verdict, g.DISPROVED)
+
+    def test_logs_in_the_gate_folders_or_with_no_hold_do_not_count(self):
+        for rel, text in (("Docs/AAA/Block.log", GOOD_LEAVE), ("Saved/AAA/Block.txt", GOOD_LEAVE),
+                          ("Saved/Logs/Torrid.log", GOOD_LEAVE.replace("waits 2", "waits 0"))):
+            with self.subTest(rel=rel):
+                self.tearDown()
+                self.setUp()
+                self.put(rel, text)
+                with self.clean_model():
+                    self.assertEqual(self.verdict(g.sy09).verdict, g.UNKNOWN)
+
+    def test_placed_onto_at_spawn_holds_back_tested_only(self):
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        for kind in ("seated", "cart spawn"):
+            with self.subTest(kind=kind), self.clean_model([(-28.0, 2.47, .1, -1, False, kind)]):
+                r = self.verdict(g.sy09)
+                self.assertEqual(r.verdict, g.UNKNOWN)
+                self.assertIn("kept clear", r.missing[0])
+
+    def test_even_a_token_cart_runs_over_a_player_behind_her(self):
+        # A token cart (10 cm square at its origin) misses everyone beside her line and is never parked onto anyone, but
+        # it still trails 1.25 m behind her: a player standing on her line just behind her seat is not in her way, so
+        # she is seated and walks off, and the cart she pulls rolls through them.
+        self.put("Saved/Logs/Torrid.log", GOOD_LEAVE)
+        with self.patched("cart_parts", lambda code: [(-.05, .05, -.05, .05, "box")]):
+            r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.DISPROVED, r.notes)
+        self.assertIn("0 parked onto", r.measured)
+        self.assertIn("the cart passes through them", r.notes)
 
 class CodeReadFamily(Fixture):
     """Exhaustive reads of committed source (gear ratio, phase table, keys, audio path)."""
