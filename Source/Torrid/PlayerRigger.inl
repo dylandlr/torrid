@@ -188,10 +188,14 @@ struct FRigger
             }
             Portrait=Garment(P,Base,FaceAsset);
             // Strand groom from the hair pipeline, bound to this head, simulated by the HairStrands plugin (-NoGroom skips it for cost comparisons).
+            if(Portrait.IsValid()&&!FParse::Param(FCommandLine::Get(),TEXT("NoGroom")))
+                UE_LOG(LogTemp,Display,TEXT("GROOM lookup /Game/Workshop/Player/%s/G_%s exists %d"),*PlayerEdition(),FaceAsset,
+                    int(FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s"),*PlayerEdition(),FaceAsset))));
             if(Portrait.IsValid()&&!FParse::Param(FCommandLine::Get(),TEXT("NoGroom"))&&FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s"),*PlayerEdition(),FaceAsset)))
             {
                 auto* Asset=LoadObject<UGroomAsset>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/G_%s.G_%s"),*PlayerEdition(),FaceAsset,FaceAsset));
                 auto* Binding=LoadObject<UGroomBindingAsset>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/GB_%s.GB_%s"),*PlayerEdition(),FaceAsset,FaceAsset));
+                if(!Asset)UE_LOG(LogTemp,Warning,TEXT("GROOM asset failed to load for %s (binding %d)"),FaceAsset,Binding?1:0);
                 if(Asset)
                 {
                     auto* Hair=NewObject<UGroomComponent>(P);

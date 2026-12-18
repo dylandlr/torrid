@@ -5,7 +5,7 @@ over frames at least 12 frames away from screenshot readbacks; csv row = Bell fr
 import csv,json,math,os,re,statistics,subprocess,sys,tempfile
 from pathlib import Path
 R=Path(__file__).resolve().parents[1];ed=(sys.argv[1:] or ['Brine'])[0]
-STAGE=R/'Builds/Rigger/Windows';EXE=STAGE/'Torrid.exe';TOTAL=640
+STAGE=R/'Builds/Rigger/Windows';EXE=STAGE/'Torrid.exe';TOTAL=520   # the Bell film ends at engine frame 638
 SHOTS=[1,12,29,35,60,75,146,173,265,280,302,427,499,540]
 def run(groom):
     folder=Path(tempfile.mkdtemp(dir=R/'Saved',prefix=f'GroomCostPkg_{ed}_{"on" if groom else "off"}_'));log=folder/'Run.log'

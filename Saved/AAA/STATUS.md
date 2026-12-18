@@ -46,3 +46,32 @@ Brow streak: Tools/skin_streak.py maps the pale baked arcs above both brows (fro
 repaints them from nearby skin, keeping pores. Art/Player/Ochre/Brine/SkinBase_Destreaked.png sits beside the
 untouched original; Saved/AAA/EyeCorner/Streak_BeforeAfter.png. It is not yet in the Unreal head's textures. Inner
 eye-corner shadows are not started. Packaging and the release are not started; the release upload waits for dyl's OK.
+
+
+## Groom visibility, hands, destreak, package (2026-12-18, 09:15Z)
+
+Grooms visible: G_Bistre renders on both heads (Previews/Bistre/Unreal/GroomCheck_{Marl,Brine}_material.png). Causes,
+in the order checked: (a) GPU skin cache was off by engine default, now on in DefaultEngine.ini, but that alone did not
+show the hair. (c) The main cause: the logged bounds put the groom 171 cm below the floor, upside down and mirrored
+front to back. The Alembic import now uses X -90 with a z mirror, since Blender is right-handed and Unreal left. Strand
+radius was written in cm while points were in metres (2.5 cm strands); hair.py now writes metres. (d) The binding
+targets the same SK_Rigger_Bistre the component uses. (b) The default grey material is replaced by M_Groom_Bistre
+(Hair shading model, used with hair strands, albedo from the strand slot: Brine .019 grey, Marl .062/.014/.010
+auburn). (e)(f) Not needed: the hair renders with the sim on at LOD 0. -GroomLOD0 and -GroomNoSim are kept for
+diagnosis.
+
+Hands: the Atelier layer also drives the first-person arms (same skeleton, bones matched by name). In
+Previews/Oakum/Atelier/UE_Hands.png the first-person fingers carry the clip. Sef and Mara still look alike because
+their indicate hand chains differ by only 0-8 deg; the gesture is in the arm, which the hand-only layer leaves out by
+design. The third-person view in that film is a walking back view, too far to read the hands.
+
+Destreak: /Game/Workshop/Player/Ochre/Brine/SkinBase now holds SkinBase_Destreaked.png. The original is kept as
+SkinBase_Original, so the swap is reversible by duplicating it back. Previews/Bistre/Unreal/Brine_Destreak_BeforeAfter.png
+shows the arc above the brow gone, with a faint trace left low on the temple. Inner eye-corner shadows are not done;
+they need a canthus fill in the sculpt stage.
+
+Package: Builds/Rigger/Windows built and staged at 09:04Z. Groom cost in the packaged build is NOT measured yet. In
+the packaged run the Bistre head fits but the groom never binds (no GROOM line), while the same content binds in the
+editor. The build now logs the groom lookup and any load failure. Next: repackage, run Tools/groom_cost_packaged.py
+(csv capture cut to 520 frames because the film ends at 638), then the packaged-versus-editor captures. No release
+was uploaded.
