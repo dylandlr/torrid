@@ -157,7 +157,7 @@ Each morning **Wes Claywyn**, named from the register and not from any sign, hau
 
 At the Moth counter the docket key reads a fifth item once the docket is held: Orso's ice tally, paid for 240 litres against the porter's chit for 240 and a drum that took 190. It does not count towards the four trades; when the deduction fires it adds one line about the fifty litres that went up the same hill. The test reads the Moth counter twice and sees the tally exactly once.
 
-The porter's morning is a fixed schedule in `TendPorter`, timed from when she is seated. The positions are pitch-local metres along the row and across it (the counter is at 0, the walk at 2.47). The end times use the documented pace of 1.11 m/s; the code takes her speed from the length of Mara's hurry clip (1.0028 m a cycle).
+The porter's morning is a fixed schedule in `TendPorter`, timed from when she is seated, less any time she has held for someone in her path. The positions are pitch-local metres along the row and across it (the counter is at 0, the walk at 2.47). The end times use the documented pace of 1.11 m/s; the code takes her speed from the length of Mara's hurry clip (1.0028 m a cycle).
 
 | Stage | What the code does | Position | Clip | Stage ends at | At 1.11 m/s |
 | --- | --- | --- | --- | --- | ---: |
@@ -171,7 +171,7 @@ The porter's morning is a fixed schedule in `TendPorter`, timed from when she is
 
 Carry takes the distance from the cart to the counter as a magnitude, so every stage is positive and the stages run 0 to 6 in order. Earlier `Carry = (CartX + 1.35) / v × 1.2` was negative, so stages 2 and 4 were skipped, she jumped 1.95 m and then about 4.3 m, and `PorterBeat` was never cleared. Stage 5 now eases across from the counter line to the walk over 1.5 s instead of stepping 0.52 m sideways. The times above are worked out from the code, not measured; the real pace follows the hurry clip's length. Not verified: a morning run's `MOTH porter ... stage N` log with all seven stages.
 
-Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), what she does if the player stands in her path (she walks through; no avoidance). Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
+Not verified: the porter in the packaged game, her LOD at distance, the tally in an active story save (the visitor holds it for the visit), that she holds for the player in her path (the code pauses her clock while the player, a resident or a vendor stands within reach ahead of her in a lane 0.6 m either side of her line on a walking stage, and before parking while the player stands where the cart goes, so the cart is never parked onto them; a morning run logs `MOTH porter waits N held S s`). If the player stays in the cart's footprint for 3 s she leaves the cart unparked, and it parks once they step out. She waits for as long as someone stands in her lane; she has no way around them yet. Still below the brief: no spoken line between them, the cart has no suspension or wheel turn, the beat is a gesture loop rather than an exchange.
 
 ### Decals and the approach camera
 
