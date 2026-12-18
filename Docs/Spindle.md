@@ -293,9 +293,25 @@ Six more positioned loops sit at the stalls through the installed cue path: coin
 | 1 | 0.35 | .34 / .16 / .24 / .12 | 2.9 / −0.5 / −3.6 |
 | 2 | 0.12 | .42 / .22 / .30 / .16 | 1.8 / 4.9 / 5.0 |
 | 3 | 0.07 | .48 / .26 / .34 / .18 | 4.7 / 4.9 / 4.0 |
-| 4 | 0.07 | .58 / .31 / .41 / .22 | see Docs/Spindle/AudioClimb.json |
+| 4 | 0.07 | .58 / .31 / .41 / .22 | 7.1 / 5.5 / 5.4 (combined tip; the Contended runs of the same build read 5.1 / 8.5 / 7.4) |
+| 5 | .045 at the counter, .07 across the parcels | .58 / .31 / .41 / .22 | not yet measured; predicted 9.7 / 8.3 / 7.4 |
 
-The score-only reading stops falling below about 0.011: with the loops hushed, the meter still hears the street bed, wind and distant cues, so from round 3 the climb raises the counter loops instead of ducking further. The target is 6 dB in all three phases.
+The target is 6 dB in all three phases. Rounds 3 and 4 assumed that the score-only reading had a floor near 0.011 that the duck no longer moved. The round 4 benches do not bear that out. The score is a 2D loop, so it reads the same everywhere. At the Public tap and the Skyline, with the market loops 60 to 90 m off, the mixer reads 0.0090 at .07, and the Public tap read 0.127 with the full score in round 3. 0.0090 / 0.127 is 0.071, so most of each score-only reading is the ducked score itself. The rest, 0.001 to 0.008, is what the hush leaves on: the bell strikes and hoist lift cues, which run on the wall clock and fall in the 2 s windows by chance. The helper's schedule and those strikes also move the loops reading from run to run (0.0187 to 0.0240 on one build), and that is why the margins swing by 3 dB between runs of the same phase. Raising the counter loops again would make the market louder everywhere, so round 5 moves the score instead, and only where the market's voices crowd.
+
+The mix intent: inside the charter parcels the market leads and the score stays under it as a bed. Across the parcels the score sits at .07 (-23 dB from the street mix). Within 6 m of Orso's stall it goes to .045 (-27 dB), about 11 dB under the counter loops. The helper, the sweep, the still-hour bed, the wind and the nearest trades all play there. Between 6 and 24 m it eases back to .07, in four steps of about 1 dB, each a 0.9 s S-curve. The duck under dialogue is unchanged: while a line plays, the score takes a further .33. The far stops (Instruments, Public tap, Skyline) keep .07 and their mixer readings. `MARKET duck` logs each step with the distance from the counter.
+
+The prediction for round 5 takes each round 4 bench, keeps its loops and its non-score remainder (the square root of score-only squared minus 0.0090 squared), and scales the score part to 0.0090 x .045 / .07 = 0.0058:
+
+| Round 4 run | Score only | Remainder | Loops | Margin now | Score only at .045 | Predicted margin |
+|---|---|---|---|---|---|---|
+| Morning | 0.01029 | 0.00499 | 0.02320 | 7.1 | 0.00764 | 9.7 |
+| Midday | 0.00995 | 0.00424 | 0.01870 | 5.5 | 0.00717 | 8.3 |
+| Evening | 0.01146 | 0.00709 | 0.02137 | 5.4 | 0.00915 | 7.4 |
+| Contended Morning | 0.01223 | 0.00828 | 0.02188 | 5.1 | 0.01010 | 6.7 |
+| Contended Midday | 0.00907 | 0.00112 | 0.02400 | 8.5 | 0.00589 | 12.2 |
+| Contended Evening | 0.00983 | 0.00395 | 0.02313 | 7.4 | 0.00701 | 10.4 |
+
+These are predictions, not measurements. The bell strikes still limit the margin: a run that combines the lowest loops seen (0.0187) with the largest remainder seen (0.0083) would read 5.3 dB even at .045. With no score at all, that run would read 7.1 dB, so no duck depth can guarantee 6 dB while the strikes stay on in the score window. `BENCH duck depth` logs the depth at the counter and the strikes counted in each window. A low reading with strikes in the score window comes from the bells, not the mix.
 
 ### Live mechanisms
 

@@ -39,6 +39,8 @@
     }
     int BenchFrame=0,BenchStopAt=-1;
     double BenchScoreOnly=0.;
+    // Bell strikes are not market loops, so the hush leaves them on; count them in each window.
+    int BenchStrikesMark=0,BenchStrikesScore=0;
     double BenchWall=0.;
     TArray<double> BenchTimes;
     Z BenchEyeA,BenchEyeB;FRotator BenchAimA,BenchAimB;float BenchFovA=70.f,BenchFovB=70.f;
@@ -222,12 +224,13 @@
         if(Stop.Trade==0)
         {
             const double Tick=1./(2*BenchRate);
-            if(FMath::IsNearlyEqual(Since,Travel+8.,Tick)){HushMarket(true);BenchMeterOn(true);}
+            if(FMath::IsNearlyEqual(Since,Travel+8.,Tick)){HushMarket(true);BenchMeterOn(true);BenchStrikesMark=TowerStrikesHeard;}
             if(FMath::IsNearlyEqual(Since,Travel+10.,Tick) && BenchMeter)
             {
                 const int32 Heard=BenchMeter->Buffers.load();
                 BenchScoreOnly=Heard?FMath::Sqrt((BenchMeter->Left+BenchMeter->Right)/Heard/512.):0.;
                 HushMarket(false);BenchMeterOn(true);
+                BenchStrikesScore=TowerStrikesHeard-BenchStrikesMark;BenchStrikesMark=TowerStrikesHeard;
             }
             if(FMath::IsNearlyEqual(Since,Travel+12.,Tick) && BenchMeter)
             {
@@ -236,6 +239,7 @@
                 const double Loops=FMath::Sqrt(FMath::Max(0.,With*With-BenchScoreOnly*BenchScoreOnly));
                 UE_LOG(LogTemp,Display,TEXT("BENCH duck score %.5f with %.5f loops %.5f margin %.1f dB"),BenchScoreOnly,With,Loops,
                     (Loops>0. && BenchScoreOnly>0.)?20.*FMath::LogX(10.,Loops/BenchScoreOnly):0.);
+                UE_LOG(LogTemp,Display,TEXT("BENCH duck depth %.4f strikes score %d with %d"),MarketDuck,BenchStrikesScore,TowerStrikesHeard-BenchStrikesMark);
                 BenchMeterOn(true);
             }
         }
