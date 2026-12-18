@@ -14,6 +14,9 @@
     V PorterAt=V::ZeroVector,CartAt=V::ZeroVector;
     double CartYaw=0.;
     int CartWay=-1;
+    // The cells round the parked cart's place that reach the edge of CartLeavesWay's window by gaps at least twice
+    // CartWide across: bit 1 with the cart's block in place, bit 2 without it. Read once a seating, like CartWay.
+    TArray<uint8> CartRoom;
     // Where she is drawn, in pitch-local metres and degrees, with what moves with her: the cart she pulls (stage 0)
     // and the ice she carries (stages 0 to 2). Her hold sweeps these, not only her own point.
     struct FPorterPose{double X,Y,Yaw;bool Pulls,Carries;};
@@ -64,6 +67,9 @@
     // 0.21 to 0.47 m ahead. Anyone is kept PorterPad clear of them as they move (the player's own padding is 0.22 m),
     // and the cart parks only with the player PorterClear from its footprint, outside its padded solid.
     static constexpr double CartSide=.44,CartHandles=-1.515,CartTail=.775,IceSide=.175,IceNear=.21,IceFar=.47,PorterPad=.35,PorterClear=.45;
+    // CartLeavesWay's window round CartBox: 5 cm cells, 2.5 m out. A way out counts as wide where it keeps CartWide
+    // from every solid, so a gap of 0.24 m between padded solids (0.68 m between their real faces) or more.
+    static constexpr double CartCell=.05,CartMargin=2.5,CartWide=.12;
     // Pitch-local metres (along the row, across it) of a point in borough metres.
     V PorterLocal(const FSpindle& Stall,const V& W)const{const V D=W-Stall.Centre;return V(Dot(D,Stall.Axis),Dot(D,Left(Stall.Axis)));}
     // Distance from P to the rectangle X0..X1 by Y0..Y1 of a frame at Mid turned Yaw degrees (all pitch-local).
@@ -121,7 +127,7 @@
         if(Porter.IsValid())Porter->DestroyComponent();
         StopExchange();ExchangeStart=0.;
         Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;PorterGone=false;PorterDue=false;
-        CartShown=false;CartWay=-1;
+        CartShown=false;CartWay=-1;CartRoom.Reset();
     }
     // Every place the cart is put, shown or hidden, goes through here, so its pose is known to the overlap count.
     void PutCart(double X,double Y,double Yaw,bool Show)
@@ -235,31 +241,72 @@
     {
         return {Stall.Centre+Stall.Axis*CartX+Left(Stall.Axis)*(CartY+(CartHandles+CartTail)*.5),Stall.Axis,V(CartSide+.22,(CartTail-CartHandles)*.5+.22)};
     }
-    // Is the player PorterClear from the parked cart's footprint, so outside its solid with room to spare?
-    bool CartClear(const FSpindle& Stall)const{return CartGap(PorterLocal(Stall,Here),CartX,CartY,0.)>=PorterClear;}
+    // May the cart park now? The player is PorterClear from its footprint, so outside its solid with room to spare,
+    // the block closes no way (CartWay, read the first time this is asked after a seating) and it leaves the player
+    // the wide way out they had (CartFreesPlayer). ParkCart parks only then, and she holds before parking until then.
+    bool CartClear(const FSpindle& Stall)
+    {
+        if(CartWay<0)
+        {
+            CartWay=CartLeavesWay(Stall)?1:0;
+            if(!CartWay)UE_LOG(LogTemp,Warning,TEXT("MOTH porter cart would close a way at its row end; it stays unparked"));
+        }
+        return CartGap(PorterLocal(Stall,Here),CartX,CartY,0.)>=PorterClear && CartFreesPlayer(Stall);
+    }
+    // Would the block narrow the player's way out? Where a cell within CartWide (and a cell and a half) of them reached
+    // the window's edge by wide gaps without the block but none does with it, parking would leave them only narrow
+    // gaps: between the block and the counter's end the ways out are 0.1 m past the west posts and 0.2 m between the
+    // counter and the street-side post, against an open way to the street before. Outside the window, or where no way
+    // was wide before, the block changes nothing.
+    bool CartFreesPlayer(const FSpindle& Stall)const
+    {
+        const FObstacle Box=CartBox(Stall);
+        const double G=CartCell,M=CartMargin;
+        const int NX=FMath::CeilToInt((Box.Half.X+M)*2./G)+1,NY=FMath::CeilToInt((Box.Half.Y+M)*2./G)+1;
+        if(CartRoom.Num()!=NX*NY)return true;
+        const V D=Here-Box.Mid;
+        const int I0=FMath::RoundToInt((Dot(D,Box.X)+Box.Half.X+M)/G),J0=FMath::RoundToInt((Dot(D,Left(Box.X))+Box.Half.Y+M)/G),R=FMath::CeilToInt(CartWide/G+1.5);
+        uint8 Seen=0;
+        for(int I=FMath::Max(I0-R,0);I<=FMath::Min(I0+R,NX-1);++I)for(int J=FMath::Max(J0-R,0);J<=FMath::Min(J0+R,NY-1);++J)
+            if((I-I0)*(I-I0)+(J-J0)*(J-J0)<=R*R)Seen|=CartRoom[I*NY+J];
+        return Seen!=2;
+    }
     // Would the parked cart's solid leave every way open? On a 5 cm grid 2.5 m round CartBox, against the solids
     // Allowed() reads, every free cell next to CartBox must reach every other one without crossing it. Then a way
     // that ran over the cart's place still runs round it, so the cart closes no one in against a counter, a post or
-    // a wall, wherever they stand. Read once a seating (the solids change only when the block is rebuilt).
-    bool CartLeavesWay(const FSpindle& Stall)const
+    // a wall, wherever they stand. Read once a seating (the solids change only when the block is rebuilt). The same
+    // pass fills CartRoom for CartFreesPlayer.
+    bool CartLeavesWay(const FSpindle& Stall)
     {
         const FObstacle Box=CartBox(Stall);
-        const double G=.05,M=2.5;
+        const double G=CartCell,M=CartMargin,W=CartWide;
         const int NX=FMath::CeilToInt((Box.Half.X+M)*2./G)+1,NY=FMath::CeilToInt((Box.Half.Y+M)*2./G)+1;
         TArray<const FObstacle*> Near;
         for(const auto& Pair:Blocks)if(Pair.Value.LOD>=1)for(const auto& O:Pair.Value.Solid)if((O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);
-        TArray<uint8> Cell;Cell.SetNumZeroed(NX*NY);
+        // Cell: 0 free, 1 solid, 2 the cart's block. Tight: within CartWide of a solid (1) or of the block (2).
+        TArray<uint8> Cell,Tight;Cell.SetNumZeroed(NX*NY);Tight.SetNumZeroed(NX*NY);
         for(int I=0;I<NX;++I)for(int J=0;J<NY;++J)
         {
             const V L(I*G-Box.Half.X-M,J*G-Box.Half.Y-M),Q=Box.Mid+Box.X*L.X+Left(Box.X)*L.Y;
             uint8& C=Cell[I*NY+J];
-            if(FMath::Abs(L.X)<Box.Half.X && FMath::Abs(L.Y)<Box.Half.Y){C=2;continue;}
+            uint8& Narrow=Tight[I*NY+J];
+            if(FMath::Abs(L.X)<Box.Half.X+W && FMath::Abs(L.Y)<Box.Half.Y+W)Narrow=2;
+            if(FMath::Abs(Q.X)>East-W || FMath::Abs(Q.Y)>North-W)Narrow=1;
             if(FMath::Abs(Q.X)>East || FMath::Abs(Q.Y)>North)C=1;
-            for(const auto* O:Near)if(O->Contains(Q)){C=1;break;}
+            for(const auto* O:Near)if(FObstacle{O->Mid,O->X,O->Half+V(W,W)}.Contains(Q)){Narrow=1;if(O->Contains(Q)){C=1;break;}}
+            if(FMath::Abs(L.X)<Box.Half.X && FMath::Abs(L.Y)<Box.Half.Y)C=2;
         }
         // Each of the four neighbours of cell K on the grid.
         auto Around=[&](int K,auto&& Do){const int I=K/NY,J=K%NY;if(I>0)Do(K-NY);if(I+1<NX)Do(K+NY);if(J>0)Do(K-1);if(J+1<NY)Do(K+1);};
         TArray<int32> Rings,Open;
+        // CartRoom: flood from the window's edge through cells that are not Tight, with the block (bit 1) and without (bit 2).
+        CartRoom.Init(0,NX*NY);
+        for(const uint8 Bit:{uint8(1),uint8(2)})
+        {
+            auto Wide=[&](int K){return !(Tight[K]==1 || (Bit==1 && Tight[K]==2)) && !(CartRoom[K]&Bit);};
+            for(int K=0;K<NX*NY;++K)if((K<NY || K>=(NX-1)*NY || K%NY==0 || K%NY==NY-1) && Wide(K)){CartRoom[K]|=Bit;Open.Add(K);}
+            while(Open.Num())Around(Open.Pop(EAllowShrinking::No),[&](int N){if(Wide(N)){CartRoom[N]|=Bit;Open.Add(N);}});
+        }
         for(int K=0;K<NX*NY;++K)if(!Cell[K]){bool Edge=false;Around(K,[&](int N){if(Cell[N]==2)Edge=true;});if(Edge)Rings.Add(K);}
         if(Rings.IsEmpty())return true;
         Open.Add(Rings[0]);Cell[Rings[0]]=3;
@@ -275,13 +322,7 @@
         if(!Cart || PorterParked)return;
         auto* B=Blocks.Find({-12,4});
         const FSpindle* Stall=MothPitch();
-        if(!B || !Stall || !CartClear(*Stall))return;
-        if(CartWay<0)
-        {
-            CartWay=CartLeavesWay(*Stall)?1:0;
-            if(!CartWay)UE_LOG(LogTemp,Warning,TEXT("MOTH porter cart would close a way at its row end; it stays unparked"));
-        }
-        if(!CartWay)return;
+        if(!B || !Stall || !CartClear(*Stall) || !CartWay)return;
         PutCart(CartX,CartY,0.,true);
         B->Solid.Add(CartBox(*Stall));
         PorterParked=true;
