@@ -19,7 +19,7 @@
         double Left=0.,Right=0.;
         std::atomic<bool> Open{false};
         std::atomic<int32> Slot{-1};
-        double Mix[BenchMixes]={},MixFrames[BenchMixes]={},MixSeconds[BenchMixes]={};
+        double Mix[BenchMixes]={},MixBuffers[BenchMixes]={},MixSeconds[BenchMixes]={};
         void OnNewSubmixBuffer(const USoundSubmix*,float* Data,int32 Count,int32 Channels,int32 Rate,double) override
         {
             const bool Stop=Open.load();
@@ -29,7 +29,7 @@
             double L=0.,R=0.;
             for(int32 I=0;I+1<Count;I+=Channels){L+=FMath::Square(double(Data[I]));R+=FMath::Square(double(Data[I+1]));}
             if(Stop){Buffers.fetch_add(1);Left+=L;Right+=R;}
-            if(Duck){Mix[S]+=L+R;MixFrames[S]+=Count/Channels;MixSeconds[S]+=double(Count/Channels)/Rate;}
+            if(Duck){Mix[S]+=L+R;MixBuffers[S]+=1.;MixSeconds[S]+=double(Count/Channels)/Rate;}
         }
         const FString& GetListenerName() const override { static const FString Name(TEXT("OldChimesBench")); return Name; }
     };
@@ -253,7 +253,7 @@
             if(FMath::IsNearlyEqual(Since,Travel+8.,Tick) && !BenchDucking)
             {
                 BenchMeter->Open.store(false);BenchMeter->Slot.store(-1);
-                for(int M=0;M<BenchMixes;++M){BenchMeter->Mix[M]=BenchMeter->MixFrames[M]=BenchMeter->MixSeconds[M]=0.;BenchStrikesIn[M]=BenchLiftsIn[M]=0;}
+                for(int M=0;M<BenchMixes;++M){BenchMeter->Mix[M]=BenchMeter->MixBuffers[M]=BenchMeter->MixSeconds[M]=0.;BenchStrikesIn[M]=BenchLiftsIn[M]=0;}
                 BenchDucking=true;BenchDuckFrom=Now;BenchSlice=-1;BenchSpeechFrames=BenchPorterFrames=0;
                 BenchStrikesMark=TowerStrikesHeard;BenchLiftsMark=LiftCuesHeard;
             }
@@ -273,8 +273,11 @@
                     BenchMeter->Slot.store(-1);
                     BenchMix(3);
                     BenchDucking=false;
+                    // On the scale of the two-window reading and the stop mixer lines: per buffer, as if it held 256 frames.
+                    // The PC's mixer hands over 1024-frame buffers (46.9 a second), so this reads twice the per-channel RMS,
+                    // and the levels stay comparable with every earlier duck reading and with Docs/Spindle.md.
                     double Rms[BenchMixes];
-                    for(int M=0;M<BenchMixes;++M)Rms[M]=BenchMeter->MixFrames[M]>0.?FMath::Sqrt(BenchMeter->Mix[M]/BenchMeter->MixFrames[M]/2.):0.;
+                    for(int M=0;M<BenchMixes;++M)Rms[M]=BenchMeter->MixBuffers[M]>0.?FMath::Sqrt(BenchMeter->Mix[M]/BenchMeter->MixBuffers[M]/512.):0.;
                     // Each mix holds the rest, so the score and the loops are what their mixes add to it.
                     const double Rest=Rms[0];
                     const double Score=FMath::Sqrt(FMath::Max(0.,Rms[1]*Rms[1]-Rest*Rest)),Loops=FMath::Sqrt(FMath::Max(0.,Rms[2]*Rms[2]-Rest*Rest));
@@ -285,6 +288,10 @@
                     UE_LOG(LogTemp,Display,TEXT("BENCH duck depth %.4f strikes %d %d %d %d lifts %d %d %d %d speech %d porter %d frames"),MarketDuck,
                         BenchStrikesIn[0],BenchStrikesIn[1],BenchStrikesIn[2],BenchStrikesIn[3],BenchLiftsIn[0],BenchLiftsIn[1],BenchLiftsIn[2],BenchLiftsIn[3],BenchSpeechFrames,BenchPorterFrames);
                     for(int M=0;M<BenchMixes;++M)if(BenchMeter->MixSeconds[M]<2.)UE_LOG(LogTemp,Warning,TEXT("BENCH duck short: mix %d heard %.1f s"),M,BenchMeter->MixSeconds[M]);
+                    // The rest is taken away from the score and loop mixes, so a bell or lift cue that falls in one of
+                    // those three mixes more than the others moves the score or the loops reading.
+                    const int Rest0=BenchStrikesIn[0]+BenchLiftsIn[0],Rest1=BenchStrikesIn[1]+BenchLiftsIn[1],Rest2=BenchStrikesIn[2]+BenchLiftsIn[2];
+                    if(Rest0!=Rest1 || Rest0!=Rest2)UE_LOG(LogTemp,Warning,TEXT("BENCH duck uneven: strikes and lift cues %d %d %d in the rest, score and loops mixes"),Rest0,Rest1,Rest2);
                     BenchMeter->Open.store(true);
                 }
                 else if(BenchSlice<0 || Now-BenchSliceFrom>=BenchSliceLength)
