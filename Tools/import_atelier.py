@@ -1,6 +1,8 @@
-"""Import the Atelier retargets (Tools/player_retarget_atelier.py) as animation assets on a player edition's skeleton.
+"""Import the Atelier hand clips (Tools/atelier_retarget.py) as animation assets on a player edition's skeleton.
 
-TORRID_PLAYER names the edition. Atelier.json carries shas and frame counts; Atelier.import.json is the receipt.
+TORRID_PLAYER names the edition, TORRID_ATELIER_TAKES the performers (default Sef,Mara). Each
+A_Rigger_Atelier_<Who>.fbx carries its .fbx.json record (frames, keyed hand chain); the clip's sha is
+taken at import and written to Atelier.import.json, the receipt. Clips are 60 fps, like FTake's timeline.
 """
 import unreal as ue
 from pathlib import Path
@@ -12,16 +14,18 @@ edition=os.getenv('TORRID_PLAYER','Oakum')
 assert re.fullmatch('[A-Za-z][A-Za-z0-9_]{1,31}',edition)
 dest=mat.DEST='/Game/Workshop/Player/'+edition
 base=mat.ART/'Player'/edition
-meta=json.loads((base/'Atelier.json').read_text())
+takes=os.getenv('TORRID_ATELIER_TAKES','Sef,Mara').split(',')
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
     return obj
 owner=read(dest+'/SK_Rigger_Legs_Skeleton',ue.Skeleton)
 done={}
-for take,info in meta['takes'].items():
+for take in takes:
     name='A_Rigger_Atelier_'+take;src=base/(name+'.fbx')
-    sha=hashlib.sha256(src.read_bytes()).hexdigest();assert sha==info['sha'],take
+    rec=json.loads(Path(str(src)+'.json').read_text());info=dict(frames=rec['frames'][1]-rec['frames'][0]+1)
+    assert len(rec['keyed'])==32,take
+    sha=hashlib.sha256(src.read_bytes()).hexdigest()
     target=dest+'/'+name
     if not ED.does_asset_exist(target):
         opt=ue.FbxImportUI()
