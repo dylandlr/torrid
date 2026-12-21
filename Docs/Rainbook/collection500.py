@@ -6,6 +6,9 @@ notes=read('notes')
 stories=sum([read('tales'+str(i)) for i in (1,2,3)],[])
 assert len(chron)==96 and len(cab)==len(notes)==48 and len(stories)==90
 families=['Pocket devices','Guns and their keepers','Working animals','A second skin','Engines in the street','Natural philosophy']
+tale_names=['The Balcony Bridge Lease','Hospital Shade Rations','The Bathhouse Water Theft','Kiln Workers’ Masks','The Theatre Gold Theft','Airship Orchard Delivery','The Cicada Courier Trial','Mussel Dye and the Tile Workers','Messages Through the Aquarium Floor']
+stories=[(tale_names[i//10],names[310+2*i],q,s) for i,(a,t,q,s) in enumerate(stories)]
+cab=[(names[214+2*i],*r[1:]) for i,r in enumerate(cab)]
 parts=[{118+i*12:chron[12*i][0] for i in range(8)},{214+i*16:t for i,t in enumerate(families)},{310+i*20:stories[10*i][0] for i in range(9)},{490:'Continuity & reading routes',498:'Opening chapters index',499:'Notes on the plates'}]
 pages[117]='Nine tales'
 for part in parts:pages.update(part)
@@ -18,7 +21,7 @@ for i,(title,intro) in enumerate([('A city in pieces','The archive reads between
         say(46,y,['THE ARCHIVE    /    INTERPRETATIONS','THE CABINET    /    PROPOSALS','THE FICTIONS    /    PROPOSALS','END MATTER'][j],'M',12,ac)
         y+=28
         for p,t in parts[j].items():
-            say(46,y,t,'R',17);say(553,y,str(p),'M',14,ac,1);link(p,42,y-18,516,26);y+=30
+            say(46,y,t,'R',17,lim=454);say(553,y,str(p),'M',14,ac,1);link(p,42,y-18,516,26);y+=30
         y+=29
     say(553,731,'116    /    ARCHIVE & CABINET' if i else '117    /    FICTIONS & INDEX    >','M',12,ac,1)
     link(116 if i else 117,300,701,259,46)
@@ -28,6 +31,7 @@ def fit(s,y,bottom,w=506,z=16,x=47):
     assert z>=11,(pg,z)
     assert body(x,y,s,w,z)<=bottom+.01
 for i,(chapter,title,k,s,source) in enumerate(chron):
+    title=names[118+i]
     start(118+i,title,i%12 in (0,6,11))
     high=i%3==0
     h=319 if ratio[k]>1.45 else 350
@@ -35,6 +39,7 @@ for i,(chapter,title,k,s,source) in enumerate(chron):
     y=0 if high else h
     say(46,y+37,'ARCHIVE    /    INTERPRETATION     +     %02d . %02d'%(i//12+1,i%12+1),'M',11,ac)
     say(44,y+86,title,'R',34,lim=510)
+    technical(pg,y+110)
     fit(s,h+136,706)
     say(47,732,source,'M',10.5,ac,lim=504)
     foot(chapter);c.showPage()
@@ -93,12 +98,14 @@ for i,(title,prompt,ref,kind,ab,src,dst,story,tail) in enumerate(cab):
     start(n,title)
     plate('v%03d'%i,0,0,600,450)
     say(46,486,'THE CABINET    /    PROPOSAL    %02d'%(i+1),'M',11,ac)
-    say(44,535,title,'R',36,lim=507)
-    fit(story+'\\n'+tail,555,732,z=15)
+    say(44,528,title,'R',34,lim=507)
+    technical(n,551)
+    fit(story+'\\n'+tail,566,732,z=15)
     foot(part);c.showPage()
     start(n+1,title+' · motion',True)
     say(46,43,'MODEL    /    '+kind.upper()+'     +     INPUT PROGRESS (%)','M',11,ac)
-    say(44,90,dst.capitalize(),'R',34)
+    say(44,84,title,'R',30,lim=508)
+    say(46,104,terms[n]+'   /   '+dst,'M',11,ac,lim=506)
     plot(kind,*map(float,ab.split(',')),src,dst)
     fit(notes[i][0],519,681,z=16)
     box(46,698,508,.5,gold)
@@ -115,10 +122,11 @@ for i,(part,title,quote,s) in enumerate(stories):
     say(48,57,'TALE %02d    /    %s    +    %02d'%(i//10+1,part.upper(),i%10+1),'M',11,ac,lim=500)
     box(48,77,504,.8,ac)
     say(45,145,title,'R',40,lim=505)
+    technical(n,170)
     end=body(49,182,quote,461,17,'I',ac)
     box(49,end+27,45,2,ac)
     fit(s,end+57,675,w=489,z=17,x=49)
-    say(48,724,'PROPOSAL    /    '+cab[(ref-214)//2][0].upper()+'    +    '+str(ref),'M',11,ac)
+    say(48,724,'PROPOSAL    /    '+cab[(ref-214)//2][0].upper()+'    +    '+str(ref),'M',11,ac,lim=505)
     link(ref,44,700,504,40)
     foot(part);c.showPage()
 

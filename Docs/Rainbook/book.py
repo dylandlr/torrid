@@ -27,6 +27,7 @@ for row in read("works"):
 items+=[(a,"n"+str(i),b,d) for i,(a,h,b,d) in enumerate(read("proposals"))]
 items+=[(a,"n"+str(i),b,d) for i,(a,h,b,d) in enumerate(read("neighbours"),50)]
 assert len(items)==105
+exec(Path("labels.py").read_text(encoding="utf-8-sig"))
 pages={5:"The witnesses",19:"A walk through Vey",39:"Seven rulings",46:"The workshop",69:"The Ninth Tank",98:"The twelfth basin",110:"The city survey",116:"Finding your way"}
 file="Torrid-The-Last-Storm.pdf"
 c=Canvas(file,pagesize=(600,800),pageCompression=1,invariant=1)
@@ -65,9 +66,12 @@ def link(n,x,y,w,h):
     c.linkRect("",str(n),(x,800-y-h,x+w,800-y),relative=0,thickness=0)
 def foot(part):
     box(45,751,510,.65,ac)
-    say(45,774,"T O R R I D     /     "+part.upper(),"M",10,ac)
+    say(45,774,"T O R R I D     /     "+part.upper(),"M",10,ac,lim=345)
+    say(505,774,"GUIDE   /   TERMS","M",10,ac,1)
+    link(517,404,751,51,40);link(537,456,751,56,40)
     say(555,774,"%03d"%pg,"M",11,ac,1)
-    link(116 if 118<=pg<310 else 117 if 310<=pg<=497 else 501 if pg>501 else 3,40,750,520,42)
+    link(116 if 118<=pg<310 else 117 if 310<=pg<=497 else 517 if pg>=517 else 501 if pg>501 else 3,40,750,360,42)
+    link(3,515,751,45,40)
 def lines(s,w,z,f="R"):
     return [simpleSplit(t,f,z,w) for t in s.split("\\n")]
 def height(rows,z):
@@ -86,13 +90,14 @@ say(300,110,"T O R R I D","R",81,paper,.5)
 say(300,146,"THE LAST STORM      /      VOLUME I","M",13,gold,.5)
 box(0,164,600,2,gold)
 c.showPage()
-start(2,"The last hand")
+start(2,"Vey and the Last Rain")
 plate("1",0,0,600,306,True)
-say(48,367,"The last hand","R",39)
-body(49,394,"The hospital has put its silver on the scale. The gardeners have matched it in copper. All the metal in the city comes down to the wet hand of a six-year-old child.\\nThat was your hand. Seventeen years later, the Exchange has sent for you.",494,17)
-body(49,565,"This volume follows the story as far as the seven possible rulings. To keep their consequences a surprise, skip pages 39–45 and the notes on the horse and seed on pages 60–61.\\nThe workshop brings together designs, models and views from play. New paintings interpret the written record. The Ninth Tank is an original story under consideration, with its own cast and rules. Pages 116–117 open the extended collection. The reading room on page 490 discusses spoilers.",498,13.5)
-link(116,48,664,500,70)
-foot("Reader’s note");c.showPage()
+say(48,365,"Vey and the Last Rain","R",37)
+assert body(49,388,"Seventeen years ago the city clock stopped the last rainstorm in midair. It caught a ferry nine metres above the canal. Your mother is still at the wheel. You fell overboard just in time.\\nToday the hospital and the growers have bid exactly the same amount for that rain. You break the tie. Release the water without filling the canal first and forty-three people will fall onto dry stone.",495,16)<605
+say(49,632,"517    /    START HERE     ·     THE CITY IN EIGHT PAGES","M",14,ac)
+link(517,40,606,520,40)
+body(49,653,"For the seven endings see pages 39–45. Pages 60–61 also reveal consequences. Proposed cases explore stories outside the sale. Use GUIDE or TERMS below for help and the page number for contents.",498,14)
+foot("Reader’s guide");c.showPage()
 start(3,"Contents",True)
 say(46,85,"Contents","R",48)
 for i,((n,title),sub) in enumerate(zip(pages.items(),["A child’s vote, the bidders and the missing names","From the old forest to the claim beneath Kettle Mile","What becomes of the passengers and the rain","Automata, masks, objects and the Warden","A proposed case in twenty-nine paintings","Four peoples, four animals and four guns in a disputed house","Six streets and waterways drawn from historical plans","Archive, cabinet, nine tales, reading routes and index"])):
@@ -102,12 +107,13 @@ for i,((n,title),sub) in enumerate(zip(pages.items(),["A child’s vote, the bid
     link(n,40,y-30,520,69)
 say(46,683,"501    /    VESPERS     +     EIGHT HISTORICAL MACHINES","M",13,gold)
 link(501,41,661,510,33)
-say(46,712,"Select a chapter to enter. Use a folio to return to its contents.","I",13)
+for x,target,t in [(46,517,"City guide"),(210,525,"Steam inventions"),(421,537,"Glossary")]:
+    say(x,720,str(target)+"  "+t,"M",13,gold);link(target,x-2,699,152,37)
 foot("Volume one");c.showPage()
-start(4,"The crossing",True)
+start(4,"Hessa on the Suspended Ferry",True)
 plate("4",0,0,600,502,True)
-say(300,587,"She has been reaching","I",33,None,.5)
-say(300,630,"all this time.","I",33,None,.5)
+say(300,587,"Your mother has been reaching","I",33,None,.5)
+say(300,630,"for you these seventeen years.","I",33,None,.5)
 say(300,706,"V E Y     /     T H E   S U M M O N S","M",11,gold,.5)
 c.showPage()
 
@@ -154,17 +160,21 @@ for n,(title,ids,s,note) in enumerate(items,5):
          "The Ninth Tank   /   Proposed   /   "+read("proposals")[n-69][1] if future else
          "Possible future   /   %02d of 07"%(n-38) if cinema else
          "Design archive" if n>=46 else "Story   /   New painting" if ks[0].startswith("n") else "Story   /   Project archive")
-    top=630-h
+    top=630-h-(22 if n in terms else 0)
     if cinema:top=min(top,425)
     high=not future and not cinema and n%3==0 or n in (73,76,80,84,88,90,94,96,99,101,103,105,107,109)
     if high:
         say(48,39,cap.upper(),"M",11,ac)
         say(46,86,title,"R",36,lim=506)
-        grid(ks,109,top-51)
+        technical(n,109)
+        offset=22 if n in terms else 0
+        grid(ks,109+offset,top-51)
     else:
         grid(ks,0 if len(ks)==1 else 24,top-(0 if len(ks)==1 else 24))
         say(48,top+28,cap.upper(),"M",11,ac)
         say(46,top+69,title,"R",36,lim=506)
+        technical(n,top+93)
+        if n in terms:top+=22
     end=body(48,top+83,s,501,z)
     assert end<715
     say(48,736,note,"I" if future else "M",11.3 if future else 9.8,ac,lim=505)
@@ -245,7 +255,7 @@ plate("5",0,0,600,278,True)
 say(48,339,"Notes on the plates","R",35)
 for y,label,txt in [
 (382,"01    /    THE RECORD","The text draws on Vey, Greater Vey and Ash Stairs. The seven endings come from separate runs of the story. The foundry plates draw on Service Rounds, Storm Flight, Copper Works and the Bellkeeper No. 06 studies."),
-(495,"02    /    THE PAINTINGS","Two hundred and sixteen fal paintings interpret the record or imagine new subjects. The Ninth Tank, the twelfth basin, the city plans, the cabinet and the nine tales are proposals. Motion plots describe simplified models. Painted details may vary."),
+(495,"02    /    THE PAINTINGS","Two hundred and thirty-three fal paintings interpret the record or imagine new subjects. The Ninth Tank, the twelfth basin, the city plans, the cabinet and the nine tales are proposals. Motion plots describe simplified models. Painted details may vary."),
 (621,"03    /    THE ARCHIVE","The original designs, game views and film stills come from the Torrid project. The accompanying source register identifies them by page and file. Comparisons preserve earlier stages, including designs that may never appear in play.")]:
     say(48,y,label,"M",11,gold);assert body(48,y+12,txt,493,13)<y+111
 foot("Expanded illustrated edition");c.showPage()
@@ -255,12 +265,13 @@ say(300,603,"Which landing do you want?","I",29,gold,.5)
 say(300,727,"T O R R I D     /     I","M",12,paper,.5);link(3,0,510,600,280)
 c.showPage()
 exec(Path("steam.py").read_text(encoding="utf-8-sig"))
+exec(Path("guide.py").read_text(encoding="utf-8-sig"))
 c.save()
 out=PdfReader(file)
-assert len(out.pages)==516
+assert len(out.pages)==540
 for i,p in enumerate(out.pages,1):
     text=p.extract_text()
-    assert text.strip() and (i==3 or 110<=i<=117 or 490<=i<=498 or (214<=i<490 and i%2) or "/XObject" in p["/Resources"]),i
+    assert text.strip() and (i>=537 or 517<=i<=524 or i==3 or 110<=i<=117 or 490<=i<=498 or (214<=i<490 and i%2) or "/XObject" in p["/Resources"]),i
     if 5<=i<=109:assert items[i-5][0] in text,i
 assert {f"n{i}" for i in range(62)}<=set(sum(used.values(),[]))
 assert all(used[214+i*2]==["v%03d"%i] for i in range(138))

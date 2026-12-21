@@ -1,6 +1,8 @@
 # Torrid • The Last Storm
 
-[Read Volume I](Torrid-The-Last-Storm.pdf) · [Page-by-page art register](register.tsv)
+[Read Volume I · 540 pages](Torrid-The-Last-Storm.pdf) · [Page-by-page art register](register.tsv)
+
+[Design research, visual influences and editorial review](DesignStudy.md) · [Begin with the eight-page guide](Torrid-The-Last-Storm.pdf#page=517) · [Glossary](Torrid-The-Last-Storm.pdf#page=537)
 
 The book follows the sale in [Vey](../Vey.md), the city in [Greater Vey](../GreaterVey.md) and [Ash Stairs](../AshStairs.md), and the project art archive. Pages 39–45 are mutually exclusive futures. Pages 69–97 are a proposed story drawing on [world studies](../VeyStory/World.md). Pages 98–109 tell a second proposed story in neighbours.txt, illustrated by n50 through n61. Pages 110–115 contain proposed city plans drawn by urban.py with historical sources linked on each page. Pages 116–117 link to the extended collection. See the [editorial review](Review.md) for continuity checks and recommended routes. The opening index is on page 498. No game content changes with this edition.
 
@@ -25,4 +27,10 @@ When adding pages update the chapter starts, printed cross-references, index and
 
 ## Government steam
 
-The 516-page edition adds [Vespers](Vespers.md) on pages 501–508 and eight historical machines with Vey adaptations on pages 509–516. The source line on each machine page opens the reference. The paintings are original interpretations of the equipment in Vey. The Eda Venn case remains a proposal. See vespers.txt, engines.txt, steam.py and plates v138–v153. The original 500 page numbers are unchanged.
+This edition includes [Vespers](Vespers.md) on pages 501–508 and eight historical machines with Vey adaptations on pages 509–516. The source line on each machine page opens the reference. The paintings are original interpretations of the equipment in Vey. The Eda Venn case remains a proposal. See vespers.txt, engines.txt, steam.py and plates v138–v153. The original 500 page numbers are unchanged.
+
+## Illustrated reader’s edition
+
+The first 516 page numbers stay fixed. The guide starts at 517, ten proposed inventions at 525, the eight alternate designs for the choir shad at 535 and the linked glossary at 537. The selected shad is v158. It appears in the comparison and on page 502. Plates v139, v140 and v145 remain in the archive as previous designs. The guide, glossary and inventions use reader.txt, glossary.txt and inventions.txt through guide.py.
+
+The authoritative print headings are in names.txt. A page number starts a sequence. Names advance one page at a time except in the cabinet and stories, where each spread takes two pages. The optional second field gives the technical name. The build uses labels.py to carry these titles into the spread, contents, bookmarks and guide. Earlier manuscript titles remain available as working titles. Run python Docs/Rainbook/book.py and then python Docs/Rainbook/check500.py.
