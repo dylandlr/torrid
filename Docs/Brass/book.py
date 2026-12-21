@@ -42,6 +42,10 @@ def start(name,part,mark=False):
     t(46,675,part.upper(),10,'M',red);line(46,661,458,661,sea)
     t(46,615,name,28,'B')
     line(46,48,458,48,sea);t(46,29,'TORRID    /    BRASS & BONE                              VEY     %03d'%n,10,'M')
+    if 5<=n<=196 and (n-5)%8==0:
+        target=202 if n<69 else 208 if n<101 else 210 if n<133 else 212 if n<165 else 216
+        t(247,29,"VIEWS  >  %03d"%target,10,"M",red)
+        c.linkRect('',str(target),(234,14,340,48),relative=0,thickness=0)
 def end():c.showPage()
 def essay(title,part,body,make,test,mark=False):
     start(title,part,mark)
@@ -49,6 +53,16 @@ def essay(title,part,body,make,test,mark=False):
     y-=17;t(46,y,'AT THE BENCH',11,'M',red)
     y=para(y-27,make,13.5,19)
     assert y>188,(title,y)
+    n=c.getPageNumber()
+    if 5<=n<=196 and (n-5)%8==0 and y>=307:
+        k=[11,12,10,15,0,1,3,0,4,5,2,4,6,7,8,6,7,8,3,13,10,9,10,9][(n-5)//8]
+        dest=[203,230,205,207,209,231,211,213,215,217,219,221,223,225,227,229][k]
+        h=min(124,y-204);w=h/.62
+        for x,code,label in [(46,"B","BLENDER"),(257,"U","UNITY")]:
+            box(x,190,201,h,ink)
+            c.drawImage("Bench/%s%02d.jpg"%(code,k),x+(201-w)/2,190,w,h)
+            box(x,190,88,14,ink);t(x+5,194,label+"  >  "+str(dest),8,"M",gold)
+            c.linkRect('',str(dest),(x,190,x+201,190+h),relative=0,thickness=0)
     box(40,69,424,111,pale);box(40,69,4,111,sea)
     t(56,157,'INSPECTION',10,'M',sea)
     assert para(134,test,12,16,56,387)>59,title
@@ -62,11 +76,14 @@ def wheel(x,y,r,z,phase=0,col=sea):
     for j in range(6):
         a=tau*j/6+phase;line(x+.16*r*cos(a),y+.16*r*sin(a),x+.72*r*cos(a),y+.72*r*sin(a),col,r*.065)
 box(0,0,504,720,ink)
-wheel(332,263,151,60,0,gold);wheel(105.5,263,75.5,30,pi/30,paper)
+c.drawImage('Bench/H03.jpg',0,129,504,284)
+line(0,413,504,413,gold,1)
+line(0,129,504,129,gold,1)
+t(41,101,'ILLUSTRATED EDITION    /    THE TIDE MILL    /    CONCEPT ART',10,'M',gold)
 t(40,662,'TORRID      /      THE LAST RAIN                         VOL. 01',11,'M',gold)
 t(37,574,'Brass & Bone',64,'B',paper,435)
 t(41,523,'Steampunk design for moving bodies',22,'R',paper,430)
-t(42,491,'A Blender workshop in the city of Vey',16,'R',gold)
+t(42,491,'A Blender and Unity workshop in Vey',16,'R',gold)
 t(41,58,'GEARS    STEAM    AUTOMATA    ROBOTICS    ARMOR',13,'M',paper)
 end()
 chap=[]
@@ -83,8 +100,9 @@ for i,title in enumerate([q[0] for q in chap]+armor):
     if i%4==0:t(46,y,families[i//4].upper(),10,'M',red)
     t(63,y-16,title,11);t(425,y-16,'%03d'%(5+8*i),11,'M',sea)
     c.linkRect('',str(5+8*i),(46,y-20,458,y-4),relative=0,thickness=0)
-t(46,66,'197   SCISSOR STUDY     198   FIT TEST     199-200   SOURCES',10,'M',red);end()
-essay('The arm under the brass','Foreword','A mechanic reaches overhead to release a lift. Her shoulder rises, the coat bunches, and the beautiful brass rim we spent all morning engraving passes through her ear. Start again at the ear. How much space does it need? Which piece of the invention can give way? The answer might become the most recognizable part of the costume.','Work through one object at a time. The first four pages of each machine study develop the design. The next four are drawing boards with dimensions, samples and experiments. Jump to page 165 for the armor workshop or page 197 for a moving shoulder example.','Read every machine as a digital study. The sketches omit real loads, guarding, tolerances and pressure equipment requirements. They are unsuitable for hardware construction.',True)
+t(46,66,'197   SHOULDER     199   SOURCES     201   RENDER ATLAS  >',11,'M',red)
+c.linkRect('', '201',(266,53,460,83),relative=0,thickness=0);end()
+essay('The arm under the brass','Foreword','A mechanic reaches overhead to release a lift. Her shoulder rises, the coat bunches, and the beautiful brass rim we spent all morning engraving passes through her ear. Start again at the ear. How much space does it need? Which piece of the invention can give way? The answer might become the most recognizable part of the costume.','Work through one object at a time. The first four pages of each machine study develop the design. The next four are drawing boards with dimensions, samples and experiments. Jump to page 165 for the armor workshop, page 197 for a moving shoulder or page 201 for the Blender and Unity atlas.','Read every machine as a digital study. The sketches omit real loads, guarding, tolerances and pressure equipment requirements. They are unsuitable for hardware construction.',True)
 essay('Set up the bench','Drawing conventions','Use millimeters for the drawings, seconds for time and degrees for the tables unless labeled otherwise. Trigonometric functions in scripts take radians. Small mechanical details are easier to inspect in a separate file. A model can look right at a hundred times its intended size until it meets a character.','In a metric scene with one Blender unit per meter, type 100 mm in a dimension field. Apply object scale before setting bevel widths. Name a fixed frame, moving parts and guide geometry separately. Use local Z for planar hinges. Keep a calibration cube through one trial export.','Confirm the cube measures 10 cm in Unreal. For a project file with different units, derive the conversion from the cube before transferring any offsets. Figures are schematics. Tables use rounded values.')
 def tab(headers,rows):
     box(46,343,412,23,ink)
@@ -299,9 +317,11 @@ sources('Engineering references',[
 ('Zhang, Finger and Behrens  /  Cams','https://www.cs.cmu.edu/~rapidproto/mechanisms/chpt6.html','Compare motion events, follower types and inverse construction with pages 101 to 132. For cam plots the horizontal axis is shaft angle in degrees. Dwell charts plot lift in millimeters.'),
 ('Lynch and Park  /  Modern Robotics, singularities','https://modernrobotics.northwestern.edu/nu-gm-book-resource/5-3-singularities/','Read the planar examples alongside pages 133 to 164. The arm tables give kinematic positions only. Compliance, joint limits and closed loop dynamics require separate models.'),
 ('Spirax Sarco  /  Steam consumption of pipes and air heaters','https://www.spiraxsarco.com/Learn-about-steam/Steam-Engineering-Principles-and-Heat-Transfer/Steam-Consumption-of-Pipes-and-Air-Heaters','Compare startup heating with steady heat loss on pages 85 to 88. Engine plots use crank degrees horizontally. Steam values are rounded examples for visualization.')])
+from atlas import atlas
+atlas(c,start,end,t,para,box,line,ink,sea,paper,gold,red)
 c.save()
 pdf=PdfReader(out)
 texts=[page.extract_text() for page in pdf.pages]
-assert len(texts)==len(set(texts))==200
+assert len(texts)==len(set(texts))==232
 assert all('%03d'%n in text for n,text in enumerate(texts,1) if n>1)
 print(len(texts),'pages',sum(len(x.split()) for x in texts),'words including tables and running heads')

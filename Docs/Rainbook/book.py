@@ -25,8 +25,9 @@ items+=[voice(i+15,k) for i,k in enumerate("14 9 11 8 13 0 10".split())]
 for row in read("works"):
     items.append(voice(int(row[0][1:]),row[1]) if row[0].startswith("@") else row)
 items+=[(a,"n"+str(i),b,d) for i,(a,h,b,d) in enumerate(read("proposals"))]
-assert len(items)==93
-pages={5:"The witnesses",19:"A walk through Vey",39:"Seven rulings",46:"The workshop",69:"The Ninth Tank",98:"Finding your way"}
+items+=[(a,"n"+str(i),b,d) for i,(a,h,b,d) in enumerate(read("neighbours"),50)]
+assert len(items)==105
+pages={5:"The witnesses",19:"A walk through Vey",39:"Seven rulings",46:"The workshop",69:"The Ninth Tank",98:"The twelfth basin",110:"The city survey",116:"Finding your way"}
 file="Torrid-The-Last-Storm.pdf"
 c=Canvas(file,pagesize=(600,800),pageCompression=1,invariant=1)
 c.setTitle("TORRID   /   The Last Storm")
@@ -58,7 +59,7 @@ def start(n,title,dark=False):
     box(0,0,600,800,bg)
     c.bookmarkPage(str(n))
     if n in pages:c.addOutlineEntry(pages[n],str(n),0,closed=True)
-    if n<5 or n==100:c.addOutlineEntry(title,str(n),0)
+    if n<5 or n==118:c.addOutlineEntry(title,str(n),0)
     else:c.addOutlineEntry(title,str(n),1)
 def link(n,x,y,w,h):
     c.linkRect("",str(n),(x,800-y-h,x+w,800-y),relative=0,thickness=0)
@@ -93,11 +94,11 @@ body(49,565,"This volume follows the story as far as the seven possible rulings.
 foot("Reader’s note");c.showPage()
 start(3,"Contents",True)
 say(46,85,"Contents","R",48)
-for i,((n,title),sub) in enumerate(zip(pages.items(),["A child’s vote, the bidders and the missing names","From the old forest to the claim beneath Kettle Mile","What becomes of the passengers and the rain","Automata, masks, objects and the Warden","A proposed case in twenty-nine paintings","Subject index and notes on the plates"])):
-    y=152+i*87
+for i,((n,title),sub) in enumerate(zip(pages.items(),["A child’s vote, the bidders and the missing names","From the old forest to the claim beneath Kettle Mile","What becomes of the passengers and the rain","Automata, masks, objects and the Warden","A proposed case in twenty-nine paintings","Four peoples, four animals and four guns in a disputed house","Six streets and waterways drawn from historical plans","Subject index and notes on the plates"])):
+    y=139+i*70
     box(46,y-31,508,.6,gold);say(47,y,"%03d"%n,"M",15,gold)
     say(117,y,title,"R",24);say(117,y+24,sub,"I",13)
-    link(n,40,y-30,520,80)
+    link(n,40,y-30,520,69)
 say(46,712,"Select a chapter to enter. The folio at the foot of a page returns here.","I",13)
 foot("Volume one");c.showPage()
 start(4,"The crossing",True)
@@ -140,18 +141,19 @@ for n,(title,ids,s,note) in enumerate(items,5):
     part=pages[max(j for j in pages if j<=n)]
     future=n>=69
     cinema=39<=n<=45
-    start(n,title,cinema or n in (5,12,19,29,38,46,52,58,65,67,69,77,81,85,91,97))
+    start(n,title,cinema or n in (5,12,19,29,38,46,52,58,65,67,69,77,81,85,91,97,98,102,106,109))
     ks=ids.split()
     z=16.5 if cinema else 13.8
     while height(lines(s,501,z),z)>197:z-=.2
     assert z>=11,(n,z)
     h=height(lines(s,501,z),z)
-    cap=( "The Ninth Tank   /   Proposed   /   "+read("proposals")[n-69][1] if future else
+    cap=( "The twelfth basin   /   Proposed   /   "+read("neighbours")[n-98][1] if n>=98 else
+         "The Ninth Tank   /   Proposed   /   "+read("proposals")[n-69][1] if future else
          "Possible future   /   %02d of 07"%(n-38) if cinema else
          "Design archive" if n>=46 else "Story   /   New painting" if ks[0].startswith("n") else "Story   /   Project archive")
     top=630-h
     if cinema:top=min(top,425)
-    high=not future and not cinema and n%3==0 or n in (73,76,80,84,88,90,94,96)
+    high=not future and not cinema and n%3==0 or n in (73,76,80,84,88,90,94,96,99,101,103,105,107,109)
     if high:
         say(48,39,cap.upper(),"M",11,ac)
         say(46,86,title,"R",36,lim=506)
@@ -165,7 +167,9 @@ for n,(title,ids,s,note) in enumerate(items,5):
     say(48,736,note,"I" if future else "M",11.3 if future else 9.8,ac,lim=505)
     foot(part)
     c.showPage()
-start(98,"Subject index")
+from urban import urban
+urban(c,start,foot,say,box,body,link)
+start(116,"Subject index")
 say(42,75,"Subject index","R",36)
 idx="""Alchemy 86
 Apron, Salt 36
@@ -227,30 +231,31 @@ Vela 79
 Warden, suit 67
 Warden, winged 52
 Widow lantern 95""".splitlines()
-for i,t in enumerate(idx):
-    a,num=t.rsplit(" ",1);x=43+i//30*270;y=118+i%30*20.5
-    say(x,y,a,"R",12);say(x+232,y,num,"M",12,ac,1);link(int(num),x,y-14,232,18)
+idx+=["Boughkin 100","Cairnhorns 101","City survey 110","Dog, Bell 103","Donkey, Pip 102","Geese 104","Gillborn 98","Kilnfolk 99","Moth, wool 105","Revolver 107","Rifle 106","Shotgun 109","Signal gun 108","Twelfth basin 98"]
+for i,t in enumerate(sorted(idx)):
+    a,num=t.rsplit(" ",1);x=43+i//37*270;y=112+i%37*17
+    say(x,y,a,"R",12);say(x+232,y,num,"M",12,ac,1);link(int(num),x,y-14,232,17)
 foot("Index");c.showPage()
-start(99,"Notes on the plates",True)
+start(117,"Notes on the plates",True)
 plate("5",0,0,600,278,True)
 say(48,339,"Notes on the plates","R",35)
 for y,label,txt in [
 (382,"01    /    THE RECORD","The text draws on Vey, Greater Vey and Ash Stairs. The seven endings come from separate runs of the story. The foundry plates draw on Service Rounds, Storm Flight, Copper Works and the Bellkeeper No. 06 studies."),
-(495,"02    /    THE PAINTINGS","Fifty new images were made with fal for this edition. The cover and twenty scenes interpret the world. All twenty-nine plates in The Ninth Tank explore a possible addition. The second throat and the bell rays draw on the development notes in Vey Story."),
+(495,"02    /    THE PAINTINGS","Sixty-two images were made with fal for this edition. The cover and twenty scenes interpret the world. The Ninth Tank and The Twelfth Basin are proposals. The four new peoples and six city studies are open for revision. Each plan links to its precedent."),
 (621,"03    /    THE ARCHIVE","The original designs, game views and film stills come from the Torrid project. The accompanying source register identifies them by page and file. Comparisons preserve earlier stages, including designs that may never appear in play.")]:
     say(48,y,label,"M",11,gold);assert body(48,y+12,txt,493,13)<y+111
-foot("First illustrated edition");c.showPage()
-start(100,"Homeward",True)
+foot("Expanded illustrated edition");c.showPage()
+start(118,"Homeward",True)
 plate("2",0,0,600,505,True)
 say(300,603,"Which landing do you want?","I",29,gold,.5)
 say(300,727,"T O R R I D     /     I","M",12,paper,.5);link(3,0,510,600,280)
 c.showPage();c.save()
 out=PdfReader(file)
-assert len(out.pages)==100
+assert len(out.pages)==118
 for i,p in enumerate(out.pages,1):
     text=p.extract_text()
-    assert text.strip() and (i in [3,98] or "/XObject" in p["/Resources"]),i
-    if 5<=i<=97:assert items[i-5][0] in text,i
-assert {f"n{i}" for i in range(50)}<=set(sum(used.values(),[]))
+    assert text.strip() and (i==3 or 110<=i<=116 or "/XObject" in p["/Resources"]),i
+    if 5<=i<=109:assert items[i-5][0] in text,i
+assert {f"n{i}" for i in range(62)}<=set(sum(used.values(),[]))
 Path("register.tsv").write_text("Page\tPlate\tSource\n"+"".join(f"{p}\t{k}\t{refs[k]}\n" for p,ks in used.items() for k in ks),encoding="utf8")
 print(len(out.pages),len(set(sum(used.values(),[]))),sum(len(p.extract_text().split()) for p in out.pages),Path(file).stat().st_size)

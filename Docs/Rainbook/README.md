@@ -2,7 +2,7 @@
 
 [Read Volume I](Torrid-The-Last-Storm.pdf) · [Page-by-page art register](register.tsv)
 
-The book follows the sale in [Vey](../Vey.md), the city in [Greater Vey](../GreaterVey.md) and [Ash Stairs](../AshStairs.md), and the project art archive. Pages 39–45 are mutually exclusive futures. Pages 69–97 are a proposed story drawing on [world studies](../VeyStory/World.md). No game content changes with this edition.
+The book follows the sale in [Vey](../Vey.md), the city in [Greater Vey](../GreaterVey.md) and [Ash Stairs](../AshStairs.md), and the project art archive. Pages 39–45 are mutually exclusive futures. Pages 69–97 are a proposed story drawing on [world studies](../VeyStory/World.md). Pages 98–109 tell a second proposed story in neighbours.txt, illustrated by n50 through n61. Pages 110–115 contain proposed city plans drawn by urban.py with historical sources linked on each page. The index starts on page 116. No game content changes with this edition.
 
 ## Revising the book
 
