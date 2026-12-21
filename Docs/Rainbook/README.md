@@ -22,3 +22,7 @@ When adding pages update the chapter starts, printed cross-references, index and
 * tales1.txt through tales3.txt give nine stories on pages 310–489. Each line holds the story, spread title, inscription and prose. scenes.txt gives the matching painting briefs. The v series runs from 000 through 047 for the cabinet and 048 through 137 for the tales.
 * routes.txt supplies pages 490–497. The three linked passages follow the title and comma-separated page numbers.
 * book.py runs collection500.py in the book layout context. Run python Docs/Rainbook/check500.py after rebuilding to check navigation, references and the order of the illustrations. The PDF opens best downloaded in a two-page view with the cover displayed separately.
+
+## Government steam
+
+The 516-page edition adds [Vespers](Vespers.md) on pages 501–508 and eight historical machines with Vey adaptations on pages 509–516. The source line on each machine page opens the reference. The paintings are original interpretations of the equipment in Vey. The Eda Venn case remains a proposal. See vespers.txt, engines.txt, steam.py and plates v138–v153. The original 500 page numbers are unchanged.

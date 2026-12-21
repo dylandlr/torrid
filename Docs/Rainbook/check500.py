@@ -5,7 +5,7 @@ from collections import Counter
 import os
 os.chdir(Path(__file__).resolve().parent)
 pdf=PdfReader('Torrid-The-Last-Storm.pdf')
-assert len(pdf.pages)==500
+assert len(pdf.pages)==516
 ids={p.indirect_reference.idnum:i for i,p in enumerate(pdf.pages,1)}
 links=set()
 refs=[]
@@ -25,5 +25,8 @@ assert all((117,i) in links for i in range(310,490,20))
 assert all((116,i) in links for i in [*range(118,214,12),*range(214,310,16)])
 assert [r[0] for r in records('scenes')]==[r[1] for f in ('tales1','tales2','tales3') for r in records(f)]
 uses=Counter(s.split('\t')[1] for s in Path('register.tsv').read_text(encoding='utf8').splitlines()[1:])
-assert all(uses[f'v{i:03}']==1 for i in range(138))
-print(len(links),'internal link pairs,',len(refs),'handbook references, 138 new plates')
+assert all(uses[f'v{i:03}']==1 for i in range(154))
+assert {(3,501),(501,502),(501,509),(508,516)}<=links
+for i,r in enumerate(records('engines')):
+    assert any(a.get_object().get('/A',{}).get('/URI')==r[-1] for a in pdf.pages[508+i]['/Annots'])
+print(len(links),'internal link pairs,',len(refs),'handbook references, 154 v-series plates')

@@ -67,7 +67,7 @@ def foot(part):
     box(45,751,510,.65,ac)
     say(45,774,"T O R R I D     /     "+part.upper(),"M",10,ac)
     say(555,774,"%03d"%pg,"M",11,ac,1)
-    link(116 if 118<=pg<310 else 117 if 310<=pg<=497 else 3,40,750,520,42)
+    link(116 if 118<=pg<310 else 117 if 310<=pg<=497 else 501 if pg>501 else 3,40,750,520,42)
 def lines(s,w,z,f="R"):
     return [simpleSplit(t,f,z,w) for t in s.split("\\n")]
 def height(rows,z):
@@ -100,6 +100,8 @@ for i,((n,title),sub) in enumerate(zip(pages.items(),["A child’s vote, the bid
     box(46,y-31,508,.6,gold);say(47,y,"%03d"%n,"M",15,gold)
     say(117,y,title,"R",24);say(117,y+24,sub,"I",13)
     link(n,40,y-30,520,69)
+say(46,683,"501    /    VESPERS     +     EIGHT HISTORICAL MACHINES","M",13,gold)
+link(501,41,661,510,33)
 say(46,712,"Select a chapter to enter. Use a folio to return to its contents.","I",13)
 foot("Volume one");c.showPage()
 start(4,"The crossing",True)
@@ -243,7 +245,7 @@ plate("5",0,0,600,278,True)
 say(48,339,"Notes on the plates","R",35)
 for y,label,txt in [
 (382,"01    /    THE RECORD","The text draws on Vey, Greater Vey and Ash Stairs. The seven endings come from separate runs of the story. The foundry plates draw on Service Rounds, Storm Flight, Copper Works and the Bellkeeper No. 06 studies."),
-(495,"02    /    THE PAINTINGS","Two hundred fal paintings interpret the record or imagine new subjects. The Ninth Tank, the twelfth basin, the city plans, the cabinet and the nine tales are proposals. Motion plots describe simplified models. Painted details may vary."),
+(495,"02    /    THE PAINTINGS","Two hundred and sixteen fal paintings interpret the record or imagine new subjects. The Ninth Tank, the twelfth basin, the city plans, the cabinet and the nine tales are proposals. Motion plots describe simplified models. Painted details may vary."),
 (621,"03    /    THE ARCHIVE","The original designs, game views and film stills come from the Torrid project. The accompanying source register identifies them by page and file. Comparisons preserve earlier stages, including designs that may never appear in play.")]:
     say(48,y,label,"M",11,gold);assert body(48,y+12,txt,493,13)<y+111
 foot("Expanded illustrated edition");c.showPage()
@@ -251,9 +253,11 @@ start(500,"Homeward",True)
 plate("2",0,0,600,505,True)
 say(300,603,"Which landing do you want?","I",29,gold,.5)
 say(300,727,"T O R R I D     /     I","M",12,paper,.5);link(3,0,510,600,280)
-c.showPage();c.save()
+c.showPage()
+exec(Path("steam.py").read_text(encoding="utf-8-sig"))
+c.save()
 out=PdfReader(file)
-assert len(out.pages)==500
+assert len(out.pages)==516
 for i,p in enumerate(out.pages,1):
     text=p.extract_text()
     assert text.strip() and (i==3 or 110<=i<=117 or 490<=i<=498 or (214<=i<490 and i%2) or "/XObject" in p["/Resources"]),i
