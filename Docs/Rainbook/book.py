@@ -33,7 +33,7 @@ c=Canvas(file,pagesize=(600,800),pageCompression=1,invariant=1)
 c.setTitle("TORRID   /   The Last Storm")
 c.setAuthor("Torrid   ·   World & design archive")
 ink="#13292B";paper="#F5EFDF";gold="#E8BE79";rust="#92391D"
-refs=dict(s.split("\t") for s in Path("plates.tsv").read_text().splitlines())
+refs=dict(s.split("\t") for s in Path("plates.tsv").read_text(encoding="utf8").splitlines())
 art={k:"plates/"+k+".jpg" for k in refs}
 ratio={k:a/b for k,f in art.items() for a,b in [Image.open(f).size]}
 used={}
@@ -59,7 +59,7 @@ def start(n,title,dark=False):
     box(0,0,600,800,bg)
     c.bookmarkPage(str(n))
     if n in pages:c.addOutlineEntry(pages[n],str(n),0,closed=True)
-    if n<5 or n==118:c.addOutlineEntry(title,str(n),0)
+    if n<5 or n==500:c.addOutlineEntry(title,str(n),0)
     else:c.addOutlineEntry(title,str(n),1)
 def link(n,x,y,w,h):
     c.linkRect("",str(n),(x,800-y-h,x+w,800-y),relative=0,thickness=0)
@@ -67,7 +67,7 @@ def foot(part):
     box(45,751,510,.65,ac)
     say(45,774,"T O R R I D     /     "+part.upper(),"M",10,ac)
     say(555,774,"%03d"%pg,"M",11,ac,1)
-    link(3,40,750,520,42)
+    link(116 if 118<=pg<310 else 117 if 310<=pg<=497 else 3,40,750,520,42)
 def lines(s,w,z,f="R"):
     return [simpleSplit(t,f,z,w) for t in s.split("\\n")]
 def height(rows,z):
@@ -90,16 +90,17 @@ start(2,"The last hand")
 plate("1",0,0,600,306,True)
 say(48,367,"The last hand","R",39)
 body(49,394,"The hospital has put its silver on the scale. The gardeners have matched it in copper. All the metal in the city comes down to the wet hand of a six-year-old child.\\nThat was your hand. Seventeen years later, the Exchange has sent for you.",494,17)
-body(49,565,"This volume follows the story as far as the seven possible rulings. To keep their consequences a surprise, skip pages 39–45 and the notes on the horse and seed on pages 60–61.\\nThe workshop brings together designs, models and views from play. New paintings interpret the written record. The Ninth Tank is an original story under consideration, with its own cast and rules.",498,13.5)
+body(49,565,"This volume follows the story as far as the seven possible rulings. To keep their consequences a surprise, skip pages 39–45 and the notes on the horse and seed on pages 60–61.\\nThe workshop brings together designs, models and views from play. New paintings interpret the written record. The Ninth Tank is an original story under consideration, with its own cast and rules. Pages 116–117 open the extended collection. The reading room on page 490 discusses spoilers.",498,13.5)
+link(116,48,664,500,70)
 foot("Reader’s note");c.showPage()
 start(3,"Contents",True)
 say(46,85,"Contents","R",48)
-for i,((n,title),sub) in enumerate(zip(pages.items(),["A child’s vote, the bidders and the missing names","From the old forest to the claim beneath Kettle Mile","What becomes of the passengers and the rain","Automata, masks, objects and the Warden","A proposed case in twenty-nine paintings","Four peoples, four animals and four guns in a disputed house","Six streets and waterways drawn from historical plans","Subject index and notes on the plates"])):
+for i,((n,title),sub) in enumerate(zip(pages.items(),["A child’s vote, the bidders and the missing names","From the old forest to the claim beneath Kettle Mile","What becomes of the passengers and the rain","Automata, masks, objects and the Warden","A proposed case in twenty-nine paintings","Four peoples, four animals and four guns in a disputed house","Six streets and waterways drawn from historical plans","Archive, cabinet, nine tales, reading routes and index"])):
     y=139+i*70
     box(46,y-31,508,.6,gold);say(47,y,"%03d"%n,"M",15,gold)
     say(117,y,title,"R",24);say(117,y+24,sub,"I",13)
     link(n,40,y-30,520,69)
-say(46,712,"Select a chapter to enter. The folio at the foot of a page returns here.","I",13)
+say(46,712,"Select a chapter to enter. Use a folio to return to its contents.","I",13)
 foot("Volume one");c.showPage()
 start(4,"The crossing",True)
 plate("4",0,0,600,502,True)
@@ -169,8 +170,9 @@ for n,(title,ids,s,note) in enumerate(items,5):
     c.showPage()
 from urban import urban
 urban(c,start,foot,say,box,body,link)
-start(116,"Subject index")
-say(42,75,"Subject index","R",36)
+exec(Path("collection500.py").read_text(encoding="utf-8-sig"))
+start(498,"Subject index")
+say(42,75,"Opening chapters   /   Index","R",31)
 idx="""Alchemy 86
 Apron, Salt 36
 Ash Stairs 37
@@ -231,31 +233,32 @@ Vela 79
 Warden, suit 67
 Warden, winged 52
 Widow lantern 95""".splitlines()
-idx+=["Boughkin 100","Cairnhorns 101","City survey 110","Dog, Bell 103","Donkey, Pip 102","Geese 104","Gillborn 98","Kilnfolk 99","Moth, wool 105","Revolver 107","Rifle 106","Shotgun 109","Signal gun 108","Twelfth basin 98"]
+idx+=["Boughkin 100","Cairnhorns 101","City survey 110","Dog, Bell 103","Donkey, Bristle 102","Geese 104","Gillborn 98","Kilnfolk 99","Moth, wool 105","Revolver 107","Rifle 106","Shotgun 109","Signal gun 108","Twelfth basin 98"]
 for i,t in enumerate(sorted(idx)):
     a,num=t.rsplit(" ",1);x=43+i//37*270;y=112+i%37*17
     say(x,y,a,"R",12);say(x+232,y,num,"M",12,ac,1);link(int(num),x,y-14,232,17)
 foot("Index");c.showPage()
-start(117,"Notes on the plates",True)
+start(499,"Notes on the plates",True)
 plate("5",0,0,600,278,True)
 say(48,339,"Notes on the plates","R",35)
 for y,label,txt in [
 (382,"01    /    THE RECORD","The text draws on Vey, Greater Vey and Ash Stairs. The seven endings come from separate runs of the story. The foundry plates draw on Service Rounds, Storm Flight, Copper Works and the Bellkeeper No. 06 studies."),
-(495,"02    /    THE PAINTINGS","Sixty-two images were made with fal for this edition. The cover and twenty scenes interpret the world. The Ninth Tank and The Twelfth Basin are proposals. The four new peoples and six city studies are open for revision. Each plan links to its precedent."),
+(495,"02    /    THE PAINTINGS","Two hundred fal paintings interpret the record or imagine new subjects. The Ninth Tank, the twelfth basin, the city plans, the cabinet and the nine tales are proposals. Motion plots describe simplified models. Painted details may vary."),
 (621,"03    /    THE ARCHIVE","The original designs, game views and film stills come from the Torrid project. The accompanying source register identifies them by page and file. Comparisons preserve earlier stages, including designs that may never appear in play.")]:
     say(48,y,label,"M",11,gold);assert body(48,y+12,txt,493,13)<y+111
 foot("Expanded illustrated edition");c.showPage()
-start(118,"Homeward",True)
+start(500,"Homeward",True)
 plate("2",0,0,600,505,True)
 say(300,603,"Which landing do you want?","I",29,gold,.5)
 say(300,727,"T O R R I D     /     I","M",12,paper,.5);link(3,0,510,600,280)
 c.showPage();c.save()
 out=PdfReader(file)
-assert len(out.pages)==118
+assert len(out.pages)==500
 for i,p in enumerate(out.pages,1):
     text=p.extract_text()
-    assert text.strip() and (i==3 or 110<=i<=116 or "/XObject" in p["/Resources"]),i
+    assert text.strip() and (i==3 or 110<=i<=117 or 490<=i<=498 or (214<=i<490 and i%2) or "/XObject" in p["/Resources"]),i
     if 5<=i<=109:assert items[i-5][0] in text,i
 assert {f"n{i}" for i in range(62)}<=set(sum(used.values(),[]))
+assert all(used[214+i*2]==["v%03d"%i] for i in range(138))
 Path("register.tsv").write_text("Page\tPlate\tSource\n"+"".join(f"{p}\t{k}\t{refs[k]}\n" for p,ks in used.items() for k in ks),encoding="utf8")
 print(len(out.pages),len(set(sum(used.values(),[]))),sum(len(p.extract_text().split()) for p in out.pages),Path(file).stat().st_size)
