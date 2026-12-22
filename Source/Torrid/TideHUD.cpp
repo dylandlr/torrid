@@ -517,6 +517,7 @@ void ATideHUD::Notebook()
     Jewel(Pin.X,Pin.Y,8,Teal);
     const auto Direction=P->View.Vector();
     Line(Pin.X,Pin.Y,Pin.X+Direction.Y*21,Pin.Y-Direction.X*21,Teal,2);
+    Trim.Brush(CX-179,Y+599,376,45,Alpha(Soot,.86f),-.3f,1);
     Jewel(CX-131,Y+621,6,Teal);
     Text(TEXT("YOU"),CX-111,Y+609,19,Teal,3);
     Jewel(CX+18,Y+621,6,Brass,true);

@@ -490,7 +490,7 @@ void ATideHUD::BoroughHUD()
         const float Size=43*FMath::Min(1.f,497.f/FMath::Max(1.f,Measured));
         const float Extent=FMath::Max(FMath::Min(497.f,Measured),Text(Detail.ToUpper(),0,0,19,Gold,3,0,true));
         Trim.Brush(-94,9,Extent*1.16f+300,122,Soot,-1.3f);
-        Trim.Brush(-51,86,202,25,Scarlet,-5,1);
+        Trim.Brush(-51,86,168,25,Scarlet,-5,1);
         Trim.Icon(Badge,67,66,100,1,-8);
         Text(Place,128,21+(43-Size)*.5f,Size,Chalk,2);
         Text(Detail.ToUpper(),130,79,19,Gold,3);
@@ -601,7 +601,8 @@ void ATideHUD::BoroughHUD()
     if(P->SaveFlash>0 && !P->Marks.IsEmpty())Text(P->bSaveError?TEXT("Save failed"):TEXT("Saved"),W-48,H-56,17,Paper,0,1);
     const FLot* Door=R.Floor<0?R.Door():nullptr;
     Stamp(R.Floor<0?FString(Stops[Closest(R.Here)].Name):R.Under()?FString(TEXT("Eighteen cups")):R.Address(R.Home),
-        R.Floor<0?FString::Printf(TEXT("GREATER VEY      /      %.2f N     %.2f E"),R.Here.X/1000.,R.Here.Y/1000.):R.Room.Label,
+        R.Floor<0?FString::Printf(TEXT("GREATER VEY      /      %.2f %s     %.2f %s"),FMath::Abs(R.Here.X)/1000.,R.Here.X<0?TEXT("S"):TEXT("N"),
+            FMath::Abs(R.Here.Y)/1000.,R.Here.Y<0?TEXT("W"):TEXT("E")):R.Room.Label,
         R.Floor<0?3:R.Under()?8:5);
     FString Prompt;
     if(Door && !R.Cab)Prompt=R.Address(*Door);

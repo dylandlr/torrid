@@ -183,6 +183,7 @@ void ATideHUD::Album()
     const float CentreY=H*.515f;
     Trim.Art(1,0,0,W,H);
     Wash(0,0,W,H,Night,.16f,.79f);
+    Trim.Brush(X-132,29,792,136,VeyUI::Fade(Night,.88f),-1.f,1);
     Text(TEXT("Four views of Vey"),X-5,42,69,Ivory,2);
     Text(TEXT("PHOTOGRAPHIC SURVEY    /    VEY"),X,128,21,Gold,3);
     Text(FString::Printf(TEXT("%d OF 4 PLATES FOUND"),Count),W-X,70,22,Glass,3,1);

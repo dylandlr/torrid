@@ -89,7 +89,8 @@ void ATideHUD::StreetMap(float X,float Y)
             Text(Room.Title,X+19,Y+471,30,Gold,2);
             Text(P->Rounds[Room.Resident].Name,X+19,Y+519,19,White);
         }
-        Text(TEXT("N"),X+842,Y+22,17,Grey,0,.5f);
+        Text(TEXT("N"),X+842,TopLeft.Y-28,17,Gold,0,.5f);
+        Trim.Brush(X+598,Y+570,488,45,VeyUI::Fade(Soot,.86f),-.3f,1);
         Jewel(X+649,Y+592,6,Aqua,true);Text(TEXT("You"),X+664,Y+580,18,White);
         Jewel(X+763,Y+592,6,Gold,true);Text(TEXT("Discovery"),X+779,Y+580,18,White);
         Jewel(X+932,Y+592,6,White,true);Text(P->HarbourRoom()?TEXT("Door"):TEXT("House lift"),X+947,Y+580,18,White);
