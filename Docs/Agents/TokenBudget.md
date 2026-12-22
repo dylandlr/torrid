@@ -60,6 +60,11 @@ Notes:
    independent reads in one batch. A fresh Sonnet sweep (~100k preamble written once, ~10 calls) is about
    $0.30-0.60 if Sonnet keeps its usual ~40% discount to Opus (check current pricing): **~85-90% less, ~$15-30 a day instead of ~$190**,
    and less again if it runs hourly instead of half-hourly.
+   **Done 22 Dec (dyl chose one hourly fresh sweep):** the :04 sweep is off; a fresh-session sweep
+   runs at :34 for GitHub, thread cards, live/status and live/agents. Fresh runs cannot reach
+   DylPC, so the Project Room thread keeps a 1-4 call channel watch at :34 (Codex channel,
+   live/handoff, live/events). Fresh runs use the project's model, so they run on Opus unless
+   the project default changes; check the first runs with token_ledger.py.
 3. **Fixed preamble per session** (~100-130k before any work). Connectors and plugins nobody in
    this project uses (Vercel, NameCheap, AWS, Malwarebytes, Mermaid, NVIDIA BioNeMo/NVFlare,
    DataRobot, finance, code-modernization, AMD, product-management, Datadog/PagerDuty) still put
