@@ -17,6 +17,7 @@
     TArray<FMarketLoop> MarketLoops;
     UPrimitiveComponent* MarketStand=nullptr;
     bool MarketAudioFailed=false,MarketRoom=false,MarketHushed=false;
+    double MarketInsideM=0.;   // how far inside the nearest charter parcel the visitor stands, in metres (negative: outside)
     // The score's duck inside the charter parcels (1 outside them); see MarketDuckAt.
     float MarketDuck=1.f;
     // Off for the silent capture runs (-NoSound) as well as on request.
@@ -88,13 +89,23 @@
         // on the boundary does not flap.
         const double Slack=MarketRoom?2.:0.;
         bool InMarket=false;
+        double DeepestIn=-1.e9;
         for(const FIntPoint& Parcel:{FIntPoint(-12,4),FIntPoint(-12,3),FIntPoint(-11,3)})
         {
             const V Site=Survey(Parcel.X,Parcel.Y);
             bool Inside=true;
-            for(const FWay& Way:Streets(Parcel.X,Parcel.Y,Site))if(Dot(Here-Site,Way.Normal)>Way.Plane+Slack){Inside=false;break;}
-            if(Inside){InMarket=true;break;}
+            double ParcelDepth=1.e9;
+            for(const FWay& Way:Streets(Parcel.X,Parcel.Y,Site))
+            {
+                const double StreetPast=Dot(Here-Site,Way.Normal)-Way.Plane;
+                ParcelDepth=FMath::Min(ParcelDepth,-StreetPast);
+                if(StreetPast>Slack)Inside=false;
+            }
+            DeepestIn=FMath::Max(DeepestIn,ParcelDepth);
+            if(Inside)InMarket=true;
         }
+        // Logged with the room, so a bench stop that hears the street says how far outside the parcels it stands.
+        MarketInsideM=DeepestIn;
         if(InMarket!=MarketRoom)
         {
             MarketRoom=InMarket;
@@ -166,5 +177,5 @@
             const double Metres=Z::Dist(Ear,Loop.Voice->GetComponentLocation())/100.;
             Out+=FString::Printf(TEXT("%s %.1fm %s %.2f; "),*Loop.Name,Metres,Loop.Voice->IsPlaying()?TEXT("on"):TEXT("off"),Loop.Voice->VolumeMultiplier);
         }
-        return Out+FString::Printf(TEXT("room %s"),MarketRoom?TEXT("Old Chimes"):TEXT("street"));
+        return Out+FString::Printf(TEXT("room %s %.1f m inside"),MarketRoom?TEXT("Old Chimes"):TEXT("street"),MarketInsideM);
     }

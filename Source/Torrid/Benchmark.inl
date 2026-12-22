@@ -176,13 +176,13 @@
         // up to 20 m back in 0.5 m steps (until round 12 it stopped at 8.5 m, still in the beds, so the stop's
         // standing check failed in every run). If nothing on the line is clear it keeps the old 8.5 m eye.
         const V Out=(Moth->Centre-B->Site).GetSafeNormal();
-        bool Clear=false;
-        for(int32 Step=0;Step<=28&&!Clear;++Step)
+        bool SpotClear=false;
+        for(int32 BackStep=0;BackStep<=28&&!SpotClear;++BackStep)
         {
-            Here=B->Site-Out*(6.+.5*Step);
-            Clear=Allowed(Here,false);
+            Here=B->Site-Out*(6.+.5*BackStep);
+            SpotClear=Allowed(Here,false);
         }
-        if(!Clear)Here=B->Site-Out*8.5;
+        if(!SpotClear)Here=B->Site-Out*8.5;
         Look=FRotator(14.,Z(Out,0).Rotation().Yaw,0.);
         Stream(true);
         Eye=Anchor+Z(Here-Shift,Height(Here)+.14+1.7)*100.;Aim=Look;Fov=66.f;
