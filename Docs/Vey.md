@@ -4,6 +4,8 @@
 
 A companion to **TORRID · The Last Rain**. This book includes the secrets of the six wards and the six islands, the identity of the pilot and all seven rulings. The first eight chapters describe the world on the day of sale. The last three trace what the player can change.
 
+The government calls its steam the thousandfold supply. The stokers call it [vespers](Rainbook/Vespers.md). When the pipes fall silent at the change of watch, the keepers downstairs are changing fish.
+
 ## The last wet hand
 
 By the time the men with the scales finish weighing the copper, the hospital roof has been swept three times. All along the dry canal people have turned their empty buckets upside down. They sit on them to watch the eclipse.

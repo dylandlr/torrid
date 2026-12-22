@@ -53,26 +53,32 @@ signature={}
 for k,v in assets.items():
     signature[k]=hashlib.sha256((base/(k+'.fbx')).read_bytes()).hexdigest()
     assert signature[k]==v['sha']
-for t in [*base.glob('T_Rigger*.png'),base/'Cut.json',base/'Body.json',base/'Hands.json']:
+for t in [*base.glob('T_Rigger*.png'),*base.glob('SK_Rigger_*_LOD*.fbx'),*(f for f in (base/'Tile.json',base/'Budget.json') if f.exists()),base/'Cut.json',base/'Body.json',base/'Hands.json']:
     signature[t.name]=hashlib.sha256(t.read_bytes()).hexdigest()
 pending=base/'Pending.json';receipt=base/'Verified.json'
 if receipt.exists() or pending.exists():
     assert signature==json.loads((receipt if receipt.exists() else pending).read_text()),'Use fresh package for further edits'
 elif not verify:pending.write_text(json.dumps(signature))
 else:raise RuntimeError('No import receipt')
-def look(k):
+def look(k,into=None):
+    """Painted 2K surface. With `into`, only add its samples to that material and return them."""
     tag='M_Rigger_'+k
     sources={}
-    for role,mode in [('Base',TC.TC_BC7),('MR',TC.TC_MASKS)]:
+    roles=[('Base',TC.TC_BC7),('MR',TC.TC_MASKS)]
+    if (base/('T_Rigger_'+k+'_Normal.png')).exists():roles.append(('Normal',TC.TC_NORMALMAP))
+    for role,mode in roles:
         name='T_Rigger_'+k+'_'+role
-        if verify:t=read(dest+'/'+name,ue.Texture2D)
+        if verify or ED.does_asset_exist(dest+'/'+name):t=read(dest+'/'+name,ue.Texture2D)
         else:
             t=mat.texture((base/(name+'.png')).relative_to(mat.ART).as_posix(),mode)
             props(t,srgb=role=='Base',max_texture_size=2048,lod_bias=0)
+            if role=='Normal':props(t,flip_green_channel=False)
             save(t)
         assert t.blueprint_get_size_x()==t.blueprint_get_size_y()==2048
         assert t.get_editor_property('srgb')==(role=='Base')
         sources[role]=t
+    if into is not None:
+        return {role:into.node('TextureSample',-1020,-280+j*370,texture=t) for j,(role,t) in enumerate(sources.items())}
     usage=ue.MaterialUsage.MATUSAGE_SKELETAL_MESH
     if not verify:
         m=mat.Material(tag);props(m.asset,two_sided=True)
@@ -81,6 +87,7 @@ def look(k):
         m.outputs[MP.MP_BASE_COLOR]=b
         m.outputs[MP.MP_ROUGHNESS]=m.channel(mr,-445,100,'g')
         m.outputs[MP.MP_METALLIC]=m.channel(mr,-445,280,'b')
+        if 'Normal' in sources:m.outputs[MP.MP_NORMAL]=m.node('TextureSample',-1020,460,texture=sources['Normal'])
         m.commit();GRAPH.set_base_material_usage(m.asset,usage,True);save(m.asset)
     surface=read(dest+'/'+tag,ue.Material)
     assert GRAPH.has_material_usage(surface,usage)
@@ -103,8 +110,11 @@ if body.get('schema')==2:
     if verify:assert not GRAPH.recompile_material(face)
     palette['VeyFace']=face
 palette['Twill']=read('/Game/Workshop/Motion/Editions/Gait/M_Outfit_Loom_Twill',ue.Material)
+if (base/'Tile.json').exists():
+    import player_tiles
+    palette.update(player_tiles.build(dest,base,verify,look))
 fp='/Game/Workshop/FirstPerson/'
-from player_surface import palm_surface
+from player_palm import palm_surface
 palette['RiggerPalm']=palm_surface(verify)
 def paint(k):
     if k in palette:return palette[k]
@@ -133,10 +143,23 @@ for key in sorted(assets,key=order):
             tag=str(slot.get_editor_property('material_slot_name')).split('.')[0]
             assert tag in meta['slots'],(key,tag)
             target=paint(tag)
-            if verify:assert slot.get_editor_property('material_interface')==target,(key,tag)
+            if verify:
+                bound=slot.get_editor_property('material_interface')
+                if bound is None or bound.get_path_name()!=target.get_path_name():
+                    raise AssertionError((key,tag,bound.get_path_name() if bound else None,target.get_path_name()))
             else:
                 val=slot.copy();props(val,material_interface=target);slots[j]=val
         if not verify:props(asset,materials=slots);save(asset)
+        levels=sorted(base.glob(key+'_LOD*.fbx'))
+        if levels:
+            sub=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
+            if not verify and sub.get_lod_count(asset)<=1:
+                for level,path in enumerate(levels,1):
+                    got=sub.import_lod(asset,level,path.as_posix())
+                    assert got==level,(key,level,got)
+                save(asset)
+            assert sub.get_lod_count(asset)==1+len(levels),(key,sub.get_lod_count(asset))
+            ue.log('RIGGER_LODS '+key+' '+str(sub.get_lod_count(asset)))
     else:
         assert abs(asset.get_play_length()-meta['frames']/60)<.0006,key
         if not verify:save(asset)
