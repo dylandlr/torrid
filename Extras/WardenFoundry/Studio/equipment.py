@@ -13,7 +13,7 @@ scene.unit_settings.system='METRIC'
 scene.unit_settings.scale_length=.01
 palette={'Enamel':(.045,.105,.107,.6,.39),'Brass':(.51,.30,.105,.82,.32),
     'Iron':(.11,.12,.125,.83,.32),'Boot':(.031,.028,.026,.08,.72),
-    'Lens':(.95,.32,.043,.32,.19),'Red':(.23,.055,.049,.58,.42)}
+    'Lens':(.043,.16,.15,.28,.14),'Red':(.23,.055,.049,.58,.42)}
 mats={}
 for name,(r,g,b,m,q) in palette.items():
     mat=bpy.data.materials.new(name)
@@ -102,9 +102,19 @@ for x in (-4,4):
 bar('Nozzle',(0,-17,0),(0,-29,0),4,'Brass',2.9)
 bar('Foam outlet',(0,-28.5,0),(0,-29.5,0),2.25,'Boot')
 export('RescueProjector')
-box('Relay frame',(0,0,0),(16.3,2.6,2.4),'Brass',.6)
-box('Armoured sight glass',(0,-1.25,.1),(13.9,.51,.93),'Lens',.32)
-for x in (-7.2,7.2):bar('End post',(x,-1.1,0),(x,-1.4,0),.51,'Iron',n=12)
+box('Relay surround',(0,0,0),(16.3,2.8,3.4),'Brass',.55)
+box('Sight glass gasket',(0,-1.42,0),(14.9,.40,2.60),'Boot',.28)
+box('Recessed sight glass',(0,-1.64,0),(14.1,.28,1.98),'Lens',.23)
+for side in (-1,1):
+    shoulder=(side*7.8,0,0)
+    knee=(side*10.8,1.4,-6.9)
+    foot=(side*13.1,1.4,-15.6)
+    bar('Upper yoke',shoulder,knee,1.00,'Iron',.79)
+    bar('Yoke socket',knee,foot,1.18,'Enamel',1.42)
+    bar('Gland ring',knee,(side*11.07,1.4,-7.9),1.32,'Brass')
+    box('Collar mounting shoe',foot,(4.0,4.2,2.5),'Iron',.4)
+    bolt(side*13.1,-.8,-15.6)
+    bar('Optic pivot',(side*7.8,-1.32,0),(side*7.8,-1.66,0),.59,'Iron',n=12)
 export('Eyepiece')
 box('Seat pan',(0,2,3),(27,22,6),'Enamel',1.4)
 box('Runner',(0,11,22),(24,4,38),'Iron',1)
@@ -117,4 +127,5 @@ for x in (-1,1):
     bar('Seated thigh',(7*x,0,12),(8*x,-13,8),5.1,'Boot',4.5)
     bar('Lower leg',(8*x,-13,8),(8*x,-15,-11),3.9,'Boot',3.2)
 export('OccupiedSeat')
+bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(folder/'FoundryTools.blend'),compress=True)

@@ -1,5 +1,6 @@
 """Create an additive gallery map in Torrid. Open it to inspect both fal candidates."""
 import unreal as ue
+from pathlib import Path
 
 levels=ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors=ue.get_editor_subsystem(ue.EditorActorSubsystem)
@@ -40,23 +41,42 @@ post=plinth.get_component_by_class(ue.StaticMeshComponent)
 post.set_static_mesh(assets.load_asset('/Engine/BasicShapes/Cylinder'))
 post.set_material(0,assets.load_asset(root+'M_ToolEnamel'))
 plinth.set_actor_scale3d(ue.Vector(.55,.55,.8))
-for name,loc,power,temp,extent in [('North window',(210,300,360),78000,5100,250),
-    ('Tungsten fill',(-210,260,190),52000,3900,182),('Rim',(0,-230,300),99000,6600,200)]:
+for name,loc,power,temp,extent in [('North window',(210,300,360),46,5100,250),
+    ('Tungsten fill',(-210,260,190),27,3900,182),('Rim',(0,-230,300),45,6600,200)]:
     light=spawn(ue.RectLight,name,loc)
     light.set_actor_rotation(ue.MathLibrary.find_look_at_rotation(ue.Vector(*loc),ue.Vector(0,0,132)),False)
     comp=light.get_component_by_class(ue.RectLightComponent)
     comp.set_mobility(ue.ComponentMobility.MOVABLE)
-    for key,value in dict(intensity=power,source_width=extent,source_height=extent,attenuation_radius=1200,
+    for key,value in dict(intensity_units=ue.LightUnits.CANDELAS,intensity=power,source_width=extent,source_height=extent,attenuation_radius=1200,
                           use_temperature=True,temperature=temp).items():comp.set_editor_property(key,value)
 sky=spawn(ue.SkyLight,'Sky',(0,0,350)).get_component_by_class(ue.SkyLightComponent)
 sky.set_mobility(ue.ComponentMobility.MOVABLE)
-sky.set_editor_property('intensity',.75)
+sky.set_editor_property('source_type',ue.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP)
+env=root+'T_Worklight'
+if not assets.does_asset_exist(env):
+    source=Path(__file__).resolve().parents[2]/'Bellkeeper06/Edition/StationArt/T_Worklight.hdr'
+    assert source.is_file(),source
+    task=ue.AssetImportTask()
+    for key,value in dict(filename=str(source),destination_path=root.rstrip('/'),automated=True,save=True).items():
+        task.set_editor_property(key,value)
+    ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+cube=assets.load_asset(env)
+assert isinstance(cube,ue.TextureCube)
+sky.set_editor_property('cubemap',cube)
+sky.set_editor_property('lower_hemisphere_is_black',False)
+sky.set_editor_property('intensity',1.14)
 camera=spawn(ue.CameraActor,'Inspection camera',(0,538,143))
 rotation=ue.MathLibrary.find_look_at_rotation(camera.get_actor_location(),ue.Vector(0,0,112))
 camera.set_actor_rotation(rotation,False)
 camera.set_editor_property('auto_activate_for_player',ue.AutoReceiveInput.PLAYER0)
-camera.get_component_by_class(ue.CameraComponent).set_editor_property('field_of_view',47)
-spawn(ue.PlayerStart,'Viewer',(0,450,135))
+camera_comp=camera.get_component_by_class(ue.CameraComponent)
+camera_comp.set_editor_property('field_of_view',47)
+settings=camera_comp.get_editor_property('post_process_settings')
+for prop,value in dict(override_auto_exposure_bias=True,auto_exposure_bias=-.5,
+        override_bloom_intensity=True,bloom_intensity=.23).items():
+    settings.set_editor_property(prop,value)
+camera_comp.set_editor_property('post_process_settings',settings)
+spawn(ue.PlayerStart,'Viewer',(0,790,143)).set_actor_rotation(rotation,False)
 assert levels.save_current_level()
 for label in ['SK_Warden06','SK_WardenHero','A_Idle','A_Walk','A_Signal','A_Vent','A_Drive']:
     mesh=assets.load_asset(root+label)

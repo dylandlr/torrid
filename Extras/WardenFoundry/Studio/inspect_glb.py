@@ -21,6 +21,7 @@ def extract(path, folder):
     for index, material in enumerate(gltf.get('materials', [])):
         pbr = material.get('pbrMetallicRoughness', {})
         record = {'name': material.get('name', f'Material_{index}'),
+                  'double_sided': material.get('doubleSided',False),
                   'base_factor': pbr.get('baseColorFactor', [1, 1, 1, 1]),
                   'metallic_factor': pbr.get('metallicFactor', 1),
                   'roughness_factor': pbr.get('roughnessFactor', 1), 'maps': {}}

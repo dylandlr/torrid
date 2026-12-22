@@ -28,4 +28,12 @@ Move with WASD. Shift changes gait, the mouse orbits the suit, and R vents. V cy
 4. Inside Torrid, `Studio/ue_import.py` builds explicit Unreal materials from the map manifest. Bind sRGB color, linear packed roughness in G and metalness in B, and the DirectX normal where one exists. Save the generated skeleton before importing clips. Run `ue_stage.py` in a fresh process to reopen each mesh and clip from disk. The original animation FBXs are read from the sibling `Bellkeeper06/Edition/FBX` folder.
 5. The proving yard's `-BKReview=Foundry` mode exercises the carriage, helmet, three hand fittings and vapor. It checks resident texture mips and the live material render proxies. Use a 3840×2160 viewport for the 4K review.
 
+The four-view suit is the preferred model. The shoulder marking and instrument face were repainted on the actual UVs. The carriage correction in `carriage.py` detaches 13,587 helmet and mandible triangles at the collar and binds the moving shell rigidly to the head. Apply it once after fitting, before the FBX round trip. To update an existing package, set `WARDEN_REIMPORT_CARRIAGE=1` during import.
+
+The single-view alternative and watch hood include an enamel correction. `enamel.py` derives a paint mask from the original livery, and `pack_enamel.py` installs the corrected material map in Blender. Unreal reads the same map and the source material's sidedness. The inspection room uses the yard's work-light HDR so the burgundy and blue-green paint can be compared under consistent illumination.
+
+The collar-mounted sight has a green lens, a rubber gasket and two steel yokes pinned to the chest rim. Its sight line stays above the field helmet when the carriage descends. To update this geometry in an existing Unreal package, export with `equipment.py` and set `WARDEN_REIMPORT_OPTIC=1` when importing `Equipment`. The importer assigns each static mesh material by slot index. The yard checks those assignments again from disk.
+
+For a visual review, start with `Checks/Gallery.jpg`, `Checks/Carriage.jpg` and `Checks/WorksYard.jpg`. The four-view reconstruction has less surface wear than the original painting. The alternate is an exploratory model with a less faithful rear assembly and shoulder lettering.
+
 SHA-256 checksums accompany both asset archives.

@@ -1,0 +1,35 @@
+{
+  "checks": {
+    "Collar4K": [
+      "WARDEN_SENTRY stroke=1.0000 headDamage=3.500 pilotZ=15.50 opticZ=95.64",
+      "WARDEN_FOUNDRY PASS gas=57 stroke=0.00000 ram=0.0000 captures=5",
+      "WARDEN_EQUIPMENT meshes=6 slots=1 watch4K=2/2",
+      "BK06_MATERIALS 3/3 resident, 15/15 original shaders, 500000 triangles, frame 150 at X=0.000 Y=0.000 Z=117.150"
+    ],
+    "CollarRoute4K": [
+      "BK06_RELAY 1 at frame 259",
+      "BK06_RELAY 2 at frame 410",
+      "BK06_RELAY 3 at frame 571",
+      "BK06_RESULT PASS Route f=682 stills=10 missed=0 relay=3 vent=3 dist=2393.5 speed=305.0 min=50.7 ram=0.00000 at X=472.151 Y=940.021 Z=117.150",
+      "WARDEN_EQUIPMENT meshes=6 slots=1 watch4K=2/2",
+      "BK06_MATERIALS 3/3 resident, 15/15 original shaders, 500000 triangles, frame 682 at X=472.151 Y=940.021 Z=117.150"
+    ]
+  },
+  "frames": {
+    "Collar4K/Bore.png": "4c6db770e3037ebd640a2802f21e7d8679d30ef2de4a5867376d3c437be002a5",
+    "Collar4K/Dock.png": "1af59204c3aea3d6b52fdf4922dcefb0ac988dd0261e9d572eb037a852a6d42b",
+    "Collar4K/Field.png": "f0b3f7c96a07e46322d8e54ed0f224383e63ca25c733cb61396db99ea6dd0739",
+    "Collar4K/Rescue.png": "58a518702bb008a9c0515e32498eca022bd9bd11c2ab001f8d8a832dcf1faefe",
+    "Collar4K/Sentry.png": "0ee0a7a5f6d30621a306eb109e21299a353f5bbbf98e41eb14762801fe9e245d",
+    "CollarRoute4K/Play_0033.png": "fc9da8597f4b7d5aef254106f39619992f042716fc2281f721435459f8b4e61e",
+    "CollarRoute4K/Play_0082.png": "7731ad8de0af1280e1f815e90c22cee199b73e76d88ae89253599049fa8675e4",
+    "CollarRoute4K/Play_0123.png": "be7bfbb45612c76eda1b21eef98face9eab7840ba3d30664dbc063988daa9dd4",
+    "CollarRoute4K/Play_0177.png": "7f299cd67196516d1b654cdf63998b9978c2d3d99911d4174fe21795b57eb240",
+    "CollarRoute4K/Play_0195.png": "57bef1f46692ebb86c18f29f89ae82b1892d67f0d9a3bef3c0070c553a972a4c",
+    "CollarRoute4K/Play_0232.png": "206ea86830af244b4e80027afe15860b916ce23f5912a4a993bce329ad503cd0",
+    "CollarRoute4K/Play_0302.png": "0499098bfa4bcc7528d4851520afb96220ec9d05d72c4ea3a8249d62741e825e",
+    "CollarRoute4K/Play_0383.png": "e2ee5825367b4b2da65e751cb053ab30bfb72f2b67da5aca357d205636955473",
+    "CollarRoute4K/Play_0544.png": "4917abfc2cc81a3e54c5b729319c27dde02f5e01b665e1d3612e07e9efb30748",
+    "CollarRoute4K/Play_0611.png": "365374b242d9166cabb56d95d606e1a9f3e380e89e39f1deaff0a7221dfaa318"
+  }
+}

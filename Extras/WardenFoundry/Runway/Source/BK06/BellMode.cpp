@@ -134,7 +134,8 @@ void ABellPilot::BeginPlay()
     USkeletalMesh* Suit=LoadObject<USkeletalMesh>(nullptr,Outfit);
     if(!Suit){UE_LOG(LogTemp,Error,TEXT("BK06_NO_SUIT"));return;}
     Rig->SetSkinnedAssetAndUpdate(Suit);
-    if(bReview) Rig->SetTextureForceResidentFlag(true);
+    // The player suit stays in the foreground, and startup verifies its full mip chain.
+    Rig->SetTextureForceResidentFlag(true);
     Rig->SetForcedLOD(1);
     if(FParse::Param(FCommandLine::Get(),TEXT("BKModules")) && !Yard::FitModules(this,Rig,Suit))
     {

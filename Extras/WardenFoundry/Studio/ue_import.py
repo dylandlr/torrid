@@ -24,10 +24,13 @@ def save(obj):
 
 def load_or_import(path, name, folder, factory, options=None):
     target = folder + '/' + name
-    if ed.does_asset_exist(target):
+    replace = ((name == 'SK_Warden06' and os.environ.get('WARDEN_REIMPORT_CARRIAGE') == '1') or
+               (name == 'SM_Eyepiece' and os.environ.get('WARDEN_REIMPORT_OPTIC') == '1'))
+    if ed.does_asset_exist(target) and not replace:
         return ed.load_asset(target)
     task = set_props(ue.AssetImportTask(), filename=str(path), destination_path=folder,
-                     destination_name=name, automated=True, save=True, factory=factory)
+                     destination_name=name, automated=True, save=True, factory=factory,
+                     replace_existing=replace,replace_existing_settings=replace)
     if options:
         set_props(task, options=options)
     tools.import_asset_tasks([task])
@@ -41,6 +44,7 @@ def build_material(folder, name, record, vertex_color):
     mat_name='M_'+name
     path=dest+'/'+mat_name
     mat=ed.load_asset(path) if ed.does_asset_exist(path) else tools.create_asset(mat_name,dest,ue.Material,ue.MaterialFactoryNew())
+    set_props(mat,two_sided=record['double_sided'])
     if name.startswith('Warden'):
         set_props(mat,used_with_skeletal_mesh=True)
     graph.delete_all_material_expressions(mat)
@@ -99,7 +103,7 @@ def fbx(folder, name, kind, skeleton=None):
 def import_tools():
     palette={'Enamel':(.045,.105,.107,.6,.39),'Brass':(.51,.30,.105,.82,.32),
         'Iron':(.11,.12,.125,.83,.32),'Boot':(.031,.028,.026,.08,.72),
-        'Lens':(.95,.32,.043,.32,.19),'Red':(.23,.055,.049,.58,.42)}
+        'Lens':(.043,.16,.15,.28,.14),'Red':(.23,.055,.049,.58,.42)}
     surfaces={}
     for key,(r,g,b,metal,rough) in palette.items():
         asset='M_Tool'+key
@@ -115,14 +119,19 @@ def import_tools():
             assert graph.connect_material_property(scalar,'',prop)
         save(mat)
         surfaces[key]=mat
+    assigned={}
     for item in ('DockFork','BoreAuger','RescueProjector','OccupiedSeat','Eyepiece'):
         mesh=fbx(root/'Edition'/'Equipment','SM_'+item,'static')
         slots=mesh.get_editor_property('static_materials')
-        for slot in slots:
-            set_props(slot,material_interface=surfaces[str(slot.get_editor_property('material_slot_name'))])
-        set_props(mesh,static_materials=slots)
+        assert slots,item
+        assigned[item]=[]
+        for index,slot in enumerate(slots):
+            name=str(slot.get_editor_property('material_slot_name'))
+            mesh.set_material(index,surfaces[name])
+            assert mesh.get_material(index)==surfaces[name],(item,index,name)
+            assigned[item].append(surfaces[name].get_name())
         save(mesh)
-    return sorted(surfaces)
+    return assigned
 
 
 report={}
@@ -140,7 +149,8 @@ for name in os.environ.get('WARDEN_MODELS','Warden06,WatchHelm,WardenHero').repl
         report[mat.get_name()]=channels
     skin=name!='WatchHelm'
     key=('SK_' if skin else 'SM_')+name
-    skeleton=ed.load_asset(dest+'/SK_Warden06_Skeleton') if name=='WardenHero' else None
+    previous_skeleton=dest+'/SK_Warden06_Skeleton'
+    skeleton=ed.load_asset(previous_skeleton) if skin and ed.does_asset_exist(previous_skeleton) else None
     mesh=fbx(folder,key,'skin' if skin else 'static',skeleton)
     slotkey='materials' if skin else 'static_materials'
     slots=mesh.get_editor_property(slotkey)

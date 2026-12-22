@@ -110,6 +110,7 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Watch;
     UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Fittings;
     TArray<FVector> GasPos,GasVelocity;
+    FVector OpticStowed=FVector::ZeroVector,OpticRaised=FVector::ZeroVector;
     TArray<float> GasAge,GasLife;
     float PistonSpeed=0,Feed=1,GasTime=0;
     bool bSentry=false,bWatch=false;

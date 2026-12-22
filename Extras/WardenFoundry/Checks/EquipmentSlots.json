@@ -1,0 +1,33 @@
+{
+  "Equipment": {
+    "DockFork": [
+      "M_ToolIron",
+      "M_ToolBrass",
+      "M_ToolEnamel"
+    ],
+    "BoreAuger": [
+      "M_ToolIron",
+      "M_ToolBrass",
+      "M_ToolEnamel"
+    ],
+    "RescueProjector": [
+      "M_ToolIron",
+      "M_ToolBrass",
+      "M_ToolRed",
+      "M_ToolBoot"
+    ],
+    "OccupiedSeat": [
+      "M_ToolEnamel",
+      "M_ToolIron",
+      "M_ToolBoot",
+      "M_ToolBrass"
+    ],
+    "Eyepiece": [
+      "M_ToolBrass",
+      "M_ToolLens",
+      "M_ToolIron",
+      "M_ToolBoot",
+      "M_ToolEnamel"
+    ]
+  }
+}

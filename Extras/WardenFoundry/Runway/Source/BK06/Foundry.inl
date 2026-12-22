@@ -17,6 +17,18 @@ void ABellPilot::InitFoundry()
     };
     PilotSeat=Part(TEXT("Pilot on carriage"),TEXT("OccupiedSeat"));
     Viewport=Part(TEXT("Fixed visor relay"),TEXT("Eyepiece"));
+    // Fit to the collar in the bind pose, then let the chest carry both mounting shoes.
+    auto CollarFit=[this](float Height)
+    {
+        Viewport->SetRelativeLocationAndRotation(FVector(28,0,Height),FRotator(0,-90,0));
+        return Viewport->GetComponentTransform().GetRelativeTransform(Rig->GetSocketTransform(TEXT("spine_02")));
+    };
+    const FTransform Stowed=CollarFit(77.f);
+    const FTransform Raised=CollarFit(97.4f);
+    OpticStowed=Stowed.GetLocation();
+    OpticRaised=Raised.GetLocation();
+    Viewport->AttachToComponent(Rig,FAttachmentTransformRules::KeepWorldTransform,TEXT("spine_02"));
+    Viewport->SetRelativeTransform(Stowed);
     Watch=Part(TEXT("Night watch hood"),TEXT("WatchHelm"));
     Tool=Part(TEXT("Guild tool carrier"),nullptr);
     Watch->SetVisibility(false);
@@ -56,8 +68,9 @@ void ABellPilot::UpdateFoundry(float Dt)
         if((Carriage==0 && PistonSpeed<0)||(Carriage==1 && PistonSpeed>0))PistonSpeed=0;
     }
     PilotSeat->SetRelativeLocation(FVector(-3,0,26-10.5f*Carriage));
-    Viewport->SetRelativeLocation(FVector(22.3,0,97.4));
-    Viewport->SetVisibility(Carriage>.40f);
+    const float RelayTravel=Yard::Smooth(FMath::GetMappedRangeValueClamped(FVector2D(.13f,.83f),FVector2D(0,1),Carriage));
+    Viewport->SetRelativeLocation(FMath::Lerp(OpticStowed,OpticRaised,RelayTravel));
+    Viewport->SetVisibility(RelayTravel>.015f);
     Watch->SetRelativeLocationAndRotation(FVector(1,0,75-10.5f*Carriage),FRotator(0,-90,0));
     if(ToolNumber)
     {
@@ -117,7 +130,7 @@ void ABellPilot::Gas(float Dt)
 
 void ABellPilot::ReviewFoundry()
 {
-    Boom->TargetArmLength=410;Boom->TargetOffset=FVector(0,0,8);
+    Boom->TargetArmLength=453;Boom->TargetOffset=FVector(0,0,4);
     Boom->SetWorldRotation(FRotator(-3,157,0));
     if(Frame==22)SaveFrame(TEXT("Field"));
     if(Frame==25)bSentry=true;
@@ -127,7 +140,7 @@ void ABellPilot::ReviewFoundry()
         const float Cost=TakeDamage(10,Hit,Controller,this);
         if(Carriage<.99f || FMath::Abs(Cost-3.5f)>.08f || !Viewport->IsVisible())++Wrong;
         UE_LOG(LogTemp,Display,TEXT("WARDEN_SENTRY stroke=%.4f headDamage=%.3f pilotZ=%.2f opticZ=%.2f"),
-            Carriage,Cost,PilotSeat->GetRelativeLocation().Z,Viewport->GetRelativeLocation().Z);
+            Carriage,Cost,PilotSeat->GetRelativeLocation().Z,GetActorTransform().InverseTransformPosition(Viewport->GetComponentLocation()).Z);
         SaveFrame(TEXT("Sentry"));
     }
     if(Frame==78){CycleTool();CycleHelmet();}

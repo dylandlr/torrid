@@ -23,6 +23,37 @@ void ABellPilot::InspectState()
         Proxies.Add(M->GetRenderProxy());
     }
     const int SuitCount=Proxies.Num();
+    TArray<UStaticMesh*> Equipment={Watch->GetStaticMesh(),PilotSeat->GetStaticMesh(),Viewport->GetStaticMesh()};
+    for(const auto& Fitting:Fittings) Equipment.Add(Fitting.Get());
+    bool EquipmentValid=Equipment.Num()==6;
+    int HoodMaps=0;
+    for(auto* Fixture:Equipment)
+    {
+        if(!Fixture || Fixture->GetStaticMaterials().IsEmpty()){EquipmentValid=false;continue;}
+        for(const auto& Slot:Fixture->GetStaticMaterials())
+        {
+            auto* Material=Slot.MaterialInterface.Get();
+            if(!Material || !Material->GetPathName().StartsWith(TEXT("/Game/WardenFoundry/M_")))
+            {
+                if(Validations==0)UE_LOG(LogTemp,Error,TEXT("WARDEN_SLOT %s has an unassigned foundry surface"),*Fixture->GetName());
+                EquipmentValid=false;
+                continue;
+            }
+            Proxies.AddUnique(Material->GetRenderProxy());
+            if(Fixture!=Watch->GetStaticMesh())continue;
+            TArray<UTexture*> Used;
+            Material->GetUsedTextures(Used);
+            for(auto* Texture:Used)
+            {
+                if(auto* Image=Cast<UTexture2D>(Texture))
+                {
+                    Image->SetForceMipLevelsToBeResident(60.f);
+                    if(Image->GetSizeX()==4096 && Image->GetSizeY()==4096 &&
+                        Image->GetNumMips()==13 && Image->GetNumResidentMips()==13)++HoodMaps;
+                }
+            }
+        }
+    }
     if(!bCompare)
     {
         for(const TCHAR* Mat:{TEXT("M_Dock"),TEXT("M_Metal"),TEXT("M_Amber"),TEXT("M_CopperSky"),TEXT("M_SignalsBoard"),TEXT("M_Signal"),TEXT("M_Vapour")})
@@ -45,7 +76,9 @@ void ABellPilot::InspectState()
     FlushRenderingCommands();
     ++Validations;
     const int Expected=FParse::Param(FCommandLine::Get(),TEXT("HeroShell"))?2:3;
-    bLoaded=Maps==Expected && Good==Expected && SuitCount==1 && Linked==Proxies.Num();
+    bLoaded=Maps==Expected && Good==Expected && SuitCount==1 && Linked==Proxies.Num() && EquipmentValid && HoodMaps==2;
+    if(Validations==1 || bLoaded || Validations%25==0)
+        UE_LOG(LogTemp,Display,TEXT("WARDEN_EQUIPMENT meshes=%d slots=%d watch4K=%d/2"),Equipment.Num(),int(EquipmentValid),HoodMaps);
     auto* SK=Cast<USkeletalMesh>(Rig->GetSkinnedAsset());
     int Tris=0;
     if(SK && SK->GetResourceForRendering() && SK->GetResourceForRendering()->LODRenderData.Num())
