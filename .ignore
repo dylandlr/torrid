@@ -1,0 +1,11 @@
+# Search tools (ripgrep, Claude's Grep) skip these. They are generated pages with
+# single lines of 0.3-62 MB (inlined base64 media), so one search hit would dump
+# megabytes into an agent's context. Open them on purpose if you must, never via grep.
+Sages-Visual-Archive.html
+Islands.html
+Vey.html
+FieldGuide.html
+GreaterVey.html
+Atlas.html
+Workshop.html
+Markets.js
