@@ -38,6 +38,9 @@ R5_PATHS = ("Source", "Config", "Torrid.uproject", "Docs", "Tools", "Assets.json
 # Gate round 6: the round-10 porter (fix10/porter c0dfd83) merged into gate/r6. The source and the run folders as merged.
 R6_COMMIT = "729c3a9b61cf93d8b64f8d1efa4d3384189fafe5"
 BASE_R6 = None
+# Gate round 7: the round-11 porter (842c506's game inputs) and the round 11 run folders, as merged into gate/r7.
+R7_COMMIT = "4454043f6cab807c4a43fa054fb2c50f78be1cea"
+BASE_R7 = None
 
 
 def _extract(commit, *paths):
@@ -55,8 +58,9 @@ def _extract(commit, *paths):
 
 
 def setUpModule():
-    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6
+    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6, BASE_R7
     BASE = _extract(BASE_COMMIT)
+    BASE_R7 = _extract(R7_COMMIT, *R5_PATHS)
     BASE_R5 = _extract(R5_COMMIT, *R5_PATHS)
     BASE_R6 = _extract(R6_COMMIT, *R5_PATHS)
     BASE_R3 = _extract(R3_COMMIT, "Source", "Docs/Spindle", "Docs/Spindle.md")
@@ -69,6 +73,7 @@ def tearDownModule():
     shutil.rmtree(BASE_R4, ignore_errors=True)
     shutil.rmtree(BASE_R5, ignore_errors=True)
     shutil.rmtree(BASE_R6, ignore_errors=True)
+    shutil.rmtree(BASE_R7, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -2318,7 +2323,8 @@ class RefuteRound6(R6Fixture):
         r = self.verdict(g.fp10)
         self.assertEqual(r.verdict, g.DISPROVED)
         self.assertNotIn("porter model unread", r.measured)
-        self.assertIn("porter gone by", r.measured)
+        # Gate round 7: the round-10 bench already held her seating (BenchHoldPorter), so her leave is not timed from spawn.
+        self.assertIn("porter seated by the bench's own hold", r.measured)
 
     def test_outside_porter_edit_unpins(self):
         # A write to her hold clock outside Porter.inl (here the bench's porter hold) changes no Porter.inl pin, but it
@@ -2580,6 +2586,356 @@ class BindingRound6(R6Bound):
         self.assertTrue(any("Unknown: contended, never evidence for timing" in w for w in why))
         untimed, _ = rf.outputs(inputs, game=True)
         self.assertEqual(sorted(d for d, *_ in untimed), [g.RUNS + n for n in ("Busy", "Calm", "Unknown")])
+
+
+class R7Fixture(R5Fixture):
+    """A copy of the R7_COMMIT source (Source/, Docs/Spindle/*.json, Docs/Spindle.md) and, with logs(), its run folders."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_r7_"))
+        shutil.copytree(BASE_R7 / g.SRC, self.tmp / g.SRC)
+        (self.tmp / g.D).mkdir(parents=True)
+        for p in (BASE_R7 / g.D).glob("*.json"):
+            shutil.copy(p, self.tmp / g.D / p.name)
+        shutil.copy(BASE_R7 / g.DOC, self.tmp / g.DOC)
+
+    def logs(self):
+        shutil.copytree(BASE_R7 / g.RUNS, self.tmp / g.RUNS)
+
+    def model_and_hold(self):
+        r = self.repo()
+        po = r.text(g.PORTER)
+        model = g.read_porter_model(r, po)
+        return model, g.porter_hold_r6(g.blank(po), model)
+
+    def fresh(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        R7Fixture.setUp(self)
+
+
+LEAVE_LINES = {"off": "MOTH porter leaves 0.19 m off her lane end past player at stage 5",
+               "short": "MOTH porter leaves short of her lane end by 1.20 m for player at stage 5",
+               "gaveup": "MOTH porter gives up her round for player at stage 2 after 15.01 s held"}
+
+
+def block_text11(sha, points, complete=None, fmt=True, leave_field=True):
+    """A round-11 PorterBlock.log (format=11, leave= on every point line). points: dicts as for block_text, plus leave
+    (end, off, short, gaveup; default end when left) and lines (the leave lines logged for it; default its own)."""
+    st = "[2026.12.20-10.%02d.%02d:000][  1]LogTemp: Display: "
+    out = [st % (0, 0) + f"PORTERBLOCK begin sha={sha} points={len(points)} from=0 to={len(points)} timeout=240.0 stuck=30.0 phase=Morning"
+           + (" format=11" if fmt else "")]
+    over = trapped = 0
+    for i, p in enumerate(points):
+        m, s = divmod(i + 1, 60)
+        end = p.get("end", "left")
+        leave = p.get("leave", "end" if end == "left" else "none")
+        out.append(st % (m, s) + f"PORTERBLOCK place i={i} x={p['x']:.3f} y={p['y']:.3f} wx=0.000 wy=0.000 stand=1")
+        for k in p.get("lines", [leave] if leave in LEAVE_LINES else []):
+            out.append(st % (m, s) + LEAVE_LINES[k])
+        for _ in range(p.get("stepped", p.get("rounds", 0))):
+            out.append(st % (m, s) + "MOTH porter stepped round player at stage 0 after 3.20 s")
+        lv = f" leave={leave}" if leave_field else ""
+        out.append(st % (m, s) + f"PORTERBLOCK point i={i} x={p['x']:.3f} y={p['y']:.3f} stand=1 seated=1 stage=5 waits=1 held={p.get('held', 3.0):.1f} "
+                   f"rounds={p.get('rounds', 0)} rests=0{lv} left={int(end == 'left')} parked={int(p.get('parked', 0))} end={end} body=0.800 cart=0.500 "
+                   f"ice=0.600 overlaps={p.get('overlaps', 0)} residents=0 secs=60.0")
+        out.append(st % (m, s) + f"PORTERBLOCK trap i={i} parked={int(p.get('parked', 0))} before=15 after=15 arrived=4 trapped={int(p.get('trapped', 0))}")
+        over += p.get("overlaps", 0)
+        trapped += p.get("trapped", 0)
+    c = complete or (len(points), over, trapped)
+    out.append(st % (59, 0) + f"PORTERBLOCK complete points={c[0]} overlaps={c[1]} trapped={c[2]}")
+    return "\n".join(out) + "\n"
+
+
+class RefuteRound7(R7Fixture):
+    """Gate round 7: CH-12, FP-10 and SY-09 read the round-11 porter (PorterLeave, PorterStillHeld, PorterHoldMost), pinned
+    whole as read on the round-11 tip."""
+
+    def test_model_reads_round11(self):
+        model, hold = self.model_and_hold()
+        self.assertEqual(model["shape"], "r7")
+        self.assertEqual(model["leave"], {"most": 15.0, "rest": 8.0, "short": 3.0, "still": .05, "after": 2.5, "retry": 2.0})
+        self.assertEqual((hold["reach"], hold["pad"], hold["ahead"], hold["sw_ahead"]), (.55, .35, .45, .45))
+        self.assertEqual(g.porter_pins(self.repo()), [])
+        run = g.porter_run(model, 1.11)
+        self.assertEqual([s for s, _ in run["seen"]], [0, 1, 2, 3, 4, 5, 6])
+
+    def test_ch12_parses_round11(self):
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("code as read on the round-11 tip True", r.measured)
+        self.assertIn("after 15 s in all held by one still holder", r.notes)
+        self.assertTrue(any("walk check that samples the stage [1, 5]" in m for m in r.missing))
+
+    def test_sy09_r7_clean_is_unknown_with_liveness_argued(self):
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertNotEqual(r.measured, "evidence unparseable")
+        self.assertIn("0 by her, 0 by the ice, 0 by the pulled cart, 0 parked onto, 0 drawn onto at midday, 0 on her first frame", r.measured)
+        self.assertIn("Liveness against one still holder, proved by code read", r.notes)
+        self.assertIn("at 15 s she gives up her round", r.notes)
+        self.assertIn("Not bounded by it: holds that alternate between two holders", r.notes)
+        self.assertIn(g.TRAP_CODE_R6, r.missing)
+        self.assertIn(g.AFTER_LEAVE_R6, r.missing)
+
+    def test_fp10_reads_the_round11_model_and_bench_hold(self):
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.DISPROVED)  # spindle-2's films are round 10's, not the benches recorded here
+        self.assertNotIn("porter model unread", r.measured)
+        self.assertIn("porter seated by the bench's own hold", r.measured)
+        self.assertNotIn("s wall", r.measured)  # no wall time from the contended runs' frame times
+        self.assertIn("BenchMorning.json filmSha differs from Films.json", r.notes)
+
+    def test_hold_bound_and_leave_constants_are_pinned(self):
+        for old, new in (("PorterHoldMost=15.", "PorterHoldMost=1500."), ("PorterRestAfter=8.", "PorterRestAfter=80."),
+                         ("PorterRoundSlack=.01", "PorterRoundSlack=-.2"), ("PorterLeaveShort=3.", "PorterLeaveShort=30.")):
+            with self.subTest(old):
+                self.fresh()
+                self.edit(g.PORTER, old, new)
+                self.assertIn("Porter.inl constants no model reads", g.porter_pins(self.repo()))
+                r = self.verdict(g.sy09)
+                self.assertEqual((r.verdict, r.measured), (g.UNKNOWN, "evidence unparseable"))
+                self.assertIn("round-11 tip", r.notes)
+
+    def test_leave_rule_edits_unpin_or_fail_the_read(self):
+        cases = {
+            # She would leave by drawing first: the early leave after the draw.
+            "leave after the draw": ("PorterLeave(Now,Leaves);\n            return;", "PorterLeave(Now,Leaves);"),
+            # The hold bound reset on every hold, so alternating breaks never add up.
+            "reset per hold": ("if(!PorterWaiting || !Same){PorterStillSince=Now;", "if(!PorterWaiting || !Same){PorterStillHeld=0.;PorterStillSince=Now;"),
+            # PorterLeave leaves the cart she pulls standing in the row.
+            "cart left": ("if(PorterPose.Pulls && Cart && !PorterParked){Cart->DestroyComponent();Cart=nullptr;CartShown=false;}", ""),
+        }
+        for why, (old, new) in cases.items():
+            with self.subTest(why):
+                self.fresh()
+                self.edit(g.PORTER, old, new)
+                self.assertTrue(g.porter_pins(self.repo()), why)
+                for check in (g.sy09, g.ch12):
+                    self.assertIn(self.verdict(check).verdict, (g.UNKNOWN,), (why, check.__name__))
+
+    def test_leave_read_without_the_pin(self):
+        # The exact reads stand on their own too: with the pins bypassed, each leave edit still fails porter_leave_r7.
+        code = g.blank(self.repo().text(g.PORTER))
+        flat = re.sub(r"\s+", "", g.body(code, r"void TendPorter\(\)"))
+        self.assertTrue(g.porter_leave_r7(code, flat))
+        for old, new in (("PorterStillHeld+=Lapse;", ""), ("Leaves=TEXT(\"gaveup\");", "Leaves=nullptr;"),
+                         ("PorterLeave(Now,Leaves);return;", "PorterLeave(Now,Leaves);")):
+            with self.subTest(old):
+                with self.assertRaises(g.Unparsed):
+                    g.porter_leave_r7(code, flat.replace(old, new, 1))
+        # A write to PorterStillHeld anywhere else under Source/ is not the read.
+        srcs = g.source_texts(self.repo()) + ["void X(){PorterStillHeld=0.;}"]
+        with self.assertRaises(g.Unparsed):
+            g.porter_leave_r7(code, flat, srcs)
+
+    def test_round11_block_log_reads_as_one_whole_run(self):
+        self.logs()
+        d = g.porter_block_log((self.tmp / g.RUNS / "Round11" / "PorterBlock.log").read_text(encoding="utf-8"))
+        self.assertEqual((d["format"], d["errors"], d["complete"]), ("round 11", [], (8, 0, 0)))
+        self.assertEqual([p["leave"] for p in d["points"]], ["end"] * 5 + ["off", "end", "end"])
+        r = self.repo()
+        k = self.model_and_hold()[1]["k"]
+        cb = (k["CartX"] - k["CartSide"] - .22, k["CartX"] + k["CartSide"] + .22, k["CartY"] + k["CartHandles"] - .22, k["CartY"] + k["CartTail"] + .22)
+        safe, live, trap, why = g.block_judgement(d, d["sha"], g.block_known(r), cb, "round 11")
+        self.assertEqual((safe, live, trap), (True, True, False))
+        self.assertEqual((why["off"], why["gaveup"], why["held"], why["sides"]), ([5], [], 10.1, ["N", "W"]))
+        # The same log judged as a round-10 harness's is not read.
+        self.assertFalse(g.block_judgement(d, d["sha"], g.block_known(r), cb, "round 10")[0])
+
+    def test_round11_log_shapes(self):
+        pts = known_points(self.repo())
+        sha = "0" * 40
+        self.assertEqual(g.porter_block_log(block_text11(sha, pts))["errors"], [])
+        cases = {
+            "format=11 without leave=": (block_text11(sha, pts, leave_field=False), "without leave="),
+            "leave= without format=11": (block_text11(sha, pts, fmt=False), "without format=11"),
+            "a later format": (block_text11(sha, pts).replace("format=11", "format=12"), "format=12"),
+            "off without its line": (block_text11(sha, [dict(pts[0], leave="off", lines=[])] + pts[1:]), "leave= disagrees"),
+            "end with a give-up line": (block_text11(sha, [dict(pts[0], lines=["gaveup"])] + pts[1:]), "leave= disagrees"),
+            "gaveup with two lines": (block_text11(sha, [dict(pts[0], leave="gaveup", lines=["gaveup", "gaveup"])] + pts[1:]), "leave= disagrees"),
+            "none yet left": (block_text11(sha, [dict(pts[0], leave="none")] + pts[1:]), "leave= disagrees"),
+            "a word not a leave": (block_text11(sha, [dict(pts[0], leave="away")] + pts[1:]), "leave= disagrees"),
+        }
+        for why, (text, err) in cases.items():
+            with self.subTest(why):
+                d = g.porter_block_log(text)
+                self.assertTrue(any(err in e for e in d["errors"]), (why, d["errors"]))
+
+
+class R7Bound(R5Bound):
+    """Run folders bound by a committed run.json, in a git work tree made from the R7_COMMIT files."""
+
+    def setUp(self):
+        R7Fixture.setUp(self)
+        shutil.copytree(BASE_R7 / "Config", self.tmp / "Config")
+        for rel in GATE_FILES_R5 + tuple(FILES):
+            if (BASE_R7 / rel).is_file() and not (self.tmp / rel).is_file():
+                (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(BASE_R7 / rel, self.tmp / rel)
+        self.commit = self.git_commit("source")
+
+    def points(self, change=None):
+        pts = known_points(self.repo()) + [{"x": x, "y": y, "parked": 1} for x, y in SIDES]
+        for i, kw in (change or {}).items():
+            pts[i] = dict(pts[i], **kw)
+        return pts
+
+    def block(self, text, folder="Block"):
+        self.make_run(folder, {"PorterBlock.log": text})
+        return self.verdict(g.sy09)
+
+    def r11(self, name):
+        return (BASE_R7 / g.RUNS / name).read_text(encoding="utf-8")
+
+
+MORNING = ("LogInit: Command Line: -game -MarketPhase=Morning\n"
+           "[2026.12.20-10.00.00:000][  1]LogTemp: Display: MOTH porter Wes Claywyn speed 1.11 path 56 samples clear 56\n"
+           "[2026.12.20-10.00.21:400][  2]LogTemp: Display: MOTH porter Wes Claywyn stage 1 at 21.4 s\n"
+           "[2026.12.20-10.00.22:900][  3]LogTemp: Display: MOTH porter Wes Claywyn stage 2 at 22.9 s\n"
+           "[2026.12.20-10.00.25:000][  4]LogTemp: Display: MOTH porter Wes Claywyn stage 3 at 25.0 s\n"
+           "[2026.12.20-10.00.36:000][  5]LogTemp: Display: MOTH porter Wes Claywyn stage 4 at 36.0 s\n"
+           "[2026.12.20-10.00.38:100][  6]LogTemp: Display: MOTH porter Wes Claywyn stage 5 at 38.1 s\n"
+           "{early}"
+           "[2026.12.20-10.01.00:000][  7]LogTemp: Display: MOTH porter waits 1 held 15.0 s overlaps 0 residents 0\n"
+           "[2026.12.20-10.01.00:000][  7]LogTemp: Display: MOTH porter Wes Claywyn left\n")
+
+
+class BindingRound7(R7Bound):
+    def test_round11_block_test_bound_reads_but_code_items_keep_unknown(self):
+        r = self.block(self.r11("Round11/PorterBlock.log").replace("sha=842c506f9720d6d32f250d265a08250adeb4f8be", "sha=" + self.commit))
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("bound block-test logs 1 (whole and safe 1, every point left 1 (by giving up her round at some point 0), trap shown 0)", r.measured)
+        self.assertIn("leaves end 7, off [5], short [], gave up [], most held 10.1 s", r.measured)
+        self.assertTrue(any(m.startswith("trapping by test") for m in r.missing))
+        self.assertIn(g.TRAP_CODE_R6, r.missing)
+
+    def test_gaveup_point_counts_for_liveness_but_is_listed(self):
+        r = self.block(block_text11(self.commit, self.points({1: {"leave": "gaveup", "held": 15.0}})))
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("every point left 1 (by giving up her round at some point 1)", r.measured)
+        self.assertIn("gave up [1]", r.measured)
+        self.assertEqual(r.missing, [g.TRAP_CODE_R6, g.AFTER_LEAVE_R6])
+
+    def test_round11_log_missing_leave_is_rejected(self):
+        for text in (block_text11(self.commit, self.points(), leave_field=False), block_text(self.commit, self.points())):
+            with self.subTest(text[:60]):
+                shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+                r = self.block(text)
+                self.assertIn("whole and safe 0", r.measured)
+                self.assertIn("not read as one whole run", r.notes)
+                self.assertTrue(any("format=11" in m for m in r.missing))
+
+    def test_gaveup_is_not_a_delivery(self):
+        # A morning that logs every stage and leaves, but by giving up her round (or short of her lane end), is not a
+        # whole morning for CH-12; one that leaves beside her lane end (off) is.
+        for early, whole in (("", 1), (LEAVE_LINES["off"], 1), (LEAVE_LINES["gaveup"], 0), (LEAVE_LINES["short"], 0)):
+            with self.subTest(early or "end"):
+                shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+                line = f"[2026.12.20-10.00.59:000][  6]LogTemp: Display: {early}\n" if early else ""
+                self.make_run("Morning", {"Morning.log": MORNING.replace("{early}", line)})
+                r = self.verdict(g.ch12)
+                self.assertIn(f"whole mornings in them {whole}", r.notes)
+                if not whole:
+                    self.assertIn("left early, not counted as whole mornings", r.notes)
+                    self.assertTrue(any("morning-run log" in m for m in r.missing))
+
+    def test_bench_folder_whose_files_differ_does_not_bind(self):
+        files = {p: self.blob(p) for p in g.game_inputs(self.repo())}
+        files[g.PORTER] = g._blob(b"not this Porter.inl")
+        self.make_run("Morning", {"BenchMorning.log": self.r11("Round11Morning/BenchMorning.log")}, files=files)
+        ok, why = g.run_folders(self.repo()).bind(g.RUNS + "Morning", g.game_inputs(self.repo()), game=True)
+        self.assertFalse(ok)
+        self.assertIn(g.PORTER, why)
+        r = self.verdict(g.fp10)
+        self.assertIn("bound morning bench logs with her on the route at the stop 0", r.measured)
+        self.assertEqual(g.bench_frame_times(self.repo())[0], {})
+        # The same log with the right files binds (contended, so still no frame times).
+        self.make_run("Morning2", {"BenchMorning.log": self.r11("Round11Morning/BenchMorning.log") + "\n"}, contended=True)
+        self.assertIn("bound morning bench logs with her on the route at the stop 1", self.verdict(g.fp10).measured)
+
+    def test_contended_bench_never_counts_for_frame_times(self):
+        log = self.r11("Round11Morning/BenchMorning.log")
+        self.make_run("Busy", {"BenchMorning.log": log}, contended=True)
+        self.make_run("Unknown", {"BenchMorning.log": log + "\n"}, contended=None)
+        self.make_run("Quiet/Contended", {"BenchMorning.log": log + "\n\n"}, contended=False)
+        times, why = g.bench_frame_times(self.repo())
+        self.assertEqual(times, {})
+        self.assertTrue(any("contended, never evidence for timing" in w for w in why))
+        lines = g.run_folder_report(self.repo())
+        busy = next(x for x in lines if x.startswith(g.RUNS + "Busy:"))
+        self.assertIn("frame times not read", busy)
+        self.make_run("Calm", {"BenchMorning.log": log + "\n\n\n"}, contended=False)
+        times, _ = g.bench_frame_times(self.repo())
+        self.assertEqual(list(times), [g.RUNS + "Calm/BenchMorning.log"])
+        self.assertEqual(times[g.RUNS + "Calm/BenchMorning.log"][1][0], 143.82)
+        calm = next(x for x in g.run_folder_report(self.repo()) if x.startswith(g.RUNS + "Calm:"))
+        self.assertIn("frame times mean ms per stop [144, 107", calm)
+
+    def framed_run(self, log, folder="Morning", record=True):
+        outs = {"BenchMorning.log": log}
+        if record:
+            outs["BenchMorning.json"] = (BASE_R7 / g.RUNS / "Round11Morning" / "BenchMorning.json").read_text(encoding="utf-8")
+        self.make_run(folder, outs)
+        return self.verdict(g.fp10)
+
+    def test_framed_delivery_is_read_and_checked(self):
+        log = self.r11("Round11Morning/BenchMorning.log")
+        r = self.framed_run(log)
+        self.assertIn("with the delivery framed [('Morning', 'set down at 108.5 s of film, the camera settled at 102.5 s')]", r.measured)
+        self.assertEqual(r.verdict, g.DISPROVED)  # the released films are round 10's
+        self.assertNotIn("not framed at the Ice cart stop", r.notes)
+        cases = {
+            "hand-edited second": log.replace("Ice cart at 108.5 s of film", "Ice cart at 104.5 s of film"),
+            "settled elsewhere": log.replace("the camera settled at 102.5 s", "the camera settled at 99.5 s"),
+            "two lines": log.replace("BENCH porter delivery framed 1:", "BENCH porter delivery framed 1: x\n[2026.12.18-13.43.48:769][465]LogTemp: Display: BENCH porter delivery framed 1:", 1),
+        }
+        for why, text in cases.items():
+            with self.subTest(why):
+                shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+                r = self.framed_run(text)
+                self.assertIn("with the delivery framed [], not framed 0", r.measured, why)
+
+    def test_framed_zero_disproves_and_other_film_is_not_shown(self):
+        log = self.r11("Round11Morning/BenchMorning.log")
+        zero = re.sub(r"Display: BENCH porter delivery framed 1: .*", "Warning: BENCH porter delivery framed 0: set down in stop -1 at -1.0 s "
+                      "of film (the camera settled at 102.5 s), stage 5 at the end of stop 3 Ice cart", log)
+        r = self.framed_run(zero)
+        self.assertIn("the bench logs the delivery not framed at the Ice cart stop", r.notes)
+        shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+        r = self.framed_run(log, record=False)  # no record of which film it ran
+        self.assertIn("framed but of another film than BenchMorning.json's ['" + g.RUNS + "Morning/BenchMorning.log']", r.measured)
+        self.assertEqual(r.verdict, g.DISPROVED)
+
+    def test_bound_day_retiring_another_block_disproves_sy06(self):
+        day = self.r11("Round11Day/MarketDay.log")
+        self.make_run("Day", {"MarketDay.log": day})
+        self.assertEqual(self.verdict(g.sy06).verdict, g.TESTED_ONLY)
+        shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+        self.make_run("Day", {"MarketDay.log": day.replace("MOTH market retire -11,3 built", "MOTH market retire -10,3 built", 1)})
+        r = self.verdict(g.sy06)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertIn("('-10', '3')", r.notes)
+
+
+class Round7Verdicts(unittest.TestCase):
+    """The gate on the R7_COMMIT files (not a git tree, so no run folder is bound)."""
+
+    RECORDED = {
+        "CH-01": "TESTED_ONLY", "CH-02a": "DISPROVED", "CH-04": "DISPROVED", "CH-06": "TESTED_ONLY", "CH-07": "PROVED",
+        "CH-08": "UNKNOWN", "CH-10": "PROVED", "CH-11": "UNKNOWN", "CH-12": "UNKNOWN", "CH-14": "DISPROVED",
+        "CH-15": "PROVED", "EN-01": "TESTED_ONLY", "EN-02": "PROVED", "EN-03": "TESTED_ONLY", "EN-05": "PROVED",
+        "EN-16": "PROVED", "EN-06": "TESTED_ONLY", "EN-07": "PROVED", "EN-08": "PROVED", "EN-09": "PROVED",
+        "EN-10": "DISPROVED", "SY-01": "PROVED", "SY-02": "PROVED", "SY-03": "PROVED", "SY-06": "UNKNOWN",
+        "SY-07": "DISPROVED", "SY-08": "TESTED_ONLY", "SY-09": "UNKNOWN", "AU-01": "PROVED", "AU-03": "DISPROVED",
+        "AU-04": "UNKNOWN", "AU-08": "PROVED", "FP-02": "UNKNOWN", "FP-04": "UNKNOWN", "FP-05": "DISPROVED",
+        "FP-06": "TESTED_ONLY", "FP-07": "DISPROVED", "FP-08": "DISPROVED", "FP-10": "DISPROVED", "FP-21": "DISPROVED",
+        "FP-14": "DISPROVED", "FP-15": "PROVED",
+    }
+
+    def test_verdicts_match_record(self):
+        res = g.run_checks(BASE_R7)
+        self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
+        self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])
 
 
 class Round6Verdicts(unittest.TestCase):
