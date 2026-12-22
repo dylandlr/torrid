@@ -299,3 +299,68 @@ Torrid build running; checked by process list before the claim).
   3-8 fps (`bThrottleCPUWhenNotForeground`, now off in the throwaway
   project's per-user settings), and a CSV profile started from Python came
   out ragged, hence the tick-delta measure.
+
+### Step 6 result: Mesh to MetaHuman (attempted, not completed)
+
+The 5.9 MetaHuman plugins expose the identity pipeline to Python
+(`MetaHumanAnimatorScriptingSubsystem`: `create_identity_from_mesh`,
+`promote_and_track_camera_frame`, `conform_identity_face`,
+`generate_identity_rig`). In the throwaway project:
+
+- `create_identity_from_mesh(SK_Rigger_Face)` worked: `MHI_OakumFace` and
+  `SK_Rigger_Face_CaptureData` now exist under
+  `/Game/Workshop/GASPTest/MetaHuman/`.
+- Tracking never found facial contours: the automatic front view and twelve
+  hand-placed views (all four sides, 18 to 30 cm, lit and unlit, aimed at
+  the head bone) all returned `TrackingProducedNoContours`. Oakum's
+  `SK_Rigger_Face` is a face plate whose asset bounds are a 0.6 cm box, not a
+  full head, and the tracker wants a head that fills the frame. The conform
+  step was therefore never reached.
+- The last step, `generate_identity_rig`, runs on Epic's AutoRig cloud and
+  must be started by the owner from the editor; a script cannot do that part.
+- Recommended retry: export Orso's head (`Art/Moth/SK_Orso.fbx`, a 64-bone
+  body with a real head) or a head-only cut of Oakum as a static mesh, run
+  the same four calls, then compare the conformed face with the 38-control
+  morph face by eye. Nothing from this step touched Torrid.
+
+### Step 7 result: the current pipeline's cost, for scale
+
+Torrid itself, from the test worktree (last-committed Oakum through
+`-Rigger`), launched the way `Tools/moth_bench.py` launches it but windowed on
+screen (1280x720, `-AshStairs -WideCity -SpindleBench`), with a command-line
+CSV capture of 2,400 frames; the loading third is dropped:
+
+| Run | mean ms | median ms | p95 ms |
+|---|---|---|---|
+| Torrid game, Oakum Rigger via `FPlayerJoints`/`FPlayerGround`, Old Chimes route | 8.14 | 6.67 | 15.29 |
+| GASP PIE, Oakum via retargeter + motion matching, gym route | 15.82 | 13.90 | 23.92 |
+| GASP PIE, GASP's own mannequin, gym route | 17.22 | 13.99 | 35.75 |
+
+Not like for like: Torrid is a `-game` run of its own city, GASP an editor
+PIE viewport of the sample gym. The numbers do say that in GASP the Oakum
+figure is no dearer than the mannequin, and that GASP's PIE frame is
+game-thread bound at ~14 ms. A real comparison needs GASP's locomotion inside
+Torrid's own `-game` run, which this test deliberately did not attempt (no
+GASP content in Torrid, by the test-only brief and the disk budget).
+Local copies of all profiles: `Previews/Studio/GASPTest/*profile*`.
+
+### Verdict, 2026-12-22
+
+- GASP works on this 5.9.0; Oakum Rigger can be driven by GASP's motion
+  matching through a hand-written IK Rig and a duplicated GASP retargeter,
+  with the whole layered figure following, at no extra cost over GASP's own
+  character.
+- The rough edges are where the plan expected them: no IK Rig template
+  matches Oakum's naming, arm swing and sprint lean are muted (retarget pose
+  and the one-spine-for-five collapse), `patella_*` and `flap_*` get no
+  motion, head and hands ride as leader-pose children.
+- Mesh to MetaHuman needs a real head mesh and the owner at the editor for
+  the cloud step.
+- Against the uncommitted OakumLeather work: same 64-bone skeleton per
+  `Docs/OakumClock.md`, so the rig and retargeter should carry over, but that
+  was not verified bone by bone; its leather motion lives in C++ morph curves
+  that GASP's path would not drive.
+- Not done, by scope: nothing merged, no Torrid content or `Player/` files
+  changed, no Atelier/SK_Rigger pipeline change. The throwaway project
+  (`Documents/Unreal Projects/GASPThrowaway`, 7.6 GB plus 0.5 GB of copied
+  Oakum assets) is the only artefact outside this branch and can be deleted.
