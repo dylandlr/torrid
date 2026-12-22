@@ -1,7 +1,9 @@
 """Draft release retire-2026-12-17: the superseded-asset archives with their SHA-256 manifest.
 
-python -B Tools/retire_release.py            (files from Saved/Retire/2026-12-17)
-python -B Tools/retire_release.py --publish  (same, but not a draft)
+python -B Tools/retire_release.py                 (files from Saved/Retire/2026-12-17)
+python -B Tools/retire_release.py --publish       (same, but not a draft)
+python -B Tools/retire_release.py --dir=<path>    (archives elsewhere, e.g. the main checkout
+                                                   while this script runs from a worktree)
 
 Companion to Docs/Retire/2026-12-17.md, which lists every archived file and why it was superseded.
 dyl chose archive only, delete nothing, so this script never removes anything: it uploads the tars
@@ -16,7 +18,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from moth_release import token,call,REPO,API
 R=Path(__file__).resolve().parents[1]
 TAG='retire-2026-12-17'
-D=R/'Saved/Retire'/TAG.removeprefix('retire-')
+D=next((Path(a.split('=',1)[1]) for a in sys.argv[1:] if a.startswith('--dir=')),R/'Saved/Retire'/TAG.removeprefix('retire-'))
 DRAFT='--publish' not in sys.argv
 
 def manifest():
