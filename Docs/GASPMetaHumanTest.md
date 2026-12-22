@@ -220,3 +220,39 @@ named in its `ik_retargeter_map`). The Oakum version follows the same pattern:
 Editor-side script `Intermediate`-free: everything above was built with
 `UnrealEditor-Cmd -run=pythonscript -nullrhi` on the throwaway project, no
 editor window, while the machine's screen was in use.
+
+### Step 5 result: Oakum in GASP's Traversal Gym (PIE, 2026-12-22 20:55Z)
+
+Captures: `Previews/Studio/GASPTest/GASP_Oakum_PIE_1.png`, `_4.png`
+(1920x1080 HighResShot from the PIE viewport) and the 7-frame CSV profile.
+That folder is git-ignored like the rest of `Previews/`, so these stay local
+on DylPC until they go onto the dashboard.
+
+- The sandbox pawn's `VisualOverride` child actor was switched to `BP_Oakum`
+  at runtime and the mannequin hidden. Oakum's torso and legs appear in the
+  gym and are **live-retargeted** from the mannequin: the retarget AnimBP is
+  running, pelvis and head track the source within ~4 cm.
+- Rough edges seen: the **arms are mangled** (elbows bent hard, hands pulled
+  to the chest), the classic retarget-pose mismatch; `auto_align_all_bones`
+  did not produce a usable arm alignment for this skeleton, so the arm chains
+  need their retarget pose set by hand (or the Oakum rest pose exported as the
+  retarget pose). **Head and hands are missing** because Oakum keeps them as
+  separate meshes (`SK_Rigger_Face`, `SK_Rigger_Hands`); attaching them at
+  runtime from Python failed (component registration is not scriptable), so
+  they have to be added to `BP_Oakum` as leader-pose children headless.
+- Movement did not happen yet: GASP 5.9 spawns `SandboxCharacter_Mover`
+  (Mover plugin), which ignores `AddMovementInput`; the route needs either the
+  CMC sandbox pawn possessed or Enhanced Input injection. Walk/run/jump
+  footage is therefore still pending.
+- Frame time while Oakum stood in the gym (PIE viewport 1014x650, stat unit):
+  15.5 ms frame, 15.6 ms game thread, 4.4 ms GPU, ~64 fps. The CSV profile
+  from this run caught only 7 frames (the stop command fired early), so it
+  gives no usable average; median frame 17.6 ms, GPU 6.7 ms.
+
+  **Not a clean number**: another thread's `Torrid.uproject -game` instance
+  (HandsStudy) was running on the same GPU throughout, and the game thread
+  was the bound thread. Re-take with the machine quiet before comparing.
+
+Session ended at 21:04Z to hand the editor to Old Chimes; the throwaway
+project keeps every asset above, so the next session resumes at the arm
+alignment and the movement route.
