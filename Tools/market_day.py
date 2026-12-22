@@ -239,8 +239,13 @@ def run():
             checks.append(('no .sav file written or changed',not touched,'; '.join(touched[:2])))
             checks.append(('game exited cleanly',code==0,f'exit code {code}'))
             built=summary.get('builtSha')
-            stale=built!=head
-            if '--allow-stale' not in sys.argv:checks.append(('the binary was built from HEAD',not stale,f'built {built} HEAD {head}'))
+            # Stale when the game's inputs (as run_manifest counts them) differ between the built commit and HEAD: a commit of
+            # evidence alone on top of the build (an earlier runner's logs, as the plan of one folder per run requires) is
+            # the same game. An unknown built commit is stale.
+            same=bool(built) and built==head or (bool(built) and run_manifest.game_inputs(built) is not None
+                and run_manifest.game_inputs(built)==run_manifest.game_inputs(head))
+            stale=not same
+            if '--allow-stale' not in sys.argv:checks.append(('the binary was built from HEAD\'s game inputs',not stale,f'built {built} HEAD {head}'))
             # The summary's own fields first, then this run's: summary also carries builtSha, and a repeated keyword
             # argument to dict() is a TypeError (round 10 crashed here after the day itself had passed).
             record={**summary,**dict(run=m.name,edition=edition,seconds=seconds,gapLimit=gap,started=started,exitCode=code,treeSha=head,treeDirty=bool(dirty),
