@@ -38,18 +38,27 @@ SEATS = {
     "cymbal": (-.23, .52, 278, .022), "swell": (.31, .55, 198, 0),
     "wash": (-.33, .53, 208, 0), "gong": (.07, .62, 78, .045),
     "pedal": (0, .028, 0, 0),
+    "grand": (0, .255, 29, .032), "bass_trem": (.21, .43, 32, .25),
+    "cello_trem": (.27, .42, 60, .22), "viola_trem": (-.15, .51, 100, .21),
+    "bass_vib": (.14, .29, 35, .19), "solo": (-.23, .36, 172, .22),
+    "mute": (.08, .54, 102, .19), "harmon": (-.21, .60, 200, .15),
+    "second": (-.04, .48, 51, .15), "bassoon": (.13, .34, 50, .18),
+    "organ": (.07, .47, 44, .14), "pipes": (0, .32, 24, .16),
+    "great": (-.08, .52, 56, .12), "wire": (.36, .6, 180, .32),
 }
-HIT = set(PERCUSSION) | {"piano", "harp", "psaltery", "timpani"}
+HIT = set(PERCUSSION) | {"grand", "piano", "harp", "psaltery", "timpani"}
 STEMS = ("Long strings", "Short strings", "Brass and winds",
          "Piano and wire", "Percussion and sub")
 
 
 def section(part):
-    if family(part) in ("bass", "cello", "viola", "violin", "tremolo"):
+    if family(part) in ("bass", "cello", "viola", "violin", "tremolo", "solo",
+                         "bass_trem", "cello_trem", "viola_trem", "bass_vib"):
         return STEMS[0] if part == family(part) else STEMS[1]
-    if family(part) in ("horn", "trombone", "tuba", "clarinet", "oboe", "flute"):
+    if family(part) in ("horn", "trombone", "tuba", "clarinet", "oboe", "flute",
+                         "mute", "harmon", "second", "bassoon", "great", "organ"):
         return STEMS[2]
-    if part in ("piano", "harp", "psaltery", "bowed"):
+    if part in ("grand", "piano", "harp", "psaltery", "bowed", "wire"):
         return STEMS[3]
     return STEMS[4]
 
@@ -84,11 +93,15 @@ def family(part):
 @lru_cache(maxsize=48)
 def recording(part, sample, seconds):
     """Set a reference dynamic from the strongest 120 ms, keeping the actual transient."""
-    x, sr = sf.read(CACHE / sample.path, frames=seconds*SR, dtype="float32", always_2d=True)
-    assert sr == SR and x.shape[1] in (1, 2)
+    with sf.SoundFile(CACHE / sample.path) as recording_file:
+        sr = recording_file.samplerate
+        x = recording_file.read(seconds*sr, dtype="float32", always_2d=True)
+    assert x.shape[1] in (1, 2)
+    if sr != SR:
+        x = signal.resample_poly(x, SR, sr, axis=0, window=("kaiser", 9.5))
     group = family(part)
     _, _, low_cut, lead = SEATS[group]
-    if group == "piano":
+    if group in ("piano", "grand"):
         low_cut = min(120, max(29, 440 * 2**((sample.note-69) / 12) * .37))
     x = filtered(x, low_cut)
     # Retain the stereo image of the desks. Favour the spot mic on wide
@@ -97,7 +110,8 @@ def recording(part, sample, seconds):
     side = (x[:, 0] - x[:, -1]) * .5
     if np.mean(side**2) > np.mean(mid**2)*.86:
         mid += .74 * side
-    width = .74 if group in ("violin", "viola", "cello", "piano", "tremolo") else .47
+    width = .74 if group in ("violin", "viola", "cello", "piano", "tremolo", "grand",
+                              "cello_trem", "viola_trem", "wire") else .47
     x = np.column_stack((mid + width*side, mid - width*side))
     block = 220
     power = np.mean(x[:len(x)//block*block].reshape(-1, block*2)**2, axis=1)
@@ -157,6 +171,10 @@ def perform(note, sample):
         # A softer contact on the same close piano, wire or metal recording.
         if part in ("piano", "harp", "psaltery", "brake", "anvil", "wood"):
             x = filtered(x, 2300 + 10300*note.tone, "lowpass")
+        elif part == "wire":
+            # A hard bow on the short psaltery strings can whistle above the
+            # rest of the orchestra. Leave the scraped onset and body audible.
+            x = filtered(x, 3850, "lowpass")
         elif family(part) in ("horn", "trombone", "violin", "oboe"):
             x = filtered(x, 4200 + 9200*note.tone, "lowpass")
     x = x[:lead + length + round(release*SR)]
@@ -201,15 +219,16 @@ class Score:
             shape = (-2.2, 0, -.6, -2.5)
         rng = self.rng
         jitter = rng.normal(0, .007 if tight else .014)
-        if group not in ("pedal", "piano", "psaltery", "bowed"):
+        if group not in ("pedal", "piano", "psaltery", "bowed", "grand", "organ", "pipes", "great"):
             cents += rng.normal(0, 2.2 if tight else 1.65)
         if group == "harp":
             cents += 7
         self.notes.append(Note(part, t+delay+jitter, until-t, pitch, db+rng.normal(0, .48),
                                tone, shape, pan, cents, alternate))
 
-    def orchestra(self, fetch):
-        bank, counts, events = get_bank(fetch), Counter(), []
+    def prepare(self, fetch):
+        bank = get_bank(fetch, grand=any(n.part == "grand" for n in self.notes))
+        counts, events = Counter(), []
         for note in sorted(self.notes, key=lambda n: n.time):
             part = note.part
             sample = None
@@ -219,6 +238,10 @@ class Score:
                 counts[key] += 1
             events.append((note, sample))
         ensure_samples((s for _, s in events if s), fetch)
+        return events
+
+    def orchestra(self, fetch):
+        events = self.prepare(fetch)
         for stem in STEMS:
             group = [(note, sample) for note, sample in events if section(note.part) == stem]
             yield stem, *self.perform_group(group)

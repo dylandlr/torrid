@@ -16,6 +16,8 @@ RIDES = [
      (128, 0), (176, 0), (187, 2), (196, 2)],
     [(0, 1.7), (16, 1), (36, 1), (48, 2), (58, 1.4), (72, .25), (80, -.6),
      (90, 0), (96, 1), (108, 1.8), (120, 1.8)],
+    [(0, 2.7), (12, 2.1), (16, 1.5), (34, 1.1), (48, .4), (68, 0),
+     (72, -.6), (94, -.6), (96, .6), (102, 2.2), (111, 2.5), (120, .4)],
 ]
 
 
@@ -97,22 +99,26 @@ def master(x, target):
     return gain
 
 
-def render(score, fetch, stems=None):
+def render(score, fetch, stems=None, *, stage=None, target=None):
     # All sections use the same linear room and the same gain history. Keep
     # intermediate floats off the heap, then quantize once at the stem outputs.
     with tempfile.TemporaryDirectory(prefix="torrid-score-") as temp:
         folder = Path(temp)
         total = np.zeros((score.frames, 2), dtype="f")
         for stem, dry, send in score.orchestra(fetch):
-            hall(dry, send, (3.5, 2.6, 3.0)[score.index], 3761+score.index)
-            del send
-            fader(dry, score)
-            group = tone(dry)
-            del dry
+            if stage is None:
+                hall(dry, send, (3.5, 2.6, 3.0)[score.index], 3761+score.index)
+                fader(dry, score)
+                group = tone(dry)
+            else:
+                group = stage(dry, send, stem, score)
+            del dry, send
             total += group
             np.save(folder/stem, group, allow_pickle=False)
             del group
-        gain = master(total, (-16.8, -15.8, -18.3)[score.index])
+        if target is None:
+            target = (-16.8, -15.8, -18.3)[score.index]
+        gain = master(total, target)
         del total
         if stems:
             stems.mkdir(parents=True, exist_ok=True)

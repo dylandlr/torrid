@@ -13,7 +13,13 @@ CACHE = Path(__file__).resolve().parents[2] / ".deps" / "versilian"
 REVISIONS = {
     "VSCO-2-CE": "28092772094b2d9f1148d84cea97f4545b8c687d",
     "VCSL": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+    "SalamanderGrandPiano": "3382bf9496bba2486f5ab0de55a264d1dfc38404",
 }
+PIANO = "SalamanderGrandPiano"  # Alexander Holm, CC BY 3.0. See the score credits.
+
+
+def upstream(repo):
+    return ("sfzinstruments" if repo == PIANO else "sgossner") + "/" + repo
 
 # VSCO labels middle C as C3. The harp and the VCSL piano use C4.
 PITCHED = {
@@ -42,6 +48,20 @@ PITCHED = {
     "piano": "Chordophones/Zithers/Grand Piano, Steinway B/Sus",
     "bowed": "Idiophones/Struck Idiophones/Vibraphone/Bowed",
     "psaltery": "Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck",
+    "grand": "Samples",
+    "bass_trem": "Strings/Solo Contrabass/Trem",
+    "cello_trem": "Strings/Cello Section/trem",
+    "viola_trem": "Strings/Viola Section/trem",
+    "bass_vib": "Strings/Solo Contrabass/SusVib",
+    "solo": "Strings/Solo Violin/Arco Vib",
+    "mute": "Brass/F Horn/mute",
+    "harmon": "Brass/Trumpet/harmonM-sus",
+    "second": "Brass/OldTrombone/Sustain",
+    "bassoon": "Woodwinds/Bassoon/sus",
+    "organ": "Aerophones/Edge-blown Aerophones/Pipe Organ/Quiet",
+    "pipes": "Aerophones/Edge-blown Aerophones/Pipe Organ/Quiet Pedal",
+    "great": "Aerophones/Edge-blown Aerophones/Pipe Organ/Loud",
+    "wire": "Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow",
 }
 PERCUSSION = {
     "gran_cassa": "BDrumNew_hit",
@@ -79,7 +99,7 @@ def catalog(repo, fetch):
         if not fetch:
             raise FileNotFoundError(f"Run with --fetch for the {repo} catalog")
         CACHE.mkdir(parents=True, exist_ok=True)
-        url = f"https://api.github.com/repos/sgossner/{repo}/git/trees/{revision}?recursive=1"
+        url = f"https://api.github.com/repos/{upstream(repo)}/git/trees/{revision}?recursive=1"
         with urllib.request.urlopen(url, timeout=60) as response:
             raw = response.read()
         if json.loads(raw)["sha"] != revision:
@@ -96,17 +116,24 @@ def root_note(part, name):
         return (42, 46, 49, 52, 54)[int(name[7])-1]
     if part in PERCUSSION:
         return 0
-    letter, sharp, octave = re.search(r"_([A-G])(#?)(\d)_", name + "_").groups()
-    middle = 1 if part in ("harp", "piano") else 2
+    letter, sharp, octave = re.search(r"_([A-G])(#?)(\d)_", Path(name).stem + "_").groups()
+    middle = 1 if part in ("harp", "piano", "grand") else 2
     return (int(octave) + middle)*12 + "C D EF G A B".index(letter) + bool(sharp)
 
 
-def get_bank(fetch=False):
+def get_bank(fetch=False, *, grand=False):
     instruments = {folder: part for part, folder in PITCHED.items()}
     voices = {}
     for repo in REVISIONS:
+        if repo == PIANO and not grand:
+            continue
         for row in catalog(repo, fetch):
             folder, _, name = row["path"].rpartition("/")
+            if repo == PIANO:
+                key = re.fullmatch(r"([A-G]#?\d)v(\d+)\.flac", name)
+                if not key:
+                    continue
+                name = f"grand_{key[1]}_v{key[2]}.wav"
             if not name.endswith(".wav"):
                 continue
             part = instruments.get(folder)
@@ -116,6 +143,8 @@ def get_bank(fetch=False):
                 continue
             match = re.search(r"_vl?(\d+)", name)
             layer = int(match[1]) if match else 1
+            if part == "solo":
+                layer = int(name.endswith("_f.wav")) + 1
             if part == "room_drum":
                 layer = ("pp", "mp", "mf", "f", "ff").index(re.search(r"hit_([pmf]+)", name)[1])
             root = root_note(part, name)
@@ -144,7 +173,7 @@ def ensure_samples(samples, fetch):
         elif fetch:
             repo, *parts = sample.path.parts
             filename = urllib.parse.quote("/".join(parts))
-            url = f"https://raw.githubusercontent.com/sgossner/{repo}/{REVISIONS[repo]}/{filename}"
+            url = f"https://raw.githubusercontent.com/{upstream(repo)}/{REVISIONS[repo]}/{filename}"
             with urllib.request.urlopen(url, timeout=60) as response:
                 data = response.read()
         else:
