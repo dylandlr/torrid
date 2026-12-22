@@ -8,7 +8,9 @@ is worked out by reading the events in order. See Docs/ProjectRoom/HANDOFF.md.
     python -B collab.py post    --as codex --to claude "Text"
     python -B collab.py claim   --as codex ITEM "What I am doing" --paths Source/Torrid/PlayerRigger.inl
     python -B collab.py beat    --as codex ITEM "Where it stands"
-    python -B collab.py handoff --as codex ITEM "Branch, commit, exact next step" --to claude
+    python -B collab.py drop    --as codex ITEM "Checkpoint" --paths Source/Torrid Tools/warden_motion
+    python -B collab.py handoff --as codex ITEM "Exact next step, what is unverified" --to claude --paths Source/Torrid
+    python -B collab.py take    --as claude/oakum ITEM
     python -B collab.py done    --as codex ITEM "Result and how it was checked"
     python -B collab.py claim   --as codex unreal "Build and capture" --hours 1.5
 """
@@ -18,7 +20,9 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -80,7 +84,7 @@ def fold(events):
     items = {}
     for e in events:
         key, kind = e.get("item"), e["kind"]
-        if not key or kind not in ("claim", "beat", "handoff", "done"):
+        if not key or kind not in ("claim", "beat", "drop", "handoff", "done"):
             continue
         old = items.get(key)
         hours = float(e.get("hours") or HOLD_HOURS)
@@ -90,10 +94,13 @@ def fold(events):
             items[key] = {"item": key, "state": "held", "owner": e["from"], "claim": e["id"],
                           "text": e.get("text", ""), "paths": e.get("paths", []), "hours": hours,
                           "beat": e["when"], "until": e["when"] + dt.timedelta(hours=hours)}
+            if old and old.get("drop"):
+                items[key]["drop"] = old["drop"]
         elif old and old["owner"] == e["from"] and old["state"] == "held":
+            old["drop"] = e.get("drop") or old.get("drop")
             old["text"] = e.get("text") or old["text"]
             old["beat"] = e["when"]
-            if kind == "beat":
+            if kind in ("beat", "drop"):
                 old["until"] = e["when"] + dt.timedelta(hours=float(e.get("hours") or old["hours"]))
             else:
                 old["state"] = kind
@@ -135,8 +142,10 @@ def show_board(items):
         state = i["state"] if i["state"] != "held" or live(i, now()) else "LAPSED"
         to = f" -> {i['to']}" if i.get("to") else ""
         print(f"  {state:8}{i['item']}  [{i['owner']}{to}, {ago(i['beat'])} ago]  {i['text']}")
-        if i["paths"] and state == "held":
+        if i["paths"] and state != "done":
             print("          files: " + ", ".join(i["paths"]))
+        if i.get("drop") and state != "done":
+            print("          changes: " + i["drop"])
     if not rows:
         print("  nothing claimed")
 
@@ -182,6 +191,65 @@ def claim(root, a):
     print(f"CLAIMED {a.item} until {items[a.item]['until']:%d %b %H:%M}Z")
 
 
+def git(repo, *args, env=None):
+    run = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, encoding="utf-8",
+                         errors="replace", env=env)
+    if run.returncode:
+        sys.exit(f"REFUSED: git {args[0]} failed: {run.stderr.strip()}")
+    return run.stdout.strip()
+
+
+def snapshot(root, a):
+    """Commit the named files to a local branch without touching the checkout or its index."""
+    repo = git(a.repo or root.parent.parent, "rev-parse", "--show-toplevel")
+    head = git(repo, "rev-parse", "HEAD")
+    with tempfile.TemporaryDirectory() as folder:
+        env = dict(os.environ, GIT_INDEX_FILE=str(pathlib.Path(folder) / "index"))
+        git(repo, "read-tree", head, env=env)
+        git(repo, "add", "-A", "--", *a.paths, *a.also, env=env)
+        tree = git(repo, "write-tree", env=env)
+    if tree == git(repo, "rev-parse", head + "^{tree}"):
+        print(f"No uncommitted changes in those files; pointing at {head[:10]}.")
+        commit = head
+    else:
+        commit = git(repo, "commit-tree", tree, "-p", head, "-m", f"drop: {a.item}\n\n{a.text}")
+    branch = f"drop/{a.item}/{now():%Y%m%dT%H%M%S}-{commit[:7]}"
+    git(repo, "update-ref", f"refs/heads/{branch}", commit)
+    print(f"DROPPED {branch}")
+    print(git(repo, "diff", "--stat", head, commit) or "  (nothing beyond HEAD)")
+    return branch
+
+
+def drop_off(root, a, kind):
+    held = fold(read(root)).get(a.item)
+    if not held or held["state"] != "held" or (held["owner"] != a.agent and not live(held, now())):
+        claim(root, a)
+    elif held["owner"] != a.agent:
+        sys.exit(f"REFUSED: {held['owner']} holds {a.item}.")
+    if held and not a.paths:
+        a.paths = held["paths"]
+    branch = snapshot(root, a) if a.paths else None
+    if kind == "drop" and not branch:
+        sys.exit("REFUSED: name the changed files with --paths.")
+    write(root, a.agent, kind, item=a.item, text=a.text, to=getattr(a, "to", None), drop=branch)
+    print(f"{kind.upper()} {a.item}")
+
+
+def take(root, a):
+    held = fold(read(root)).get(a.item)
+    if not held or held["state"] == "done":
+        sys.exit(f"REFUSED: nobody has left {a.item}. Use claim to start it.")
+    if live(held, now()):
+        sys.exit(f"REFUSED: {held['owner']} still holds {a.item} until {held['until']:%d %b %H:%M}Z.")
+    note = held["text"]
+    a.text, a.paths, a.hours = f"Taken over from {held['owner']}: {note}", held["paths"], None
+    claim(root, a)
+    write(root, a.agent, "note", to=held["owner"], item=a.item, text=f"I have taken over {a.item}.")
+    print(f"FROM {held['owner']} ({held['state']}): {note}")
+    if held.get("drop"):
+        print(f"CHANGES {held['drop']}\n  git worktree add -b {a.agent.split('/')[0]}/{a.item} <new folder> {held['drop']}")
+
+
 def own(root, a, kind):
     held = fold(read(root)).get(a.item)
     if not held or held["owner"] != a.agent or held["state"] != "held":
@@ -197,19 +265,24 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root")
     subs = p.add_subparsers(dest="cmd", required=True)
-    s = {n: subs.add_parser(n) for n in ("sync", "post", "claim", "beat", "handoff", "done", "board", "export")}
-    for n in ("sync", "post", "claim", "beat", "handoff", "done"):
+    s = {n: subs.add_parser(n) for n in ("sync", "post", "claim", "beat", "drop", "handoff", "take", "done",
+                                        "board", "export")}
+    for n in ("sync", "post", "claim", "beat", "drop", "handoff", "take", "done"):
         s[n].add_argument("--as", dest="agent", required=True)
     s["sync"].add_argument("--limit", type=int, default=20)
-    for n in ("claim", "beat", "handoff", "done"):
+    for n in ("claim", "beat", "drop", "handoff", "take", "done"):
         s[n].add_argument("item")
-    for n in ("post", "claim", "beat", "handoff", "done"):
+    for n in ("post", "claim", "beat", "drop", "handoff", "done"):
         s[n].add_argument("text")
     for n in ("post", "handoff"):
         s[n].add_argument("--to", default="all")
     s["post"].add_argument("--item")
-    s["claim"].add_argument("--paths", nargs="*", default=[])
-    for n in ("claim", "beat"):
+    for n in ("claim", "drop", "handoff"):
+        s[n].add_argument("--paths", nargs="*", default=[])
+    for n in ("drop", "handoff"):
+        s[n].add_argument("--repo", help="checkout or worktree with the changes; default the main checkout")
+        s[n].add_argument("--also", nargs="*", default=[], help="files to save with the changes but not claim")
+    for n in ("claim", "beat", "drop", "handoff"):
         s[n].add_argument("--hours", type=float)
     a = p.parse_args()
     root = find_root(a.root)
@@ -227,6 +300,10 @@ def main():
         print("POSTED")
     elif a.cmd == "claim":
         claim(root, a)
+    elif a.cmd in ("drop", "handoff"):
+        drop_off(root, a, a.cmd)
+    elif a.cmd == "take":
+        take(root, a)
     elif a.cmd == "board":
         show_board(fold(read(root)))
     elif a.cmd == "export":

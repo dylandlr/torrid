@@ -4,6 +4,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 TOOL = pathlib.Path(__file__).with_name("collab.py")
@@ -72,6 +73,65 @@ class Collab(unittest.TestCase):
         self.run_("claim", "--as", "codex", "a", "x")
         (self.root / "events" / "20990101T000000.000000Z-x.json").write_text("{", encoding="utf-8")
         self.assertIn("held", self.run_("board")[0])
+
+    def repo(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        self.git("init", "-q")
+        for key, value in (("user.name", "t"), ("user.email", "t@t"), ("core.autocrlf", "false")):
+            self.git("config", key, value)
+        (repo / "Source").mkdir()
+        (repo / "Source" / "a.txt").write_text("one\n")
+        (repo / "gone.txt").write_text("x\n")
+        (repo / ".gitignore").write_text("secret.*\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "base")
+        (repo / "Source" / "a.txt").write_text("two\n")
+        (repo / "Source" / "new.txt").write_text("new\n")
+        (repo / "Source" / "secret.key").write_text("no\n")
+        (repo / "other.txt").write_text("not mine\n")
+        return repo
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root / "repo"), *args], capture_output=True,
+                              encoding="utf-8", check=True).stdout
+
+    def test_handoff_carries_uncommitted_work_and_leaves_checkout_alone(self):
+        repo = self.repo()
+        before = self.git("status", "--porcelain")
+        head = self.git("rev-parse", "HEAD")
+        out, code = self.run_("handoff", "--as", "codex", "oak", "Next: package", "--to", "claude",
+                              "--repo", str(repo), "--paths", "Source/new.txt", "--also", "Source")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(before, self.git("status", "--porcelain"))
+        self.assertEqual(head, self.git("rev-parse", "HEAD"))
+        out, code = self.run_("take", "--as", "claude/oak", "oak")
+        self.assertIn("Next: package", out)
+        branch = next(l.split()[1] for l in out.splitlines() if l.startswith("CHANGES"))
+        self.assertEqual(self.git("show", branch + ":Source/a.txt"), "two\n")
+        self.assertEqual(self.git("ls-tree", "-r", "--name-only", branch).split(),
+                         [".gitignore", "Source/a.txt", "Source/new.txt", "gone.txt"])
+        self.assertIn("REFUSED", self.run_("take", "--as", "gemini", "oak")[0])
+        self.assertIn("I have taken over oak", self.run_("sync", "--as", "codex")[0])
+
+    def test_checkpoint_survives_a_sudden_stop(self):
+        repo = self.repo()
+        self.run_("claim", "--as", "codex", "oak", "x", "--paths", "Source")
+        out, code = self.run_("drop", "--as", "codex", "oak", "checkpoint", "--repo", str(repo), "--hours", "0.0001")
+        self.assertEqual(code, 0, out)
+        self.assertIn("still holds", self.run_("take", "--as", "claude/oak", "oak")[0])
+
+    def test_lapsed_item_can_be_taken_with_its_checkpoint(self):
+        repo = self.repo()
+        self.run_("claim", "--as", "codex", "oak", "x", "--paths", "Source", "--hours", "0.001")
+        self.run_("drop", "--as", "codex", "oak", "checkpoint", "--repo", str(repo))
+        time.sleep(4)
+        self.assertIn("CHANGES drop/oak/", self.run_("take", "--as", "claude/oak", "oak")[0])
+
+    def test_nobody_can_hand_off_or_take_held_work(self):
+        self.run_("claim", "--as", "codex", "oak", "x")
+        self.assertIn("REFUSED", self.run_("handoff", "--as", "claude/a", "oak", "x")[0])
+        self.assertIn("REFUSED", self.run_("take", "--as", "claude/a", "oak")[0])
 
     def test_export_is_json(self):
         self.run_("claim", "--as", "codex", "a", "x")
