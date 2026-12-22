@@ -277,10 +277,20 @@ Torrid build running; checked by process list before the claim).
   `GASP_Mannequin_route_1..8.png` (same shot times), JSONs alongside.
 - What the captures show: Oakum walks, runs, sprints, turns and jumps on
   GASP's motion matching with hood, mantle, coat and boots following the body.
-  The arm swing on Oakum reads smaller than on the mannequin and the sprint
-  lean is weaker, so the arm and spine chains deserve a closer look (one
-  Oakum spine bone receives four mannequin spine bones; the retarget pose for
-  the arms is auto-aligned, not hand-set). No limb explodes, no foot slides
+  **Correction (found reviewing the stills, not caught when this was first
+  written up):** this is more than muted arm swing. In `route_5` and
+  `route_7`, `SK_Rigger_Base`'s bare arm/sleeve mesh hangs loose behind
+  Oakum's back (crossing the belt in `route_5`), while the armoured
+  sleeve/hand leader-pose children (Coat, Gloves, Cuffs) hang straight down
+  and do not swing with the body at all — the mannequin's arms pump normally
+  at the same points. So the base mesh is only partly following the
+  retargeter, and at least the arm-bearing garment layers are not following
+  it at all; this reads as a leader-pose binding gap on the arm chain, not
+  (only) a retarget-pose amplitude issue. One Oakum spine bone still receives
+  four mannequin spine bones, and the arm retarget pose is auto-aligned, not
+  hand-set — both need redoing. Needs an in-editor look once Unreal is free
+  (close-ups: `/mnt/project-files/visual-updates/2026-12-22/4-animation-test.jpg`,
+  flagged by the visual-updates thread). No limb explodes, no foot slides
   worse than the mannequin's in these shots. The 1 m body offset seen in the
   diagnostics is the child-actor slot's own transform, the same for every
   GASP override character.
@@ -350,10 +360,15 @@ Local copies of all profiles: `Previews/Studio/GASPTest/*profile*`.
   matching through a hand-written IK Rig and a duplicated GASP retargeter,
   with the whole layered figure following, at no extra cost over GASP's own
   character.
-- The rough edges are where the plan expected them: no IK Rig template
-  matches Oakum's naming, arm swing and sprint lean are muted (retarget pose
-  and the one-spine-for-five collapse), `patella_*` and `flap_*` get no
-  motion, head and hands ride as leader-pose children.
+- The rough edges are mostly where the plan expected them, plus one found
+  late: no IK Rig template matches Oakum's naming; the one-spine-for-five
+  collapse and an auto-aligned (not hand-set) arm retarget pose leave arm
+  swing and sprint lean muted; **the base-mesh arm and at least the arm-
+  bearing garment leader-pose children (Coat, Gloves, Cuffs) don't follow the
+  retargeter at all in some frames** (base arm swings loose behind the back,
+  armoured sleeve hangs static — needs an in-editor fix, not yet done);
+  `patella_*` and `flap_*` get no motion; head and hands ride as leader-pose
+  children.
 - Mesh to MetaHuman needs a real head mesh and the owner at the editor for
   the cloud step.
 - Against the uncommitted OakumLeather work: same 64-bone skeleton per
