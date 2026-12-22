@@ -256,3 +256,46 @@ on DylPC until they go onto the dashboard.
 Session ended at 21:04Z to hand the editor to Old Chimes; the throwaway
 project keeps every asset above, so the next session resumes at the arm
 alignment and the movement route.
+
+### Steps 5-7 result: Oakum on GASP motion matching, side by side (PIE, 22:30Z)
+
+Second editor session, nothing else on the GPU (no game, no other editor or
+Torrid build running; checked by process list before the claim).
+
+- `BP_Oakum` now carries the whole figure: `SK_Rigger_Base` plus Face, Hands,
+  Legs, Coat, Hood, Boot, Belt, Cuffs, Gloves, Hide, Mantle, Seams, Sleeves
+  and Trim as leader-pose children (added to the Blueprint through
+  `SubobjectDataSubsystem`, compiled and saved).
+- GASP 5.9 spawns `SandboxCharacter_Mover` by default; it ignores
+  `AddMovementInput`, so for the scripted route `GM_Sandbox`'s default pawn
+  was switched to `SandboxCharacter_CMC` (CharacterMovement). That is a test
+  convenience only, not a change to GASP's shipped setup.
+- Route (26 s, same for both figures): walk 200 cm/s east, run 500 north with
+  a jump, sprint 700 west with a jump, 90-degree turns, stop. Both figures
+  reach every speed and both jumps land (pawn Z 88 -> 216 and 188 -> 88).
+  Captures: `Previews/Studio/GASPTest/GASP_Oakum_route_1..8.png` and
+  `GASP_Mannequin_route_1..8.png` (same shot times), JSONs alongside.
+- What the captures show: Oakum walks, runs, sprints, turns and jumps on
+  GASP's motion matching with hood, mantle, coat and boots following the body.
+  The arm swing on Oakum reads smaller than on the mannequin and the sprint
+  lean is weaker, so the arm and spine chains deserve a closer look (one
+  Oakum spine bone receives four mannequin spine bones; the retarget pose for
+  the arms is auto-aligned, not hand-set). No limb explodes, no foot slides
+  worse than the mannequin's in these shots. The 1 m body offset seen in the
+  diagnostics is the child-actor slot's own transform, the same for every
+  GASP override character.
+- Frame time, measured as the editor tick delta inside the route (PIE
+  viewport, HighResShot stalls included in the max):
+
+| Figure in GASP gym | ticks | mean ms | median ms | p95 ms |
+|---|---|---|---|---|
+| Oakum Rigger via `RTG_UEFN_to_Oakum` (15 skeletal meshes) | 1245 | 15.82 | 13.9 | 23.92 |
+| GASP's own UEFN mannequin (1 skeletal mesh) | 1173 | 17.22 | 13.99 | 35.75 |
+
+  Retargeting Oakum's full layered figure costs nothing measurable over the
+  mannequin at this scene size; both sit around 14 ms median, bound by the
+  editor's game thread, not the GPU.
+- Two editor traps worth recording: an unfocused editor throttles PIE to
+  3-8 fps (`bThrottleCPUWhenNotForeground`, now off in the throwaway
+  project's per-user settings), and a CSV profile started from Python came
+  out ragged, hence the tick-delta measure.
