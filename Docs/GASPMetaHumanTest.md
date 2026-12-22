@@ -198,3 +198,25 @@ Heron is the quay bird (`A_Heron_Flap`, `A_Heron_Glide`), not a face. Orso is
 the Moth Salt Fish proprietor (`Art/Moth/SK_Orso.fbx`, Brine's 64-bone body
 with 38 facial controls). Oakum's own `SK_Rigger_Face` is the morph-target
 face the plan wants compared, so that is the first input; Orso is the second.
+
+### Step 5 prep: the Oakum pawn for GASP's sandbox (done headless)
+
+GASP shows its extra characters through a `VisualOverride` child-actor slot on
+`SandboxCharacter_CMC`: each `Blueprints/RetargetedCharacters/BP_*` is a tiny
+actor (scene root + one SkeletalMeshComponent running `ABP_GenericRetarget`,
+which copies the pose from the pawn's UEFN mannequin through the IK Retargeter
+named in its `ik_retargeter_map`). The Oakum version follows the same pattern:
+
+- `/Game/Workshop/GASPTest/ABP_OakumRetarget`: duplicate of
+  `ABP_GenericRetarget` with `ik_retargeter` defaulting to `RTG_UEFN_to_Oakum`.
+- `/Game/Workshop/GASPTest/BP_Oakum`: duplicate of `BP_Manny` whose mesh
+  component template now holds `SK_Rigger_Base` and `ABP_OakumRetarget`
+  (edited through `SubobjectDataSubsystem`, compiled, verified by spawning:
+  mesh and anim class read back correctly).
+- Only the base body is in the Blueprint; Oakum's garment parts
+  (`SK_Rigger_Coat`, `_Hood`, `_Boot`, ...) follow as leader-pose children
+  at runtime in the capture script, the way Torrid layers them.
+
+Editor-side script `Intermediate`-free: everything above was built with
+`UnrealEditor-Cmd -run=pythonscript -nullrhi` on the throwaway project, no
+editor window, while the machine's screen was in use.
