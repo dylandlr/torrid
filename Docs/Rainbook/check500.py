@@ -17,7 +17,7 @@ def clean(s):
     return ' '.join(s.replace('\\n',' ').split())
 
 pdf=PdfReader('Torrid-The-Last-Storm.pdf')
-assert len(pdf.pages)==540
+assert len(pdf.pages)==600
 ids={p.indirect_reference.idnum:i for i,p in enumerate(pdf.pages,1)}
 links=set()
 refs=[]
@@ -54,7 +54,7 @@ for i,t in names.items():
     if i in terms:contains(p,terms[i].upper() if 509<=i<=516 else terms[i])
 assert all(i in terms for i in range(214,310,2))
 jumps(2,517)
-jumps(3,5,19,39,46,69,98,110,116,501,517,525,537)
+jumps(3,5,19,39,46,69,98,110,116,501,509,517,525,537,541)
 jumps(116,117,*range(118,214,12),*range(214,310,16))
 jumps(117,490,498,*range(310,490,20))
 witness=records('witnesses')
@@ -130,24 +130,72 @@ for ix,r in enumerate(records('glossary')):
     else:
         contains(p,r[0])
         jumps(p,537,538,539,540)
-assert set(fields)==set(range(5,116))|set(range(118,498))|set(range(501,541))
+from warrants import evidence_text
+extra=records('abyss')
+assert [int(r[0]) for r in extra]==list(range(541,601))
+assert {int(r[0]) for r in extra if r[1]=='paper'}==set(evidence_text) and len(evidence_text)==9
+assert {k for k in uses if k.startswith('a')}=={f'a{i:02}' for i in range(43) if i!=14}
+assert {k for k in uses if k.startswith('b')}=={f'b{i:02}' for i in range(1,6)}
+assert uses['a02']==2
+assert sum(k.startswith(('n','v','a')) for k in uses)==275
+jumps(541,542)
+jumps(589,597)
+jumps(597,589)
+jumps(542,543,552,566,572,580,596)
+for n,(_,key,layout,t,term,story,alt) in enumerate(extra,541):
+    contains(n,t)
+    if n!=541:
+        jumps(n,541,542,3)
+        contains(n,story)
+    if term:contains(n,term)
+    expected='a'+key if key.isdigit() else key.removeprefix('w')
+    assert plates[n]==([] if expected=='paper' else [expected]),(n,plates[n],key)
+    assert alt and len(alt)>26,n
+    if expected!='paper':
+        assert '/XObject' in pdf.pages[n-1]['/Resources'],n
+assert set(fields)==set(range(5,116))|set(range(118,498))|set(range(501,601))
+if '--sages' in sys.argv:
+    sages=PdfReader('Sages-of-the-Abyss.pdf')
+    assert len(sages.pages)==60 and sages.page_labels==[str(i) for i in range(541,601)]
+    subids={p.indirect_reference.idnum:i for i,p in enumerate(sages.pages,541)}
+    for n,p in enumerate(sages.pages,541):
+        assert clean(p.extract_text())==texts[n],n
+        dests={subids[a.get_object()['/Dest'][0].idnum] for a in p['/Annots']}
+        assert dests=={target for i,target in links if i==n and target!=3},(n,dests)
+    print('Chapter text, page labels and link destinations checked on 60 pages')
 print(len(links),'internal link pairs,',len(refs),'handbook references,',len(uses),'distinct illustrations')
 print(len(names),'public headings and',len(terms)+10,'technical names')
 print(sum(map(len,fields.values())),'printed fields on',len(fields),'pages matched the source text')
 
-def check_epub():
+def check_epub(first=1):
     """Compare the actual packaged book with the print edition and its manuscript."""
     matched=external=0
-    with ZipFile('Torrid-The-Last-Storm.epub') as book:
+    path='Torrid-The-Last-Storm.epub' if first==1 else 'Sages-of-the-Abyss.epub'
+    with ZipFile(path) as book:
         assert book.testzip() is None
         assert book.read('mimetype')==b'application/epub+zip'
         package=ET.fromstring(book.read('EPUB/book.opf'))
+        contents=ET.fromstring(book.read('EPUB/nav.xhtml'))
+        assert contents.find('.//{*}h1').text==package.find('.//{*}title').text
+        entries=[int(a.get('href').split('#page')[1]) for a in contents.findall('.//{*}a') if '#page' in a.get('href')]
+        assert entries==list(range(first,601))
         pages=[t.get('idref') for t in package.findall('.//{*}itemref')]
-        assert pages==[f'ip{i:03}' for i in range(1,541)]
-        for n in range(1,541):
+        assert pages==[f'ip{i:03}' for i in range(first,601)]
+        for n in range(first,601):
             doc=ET.fromstring(book.read(f'EPUB/p{n:03}.xhtml'))
             visible=clean(' '.join(doc.find('.//{*}body').itertext())).casefold()
             assert doc.find(f'.//*[@id="page{n}"]') is not None
+            if n>=541:
+                img=doc.find('.//{*}img')
+                assert extra[n-541][-1] in img.get('alt'),n
+                if n in (589,597):
+                    other=597 if n==589 else 589
+                    assert f'p{other}.xhtml' in [a.get('href') for a in doc.findall('.//{*}a')],n
+                if n==541 and first==541:
+                    assert 'sages of the abyss' in img.get('alt').casefold()
+                    visible+=' '+img.get('alt').casefold()
+                for s in evidence_text.get(n,[]):
+                    assert clean(s).casefold() in visible,(n,s)
             for part in fields.get(n,[]):
                 assert part.casefold() in visible,(n,part)
                 matched+=1
@@ -163,7 +211,8 @@ def check_epub():
                 assert len(rows)==5
                 for j,row in enumerate(rows):
                     assert [c.text for c in row]==[f'{j*25}%',f'{get_x(j/4):.4g}',f'{get_y(j/4):.4g}'],(n,j)
-    print('EPUB',matched,'fields,',external,'external references and 48 tables matched')
+    print(path,matched,'fields,',external,'external references,',48 if first==1 else 0,'motion tables and nine document descriptions matched')
 
 if '--epub' in sys.argv:
     check_epub()
+    check_epub(541)

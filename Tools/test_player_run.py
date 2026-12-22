@@ -5,13 +5,16 @@ from PIL import Image,ImageStat,ImageChops
 from movies import executable
 R=Path(__file__).resolve().parents[1]
 editor='--editor' in sys.argv
+record='--record' in sys.argv  # editor run that writes the reference stills instead of comparing
+tag_override=sys.argv[sys.argv.index('--tag')+1] if '--tag' in sys.argv else ''  # separate output folder and flags for a face study
+extra=sys.argv[sys.argv.index('--flags')+1].split() if '--flags' in sys.argv else []
 edition=sys.argv[sys.argv.index('--edition')+1] if '--edition' in sys.argv else 'Rigger'
 assert re.fullmatch('[A-Za-z][A-Za-z0-9_]{1,31}',edition)
 weave='--weave' in sys.argv or edition in ('Brine','Marl')
 length=480 if weave else 338
-tag=edition+('EditorQA' if editor else 'Play')
+tag=(tag_override or edition)+('EditorQA' if editor else 'Play')
 user=R/'Saved'/tag
-out=R/'Previews'/edition
+out=R/'Previews'/(tag_override or edition)
 log=R/'Saved/Logs'/(tag+'.log')
 user.mkdir(exist_ok=True);out.mkdir(exist_ok=True)
 ue=Path(os.getenv('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
@@ -21,6 +24,7 @@ args+=['-AshStairs','-WideCity','-HandsStudy','-Rigger','-RiggerFilm',f'-RiggerE
        '-NoScreenMessages','-RenderOffscreen','-windowed','-ResX=1600','-ResY=900','-ForceRes','-Unattended',
        '-NoSound','-NoSplash','-NoLiveCoding','-NoP4',f'-UserDir={user}',f'-Abslog={log}']
 if weave:args+=['-Weave']
+args+=extra
 flags=dict(check=True,creationflags=subprocess.CREATE_NO_WINDOW)
 if '--read' not in sys.argv:
     start=time.time()
@@ -60,7 +64,7 @@ for index,label in shots:
         assert frame.size==size and ImageStat.Stat(frame.convert('L')).stddev[0]>10,(index,label)
         crop=frame.convert('RGB').crop((340,68,1260,890))
         dest=out/(label+'.png')
-        if editor:
+        if editor and not record:
             with Image.open(dest) as ref:
                 diff=ImageChops.difference(crop,ref.convert('RGB').crop((340,68,1260,890)))
                 stats[label]=round(sum(ImageStat.Stat(diff).mean)/3,4)
@@ -68,7 +72,7 @@ for index,label in shots:
     print('PASS',label,stats.get(label,''),flush=True)
 assert {0,1,2,3,4,5,6,11,12}.issubset(actions),actions
 (out/(tag+'.json')).write_text(json.dumps(dict(actions=actions,frames=length,fit=fits,clock=24,parity=stats,samples=samples),indent=2))
-if editor:assert max(stats.values())<8,stats
+if editor and not record:assert max(stats.values())<8,stats
 else:
     ff=str(executable())
     dst=out/(edition+'.mp4')

@@ -1,0 +1,46 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Torrid — main character and heron to AAA</title>
+<style>
+*{box-sizing:border-box}body{background:#111516;color:#e9e7df;margin:0 auto;padding:24px clamp(18px,3vw,54px);max-width:1900px;font:15px/1.4 "Segoe UI",sans-serif}
+h1{font:normal clamp(33px,3.3vw,55px)/1.15 Georgia,serif;letter-spacing:-.04em;margin:0}h2{font:normal 27px Georgia,serif;margin:28px 0 8px}small{font:12px/1.5 Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#efb67f}
+p{color:#abb5b4;max-width:90ch}a{color:#dfd9c9}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}figure{margin:0;min-width:0}figure img{width:100%;display:block;background:#090d0e;object-fit:contain}figcaption{font:13px Consolas,monospace;color:#99acae;padding:6px 0}
+table{border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:4px 14px 4px 0;border-bottom:1px solid #303738}
+</style>
+<header><small>TORRID &nbsp; / &nbsp; CANAL RIGGER &amp; QUAY HERON</small><h1>Main character and heron to AAA</h1>
+<p>Edition <b>Oakum</b> is the canal rigger rebuilt on the anatomical foundation with true-scale 4K cloth, leather and brass, LODs and a sewn seam layer. The golden quay heron is a rigged clockwork machine replacing the single fal shell. Every Unreal frame below is an editor capture; Blender frames are labelled. <a href="../../Docs/RiggerAAA.md">Rigger notes</a> · <a href="../../Docs/Heron.md">Heron notes</a> · <a href="index.html">Production room</a></p></header>
+<h2>Oakum in the editor (Ash Stairs, 24 fps fixed step)</h2>
+<div class=grid>
+<figure><img src="../Oakum/Outfit.png" alt="Oakum outfit"><figcaption>Outfit · Unreal editor</figcaption></figure>
+<figure><img src="../Oakum/Dressed.png" alt="Oakum dressed"><figcaption>Dressed fitting · Unreal editor</figcaption></figure>
+<figure><img src="../Oakum/Foundation.png" alt="Oakum foundation"><figcaption>Foundation under the garments · Unreal editor</figcaption></figure>
+<figure><img src="../Oakum/Palm.png" alt="Oakum palm"><figcaption>Camera hands at the 80K budget · Unreal editor</figcaption></figure>
+<figure><img src="../Oakum/Sprint.png" alt="Oakum sprint"><figcaption>Sprint · Unreal editor</figcaption></figure>
+<figure><img src="../Oakum/Fit0.png" alt="Oakum Blender fit"><figcaption>Fit 0 · Blender studio</figcaption></figure>
+</div>
+<h2>Quay heron: fal shell and rebuild</h2>
+<div class=grid>
+<figure><img src="../Heron/Source_Quarter.png" alt="fal heron"><figcaption>fal TRELLIS shell, 162K tris · Blender, matched camera</figcaption></figure>
+<figure><img src="../Heron/Rebuilt_Quarter.png" alt="rebuilt heron"><figcaption>Rebuild, 88K tris, 35 bones, flap frame 10 · Blender, same camera</figcaption></figure>
+<figure><img src="../Heron/Perch_Quarter.png" alt="perched heron"><figcaption>Perch clip · Blender</figcaption></figure>
+<figure><img src="../Heron/Shell_Heron.png" alt="heron shell in editor"><figcaption>Shell on the quay orbit · Unreal editor (-HeronShell)</figcaption></figure>
+<figure><img src="../Heron/Editor_Heron.png" alt="skinned heron in editor"><figcaption>Skinned heron on the quay orbit · Unreal editor</figcaption></figure>
+<figure><img src="../Heron/Editor_Alarm.png" alt="alarm"><figcaption>Market alarm shot · Unreal editor</figcaption></figure>
+</div>
+<h2>Brine through the hair pipeline (edition Bistre)</h2>
+<div class=grid>
+<figure><img src="../Bistre/Brine_Profile_Ochre.png" alt="Ochre profile"><figcaption>Ochre · Blender, matched profile</figcaption></figure>
+<figure><img src="../Bistre/Brine_Profile_Bistre.png" alt="Bistre profile"><figcaption>Bistre · same camera; mass tucked behind the strands (Silhouette.json)</figcaption></figure>
+<figure><img src="../Bistre/Brine_Rear_Ochre.png" alt="Ochre rear"><figcaption>Ochre · rear</figcaption></figure>
+<figure><img src="../Bistre/Brine_Rear_Bistre.png" alt="Bistre rear"><figcaption>Bistre · rear</figcaption></figure>
+<figure><img src="../Bistre/Inspect.png" alt="Bistre in the editor"><figcaption>Bistre close view · Unreal editor (-Bistre)</figcaption></figure>
+<figure><img src="../Bistre/Unhood.png" alt="Bistre unhooded"><figcaption>Bistre unhooded fit · Unreal editor</figcaption></figure>
+</div>
+<p><a href="../Heron/Turntable.mp4">Heron turntable (Blender, flap loop)</a> · <a href="../../Docs/Pipelines/Ears.md">Ear pipeline</a> · <a href="../../Docs/Pipelines/Hair.md">Hair pipeline</a></p>
+<h2>Numbers</h2>
+<table><tr><th>Item</th><th>Before</th><th>Oakum / rebuild</th></tr>
+<tr><td>Hands and gloves</td><td>293,176 tris each</td><td>80,000 each, max 0.010 cm from the sculpt</td></tr>
+<tr><td>Garment materials</td><td>flat shared twill, painted hide</td><td>16 cm Loom weft, 12 cm grain and alloy on UV1, dye from the atlas, lens glass</td></tr>
+<tr><td>LODs</td><td>none</td><td>LOD1/LOD2 on all 14 skinned meshes</td></tr>
+<tr><td>Seams</td><td>none</td><td>welts and 3,718 stitches on a skinned layer, 102,824 tris</td></tr>
+<tr><td>Heron</td><td>1 shell, vertex-shader flap, 2K maps</td><td>35 bones, 8 clips at 30 fps, 4K base/normal/MR, chest clockwork</td></tr>
+</table>
+</html>

@@ -1,0 +1,55 @@
+{
+  "tag": "aaa-character-1",
+  "url": "https://github.com/dylandlr/torrid/releases/tag/untagged-0cdf51d3f1783382f39a",
+  "draft": true,
+  "prerelease": false,
+  "target": "claude/project-thread-rah3mb",
+  "assets": {
+    "Art_Heron.tar.gz": {
+      "local": 73680590,
+      "remote": 73680590,
+      "state": "uploaded"
+    },
+    "Art_Player_Bistre_Brine.tar.gz": {
+      "local": 741679994,
+      "remote": 741679994,
+      "state": "uploaded"
+    },
+    "Art_Player_Bistre_Marl.tar.gz": {
+      "local": 512772797,
+      "remote": 512772797,
+      "state": "uploaded"
+    },
+    "Art_Player_Oakum.tar.gz": {
+      "local": 521771123,
+      "remote": 521771123,
+      "state": "uploaded"
+    },
+    "Content_Heron.tar.gz": {
+      "local": 89716858,
+      "remote": 89716858,
+      "state": "uploaded"
+    },
+    "Content_Workshop_Player_Brine.tar.gz": {
+      "local": 1010426860,
+      "remote": 1010426860,
+      "state": "uploaded"
+    },
+    "Content_Workshop_Player_Marl.tar.gz": {
+      "local": 659174397,
+      "remote": 659174397,
+      "state": "uploaded"
+    },
+    "Content_Workshop_Player_Oakum.tar.gz": {
+      "local": 155723225,
+      "remote": 155723225,
+      "state": "uploaded"
+    },
+    "SHA256SUMS": {
+      "local": 761,
+      "remote": 761,
+      "state": "uploaded"
+    }
+  },
+  "sizes_match": true
+}

@@ -1,4 +1,4 @@
-"""Reflowable companion to the 540-page print book. Run book.py --epub.
+"""Reflowable companion to the 600-page print book. Run book.py --epub.
 
 Use the same prose and headings as the print edition. Only the maps, graphs,
 cover and detail views need rasterization. Poppler supplies pdftoppm.
@@ -86,6 +86,8 @@ def render(b,folder):
             args.extend([flag,str(2*v)])
         run([*args,b.file,str(folder/'print')],check=True)
     region(1,1,0,0,600,800)
+    region(541,541,0,0,600,800)
+    for n in b.evidence_text:region(n,n,0,0,600,390)
     region(110,115,40,110,520,356)
     region(215,309,46,154,508,247,True)
     for i in [169,173,175,177,190]:
@@ -152,8 +154,8 @@ def page(b,n):
         return (head()+art()+para(flow[0])+row(517,'A first visit to Vey in eight pages')
                 +para('Start anywhere. Pages 39–45 give seven possible endings. “Proposal” marks a possible addition to Vey. The numbers in this edition match the illustrated book. Use Contents to choose a chapter.'))
     if n==3:
-        opening=''.join(row(p,b.pages[p],line(163+i*70)) for i,p in enumerate([5,19,39,46,69,98,110,116]))
-        return head()+opening+row(117,'Nine illustrated stories')+row(501,'Government steam')+row(509,'Eight historical machines')+row(517,'City guide')+row(525,'Steam inventions')+row(537,'Glossary')
+        opening=''.join(row(p,b.pages[p],line(157+i*66)) for i,p in enumerate([5,19,39,46,69,98,110,116]))
+        return head()+opening+row(117,'Nine illustrated stories')+row(501,'Government steam')+row(509,'Eight historical machines')+row(517,'City guide')+row(525,'Steam inventions')+row(537,'Glossary')+row(541,'Sages of the Abyss')
     if n in (4,500):
         a,z=(604,692) if n==4 else (560,616)
         text=' '.join(t for y,t in runs if a<=y<=z)
@@ -221,56 +223,94 @@ def page(b,n):
             t,s=b.studies[k]
             html+=f'<section><h2>{esc(t)}</h2>'+figure('v'+str(154+k),t)+para(s)+'</section>'
         return html+row(502,b.names[502])
+    if n>=541:
+        k,kind,title,term,story,alt=b.abyss[n]
+        if n==541:
+            return label(story)+head()+figure(k,alt)+row(542,b.headings[542])
+        artkey=f'print{n}' if k=='paper' else k
+        result=label(b.a_parts.get(b.a_division(n),'A story at Net Wharf'))+head(title,term)
+        result+=figure(artkey,alt,'',kind=='portrait')+body()
+        if n==542:
+            result+=''.join(row(p,t) for p,t in b.a_parts.items())
+        if n in b.a_related:
+            dest=b.a_related[n]
+            result+=row(dest,b.headings[dest])
+        if n in b.a_ballot:
+            result+=row(*b.a_ballot[n])
+        if n in b.evidence_text:
+            result+='<aside><h2>On the drawing</h2>' if n in (581,591,593,598) else '<aside><h2>On the document</h2>'
+            result+=''.join(map(para,b.evidence_text[n]))+'</aside>'
+        return result
     assert 537<=n<=540
     return head()+''.join(row(t,word,s) for word,t,s in b.read('glossary')[(n-537)*7+1:(n-536)*7])
 
-def wrap(b,n):
+def wrap(b,n,chapter=False):
     title=b.headings[n]
     marker=f'<span epub:type="pagebreak" role="doc-pagebreak" id="page{n}" title="{n}" aria-label="{n}"></span>'
     if n==1:return doc(title,marker+page(b,1),' class="cover"')
-    home=116 if 118<=n<310 else 117 if 310<=n<=497 else 517 if n>=517 else 501 if n>501 else 3
-    home_text={3:'Contents',116:'Archive and cabinet',117:'Nine tales',517:'City guide',501:'Government steam'}
+    if n==541 and chapter:
+        cover=f'<a href="{name(542)}"><img src="art/print541.jpg" alt="Torrid · Sages of the Abyss. {esc(b.abyss[n][4])}. {esc(b.abyss[n][-1])}"/></a>'
+        return doc(title,marker+cover,' class="cover"')
+    home=542 if n>=541 else 116 if 118<=n<310 else 117 if 310<=n<=497 else 517 if n>=517 else 501 if n>501 else 3
+    home_text={542:'Sages of the Abyss',3:'Contents',116:'Archive and cabinet',117:'Nine tales',517:'City guide',501:'Government steam'}
     back=jump(home,home_text[home]) if home!=n else jump(3,'Contents') if n!=3 else jump(2,'Introduction')
+    if n==542:back=jump(541,b.a_volume) if chapter else jump(3,'Contents')
     top=f'<header><span class="headerno">{n:03}</span>{back}</header>'
     nav=[(3,'Contents'),(517,'Guide'),(537,'Terms')]
-    if n<540:nav.append((n+1,'Next'))
-    if n>=537:nav=[(3,'Contents'),(517,'Guide'),(537,'Auction'),(538,'City life'),(539,'Steam'),(540,'Machines')]
+    if n<600:nav.append((n+1,'Next'))
+    if 537<=n<=540:nav=[(3,'Contents'),(517,'Guide'),(537,'Auction'),(538,'City life'),(539,'Steam'),(540,'Machines'),(541,'Sages of the Abyss')]
+    if n>=541:
+        nav=[] if chapter else [(3,'Contents')]
+        if n>541:nav.append((n-1,'Previous'))
+        nav.append((542,'In this chapter'))
+        if n<600 and n!=541:nav.append((n+1,'Next'))
     bottom='<footer>'+''.join(jump(i,t) for i,t in nav if i!=n)+'</footer>'
     return doc(title,marker+top+'<main>'+page(b,n)+'</main>'+bottom)
 
-def navigation(b):
+def navigation(b,chapter=False):
     sections={1:'Torrid · The Last Storm',**b.pages,500:'Homeward'}
     sections.update({3:'Contents',4:'The night Vey’s clock stopped the rain'})
+    if chapter:sections={p:t for p,t in sections.items() if p>=541}
+    title='Torrid · '+(b.a_volume if chapter else 'The Last Storm')
     starts=sorted(sections)
     toc=''
-    for a,z in zip(starts,starts[1:]+[541]):
+    for a,z in zip(starts,starts[1:]+[601]):
         sub=''
         if a>=5 and z-a>1:
             for n in range(a,z):
                 if 214<=n<490 and n%2:continue
-                title=b.names.get(n,b.headings[n])
-                sub+='<li>'+jump(n,f'{n:03}  {title}')+'</li>'
+                entry=b.names.get(n,b.headings[n])
+                sub+='<li>'+jump(n,f'{n:03}  {entry}')+'</li>'
         toc+='<li>'+jump(a,f'{a:03}  {sections[a]}')+('<ol>'+sub+'</ol>' if sub else '')+'</li>'
-    plist=''.join(f'<li><a href="{name(n)}#page{n}">{n}</a></li>' for n in range(1,541))
-    return doc('Contents','<nav epub:type="toc" id="toc"><h1>Torrid · The Last Storm</h1><ol>'+toc
+    plist=''.join(f'<li><a href="{name(n)}#page{n}">{n}</a></li>' for n in range(starts[0],601))
+    return doc('Contents','<nav epub:type="toc" id="toc"><h1>'+esc(title)+'</h1><ol>'+toc
                +'</ol></nav><nav epub:type="page-list" hidden="hidden"><h2>Print pages</h2><ol>'+plist+'</ol></nav>')
 
 def package(files):
+    first=1 if name(1) in files else 541
+    if first==1:
+        uuid='8f7f7625-c318-4d98-8e06-337b06763f2b'
+        volume='The Last Storm'
+        description='An illustrated guide to Vey, its last rain and the people who need it. Reflowable edition keyed to the 600 print pages.'
+    else:
+        uuid='0269fe32-be72-416f-82e4-6f3457fa7041'
+        volume='Sages of the Abyss'
+        description='The railway gives a house of sixteen people one seat. A blind upholsterer forced to advise the president of Vey makes sure the president sits in it. An illustrated story from The Last Storm, pages 541–600.'
     items=[]
     for path in files:
         media={'css':'text/css','xhtml':'application/xhtml+xml','jpg':'image/jpeg'}[path.split('.')[-1]]
         code=Path(path).stem
-        props={'nav.xhtml':' properties="nav"','art/print1.jpg':' properties="cover-image"'}.get(path,'')
+        props={'nav.xhtml':' properties="nav"',f'art/print{first}.jpg':' properties="cover-image"'}.get(path,'')
         items.append(f'<item id="i{code}" href="{path}" media-type="{media}"{props}/>')
-    spine=''.join(f'<itemref idref="ip{i:03}"/>' for i in range(1,541))
+    spine=''.join(f'<itemref idref="ip{i:03}"/>' for i in range(first,601))
     return f'''<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="en">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-  <dc:identifier id="bookid">urn:uuid:8f7f7625-c318-4d98-8e06-337b06763f2b</dc:identifier>
+  <dc:identifier id="bookid">urn:uuid:{uuid}</dc:identifier>
   <dc:language>en</dc:language>
-  <dc:title>Torrid · The Last Storm</dc:title>
+  <dc:title>Torrid · {volume}</dc:title>
   <dc:creator>Torrid World and Design Archive</dc:creator>
-  <dc:description>An illustrated guide to Vey, its last rain and the people who need it. Reflowable edition keyed to the 540 print pages.</dc:description>
+  <dc:description>{description}</dc:description>
   <meta property="dcterms:modified">2026-12-22T00:01:00Z</meta>
 </metadata>
 <manifest>{''.join(items)}</manifest>
@@ -291,6 +331,7 @@ def check(files,b):
         if path!='nav.xhtml':
             n=int(path[1:4])
             visible=' '.join(' '.join(xml.itertext()).split())
+            if n==541:visible+=' '+xml.find('.//{*}img').get('alt')
             assert xml.find(f'.//*[@id="page{n}"]') is not None
             for ix,p in enumerate(b.flow[n]):
                 if n==2 and ix==1:continue   # instructions are specific to each format
@@ -308,7 +349,7 @@ def check(files,b):
     assert referenced=={k for k in files if k.endswith('.jpg')}
     manifest=ET.fromstring(package(files))
     assert len({el.get('id') for el in manifest.findall('.//{*}item')})==len(files)
-    print('EPUB',len(referenced),'art and diagram files,',links,'internal links,',len(b.headings),'print pages')
+    print('EPUB',len(referenced),'art and diagram files,',links,'internal links,',sum(path.startswith('p') and path.endswith('.xhtml') for path in files),'print pages')
 
 def write_book(path,files):
     with ZipFile(path,'w') as book:
@@ -324,19 +365,24 @@ def write_book(path,files):
         assert archive.testzip() is None
     print(path,path.stat().st_size)
 
-def publish(b):
-    files={'nav.xhtml':navigation(b),'book.css':CSS}
+def compose(b,chapter=False):
+    files={'nav.xhtml':navigation(b,chapter),'book.css':CSS}
     ids=set()
-    for n in range(1,541):
-        html=wrap(b,n)
+    for n in range(541 if chapter else 1,601):
+        html=wrap(b,n,chapter)
         files[name(n)]=html
         for img in ET.fromstring(html).findall('.//{*}img'):
             ids.add(Path(img.get('src')).stem)
+    return files,ids
+
+def publish(b):
+    files,ids=compose(b)
+    chapter,part=compose(b,True)
     with TemporaryDirectory() as temp:
         root=Path(temp)
         render(b,root)
         rasters={f'print{int(p.stem.split("-")[1])}':p for p in root.glob('print-*.png')}
-        for key in sorted(ids):
+        for key in sorted(ids|part):
             printed=key.startswith('print')
             path=rasters[key] if printed else b.art[key]
             buf=BytesIO()
@@ -344,6 +390,9 @@ def publish(b):
                 im=src.convert('RGB')
                 if not printed:im.thumbnail((1000,1240),Image.Resampling.LANCZOS)
                 im.save(buf,'JPEG',quality=91 if printed else 81,subsampling=0 if printed else 2,optimize=True)
-            files[f'art/{key}.jpg']=buf.getvalue()
+            if key in ids:files[f'art/{key}.jpg']=buf.getvalue()
+            if key in part:chapter[f'art/{key}.jpg']=buf.getvalue()
+    check(chapter,b)
+    write_book(Path('Sages-of-the-Abyss.epub'),chapter)
     check(files,b)
     write_book(Path(b.file).with_suffix('.epub'),files)

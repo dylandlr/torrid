@@ -31,9 +31,10 @@ items+=[(a,"n"+str(i),b,d) for i,(a,h,b,d) in enumerate(read("neighbours"),50)]
 assert len(items)==105
 exec(Path("labels.py").read_text(encoding="utf-8-sig"))
 pages={5:"The witnesses",19:"A walk through Vey",39:"Seven rulings",46:"The workshop",69:"The Ninth Tank",98:"The twelfth basin",110:"The city survey",116:"Finding your way"}
-file="Torrid-The-Last-Storm.pdf"
+standalone="--sages" in sys.argv
+file="Sages-of-the-Abyss.pdf" if standalone else "Torrid-The-Last-Storm.pdf"
 c=Canvas(file,pagesize=(600,800),pageCompression=1,invariant=1)
-c.setTitle("TORRID   /   The Last Storm")
+c.setTitle("TORRID   /   "+("Sages of the Abyss" if standalone else "The Last Storm"))
 c.setAuthor("Torrid   ·   World & design archive")
 ink="#13292B";paper="#F5EFDF";gold="#E8BE79";rust="#92391D"
 refs=dict(s.split("\t") for s in Path("plates.tsv").read_text(encoding="utf8").splitlines())
@@ -42,10 +43,19 @@ ratio={k:a/b for k,f in art.items() for a,b in [Image.open(f).size]}
 # Keep the original game captures. Embed JPEGs for PDF readers without WebP support.
 embedded=dict(art)
 for key,path in art.items():
-    if path.endswith('.webp'):
-        stream=BytesIO()
-        with Image.open(path) as im:
-            im.convert("RGB").save(stream,'JPEG',quality=92,optimize=True)
+    # The independent chapter uses the full publication plates. In the collected
+    # volume, size the reference sheets to the print area. Leave original files,
+    # production stills, the opening book and the nine full-page tales untouched.
+    if standalone: continue
+    if key.startswith(('a','b')): limit,quality=1376,84
+    elif key.startswith('o'): limit,quality=1190,86
+    elif key.startswith('v') and not 48<=int(key[1:])<138: limit,quality=1190,81
+    else: continue
+    stream=BytesIO()
+    with Image.open(path) as im:
+        im.thumbnail((limit,limit),Image.Resampling.LANCZOS)
+        im.convert("RGB").save(stream,'JPEG',quality=quality,optimize=True)
+    if stream.tell()<Path(path).stat().st_size or path.endswith('.webp'):
         stream.seek(0)
         embedded[key]=ImageReader(stream)
 used={}
@@ -103,6 +113,13 @@ def body(x,y,s,w,z=14,f="R",color=None):
             say(x,y+z,ln,f,z,color);y+=z*1.36
         y+=7
     return y-7
+if standalone:
+    c.addPageLabel(0,style='D',start=541)
+    exec(Path("abyss.py").read_text(encoding="utf-8-sig"))
+    c.save()
+    assert len(PdfReader(file).pages)==60
+    print(file,Path(file).stat().st_size)
+    sys.exit(0)
 start(1,"The Last Storm",True)
 plate("n29",0,165,600,635,True)
 box(0,0,600,165,ink)
@@ -122,14 +139,20 @@ foot("Reader’s guide");c.showPage()
 start(3,"Contents",True)
 say(46,85,"Contents","R",48)
 for i,((n,title),sub) in enumerate(zip(pages.items(),["How a child who fell overboard grew up to decide a city’s fate","A buried orchard, a dry canal and a shelter under the tram line","What becomes of the passengers and the rain","Working robots, masks and a tram rescue suit","Where did six hundred cups of drinking water go?","How four neighbours fight an eviction over a water bill","Six routes through Vey inspired by real cities","City stories, inventions, diagrams and nine illustrated tales"])):
-    y=139+i*70
+    y=133+i*66
     box(46,y-31,508,.6,gold);say(47,y,"%03d"%n,"M",15,gold)
     say(117,y,title,"R",24);say(117,y+24,sub,"I",13)
-    link(n,40,y-30,520,69)
-say(46,683,"501    /    GOVERNMENT STEAM     +     EIGHT HISTORICAL MACHINES","M",13,gold)
-link(501,41,661,510,33)
+    link(n,40,y-30,520,65)
+box(46,633,508,.6,gold)
+say(46,656,"501  Government steam","M",13,gold)
+say(258,656,"509  Eight historical machines","M",13,gold)
+link(501,41,636,206,28)
+link(509,248,636,303,28)
 for x,target,t in [(46,517,"City guide"),(210,525,"Steam inventions"),(421,537,"Glossary")]:
-    say(x,720,str(target)+"  "+t,"M",13,gold);link(target,x-2,699,152,37)
+    say(x,684,str(target)+"  "+t,"M",13,gold);link(target,x-2,665,163,26)
+box(46,698,508,.6,gold)
+say(46,731,"541","M",15,gold);say(117,731,"Sages of the Abyss","R",24)
+link(541,40,705,518,41)
 foot("Volume one");c.showPage()
 start(4,"Hessa on the Suspended Ferry",True)
 plate("4",0,0,600,502,True)
@@ -278,8 +301,8 @@ plate("5",0,0,600,278,True)
 say(48,339,"Notes on the plates","R",35)
 for y,label,txt in [
 (382,"01    /    THE STORY","Vey, Greater Vey and Ash Stairs are the project’s accounts of the city. The seven endings show what can happen when you choose where the last rain falls. Only one happens in a single playthrough."),
-(499,"02    /    PROPOSED DESIGNS","The missing water at the Ninth Tank, the eviction at the twelfth basin, the maps, the inventions and the nine tales explore possible additions to Vey. Each diagram follows one part of a machine under ideal conditions."),
-(616,"03    /    THE ART","Game views, film stills and workshop designs sit alongside 233 illustrations made with fal. An early model can differ from the object in the story. The book’s source register lists each picture by page and file.")]:
+(499,"02    /    PROPOSED DESIGNS","The Ninth Tank, the twelfth basin, the city plans, the inventions and the nine tales explore possible additions to Vey. The Net Wharf case in Sages of the Abyss is a proposed story set the day before the sale."),
+(616,"03    /    THE ART","Game views, film stills and workshop designs sit alongside 275 illustrations made with fal and five objects modelled in Blender for Sages of the Abyss. The art register lists the pictures by page and file.")]:
     say(48,y,label,"M",11,gold);assert body(48,y+12,txt,493,14)<y+111
 foot("Expanded illustrated edition");c.showPage()
 start(500,"Homeward",True)
@@ -292,9 +315,10 @@ say(300,727,"T O R R I D     /     I","M",12,paper,.5);link(3,0,510,600,280)
 c.showPage()
 exec(Path("steam.py").read_text(encoding="utf-8-sig"))
 exec(Path("guide.py").read_text(encoding="utf-8-sig"))
+exec(Path("abyss.py").read_text(encoding="utf-8-sig"))
 c.save()
 out=PdfReader(file)
-assert len(out.pages)==540
+assert len(out.pages)==600
 for i,p in enumerate(out.pages,1):
     text=p.extract_text()
     assert text.strip() and (i>=537 or 517<=i<=524 or i==3 or 110<=i<=117 or 490<=i<=498 or (214<=i<490 and i%2) or "/XObject" in p["/Resources"]),i
