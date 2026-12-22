@@ -81,6 +81,15 @@
     // stage she reaches and the stop it framed, and at the Ice cart stop whether the ice was set down during it once
     // the camera had settled there (BenchTravel after the stop begins), and at what second of film.
     static constexpr double BenchPorterLead=9.;
+    // Her clock is wall time and the film's is a fixed 1/12 s a frame, so a lead fixed in film seconds lands the
+    // set-down at a different second of film at every frame time: round 11 (about 105 ms frames) framed it at
+    // 108.5 s, round 12 (about 178 ms) set it down at 100.7 s, before the camera had settled at 102.5 s. So the
+    // release now aims the set-down at BenchPorterAim s of film after the camera settles, from her haul's wall time
+    // (BenchPorterHaul: release to stage 3 was 25.0 s in round 12's Morning log, with no holds) and the film seconds
+    // a wall second buys at the frame times just measured (BenchFrameMs, a running mean). The duck-reading
+    // condition and the latest release, when the stop begins, are unchanged.
+    static constexpr double BenchPorterHaul=25.,BenchPorterAim=7.5;
+    double BenchFrameMs=0.;
     int BenchPorterHold=0,BenchPorterSeen=-1,BenchPorterSetDown=-1;    // hold: 0 none, 1 holding, 2 released
     double BenchPorterSetDownAt=-1.;    // the second of film the bench first saw her at stage 3, the ice set down
     bool BenchDuckDone=false;
@@ -99,8 +108,8 @@
         const FBenchStop& Ice=BenchRoute[BenchIceStop()];
         PorterFailed=false;BenchPorterHold=2;
         RetireMarketAudio();
-        UE_LOG(LogTemp,Display,TEXT("BENCH porter seating released (bench only) at frame %d, %.1f s into the film and %.1f s before the %s stop; the market loops mount again with her cart"),
-            N,T,Ice.Start-T,Ice.Name);
+        UE_LOG(LogTemp,Display,TEXT("BENCH porter seating released (bench only) at frame %d, %.1f s into the film and %.1f s before the %s stop, frames %.0f ms; the market loops mount again with her cart"),
+            N,T,Ice.Start-T,Ice.Name,BenchFrameMs);
     }
     double BenchWall=0.;
     TArray<double> BenchTimes;
@@ -257,7 +266,12 @@
         if(FScreenshotRequest::IsScreenshotRequested())return;
         auto Fail=[](const TCHAR* Why){UE_LOG(LogTemp,Error,TEXT("BENCH fail %s"),Why);FPlatformMisc::RequestExit(false);};
         const double Now=FPlatformTime::Seconds();
-        if(BenchWall>0.)BenchTimes.Add((Now-BenchWall)*1000.);
+        if(BenchWall>0.)
+        {
+            const double FrameMs=(Now-BenchWall)*1000.;
+            BenchTimes.Add(FrameMs);
+            BenchFrameMs=BenchFrameMs>0.?BenchFrameMs*.9+FrameMs*.1:FrameMs;
+        }
         BenchWall=Now;
         const int N=BenchFrame;
         const double T=double(N)/BenchRate;
@@ -281,7 +295,9 @@
             BenchMeterOn(true);
         }
         const int IceStop=BenchIceStop();
-        if(BenchPorterHold==1 && (Index>=IceStop || (T>=BenchRoute[IceStop].Start-BenchPorterLead && (BenchDuckDone || !BenchMeter))))BenchReleasePorter(N,T);
+        const double FilmPerWall=BenchFrameMs>0.?(1000./BenchRate)/BenchFrameMs:1.;
+        const double ReleaseAt=BenchRoute[IceStop].Start+BenchTravel+BenchPorterAim-BenchPorterHaul*FilmPerWall;
+        if(BenchPorterHold==1 && (Index>=IceStop || (T>=ReleaseAt && (BenchDuckDone || !BenchMeter))))BenchReleasePorter(N,T);
         FocusStock();TickCopper(1./BenchRate);ReviewDockets(1./BenchRate);
         if(BenchPorterHold==2 && PorterStage!=BenchPorterSeen)
         {
