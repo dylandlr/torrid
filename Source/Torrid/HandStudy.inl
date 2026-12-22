@@ -22,6 +22,12 @@
 #include "Components/PointLightComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Animation/MorphTarget.h"
+#if WITH_EDITOR
+#include "Rendering/SkeletalMeshRenderData.h"
+#include "Rendering/SkeletalMeshLODRenderData.h"
+#include "Rendering/SkinWeightVertexBuffer.h"
+#endif
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -586,8 +592,9 @@ struct FViewer
         bool Full=false;
         if(Rigger.Active)
         {
+            Rigger.Leather.Start(P,Visible,Rigger.Dress);
             if(Rigger.Tailored&&Press(EKeys::F4)&&P->RiggerView)Rigger.Dress=(Rigger.Dress+1)%3;
-            if(Rigger.Tailored&&Visible&&P->RiggerView==3)Rigger.Dress=1;
+            if(Rigger.Tailored&&Visible&&P->RiggerView==3&&!Rigger.Leather.Live)Rigger.Dress=1;
             if(Rigger.Tailored&&Visible&&Press(EKeys::N))Rigger.Expression.Speak(P);
             if(Rigger.Iris&&Rigger.Tailored&&Visible&&Press(EKeys::X))Rigger.Expression.Speak(P,true);
             if(Rigger.Livery&&Rigger.Tailored&&Visible&&Press(EKeys::Z)&&Rigger.Expression.Age<0.)

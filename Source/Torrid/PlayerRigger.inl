@@ -3,6 +3,8 @@
 #include "PlayerJoints.inl"
 #include "PlayerDrape.inl"
 #include "PlayerExpression.inl"
+#include "OakumLeather.inl"
+#include "WardenHair.inl"
 struct FRigger
 {
     bool Active=FParse::Param(FCommandLine::Get(),TEXT("Rigger"));
@@ -63,6 +65,9 @@ struct FRigger
     FPlayerJoints Joints;
     FPlayerDrape Drape;
     FPlayerExpression Expression;
+    FOakumLeather Leather;
+    FWardenHair Locks;
+#include "OakumTest.inl"
     double CurrentSpeed=0.;
     bool Rebase=true;
     int LastGesture=0;
@@ -81,6 +86,8 @@ struct FRigger
     uint32 Seen=0;
     static USkeletalMesh* Asset(const TCHAR* Key)
     {
+        if(FOakumLeather::Layer(Key))
+            return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_%s.SK_Rigger_%s"),Key,Key));
         return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/SK_Rigger_%s.SK_Rigger_%s"),*PlayerEdition(),Key,Key));
     }
     USkeletalMeshComponent* Garment(ATidePawn* P,UPoseableMeshComponent* Lead,const TCHAR* Key,USkeletalMesh* Fitted=nullptr)
@@ -89,6 +96,11 @@ struct FRigger
         if(!Mesh||Mesh->GetSkeleton()!=Lead->GetSkinnedAsset()->GetSkeleton())return nullptr;
         auto* Piece=NewObject<USkeletalMeshComponent>(P);
         Piece->SetupAttachment(Lead);
+        // At rest the hands are at the belt. A close camera can exclude those
+        // bounds entirely while a hand reaches above the shoulder. Use the
+        // already expanded body bounds, including in the layered Vesper fit.
+        if(FOakumLeather::Enabled()&&(!FCString::Strcmp(Key,TEXT("Gloves"))||!FCString::Strcmp(Key,TEXT("Sleeves"))))
+            Piece->bUseAttachParentBound=true;
         Piece->SetSkeletalMesh(Mesh);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Piece->SetGenerateOverlapEvents(false);Piece->SetCanEverAffectNavigation(false);
@@ -245,6 +257,7 @@ struct FRigger
             if(HasFace&&Portrait.IsValid())Expression.Init(Portrait.Get());
             UE_LOG(LogTemp,Display,TEXT("BELL adaptive apron with IK clearance active"));
             if(!Foundation.IsValid()||!Portrait.IsValid())return false;
+            if(!Leather.Init(Base,Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get()))return false;
             if(!Loc[3].Read(Mesh,TEXT("BodyReach"),true)||!Loc[4].Read(Mesh,TEXT("BodyExamine"),true))return false;
             const auto& Ref=Mesh->GetRefSkeleton();
             if(!MatchCameraSide(Ref,Loc[3])||!MatchCameraSide(Ref,Loc[4]))return false;
@@ -369,6 +382,7 @@ struct FRigger
                 Legs->SetCastShadow(!Fitting);
             }
         }
+        if(Tailored&&Leather.Live)Locks.Show(Legs.Get(),Full&&Dress!=0);
         if(!World){Located=false;Move=0.;Run=0.;LastGesture=0;GestureWeight=0.;return 0.;}
         FVector D=P->RiggerOrigin-LastFoot;LastFoot=P->RiggerOrigin;D.Z=0;
         const double Yaw=P->RiggerYaw;
@@ -418,7 +432,9 @@ struct FRigger
         }
         if(P->RiggerView==3)
         {
-            Bounce->SetWorldLocation(P->RiggerOrigin+FRotator(0,Heading+(Sienna?17.:23.),0).Vector()*70.+FVector(0,0,Sienna?188.:186.));
+            const auto* RearPC=Leather.Live&&Leather.StartNear?P->GetWorld()->GetFirstPlayerController():nullptr;
+            const bool RearLook=RearPC&&(OakumRear||RearPC->IsInputKeyDown(EKeys::Backslash));
+            Bounce->SetWorldLocation(P->RiggerOrigin+FRotator(0,Heading+(RearLook?202.:Sienna?17.:23.),0).Vector()*70.+FVector(0,0,Sienna?188.:186.));
             Bounce->SetIntensity(Sienna?1105.f:Loom?1320.f:Iris?1610.f:2150.f);
         }
         else Bounce->SetIntensity(Loom&&Full?810.f:445.f);
@@ -495,13 +511,17 @@ struct FRigger
             Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase);
             Joints.Solve(Legs.Get(),Dt);
             Drape.Solve(P,Legs.Get(),Dt,CurrentSpeed,Heading,Rebase);
+            Leather.Animate(P,Legs.Get(),Dt,Rebase,Heading,CurrentSpeed,Run,LastGesture==4?GestureWeight:0.,LastGesture==3?GestureWeight:0.);
         }
         Legs->MarkRefreshTransformDirty();Legs->RefreshBoneTransforms();Legs->MarkRenderDynamicDataDirty();
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);
+        if(Tailored&&Leather.Live)Leather.Apply(Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get());
+        if(Tailored&&Leather.Live)Locks.Pose(Legs.Get(),Rebase,Dt);
     }
     void Proof(ATidePawn* P,APlayerController* PC,int Action)
     {
         P->bClean=true;
+        if(OakumProof){RecordLeather(P,PC);return;}
         if(FScreenshotRequest::IsScreenshotRequested())return;
         auto Key=[&](int Start,int End,FKey K)
         {
