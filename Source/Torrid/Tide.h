@@ -401,6 +401,10 @@ public:
     UPROPERTY() TMap<FString,TObjectPtr<UProceduralMeshComponent>> Shapes;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Actors;
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> People;
+    // The rebuilt quay heron: a skinned machine with clips. Null when only the .tide shell exists.
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> HeronMesh;
+    UPROPERTY() TArray<TObjectPtr<UAnimSequence>> HeronClips;
+    int32 HeronClip=-1;
     UPROPERTY() TObjectPtr<USkyLightComponent> Ambient;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Pool;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Sky;

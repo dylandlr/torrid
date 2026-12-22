@@ -33,6 +33,7 @@ AGENTS.md
 !/Art/Cases/
 /Art/Cases/*
 !/Art/Cases/ShopProfiles.inl
+!/Art/Pipeline/
 !/Art/Player/
 /Art/Player/*
 !/Art/Player/Opal/
