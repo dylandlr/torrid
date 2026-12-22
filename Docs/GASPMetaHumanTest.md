@@ -143,3 +143,58 @@ and the Paragon heroes in the sample are themselves driven through
 `Blueprints/RetargetedCharacters/ABP_GenericRetarget` plus an IK Retargeter
 from the UEFN Mannequin. So the Oakum retargeter is UEFN Mannequin -> Oakum
 Rigger, following the same path GASP uses for its own extra characters.
+
+### Steps 3-4: Oakum Rigger bone list and the IK Retargeter (done headless)
+
+Read with a transient SkeletalMeshComponent, the way `Tools/import_*.py` do:
+
+| Mesh | Bones | Skeleton |
+|---|---|---|
+| Oakum `SK_Rigger_Base` (and every `SK_Rigger_*` part) | 64 | `SK_Rigger_Legs_Skeleton` |
+| GASP `SKM_UEFN_Mannequin` (motion-matching source) | 93 | `SK_UEFN_Mannequin` |
+| GASP `SKM_Manny` (UE5 Manny, itself retargeted in GASP) | 161 | `SK_Mannequin` |
+
+Oakum's 64: root, pelvis, spine, chest, neck, head, per side clavicle /
+upper / lower / hand, 4 metacarpals, 5 x 3 digit bones, thigh / shin / foot /
+toe plus `patella_*` and `flap_*`. One spine bone (UEFN has five), one neck
+(UEFN two), no twist bones, no IK or weapon bones, no `attach`.
+
+What happened:
+
+- The IK Rig auto-template (`apply_auto_generated_retarget_definition`) does
+  not recognise Oakum's naming: it set the pelvis to `spine`, made the arm
+  chains `hand_L -> hand_L`, and produced no spine, neck, head, clavicle or
+  finger chains. So this skeleton needs a hand-written retarget definition,
+  the same class of gap as the Atelier retarget note in production state.
+- Hand-written rig `IK_OakumRigger` (30 chains named after the UEFN chains:
+  Root, Spine `spine->chest`, Neck, Head, Left/Right Clavicle, Arm
+  `upper->hand`, Leg `thigh->foot`, Toe, Thumb/Index/Middle/Ring/Pinky
+  `digitN_0->digitN_2`, four metacarpals; pelvis = `pelvis`). Auto FBIK then
+  worked (`AllOk`): one Full Body IK solver with LeftHandIK, RightHandIK,
+  LeftFootIK, RightFootIK goals, wired to the arm and leg chains. It warned
+  that its template expects `shoulder_*`, `forearm_*` and `spine_003`, which
+  Oakum lacks, so those per-bone FBIK settings were skipped.
+- `RTG_UEFN_to_Oakum` is a duplicate of GASP's own
+  `RTG_UEFN_to_UE5_Mannequin` (op stack: Pelvis Motion, Retarget FK Chains,
+  Blend to Source, Offset Goals, Speed Plant IK Goals, Run IK Rig, Pole
+  Vector Alignment, Remap Curves) with the target IK Rig swapped to
+  `IK_OakumRigger` and the target preview mesh set to `SK_Rigger_Base`.
+  Exact-name auto-mapping maps **30 of 30** target chains; no source chain
+  is left without a target. `auto_align_all_bones` was run for the
+  retarget pose; the result still needs a visual check in the editor.
+- Known mapping losses, by construction: UEFN's four spine bones collapse
+  onto `spine->chest`, two neck bones onto `neck`, twist bones are not
+  retargeted (Oakum has none), `patella_*` and `flap_*` get no motion from
+  the retarget (they are driven by Torrid's own code today), and the
+  `Remap Curves` op carries UEFN curve names that Oakum's meshes do not have.
+
+Assets live in the throwaway project under `/Game/Workshop/GASPTest/`
+(`IK_OakumRigger`, `RTG_UEFN_to_Oakum`). They are ordinary uassets and can be
+dropped into Torrid's `Content/Workshop/GASPTest/` later, with the source
+UEFN rig, if dyl wants the test inside Torrid.
+
+Mesh to MetaHuman candidate: `Art/Figures/Heron.glb` is not in the tree and
+the Heron under `Content/Workshop/Heron` is the bird (`A_Heron_Flap`,
+`A_Heron_Glide`), not a face; no Orso asset exists under Art or Content. The
+human face available is Oakum's own `SK_Rigger_Face`, which is also the
+morph-target face the plan wants compared, so that is the input used.
