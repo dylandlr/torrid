@@ -193,8 +193,8 @@ Assets live in the throwaway project under `/Game/Workshop/GASPTest/`
 dropped into Torrid's `Content/Workshop/GASPTest/` later, with the source
 UEFN rig, if dyl wants the test inside Torrid.
 
-Mesh to MetaHuman candidate: `Art/Figures/Heron.glb` is not in the tree and
-the Heron under `Content/Workshop/Heron` is the bird (`A_Heron_Flap`,
-`A_Heron_Glide`), not a face; no Orso asset exists under Art or Content. The
-human face available is Oakum's own `SK_Rigger_Face`, which is also the
-morph-target face the plan wants compared, so that is the input used.
+Mesh to MetaHuman candidates: `Art/Figures/Heron.glb` exists (8.9 MB) but the
+Heron is the quay bird (`A_Heron_Flap`, `A_Heron_Glide`), not a face. Orso is
+the Moth Salt Fish proprietor (`Art/Moth/SK_Orso.fbx`, Brine's 64-bone body
+with 38 facial controls). Oakum's own `SK_Rigger_Face` is the morph-target
+face the plan wants compared, so that is the first input; Orso is the second.
