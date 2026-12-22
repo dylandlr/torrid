@@ -1,0 +1,90 @@
+{
+  "M_Warden06_0": {
+    "Color": {
+      "size": [
+        4096,
+        4096
+      ],
+      "srgb": true,
+      "compression": "<TextureCompressionSettings.TC_DEFAULT: 0>"
+    },
+    "MR": {
+      "size": [
+        2048,
+        2048
+      ],
+      "srgb": false,
+      "compression": "<TextureCompressionSettings.TC_MASKS: 2>"
+    },
+    "Normal": {
+      "size": [
+        2048,
+        2048
+      ],
+      "srgb": false,
+      "compression": "<TextureCompressionSettings.TC_NORMALMAP: 1>"
+    }
+  },
+  "SK_Warden06": {
+    "slots": [
+      "/Game/WardenFoundry/M_Warden06_0.M_Warden06_0"
+    ],
+    "bones": 61
+  },
+  "M_WatchHelm_0": {
+    "Color": {
+      "size": [
+        4096,
+        4096
+      ],
+      "srgb": true,
+      "compression": "<TextureCompressionSettings.TC_DEFAULT: 0>"
+    },
+    "MR": {
+      "size": [
+        4096,
+        4096
+      ],
+      "srgb": false,
+      "compression": "<TextureCompressionSettings.TC_MASKS: 2>"
+    }
+  },
+  "SM_WatchHelm": {
+    "slots": [
+      "/Game/WardenFoundry/M_WatchHelm_0.M_WatchHelm_0"
+    ],
+    "bones": 0
+  },
+  "M_WardenHero_0": {
+    "Color": {
+      "size": [
+        4096,
+        4096
+      ],
+      "srgb": true,
+      "compression": "<TextureCompressionSettings.TC_DEFAULT: 0>"
+    },
+    "MR": {
+      "size": [
+        4096,
+        4096
+      ],
+      "srgb": false,
+      "compression": "<TextureCompressionSettings.TC_MASKS: 2>"
+    }
+  },
+  "SK_WardenHero": {
+    "slots": [
+      "/Game/WardenFoundry/M_WardenHero_0.M_WardenHero_0"
+    ],
+    "bones": 61
+  },
+  "Equipment": [
+    "Boot",
+    "Brass",
+    "Enamel",
+    "Iron",
+    "Lens",
+    "Red"
+  ]
+}
