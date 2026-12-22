@@ -1,0 +1,36 @@
+{
+  "with": {
+    "views": {
+      "closeup": {
+        "frames": 115,
+        "median_frame_ms": 6.075,
+        "p95_ms": 8.2179,
+        "median_gpu_ms": 5.536
+      },
+      "street": {
+        "frames": 1
+      }
+    },
+    "log": "Saved\\GroomCostPkg_Brine_on_wxyqu8g9\\Run.log"
+  },
+  "without": {
+    "views": {
+      "closeup": {
+        "frames": 115,
+        "median_frame_ms": 5.323,
+        "p95_ms": 7.6295,
+        "median_gpu_ms": 4.002
+      },
+      "street": {
+        "frames": 1
+      }
+    },
+    "log": "Saved\\GroomCostPkg_Brine_off_u543l484\\Run.log"
+  },
+  "delta": {
+    "closeup": {
+      "median_frame_ms": 0.752,
+      "median_gpu_ms": 1.534
+    }
+  }
+}

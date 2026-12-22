@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-17T19:40:00Z",
+  "updated": "2026-12-21T16:44:26Z",
   "agents": ["codex", "claude-code", "gemini"],
   "rules": "Docs/ProjectRoom/HANDOFF.md",
   "board": "Project Room artifact on claude.ai (Custom view)",
@@ -8,14 +8,14 @@
     {
       "id": "old-chimes-gaps",
       "title": "Old Chimes gaps pass",
-      "owner": "claude-code",
+      "owner": "codex",
       "state": "working",
-      "branch": "claude/old-chimes-gaps",
-      "base": "6a5dd3063d3a9b1547eeba6ac80d3f805712ffc4",
+      "branch": "codex/old-chimes-gaps",
+      "base": "f476f04cd4d725806852c2c97813a7c28ada0be5",
       "head": null,
-      "claimed": "2026-12-17T18:25:00Z",
-      "heartbeat": "2026-12-17T19:08:00Z",
-      "next": "Eight distinct vendor faces from existing sculpts, scored on the matched market cameras.",
+      "claimed": "2026-12-21T16:44:26Z",
+      "heartbeat": "2026-12-21T16:44:26Z",
+      "next": "Verify the round 11 market against current main and test the player route and save reload.",
       "remaining": [
         "vendor face variety",
         "tower crown and base variety",
@@ -26,7 +26,7 @@
         "fix the skyline standing-spot check",
         "re-run captures, metered films and the packaged build"
       ],
-      "resume": "Continue the Torrid Old Chimes gaps pass on branch claude/old-chimes-gaps (base 6a5dd30). Work the remaining list in order, one commit each. Fish Audio for voices, ElevenLabs for effects, fal for images, Blender for geometry. No new spending: Art/Moth/Orso_Count.wav and Art/Moth/Porter_Ice.wav are already rendered and paid for. Never push to main. End by reporting what is still short of the bar and what you did not verify."
+      "resume": "Use the Codex integration branch. Preserve the independent Claude checkouts and the physics configuration. Compare with 8bef018 and the round 11 captures before expanding Old Chimes. No new spend."
     },
     {
       "id": "project-room",

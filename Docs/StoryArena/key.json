@@ -1,0 +1,5 @@
+{
+ "A": "qwen35-9b",
+ "B": "llama31-8b",
+ "C": "ministral3-14b"
+}

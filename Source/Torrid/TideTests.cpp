@@ -369,9 +369,11 @@ void ATidePawn::SnapTest()
                 Checkpoint();
                 Resume();
             }
-            if(Shot==TEXT("Quay")||Shot==TEXT("Market")||Shot==TEXT("Copper")||Shot==TEXT("Airship")||Shot==TEXT("Alarm")||Shot==TEXT("QuayBook"))
+            if(Shot==TEXT("Quay")||Shot==TEXT("Market")||Shot==TEXT("Copper")||Shot==TEXT("Airship")||Shot==TEXT("Alarm")||Shot==TEXT("QuayBook")||Shot==TEXT("Heron"))
             {
                 LookAtStation(9); Act(0);
+                // The quay heron on its orbit above the east bank, framed from the lower quay.
+                if(Shot==TEXT("Heron")) { Position=FVector(-33500,827,520); View=FRotator(62,0,0); bClean=true;}
                 if(Shot==TEXT("Market")) { Position=FVector(-35980,-702,167); View=FRotator(11,6,0); bClean=true;}
                 if(Shot==TEXT("Airship")) {Position=FVector(-34730,682,167); View=FRotator(18,-9,0);bClean=true;}
                 if(Shot==TEXT("QuayBook")) { Previous=EPage::Walk;Page(EPage::Book); }

@@ -6,6 +6,14 @@
 
 ![The three Ash Stairs shop studies, from the salt arcade to the clock shop](../Previews/AshStairsRow.jpg)
 
+## Concept art
+
+Use the owner's **Dishonored Visual Archive** as the main visual reference for new Torrid concepts. Search its catalogue for the same design problem, then open the actual images. Pair each study with production art from Vey. For the harbour, try the Warden's shoulder plates, the enamel of the Old Chimes fountain or the red awnings over the ferry. Let the character's work and the cost of water determine what changes.
+
+Check the silhouette at a distance. At arm's length, show the feature that matters to the person using it. A rescuer needs to hear beneath a floor, so her cheek shade stops short of the ear. A passenger needs to tell which ticket brings them home by touch. Emboss one arrow and recess its mate. Show a second view when a hinge, a hand or a change of posture reveals how something works.
+
+See [Sages of the Abyss](Rainbook/Aether.md) for the reference studies and the resulting designs. Keep the archive itself private. Publish original Torrid art and credit the studies by name.
+
 ## The standard for a street in motion
 
 [Kevin Ngo's reference film](https://www.reddit.com/r/singularity/comments/1yjzp22/gpt_63_astra_unreal_blender_fal_made_in_18_hours/) sets the visual target. Check the [current district footage](Districts.html) and [street meetings](../Previews/City/Meetings.mp4) alongside the [source comparisons](SurfaceReview.html). Review movement from ordinary eye level, including a turn away from the shop fronts. The image needs to work when the player chooses where to look.

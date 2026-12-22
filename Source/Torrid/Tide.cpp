@@ -1,6 +1,7 @@
 #include "Tide.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
+#include "TidePhysics.h"
 #include "TideCinema.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/Texture2D.h"
@@ -31,6 +32,7 @@ ATidePawn::ATidePawn()
     Eye->bUsePawnControlRotation=false;
     Cinema=CreateDefaultSubobject<UTideCinema>(TEXT("Lantern"));
     Sound=CreateDefaultSubobject<UTideAudio>(TEXT("Acoustics"));
+    Physics=CreateDefaultSubobject<UTidePhysics>(TEXT("Mechanics"));
 }
 
 void ATidePawn::BeginPlay()
@@ -718,7 +720,9 @@ void ATidePawn::Tick(float Dt)
     Dt=FMath::Min(Dt,.06f);
     Clock+=Dt; Age+=Dt; SaveFlash-=Dt;
     if(State==EPage::Walk) NotifyTime-=Dt;
-    ON_SCOPE_EXIT { Animate(Dt); };
+    // The rig physics run after every pose of the frame, including the
+    // resident pass inside Animate, so steam and sway follow this frame's transforms.
+    ON_SCOPE_EXIT { Animate(Dt); if(Physics)Physics->Step(Dt,Eye?Eye->GetComponentLocation():FVector::ZeroVector); };
     Shutter=FMath::Max(0.f,Shutter-Dt*2.f);
     if(bFilm) FilmTime+=Dt;
     if(bTest)
