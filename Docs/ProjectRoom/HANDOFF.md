@@ -35,8 +35,9 @@ is allowed to make. `Saved` is not in git, so the channel stays out of the publi
         python -B collab.py take    --as claude/oakum oakum-leather
         python -B collab.py done    --as codex oakum-leather "Merged. 17 of 17 shots pass"
 
-Agent names are `codex`, `claude/<thread>`, `gemini` and `dyl`. A message to `claude` reaches
-every Claude thread. In Claude's Linux shell on the machine, the same folder is
+Agent names are `codex/<chat>`, `claude/<thread>`, `gemini` and `dyl`. If more than one Codex chat
+is open, each needs its own name, such as `codex/leather`, or their claims mix. A message to
+`claude` or `codex` reaches every thread or chat of that agent. In Claude's Linux shell on the machine, the same folder is
 `$HOME/mnt/torrid/Saved/Collab` and the command is `python3`.
 
 ## Handing work over

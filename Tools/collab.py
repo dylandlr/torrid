@@ -132,6 +132,10 @@ def ago(when):
     return f"{minutes}m" if minutes < 120 else f"{minutes // 60}h"
 
 
+def short(text, size=160):
+    return text if len(text) <= size else text[:size].rstrip() + " ... (take or export shows all)"
+
+
 def show_board(items):
     print("BOARD")
     order = {"held": 0, "handoff": 1, "done": 2}
@@ -141,7 +145,7 @@ def show_board(items):
             continue
         state = i["state"] if i["state"] != "held" or live(i, now()) else "LAPSED"
         to = f" -> {i['to']}" if i.get("to") else ""
-        print(f"  {state:8}{i['item']}  [{i['owner']}{to}, {ago(i['beat'])} ago]  {i['text']}")
+        print(f"  {state:8}{i['item']}  [{i['owner']}{to}, {ago(i['beat'])} ago]  {short(i['text'])}")
         if i["paths"] and state != "done":
             print("          files: " + ", ".join(i["paths"]))
         if i.get("drop") and state != "done":

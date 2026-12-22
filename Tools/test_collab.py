@@ -133,6 +133,11 @@ class Collab(unittest.TestCase):
         self.assertIn("REFUSED", self.run_("handoff", "--as", "claude/a", "oak", "x")[0])
         self.assertIn("REFUSED", self.run_("take", "--as", "claude/a", "oak")[0])
 
+    def test_board_shortens_long_notes_but_sync_does_not(self):
+        self.run_("claim", "--as", "codex/a", "oak", "word " * 100 + "END")
+        self.assertNotIn("END", self.run_("board")[0])
+        self.assertIn("END", self.run_("sync", "--as", "codex/b")[0])
+
     def test_export_is_json(self):
         self.run_("claim", "--as", "codex", "a", "x")
         self.assertEqual(json.loads(self.run_("export")[0])["items"][0]["owner"], "codex")
