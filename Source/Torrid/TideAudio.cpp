@@ -394,6 +394,8 @@ namespace TidePcm
             DrumWord(Bytes, Sample, 2);
         }
         return Bytes;
+    }
+
     // Procedural steam. The rig physics (UTidePhysics) ask for these by name
     // when no installed master exists in Content/AudioSource, so the machines
     // hiss, chuff, pop and drip without a paid render. Drop a WAV of the same
