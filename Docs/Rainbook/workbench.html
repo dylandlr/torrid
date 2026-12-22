@@ -1,0 +1,110 @@
+<dialog id="workshop" aria-labelledby="machineName">
+ <nav class="readbar">
+  <button class="ctrl" id="leavePress" autofocus>× Back</button>
+  <span class="mode">Torrid &nbsp; / &nbsp; The Weigh House</span>
+  <button class="ctrl" id="sourcePress">See the painting ↗</button>
+ </nav>
+ <div id="machine">
+  <section id="plates" aria-label="Mechanical studies">
+   <div class="row studytools">
+    <div class="mini" id="plateCount"></div>
+    <div class="tools">
+     <button class="ctrl" id="studyBack" aria-label="Previous study">←</button>
+     <button class="ctrl" id="studyNext" aria-label="Next study">→</button>
+     <button class="ctrl" id="studyZoom">Enlarge +</button>
+    </div>
+   </div>
+   <button id="still" aria-label="Enlarge mechanical study"><img id="study" alt=""></button>
+   <div class="studyCaption">
+    <div class="studynamebar">
+     <h3 id="studyName" aria-live="polite"></h3>
+     <button class="ctrl" id="showFilm"><span aria-hidden="true">▶</span> Watch the press</button>
+    </div>
+    <p id="studyInfo"></p>
+    <div id="plateButtons" role="group" aria-label="Choose a study"></div>
+   </div>
+  </section>
+  <section id="voting" tabindex="0" aria-label="Operate the recorder">
+   <div class="eyebrow">Vey &nbsp; / &nbsp; Rail order 41</div>
+   <h2 id="machineName">Council vote recorder</h2>
+   <p class="smallLead">The president of Vey makes twelve of her captive advisers vote on her orders. Each adviser has a key. Press it for yes or leave it up for no.</p>
+   <div class="voteRow">
+    <span class="mini" id="setting">The council’s vote</span>
+    <div><button class="plain" id="clearKeys">Clear</button><button class="plain" id="restoreKeys">Load order 41</button></div>
+   </div>
+   <div id="seatKeys" role="group" aria-label="Twelve voting keys"></div>
+   <button id="proxy" aria-pressed="true">
+    <span class="proxyButton" aria-hidden="true">V</span>
+    <span><strong>Clerk’s key</strong><span>Cut a notch for a vote cast on somebody’s behalf.</span></span>
+    <strong id="proxyState">On</strong>
+   </button>
+   <div class="row verdict">
+    <button id="punch" class="cta">Turn the handle</button>
+    <span class="mini" id="totals" role="status"></span>
+   </div>
+   <div id="pressOutput" hidden>
+    <div class="voteRow">
+     <span id="side" class="mini">Council copy</span>
+     <button class="plain" id="reverse">Turn over ↔</button>
+    </div>
+    <div id="punchCard"></div>
+   </div>
+   <p id="reading" aria-live="polite"></p>
+   <button id="fileCase" class="presslink">Check the paper records <span aria-hidden="true">↗</span></button>
+   <details id="buildnotes">
+    <summary>How the machine works</summary>
+    <p>The painted recorder on page 563 has sixteen keys. Two at each end are for the clerk. The numbered keys in the middle belong to the twelve advisers. Only the red clerk’s key changes the edge of the ballot.</p>
+    <p>In this Blender study, pressing a numbered key drives oil through a copper line. A small piston slides a brass block over a punch. A pin on the turning shaft drives a single bar down across all twelve positions.</p>
+    <p>The blocks fill the gap between the bar and the selected punches. A spring returns each punch as the bar rises. Turn the handle once and only the selected punches cut holes. A separate blade can cut a V at the edge.</p>
+    <p>Use the arrows to inspect the eight views of order 41. The controls let you try other votes on a fresh slip. The eight views and the moving sections show the original vote. Choose Watch the press to compare two seats at the same instant.</p>
+   </details>
+  </section>
+ </div>
+</dialog>
+<dialog id="film" aria-label="Order 41 in motion">
+ <nav class="readbar">
+  <button class="ctrl" id="leaveFilm" autofocus>× Back</button>
+  <span class="mode">Rail order 41 &nbsp; / &nbsp; Camera studies</span>
+  <span class="mini" id="filmCounter">Frame 01 / 97</span>
+ </nav>
+ <div id="filmBody">
+  <div id="filmStage">
+   <video id="reel" muted playsinline preload="auto" aria-label="Vote recorder in motion" aria-describedby="filmText"></video>
+   <span class="mini" id="loadingFilm" hidden>Loading camera…</span>
+   <div id="reelError" role="alert" hidden><p>This browser couldn’t open the film.</p><button class="ctrl" id="seeSection">See the stills</button></div>
+  </div>
+  <section id="filmGuide">
+   <div id="angles" role="group" aria-label="Camera angle">
+    <button class="ctrl" data-view="line" aria-pressed="true">04 · Yes</button>
+    <button class="ctrl" data-view="blank" aria-pressed="false">05 · No</button>
+    <button class="ctrl" data-view="crank" aria-pressed="false">Crank</button>
+   </div>
+   <div id="filmControls">
+    <button class="ctrl" id="roll">Play</button>
+    <input id="playhead" aria-label="Animation frame" type="range" min="1" max="97" step="1" value="1">
+    <button class="ctrl" id="prevFrame" aria-label="Back one frame">−</button>
+    <button class="ctrl" id="nextFrame" aria-label="Forward one frame">+</button>
+   </div>
+   <div id="filmStops" role="group" aria-label="Go to a moment">
+    <button data-frame="1">Start</button>
+    <button data-frame="24">Keys set</button>
+    <button data-frame="32">Notch</button>
+    <button data-frame="39">Cut</button>
+    <button data-frame="54">Lowest point</button>
+    <button data-frame="97">Release</button>
+   </div>
+   <div class="moment" id="filmMoment" aria-live="polite" aria-atomic="true">
+    <span class="mini" id="filmStamp">Half speed</span>
+    <h2 id="filmTitle"></h2>
+    <p id="filmText"></p>
+   </div>
+   <p id="filmHint">Pause at the lowest point. Switch between the two seats and watch the space above the spring.</p>
+   <details id="filmNotes">
+    <summary>Read the entire sequence</summary>
+    <p>As the keys go down, seven blocks slide into position. At frame 24 the clerk starts to turn the handle. The red key has selected a small blade. At frame 32 it cuts a notch in the edge of the ballot.</p>
+    <p>At frame 39 the steel tips reach the paper under the seven selected blocks. At frame 54 the bar reaches the bottom. The fourth punch is through the slip. The fifth has five millimetres of air above it.</p>
+    <p>By frame 84 the handle has made a full turn and the springs have lifted all seven punches. At frame 97 the keys are up. The holes and the notch remain.</p>
+   </details>
+  </section>
+ </div>
+</dialog>

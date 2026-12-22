@@ -1,0 +1,347 @@
+{
+ "version": 1,
+ "note": "Every question is defect-seeking: answer yes only when the defect is clearly visible. 'no' means not seen, which is weaker than 'absent'. VLM verdicts are advisory evidence; they never replace owner judgement for human_judgment obligations (contract caps those at TESTED_ONLY).",
+ "criteria": {
+  "render_defects": {
+   "title": "Technical render defects (any capture)",
+   "contract": [
+    "FP-03",
+    "EN-17",
+    "FP-19"
+   ],
+   "kind": "single",
+   "questions": [
+    {
+     "id": "fallback",
+     "text": "Is any surface drawn with a missing-texture or default-grid look: saturated magenta, a grey/white checkerboard, or flat untextured placeholder colour?",
+     "view": "full+grid"
+    },
+    {
+     "id": "floating",
+     "text": "Is any object (foot, wheel, crate, ice block, prop) visibly hovering above or sunk through the surface it should rest on, with a gap or intersection you can point to?",
+     "view": "full+grid"
+    },
+    {
+     "id": "seam",
+     "text": "Is there a visible seam, crack of void, hard texture-tiling repeat or stretched-texture smear on a surface?",
+     "view": "full+grid"
+    },
+    {
+     "id": "blank",
+     "text": "Is a large part of the frame empty, black, white or blown out where scene content should be?",
+     "view": "full+grid"
+    },
+    {
+     "id": "artifact",
+     "text": "Are there rendering artifacts: banding, heavy noise, z-fighting flicker patterns, shadow acne or aliasing stair-steps on edges?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": [
+    "blank_or_black",
+    "magenta",
+    "checker",
+    "exposure_clip"
+   ]
+  },
+  "character_distinct": {
+   "title": "Orso reads as an individual, distinct from Brine/Sef/Mara",
+   "contract": [
+    "CH-02"
+   ],
+   "kind": "pair",
+   "pair_question": "Image A and image B show two different characters. Do they read as clearly different individuals in face, hair, build, and clothing, or do they look like the same base model re-dressed?",
+   "questions": [
+    {
+     "id": "same_base",
+     "text": "Do the two characters share the same face shape, head proportions and hairstyle so that they look like the same base model?",
+     "view": "full"
+    }
+   ],
+   "gates": []
+  },
+  "character_body": {
+   "title": "Believable adult proportions, no stretch or clipping",
+   "contract": [
+    "CH-03"
+   ],
+   "kind": "single",
+   "questions": [
+    {
+     "id": "stretch",
+     "text": "Are any limbs, neck, hands or torso visibly stretched, shrunk or out of proportion for an adult human?",
+     "view": "full+grid"
+    },
+    {
+     "id": "clip",
+     "text": "Does any garment, hair or accessory visibly pass through the body or another garment?",
+     "view": "full+grid"
+    },
+    {
+     "id": "pose",
+     "text": "Is the pose broken: twisted joints, hyper-extended limbs, or a T-pose/default pose?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": [
+    "blank_or_black"
+   ]
+  },
+  "material_oilskin": {
+   "title": "Apron reads as salt-stiffened oilskin; cuffs show repairs",
+   "contract": [
+    "CH-05"
+   ],
+   "kind": "single",
+   "questions": [
+    {
+     "id": "oilskin_missing",
+     "text": "Does the apron lack the look of stiff, waxed or oiled cloth with salt bloom, creases and a matte-to-sheen finish (e.g. it looks like plain flat-coloured fabric or plastic)?",
+     "view": "full+grid"
+    },
+    {
+     "id": "repairs_missing",
+     "text": "Are the sleeve cuffs free of any visible stitching, patches or mends?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": []
+  },
+  "npc_variety": {
+   "title": "Background NPCs varied and improved vs baseline",
+   "contract": [
+    "CH-13"
+   ],
+   "kind": "pair",
+   "pair_question": "Image A is the old baseline and image B is the new capture of the same camera. Do the background people in B show visibly more variety and better quality (faces, silhouettes, proportions, hair, garments) than in A?",
+   "questions": [
+    {
+     "id": "clones",
+     "text": "Do several background people in the frame look like copies of the same model (same face, hair and outfit)?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": [
+    "camera_match"
+   ]
+  },
+  "counter_wear": {
+   "title": "Counter reads as a working fish counter, no obvious repeat",
+   "contract": [
+    "EN-04"
+   ],
+   "kind": "single",
+   "questions": [
+    {
+     "id": "placed_prop",
+     "text": "Does the counter look like a clean, newly placed prop set rather than a worked surface (no wear, stains, scratches, scale, salt, water marks)?",
+     "view": "full+grid"
+    },
+    {
+     "id": "repeat",
+     "text": "Is one decal or ring pattern obviously repeated across the counter or paving in a way that is easy to spot?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": []
+  },
+  "skyline_layered": {
+   "title": "Skyline layered and varied at world scale",
+   "contract": [
+    "EN-11",
+    "FP-16"
+   ],
+   "kind": "single",
+   "questions": [
+    {
+     "id": "flat",
+     "text": "Does the skyline read as one flat band of similar buildings, with no distinct near, mid and far layers or atmospheric depth?",
+     "view": "full+grid"
+    },
+    {
+     "id": "repeat_towers",
+     "text": "Are the towers or roofs visibly the same shape repeated, so the variety is obviously limited?",
+     "view": "full+grid"
+    },
+    {
+     "id": "scale",
+     "text": "Do building sizes, windows or doors look wrong in scale against the street, as a model of a city rather than a city?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": []
+  },
+  "district_style": {
+   "title": "Arid painterly steampunk; no generic modern; no empty plazas",
+   "contract": [
+    "EN-13",
+    "FP-16"
+   ],
+   "kind": "single",
+   "questions": [
+    {
+     "id": "modern",
+     "text": "Is there generic modern architecture or objects (glass curtain walls, plain concrete boxes, asphalt roads, modern vehicles, street signs) visible?",
+     "view": "full+grid"
+    },
+    {
+     "id": "empty",
+     "text": "Is there a large empty open area (plaza, street) with no props, people, stalls, wear or detail?",
+     "view": "full+grid"
+    },
+    {
+     "id": "not_steampunk",
+     "text": "Is the overall look free of brass, pipes, gears, cloth awnings, water infrastructure or other steampunk cues?",
+     "view": "full+grid"
+    },
+    {
+     "id": "not_arid",
+     "text": "Is the overall look lush, wet or green rather than arid and dusty?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": []
+  },
+  "spatial_coherence": {
+   "title": "Interiors, alleys and roofs coherent with the street",
+   "contract": [
+    "EN-14"
+   ],
+   "kind": "pair",
+   "pair_question": "Image A is a street view and image B an interior, alley or roof view of the same district. Do they look like the same place: same materials, palette, wear level, architecture and lighting logic?",
+   "questions": [],
+   "gates": []
+  },
+  "lighting_weathering": {
+   "title": "Lighting and weathering gaps closed",
+   "contract": [
+    "EN-18",
+    "FP-12"
+   ],
+   "kind": "single",
+   "questions": [
+    {
+     "id": "flat_light",
+     "text": "Is the lighting flat: no clear key light direction, no cast shadows, no sense of time of day?",
+     "view": "full+grid"
+    },
+    {
+     "id": "clean",
+     "text": "Do surfaces look unweathered: no dust, streaks, drainage stains, edge wear or salt?",
+     "view": "full+grid"
+    },
+    {
+     "id": "night_lamps",
+     "text": "If this is a night view: are the lamps unlit or missing, so that the scene is lit like day or is simply dark?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": [
+    "exposure_clip"
+   ]
+  },
+  "physical_markers": {
+   "title": "Named physical markers are present and visible",
+   "contract": [
+    "EN-12"
+   ],
+   "kind": "single",
+   "needs": "markers",
+   "questions": [
+    {
+     "id": "marker_missing",
+     "text": "Is the following marker NOT visible anywhere in the frame: {marker}?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": []
+  },
+  "resolution_holds": {
+   "title": "Holds up at low and full resolution, two exposures",
+   "contract": [
+    "FP-19"
+   ],
+   "kind": "single",
+   "questions": [
+    {
+     "id": "illegible",
+     "text": "Is key detail (faces, text, edges, silhouettes) illegible or mushy at this size?",
+     "view": "full+grid"
+    },
+    {
+     "id": "crushed",
+     "text": "Are shadows crushed to black or highlights blown out so detail is lost?",
+     "view": "full+grid"
+    }
+   ],
+   "gates": [
+    "blank_or_black",
+    "exposure_clip",
+    "sharpness"
+   ]
+  },
+  "motion_pop": {
+   "title": "Moving elements: no sliding, popping, clipping (frame sequence)",
+   "contract": [
+    "FP-11",
+    "CH-09",
+    "FP-20"
+   ],
+   "kind": "sequence",
+   "questions": [
+    {
+     "id": "pop",
+     "text": "Comparing consecutive frames in order, does any person, cart or prop appear, vanish or jump position between frames without moving continuously?",
+     "view": "full"
+    },
+    {
+     "id": "slide",
+     "text": "Does any foot or wheel appear to slide along the ground while the body moves, rather than planting?",
+     "view": "full"
+    },
+    {
+     "id": "contact",
+     "text": "Do the hands fail to touch the object they are supposed to be handling?",
+     "view": "full"
+    }
+   ],
+   "gates": [
+    "camera_match"
+   ]
+  },
+  "overall_improvement": {
+   "title": "Image 2 is a clear visual improvement over image 1 (matched camera)",
+   "contract": [
+    "CH-13",
+    "EN-18",
+    "FP-16"
+   ],
+   "kind": "pair",
+   "pair_question": "Image 1 and Image 2 are the same camera at different build stages. Does Image 2 show clearly richer detail, wear, variety and atmosphere than Image 1, with no new defects?",
+   "questions": [],
+   "gates": [
+    "camera_match"
+   ]
+  },
+  "editor_package_match": {
+   "title": "Packaged capture matches the editor capture at the same camera",
+   "contract": [
+    "FP-19"
+   ],
+   "kind": "pair",
+   "deterministic_only": true,
+   "rule": "mean_abs_delta_255 < 4 (project gate) and ssim >= 0.9 and camera matched",
+   "questions": [],
+   "gates": [
+    "camera_match"
+   ],
+   "pair_question": ""
+  }
+ },
+ "not_visual": {
+  "CH-16": "routine over time",
+  "EN-15": "documented rationale",
+  "AU-07": "audio",
+  "FP-17": "owner sign-off"
+ }
+}

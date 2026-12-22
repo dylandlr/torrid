@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<title>Sages of the Abyss · Torrid art collection</title>
+<style>/*STYLES*/</style>
+<style id="vey-rain">
+/* Torrid — Vey. Component styles are scoped so the same file can accompany native exports. */
+:root {
+ --vey-night:#101c26; --vey-deep:#09141e; --vey-panel:#172b37; --vey-steel:#233e4c;
+ --vey-brass:#dfb971; --vey-active:#79d9cf; --vey-bone:#f0e6cf; --vey-paper:#f1e9d6;
+ --vey-ink:#18272c; --vey-red:#88382e; --vey-rust:#bb7252; --vey-mute:#adbec1;
+ --vey-line:#dbbc814f; --vey-hair:#dfb97188; --vey-shadow:#020b1188;
+ --vey-heading:Georgia,'Times New Roman',serif; --vey-body:Constantia,Georgia,serif;
+ --vey-label:'Bahnschrift','Segoe UI',Arial,sans-serif;
+ --vey-notch:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+ --vey-cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
+}
+.vey-mark{width:52px;height:52px;display:block;flex:none;color:var(--vey-brass)}
+.vey-word{display:inline-flex;align-items:center;gap:14px;color:var(--vey-bone);font:normal 1.75rem/1 var(--vey-heading);letter-spacing:.2em;text-transform:uppercase;text-decoration:none}
+.vey-shell{background:var(--vey-night);color:var(--vey-bone);font:1rem/1.5 var(--vey-body);color-scheme:dark}
+.vey-shell ::selection{color:#081720;background:#92e8db}
+.vey-shell :focus-visible,.vey-focus:focus-visible{outline:2px solid #75dcd1;outline-offset:4px;box-shadow:0 0 0 4px #0e2331}
+.vey-title{font:400 clamp(2.5rem,5vw,5rem)/1.03 var(--vey-heading);letter-spacing:-.025em;text-wrap:balance}
+.vey-eyebrow,.vey-button,.vey-key{font:500 .76rem/1.4 var(--vey-label);letter-spacing:.165em;text-transform:uppercase}
+.vey-eyebrow{color:var(--vey-brass)}
+.vey-glyph{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:middle;flex-shrink:0}
+.vey-rule{display:flex;align-items:center;gap:10px;color:var(--vey-brass)}
+.vey-rule:before,.vey-rule:after{content:"";height:1px;background:currentColor;flex:1;opacity:.48}
+.vey-button{display:inline-flex;align-items:center;justify-content:center;gap:.75em;min-height:44px;padding:.78em 1.35em;border:1px solid var(--vey-hair);background:#142b37;color:var(--vey-bone);text-decoration:none;cursor:pointer;position:relative;box-shadow:inset 0 0 0 3px #132431,inset 0 0 0 4px #dbbc8120}
+.vey-button:hover,.vey-button[aria-pressed=true],.vey-button[aria-current]{background:#264650;color:var(--vey-active);border-color:var(--vey-active)}
+.vey-button.primary{background:linear-gradient(120deg,#f1d59a,#d5aa5c);color:var(--vey-night);border-color:#ebd095;box-shadow:inset 0 0 0 3px #e3bc72,inset 0 0 0 4px #8e672f}
+.vey-button.primary:hover{background:#ffe1a8}
+.vey-button:disabled{cursor:default;opacity:.55}
+.vey-key{display:inline-grid;place-items:center;min-width:1.85em;height:1.85em;box-sizing:border-box;padding:0 .35em;border:1px solid #acbcb78c;border-radius:2px;color:#d6e2dc;background:#16232c;box-shadow:0 2px #020b11;font-size:.7rem;letter-spacing:.06em}
+.vey-panel{background:linear-gradient(130deg,#223a45d9,#0e1e2af0);border:1px solid var(--vey-line);box-shadow:inset 0 0 0 4px #0b1b2350,inset 0 0 0 5px #dbbc811c,0 9px 28px #040b1233}
+.vey-paper{color:var(--vey-ink);background:linear-gradient(115deg,#f9f2de,#ece0c6);color-scheme:light;box-shadow:inset 0 0 48px #9a763c25,0 10px 35px #09121966}
+.vey-paper ::selection{background:#21565e;color:white}
+@media(max-width:640px){.vey-word{font-size:1.35rem;gap:9px}.vey-mark{height:40px;width:40px}.vey-button{letter-spacing:.11em}}
+@media(prefers-reduced-motion:reduce){.vey-shell *,.vey-shell *:before,.vey-shell *:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* Vey for the Net Wharf collection and its embedded reader, recorder and bird test. */
+@media screen and (forced-colors:none) {
+  :root {
+    --paper:var(--vey-paper);--ink:var(--vey-ink);--green:var(--vey-night);
+    --gold:var(--vey-brass);--rust:var(--vey-red);--line:#b9a981;--dim:#505855;
+    --body:var(--vey-body);--sans:var(--vey-label);
+    --rail:linear-gradient(116deg,#203c49,#101f2c 88%);
+    --inset:inset 0 0 0 3px #10222e,inset 0 0 0 4px #dfb97135;
+  }
+  ::selection {background:#21565e;color:white}
+  :is(header,dialog) ::selection {background:var(--vey-active);color:var(--vey-deep)}
+  h1,h2,h3,.logo,#testimonytitle,#filmTitle {font-family:var(--vey-heading)}
+  .navlink,.mini,.eyebrow,.mode,.group,.meter,.indexnum,.down,#trialtitle {
+    font-family:var(--vey-label);font-weight:500;letter-spacing:.1em;
+  }
+  header#start {
+    color:var(--vey-bone);background:linear-gradient(120deg,#1a3341,var(--vey-night) 51%,var(--vey-deep));
+    border-bottom:3px double var(--vey-brass);
+  }
+  .mast {border-color:var(--vey-line)}
+  .logo {letter-spacing:.23em; font-size:1.5rem;font-weight:400;gap:.65rem}
+  .logo svg {display:none}
+  .logo::before {
+    content:"";width:46px;height:46px;flex:none;
+    background:url("data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgd2lkdGg9IjUyIiBoZWlnaHQ9IjUyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KIDxnIHN0cm9rZT0iI2RmYjk3MSIgc3Ryb2tlLXdpZHRoPSIxLjYiPgogIDxwYXRoIGQ9Ik00MSAxMUE0MCA0MCAwIDAgMCAxMCA0OU01OSAxMUE0MCA0MCAwIDAgMSA5MCA0OU0xMCA1NUE0MCA0MCAwIDAgMCA0NCA5ME05MCA1NUE0MCA0MCAwIDAgMSA1NiA5MCIvPgogIDxwYXRoIHN0cm9rZS13aWR0aD0iMyIgZD0iTTM2IDE5QTM0IDM0IDAgMCAwIDE3IDQzTTY0IDE5QTM0IDM0IDAgMCAxIDgzIDQzIi8+CiAgPHBhdGggZD0iTTI3IDI0TDIwIDE3TTczIDI0TDgwIDE3TTI0IDczTDE4IDc5TTc2IDczTDgyIDc5TTE2IDUwSDFNODQgNTBIOTlNNTAgNzlWOTkiLz4KICA8cGF0aCBkPSJNNTAgM0w2MyA1MCA1MCA0MCAzNyA1MFoiIGZpbGw9IiNkZmI5NzEiLz48cGF0aCBkPSJNNTAgMTBWMzlMNTkgNDVaIiBmaWxsPSIjMTcyQjM3IiBzdHJva2U9Im5vbmUiLz4KICA8cGF0aCBmaWxsPSIjZGZiOTcxIiBkPSJNNDYgNDlMNTAgNDUgNTQgNDkgNTAgNTNaIi8+CiAgPHBhdGggc3Ryb2tlLXdpZHRoPSIyLjkiIHN0cm9rZT0iIzc5RDlDRiIgZD0iTTE3IDU0UTI4IDUyIDM5IDU3VDYxIDU3VDgzIDU0TTIyIDYzUTI5IDYyIDM5IDY2VDYxIDY2VDc4IDYzTTMyIDc0UTUwIDgyIDY4IDc0Ii8+CiA8L2c+Cjwvc3ZnPgo=") center/contain no-repeat;
+  }
+  .intro h1 em {color:var(--vey-brass)}
+  .intro p {color:var(--vey-bone)}
+  .mast .navlink:hover,.testfoot button:hover {color:var(--vey-active)}
+  .cover .mark,.indexnum {background:#0b1a26ed;color:var(--vey-brass);border-color:currentColor}
+  .cta,.presslink,#roll,#punch,.ctrl,.chip,.zoom,.plateTab,#find,select {border-radius:0}
+  .cta:not(.alt),#roll {
+    color:var(--vey-night);background:linear-gradient(120deg,#f1d59a,#d5aa5c);
+    border-color:var(--vey-brass);box-shadow:inset 0 0 0 3px #e3bc72,inset 0 0 0 4px #8e672f;
+  }
+  .cta:not(.alt):hover,#roll:hover {background:#ffe1a8}
+  .cta.alt,.ctrl,.zoombar button,#showFilm {
+    background:var(--vey-panel);color:var(--vey-bone);border-color:var(--vey-hair);
+  }
+  .cta.alt:hover,.ctrl:hover:enabled,.zoombar button:hover,#showFilm:hover {
+    background:var(--vey-steel);border-color:var(--vey-active);color:var(--vey-active);
+  }
+  .ctrl[aria-pressed=true],.ctrl[aria-pressed=true]:hover:enabled {
+    background:var(--vey-paper);border-color:var(--vey-brass);color:var(--vey-ink);
+  }
+  #find,select {background-color:#fff9e9;border-color:#958667;color:var(--vey-ink)}
+  #find::placeholder {color:var(--dim)}
+  .chip:hover {background:#e5d8ba}
+  .chip[aria-pressed=true],#punch,.presslink,#swap {
+    background:var(--vey-panel);color:var(--vey-bone);box-shadow:var(--inset);
+  }
+  .chip[aria-pressed=true],#swap:hover,.presslink:hover,#punch:hover {
+    background:var(--vey-night);color:var(--vey-active);
+  }
+  .card:hover .indexnum,.card:focus-visible .indexnum {background:var(--vey-active);color:var(--vey-deep)}
+  .card:hover .name,.card:focus-visible .name {color:var(--vey-red)}
+  .thumb {background-color:var(--vey-deep)}
+  dialog,.readbar,.zoombar {color:var(--vey-bone)}
+  .readbar,.zoombar {background:var(--rail);border-color:var(--vey-hair)}
+  #inspection,#pan,#images,.imgbox,#plates,#film[open],#loadingFilm,#witness {background:var(--vey-deep)}
+  #legend,#voting {background:linear-gradient(118deg,#faf3df,#ede0c4);color:var(--vey-ink)}
+  .frame figcaption,.studyCaption,#filmGuide,.testimony {background:var(--vey-panel)}
+  .plateTab[aria-pressed=true] {border-color:var(--vey-active)}
+  .plateTab[aria-pressed=true] span {background:var(--vey-active);color:var(--vey-deep)}
+  .seat[aria-pressed=true] {background:var(--vey-panel);border-color:var(--vey-deep);color:var(--vey-active)}
+  .seat[aria-pressed=true] span {color:var(--vey-bone)}
+  #playhead {accent-color:var(--vey-active)}
+  #filmStops button[aria-pressed=true] {color:var(--vey-active);box-shadow:inset 0 -2px currentColor}
+  #witnesscaption {color:var(--vey-bone)}
+  .testfoot {border-color:var(--vey-line)}
+  :is(header,dialog) :focus-visible {outline-color:var(--vey-active)}
+  #voting :focus-visible,#legend :focus-visible,main :focus-visible {outline-color:#1d6266}
+  @media(max-width:650px) {
+    .logo {font-size:1rem;gap:.35rem;letter-spacing:.14em}
+    .logo::before {width:30px;height:30px}
+    .mast,.mastlinks {flex-wrap:wrap}
+    .mast {row-gap:.55rem}
+  }
+}
+
+</style>
+</head>
+<body>
+<header id="start">
+ <div class="inner">
+  <div class="mast">
+   <div class="logo">
+    <svg viewBox="0 0 72 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round">
+     <circle cx="36" cy="22" r="19"/><circle cx="36" cy="22" r="16"/>
+     <path d="M18 15 1 11l7 7 10 2M18 24l-8-2 6 6 4 1M54 15l17-4-7 7-10 2M54 24l8-2-6 6-4 1M36 10v21m-7 1h14M24 15h24M27 15l-4 9h8zM45 15l-4 9h8zM25 26h4m14 0h4"/>
+    </svg>
+    TORRID
+   </div>
+   <nav class="mastlinks" aria-label="Collection"><button class="navlink" id="hear">Bird test ↗</button><button class="navlink" id="operate"><span class="wideword">Try the </span>recorder ↗</button><a class="navlink" href="#collection">Browse the art ↓</a></nav>
+  </div>
+  <div class="hero">
+   <div class="intro">
+    <div class="eyebrow">The Last Storm &nbsp; / &nbsp; 541–600</div>
+    <h1>Sages <br><em>of the Abyss</em></h1>
+    <p>Sixteen people have packed for the evacuation. The railway has given them one seat. Bess Corren, a blind upholsterer, is going to make the president sit in it.</p>
+    <div class="actions"><button id="begin" class="cta">Read the story <span aria-hidden="true">→</span></button><button id="twins" class="cta alt">Compare designs</button></div>
+   </div>
+   <button class="cover" id="front" aria-label="View the cover painting"><img id="coverart" alt=""><span class="mark mini">The harbour &nbsp; 541 ↗</span></button>
+  </div>
+ </div>
+</header>
+<main id="collection" class="inner">
+ <div class="subbar">
+  <div>
+   <h2>Art of Net Wharf</h2>
+   <p id="hint">Open a work to read its story, enlarge a detail or see a related design.</p>
+  </div>
+  <div id="tools" role="search">
+   <input type="search" id="find" aria-label="Search by name, subject, story or page" placeholder="Search art or page" autocomplete="off">
+   <select aria-label="Filter by medium" id="medium"><option value="">All media</option><option value="Painting">Paintings</option><option value="Blender">Blender</option><option value="Document">Documents</option><option value="Earlier art">Earlier art</option></select>
+   <button class="plain" hidden id="clear">Reset</button>
+  </div>
+ </div>
+ <div class="toolbar">
+  <div class="chips" role="group" aria-label="Subjects" id="filters"></div>
+  <div class="meter" id="count" role="status" aria-live="polite"></div>
+ </div>
+ <noscript>Open this saved file in a browser with JavaScript enabled to browse the collection. The full chapter is also in Sages of the Abyss, available as a PDF and EPUB.</noscript>
+ <div id="grid" class="grid"></div>
+ <div id="empty" hidden>No works match those filters. <button class="plain" id="showall">See the whole collection</button></div>
+</main>
+<footer class="inner">
+ <div class="row">
+  <details>
+   <summary>About the collection</summary>
+   <p>These are proposed stories and designs for Torrid. The first 59 works follow the book from page 541 to page 599. The last page returns to the cover painting. Open the work on page 599 to read the ending. Seven earlier designs from elsewhere in the book follow the chapter under Origins.</p>
+   <p>The new work includes 42 original paintings made with fal and Google Nano Banana 3, five Blender Cycles stills and nine documents drawn for the story. The Warden, the flooded waterfront and the ferry come from Torrid’s existing art. The recorder also has a working demonstration with eight Blender studies and three synchronized views of its moving parts. The studies show one way the machine could work. The singing bird test adds six views of the minister’s room, built in Blender with a canary and sparrow modelled through fal. Its short exchanges expand the scene on page 551. Captions describe what Bess hears.</p>
+   <p>The owner’s Dishonored Visual Archive was the principal design reference. The decisions in these pages grew from studying the faces, clothes, working machinery, architecture and printed notices alongside Torrid’s own production designs.</p>
+   <p>Use the arrow keys to move through the current selection. Press Escape to leave an enlarged image or return to the collection. The art, captions and story work offline. Original file links open the public Torrid project when you are online.</p>
+  </details>
+  <a href="#start" class="navlink" id="toplink">Back to top ↑</a>
+ </div>
+</footer>
+<dialog id="reader" aria-labelledby="item">
+ <nav class="readbar" aria-label="Gallery controls">
+  <button id="exit" class="ctrl" autofocus><span aria-hidden="true">×</span> Gallery</button>
+  <span id="location" class="mode"></span>
+  <div class="tools">
+   <button id="compare" aria-pressed="false" class="ctrl">Compare</button>
+   <button id="prev" class="ctrl" aria-label="Previous work"><span class="arrow" aria-hidden="true">←</span><span class="full">Previous</span></button>
+   <button id="next" class="ctrl" aria-label="Next work"><span class="full">Next</span><span class="arrow" aria-hidden="true">→</span></button>
+  </div>
+ </nav>
+ <div id="layout">
+  <div id="images"></div>
+  <div id="legend" tabindex="0" aria-label="Design notes and story">
+   <section>
+    <div class="eyebrow" id="mediumline"></div>
+    <h2 id="item" aria-live="polite"></h2>
+    <p id="subtitle"></p>
+    <p id="note"></p>
+    <button class="presslink" id="trytrial"></button>
+    <button class="presslink" id="trywork">Try the vote recorder <span aria-hidden="true">↗</span></button>
+   </section>
+   <section id="other">
+    <button class="pairbtn" id="go">
+     <img id="small" alt="">
+     <span><span id="kind" class="mini eyebrow"></span><span id="partner" class="otitle"></span></span>
+    </button>
+    <p id="mateNote" hidden></p>
+    <button id="swap" class="openmate"></button>
+   </section>
+   <section>
+    <div id="article"></div>
+    <a id="original" class="down" target="_blank" rel="noopener noreferrer">Open original online ↗</a>
+   </section>
+  </div>
+ </div>
+</dialog>
+<!--PRESS-->
+<!--TRIAL-->
+<dialog id="inspection" aria-labelledby="zoomname">
+ <div class="zoombar">
+  <button id="shut" class="ctrl" autofocus>× Back</button>
+  <span id="zoomname"></span>
+  <div class="tools">
+   <button id="less" class="ctrl" aria-label="Zoom out">−</button>
+   <button id="fit" class="ctrl" aria-label="Fit to window">Fit</button>
+   <button id="more" class="ctrl" aria-label="Zoom in">+</button>
+  </div>
+ </div>
+ <div id="pan" tabindex="0" aria-label="Scroll to explore enlarged artwork"><img id="large" alt=""></div>
+</dialog>
+<script id="works" type="application/json"><!--ARTWORK--></script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const create = (tag, cls, text) => {
+  const el = document.createElement(tag);
+  if (cls) el.className=cls;
+  if (text) el.textContent=text;
+  return el;
+};
+const place = (id,text) => {byId(id).textContent=text};
+const {cards,ending,workshop,threads} = JSON.parse(byId('works').textContent);
+byId('works').remove();
+const collection = new Map(cards.map(c=>[c.n, c]));
+const topics = ['All', 'People', 'Places', 'Machines', 'Animals', 'Aether', 'Records', 'Origins'];
+const fold = s => s.toLowerCase().replace(/[’'‘]/g,'').replace(/[-–.,]/g,' ');
+const searchData = c => fold([c.n,c.title,c.group,c.medium,c.sub,c.note,c.alt,...c.story,...c.transcript,
+  ...(c.n===599?[ending.n,ending.title,...ending.story]:[])].join(' '));
+const reader = byId('reader'), inspect = byId('inspection'), layout = byId('layout');
+const search = byId('find'), medium = byId('medium'), grid = byId('grid');
+let topic='All', matches=[], active, dual=false, route=[], pos=0;
+const letters = c => c.medium==='Blender'?'Blender render':c.medium;
+byId('coverart').src=cards[0].src;
+for (const name of topics) {
+  const chip=create('button','chip', name);
+  chip.addEventListener('click',()=>{ topic=name; update() });
+  byId('filters').append(chip);
+}
+for (const c of cards){
+  const button = create('button','card');
+  button.dataset.page=c.n;
+  const image=create('img');
+  image.loading='lazy';
+  image.decoding='async';
+  image.alt='';
+  const thumb = create('span','thumb');
+  image.addEventListener('load',()=>{
+    if(image.naturalWidth/image.naturalHeight>1.35) thumb.classList.add('wide');
+  });
+  image.src=c.src;
+  thumb.append(image,create('span','indexnum',String(c.n)));
+  button.append(thumb,create('span','group',c.group+' · '+letters(c)),create('span','name',c.title));
+  if(c.sub)button.append(create('span','tech',c.sub));
+  c.words=searchData(c);
+  button.addEventListener('click',()=>openWork(c, matches, false));
+  c.card=button;
+  grid.append(button);
+}
+function update(){
+  const terms=fold(search.value.trim()).split(/\s+/).filter(Boolean);
+  matches=cards.filter(c=>{
+    const hit=(topic==='All'||c.group===topic) && (!medium.value||c.medium===medium.value)
+      && terms.every(t=>c.words.includes(t));
+    c.card.hidden=!hit;
+    return hit;
+  });
+  for(const b of byId('filters').children)b.setAttribute('aria-pressed',b.textContent===topic);
+  byId('clear').hidden=topic==='All'&&!medium.value&&!terms.length;
+  byId('empty').hidden=matches.length>0;
+  place('count',matches.length+' of '+cards.length+' works');
+}
+function reset(){
+  topic='All'; search.value=''; medium.value='';update();search.focus();
+}
+byId('clear').onclick=reset;
+byId('showall').onclick=reset;
+search.oninput=update;
+medium.onchange=update;
+search.onkeydown=e=>{if(e.key==='Enter' && matches.length)openWork(matches[0],matches,false)};
+update();
+function showArt(c){
+  const fig=create('figure','frame');
+  const btn=create('button','imgbox');
+  btn.setAttribute('aria-label','Enlarge '+c.title);
+  const img=create('img');
+  img.alt=c.alt;
+  img.onload=()=>fig.classList.toggle('portrait',img.naturalWidth<=img.naturalHeight);
+  img.src=c.src;
+  const zoom=create('span','zoom','Enlarge +');
+  zoom.setAttribute('aria-hidden','true');
+  const legend=create('figcaption');
+  const enlargeButton=create('button','enlarge');
+  enlargeButton.setAttribute('aria-label','Enlarge '+c.title);
+  enlargeButton.tabIndex=-1;
+  enlargeButton.append(zoom);
+  legend.append(create('span','',dual?c.n+' · '+c.title:'Page '+c.n),enlargeButton);
+  btn.append(img);
+  btn.onclick=enlargeButton.onclick=()=>enlarge(c);
+  fig.append(btn,legend);
+  return fig;
+}
+function words(el,paragraphs){
+  for(const p of paragraphs) el.append(create('p','',p));
+}
+function section(el,label,paragraphs,expanded=false){
+  const more=create('details');
+  more.open=expanded;
+  more.append(create('summary','',label));
+  words(more,paragraphs);
+  el.append(more);
+}
+function draw(){
+  const c=active, peer=collection.get(c.pair);
+  const ballot=c.n===589||c.n===597;
+  byId('trytrial').hidden=c.n<547||c.n>551;
+  place('trytrial',c.n===550?'Try the railway switch ↗':c.n===549?'Test the magic thread ↗':'Try the singing bird test ↗');
+  byId('trywork').hidden=!ballot && c.n!==563;
+  const imageStrip=byId('images');
+  layout.classList.toggle('dual',dual);
+  imageStrip.replaceChildren(showArt(c));
+  if(dual)imageStrip.append(showArt(peer));
+  byId('compare').setAttribute('aria-pressed',String(dual));
+  place('compare',dual?'Single':'Compare');
+  const inList=route[pos]===active;
+  place('location',inList?'Work '+(pos+1)+' / '+route.length:'Related work · '+c.n);
+  byId('next').hidden=byId('prev').hidden=route.length===1 && inList;
+  place('mediumline','Page '+c.n+' / '+letters(c));
+  place('item',c.title);
+  place('subtitle',c.sub);
+  byId('subtitle').hidden=!c.sub;
+  place('note',c.note);
+  byId('small').src=peer.src;
+  place('kind',(ballot?'Other side':'Related')+' · '+peer.n);
+  place('partner',peer.title+' →');
+  place('mateNote',peer.note);
+  byId('mateNote').hidden=!dual;
+  place('swap',ballot?'Turn the ballot over':dual?'Open related work':'View both designs');
+  byId('go').onclick=()=>follow(peer);
+  byId('swap').onclick=()=>{if(ballot||dual)follow(peer);else compare()};
+  const article=byId('article');
+  article.replaceChildren();
+  if(c.story.length){
+    const heading=create('div','eyebrow','From the book · '+c.n);
+    article.append(heading);
+    words(article,c.story);
+  }
+  if(c.transcript.length)section(article,'Read the document',c.transcript);
+  if(c.n===599)section(article,'Page 600  /  '+ending.title,ending.story,search.value.trim()==='600');
+  section(article,'Image description',[c.alt]);
+  byId('original').hidden=!c.file;
+  if(c.file)byId('original').href='https://raw.githubusercontent.com/dylandlr/torrid/main/Docs/Rainbook/'+c.file;
+  else byId('original').removeAttribute('href');
+  layout.scrollTop=byId('legend').scrollTop=0;
+}
+function follow(c){
+  const i=route.indexOf(c);
+  if(i>=0)pos=i;
+  active=c;
+  dual=false;
+  draw();
+}
+function openWork(c, list, pairMode){
+  route=list.slice();
+  pos=route.indexOf(c);
+  active=c;
+  dual=pairMode;
+  if(!reader.open)reader.showModal();
+  draw();
+}
+function turn(step){
+  if(route[pos]===active)pos=(pos+step+route.length)%route.length;
+  active=route[pos];
+  draw();
+}
+function compare(){
+  dual=!dual;
+  draw();
+}
+byId('compare').onclick=compare;
+byId('prev').onclick=()=>turn(-1);
+byId('next').onclick=()=>turn(1);
+byId('exit').onclick=()=>reader.close();
+byId('front').onclick=()=>openWork(cards[0],cards,false);
+byId('begin').onclick=()=>openWork(collection.get(542),cards.filter(c=>c.n>=542),false);
+byId('twins').onclick=()=>openWork(collection.get(566),cards,true);
+const large=byId('large'), viewport=byId('pan');
+let scale=1;
+function zoomTo(ratio,center=false){
+  const x=center ? .5 : (viewport.scrollLeft+viewport.clientWidth/2)/Math.max(1,viewport.scrollWidth);
+  const y=center ? .5 : (viewport.scrollTop+viewport.clientHeight/2)/Math.max(1,viewport.scrollHeight);
+  const fit=Math.min(viewport.clientWidth/large.naturalWidth,viewport.clientHeight/large.naturalHeight);
+  scale=Math.min(6,Math.max(1,ratio));
+  const w=scale*fit*large.naturalWidth;
+  const h=scale*fit*large.naturalHeight;
+  large.style.width=w+'px';
+  large.style.height=h+'px';
+  large.style.marginTop=Math.max(0,(viewport.clientHeight-h)/2)+'px';
+  viewport.scrollLeft=x*viewport.scrollWidth-viewport.clientWidth/2;
+  viewport.scrollTop=y*viewport.scrollHeight-viewport.clientHeight/2;
+}
+function enlarge(c){
+  place('zoomname',c.title);
+  large.alt=c.alt;
+  inspect.showModal();
+  large.onload=()=>zoomTo(1.65,true);
+  large.src=c.src;
+}
+byId('shut').onclick=()=>inspect.close();
+byId('fit').onclick=()=>zoomTo(1,true);
+byId('less').onclick=()=>zoomTo(scale/1.45);
+byId('more').onclick=()=>zoomTo(scale*1.45);
+window.addEventListener('resize',()=>{if(inspect.open&&large.complete)zoomTo(scale)});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||film.open||trial.open||(!reader.open&&!bench.open))return;
+  if(inspect.open){
+    if(e.key==='+'||e.key==='=')zoomTo(scale*1.45);
+    if(e.key==='-')zoomTo(scale/1.45);
+    return;
+  }
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();
+    if(bench.open)stepStudy(e.key==='ArrowLeft'?-1:1);
+    else turn(e.key==='ArrowLeft'?-1:1);
+  }
+});
+/*PRESS*/
+/*TRIAL*/
+function fromPage(){
+  if(location.hash==='#threads'){startTrial();return}
+  if(location.hash==='#recorder'){startWorkshop();return}
+  if(location.hash==='#motion'){startWorkshop();openFilm(false);return}
+  const code=location.hash.match(/^#page=(\d+)$/);
+  if(!code)return;
+  const n=Number(code[1]);
+  const chosen=collection.get(n===600?599:n);
+  if(!chosen)return;
+  openWork(chosen,cards,false);
+  if(n===600)byId('article').querySelector('details').open=true;
+}
+window.addEventListener('hashchange',fromPage);
+fromPage();
+</script>
+</body>
+</html>

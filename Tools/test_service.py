@@ -105,16 +105,27 @@ def encode(text, folder, start):
         shutil.copyfile(frame(116 if i==0 else 120*i+60),dest.parent/(name+'.png'))
     print('PASS 480 frames with service cues at 30 fps',dest)
 
+def default_stage():
+    preferred = ROOT/'Builds/AshStairs/Windows'
+    if (preferred/'Torrid.exe').is_file():
+        return preferred
+    found = sorted(ROOT.glob('Builds/*/Windows/Torrid.exe'), key=lambda exe: exe.stat().st_mtime, reverse=True)
+    return found[0].parent if found else None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--standalone', type=Path, default=ROOT/'Builds/AshStairs/Windows')
+    parser.add_argument('--standalone', type=Path, default=None,
+                        help='packaged Windows folder holding Torrid.exe (default Builds/AshStairs/Windows, else the newest Builds/*/Windows)')
     parser.add_argument('--film', action='store_true')
     parser.add_argument('--strict', action='store_true')
     parser.add_argument('--stops', type=int, nargs=3, choices=range(15), metavar=('DEW','SWEEP','PORTER'))
     opts = parser.parse_args()
     if opts.stops and not opts.film:
         parser.error('--stops selects the first filming location for each exterior role. Include --film.')
-    stage = opts.standalone.resolve()
+    stage = opts.standalone or default_stage()
+    check(stage is not None and (stage/'Torrid.exe').is_file(), ('No packaged Torrid.exe. Package first or pass --standalone', stage))
+    stage = stage.resolve()
     mode = 'ServiceFilm' if opts.film else 'ServiceCheck'
     folder = ROOT/'Saved'/mode
     log = ROOT/'Saved/Logs'/(mode+'.log')

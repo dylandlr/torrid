@@ -168,6 +168,111 @@ namespace TidePcm
             && FMemory::Memcmp(Bytes.GetData() + 8, Format, sizeof(Format)) == 0
             && DataBytes == static_cast<uint32>(Bytes.Num() - HeaderBytes);
     }
+
+    // Procedural steam. The rig physics (UTidePhysics) ask for these by name
+    // when no installed master exists in Content/AudioSource, so the machines
+    // hiss, chuff, pop and drip without a paid render. Drop a WAV of the same
+    // name beside the other masters and it takes over without a code change.
+    // Everything here is deterministic: the same clip on every machine.
+    bool Synthesize(const FString& Name, TArray<uint8>& Out)
+    {
+        struct FDesign { const TCHAR* Id; double Seconds; };
+        static constexpr FDesign Designs[] = {
+            {TEXT("SteamHiss"), 2.4}, {TEXT("SteamBurst"), 1.1}, {TEXT("SteamChuff"), .42}, {TEXT("SteamDrip"), .3}
+        };
+        int32 Pick = -1;
+        for (int32 I = 0; I < UE_ARRAY_COUNT(Designs); I++) if (Name == Designs[I].Id) Pick = I;
+        if (Pick < 0) return false;
+        const int32 Frames = int32(Designs[Pick].Seconds * Rate);
+        TArray<float> Signal;
+        Signal.SetNumZeroed(Frames);
+        FRandomStream Noise(0x5EA7 + Pick);
+        // One-pole filters: Low keeps what is below the cutoff, the band is the
+        // difference of two of them.
+        auto Pole = [](double Hz) { return 1. - FMath::Exp(-UE_TWO_PI * Hz / Rate); };
+        double Lo = 0., Hi = 0., Lo2 = 0.;
+        const double T0 = 1. / Rate;
+        for (int32 I = 0; I < Frames; I++)
+        {
+            const double T = I * T0;
+            const double White = Noise.FRandRange(-1.f, 1.f);
+            double Sample = 0.;
+            switch (Pick)
+            {
+            case 0:
+            {
+                // Hiss: a 600 Hz to 3.8 kHz band with a slow breathing swell.
+                Lo += Pole(3800.) * (White - Lo); Hi += Pole(600.) * (Lo - Hi);
+                const double Swell = .85 + .15 * FMath::Sin(UE_TWO_PI * T / 2.4 * 2.) ;
+                Sample = (Lo - Hi) * .5 * Swell;
+                break;
+            }
+            case 1:
+            {
+                // Burst: a bright wide band that decays over a third of a second
+                // behind a low pop of the valve lifting.
+                Lo += Pole(6500.) * (White - Lo); Hi += Pole(900.) * (Lo - Hi);
+                const double Env = T < .008 ? T / .008 : FMath::Exp(-(T - .008) / .34);
+                const double Pop = FMath::Exp(-T / .07) * FMath::Sin(UE_TWO_PI * 62. * T) * .55;
+                Sample = (Lo - Hi) * 1.1 * Env + Pop;
+                break;
+            }
+            case 2:
+            {
+                // Chuff: a dull 1.6 kHz low-passed puff with a short body note.
+                Lo += Pole(1600.) * (White - Lo); Lo2 += Pole(1600.) * (Lo - Lo2);
+                const double Env = T < .005 ? T / .005 : FMath::Exp(-(T - .005) / .085);
+                const double Body = FMath::Exp(-T / .05) * FMath::Sin(UE_TWO_PI * 108. * T) * .35;
+                Sample = Lo2 * 1.6 * Env + Body;
+                break;
+            }
+            default:
+            {
+                // Drip: a falling sine from 1.9 kHz to 950 Hz over forty
+                // milliseconds, a faint click at the start.
+                const double Fall = FMath::Clamp(T / .04, 0., 1.);
+                const double Hz = 1900. - 950. * Fall;
+                const double Env = FMath::Exp(-T / .045);
+                Lo += Pole(5000.) * (White - Lo);
+                Sample = FMath::Sin(UE_TWO_PI * Hz * T) * .6 * Env + Lo * .25 * FMath::Exp(-T / .004);
+                break;
+            }
+            }
+            Signal[I] = float(Sample);
+        }
+        if (Pick == 0)
+        {
+            // Seamless loop: cross the last fifty milliseconds into the first.
+            const int32 Cross = int32(.05 * Rate);
+            for (int32 I = 0; I < Cross; I++)
+            {
+                const float A = float(I) / Cross;
+                Signal[Frames - Cross + I] = Signal[Frames - Cross + I] * (1.f - A) + Signal[I] * A;
+            }
+        }
+        float Peak = 0.f;
+        for (float S : Signal) Peak = FMath::Max(Peak, FMath::Abs(S));
+        static constexpr float Targets[] = { .22f, .5f, .42f, .3f }; // of full scale
+        const float Gain = Peak > 1.e-6f ? Targets[Pick] / Peak : 0.f;
+        Out.SetNumUninitialized(HeaderBytes + Frames * FrameBytes);
+        uint8* Header = Out.GetData();
+        const uint32 DataBytes = Frames * FrameBytes, RiffBytes = DataBytes + 36;
+        FMemory::Memcpy(Header, "RIFF", 4);
+        FMemory::Memcpy(Header + 4, &RiffBytes, 4);
+        static constexpr uint8 Format[] = {
+            'W','A','V','E','f','m','t',' ', 16,0,0,0, 1,0, 2,0,
+            0x44,0xac,0,0, 0x10,0xb1,2,0, 4,0, 16,0, 'd','a','t','a'
+        };
+        FMemory::Memcpy(Header + 8, Format, sizeof(Format));
+        FMemory::Memcpy(Header + 40, &DataBytes, 4);
+        int16* Pcm = reinterpret_cast<int16*>(Header + HeaderBytes);
+        for (int32 I = 0; I < Frames; I++)
+        {
+            const int16 V = int16(FMath::Clamp(Signal[I] * Gain, -1.f, 1.f) * 32767.f);
+            Pcm[I * 2] = V; Pcm[I * 2 + 1] = V;
+        }
+        return IsClip(Out);
+    }
 }
 
 // Sample an overlapping window from the same PCM used by the voice.
@@ -258,8 +363,12 @@ USoundWaveProcedural* UTideAudio::MakeWave(const FString& Name, bool bRepeat, bo
         auto Bytes = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>();
         if (!FFileHelper::LoadFileToArray(*Bytes, *Path) || !TidePcm::IsClip(*Bytes))
         {
-            UE_LOG(LogTemp, Warning, TEXT("Torrid audio could not load stereo PCM from %s"), *Path);
-            return nullptr;
+            if (!TidePcm::Synthesize(Name, *Bytes))
+            {
+                UE_LOG(LogTemp, Warning, TEXT("Torrid audio could not load stereo PCM from %s"), *Path);
+                return nullptr;
+            }
+            UE_LOG(LogTemp, Display, TEXT("Torrid audio synthesised %s (%d frames)"), *Name, (Bytes->Num() - TidePcm::HeaderBytes) / TidePcm::FrameBytes);
         }
         if (Name.StartsWith(TEXT("VO_")))
         {
@@ -628,6 +737,7 @@ void UTideAudio::PlayCue(const FString& Name, const FVector* Position, USceneCom
     else if (bStep) { Level = .57f; }
     else if (bPulse) { Group = TidePcm::ListenTag; Level = .73f; }
     else if (Name == TEXT("Select")) { Level = .76f; }
+    else if (Name.StartsWith(TEXT("Steam"))) { Level = Name == TEXT("SteamDrip") ? .34f : .58f; }
     else if (Name == TEXT("Alarm")) { Group = TidePcm::MarketTag; Level = .81f; }
     else if (Name == TEXT("Find")) { Group = TidePcm::MarketTag; Level = .76f; }
     else if (Name == TEXT("Lift")) { Group = TidePcm::LiftTag; Level = .75f; }

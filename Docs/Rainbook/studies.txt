@@ -1,0 +1,59 @@
+541|Places|546|Look for the washing outside the submerged door. Someone still has a household to run on the other side of the water.
+542|Places|588|The railway has put the seat where the light falls. Everyone who needs it is on the far side of the glass.
+543|Places|43|Read the iron rings as a record of sea level. A ship once tied up above the roof of the baker’s shop.
+544|Places|545|The orange coats give away the size of the cut in the salt. The useful measurement happens at the end of a very short drop.
+545|Machines|544|The spare ball and the dented one fit the same case. A foreman can compare them without taking the crew’s word for it.
+546|Aether|541|Follow the paving up to the windows. Look higher and the shoal takes the place of a ceiling.
+547|Aether|554|The finest line here reaches the keyhole. It passes straight through a door that Bess still has to wait for a guard to open.
+548|Aether|566|Watch where the red line ends. There are two fish on this table and only one is alive.
+549|Aether|510|A cloth over a single prong can interrupt the supply of heat. The rest of this very large machine stays hot.
+550|Aether|592|The choice fits in the space between a hand and a lever. The two destinations are far enough apart to need a train.
+551|Aether|547|With both doors shut, the threads give the minister no way to tell one bird from the other.
+552|Places|2|An old freight scale became the emblem of a government. Its pans still move when a train passes through.
+553|People|560|Count the levels from which the clerks can watch the table. A witness standing in the doorway gets a different view.
+554|People|555|Bess wears a thimble at her ear. The pale fabric over her shoulders tells a guard who owns her time.
+555|People|554|The cape has to identify Bess from behind. The seam at the inner edge shows what she was able to change for herself.
+556|People|582|Even in his uniform Idris rolls up the sleeves of his work shirt. Follow the marked wrist to the hand that passes Mera the fare.
+557|Machines|596|Here the spoon is small enough to pass for cutlery. The evidence desk gives a closer look inside the bowl.
+558|People|559|The president’s sash points down to the scale weight. Her father taught her to notice where an extra weight had been slipped in.
+559|People|558|Ice is freight that loses weight while the engine stands still. Avel grew up with a measuring instrument under her hands.
+560|People|553|The keys hang close to the viewer. Whoever stands here can lock the people at the table in for the night.
+561|Places|599|Two people lean as far forward as the ironwork allows. The speaking horn crosses the last few feet.
+562|Machines|581|The cord makes a route you can trace by touch. Compare the street grid with the floor plan of a single house at Net Wharf.
+563|Machines|589|Start at either end. Skip two clerk’s keys and count twelve for the advisers. One of the outer keys makes the small notch on the paper.
+564|People|565|The bookseller offers a coin. The owl behind her will take it in exchange for a page.
+565|Machines|53|The owl has to get one claw between two sheets of paper. The broad key on its back supplies the force and the drawer collects the money.
+566|Animals|502|Follow the line of pits across the cheek. Under the jaw, one clear pouch keeps time with a place far from this tank.
+567|Places|568|Find the green light under the galleries. The railway has a special carriage for its occupant.
+568|Machines|566|The outer skin opens for ice. The smaller drum stays sealed around the living cargo.
+569|Animals|573|The crab carries its own patch of shade. The rescue crew have found three ways to do the same.
+570|Animals|543|The row of suction cups leaves a trail on stone. At Ten Rings a baker can read the tide from his own front step.
+571|Animals|598|The belly of each animal meets the same wall. This is one possible way for an answer to travel through a solid surface.
+572|People|574|The hook extends Ruth’s reach below the bed. The folding step gives a passenger a foothold on the way up.
+573|Machines|579|Work from the cheek outwards. A peak fits under a deck, the fan faces the low sun and the broad shade protects a rescuer looking down.
+574|Machines|572|Trace the rod from knee to heel in both poses. The red tread needs to clear a ladder rung as soon as the leg straightens.
+575|Machines|572|The largest moving part hangs below the barrel. Its open spokes let the crew see how much line is left.
+576|Machines|577|The yellow cage is the part a family needs to spot from a window. The two blue legs stay on dry stone.
+577|Machines|576|The front of the cage becomes the floor. A passenger and chair can now leave on the same lift.
+578|Machines|207|The bell sounds once. The red flag stays up for a passenger who comes into the station a minute later.
+579|People|573|The Warden’s numbered shoulder can be read in a crowd. Compare the working space at the elbow with the open sides of the harbour masks.
+580|Places|595|A clock tower sits waist-deep in a channel that people still have to cross to get home.
+581|Records|586|Try counting doors, beds and taps. Only the tap count gets into the railway’s figures.
+582|People|556|The government cape is light enough to spot on a packed platform. The warning changes hands below it.
+583|Machines|584|Turn either ticket upside down. The arrow changes direction, but a passenger can still tell the two journeys apart by touch.
+584|Records|583|The maker lined two recesses. The red seal on the one surviving cord tells Mera when the pair came apart.
+585|Records|594|The largest type promises free passage. Read the fourth clause, then check the limits on the president’s amendment.
+586|Records|581|Look for the name in the first room. Someone has to remember to count the person who keeps the book.
+587|Records|588|Run along the cord in four rows. Each scrap belonged to someone who was told to share a single seat.
+588|People|587|A split in the red upholstery gives Bess just enough room to conceal the whole petition.
+589|Records|597|Find the fourth column and the cut at the right edge. Turn the paper over and the cut changes sides.
+590|People|558|Rinn has put one finger on a scrap of cloth. She usually keeps that finger on her father’s brass weight.
+591|Records|567|The two rows of fish here serve a different purpose from the choir shad at the works. Follow the hospital branch through both drawings.
+592|People|550|The fork that Idris could see in the dark has come down to one red lever in the daylight.
+593|Records|559|The hospital’s siding leaves a gap of eight minutes at the crossing. The two engines need six.
+594|Records|585|The number of fares has changed. The red stamp says exactly how far the concession goes.
+595|Places|580|Near the ferry a pair of boots stands empty. Mera has to count the people who actually got back.
+596|Machines|557|Look inside the spoon, then put it back in Idris’s hand. Four pins carry a question through two floors.
+597|Records|589|Read the two signatures aloud. Now read the name at the top of the form.
+598|Records|596|Read the taps from left to right. The fitter has marked the break in the only pipe that should be carrying them.
+599|Aether|561|A speaking horn like the visitors’ horns still hangs at the old landing. The thread comes out of a line that has been closed for a generation.

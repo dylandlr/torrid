@@ -10,6 +10,8 @@ public class Torrid : ModuleRules
                 RuntimeDependencies.Add("$(ProjectDir)/Art/" + file, StagedFileType.UFS);
 
         }
+        // Rig physics profiles: read at runtime by UTidePhysics in every configuration.
+        RuntimeDependencies.Add("$(ProjectDir)/Config/TidePhysics.json", StagedFileType.UFS);
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[]{"Core","CoreUObject","Engine","InputCore","Json","ProceduralMeshComponent","Slate","SlateCore","ImageWrapper","ImageCore","RHI","RenderCore","HairStrandsCore"});
     }

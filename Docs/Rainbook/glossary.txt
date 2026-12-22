@@ -1,0 +1,28 @@
+The rain auction
+Exchange|21|Vey’s auction hall. The hospital and the growers bring equal bids for the last rain. The person who touched it last decides where it falls.
+Little Mercy|20|The ferry caught in midair by Vey’s great clock. You fell overboard at six. Your mother and forty-two other people are still on board.
+Warrant|6|Official permission to direct the storm. A clerk can issue one, a rigger can take an emergency posting and a medic can get a quarantine order.
+Terrestrial lens|524|A viewing glass that lets you visit the suspended deck. You have to see the people your decision will affect.
+Orrery|524|A working model of moving planets. In Vey it controls the clock that holds the storm. Turning it sets the rain’s course.
+Emergency basin|18|The pool under the ferry. Ready the pump and signal the pilot to slip the chain. Choose a landing and half the rain fills the pool ahead of the boat.
+Life in Vey
+Ward|11|One of Vey’s six city districts. In Dr. Mara’s hospital the same word means a room full of patients.
+Guild roll|15|The official list people must join to receive their own water allowance. Iri lends children a name stitched into a cuff.
+Brass horse|60|A ferry ticket you can read with your fingers. The missing leg tells you which end to offer on the way home.
+Blue zero|17|The fare keeper’s mark for a child without papers. Hessa, the ferry pilot, paid one fare a week out of her wages.
+Keeper|14|The clockwork woman who keeps the Book of Losses, Vey’s record of wasted water. A fish keeper is a human worker in a steam plant.
+Warden|67|A rescue suit at Old Chimes. On the tram line, a flying warden is a small patrol machine. A market warden is a public official.
+The steam works
+Vespers|501|The government’s special steam. A live choir shad lets it draw heat from a distant bed of salt water as it expands.
+Brine|504|Water full of dissolved salt. A few deep beds in Vey hold magical energy left by a vanished tide. Each bed can run out.
+Choir shad|502|A rare fish that learns one spring’s rhythm when it hatches. Its two throat sacs let one boiler draw on that spring’s bed.
+Reed|503|A strip of metal that vibrates at a particular pitch. The fish keeper adjusts it until a shad and its boiler can answer each other.
+Condensate|505|Liquid water left after steam cools. It can go back into the boiler. The magical connection has to be made again.
+Thousandfold rating|504|The same mass of coal buys a thousand lifts instead of one. The extra energy comes from a buried bed of salt water. The load and height stay the same.
+Reading a machine
+Hydrostatic pressure|207|The push of water at rest. The taller the column above a tap, the harder it pushes. The dial falls as the tank empties.
+Automaton|48|A machine that carries out a task on its own. The Mole swings a lamp across pipe joints so a worker can see a leak.
+Pinion|199|The smaller gear in a pair. A sixteen-tooth pinion makes three turns while its twenty-four-tooth partner makes two.
+Cam|255|A wheel with a shaped edge. As the high part comes round inside the reading owl, it lifts a metal finger to turn a page.
+Crosshead|200|A block that slides in a straight guide. A clockwork insect called a storm cicada uses one to pass motion from a rotating shaft to its wings.
+Hydraulic ram|292|A piston pushed by liquid. With the same pressure a wider piston pushes harder but travels less for each cup of liquid moved.
