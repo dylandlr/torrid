@@ -14,6 +14,7 @@ struct FCopperCoach
     static constexpr int Side(int W){return W%2?1:-1;}
     static constexpr uint32 Paints[]={0x215452,0x612428,0x243952,0x6A3720,0x415037,0x562D39};
     double Angle[4]{},Steer=0.,Pitch=0.,Bank=0.,Lift=0.,Bend=0.,Speed=0.,Governor=0.,Travel=0.;
+    FQuat MountTilt=FQuat::Identity;double MountLift=0.; // the rig physics sway, cm
     bool BrakeOn=false;
     int Model=-1,Triangles=0;
     USceneComponent *Root=nullptr;
@@ -483,7 +484,7 @@ struct FCopperCoach
         const double Long=FMath::RadiansToDegrees(FMath::Atan((Height(At+X*Nose)-Height(At+X*Tail))/Base));
         const double Across=FMath::RadiansToDegrees(FMath::Atan((Height(At+Y*.74)-Height(At-Y*.74))/1.48));
         Root->SetRelativeLocationAndRotation(Anchor+Z(At-Offset,Height(At)+.013)*100.,FRotator(Long,Yaw,-Across));
-        Platform.Mesh->SetRelativeLocationAndRotation(Z(0,0,100.*(Lift-Bend)),FRotator(Pitch,0.,Bank));
+        Platform.Mesh->SetRelativeLocationAndRotation(Z(0,0,100.*(Lift-Bend)+MountLift),MountTilt*FRotator(Pitch,0.,Bank).Quaternion());
         Fan.Mesh->SetRelativeLocationAndRotation(Z(-149.6,0.,156.),FQuat(Z::UpVector,Governor));
         const FQuat Tilt(Z::RightVector,-.65);
         Helm.Mesh->SetRelativeLocationAndRotation(Z(81.1,-25.6,163.8),Tilt*FQuat(Z::UpVector,-9.*Steer));
