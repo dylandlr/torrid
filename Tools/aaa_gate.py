@@ -4960,9 +4960,39 @@ def au04(r):
     # Refuter round 5: spend cannot be established from the repository, and any file named *.ledger.json (an empty one
     # did) is not a provider ledger, so ledgers never raise AU-04 above UNKNOWN.
     v = DISPROVED if voices or not header else UNKNOWN
-    return Result("AU-04", "audio", v, f"SFX header says installed ElevenLabs masters {header}; voice calls in pass {voices}; ledgers in repo {len(ledgers)}",
-                  "0 routing violations; 0 unapproved charges", [at(AUDIO, a, "ElevenLabs"), ".gitignore (AGENTS.md, *.ledger.json)"],
-                  "Spend cannot be established from the repository.", missing=miss)
+    # Owner attestation (2026-12-22): the contract's spend clause has no repository evidence, so the owner's own
+    # statement, asked for in exactly these words and recorded with where and when it was said, raises AU-04 to
+    # TESTED_ONLY at most, never PROVED. ASSUMPTION: the record is the owner's; a planted record cannot be told apart
+    # from a real one by this gate, so the source message is named for a human to check.
+    att = owner_attestation(r, "AU-04", OWNER_SPEND_WORDS)
+    note = "Spend cannot be established from the repository."
+    if v == UNKNOWN and att:
+        v, miss = TESTED_ONLY, []
+        note += f" Owner attestation {att['owner']} at {att['at']} ({att['where']}): '{att['said']}'. Not checked against provider statements."
+    return Result("AU-04", "audio", v, f"SFX header says installed ElevenLabs masters {header}; voice calls in pass {voices}; ledgers in repo {len(ledgers)}; owner attestation {bool(att)}",
+                  "0 routing violations; 0 unapproved charges", [at(AUDIO, a, "ElevenLabs"), ".gitignore (AGENTS.md, *.ledger.json)"] + ([OWNER_RECORDS] if att else []),
+                  note, missing=miss)
+
+
+OWNER_RECORDS = "Docs/Owner/Attestations.json"
+OWNER_SPEND_WORDS = "no unapproved spend on Old Chimes"
+
+
+def owner_attestation(r, ob, words):
+    """The owner's recorded statement for one obligation, or None. Only an exact, complete record counts: the
+    obligation id, the owner 'dyl', the exact words asked for, an ISO time and where it was said."""
+    if not r.has(OWNER_RECORDS):
+        return None
+    try:
+        recs = r.json(OWNER_RECORDS)
+    except Unparsed:
+        return None
+    for rec in recs if isinstance(recs, list) else []:
+        if (isinstance(rec, dict) and rec.get("obligation") == ob and rec.get("owner") == "dyl" and rec.get("said") == words
+                and isinstance(rec.get("where"), str) and rec["where"].strip()
+                and isinstance(rec.get("at"), str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", rec["at"])):
+            return rec
+    return None
 
 
 def au08(r):

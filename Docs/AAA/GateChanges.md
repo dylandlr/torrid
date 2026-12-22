@@ -667,3 +667,7 @@ There are 7 new tests in two classes.
   - C-style and const casts are memory sites.
 - `BindingRefute7` (1): a seated point with body below 0.45 m, cart or ice below 0.22 m, a negative value or a non-number is not safe, and SY-09 is DISPROVED; 0.45, 0.22 and `none` are safe.
 
+
+## Owner attestation for AU-04 (2026-12-22)
+
+The spend clause of AU-04 has no repository evidence: the provider ledgers are gitignored. On 2026-12-22 22:25Z the owner wrote, in the words they were asked for, "no unapproved spend on Old Chimes". It is recorded in `Docs/Owner/Attestations.json` with where and when it was said. `owner_attestation` accepts only an exact, complete record (obligation, owner `dyl`, the exact words, an ISO time, a non-empty source). Such a record lifts AU-04 from UNKNOWN to TESTED_ONLY, never to PROVED, and never over a routing violation, which still disproves it. ASSUMPTION: the record is the owner's. The gate cannot tell a planted record from a real one, so the source message is named for a human to check. The file sits outside `Docs/AAA/`, because the gate never reads its own folder as evidence. Tests: `OwnerAttestation` (4). The gate reads 15 PROVED, 12 DISPROVED, 8 TESTED_ONLY, 7 UNKNOWN, with 19 failing on this tree. Round 12's evidence doesn't bind here, because 10c323a changed Benchmark.inl after it was built.

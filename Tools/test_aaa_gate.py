@@ -3104,3 +3104,34 @@ class CommittedRepository(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OwnerAttestation(R5Bound):
+    """AU-04's spend clause: only the owner's exact, complete record lifts it, and only to TESTED_ONLY."""
+
+    GOOD = {"obligation": "AU-04", "owner": "dyl", "said": "no unapproved spend on Old Chimes",
+            "at": "2026-12-22T22:25:34Z", "where": "project thread message cmsg_x"}
+
+    def put_records(self, recs):
+        self.put(g.OWNER_RECORDS, json.dumps(recs))
+
+    def test_exact_record_is_tested_only(self):
+        self.put_records([self.GOOD])
+        r = self.verdict(g.au04)
+        self.assertEqual(r.verdict, g.TESTED_ONLY)
+        self.assertFalse(r.missing)
+
+    def test_incomplete_or_altered_records_do_not_count(self):
+        for bad in ({**self.GOOD, "said": "no unapproved spend"}, {**self.GOOD, "owner": "claude"},
+                    {**self.GOOD, "where": " "}, {**self.GOOD, "at": "today"}, {**self.GOOD, "obligation": "AU-03"}):
+            self.put_records([bad])
+            self.assertEqual(self.verdict(g.au04).verdict, g.UNKNOWN, bad)
+
+    def test_unparsable_records_do_not_count(self):
+        self.put(g.OWNER_RECORDS, "{not json")
+        self.assertEqual(self.verdict(g.au04).verdict, g.UNKNOWN)
+
+    def test_attestation_never_hides_a_voice_violation(self):
+        self.put_records([self.GOOD])
+        self.edit(g.AUDIO, "    // Route audio", "    void Talk(){Speak(TEXT(\"x\"));}\n    // Route audio")
+        self.assertEqual(self.verdict(g.au04).verdict, g.DISPROVED)
