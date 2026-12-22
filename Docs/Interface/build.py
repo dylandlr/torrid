@@ -29,7 +29,7 @@ INTERFACE = (
     "base.css", "mark.svg", "symbols.svg", "build.py", "palette.py", "guide.py",
     "journal.py", "journal.template", "journal.css", "journal.js",
     "studio.py", "studio.css", "rain.py", "rain.css", "archives.py", "archives.css", "reports.py",
-    "reports.css", "desktop.py",
+    "reports.css", "desktop.py", "screens.json",
 )
 OPTIONAL = ("Harbour.png", "Case.png", "Art notes.md", "README.md")
 

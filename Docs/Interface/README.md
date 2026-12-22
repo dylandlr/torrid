@@ -63,4 +63,6 @@ Run the following in the project root to verify the comparison, the gallery ZIP 
 python -B Docs/Interface/review.py --archive "path/to/outputs"
 ```
 
+The interface guide carries reduced copies of every capture, the six paintings and the game typefaces, so it opens offline from any folder. A normal build keeps the pictures it already has. After approving new captures, run `python -B Docs/Interface/guide.py --plates Previews/Interface`. If a screen is added to screens.json, list it under SCREENS in guide.py with its renderer and controls.
+
 After approving new captures and rebuilding the gallery with shots.py, add `--apply` to refresh the viewers and screenshot ZIP. Only the original Torrid gallery goes into that ZIP. The studies keep local links to the private archive.
