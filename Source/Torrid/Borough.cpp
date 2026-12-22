@@ -16,6 +16,7 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "TideAudio.h"
+#include "TidePhysics.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -868,6 +869,9 @@ struct FService
     UProceduralMeshComponent *Pipe=nullptr,*Float=nullptr;
     FServiceChassis Chassis;
     FWorksTrain Drive;
+    // Rig physics handle (UTidePhysics) and the travel the last frame reached.
+    int32 Rig=-1;
+    double LastRun=0.;
 };
 #include "WellMeter.inl"
 struct FRun
