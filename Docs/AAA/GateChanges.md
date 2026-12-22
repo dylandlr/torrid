@@ -582,7 +582,7 @@ The summary is unchanged: PROVED 15, DISPROVED 12, TESTED_ONLY 9, UNKNOWN 6, wit
 
 - **The hold.** StepNears and PorterSweeps now take the reach and the pad as a last parameter. Its default is the hold's own: 0.55 m, and PorterPad (0.35 m). The way round passes PorterRoundSlack more. The gate reads the parameter as its default, and only when it appears once, in the return. PorterBlocked's player line must still pass four arguments, so the hold uses the default. The numbers are unchanged, and so is the still-player simulation: 0 places reached at 0.3, 1.11 and 3.34 m/s and at both Beat values, with 1,936 seat-taking places moved past.
 - **Safety of leaving (code read).** Leaving moves nothing, and an early leave returns before anything is drawn. So every drawn move is still the move PorterBlocked tried. The simulation lets her hold for ever, which covers every place she can reach when she would instead give up.
-- **Liveness against a still holder (code read).** One holder who stays within 0.05 m costs her at most 15 s of holds and a frame, provided no one else holds her in between. She then gives up and leaves, and the ice is set down at 8 s. On top of that come at most 3 s of parking hold and at most 6 step-outs of a way round, each planned only after 2.5 s of one hold. The notes say what this bound does not cover: holds that alternate between two holders, and a holder who moves more than 0.05 m. Whether she gets round without giving up rests on the runtime solids, so it is TESTED_ONLY by a bound block test. A give-up counts for liveness, because she did not hold for ever. The measured text lists each give-up. CH-12 and FP-10 never count a give-up as a delivery.
+- **Liveness against a still holder (code read).** One holder who stays within 0.05 m costs her at most 15 s of holds and a frame, provided no one else holds her in between. She then gives up and leaves, and the ice is set down at 8 s. On top of that come at most 3 s of parking hold and at most 7 step-outs of a way round: the first is planned only after 2.5 s of one hold, the next 2 s later in the same hold or 2.5 s into the next (corrected in the refuter round below; this line first said 6). The notes say what this bound does not cover: holds that alternate between two holders, and a holder who moves more than 0.05 m. Whether she gets round without giving up rests on the runtime solids, so it is TESTED_ONLY by a bound block test. A give-up counts for liveness, because she did not hold for ever. The measured text lists each give-up. CH-12 and FP-10 never count a give-up as a delivery.
 - **The block test's log, format 11 (`porter_block_log`, `block_judgement`).** The begin line may carry `format=11`. A format-11 log must have `leave=` (and `rounds=`/`rests=`) on every point line. A log without `format=11` must not carry `leave=`. A format number the gate does not know is not read. The word in `leave=` must be one of none, end, off, short and gaveup, and it must be none exactly when the point did not leave. Each off, short or gaveup leave must have exactly one of her own lines for it between the point's place line and its point line. The other words must have none. The harness this source builds logs `format=11` (read from PorterBlock.inl), so only a round-11 log is this harness's.
 - **The bound Round11 block test.** It is built at 842c506, with begin sha 842c506 (the run's commit), format 11, and all 8 Known points. It reads as one whole run and is safe: overlaps 0 at every point, and the nearest approaches were body 0.570 m, cart 0.425 m and ice 0.429 m. Every point ends left: 7 at her lane end and point 5 off it (0.19 m, with its own line). None gave up or left short, and the most held was 10.1 s. Trapped is 0, but the cart parked only at points west and north of CartBox, so the trap check is not shown on all four sides.
 - **Verdict.** SY-09 stays UNKNOWN. Three items are still missing: the trap check on the east and south sides of CartBox (a test item); the CartWay re-check when a block changes LOD (a code item, unchanged); and the cart left unparked after she has gone. PorterLeave destroys only a cart she pulls, and she pulls only in stage 0. If parking fails, the cart stays unparked on the walk through stages 1 to 6. After she leaves, TendPorter returns before its overlap counter (a code item, unchanged).
@@ -626,3 +626,44 @@ The fixtures use R7_COMMIT (4454043). There are 19 new tests in three classes.
   - framed 0, which disproves, and a framed log of another film, which shows nothing;
   - a bound day retiring another block, which disproves SY-06.
 - `Round7Verdicts` (1): the recorded verdicts on the R7_COMMIT files.
+
+## 2026-12-22: refuter round 7, and the merge of a233e44
+
+These come from attacking the round-7 change above, and from merging a233e44 (the Old Chimes fix line with main 12ca28f) into gate/r7. No rule was loosened.
+
+**Holes found in the round-7 change, and fixed**
+
+- **Block-test safety read only the overlap count.** The harness's own rule (Tools/porter_block.py, `passesThrough`) also counts a seated point as passing through the player when her centre comes within 0.45 m, or the cart or the ice she carries within the player's 0.22 m padding. The gate now reads `body=`, `cart=` and `ice=` on every point line and applies the same rule (`BLOCK_BODY`, `BLOCK_PAD`; `none` means nothing of hers came by; a value that is neither a number nor `none` counts as near). A bound log with such a point makes SY-09 DISPROVED. The bound Round11 test is still safe: its nearest values are body 0.570, cart 0.425 and ice 0.429.
+- **The step-out bound in SY-09's liveness note was wrong.** It said at most 6 (15 s / 2.5 s). Within one hold she plans again every PorterRoundRetry (2 s), so plans can come at 2.5, 4.5, ... 14.5 s of one holder's holds: at most 7. `step_outs_r7` now computes ceil((PorterHoldMost - PorterRoundAfter) / min(PorterRoundAfter, PorterRoundRetry)). The note text says how plans are spaced.
+- **The stage-6 and still-holder reads were substring checks only.** A copy inside `if(false){...}`, or after an unconditional `return;` (bare, in a bare block, or in `do{...}while(false)`), passed the read. Each block must now stand at TendPorter's own level, with no unconditional return before it there (`_unconditional_returns`). A conditional `if(...)return;` is allowed, which is what the real code has. The pins already caught these edits, so this hardens the read for a future re-derivation; no verdict changes.
+- **Writes by address through a C-style pointer cast or `const_cast` were not sites.** `_RAW_MEMORY` now includes them. There are none in Source/ on a68737b or a233e44, so both readings keep their fingerprints.
+
+**Holes looked for and not found**
+
+- Pins that miss new constants: every round-11 constant (PorterHoldMost, PorterRestAfter, PorterLeaveShort, PorterStillMove, PorterRoundAfter, PorterRoundRetry, PorterRoundSlack, PorterRoundTail) is either pinned by value ("Porter.inl constants no model reads") or read by the model. Constants declared any other way stay in the Porter.inl print.
+- Statements deduplicated out of their context: `STILL_WRITES_R7` is a multiset without places, but each place is inside a pinned piece (Porter.inl, or the outside-porter print), so moving a write changes a pin.
+- Binding bypasses: `bound_output` reads a bound folder's BenchMorning.json only when its bytes are both the listed blob and the committed one; frame times come only from `game_outputs(timing=True)`.
+
+**Left as is (not reachable on this source)**
+
+- On the old porter shapes (no bench hold), FP-10 still turns BenchMorning.json's per-stop `meanMs` into wall seconds for its spawn-timed leave. That record carries no contention flag. It is used only to disprove, through min(Ice cart film time, wall), and the round-11 source has the bench hold, so it is not read.
+- `porter_state_writes` does not see `this->X =` writes. The outside-porter pin covers them.
+
+**Merge of a233e44 (main 12ca28f's procedural steam)**
+
+- `TidePcm::Synthesize` in Source/Torrid/TideAudio.cpp adds five statements that write memory by address. I read them by hand. There are four `FMemory::Memcpy` calls into Out's RIFF header, at offsets 0, 4, 8 and 40 (4, 4, 32 and 4 bytes, all below HeaderBytes 44). The fifth is an int16 view of Out past the header, written at [2I] and [2I+1] for I < Frames, after `Out.SetNumUninitialized(HeaderBytes + Frames * FrameBytes)`. Every write lands in Out's own buffer, so they are harmless PCM writes. New readings: geometry sites `7bb659fc5faeff57` (126 statements, TideAudio.cpp 12) and memory sites `6607505980df0aaf` (17, TideAudio.cpp 12). The a68737b readings (`b15722287686c1fa` and `33159adb7694532e`, TideAudio.cpp 7) remain accepted for trees that match them exactly, fingerprint and per-file counts.
+- **The merged TideAudio.cpp is not a program.** Merge 5a8ebe0 dropped the `}` that closed the drum-loop function after `return Bytes;` (line 396). So Synthesize sits inside that function, and namespace TidePcm never closes: the file has one more `{` than `}`, and it cannot compile. main 12ca28f and 4454043 both balance. The gate now requires every C++ file's braces to balance (comments, strings and characters blanked) before it reads any statement that writes memory by address. So on a233e44, EN-07 stays UNKNOWN: the salt cod is not counted, and the conditional Salt clash remains. SY-09 is "evidence unparseable" with that reason. With the brace put back, EN-07 is PROVED again on the new pins (checked in a scratch tree, and by test).
+- CH-11 and SY-06 are UNKNOWN on a233e44 because the Round11 folders' run.json game-input blobs no longer equal the checkout's. That is correct: they need a fresh PC run on the merged source. The binding is unchanged.
+
+**Tests**
+
+There are 7 new tests in two classes.
+- `RefuteRound7b` (6):
+  - the step-out bound (7, 6, 5 and 0 for four constant sets), and the note says 7;
+  - the stage-6 and still-holder blocks must run (if(false), a bare return, a return in a bare block, a do-while);
+  - unbalanced braces stop the memory read, and braces in comments, strings and characters do not;
+  - the merged steam file unbalanced, which leaves EN-07 not PROVED and SY-09 unparseable;
+  - the steam file fixed, which matches the new reading and gives EN-07 PROVED, while an added or moved Memcpy, or a changed cast, matches neither reading;
+  - C-style and const casts are memory sites.
+- `BindingRefute7` (1): a seated point with body below 0.45 m, cart or ice below 0.22 m, a negative value or a non-number is not safe, and SY-09 is DISPROVED; 0.45, 0.22 and `none` are safe.
+

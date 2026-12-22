@@ -1201,6 +1201,22 @@ def porter_consts(code):
     return k
 
 
+def _unconditional_returns(flat):
+    """Offsets of the 'return' statements in a flattened function prefix that run whenever control gets there: a statement
+    'return' whose enclosing blocks are all bare '{...}' blocks (opened after ';', '{', '}' or at the start) or the body
+    of a do or a try, not the body of an if, else, for, while, switch, lambda or other construct. (A goto is not read.)"""
+    opens, out = [], []
+    for j, ch in enumerate(flat):
+        if ch == "{":
+            opens.append(j)
+        elif ch == "}" and opens:
+            opens.pop()
+        elif flat.startswith("return", j) and (j == 0 or flat[j - 1] in ";{}") and not re.match(r"\w", flat[j + 6:j + 7]):
+            if all(o == 0 or flat[o - 1] in ";{}" or re.search(r"(?:^|[;{}])(?:do|try)$", flat[:o]) for o in opens):
+                out.append(j)
+    return out
+
+
 def porter_leave_r7(code, flat_tp, srcs=()):
     """The round-11 leave rules, read exactly as on the round-11 tip: stage 6 leaves through PorterLeave, PorterLeave hides
     her (and destroys the cart only if she pulls it unparked) and moves nothing, and the one early exit (short or gaveup)
@@ -1208,6 +1224,13 @@ def porter_leave_r7(code, flat_tp, srcs=()):
     req(STAGE6_R7 in flat_tp, "stage 6: she leaves through PorterLeave, at her lane end or off it")
     req(re.sub(r"\s+", "", body(code, PORTER_LEAVE_R7)) == LEAVE_R7, "PorterLeave: hides her and a cart she pulls unparked, moves nothing")
     req(STILL_R7 in flat_tp, "TendPorter: one still holder's holds add up; short or gaveup returns before anything is drawn")
+    # Refuter round 7: each read block stands at TendPorter's own level, with no unconditional return before it there (a
+    # copy inside a dead branch, or after an early return, is not the code that runs). 'if(...)return;' is conditional.
+    unstr = lambda t: re.sub(r'"(?:\\.|[^"\\])*"', '""', t)
+    for name, block in (("stage 6", STAGE6_R7), ("the still-holder block", STILL_R7)):
+        pre = unstr(flat_tp[:flat_tp.find(block)])
+        req(depth_at(pre, len(pre)) == 0, f"TendPorter: {name} at the function's own level")
+        req(not _unconditional_returns(pre), f"TendPorter: no unconditional return at the function's own level before {name}")
     req(flat_tp.count("Leaves=") == 3 and flat_tp.count("PorterLeave(") == 2, "Leaves set only to short or gaveup; PorterLeave called twice")
     calls = sum(len(re.findall(r"\bPorterLeave\s*\(", blank(t))) for t in srcs) if srcs else 3
     req(calls == 3, f"PorterLeave defined once and called only from TendPorter ({calls} names under Source/)")
@@ -2422,6 +2445,14 @@ COD_PINS = {
 # a '.B' / '->B' batch array used other than as B[i].Member; raw memory calls and pointer offsets. On a68737b these are
 # 121 statements (mesh uploads, UV/normal fixes on freshly added vertices, unrelated J.B / V.B vectors, file readers),
 # pinned as one fingerprint with per-file counts. Any added or changed one leaves EN-07 (with the cod) and SY-09 UNKNOWN.
+# a233e44 (main 12ca28f's procedural steam, TidePcm::Synthesize) adds 5, read by hand there: four FMemory::Memcpy into
+# the RIFF header of Out (offsets 0, 4, 8 and 40; 4 + 4 + 32 + 4 bytes, all below HeaderBytes 44) and one int16 view
+# of Out past the header, written at [2I] and [2I+1] for I < Frames, after Out.SetNumUninitialized(HeaderBytes + Frames *
+# FrameBytes). Every write lands in Out's own buffer: harmless PCM writes. 126 statements (17 raw memory) from a233e44.
+# Both readings are accepted, each by its exact fingerprint and per-file counts (the earlier one is the source as it
+# stood before the steam; a tree matching it is exactly what was read then).
+# The pin is a reading of the source as a program, so every C++ file's braces must balance (comments, strings and
+# characters blanked): a file that does not is not a program, and its statements are not read as one.
 _BATCH_MEMBER = r"(?:\.|->)\s*(?:Points|Normals|Indices|UV|Surface|Light|Colors|Tangents)\b"
 _BATCH_SAFE = (r"\s*(?:\.\s*(?:Num|Add|Emplace|AddUnique|Reserve|IsEmpty|IsValidIndex|Append)\s*\(|"
                r"\[[^\]\[]*\](?!\s*(?:[-+*/%&|^]?=(?!=)|\+\+|--)))")
@@ -2429,8 +2460,10 @@ _BATCH_ARRAY = (r"(?:\.|->)\s*B\s*\[[^\]]*\]\s*(?:=(?!=)|\.\s*(?!Points|Normals|
                 r"|(?:\.|->)\s*B\s*[;,)+\-]")
 _RAW_MEMORY = (r"FMemory::Mem\w+|\bmem(?:set|cpy|move)\b|reinterpret_cast|\bstd::(?:fill|copy)\w*|"
                r"\(\s*&\s*[\w.>-]+\s*\)\s*\[|(?<![&\w)\]])&\s*[\w.>-]+\s*[-+]\s*\w|"
-               r"\(\s*[\w:<>]+\s*\*+\s*\)\s*(?:this\b|&)|static_cast\s*<[^<>;]*\*\s*>\s*\(\s*(?:this\b|&)")
-GEOMETRY_SITES = ("b15722287686c1fa", {SRC + k: n for k, n in {
+               r"\(\s*[\w:<>]+\s*\*+\s*\)\s*(?:this\b|&)|static_cast\s*<[^<>;]*\*\s*>\s*\(\s*(?:this\b|&)|"
+               # Refuter round 7: any C-style pointer cast and any const_cast (none in Source/ on a68737b or a233e44).
+               r"\(\s*(?:const\s+)?[\w:<>]+(?:\s+const)?\s*\*+\s*\)\s*[\w(*]|\bconst_cast\s*<")
+GEOMETRY_SITES = ("7bb659fc5faeff57", {SRC + k: n for k, n in {
     "AshMarket.inl": 3,
     "Borough.cpp": 9,
     "BoroughAllotment.inl": 8,
@@ -2450,14 +2483,17 @@ GEOMETRY_SITES = ("b15722287686c1fa", {SRC + k: n for k, n in {
     "ServiceRun.inl": 9,
     "ServiceTest.inl": 2,
     "Spindle.inl": 1,
-    "TideAudio.cpp": 7,
+    "TideAudio.cpp": 12,
     "WellMeter.inl": 9,
     "WorksTrain.inl": 11,
 }.items()})
 
 
 # The raw memory sites alone (SY-09: a counter can be reset through a neighbouring field's address).
-MEMORY_SITES = ("33159adb7694532e", {SRC + "AshMarket.inl": 3, SRC + "BoroughCaseStock.inl": 1, SRC + "Figures.cpp": 1, SRC + "TideAudio.cpp": 7})
+MEMORY_SITES = ("6607505980df0aaf", {SRC + "AshMarket.inl": 3, SRC + "BoroughCaseStock.inl": 1, SRC + "Figures.cpp": 1, SRC + "TideAudio.cpp": 12})
+# The a68737b readings (TideAudio.cpp 7 before the procedural steam).
+GEOMETRY_SITES_A68737B = ("b15722287686c1fa", {**GEOMETRY_SITES[1], SRC + "TideAudio.cpp": 7})
+MEMORY_SITES_A68737B = ("33159adb7694532e", {**MEMORY_SITES[1], SRC + "TideAudio.cpp": 7})
 
 
 def geometry_sites(r, memory_only=False):
@@ -2477,15 +2513,30 @@ def geometry_sites(r, memory_only=False):
     return sorted(out)
 
 
+def unbalanced_braces(r):
+    """C++ files whose braces do not balance once comments, strings and characters are blanked: [(file, surplus)]."""
+    out = []
+    for rel in cpp_files(r):
+        t = re.sub(r"'(?:\\.|[^'\\\n])'", "' '", blank(r.text(rel), strings=True))
+        if t.count("{") != t.count("}"):
+            out.append((rel, t.count("{") - t.count("}")))
+    return out
+
+
 def require_geometry_sites(r, why, memory_only=False):
+    bad = unbalanced_braces(r)
+    req(not bad, f"{why}: braces do not balance in {bad[:4]} (the source as committed is not a program, so its statements "
+        "that can write memory by address cannot be read as the program's; fix the file)")
     sites = geometry_sites(r, memory_only)
     fp = hashlib.sha256("\n".join(f"{a}\t{b}" for a, b in sites).encode()).hexdigest()[:16]
     per = collections.Counter(a for a, _ in sites)
-    pinned = MEMORY_SITES if memory_only else GEOMETRY_SITES
-    want = pinned[1]
+    readings = (MEMORY_SITES, MEMORY_SITES_A68737B) if memory_only else (GEOMETRY_SITES, GEOMETRY_SITES_A68737B)
+    if any(fp == p[0] and dict(per) == p[1] for p in readings):
+        return
+    want = readings[0][1]
     changed = sorted(k for k in set(per) | set(want) if per.get(k, 0) != want.get(k, 0))
-    req(fp == pinned[0], f"{why}: the statements that can {'' if memory_only else 'change pen geometry or '}write memory by address differ "
-        f"from the {sum(want.values())} read on a68737b (files {changed[:4] or 'same counts, changed text'}; re-read them)")
+    req(False, f"{why}: the statements that can {'' if memory_only else 'change pen geometry or '}write memory by address differ "
+        f"from the {sum(want.values())} read on a68737b and a233e44 (files {changed[:4] or 'same counts, changed text'}; re-read them)")
 
 
 def market_phase_writes(r):
@@ -2696,7 +2747,7 @@ def en07(r):
             "through: the whole of DressPitch, SpindleRows, FPen and FBatch are pinned by fingerprint, GMarketPhase is "
             "shown to take only the three phase values, the modelled files hold no preprocessor directive and are "
             "included once outside any #if, and every statement in Source/ that can change pen geometry already drawn or "
-            "write memory by address is pinned (121 on a68737b). Not checked: helpers outside FPen (Left, Height, the V "
+            "write memory by address is pinned (121 on a68737b, 126 since a233e44's procedural steam). Not checked: helpers outside FPen (Left, Height, the V "
             "and Z types), the style-7 material and the assets, engine code, and memory writes the lexical scan cannot "
             "recognise. ASSUMPTION: the cod is visible at play distance. Only its size (MIN_LINK) is checked; the evening "
             "cod's top is 0.010 m below the tray's rim and 0.073 m inside it, so from the street side the rim hides "
@@ -4420,6 +4471,11 @@ _LEAVES = {"off": re.compile(_MOTH + r"leaves \d+\.\d\d m off her lane end past 
 _LEAVE_WORDS = ("none", "end", "off", "short", "gaveup")
 
 
+def _near_value(v):
+    """A body=/cart=/ice= field: metres, None for 'none', or -1 (nearer than anything) when it is neither."""
+    return None if v == "none" else float(v) if re.fullmatch(r"-?\d+\.\d+", v) else -1.
+
+
 def porter_block_log(txt):
     """A block-test log read strictly: None if it holds no begin line; else a dict with the begin fields, the points (each
     with its trap line and the way-round and set-down lines logged between its place line and its point line), the
@@ -4471,6 +4527,7 @@ def porter_block_log(txt):
                      "rounds": None if m.group(9) is None else int(m.group(9)), "rests": None if m.group(10) is None else int(m.group(10)),
                      "leave": m.group(11), "left": m.group(12) == "1", "parked": m.group(13) == "1", "end": m.group(14),
                      "overlaps": None if m.group(18) == "none" else int(m.group(18)) if m.group(18).isdigit() else -1,
+                     **{k_: _near_value(m.group(g_)) for k_, g_ in (("body", 15), ("cart", 16), ("ice", 17))},
                      "stepped": len(_STEPPED.findall(seg)), "rests_logged": len(_RESTS.findall(seg)), "placed": bool(pl),
                      "leave_lines": {k_: len(p_.findall(seg)) for k_, p_ in _LEAVES.items()},
                      "trap": None if t is None else {"parked": t.group(2) == "1", "before": int(t.group(3)), "after": int(t.group(4)),
@@ -4508,6 +4565,10 @@ def block_known(r):
     return [(float(a), float(b)) for a, b in re.findall(r"\{(-?[\d.]+),(-?[\d.]+)\}", re.sub(r"\s+", "", m.group(1)))] if m else []
 
 
+# porter_block.py's BODY and PAD: her centre within the hold radius, or the cart or ice within the player's padding.
+BLOCK_BODY, BLOCK_PAD = .45, .22
+
+
 def block_judgement(d, commit, known, cartbox, want="round 10"):
     """What a block-test log shows, as (safe, live, trap, why): safe when it is one whole run of this harness's format
     with overlaps 0 at every seated point; live when every point also ends 'left' (a stuck, timed-out or unseated point is
@@ -4530,7 +4591,12 @@ def block_judgement(d, commit, known, cartbox, want="round 10"):
         why.append(f"rounds=/rests= disagree with the logged ways round and set-downs at points {bad_count[:3]}")
     whole = not why
     over = [p["i"] for p in pts if p["seated"] and p["overlaps"] != 0]
-    safe = whole and not over and d["complete"] is not None and d["complete"][1] == 0
+    # Refuter round 7: the harness's own rule (porter_block.py passesThrough): a seated point also passes through the
+    # player when her centre comes within BLOCK_BODY or the cart or the ice she carries within BLOCK_PAD ('none' is not
+    # near: nothing of hers came by). Before, only the overlap count was read.
+    near = [p["i"] for p in pts if p["seated"] and any(v is not None and v < lim for v, lim in
+                                                         ((p.get("body"), BLOCK_BODY), (p.get("cart"), BLOCK_PAD), (p.get("ice"), BLOCK_PAD)))]
+    safe = whole and not over and not near and d["complete"] is not None and d["complete"][1] == 0
     notleft = [(p["i"], p["end"]) for p in pts if p["end"] != "left"]
     # Round 11: a point she left by giving up her round (after PorterHoldMost seconds held) still ends 'left': for
     # liveness she did not hold for ever, so it counts, and it is listed; it is never a delivery (CH-12, FP-10).
@@ -4544,7 +4610,7 @@ def block_judgement(d, commit, known, cartbox, want="round 10"):
             x0, x1, y0, y1 = cartbox
             sides |= ({"W"} if p["x"] < x0 else set()) | ({"E"} if p["x"] > x1 else set()) | ({"S"} if p["y"] < y0 else set()) | ({"N"} if p["y"] > y1 else set())
     trap = live and len(traps) == len(pts) and not trapped and d["complete"][2] == 0 and sides == {"W", "E", "S", "N"}
-    return safe, live, trap, {"errors": why, "overlaps": over, "notleft": notleft, "trapped": trapped, "sides": sorted(sides), "gaveup": gaveup,
+    return safe, live, trap, {"errors": why, "overlaps": over, "near": near, "notleft": notleft, "trapped": trapped, "sides": sorted(sides), "gaveup": gaveup,
                               "short": [p["i"] for p in pts if p.get("leave") == "short"], "off": [p["i"] for p in pts if p.get("leave") == "off"],
                               "held": max((p["held"] for p in pts if p["seated"]), default=None)}
 
@@ -4559,10 +4625,20 @@ LIVENESS_R7 = (
     "round, steps between holds), reset only when another holds her or they move; at {most:g} s she gives up her round and "
     "leaves (the ice set down at {rest:g} s), so if no one else holds her in between, that holder costs her at most {most:g} s "
     "of holds and a frame, the parking hold at most {release:g} s, and at most {rounds} step-outs of a way round with her clock "
-    "standing (each is planned only after {after:g} s of one hold). Not bounded by it: holds that alternate between two "
+    "standing (the first planned only after {after:g} s of one hold, the next {retry:g} s later in the same hold or {after:g} s into the next). Not bounded by it: holds that alternate between two "
     "holders, and a holder who moves more than {still:g} m between holds. A give-up is not a delivery: CH-12 and FP-10 do not "
     "count it. Whether she finds a way round, so that she leaves at her lane end rather than by giving up, rests on the "
     "runtime solids: TESTED_ONLY by a bound block test. ")
+
+
+def step_outs_r7(lv):
+    """Refuter round 7: the most ways round she can plan against one still holder before she gives up. A plan needs
+    PorterRoundAfter seconds of one hold, then comes again every PorterRoundRetry seconds while that hold lasts, and a new
+    hold starts the PorterRoundAfter wait again; PorterStillHeld is at least the hold's time at every plan and below
+    PorterHoldMost (she gives up the tick it reaches it), so plan k needs after + k * min(after, retry) < most."""
+    if lv["most"] <= lv["after"]:
+        return 0
+    return math.ceil((lv["most"] - lv["after"]) / min(lv["after"], lv["retry"]))
 
 
 def sy09_r6(r, po, code, nocol, srcs):
@@ -4613,6 +4689,7 @@ def sy09_r6(r, po, code, nocol, srcs):
     leaves = [(rel, int(a), int(c)) for _, rel, txt, _ in bound if rel.lower().endswith((".log", ".txt")) for a, b, c, d in LEAVE_LINE.findall(txt)]
     over_logs = [x for x in leaves if x[2] > 0]
     over_block = [(rel, j["overlaps"]) for rel, b_, (s_, l_, t_, j) in blocks if not j["errors"] and j["overlaps"]]
+    near_block = [(rel, j["near"]) for rel, b_, (s_, l_, t_, j) in blocks if not j["errors"] and j["near"]]
     trapped_block = [(rel, j["trapped"]) for rel, b_, (s_, l_, t_, j) in blocks if not j["errors"] and j["trapped"]]
     stuck_block = [(rel, j["notleft"]) for rel, b_, (s_, l_, t_, j) in blocks if s_ and j["notleft"]]
     live = [rel for rel, b_, (s_, l_, t_, j) in blocks if l_]
@@ -4643,7 +4720,7 @@ def sy09_r6(r, po, code, nocol, srcs):
             "does not bound that loss over several moves in a row, so this part is argued, not proved); she starts 0.6 m and "
             "PorterPad clear (her seat, or the seat moved past them). So a way round, whatever places it picks, is held to the "
             "same rule as the schedule: the schedule's own places are simulated, the plan's are covered only by the hold. "
-            + (LIVENESS_R7.format(release=hold["release"], rounds=math.ceil(lv["most"] / lv["after"]), **lv) if r7 else
+            + (LIVENESS_R7.format(release=hold["release"], rounds=step_outs_r7(lv), **lv) if r7 else
                "Liveness is not provable from the source: PorterPlanRound reads the runtime solids and can find no way round (in her "
                "last 0.75 m to the counter, the path the narrowest way round needs to ease back, it plans none; on her way out the "
                "only fallback is to wait); then she waits for good, holding, which the block test logs as 'stuck'. The 20 s set-down timer restarts with "
@@ -4679,6 +4756,10 @@ def sy09_r6(r, po, code, nocol, srcs):
         v = DISPROVED
         w = over_logs[0] if over_logs else over_block[0]
         notes = f"Counterexample: {w[0]} (bound run) logs overlaps at {w[1:]}. " + gaps
+    elif near_block:
+        v = DISPROVED
+        notes = (f"Counterexample: {near_block[0][0]} (bound run) logs her centre within {BLOCK_BODY:g} m, or the cart or the ice "
+                 f"within {BLOCK_PAD:g} m, of the player at seated points {near_block[0][1][:3]} (porter_block.py's passesThrough). " + gaps)
     elif trapped_block:
         v = DISPROVED
         notes = f"Counterexample: {trapped_block[0][0]} (bound run) logs the player trapped at points {trapped_block[0][1][:3]}. " + gaps
@@ -4691,7 +4772,7 @@ def sy09_r6(r, po, code, nocol, srcs):
             miss.append("a scripted block-test log of this source in a run folder whose run.json binds it: one whole run "
                         "('PORTERBLOCK begin sha=<the run's commit> ... phase=Morning" + (" format=11" if r7 else "") + "', a point and a trap line for each point, "
                         "'complete points=N overlaps=0 trapped=0'), covering the Known points, every point 'end=left' with "
-                        "overlaps=0 and rounds=/rests= equal to its 'stepped round'/'sets the ice down' lines"
+                        f"overlaps=0, body= at least {BLOCK_BODY:g} m and cart= and ice= at least {BLOCK_PAD:g} m (or none), and rounds=/rests= equal to its 'stepped round'/'sets the ice down' lines"
                         + (f" ({unbound_note(why)})" if why else ""))
         if not trap_ok:
             miss.append("trapping by test: in a bound block test, the cart parked (parked=1) with the player standing on each "

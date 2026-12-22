@@ -2636,8 +2636,8 @@ def block_text11(sha, points, complete=None, fmt=True, leave_field=True):
             out.append(st % (m, s) + "MOTH porter stepped round player at stage 0 after 3.20 s")
         lv = f" leave={leave}" if leave_field else ""
         out.append(st % (m, s) + f"PORTERBLOCK point i={i} x={p['x']:.3f} y={p['y']:.3f} stand=1 seated=1 stage=5 waits=1 held={p.get('held', 3.0):.1f} "
-                   f"rounds={p.get('rounds', 0)} rests=0{lv} left={int(end == 'left')} parked={int(p.get('parked', 0))} end={end} body=0.800 cart=0.500 "
-                   f"ice=0.600 overlaps={p.get('overlaps', 0)} residents=0 secs=60.0")
+                   f"rounds={p.get('rounds', 0)} rests=0{lv} left={int(end == 'left')} parked={int(p.get('parked', 0))} end={end} body={p.get('body', '0.800')} cart={p.get('cart', '0.500')} "
+                   f"ice={p.get('ice', '0.600')} overlaps={p.get('overlaps', 0)} residents=0 secs=60.0")
         out.append(st % (m, s) + f"PORTERBLOCK trap i={i} parked={int(p.get('parked', 0))} before=15 after=15 arrived=4 trapped={int(p.get('trapped', 0))}")
         over += p.get("overlaps", 0)
         trapped += p.get("trapped", 0)
@@ -2915,6 +2915,119 @@ class BindingRound7(R7Bound):
         r = self.verdict(g.sy06)
         self.assertEqual(r.verdict, g.DISPROVED)
         self.assertIn("('-10', '3')", r.notes)
+
+
+TIDE = g.SRC + "TideAudio.cpp"
+STEAM_COMMIT = "a233e44"
+
+
+def _steam_tide(fixed=True):
+    """a233e44's TideAudio.cpp (main's procedural steam), with the brace its merge dropped put back when fixed."""
+    import subprocess
+    t = subprocess.run(["git", "-C", str(REPO), "show", f"{STEAM_COMMIT}:{TIDE}"], capture_output=True, check=True, text=True).stdout
+    if fixed:
+        assert t.count("        return Bytes;\n    // Procedural steam") == 1
+        t = t.replace("        return Bytes;\n    // Procedural steam", "        return Bytes;\n    }\n\n    // Procedural steam")
+    return t
+
+
+class RefuteRound7b(R7Fixture):
+    """Refuter round 7: holes found in the round-7 change, and the a233e44 merge (main's procedural steam)."""
+
+    def test_step_out_bound_counts_retries_within_one_hold(self):
+        lv = {"most": 15., "after": 2.5, "retry": 2.}
+        self.assertEqual(g.step_outs_r7(lv), 7)  # plans at 2.5, 4.5, ..., 14.5 s of one hold, all below 15
+        self.assertEqual(g.step_outs_r7({**lv, "most": 14.5}), 6)  # 14.5 itself is the give-up tick, no plan
+        self.assertEqual(g.step_outs_r7({**lv, "retry": 3.}), 5)  # a new hold (2.5 s) comes round sooner than a retry
+        self.assertEqual(g.step_outs_r7({**lv, "most": 2.5}), 0)
+        r = self.verdict(g.sy09)
+        self.assertIn("at most 7 step-outs of a way round", r.notes)
+        self.assertNotIn("at most 6 step-outs", r.notes)
+
+    def test_leave_blocks_must_run(self):
+        code = g.blank(self.repo().text(g.PORTER))
+        flat = re.sub(r"\s+", "", g.body(code, r"void TendPorter\(\)"))
+        self.assertTrue(g.porter_leave_r7(code, flat))  # the real code has 'if(...)return;' before both: conditional
+        self.assertEqual(g._unconditional_returns("if(a)return;if(b){return;}else{return;}for(;;){return;}[](){return;};"), [])
+        self.assertEqual(g._unconditional_returns("x;{y;return;}"), [5])
+        for block in (g.STILL_R7, g.STAGE6_R7):
+            for wrapped in ("if(false){" + block + "}", "{return;}" + block, "return;" + block, "do{return;}while(false);" + block):
+                with self.subTest(block=block[:30], wrapped=wrapped[:12]):
+                    with self.assertRaises(g.Unparsed):
+                        g.porter_leave_r7(code, flat.replace(block, wrapped, 1))
+
+    def test_unbalanced_braces_stop_the_memory_read(self):
+        r = self.repo()
+        g.require_geometry_sites(r, "x")
+        g.require_geometry_sites(r, "x", memory_only=True)
+        # Braces inside comments, strings and character literals are not code.
+        self.edit(TIDE, "namespace TidePcm\n{", "namespace TidePcm\n{\n    // {\n    static const char* Brace = \"{{\"; static const char Open = '{';")
+        self.assertEqual(g.unbalanced_braces(self.repo()), [])
+        g.require_geometry_sites(self.repo(), "x", memory_only=True)
+        self.edit(TIDE, "static const char Open = '{';", "static const char Open = '{'; {")
+        self.assertEqual(g.unbalanced_braces(self.repo()), [(TIDE, 1)])
+        with self.assertRaises(g.Unparsed):
+            g.require_geometry_sites(self.repo(), "x", memory_only=True)
+
+    def test_merged_steam_is_unbalanced_and_reads_nothing(self):
+        (self.tmp / TIDE).write_text(_steam_tide(fixed=False), encoding="utf-8")
+        self.assertEqual(g.unbalanced_braces(self.repo()), [(TIDE, 1)])
+        self.assertNotEqual(self.verdict(g.en07).verdict, g.PROVED)
+        self.assertEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+
+    def test_steam_statements_are_the_new_reading(self):
+        (self.tmp / TIDE).write_text(_steam_tide(), encoding="utf-8")
+        r = self.repo()
+        self.assertEqual(g.unbalanced_braces(r), [])
+        g.require_geometry_sites(r, "x")
+        g.require_geometry_sites(r, "x", memory_only=True)
+        self.assertEqual(self.verdict(g.en07).verdict, g.PROVED)
+        self.assertNotEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+        # One more write by address, anywhere, is neither reading.
+        for old, new in (("        FMemory::Memcpy(Header + 40, &DataBytes, 4);",
+                          "        FMemory::Memcpy(Header + 40, &DataBytes, 4);\n        FMemory::Memcpy(Header + 44, &DataBytes, 4);"),
+                         ("FMemory::Memcpy(Header + 40, &DataBytes, 4);", "FMemory::Memcpy(Header + 36, &DataBytes, 4);")):
+            with self.subTest(new[-40:]):
+                (self.tmp / TIDE).write_text(_steam_tide().replace(old, new, 1), encoding="utf-8")
+                with self.assertRaises(g.Unparsed):
+                    g.require_geometry_sites(self.repo(), "x", memory_only=True)
+                self.assertNotEqual(self.verdict(g.en07).verdict, g.PROVED)
+        # The old reading with the new file's count, or the new count without its statements, is not accepted either.
+        (self.tmp / TIDE).write_text(_steam_tide().replace("        int16* Pcm = reinterpret_cast<int16*>(Header + HeaderBytes);",
+                                                           "        int16* Pcm = (int16*)(Header + HeaderBytes);"), encoding="utf-8")
+        with self.assertRaises(g.Unparsed):
+            g.require_geometry_sites(self.repo(), "x", memory_only=True)
+
+
+    def test_c_style_and_const_casts_are_memory_sites(self):
+        for line in ("*(uint32*)(Bytes.GetData() + 4) = 0;", "auto* P = (const int16 *) Bytes.GetData();",
+                     "const_cast<TArray<uint8>&>(Bytes).Reset();"):
+            with self.subTest(line):
+                self.fresh()
+                self.edit(TIDE, "namespace TidePcm\n{", "namespace TidePcm\n{\n    void Poke(TArray<uint8>& Bytes) { " + line + " }")
+                self.assertTrue(any(line[:12].replace(" ", "") in st for _, st in g.geometry_sites(self.repo(), True)), line)
+                with self.assertRaises(g.Unparsed):
+                    g.require_geometry_sites(self.repo(), "x", memory_only=True)
+
+
+class BindingRefute7(R7Bound):
+    """Refuter round 7: a bound block test is safe only by porter_block.py's own passesThrough rule."""
+
+    def test_near_seated_point_is_not_safe(self):
+        r = self.block(block_text11(self.commit, self.points()))
+        self.assertIn("whole and safe 1", r.measured)  # control: the same log with every distance clear
+        for k, v in (("body", "0.440"), ("cart", "0.210"), ("ice", "0.000"), ("body", "-0.100"), ("cart", "x")):
+            with self.subTest(k=k, v=v):
+                shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+                r = self.block(block_text11(self.commit, self.points({2: {k: v}})))
+                self.assertIn("whole and safe 0", r.measured)
+                self.assertEqual(r.verdict, g.DISPROVED)
+                self.assertIn("seated points [2]", r.notes)
+        for k, v in (("body", "0.450"), ("cart", "none"), ("ice", "0.220")):
+            with self.subTest(k=k, v=v):
+                shutil.rmtree(self.tmp / g.RUNS, ignore_errors=True)
+                r = self.block(block_text11(self.commit, self.points({2: {k: v}})))
+                self.assertIn("whole and safe 1", r.measured)
 
 
 class Round7Verdicts(unittest.TestCase):
