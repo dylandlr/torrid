@@ -1,3 +1,4 @@
+#include "VeyUI.h"
 // Runtime coordinates are independent of the story hub. Keep its position and
 // camera intact for the return trip. Rebase the streamed blocks together.
 void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
@@ -472,30 +473,76 @@ void ATideHUD::BoroughHUD()
 {
     using namespace VeyMetro;
     auto& R=*P->Region;
-    FLinearColor Chalk(.97,.91,.78),Gold(.84,.56,.26),Paper(.66,.71,.71),Soot(.009,.012,.016,.965);
+    const auto Chalk=VeyUI::Bone,Gold=VeyUI::Brass,Paper=VeyUI::Mute,Soot=VeyUI::Fade(VeyUI::Night,.97f);
+    const VeyUI::Instrument Trim{*this,Unit};
+    const auto Scarlet=FLinearColor::FromSRGBColor(FColor(180,54,36));
+    const float Mid=W*.5f;
+    // Keep the street visible. Size the pigment behind a prompt to its actual binding.
+    auto Ribbon=[&](const FString& Caption,float Top,float Size,FLinearColor Color,int Face=0)
+    {
+        const float Extent=Text(Caption,0,0,Size,Color,Face,0,true)*1.27f+108;
+        Trim.Brush(Mid-Extent*.5f,Top-13,Extent,Size+33,Soot,-.45f,1);
+        Text(Caption,Mid,Top,Size,Color,Face,.5f);
+    };
+    auto Stamp=[&](const FString& Place,const FString& Detail,int Badge)
+    {
+        const float Measured=Text(Place,0,0,43,Chalk,2,0,true);
+        const float Size=43*FMath::Min(1.f,497.f/FMath::Max(1.f,Measured));
+        const float Extent=FMath::Max(FMath::Min(497.f,Measured),Text(Detail.ToUpper(),0,0,19,Gold,3,0,true));
+        Trim.Brush(-94,9,Extent*1.16f+300,122,Soot,-1.3f);
+        Trim.Brush(-51,86,202,25,Scarlet,-5,1);
+        Trim.Icon(Badge,67,66,100,1,-8);
+        Text(Place,128,21+(43-Size)*.5f,Size,Chalk,2);
+        Text(Detail.ToUpper(),130,79,19,Gold,3);
+    };
     if(R.InspectKind>=0)
     {
-        Text(R.Machine(R.InspectKind),48,51,25,Chalk);
-        Text(R.CutAway?TEXT("Winding train"):TEXT("Service casing"),48,84,17,Gold);
-        Text(P->bPad?TEXT("D-pad right    Casing       RS    Orbit       LT    Detail       B    Return"):
-            TEXT("R    Casing       Arrows    Orbit       Right mouse    Detail       Esc    Return"),48,H-56,18,Paper);
+        Stamp(R.Machine(R.InspectKind),R.CutAway?TEXT("Winding train"):TEXT("Service casing"),5);
+        Ribbon(P->bPad?TEXT("D-pad right    Casing       RS    Orbit       LT    Detail       B    Return"):
+            TEXT("R    Casing       Arrows    Orbit       Right mouse    Detail       Esc    Return"),H-61,19,Chalk);
         return;
     }
-    if(R.Watch){Text(P->bPad?TEXT("LT    Magnify       RS    Leave loupe"):TEXT("Right mouse    Magnify       T    Leave loupe"),48,H-56,18,Paper);return;}
+    if(R.Watch)
+    {
+        Ribbon(P->bPad?TEXT("LT    Magnify       RS    Leave loupe"):TEXT("Right mouse    Magnify       T    Leave loupe"),H-61,19,Chalk);
+        return;
+    }
     if(R.MapOpen)
     {
         Rect(0,0,W,H,Soot);
-        Text(TEXT("Greater Vey"),65,43,44,Chalk,2);
-        Text(TEXT("REGIONAL TRAM"),68,114,18,Gold);
+        Trim.Art(1,0,0,W,H);
+        Wash(0,0,707,H,VeyUI::Deep,.94f,0);
+        Trim.Brush(-84,24,612,106,VeyUI::Paper,-2);
+        Trim.Icon(2,450,82,158,1,7);
+        Text(TEXT("Greater Vey"),57,41,42,VeyUI::Deep,1);
+        Text(TEXT("REGIONAL TRAM"),69,126,23,Gold,3);
+        const float RowHeight=FMath::Min(46.f,(H-252.f)/NumStops);
+        Line(68,186,68,186+(NumStops-1)*RowHeight,VeyUI::Fade(Gold,.65f),2);
         for(int I=0;I<NumStops;I++)
         {
-            float Y=158+I*39;
-            if(I==R.Destination)Rect(58,Y-3,404,35,FLinearColor(.137,.102,.066));
-            Text(Stops[I].Name,70,Y,21,I==R.Destination?Chalk:Paper);
-            double D=(Landing(Stops[I].I,Stops[I].J)-R.Here).Size();
-            Text(FString::Printf(TEXT("%.1f km"),D*.001),445,Y+2,17,I==R.Destination?Gold:Paper,0,1);
+            const float Y=186+I*RowHeight;
+            const bool bHere=I==R.Destination;
+            if(bHere)
+            {
+                Trim.Selection(74,Y-RowHeight*.55f,438,RowHeight*1.15f);
+                Trim.Brush(37,Y-14,60,28,Scarlet,-5);
+            }
+            Jewel(68,Y,bHere?7:4,bHere?Chalk:Gold,true);
+            Text(Stops[I].Name,109,Y-15,25,bHere?VeyUI::Deep:Chalk,2);
+            const double D=(Landing(Stops[I].I,Stops[I].J)-R.Here).Size();
+            Text(FString::Printf(TEXT("%.1f km"),D*.001),458,Y-11,18,bHere?VeyUI::Deep:Paper,0,1);
         }
-        float Span=FMath::Min(W-595.f,H-158.f),CX=(W+460)*.5f,CY=H*.5f;
+        const float Span=FMath::Min((W-640.f)/1.14f,H-214.f),CX=(W+490)*.5f,CY=H*.5f-12;
+        const float Edge=Span*.57f,Radius=Span*.5f;
+        Trim.Brush(CX-Edge*1.22f,CY-Radius*1.24f,Edge*2.44f,Radius*2.48f,VeyUI::Fade(VeyUI::Deep,.86f),-1,1);
+        for(int I=-5;I<=5;++I)
+        {
+            const auto Grid=VeyUI::Fade(Gold,I?.10f:.35f);
+            Line(CX-Edge,CY+I*Radius*.2f,CX+Edge,CY+I*Radius*.2f,Grid);
+            Line(CX+I*Radius*.2f,CY-Radius,CX+I*Radius*.2f,CY+Radius,Grid);
+        }
+        Trim.Icon(3,CX+Edge-18,CY-Radius-5,112);
+        Text(TEXT("LOCAL STREETS     /     427 m"),CX-Edge,CY-Radius-52,23,Gold,3);
         auto To=[&](V Q){return V(CX,CY)+(Q-R.Here).GetRotated(-90)*(Span/427.);};
         for(const auto& Pair:R.Blocks)
         {
@@ -516,103 +563,166 @@ void ATideHUD::BoroughHUD()
                 MapLine(A,D,Ink,2);MapLine(A,A+T,Ink);MapLine(D,D+T,Ink);MapLine(A+T,D+T,Ink);
             }
         }
-        Jewel(CX,CY,6,Gold,true);
-        auto Dir=V(0,-24).GetRotated(R.Look.Yaw);
-        Line(CX,CY,CX+Dir.X,CY+Dir.Y,Gold,3);
-        Text(TEXT("LOCAL STREETS     /     427 m"),CX,H-75,17,Paper,0,.5);
-        Text(P->bPad?TEXT("D-pad    Select      A    Travel      B    Close"):TEXT("Up / Down    Select       E    Travel       J    Close"),65,H-75,19,Paper);
+        Jewel(CX,CY,13,Scarlet,true);
+        Jewel(CX,CY,6,Chalk,true);
+        const auto Dir=V(0,-29).GetRotated(R.Look.Yaw);
+        Line(CX,CY,CX+Dir.X,CY+Dir.Y,Chalk,3);
+        Ribbon(P->bPad?TEXT("D-pad    Select      A    Travel      B    Close"):TEXT("Up / Down    Select       E    Travel       J    Close"),H-59,20,Chalk);
         return;
     }
     if(R.HoldLift)
     {
         Rect(0,0,W,H,Soot);
-        Text(R.Address(R.Home),W*.5,H*.28,36,Chalk,2,.5);
-        Text(FString::Printf(TEXT("%02d   /   %02d"),R.Pick+1,R.Home.Floors),W*.5,H*.41,82,Gold,2,.5);
-        Text(P->bPad?TEXT("D-pad    Floor      A    Ride      B    Cancel"):TEXT("Up / Down   Floor      PgUp / PgDn   Ten floors      E   Ride      Esc   Cancel"),W*.5,H*.62,21,Paper,0,.5);
+        Trim.Art(0,0,0,W,H);
+        Wash(0,0,W*.76f,H,VeyUI::Deep,.98f,.03f);
+        const float X=Mid-607,Y=H*.5f;
+        Trim.Brush(X-99,Y-258,421,69,Scarlet,-2,1);
+        Text(TEXT("PASSENGER LIFT"),X,Y-241,26,Chalk,3);
+        Wrap(R.Address(R.Home),X,Y-174,717,53,Chalk,2,1.08f);
+        Trim.Brush(X-145,Y-36,858,196,Soot,-2);
+        Text(FString::Printf(TEXT("%02d"),R.Pick+1),X,Y-54,148,Chalk,2);
+        Text(FString::Printf(TEXT("OF   %02d"),R.Home.Floors),X+246,Y+34,40,Gold,3);
+        // The teeth of the indicator track the actual number of floors in the building.
+        const float Step=523.f/FMath::Max(1,R.Home.Floors-1);
+        for(int I=0;I<R.Home.Floors;++I)
+        {
+            const float At=X+I*Step;
+            if(I==R.Pick)
+            {
+                Line(At,Y+168,At,Y+209,Scarlet,6);
+                Jewel(At,Y+160,6,Chalk,true);
+            }
+            else Line(At,Y+178,At,Y+((I+1)%5?188:201),Gold,2);
+        }
+        Ribbon(P->bPad?TEXT("D-pad    Floor      A    Ride      B    Cancel"):TEXT("Up / Down   Floor      PgUp / PgDn   Ten floors      E   Ride      Esc   Cancel"),H-85,21,Chalk);
         return;
     }
-    Wash(0,0,W,146,Soot,.84,0,true);Wash(0,H-155,W,155,Soot,0,.88,true);
+    Wash(0,0,W,211,Soot,.75,0,true);Wash(0,H-160,W,160,Soot,0,.8,true);
     if(P->SaveFlash>0 && !P->Marks.IsEmpty())Text(P->bSaveError?TEXT("Save failed"):TEXT("Saved"),W-48,H-56,17,Paper,0,1);
     const FLot* Door=R.Floor<0?R.Door():nullptr;
-    Text(R.Floor<0?FString(Stops[Closest(R.Here)].Name):R.Under()?FString(TEXT("Eighteen cups")):R.Address(R.Home),46,24,31,Chalk,2);
-    Text(R.Floor<0?FString::Printf(TEXT("GREATER VEY      /      %.2f N     %.2f E"),R.Here.X/1000.,R.Here.Y/1000.):R.Room.Label,48,71,17,Gold);
+    Stamp(R.Floor<0?FString(Stops[Closest(R.Here)].Name):R.Under()?FString(TEXT("Eighteen cups")):R.Address(R.Home),
+        R.Floor<0?FString::Printf(TEXT("GREATER VEY      /      %.2f N     %.2f E"),R.Here.X/1000.,R.Here.Y/1000.):R.Room.Label,
+        R.Floor<0?3:R.Under()?8:5);
     FString Prompt;
     if(Door && !R.Cab)Prompt=R.Address(*Door);
     if(R.NearExit())Prompt=R.Floor?TEXT("Ground floor"):TEXT("Exit to street");
     if(R.NearLift())Prompt=TEXT("Call lift");
     if(const auto* Meter=R.AtWell())
     {
-        if(Meter->Age>=2.4)Text(P->bPad?TEXT("A    Test the pressure valve"):TEXT("E    Test the pressure valve"),48,H-105,21,Chalk);
+        if(Meter->Age>=2.4)Prompt=TEXT("Test the pressure valve");
+        Trim.Brush(-64,119,574,58,Soot,-.8f,1);
         Text(FString::Printf(TEXT("%s    /    %d of 9 lamps"),Meter->Age<.9?TEXT("Bleeding the line"):Meter->Age<2.4?TEXT("Restoring pressure"):TEXT("Well pressure"),Meter->Lit),
-            48,100,18,Paper);
+            45,134,19,Chalk);
     }
+    bool bReading=false;
+    auto ReportPanel=[&](const FString& Message)
+    {
+        bReading=true;
+        Trim.Brush(Mid-704,H-344,1408,207,Soot,-.6f,1);
+        Trim.Brush(Mid-669,H-331,1338,175,Soot,.4f);
+        Trim.Brush(Mid-607,H-223,167,27,Scarlet,-5);
+        Trim.Icon(0,Mid-515,H-245,116,1,-8);
+        Wrap(Message,Mid-430,H-302,909,24,Chalk,2,1.18f);
+    };
     if(R.AtGrate())Prompt=TEXT("Descend into the dry sewer");
 #if !UE_BUILD_SHIPPING
     if(AshVisit() && R.AtWorks() && !R.NearExit() && !R.NearLift())Prompt=R.ReedPrompt();
-    if(R.Floor==0 && R.Home.Arcade>=4 && R.Receipt>0.){Wash(0,H-337,W,339,Soot,0,.98,true);Wrap(R.Report,W*.19,H-223,W*.62,23,Chalk,2);}
+    if(R.Floor==0 && R.Home.Arcade>=4 && R.Receipt>0.)ReportPanel(R.Report);
 #endif
     if(R.Under())
     {
         int Count=0;
         for(int Level=101;Level<=104;Level++)Count+=int(R.Knows(Level));
-        Text(FString::Printf(TEXT("%d / 4     Records"),Count),W-54,37,18,Gold,0,1);
+        Trim.Brush(W-309,20,352,65,Soot,-1);
+        Text(FString::Printf(TEXT("%d / 4     RECORDS"),Count),W-52,38,22,Gold,3,1);
         if(R.NearExit())Prompt=R.Floor==101?TEXT("Return to the street"):TEXT("Climb back up");
         if(R.NearLift())Prompt=R.Floor==104?TEXT("Take the ore cage to daylight"):TEXT("Descend");
         if(R.AtCache())Prompt=R.Floor==102 && R.CompleteCase()?TEXT("Check the ration ledger"):TEXT("Inspect the cache");
         if(R.Deliberate)
         {
             Rect(0,0,W,H,Soot);
-            Text(TEXT("Who gets an address?"),W*.5,H*.24,49,Chalk,2,.5);
-            Wrap(TEXT("The water office will pay the shelter directly if the names go into its book. Anyone with a warrant could then find the children. Leave the entry as a leaking pipe and the broker keeps taking a share."),W*.5-420,H*.38,840,24,Paper,2);
-            Text(P->bPad?TEXT("A    Register the families         X    File a repair order"):TEXT("1   Register the families          2   File a repair order"),W*.5,H*.63,22,Gold,0,.5);
+            Trim.Art(1,0,0,W,H);
+            const float X=Mid-242,Y=H*.5f;
+            Trim.Brush(Mid-882,Y-305,1764,628,VeyUI::Fade(VeyUI::Deep,.86f),-2);
+            Trim.Brush(Mid-755,Y+44,507,82,Scarlet,-9,1);
+            Trim.Icon(0,Mid-491,Y-28,437,1,-11);
+            Trim.Icon(8,Mid-373,Y+95,156,1,13);
+            Text(TEXT("EIGHTEEN CUPS    /    RATION LEDGER"),X+3,Y-240,23,Gold,3);
+            Text(TEXT("Who gets an address?"),X,Y-191,60,Chalk,2);
+            Wrap(TEXT("The water office will pay the shelter directly if the names go into its book. Anyone with a warrant could then find the children. Leave the entry as a leaking pipe and the broker keeps taking a share."),X,Y-89,766,28,Chalk,2,1.22f);
+            auto Decision=[&](float Top,const TCHAR* Binding,const TCHAR* Label)
+            {
+                Trim.Brush(X-81,Top-12,689,72,Soot,-.75f,1);
+                Trim.Brush(X-21,Top-1,93,53,VeyUI::Paper,-4);
+                Text(Binding,X+24,Top+7,28,VeyUI::Deep,3,.5f);
+                Text(Label,X+89,Top+4,31,Chalk,2);
+            };
+            Decision(Y+116,P->bPad?TEXT("A"):TEXT("1"),TEXT("Register the families"));
+            Decision(Y+192,P->bPad?TEXT("X"):TEXT("2"),TEXT("File a repair order"));
             return;
         }
-        if(R.Receipt>0)
-        {
-            Wash(0,H-337,W,339,Soot,0,.98,true);
-            Wrap(R.Report,W*.5-428,H-249,856,22,Chalk,2);
-        }
+        if(R.Receipt>0)ReportPanel(R.Report);
     }
-    if(Prompt.Len())Text((P->bPad?TEXT("A      "):TEXT("E      "))+Prompt,W*.5,H-106,24,Chalk,0,.5);
+    if(Prompt.Len())
+    {
+        const float Extent=Text(Prompt,0,0,26,Chalk,2,0,true)+91;
+        const float LeftEdge=Mid-Extent*.5f;
+        Trim.Brush(LeftEdge-Extent*.15f-32,H-141,Extent*1.3f+64,71,Soot,-.75f);
+        Trim.Brush(LeftEdge-12,H-128,85,47,VeyUI::Paper,-4,1);
+        Text(P->bPad?TEXT("A"):TEXT("E"),LeftEdge+30,H-120,24,VeyUI::Deep,3,.5f);
+        Text(Prompt,LeftEdge+81,H-121,26,Chalk,2);
+    }
     if(R.Cab)
     {
-        Text(FString::Printf(TEXT("%d km/h     /     %s"),int32(FMath::RoundToInt(FMath::Abs(R.Throttle)*3.6)),
-            P->bPad?TEXT("Left stick   Drive      A   Brake      D-pad up   Park"):TEXT("WASD   Drive      Space   Brake      F   Park")),W*.5,H-58,20,Chalk,0,.5);
+        Ribbon(FString::Printf(TEXT("%d km/h     /     %s"),int32(FMath::RoundToInt(FMath::Abs(R.Throttle)*3.6)),
+            P->bPad?TEXT("Left stick   Drive      A   Brake      D-pad up   Park"):TEXT("WASD   Drive      Space   Brake      F   Park")),H-58,20,Chalk);
         return;
     }
 #if !UE_BUILD_SHIPPING
     if(AshVisit() && R.Floor<0)
     {
+        if((!P->bPad && R.EchoLife<=0) || R.ListeningPoint()>=0)
+            Trim.Brush(W-630,10,729,118,Soot,-1,1);
         if(!P->bPad && R.EchoLife<=0)Text(R.Claim==1?TEXT("Y    Take the claim to Nine Reeds"):R.Claim==2?TEXT("6    Return to Orr & Finch"):TEXT("6    Orr & Finch      Y    Nine Reeds      U    Tram hall"),W-45,77,17,Gold,0,1.);
         int Found=0;
         for(int J=0;J<5;J++)Found+=(R.Readings>>J)&1;
-        if(R.EchoLife>0.)Wrap(R.EchoText,W*.19,H-223,W*.62,23,Chalk,2);
+        if(R.EchoLife>0. && R.Receipt<=0.)ReportPanel(R.EchoText);
         if(R.ListeningPoint()>=0)
             Text(FString::Printf(TEXT("%s   /   Listen     %d of 5"),P->bPad?TEXT("LB"):TEXT("Q"),Found),W-45,35,19,Gold,0,1.);
     }
 #endif
-    if(R.Receipt<=0.)
+    if(R.Receipt<=0. && !bReading)
     {
         const int K=R.InReach();
-        if(R.NoticeTime>0.)Text(R.Notice,W*.5,H-186,19,Chalk,0,.5);
-        if(auto* D=R.NearCopper())Text(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),W*.5,H-144,18,Gold,0,.5);
-        else if(R.NearBell())Text(P->bPad?TEXT("X    Wind the hoopoe"):TEXT("G    Wind the hoopoe"),W*.5,H-144,18,Gold,0,.5);
-        else if(const auto* Stall=R.NearPitch())Text(FString::Printf(TEXT("%s    %s    /    Read docket    %d of 4"),P->bPad?TEXT("X"):TEXT("G"),*Stall->Title,R.Impressions()),W*.5,H-144,18,Gold,0,.5);
-        else if(K>=0)Text(FString::Printf(TEXT("%s    %s    /    %s"),P->bPad?TEXT("X"):TEXT("G"),R.Machine(K),
-            R.Jobs[K].Priority?TEXT("In service"):TEXT("Request priority")),W*.5,H-144,18,Gold,0,.5);
-        if(R.Guide>=0)Text(R.Directions(),48,133,18,Chalk);
-        if(R.Guide>=0 || K>=0)Text(P->bPad?TEXT("D-pad right    Inspect works"):TEXT("R    Inspect works"),48,193,16,Paper);
-        if(R.Floor<0 || R.Under())Text(P->bPad?TEXT("D-pad down    Locate automata"):TEXT("K    Locate automata"),48,103,16,Paper);
-        if(R.NearestCicada())Text(P->bPad?TEXT("RS    Cicada loupe"):TEXT("T    Cicada loupe"),48,163,18,Gold);
+        if(R.NoticeTime>0.)Ribbon(R.Notice,H-236,20,Chalk);
+        if(auto* D=R.NearCopper())Ribbon(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),H-181,19,Gold);
+        else if(R.NearBell())Ribbon(P->bPad?TEXT("X    Wind the hoopoe"):TEXT("G    Wind the hoopoe"),H-181,19,Gold);
+        else if(const auto* Stall=R.NearPitch())Ribbon(FString::Printf(TEXT("%s    %s    /    Read docket    %d of 4"),P->bPad?TEXT("X"):TEXT("G"),*Stall->Title,R.Impressions()),H-181,19,Gold);
+        else if(K>=0)Ribbon(FString::Printf(TEXT("%s    %s    /    %s"),P->bPad?TEXT("X"):TEXT("G"),R.Machine(K),
+            R.Jobs[K].Priority?TEXT("In service"):TEXT("Request priority")),H-181,19,Gold);
+        float HintY=R.AtWell()?185.f:131.f;
+        auto Hint=[&](const FString& Caption,FLinearColor Color)
+        {
+            if(Caption.IsEmpty())return;
+            const float Extent=Text(Caption,0,0,18,Color,0,0,true);
+            Trim.Brush(-41,HintY-9,140+Extent*1.21f,43,Soot,-.75f,1);
+            Text(Caption,44,HintY,18,Color);
+            HintY+=38;
+        };
+        if(R.Guide>=0)Hint(R.Directions(),Gold);
+        if(R.Guide>=0 || K>=0)Hint(P->bPad?TEXT("D-pad right    Inspect works"):TEXT("R    Inspect works"),Chalk);
+        if((R.Floor<0 || R.Under()) && !R.AtWell())Hint(P->bPad?TEXT("D-pad down    Locate automata"):TEXT("K    Locate automata"),Chalk);
+        if(R.NearestCicada())Hint(P->bPad?TEXT("RS    Cicada loupe"):TEXT("T    Cicada loupe"),Gold);
     }
     if(P->NotifyTime>0 && P->Notification==TEXT("Call a steam cab from the road"))
-        Text(P->Notification,W*.5,H-151,20,Gold,0,.5);
-    Text(R.Floor<0?(P->bPad?TEXT("Y    Tram and streets        D-pad up   Cab       RS + Y    Return"):TEXT("J    Tram and streets        F    Steam cab        Shift    Run        M    Return")):
-        (P->bPad?TEXT("D-pad left    Street       RS + Y    Return"):TEXT("C    Street        M    Return")),W*.5,H-53,18,Paper,0,.5);
+        Ribbon(P->Notification,148,21,Gold);
+    Ribbon(R.Floor<0?(P->bPad?TEXT("Y    Tram and streets        D-pad up   Cab       RS + Y    Return"):TEXT("J    Tram and streets        F    Steam cab        Shift    Run        M    Return")):
+        (P->bPad?TEXT("D-pad left    Street       RS + Y    Return"):TEXT("C    Street        M    Return")),H-53,18,Chalk);
 }
 
 void ATidePawn::BoroughTour()
 {
+#include "VeyRegion.inl"
     using namespace VeyMetro;
     if(Clock<InputTime || FScreenshotRequest::IsScreenshotRequested())return;
     auto Fail=[this](const TCHAR* Why)
