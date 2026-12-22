@@ -33,12 +33,12 @@ The presidency controls the tuning houses and holds street rights bought through
 
 The charged bed is finite. There is no confirmed link between these works and the earliest recorded retreat of the sea. The widow lantern's single repeated stroke, the paired bell rays and the unexplained aquarium turns are separate phenomena. A shad cannot see the future or release the ferry. A government seal on a tank proves custody. An accusation against an official still needs an order or a witness.
 
-**Proposed case · The spare voice.** The nursery under the print works connects by a selector to the hospital hoist and the evening press. A single fish is listed on successive watches. An order extending the hospital watch now makes them overlap. The keeper has covered eleven days alone. Compare the duty book with the type on the second printing, then inspect the idle coal plant. A private stoker can run one machine through the night if someone gives up the fuel. The staircase notice may be a forgery, an evacuation measure, or an attempt to keep the keeper awake for a twelfth day. Leave the decision with the player.
+**Proposed case · The Printing Office Shad Tank.** A concealed tank under the print works connects by a selector to the hospital hoist and the evening press. A single fish is listed on successive watches. An order extending the hospital watch now makes them overlap. The keeper has covered eleven days alone. Compare the duty book with the type on the second printing, then inspect the idle coal plant. A private stoker can run one machine through the night if someone gives up the fuel. The staircase notice may be a forgery, an evacuation measure, or an attempt to keep the keeper awake for a twelfth day. Leave the decision with the player.
 
 ## Historical reading
 
 * Page 509 · [Newcomen atmospheric engine](https://www.nms.ac.uk/discover-catalogue/the-newcomen-engine-and-its-role-in-britains-industrial-revolution) · National Museums Scotland
-* Page 510 · [Giffard boiler injector](https://americanhistory.si.edu/collections/object/nmah_846123) · Smithsonian · National Museum of American History
+* Page 510 · [Giffard boiler injector](https://www.si.edu/object/giffards-patent-model-steam-boiler-injector-ca-1860%3Anmah_846123) · Smithsonian · National Museum of American History
 * Page 511 · [Nasmyth steam hammer](https://collection.sciencemuseumgroup.org.uk/objects/co46229) · Science Museum Group · 1933-520
 * Page 512 · [Parsons steam turbine generator](https://collection.sciencemuseumgroup.org.uk/objects/co51109) · Science Museum Group · 1884 generator
 * Page 513 · [Otis safety hoist and steam control](https://www.asme.org/topics-resources/content/elisha-graves-otis) · American Society of Mechanical Engineers · Otis

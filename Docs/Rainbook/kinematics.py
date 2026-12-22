@@ -20,7 +20,7 @@ def sketch(c,k,a,b,fn,index):
                 line(*polar(x,y,r-2,u),*polar(x,y,r+1,u))
             c.setLineWidth(2)
         pin(x,y);line(x,y,*polar(x,y,r-4,t));pin(*polar(x,y,r-5,t),2)
-    for v,color in [(0,'#577C77'),(.25,'#E8BE79')]:
+    for v,color in [(0,'#91BDB4'),(.25,'#E8BE79')]:
         c.setStrokeColor(HexColor(color));c.setFillColor(HexColor(color));c.setLineWidth(2)
         t=v*2*pi
         if k in ('gear','drum'):

@@ -104,77 +104,77 @@ Pearl-Grip Revolver|Rotating-Cylinder Handgun
 Pelican Signal Gun|Maritime Flare Projector
 Comedy House Shotgun|Theatrical Shotgun Prop
 118 The Forest Beneath Vey
-Pear Timber Ferry Hulls
+Pear Timber for the Ferry Landings
 Children’s Ferry Maps
-The Musicians’ Ferry
-The Ferry Roofs of Linn Lane
+The Piano Movers’ Ferry
+The Boat Roof on Linn Lane
 Hessa’s Kitchen Ledger
-Pear Washing Allowance
+Half a Spoonful for a Pear
 The Child Overboard
 Iona’s Passenger List
 Ferry Death Certificates
 Pip Vale’s Water Ration
 The Week of the Auction
-Notary’s Cut Weigh House
+The Fare Scales at Notary’s Cut|Equal-Arm Fare Balance
 Sela’s Supper Guest
 Petition Chapel
-Bero’s Pin Alley Timer|Lathe Run-Down Time Standard
+The Pin Alley Lathe|Belt-Driven Lathe with Flywheel
 Tuning Gallery Shift Signals|Acoustic Shift Annunciator
-Pip’s Memorial Banner
+Iri’s Blue Slate Cloths
 Elva’s Mirror School|Reflected Classroom Display
 Splint Lane Hospital Walkway
 Hospital Rain Drains|Paired Roof Drainage Channels
 Nessa’s Bottle Test|Resonant Liquid Level Comparison
 Pollen Cut Harvest Rights
-Pavi’s Wedding Stall
+Pavi’s Pear Stall
 Salt Flood at the Harbour
-Transit Observatory
-Fish Auction Weights
-Dita’s Key
-Dormitory Theatre Screen
-Saffron Market Shift Rota
-Deep Water Gallery|Depth Sounding Line
+The Harbour Observatory
+Fish Auction Weights|Standard Brass Pound
+Dita’s Boat Key
+The Dormitory Theatre
+Saffron Market After Hours
+The Drowned Street Survey|Weighted Depth Sounding Line
 Dry Dock Spare Coil|Replacement Heat Transfer Coil
-The Missing Boat Families
-Ruby Wake Night Shift
-First Lift Fare Box|Coin Collection Tray
-Tram Depot Keyholders
-Hessa Reed’s River Map
+The Orchestra Declared Dead
+The Ruby Wake Dawn Concert
+Two Loads for One Crane|Quayside Freight Hoist
+Who Gets the Tram Depot Key?
+Hessa’s Map Coat
 Iona’s Wrist Scar
-Iona’s Relief Certificates
+The Death Certificates Iona Signed
 Sef Linn’s Family
-Voice Recording Horn|Acoustic Recording Funnel
+Glass Speaking Horn|Two-Way Voice and Image Relay
 Dr. Mara’s Overflow Beds
 Hospital Water Supply
-Odo’s Brass Tickets
+Odo’s Brass Horse Tickets|Clockwork Return Fare Token
 The Keeper’s Winding Key|Alternating Hand-Winding Mechanism
 Iri’s Ration Cuffs
 Gilt Crows Dock Crane|Drum Winch Hoist
 Ludo’s Night Ferry
 Greater Vey Street Guide
-Lobby Passageways
-Kettle Mile Service Grating
-Underground Canal Crossing
-Survey Records Chest
-Underground Weigh House
+The Tower Lifts|Passenger Lift Call Panel
+Kettle Mile Inspection Hatch
+Service Walks Under Kettle Mile
+The Four Record Boxes
+The Underground Market
 Water Dealer’s Receipt
 Civil Shelter Bunks
 The Drain Registered as a House
 Buried Orchard Rail Cart|Narrow-Gauge Goods Trolley
 Children’s Height Marks
-Market Water Verdict
-Kettle Mile Shop Rents
-Shop Window Auction
-One-Handed Workshop Clock|Single-Hand Time Display
+The Shelter’s Water Claim
+The Three Shops on Kettle Mile
+The Auction Window
+Crick’s Early Knock|Pipe Inspection Automaton
 Old Chimes Memorial Bowl
-Tide House Pressure Gauge|Dial Pressure Indicator
-Cold Foundry Casting Mould
+Tide House Pressure Gauge|Dial Gauge with Paper Register
+Cold Foundry Pear Mould|Branch Casting Pattern
 Salt Apron Condenser Line|Vapour Recovery Pipework
 The Petrified Stump
-The Lost Cup Investigation
-Jasper Turn Street Clock|Public Dial Clock
-Jasper Turn Mains Room|Vertical Supply Manifold
-Street Window Reflections
+The Missing Eighteenth Cup
+The Clock Behind the Lamps|Public Dial Clock
+Jasper Turn Mains Room|Vertical Water Supply Pipes
+How Vey’s Windows Work
 Kettle Delivery Cart|Steam-Wound Spring Drive
 Crick’s Repaired Wheel|Felt-Tyred Inspection Wheel
 Rain Heron Clinic Station|Rotary Dew Condenser
@@ -197,7 +197,7 @@ Orso’s Fish Counter
 Missing Ice Delivery
 Moth Fish Stall Ice Drum|Volumetric Storage Vessel
 Pear House Water Barrels
-Counterfeit Kiln Seals
+The Market Warden’s Barrel Seals
 The Warden’s Reversed Meter|Reverse-Counting Water Totalizer
 214 Apprentice’s Shift Watch|Dual-Rate Geared Pocket Chronometer
 Stair Fox Parcel Carrier|Cord-Driven Inclined Parcel Shuttle
@@ -206,7 +206,7 @@ Whisper Message Organ|Punched-Paper Pneumatic Music Box
 Tailor’s Pattern Copier|Articulated Tracing Pantograph
 Salt Cliff Stereo Viewer|Rack-Focused Binocular Stereoscope
 Interview Timer Candle|Weight-Triggered Wick Snuffer
-Signature Copier|Eccentric-Driven Writing Automaton
+Signature Copier|Cam-Controlled Writing Automaton
 Customs Rook Carbine|Patrol Carbine with Mechanical Seal Counter
 Mourning Pistol|Ceremonial Pistol with Rotary Locket
 Theatre Blunderbuss|Cord-Actuated Flash Fan Prop
@@ -235,7 +235,7 @@ Cellar Steam Pump|Crank-Driven Reciprocating Street Pump
 Milk Delivery Tram|Chain-Driven Refrigerated Railcar
 Folding Balcony Bridge|Extensible Scissor-Truss Gangway
 Station Steam Engine|Horizontal Flywheel and Slider-Crank Engine
-Balcony Freight Crane|Geared Cable Drum Hoist
+Balcony Freight Crane|Belt-Driven Cable Drum Hoist
 Mail Biplane|Cable-Actuated Tail Trim System
 Passenger Airship|Movable Ballast Trim Carriage
 Kitchen Hydraulic Lift|Differential-Area Hydraulic Ram
@@ -254,7 +254,7 @@ The Thousand-Lift Trial|Comparative Shaft Work Test
 Boiler Sight Glass|Resonance Indicator and Condensate Return
 Choir Shad Spawning Grounds
 District Steam Network|Indirect Heat Distribution System
-The Hidden Shad Nursery|Concealed Resonance Coupling Tank
+Printing Office Shad Tank|Concealed Resonance Coupling Tank
 Salt Works Beam Pump|Newcomen Atmospheric Pumping Engine
 Boiler Feed Injector|Giffard Steam Jet Injector
 Mint Steam Hammer|Nasmyth Direct-Acting Steam Hammer
@@ -263,22 +263,22 @@ Passenger Safety Lift|Otis Safety Hoist and Steam Control
 Horse-Drawn Fire Pump|Merryweather Steam Fire Engine
 Cable Plough|Fowler Steam Cable Ploughing System
 Ministry Printing Press|Koenig Steam Cylinder Press
-310 Balcony Bridge Tenants
-Yda’s Blind Order
-Sharing the Upstairs Room
-Bakery Peace Offering
-Kip’s Stocking Count
+310 The Folding Footbridge|Hinged Balcony Footbridge
+The Fifth Window Blind
+A Bed at Nell’s, a Table at Ru’s
+Two Pear Cakes
+The Hidden Window
 The Upstairs Rent Receipt
-Ru and the Lost Key
+The Mirror on the Landing
 Mirror Shop Guarantee
 A Hidden Rooftop Apartment
-Yda’s First Rent Payment
+Supper on the Footbridge
 Hospital Shade Ration
 Yda’s Marble Eye
 Roof Mirror Instructions
 Two Empty Hospital Beds
 The Apricot Grower
-Doss and the Dust Test
+Yda’s Chalk Test
 The Cost of Roof Shade
 Visitors With Water Jugs
 Tracing Hands at the Window
@@ -286,37 +286,37 @@ Hospital Discharge
 The Bathhouse Spoon Theft
 Union Kitchen Rules
 Seven Bars of Soap
-Kip’s Water Sample
+Kip’s Silver Measure
 The Milk Inspector
 Soap Works Night Shift
 Bathhouse Drain
-Hospital Laundry Queue
+The Night Laundry
 Kitchen Union Vote
 New Supper Prices
 Cas Needs a Kiln Mask|Fitted Respirator with Breath Indicator
 Kiln Gate Rules
 The Pearl Hidden in the Mask
-The Pearl Revolver Pawn Ticket
+The Pawnbroker’s Pearl Thumb
 Duplicate Revolver Tracings|Articulated Contour Copier
-Portrait Repairs
+The Portrait Artist
 Two Casts of Cas
-Confiscated Masks
+How the Wax Heads Breathe
 Wages for a Likeness
 The Sixth Worker’s Pay
-Bell at the Stage Door
+Bell Above the Stage
 The Murder Scene Rehearsal
 Gold Shower Stage Gun|Cord-Actuated Theatrical Blunderbuss
 Collecting the Fallen Gold
 Stage Sword Rules
 The Theatre Collection
-Theatre Rigging
+Gold in the Gallery
 Stage Rain Cue
-Counting the Audience
-Bell’s Evidence
+The Audience Collects the Gold
+The Last Flakes of Gold
 Airship Freight Rules
 The Passenger Scales
 The Brass Bird in the Mail|Cord-Linked Mechanical Decoy
-The Leaking Ballast Sack
+Sand in the Airship Cabin
 Orange Trees Under the Carpet
 The Broken Weathercock
 Airship Landing Signal
@@ -325,31 +325,31 @@ Orange Tree Deliveries
 The Magistrate’s Daughter
 The Courier’s Clockwork Cicada|Cam-Driven Dispatch Automaton
 Dispatch Inventory
-Replacement Cicada Wings
-Mica Wing Buyers
-The Salt Exhibit
+The Tin Opens Too Soon
+The Empty Passenger Tube
+Pink Salt in the Clockwork
 Laundry Wire Detour
 The Listening Horn|Passive Acoustic Amplifier
 Machine Testimony
 A Grain of Salt
-The Courier’s Return
+The Missing Letter Key
 The Fishwife’s Prayer
 The Glove Order
 The Mussel Lace Merchant
 Tile Works Dye Sample
-The Shift Book
-The Bathhouse Wash Rule
+The Cutters’ Cracked Hands
+Blue Handprints on a Private Bath
 The Borrowed Shell Press|Lever-Operated Specimen Press
-Pricing Mussel Lace
-The Buyer’s Signature
-The Unpaid Tile
+Five Tiles at the Lace Auction
+The Lace Merchant’s Bid
+The White Tile in the Mural
 Aquarium Room for Rent
 Private Bell Ray Demonstrations
-The Sailor’s Visitors
+The Sailor’s Night Visitors
 The Damp Floor
 The Sailor’s Song
 Silencing the Floor Joint
 The Bell Ray Recorder|Float-Driven Motion Recorder
-The Last Paid Question
+Six Paper Boats
 A Message for the Dancer
-The Returned Bell Clapper
+The Lamp in the Empty Attic

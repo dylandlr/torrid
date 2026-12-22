@@ -62,12 +62,12 @@ def urban(c,start,foot,say,box,body,link):
         y=body(45,508,story,510,14)
         assert y<706,(y,credit)
         box(45,710,510,.55,rust)
-        say(45,730,'OPEN SOURCE   /   '+credit,'M',10.5,rust,lim=510)
+        say(45,730,'PLAN SOURCE   /   '+credit,'M',10.5,rust,lim=510)
         c.linkURL(url,(45,59,555,89),relative=0,thickness=0)
         foot('The city survey   /   proposals')
         c.showPage()
 
-    begin(1,'A porter’s map of Bell Street')
+    begin(1,'Bell Street and the hospital lifts')
     for j,(left,right,street) in enumerate(WARDS):
         y=10+92*j
         for x,name in [(20,left),(276,right)]:
@@ -84,11 +84,11 @@ def urban(c,start,foot,say,box,body,link):
     tag(309,273,'Bell Street',gold)
     tag(250,311,'THE EXCHANGE')
     tag(464,307,'N ^')
-    end('NORTH UP   /   Gold dot   one upper room      Ring   two upper rooms',
-        'The surveyor wanted house numbers. The porters wanted to know which doors took a bed. Here are the fourteen lift houses, with a second room marked in five. Try carrying broth north from the Exchange. Beyond Fare Street a porter can walk in a straight line all the way to Hospital Reach.\\nManhattan’s commissioners laid a repeating grid over very different ground. We borrow its regular crossings, then give each ward a different way upstairs. The house positions are a trial arrangement. Count nineteen rooms before moving a door.',
+    end('North is up. A solid dot marks one upper room. A ring marks two.',
+        'Porters in Vey need to know which doors take a bed upstairs. Start at the Exchange, the city’s auction hall. Follow the gold line north to Hospital Reach. There’s a lift behind each of the fourteen marked doors along the way. Five serve two rooms apiece. Count the rings twice and you’ll find nineteen rooms.\\nThe crossings borrow their regular spacing from Manhattan’s street grid. The lift positions are a proposal. A porter should be able to carry soup all the way to the hospital without turning off Bell Street.',
         'Library of Congress   /   Manhattan, Commissioners’ Plan of 1811','https://www.loc.gov/item/2005625335/')
 
-    begin(2,'Where Neve stood')
+    begin(2,'The school window in Dyers’ Close')
     for x in (21,353):
         for y in (14,129,244):
             block(x,y,126,78,4)
@@ -113,11 +113,11 @@ def urban(c,start,foot,say,box,body,link):
     tag(190,76,'Neve',gold)
     tag(313,76,'Slate',gold)
     tag(414,231,'Pip’s Passage')
-    end('DYERS’ CLOSE   /   Gold   reflected sightline, shown in plan',
-        'On washing day the women hang sheets across the court. From the south gate you would swear the school had gone. Walk round to the north side and climb the return of the school porch. A pane set flush with the door catches the slate behind you.\\nSavannah gives a ward a square and reserves prominent lots for public use. Give our school one such lot. Recess the porch into its footprint, with the window on the outer rail. Test the reflection at a child’s eye height. The first thing Neve should see is the last letter.',
+    end('Seen from above, the gold line shows the path of the reflected light.',
+        'Neve can’t get the signatures she needs to attend school in Vey. She waits in the porch above the laundry yard. A pane on its outer rail reflects the blackboard behind her. The gold line traces the light from the slate to the glass and back to her eyes. That’s why she can write her name backwards.\\nThe school faces a square like those in Savannah. A child at street level sees only drying sheets. From the porch, Neve should be able to follow a whole lesson.',
         'National Park Service   /   Savannah ward plan, figure 2.2','https://parkplanning.nps.gov/showFile.cfm?projectID=79971&sfid=320941#page=10')
 
-    begin(3,'Seven bridges at high water')
+    begin(3,'Seven bridges in Vey’s harbour')
     for x in (114,386):
         for y in (81,200):
             rect(x-6,y,12,49,wall)
@@ -138,11 +138,11 @@ def urban(c,start,foot,say,box,body,link):
     route((198,29),(198,79),(114,79),(114,138),(198,138),(198,163),(302,163),(302,138),(386,138),(386,79))
     tag(233,15,'Ferry',gold)
     tag(250,72,'CLOSED',gold)
-    end('NORTH UP   /   D   deep channel     S   shallows     Outer lines   cab roads',
-        'The market porter can see her stall from the ferry. Today the north bridge is up for a tow. Her oranges must go south to City Hall, east to the Aquarium and north again. They arrive smelling faintly of fish.\\nVenice suggests how a trade can give an island its identity. Keep Vey’s own seven crossings and give each landing a different smell. At the market put the peel bins close to the steps. On a foggy morning a visitor coming off the shallow bridge will know where to turn.',
+    end('North is up. D marks deep water, S the shallows. Cabs use the outer roads.',
+        'A porter can see her stall in Saffron Market from the ferry at Net Wharf. Today the bridge between them is raised to let a tug through. Follow her oranges along the gold line, south to City Hall, east to the Aquarium and north again. They arrive smelling faintly of fish.\\nVenice inspired the six islands, each with its own trade. Three bridges cross the deep channel and four span the shallows. The bins of orange peel belong beside the market steps. In a fog the porter can smell her way home.',
         'UNESCO World Heritage Centre   /   Venice and its Lagoon','https://whc.unesco.org/en/list/394/')
 
-    begin(4,'The ferry walks home')
+    begin(4,'A walk along the dry canal')
     def polar(r,a):
         return (250+r*sin(radians(a)),302-r*cos(radians(a)))
     def arc(r,a,b):
@@ -167,11 +167,11 @@ def urban(c,start,foot,say,box,body,link):
     tag(250,150,'Ferry bed',gold)
     tag(88,87,'Stairs',gold)
     tag(315,250,'Ramp',gold)
-    end('INLAND   /   Teal   dry cuts     Ivory   causeways     Gold   walking route',
-        'At the locks a pilot’s daughter rents the bottom step. With a plank across her knees she can mend a shoe while the owner stands on the next tread up. Every pair comes in with the same fine dust in the welt.\\nTurn the arcs of Amsterdam’s canal district into the edges of an abandoned ferry bed. Leave the radial streets high on their causeways. A walker can take the stairs down, follow the middle curve under a road and climb the long ramp to the locks. Only the strip beyond the gates still takes the tide.',
+    end('Teal marks dry canals, ivory the roads above them. Walk the gold line.',
+        'The gates at the bottom of the map keep salt tides out of Vey’s old ferry canal. Inland, the water has dried up. Take the stairs at the left, follow the curve of the empty canal under the road and climb the ramp towards the gates.\\nThe plan borrows Amsterdam’s curved canals and the roads that run across them. At the last step a pilot’s daughter mends shoes on a plank across her knees. She knows who took the shortcut. Every stitch around the soles is white with salt.',
         'UNESCO Urban Heritage Atlas   /   Amsterdam, canal district','https://whc.unesco.org/en/urban-heritage-atlas/amsterdam/')
 
-    begin(5,'A corner at Kettle Mile')
+    begin(5,'The Kettle Mile tram crossing')
     for i in range(5):
         for j in range(4):
             x,y=12+98*i,10+83*j
@@ -193,11 +193,11 @@ def urban(c,start,foot,say,box,body,link):
     tag(139,83,'Bread cart',gold)
     tag(390,266,'Drain',gold)
     tag(95,299,'Platform')
-    end('STREET LEVEL   /   Twin rails   tram alignment     Gold   handcart crossing',
-        'At the corner the baker tips the cart onto its back legs. The loaves slide neatly into the boy’s arms. He walks the last few yards to the drain with a sack over his shoulder, exactly as he did when the inspector was still buying his breakfast here.\\nCut the corners as in Barcelona’s Eixample. Where the tram runs diagonally, trade two half blocks for a public hall. From the bread cart the player should see both rails. Keep the cover of the drain out of sight until the turn beyond the hall.',
+    end('The paired lines are tram rails. The boy with the bread follows the gold line.',
+        'The baker tips the cart back and the loaves slide into a boy’s arms. Follow the gold route beside the tram hall. Past the last corner the boy slips the bread through a drain cover. Children live in a shelter under this street. They have good reason to keep their address a secret.\\nThe clipped corners come from Barcelona’s Eixample district. They let the baker see both rails before he pushes a loaded cart across. The far wall of the hall hides the drain from anyone waiting on the platform.',
         'Ajuntament de Barcelona   /   L’Eixample, district and neighbourhoods','https://ajuntament.barcelona.cat/eixample/es/el-distrito-y-sus-barrios')
 
-    begin(6,'The bell you can see')
+    begin(6,'Two bells on the way to water')
     for i in range(7):
         for j in range(5):
             block(10+70*i,11+65*j,60,54,3)
@@ -214,6 +214,6 @@ def urban(c,start,foot,say,box,body,link):
     tag(425,238,'Public cistern')
     tag(110,158,'West avenue')
     tag(404,98,'East avenue')
-    end('THE RUSHES   /   Gold   open views     Circles   public ground',
-        'A stranger getting off the tram asks how far it is to the cistern. A woman at the stop holds up two fingers. “That many bells.” He waits for the hour. She takes him by the sleeve and turns him until he sees the two bells hanging together in their frame.\\nWashington’s long diagonal avenues link public spaces across a grid. Fold one at the bell frame. The walker who reaches the first landmark should discover the second in the turn. Block the direct view from the tram with two storeys of housing.',
+    end('Circles mark public squares. Gold shows how far a person can see.',
+        'A stranger gets off the tram in a Vey district called the Rushes. How far to the public water tank? A woman holds up two fingers. “That many bells.” He waits for the hour. She turns him until he sees two bells hanging together in a frame.\\nLong diagonal streets connect public squares in Washington. Here the route bends at the bells. Two floors of housing hide the tank from the tram stop. Reach the bells and turn right. At the end of the second avenue you can see the tank, marked “Public cistern” on the plan.',
         'Library of Congress   /   Andrew Ellicott, plan of Washington, 1792','https://www.loc.gov/item/88694161/')

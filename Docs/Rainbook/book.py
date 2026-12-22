@@ -1,5 +1,6 @@
 """Run with Python, Pillow, pypdf, ReportLab and the Windows Georgia and Consolas fonts."""
 import os
+import sys
 from pathlib import Path
 from PIL import Image
 from reportlab import rl_config
@@ -7,7 +8,8 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.pdfbase import pdfmetrics as pm
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.colors import HexColor
-from reportlab.lib.utils import simpleSplit
+from io import BytesIO
+from reportlab.lib.utils import simpleSplit, ImageReader
 from pypdf import PdfReader
 os.chdir(Path(__file__).resolve().parent)
 rl_config.useA85=0
@@ -35,12 +37,27 @@ c.setTitle("TORRID   /   The Last Storm")
 c.setAuthor("Torrid   ·   World & design archive")
 ink="#13292B";paper="#F5EFDF";gold="#E8BE79";rust="#92391D"
 refs=dict(s.split("\t") for s in Path("plates.tsv").read_text(encoding="utf8").splitlines())
-art={k:"plates/"+k+".jpg" for k in refs}
+art={k:"plates/"+k+(".webp" if k.startswith("o") else ".jpg") for k in refs}
 ratio={k:a/b for k,f in art.items() for a,b in [Image.open(f).size]}
+# Keep the original game captures. Embed JPEGs for PDF readers without WebP support.
+embedded=dict(art)
+for key,path in art.items():
+    if path.endswith('.webp'):
+        stream=BytesIO()
+        with Image.open(path) as im:
+            im.convert("RGB").save(stream,'JPEG',quality=92,optimize=True)
+        stream.seek(0)
+        embedded[key]=ImageReader(stream)
 used={}
+# Retain paragraph boundaries for the optional reflowable edition. The PDF
+# itself stores lines, which would split a sentence whenever the type wraps.
+flow={}
+headings={}
+captions_by_page={}
 def box(x,y,w,h,color):
     c.setFillColor(HexColor(color));c.rect(x,800-y-h,w,h,fill=1,stroke=0)
 def say(x,y,s,f="R",size=14,color=None,align=0,lim=None):
+    captions_by_page[pg].append((y,s))
     w=pm.stringWidth(s,f,size)
     if lim and w>lim:size*=lim/w;w=lim
     x-=align*w
@@ -52,10 +69,13 @@ def plate(k,x,y,w,h,fill=False):
     ww=(max if fill else min)(w,a*h);hh=ww/a
     c.saveState()
     p=c.beginPath();p.rect(x,800-y-h,w,h);c.clipPath(p,stroke=0)
-    c.drawImage(art[k],x+(w-ww)/2,800-y-(h+hh)/2,ww,hh)
+    c.drawImage(embedded[k],x+(w-ww)/2,800-y-(h+hh)/2,ww,hh)
     c.restoreState()
 def start(n,title,dark=False):
     global pg,fg,ac,bg
+    flow[n]=[]
+    headings[n]=title
+    captions_by_page[n]=[]
     pg=n;bg,fg,ac=(ink,paper,gold) if dark else (paper,ink,rust)
     box(0,0,600,800,bg)
     c.bookmarkPage(str(n))
@@ -77,6 +97,7 @@ def lines(s,w,z,f="R"):
 def height(rows,z):
     return sum(map(len,rows))*z*1.36+(len(rows)-1)*7
 def body(x,y,s,w,z=14,f="R",color=None):
+    flow[pg].append(s)
     for row in lines(s,w,z,f):
         for ln in row:
             say(x,y+z,ln,f,z,color);y+=z*1.36
@@ -93,28 +114,30 @@ c.showPage()
 start(2,"Vey and the Last Rain")
 plate("1",0,0,600,306,True)
 say(48,365,"Vey and the Last Rain","R",37)
-assert body(49,388,"Seventeen years ago the city clock stopped the last rainstorm in midair. It caught a ferry nine metres above the canal. Your mother is still at the wheel. You fell overboard just in time.\\nToday the hospital and the growers have bid exactly the same amount for that rain. You break the tie. Release the water without filling the canal first and forty-three people will fall onto dry stone.",495,16)<605
-say(49,632,"517    /    START HERE     ·     THE CITY IN EIGHT PAGES","M",14,ac)
+assert body(49,385,"In the port of Vey, the great clock caught the last storm in midair. It caught a ferry too, nine metres above the canal. You were six when you fell overboard. You’ve grown up. Your mother is still reaching over the rail for you.\\nSeventeen years later, the hospital and the growers have tied at the rain auction. By law the last person to touch the rain decides where it goes. That’s you. Release the rain before you fill the canal and forty-three people will fall onto dry stone.",501,15.6)<606
+say(49,629,"517    /    A FIRST VISIT TO VEY IN EIGHT PAGES","M",14,ac)
 link(517,40,606,520,40)
-body(49,653,"For the seven endings see pages 39–45. Pages 60–61 also reveal consequences. Proposed cases explore stories outside the sale. Use GUIDE or TERMS below for help and the page number for contents.",498,14)
+assert body(49,649,"Start anywhere. Pages 39–45 give seven possible endings. A page marked “Proposal” imagines a new story or design for Vey. Tap a page number for contents or GUIDE for the city’s story.",501,14)<742
 foot("Reader’s guide");c.showPage()
 start(3,"Contents",True)
 say(46,85,"Contents","R",48)
-for i,((n,title),sub) in enumerate(zip(pages.items(),["A child’s vote, the bidders and the missing names","From the old forest to the claim beneath Kettle Mile","What becomes of the passengers and the rain","Automata, masks, objects and the Warden","A proposed case in twenty-nine paintings","Four peoples, four animals and four guns in a disputed house","Six streets and waterways drawn from historical plans","Archive, cabinet, nine tales, reading routes and index"])):
+for i,((n,title),sub) in enumerate(zip(pages.items(),["How a child who fell overboard grew up to decide a city’s fate","A buried orchard, a dry canal and a shelter under the tram line","What becomes of the passengers and the rain","Working robots, masks and a tram rescue suit","Where did six hundred cups of drinking water go?","How four neighbours fight an eviction over a water bill","Six routes through Vey inspired by real cities","City stories, inventions, diagrams and nine illustrated tales"])):
     y=139+i*70
     box(46,y-31,508,.6,gold);say(47,y,"%03d"%n,"M",15,gold)
     say(117,y,title,"R",24);say(117,y+24,sub,"I",13)
     link(n,40,y-30,520,69)
-say(46,683,"501    /    VESPERS     +     EIGHT HISTORICAL MACHINES","M",13,gold)
+say(46,683,"501    /    GOVERNMENT STEAM     +     EIGHT HISTORICAL MACHINES","M",13,gold)
 link(501,41,661,510,33)
 for x,target,t in [(46,517,"City guide"),(210,525,"Steam inventions"),(421,537,"Glossary")]:
     say(x,720,str(target)+"  "+t,"M",13,gold);link(target,x-2,699,152,37)
 foot("Volume one");c.showPage()
 start(4,"Hessa on the Suspended Ferry",True)
 plate("4",0,0,600,502,True)
-say(300,587,"Your mother has been reaching","I",33,None,.5)
-say(300,630,"for you these seventeen years.","I",33,None,.5)
-say(300,706,"V E Y     /     T H E   S U M M O N S","M",11,gold,.5)
+say(300,548,"THE NIGHT VEY’S CLOCK STOPPED THE RAIN","M",13,gold,.5)
+say(300,604,"You fell from your mother’s ferry.","I",30,None,.5)
+say(300,648,"Seventeen years later, her hand","I",30,None,.5)
+say(300,692,"is still reaching over the rail.","I",30,None,.5)
+link(5,0,502,600,298)
 c.showPage()
 
 
@@ -152,9 +175,9 @@ for n,(title,ids,s,note) in enumerate(items,5):
     cinema=39<=n<=45
     start(n,title,cinema or n in (5,12,19,29,38,46,52,58,65,67,69,77,81,85,91,97,98,102,106,109))
     ks=ids.split()
-    z=16.5 if cinema else 13.8
-    while height(lines(s,501,z),z)>197:z-=.2
-    assert z>=11,(n,z)
+    z=16.5 if cinema else 14.5
+    while height(lines(s,501,z),z)>225:z-=.2
+    assert z>=13,(n,z)
     h=height(lines(s,501,z),z)
     cap=( "The twelfth basin   /   Proposed   /   "+read("neighbours")[n-98][1] if n>=98 else
          "The Ninth Tank   /   Proposed   /   "+read("proposals")[n-69][1] if future else
@@ -177,7 +200,7 @@ for n,(title,ids,s,note) in enumerate(items,5):
         if n in terms:top+=22
     end=body(48,top+83,s,501,z)
     assert end<715
-    say(48,736,note,"I" if future else "M",11.3 if future else 9.8,ac,lim=505)
+    say(48,736,note,"I" if future else "M",12.5 if future else 10.5,ac,lim=505)
     foot(part)
     c.showPage()
 from urban import urban
@@ -192,15 +215,15 @@ Audra Pike 77
 Automata 46
 Bellkeeper 67
 Brassworks 24
-Cicadas 52
+Cicadas 53
 Clerk 6
 Crane crews 16
 Crick 55
 Dita 30
 Dry Quay 28
 Dyers’ Close 25
-Eighteen Cups 38
-Empty Seat 17
+Kettle Mile 38
+Free seat 17
 Exchange 21
 Fen 78
 Gleaner 50
@@ -209,17 +232,17 @@ Heron, rain 47
 Heron, spoon 76
 Hessa Reed 12
 High Ward 26
-Horse 60
+Horse, brass 60
 Iona 9
 Iri Vale 15
 Keeper 14
 Listener 56
 Low Gardens 27
 Mara 11
-Masks 57
+Masks 58
 Medic 8
 Mercy, Little 20
-Mirror 92
+Hotel mirror 92
 Mole 48
 Mutual Cup 93
 Neve 25
@@ -233,14 +256,14 @@ Pilots’ Row 22
 Rays 96
 Rigger 7
 Rulings 39
-Saffron Market 31
+Dormitory theatre 31
 Salt Court 23
 Seed 61
 Sef Linn 10
 Signal pistol 70
 Six Islands 29
 Tram depot 32
-Undercroft 33
+Book of Losses 33
 Vela 79
 Warden, suit 67
 Warden, winged 52
@@ -248,20 +271,23 @@ Widow lantern 95""".splitlines()
 idx+=["Boughkin 100","Cairnhorns 101","City survey 110","Dog, Bell 103","Donkey, Bristle 102","Geese 104","Gillborn 98","Kilnfolk 99","Moth, wool 105","Revolver 107","Rifle 106","Shotgun 109","Signal gun 108","Twelfth basin 98"]
 for i,t in enumerate(sorted(idx)):
     a,num=t.rsplit(" ",1);x=43+i//37*270;y=112+i%37*17
-    say(x,y,a,"R",12);say(x+232,y,num,"M",12,ac,1);link(int(num),x,y-14,232,17)
+    say(x,y,a,"R",13.5);say(x+232,y,num,"M",13,ac,1);link(int(num),x,y-14,232,17)
 foot("Index");c.showPage()
 start(499,"Notes on the plates",True)
 plate("5",0,0,600,278,True)
 say(48,339,"Notes on the plates","R",35)
 for y,label,txt in [
-(382,"01    /    THE RECORD","The text draws on Vey, Greater Vey and Ash Stairs. The seven endings come from separate runs of the story. The foundry plates draw on Service Rounds, Storm Flight, Copper Works and the Bellkeeper No. 06 studies."),
-(495,"02    /    THE PAINTINGS","Two hundred and thirty-three fal paintings interpret the record or imagine new subjects. The Ninth Tank, the twelfth basin, the city plans, the cabinet and the nine tales are proposals. Motion plots describe simplified models. Painted details may vary."),
-(621,"03    /    THE ARCHIVE","The original designs, game views and film stills come from the Torrid project. The accompanying source register identifies them by page and file. Comparisons preserve earlier stages, including designs that may never appear in play.")]:
-    say(48,y,label,"M",11,gold);assert body(48,y+12,txt,493,13)<y+111
+(382,"01    /    THE STORY","Vey, Greater Vey and Ash Stairs are the project’s accounts of the city. The seven endings show what can happen when you choose where the last rain falls. Only one happens in a single playthrough."),
+(499,"02    /    PROPOSED DESIGNS","The missing water at the Ninth Tank, the eviction at the twelfth basin, the maps, the inventions and the nine tales explore possible additions to Vey. Each diagram follows one part of a machine under ideal conditions."),
+(616,"03    /    THE ART","Game views, film stills and workshop designs sit alongside 233 illustrations made with fal. An early model can differ from the object in the story. The book’s source register lists each picture by page and file.")]:
+    say(48,y,label,"M",11,gold);assert body(48,y+12,txt,493,14)<y+111
 foot("Expanded illustrated edition");c.showPage()
 start(500,"Homeward",True)
 plate("2",0,0,600,505,True)
-say(300,603,"Which landing do you want?","I",29,gold,.5)
+say(300,560,"When Vey’s canal ran dry, the ferrymen took jobs","R",18,paper,.5)
+say(300,588,"running lifts. Step inside one on the way home","R",18,paper,.5)
+say(300,616,"and you’ll hear the question they kept.","R",18,paper,.5)
+say(300,678,"Which landing do you want?","I",29,gold,.5)
 say(300,727,"T O R R I D     /     I","M",12,paper,.5);link(3,0,510,600,280)
 c.showPage()
 exec(Path("steam.py").read_text(encoding="utf-8-sig"))
@@ -277,3 +303,6 @@ assert {f"n{i}" for i in range(62)}<=set(sum(used.values(),[]))
 assert all(used[214+i*2]==["v%03d"%i] for i in range(138))
 Path("register.tsv").write_text("Page\tPlate\tSource\n"+"".join(f"{p}\t{k}\t{refs[k]}\n" for p,ks in used.items() for k in ks),encoding="utf8")
 print(len(out.pages),len(set(sum(used.values(),[]))),sum(len(p.extract_text().split()) for p in out.pages),Path(file).stat().st_size)
+if '--epub' in sys.argv:
+    from pocket import publish
+    publish(sys.modules[__name__])
