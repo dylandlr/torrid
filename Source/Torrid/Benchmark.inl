@@ -172,13 +172,17 @@
             return true;
         }
         // Skyline: from the park centre, looking up over the market towards the towers.
-        // Step back along the same view line until the spot clears the cistern beds.
+        // Step back along the same view line until the spot is one a visitor could stand on: past the cistern beds,
+        // up to 20 m back in 0.5 m steps (until round 12 it stopped at 8.5 m, still in the beds, so the stop's
+        // standing check failed in every run). If nothing on the line is clear it keeps the old 8.5 m eye.
         const V Out=(Moth->Centre-B->Site).GetSafeNormal();
-        for(double Back:{6.,6.5,7.,7.5,8.,8.5})
+        bool Clear=false;
+        for(int32 Step=0;Step<=28&&!Clear;++Step)
         {
-            Here=B->Site-Out*Back;
-            if(Allowed(Here,false))break;
+            Here=B->Site-Out*(6.+.5*Step);
+            Clear=Allowed(Here,false);
         }
+        if(!Clear)Here=B->Site-Out*8.5;
         Look=FRotator(14.,Z(Out,0).Rotation().Yaw,0.);
         Stream(true);
         Eye=Anchor+Z(Here-Shift,Height(Here)+.14+1.7)*100.;Aim=Look;Fov=66.f;
