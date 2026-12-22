@@ -17,8 +17,9 @@ Known limits: #67 has no colour of its own, so its colour is the hood's, and whe
 the hood's (respirator cheeks) the brass runs onto leather. Vendor50 shares Sef's skeleton with different
 proportions; in Unreal set bone translation retargeting to Skeleton (or use a compatible skeleton), unverified.
 
-## In game
-`-Mask67` (Oakum only) wears `/Game/Workshop/Intake/Mask67/SK_Rigger_Mask67` over `SK_Rigger_HoodNeck` in place of
-`SK_Rigger_Hood`. HoodNeck takes the hood's slot (`Layers[8]` in `Source/Torrid/PlayerRigger.inl`) so every
-index-based visibility rule still holds, and the mask copies that slot's visibility and shadow each frame. Without
-the switch, on another edition, or with the Intake assets missing, the default hood is worn and a warning is logged.
+## In game: withdrawn (22 Dec)
+A `-Mask67` switch in `Source/Torrid/PlayerRigger.inl` (Oakum edition only) wore the mask over `SK_Rigger_HoodNeck`
+in the hood's slot. It was built and film-captured on 18 Dec (17/17 shots), then withdrawn: Codex's OakumLeather
+edition supersedes Oakum and has its own mask (Vesper). The Mask67 assets stay in `/Game/Workshop/Intake/Mask67`.
+To restore the switch: `git checkout 5956402 -- Source/Torrid/PlayerRigger.inl` (it would need a refit to OakumLeather's
+hood and neck, and HoodNeck must stay in Layers[8] with the morph curves Leather.Init checks).
