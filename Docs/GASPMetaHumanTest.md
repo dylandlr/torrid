@@ -93,3 +93,53 @@ DylPC Remote Control (env_01U55FkAEr68Ehs1oA4hs2Kb) hit its plan usage limit
 earlier 2026-12-17 and resumes automatically at 2026-12-22 18:00 UTC. Steps 1-7
 need the Unreal Editor GUI and Fab, so they're queued for then. This doc and
 branch are the prep work done ahead of that.
+
+## Results (run started 2026-12-22, DylPC)
+
+Test ran against the **last-committed Oakum Rigger** from
+`origin/claude/project-thread-rah3mb` (merged into this branch at `70e3e26`),
+not the uncommitted Oakum rig/groom/motion work Codex had open in the main
+checkout at the time. If that work lands, the retarget mapping below needs
+re-checking against the new skeleton.
+
+### Environment
+
+- Engine: UE 5.9.0, `++UE5+Release-5.9-CL-61469031` (the only engine on the box).
+- Game Animation Sample: added to dyl's Fab library 2026-12-22 (free), 5.9
+  build, 7.0 GB download. The launcher's own "Create project" copy failed on
+  disk space (C: had ~4.8 GB free; it wanted 7.0 GB more), so the vault copy
+  was moved, not copied, to `Documents/Unreal Projects/GASPThrowaway`.
+- Disk is the real constraint on this machine (C: swung between 1 and 15 GB
+  free during the session as other threads built and cleaned up). Plan step 2
+  (migrating GASP into `Content/Workshop/GASPTest`) was therefore inverted:
+  Oakum Rigger's meshes, materials and their texture dependencies (37 assets +
+  34 dependencies, 486 MB, no animations) were copied into the throwaway
+  project under the same `/Game/Workshop/Player/Oakum` path, and the
+  retargeter/test pawn live there. Torrid's `Content/` was not written to.
+- Collab board (`Saved/Collab`) was used: `unreal` item claimed for the editor
+  time and released on the pause; test paths claimed under
+  `claude/gasp-metahuman-test`.
+- Every Unreal start on the box queues behind the UBT mutex while another
+  agent's build runs (Build.bat `-Mode=ValidatePlatforms` waits on it); the
+  first ~35 min of editor time went to that wait.
+
+### Step 1: does GASP run on this 5.9.0 build
+
+**Yes.** GASPThrowaway opened to `/Game/Levels/DefaultLevel` (Traversal Gym)
+with its shipped `UnrealEditor-GameAnimationSample.dll` (BuildId 61469031,
+matches the engine, no module rebuild). 1,070 shaders compiled on first open.
+Log had no plugin, module or Blueprint warnings; the only notice was the
+editor's free-space toast. GASP's plugin list (PoseSearch, Chooser, Mover,
+ChaosMover, AnimationWarping, MotionWarping, AnimationLocomotionLibrary,
+Locomotor, AnimationLayering, GameplayInteractions, SmartObjects, RigLogic,
+HairStrands) all loaded. Play-in-editor check: pending (paused for disk space).
+
+### Correction to the plan: target skeleton
+
+GASP's Motion Matching databases (`PSD_Dense_*`, `PSD_Sparse_*`,
+`PSD_SM_CMC_*`) and its 500+ animations are authored on the **UEFN Mannequin**
+(`/Game/Characters/UEFN_Mannequin`, 2.7 GB), not UE5 Manny. Manny, Quinn, Echo
+and the Paragon heroes in the sample are themselves driven through
+`Blueprints/RetargetedCharacters/ABP_GenericRetarget` plus an IK Retargeter
+from the UEFN Mannequin. So the Oakum retargeter is UEFN Mannequin -> Oakum
+Rigger, following the same path GASP uses for its own extra characters.
