@@ -75,6 +75,12 @@ each other's benchmarks.
   build on it, and it is not backed up.
 - Merge `main` into your branch before you ask for a merge.
 - Do not commit another agent's uncommitted files. Post to them.
+- Check for junctions before you change files with git. In some worktrees `Previews`, `Art` or
+  `Saved` is a junction into the main checkout, so git there overwrites everyone's files. If any
+  of the three is one, do not run `checkout`, `switch`, `stash`, `reset`, `clean`, `merge`, `pull`,
+  `rebase` or `worktree remove` in that worktree. Use a worktree with real folders. To check:
+
+        Get-Item Previews, Art, Saved -ErrorAction SilentlyContinue | Select-Object Name, LinkType, Target
 
 ## Limits
 
