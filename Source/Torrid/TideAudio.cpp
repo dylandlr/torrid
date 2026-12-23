@@ -946,7 +946,7 @@ void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, F
     Wave->Duration = Frames / 48000.f;
     // If the mixer runs out of voices, a click goes before a shot does.
     Wave->Priority = Group == TEXT("GunShot") ? 8.f : 1.f;
-    Wave->OnSoundWaveProceduralUnderflow.BindLambda([Data, Wait, Offset = TidePcm::HeaderBytes](USoundWaveProcedural* Stream, int32 Samples) mutable
+    Wave->OnSoundWaveProceduralUnderflow.BindLambda([Data, Wait = Wait, Offset = TidePcm::HeaderBytes](USoundWaveProcedural* Stream, int32 Samples) mutable
     {
         if (Wait > 0)
         {
