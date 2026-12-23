@@ -163,7 +163,9 @@ struct FBrick
     double VaultHalf=0.,VaultRise=0.;
     TArray<Z> Lanterns;
     // Candelas for each lantern's light; Moth.inl swaps them at nightfall.
-    static constexpr double LanternDay=18.,LanternNight=44.;
+    // Lanterns light their own patch of wall and fade to dark (dyl's reference video, 23 Dec 2026): a small source,
+    // a short reach and more power at night, instead of a soft wide glow that evened the street out.
+    static constexpr double LanternDay=18.,LanternNight=66.,LanternReach=460.,LanternSource=7.;
     TArray<TPair<V,V>> Pavements,Gates;
     int Count=0;
     bool Hatch=false;
@@ -400,8 +402,8 @@ struct FPen
             Lamp->SetupAttachment(G);Lamp->SetRelativeLocation(At*100.);
             Lamp->SetIntensityUnits(ELightUnits::Candelas);
             Lamp->SetIntensity(Pawn->NightHour>0.f?FBrick::LanternNight:FBrick::LanternDay);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
-            Lamp->SetCastShadows(false);Lamp->SetSourceRadius(19.);
-            Lamp->SetAttenuationRadius(670.);Lamp->SetVolumetricScatteringIntensity(.55);
+            Lamp->SetCastShadows(false);Lamp->SetSourceRadius(FBrick::LanternSource);
+            Lamp->SetAttenuationRadius(FBrick::LanternReach);Lamp->SetVolumetricScatteringIntensity(.55);
             Lamp->RegisterComponent();BlockData.BounceLights.Add(Lamp);
         }
         // Keep authored UVs and the tangent basis in the static mesh. Parent each
