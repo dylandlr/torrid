@@ -8,6 +8,7 @@
     UProceduralMeshComponent *Cart=nullptr,*IceCarried=nullptr,*IceLanded=nullptr;
     UPrimitiveComponent* PorterStand=nullptr;
     FTransform PorterFrame;
+    V PorterCentre=V::ZeroVector,PorterAxis=V(1.,0.);    // the Moth pitch's centre and axis her frame was made from
     double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.,PorterWaitSince=0.,PorterParkSince=0.;
     int PorterOverlaps=0,PorterBrushes=0,PorterWaits=0;
     uint64 PorterCounted=MAX_uint64;    // the GFrameCounter her overlap frames were last counted in
@@ -280,6 +281,15 @@
     {
         return FTransform(FRotator(0,Yaw,0),Z(X,Y,H)*100.)*PorterFrame;
     }
+    // What stands on the street (her and the cart) follows the ground under it. Her frame is set at the pitch centre's
+    // height, and the shore undulates by up to about 4 cm a metre, so along her 24 m haul a fixed height left the
+    // pulled cart sunk to its hubs (round 13's Morning film, 104 to 106 s). The plan, the holds and the sweeps are
+    // all in the pitch's plane and are unchanged.
+    FTransform PorterGround(double X,double Y,double Yaw)const
+    {
+        const V Q=PorterCentre+PorterAxis*X+Left(PorterAxis)*Y;
+        return PorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre));
+    }
     void RetirePorter()
     {
         for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
@@ -292,7 +302,7 @@
     // Every place the cart is put, shown or hidden, goes through here, so its pose is known to the overlap count.
     void PutCart(double X,double Y,double Yaw,bool Show)
     {
-        Cart->SetRelativeTransform(PorterPlace(X,Y,Yaw));
+        Cart->SetRelativeTransform(PorterGround(X,Y,Yaw));
         Cart->SetVisibility(Show);
         CartAt=V(X,Y);CartYaw=Yaw;CartShown=Show;
     }
@@ -343,6 +353,7 @@
             RetirePorter();
             PorterPhase=GMarketPhase;PorterStand=B->Mesh;
             PorterFrame=FTransform(FRotator(0,Z(Stall->Axis,0).Rotation().Yaw,0),Z(Stall->Centre-B->Site,Height(Stall->Centre))*100.);
+            PorterCentre=Stall->Centre;PorterAxis=Stall->Axis;
             PorterName=PorterRegisterName();
             if(GMarketPhase==MarketEvening)return;
             // The cart: parked at the row end at midday, walked in each morning. It is made hidden where it will first
@@ -380,7 +391,7 @@
         PorterSpeed=1.0028/FMath::Max(.3,double(PorterWalk->GetPlayLength()));
         auto* C=NewObject<USkeletalMeshComponent>(Pawn);
         C->SetupAttachment(B->Mesh);
-        C->SetRelativeTransform(PorterPlace(SeatX,WalkY,-90.));
+        C->SetRelativeTransform(PorterGround(SeatX,WalkY,-90.));
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->SetCanEverAffectNavigation(false);
         C->SetSkeletalMesh(Body);
@@ -925,10 +936,13 @@
             }
             PorterBeat=Stage==3;
             // The rig looks down its local +Y like Brine's: a yaw of zero walks along +X.
-            Porter->SetRelativeTransform(PorterPlace(X,Y,Yaw-90.));
+            Porter->SetRelativeTransform(PorterGround(X,Y,Yaw-90.));
             PorterAt=Next;
             PorterPose=Pose;
-            if(IceCarried)IceCarried->SetVisibility(Carrying);
+            // While she pulls the cart her hands are on its handles, so the block rides in the bed (DrawCart draws it
+            // there) and the one in her hands is shown only once she lets go. The sweeps still reckon it where she would
+            // carry it, as before. Round 13's film showed it floating at her chest while she pulled.
+            if(IceCarried)IceCarried->SetVisibility(Carrying && !Pulling);
             if(Pulling && Cart)PutCart(X-1.25,Y,90.,true);
             if(PorterResting){PorterResting=false;UE_LOG(LogTemp,Display,TEXT("MOTH porter takes the ice up at stage %d"),PorterStage);}
             // Her way round: the step out moves on with her, and once she is back on her own path it is done.
