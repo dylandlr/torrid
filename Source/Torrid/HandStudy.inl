@@ -228,7 +228,7 @@ struct FViewer
     const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
     FViewArms Arms;
     int32 Loco=0;
-    double LocoAge=0.;
+    double LocoAge=0.,RestAge=0.;
     FVector Last=FVector::ZeroVector;
     FQuat Facing=FQuat::Identity;
     FVector Shift=FVector(5,0,-5);
@@ -440,8 +440,11 @@ struct FViewer
         {
             auto& View=ViewHands::Player();
             View.Play(Action,Seconds,Takes[Action].End());
-            View.Hands(Dt,Check);
-            Arms.Play(Pose,Action,Loco,Dt,Check,[&](int32 Clip,int32 Bone){return Takes[Clip].At(Bone,Clip==Action?Seconds:LocoAge);});
+            // A walk holds the resting pose and only bobs. The stride clip swings each hand through a third of the picture.
+            const int32 Under=ViewHands::Carried(Loco);
+            View.Hands(Dt,Check,Under==ViewHands::Run);
+            RestAge=FMath::Fmod(RestAge+FMath::Clamp(double(Dt),0.,.08),Takes[0].End());
+            Arms.Play(Pose,Action,Under,Dt,Check,[&](int32 Clip,int32 Bone){return Takes[Clip].At(Bone,Clip==0&&!Check?RestAge:Clip==Action?Seconds:LocoAge);});
             Blend=FMath::Min(1.,Blend+double(Dt)/ViewHands::Cross);
         }
         else for(int I=0;I<Pose.Num();I++)

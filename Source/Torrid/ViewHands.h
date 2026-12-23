@@ -59,6 +59,8 @@ namespace ViewHands
         if(Digit==0)return {Thumb[Joint][0],Thumb[Joint][1]};
         return {Joints[Joint]*Digits[Digit],0};
     }
+    // The clip under a free arm. A walk keeps the resting one.
+    inline int Carried(int Gait){return Gait==Run?Run:Rest;}
     // Which arm an action owns. The other one stays with the walk.
     inline bool Owns(int Action,bool Right)
     {
@@ -71,16 +73,20 @@ namespace ViewHands
         }
     }
 
-    // Where the arms sit when no action owns them, for the right hand. The left mirrors it.
-    //                              X     Y     Z   Pitch  Yaw  Roll  Curl Straight
-    static constexpr FArm Away {  -2.,  4.,  -9.,  -30.,   0.,  -70.,  40., .65}; // under the picture
-    static constexpr FArm Ready{  -4., -1.,   7.5, -10.,   4., -114.,  68., .65}; // low in the corner, back of the hand to the eye
-    static constexpr FArm Sprint{ -1.,  0.,   4.5,  -4.,   4.,  -96.,  62., .65}; // fists, driven by the dash clip
+    // Where the arms sit when no action owns them. Away and Sprint are for the right hand and the left mirrors them.
+    // The two resting hands differ, as in Dishonored: the right forearm lies across the lower right corner with the back of the
+    // hand up, the left hand is half open in the lower left. Measured from screenshots; see Docs/ViewHands.md.
+    //                                X     Y     Z   Pitch  Yaw  Roll  Curl Straight
+    static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40., .65}; // under the picture, only before the hands first come up
+    static constexpr FArm RestR  {-7.5,-9.3, 11.3,  -32., -55., -150.,  72., .65};
+    static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14., .65};
+    static constexpr FArm Sprint { -1.,  0.,  4.5,   -4.,   4.,  -96.,  62., .65}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
         return {Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Straight,B.Straight,K)};
     }
     inline FArm Side(FArm A,bool Right){if(!Right){A.Y=-A.Y;A.Yaw=-A.Yaw;A.Roll=-A.Roll;}return A;}
+    inline FArm Free(double Up,double Rush,bool Right){return Blend(Blend(Side(Away,Right),Right?RestR:RestL,Up),Side(Sprint,Right),Rush);}
     // What an action's own clip is moved by, already for the arm that performs it.
     inline FArm Frame(int Action,double T,double End)
     {
@@ -91,8 +97,8 @@ namespace ViewHands
         case ListenOpen:case ListenWait:case ListenRelease:return {-3,-3.5,-1,4,5,0,0};
         case Still:return {-4+3*Hold,-3.5,-1,24*Hold,8*Hold,-12*Hold,-6*Hold};
         // Drawn back for a tenth of a second, then thrown out with the palm to the street.
-        case Toll:{const double Throw=Ease(T,.09,.2)*Out;return {-6*(In-Throw)+2*Throw-2,-3,-1+2*Throw,14*Throw,10*Throw,150*Throw,-8*Throw};}
-        case Slip:{const double Cut=Ease(T,.08,.32);return {-2,-2-5*Cut*Out,-1,6*Hold,6-18*Cut*Out,30*Hold,0};}
+        case Toll:{const double Throw=Ease(T,.09,.2)*Out;return {-6*(In-Throw)-9*Throw-2,-3-3*Throw,-1+6.5*Throw,14*Throw,4*Throw,150*Throw,-8*Throw};}
+        case Slip:{const double Cut=Ease(T,.08,.32);return {-2-6*Hold,-2-3*Cut*Out,-1+6*Hold,6*Hold,6-14*Cut*Out,30*Hold,0};}
         case Examine:return {-1*Hold,-6*Hold,-4*Hold,0,0,0,0};
         case Reach:return {-2,2*Hold,1*Hold,0,-5*Hold,0,0};
         default:return {};
@@ -106,11 +112,9 @@ namespace ViewHands
         double TurnRate=0,NodRate=0,Climb=0;
         FSpring Pace,Sprinting,Turn,Nod,Lean,Push,Drop,Kick,Roll,Up;
         double Quick=0;                  // the walking speed a moment ago, m/s
-        double Idle=99;                  // seconds since a hand was last busy
         int Action=Rest;double Age=0,End=1;
         FEye Eye;
         bool Woken=false;
-        static constexpr double Linger=5.; // seconds the hands stay up after an action or a run
 
         // Once a frame, before the eye is placed.
         const FEye& Step(const FWalk& Now)
@@ -134,12 +138,11 @@ namespace ViewHands
             Quick+=(Now.Ahead-Quick)*(1-std::exp(-6*Dt));
             Push.Step(Clamp(Now.Ahead-Quick,-4,4),10,.7,Dt);
             Drop.Step(Clamp(Climb,-3,3),11,.55,Dt);
-            Idle=Action>Run||Rush>.4?0:Idle+Dt;
             Age+=Dt;
             const double S=Age;
             Kick.Step(Action==Toll&&S>.12&&S<.24?1:0,26,.6,Dt);
             Roll.Step(Action==Slip&&S<.4?1:0,13,.75,Dt);
-            Up.Step(Raised(),11,.78,Dt);
+            Up.Step(1,11,.78,Dt); // up from the first moment, and they stay
             Eye={};
             if(Now.Still)return Eye;
             // The eye is lowest as the foot lands, on the step sound, and passes over each foot in turn.
@@ -152,7 +155,6 @@ namespace ViewHands
             Eye.Fov=4*Rush+3*Kick.X;
             return Eye;
         }
-        double Raised()const{return Action>Run||Rush>.4||Idle<Linger?1:0;}
         // Told by the hands which clip is playing.
         void Play(int What,double Seconds,double Length)
         {
@@ -172,8 +174,8 @@ namespace ViewHands
                 const double Breath=2*Pi*Clock*.24+(Right?.5:0),Foot=2*Pi*In.Walked/Stride;
                 A.Yaw=Turn.X;A.Pitch=Nod.X;A.Roll=.55*Lean.X-.5*Turn.X;
                 A.X=-.35*Push.X-.35*Go-.8*Kick.X+.12*std::sin(Breath-.6);
-                A.Y=-.28*Lean.X+Mix(.45,.8,Rush)*Go*std::sin(Foot*.5-.7);
-                A.Z=.55*Drop.X+Mix(.42,.7,Rush)*Go*std::cos(Foot-.9)+.22*(1-.6*Go)*std::sin(Breath);
+                A.Y=-.28*Lean.X+Mix(.7,.8,Rush)*Go*std::sin(Foot*.5-.7);
+                A.Z=.55*Drop.X+Mix(.6,.7,Rush)*Go*std::cos(Foot-.9)+.22*(1-.6*Go)*std::sin(Breath);
             }
             // Looking down at the street or up at the roofs draws the arms in, so that no shoulder shows.
             const double Down=Ease(-In.Pitch,38,80),High=Ease(In.Pitch,35,80);
@@ -181,18 +183,19 @@ namespace ViewHands
             return A;
         }
         // Where each arm is held, turned about its wrist: 0 left, 1 right. Once a frame, after Play.
+        // Running says that the free arms play the dash clip. The pose crosses over with the clip, or the hand would jump.
         struct FHold{FArm Now,From;int What=-2;double Fade=1;};
         FHold Hold[2];
-        void Hands(double Dt,bool Snap=false)
+        void Hands(double Dt,bool Snap=false,bool Running=false)
         {
             for(int I=0;I<2;++I)
             {
                 FHold& H=Hold[I];
                 const bool Busy=Owns(Action,I==1);
-                const int What=Busy?Action:-1;
+                const int What=Busy?Action:Running?-3:-1;
                 if(What!=H.What){H.Fade=H.What==-2?1:0;H.From=H.Now;H.What=What;}
                 H.Fade=Snap?1:Clamp(H.Fade+Dt/Cross,0,1);
-                const FArm Goal=Busy?Frame(Action,Age,End):Side(Blend(Blend(Away,Ready,Up.X),Sprint,Rush),I==1);
+                const FArm Goal=Busy?Frame(Action,Age,End):Free(Up.X,Running?1:0,I==1);
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
             }
         }

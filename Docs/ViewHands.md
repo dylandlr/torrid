@@ -1,7 +1,8 @@
 # First-person camera and hands
 
 The player's own eye and bare hands, reworked on 23 December 2026 to play closer to Dishonored.
-Seen in Blender only so far. Nothing here has been compiled or run in Unreal yet.
+The first version was compiled and filmed in Unreal. The resting pose, walk and power gestures were then reworked from real
+Dishonored screenshots, and that version has been seen in Blender only.
 
 | File | What it does |
 | --- | --- |
@@ -16,9 +17,29 @@ Seen in Blender only so far. Nothing here has been compiled or run in Unreal yet
 **One arm, one job.** An action used to play on both arms, so a left-handed one left the right hand frozen, open, in the
 middle of the picture. Each arm now has its own clip and crosses over in 0.18 s. The free arm goes on with the walk.
 
-**Framing.** Hands come in from the lower corners with the back of the hand to the eye, and the middle stays clear.
-They drop out of the picture five seconds after the last action or run. A run brings up two closed fists. Each finger bends about its own width. Bent about the palm's width, the index cones out and the fist looks like a claw. The clips bend the wrists 30 to 41 degrees. `FArm::Straight` takes out 65 percent at rest and in a run and 45 percent in the seed clip, by swinging the forearm. The hand and the seed stay where they are.
-The Toll is drawn back for a tenth of a second and then thrown, palm to the street.
+**Framing, from the real game.** Official Dishonored screenshots were measured. In fractions of the picture, from the top left:
+
+| | Dishonored | Here, at rest |
+| --- | --- | --- |
+| Right hand: index knuckle | .51, .81 | .54, .79 |
+| Right hand: middle knuckle | .57, .73 | .58, .76 |
+| Right wrist | .77, .92 | .74, .99 |
+| Left index fingertip | .26, .75 | .25, .75 (read off the render) |
+| Windblast: middle fingertip | .19 to .23, .05 to .10 | about .20, .03 |
+
+So the two hands are not mirror images. The right forearm crosses the lower right corner with the back of the hand up
+(`RestR`). The left hand is half open, low on the left, thumb lowest (`RestL`). In Dishonored the right hand holds a sword; here it is a
+loose fist, because the player carries nothing there. The hands stay up. The first version hid them five seconds after an action.
+Measured by eye from about ten pictures, so take the second decimal as rough.
+
+**Walking.** The hands hold the resting pose and bob with the stride. The stride clip is no longer used in first person: it swung each
+hand through a third of the picture. A run still swings two fists, and the pose crosses over with the clip in the same 0.18 s. With
+separate timing the right hand jumped to the middle as a run began.
+
+**Hands.** Each finger bends about its own width. Bent about the palm's width, the index cones out and the fist looks like a claw.
+The clips bend the wrists 30 to 41 degrees. `FArm::Straight` takes out 65 percent at rest and in a run and 45 percent in the seed clip, by
+swinging the forearm. The hand and the seed stay where they are. The Toll is drawn back for a tenth of a second and then thrown, palm to
+the street, high on the left as Windblast is. Slip comes up to where the rat swarm's hand is.
 
 **Two lenses.** The city is seen at 75 degrees by default instead of 86, in steps from 67 to 91.
 The hands always use 70, through Unreal's first-person field of view, so the setting no longer changes their size.
@@ -40,7 +61,7 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 
 ## Seen in Unreal
 
-Compiled and filmed on 23 December 2026, on the same 14 second walk with the old and the new view.
+This is the first version, before the screenshots. Compiled and filmed on 23 December 2026, on the same 14 second walk with the old and the new view.
 
 1. A closed finger lifts 3.28 cm in the log. `WRONG WAY` there would mean that the importer turned the axes.
 2. The hands keep their size and place at field of view 67, 75 and 91.
