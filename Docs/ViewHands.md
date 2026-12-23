@@ -22,14 +22,14 @@ middle of the picture. Each arm now has its own clip and crosses over in 0.18 s.
 | | Dishonored | Here, at rest |
 | --- | --- | --- |
 | Right hand: index knuckle | .51, .81 | .54, .79 |
-| Right hand: middle knuckle | .57, .73 | .58, .76 |
-| Right wrist | .77, .92 | .74, .99 |
+| Right hand: middle knuckle | .57, .73 | .57, .73 |
+| Right wrist | .77, .92 | .78, .91 |
 | Left index fingertip | .26, .75 | .25, .75 (read off the render) |
 | Windblast: middle fingertip | .19 to .23, .05 to .10 | about .20, .03 |
 
 So the two hands are not mirror images. The right forearm crosses the lower right corner with the back of the hand up
 (`RestR`). The left hand is half open, low on the left, thumb lowest (`RestL`). In Dishonored the right hand holds a sword; here it is a
-loose fist, because the player carries nothing there. The hands stay up. The first version hid them five seconds after an action.
+closed fist, because the player carries nothing there. The hands stay up. The first version hid them five seconds after an action.
 Measured by eye from about ten pictures, so take the second decimal as rough.
 
 **Walking.** The hands hold the resting pose and bob with the stride. The stride clip is no longer used in first person: it swung each
@@ -40,6 +40,14 @@ separate timing the right hand jumped to the middle as a run began.
 The clips bend the wrists 30 to 41 degrees. `FArm::Straight` takes out 65 percent at rest and in a run and 45 percent in the seed clip, by
 swinging the forearm. The hand and the seed stay where they are. The Toll is drawn back for a tenth of a second and then thrown, palm to
 the street, high on the left as Windblast is. Slip comes up to where the rat swarm's hand is.
+
+**The closed hand.** The fist is a pose of its own (`ViewHands::Fist`, `FArm::Fist`), used by the right hand at rest and both hands in a
+run. Before, `Curl` only added bend to the clip's fingers. That can't make a fist: the fingers stayed fanned with gaps between them,
+the tips never reached the palm and the thumb hung beside the index. The angles are fitted on the skin by `Tools/fit_fist.py`. On the
+posed mesh, neighbouring fingers are within .06 cm of touching, the tips within .12 cm of the palm, and the thumb presses .24 cm into the
+index. The little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled
+20 degrees less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it from
+close up: at the size of a contact sheet the old one passed twice.
 
 **Two lenses.** The city is seen at 75 degrees by default instead of 86, in steps from 67 to 91.
 The hands always use 70, through Unreal's first-person field of view, so the setting no longer changes their size.

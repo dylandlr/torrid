@@ -114,6 +114,9 @@ int main()
         if(I==11)CHECK(Far(X.Hold[1].Now,Sprint)<1e-9);
     }
     CHECK(Far(X.Hold[1].Now,RestR)<.1);
+    // The right hand is shut at rest and in a run, and the left opens again after one. The thumb is last to close.
+    CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);
+    for(int D=0;D<5;++D){CHECK(Closing(D,0)==0&&Closing(D,1)==1);if(D)CHECK(Closing(0,.5)<Closing(D,.5));}
     CHECK(WorldFov(2)==75&&WorldFov(0)==67&&WorldFov(6)==91&&WorldFov(99)==91);
     std::printf("motion passed\n");
 }
@@ -135,7 +138,7 @@ struct FMath{static double DegreesToRadians(double D){return D*3.141592653589793
 struct FVector
 {
     double X,Y,Z;
-    static const FVector UpVector,RightVector,ZeroVector;
+    static const FVector UpVector,RightVector,ForwardVector,ZeroVector;
     FVector():X(NAN),Y(NAN),Z(NAN){}   // uninitialised in the engine
     FVector(double x,double y,double z):X(x),Y(y),Z(z){}
     FVector operator+(const FVector& B)const{return {X+B.X,Y+B.Y,Z+B.Z};}
@@ -147,7 +150,7 @@ struct FVector
     static FVector CrossProduct(const FVector& A,const FVector& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
     static double DotProduct(const FVector& A,const FVector& B){return A.X*B.X+A.Y*B.Y+A.Z*B.Z;}
 };
-const FVector FVector::UpVector(0,0,1),FVector::RightVector(0,1,0),FVector::ZeroVector(0,0,0);
+const FVector FVector::UpVector(0,0,1),FVector::RightVector(0,1,0),FVector::ForwardVector(1,0,0),FVector::ZeroVector(0,0,0);
 static FVector Cross(const FVector& A,const FVector& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
 struct FQuat
 {
@@ -159,6 +162,12 @@ struct FQuat
     FQuat operator*(const FQuat& B)const{return {W*B.X+X*B.W+Y*B.Z-Z*B.Y,W*B.Y-X*B.Z+Y*B.W+Z*B.X,W*B.Z+X*B.Y-Y*B.X+Z*B.W,W*B.W-X*B.X-Y*B.Y-Z*B.Z};}
     FQuat Inverse()const{return {-X,-Y,-Z,W};}
     FQuat GetNormalized()const{const double L=std::sqrt(X*X+Y*Y+Z*Z+W*W);return {X/L,Y/L,Z/L,W/L};}
+    static FQuat Slerp(const FQuat& A,const FQuat& B,double K) // the short way round, as in the engine
+    {
+        const double D=A.X*B.X+A.Y*B.Y+A.Z*B.Z+A.W*B.W,C=std::fmin(1.,std::fabs(D)),O=std::acos(C),S=std::sin(O);
+        const double P=S<1e-6?1-K:std::sin((1-K)*O)/S,Q=(D<0?-1:1)*(S<1e-6?K:std::sin(K*O)/S);
+        return FQuat(A.X*P+B.X*Q,A.Y*P+B.Y*Q,A.Z*P+B.Z*Q,A.W*P+B.W*Q).GetNormalized();
+    }
     FVector RotateVector(const FVector& V)const{const FVector Q(X,Y,Z),T=::Cross(Q,V)*2;return V+T*W+::Cross(Q,T);}
 };
 const FQuat FQuat::Identity(0,0,0,1);
@@ -247,7 +256,7 @@ int main()
         // The index fans out by 15 degrees towards the thumb, as on the real hand.
         auto Fan=[&](double Out){return FVector(41+Out*.966,(20+Out*.259)*M,-40);};
         Index[S]=Add("index_01"+E,H,Fan(0));IndexTip[S]=Add("leaf_index"+E,Add("index_03"+E,Add("index_02"+E,Index[S],Fan(4)),Fan(7)),Fan(9));
-        const int32 T=Add("thumb_01"+E,H,{34,21*M,-40});Thumb[S]=Add("leaf_thumb"+E,Add("thumb_03"+E,Add("thumb_02"+E,T,{38,23*M,-40}),{41,24*M,-40}),{43,25*M,-40});
+        const int32 T=Add("thumb_01"+E,H,{33.9,19.58*M,-39.86});Thumb[S]=Add("leaf_thumb"+E,Add("thumb_03"+E,Add("thumb_02"+E,T,{36.48,22.17*M,-39.2}),{38.81,23.76*M,-38.96}),{40.86,24.85*M,-38.92});
     }
     FViewArms Arms;CHECK(Arms.Bind(Ref,Facing));CHECK(Arms.Lifted>1);
     auto Seen=[&](const TArray<FTransform>& Pose,int32 I){return Facing.RotateVector(FViewArms::Whole(Pose,Ref,I).GetLocation());};
@@ -269,6 +278,20 @@ int main()
         const FVector Reach=Seen(P,IndexTip[S])-Seen(P,Index[S]);CHECK(std::fabs(Reach.X*.259*(S?1:-1)-Reach.Y*.966)<1e-6&&Reach.Z>3);
         CHECK(Seen(P,Thumb[S]).Z>-39.5&&std::fabs(Seen(P,Thumb[S]).Y)<24.9);
     }
+    // The fist replaces the clip's fingers: whatever the clip or the curl did to them, the closed hand is the same, on both sides.
+    for(int S=0;S<2;++S)
+    {
+        const auto P=Try({0,0,0,0,0,0,0,0,1}),Q=Try({0,0,0,0,0,0,70,0,1});
+        for(int32 I:{Tip[S],IndexTip[S],Thumb[S]})CHECK(Apart(Seen(P,I),Seen(Q,I))<1e-9);
+        const FVector T=Seen(P,Tip[S]),K=Seen(P,Knuckle[S]),X=Seen(P,IndexTip[S]),B=Seen(P,Thumb[S]);
+        CHECK(T.X<K.X-1&&T.Z>-40&&T.Z<-37&&std::fabs(T.Y-K.Y)<.5);       // the fingertip is back over the palm, on it
+        CHECK(X.X<K.X-1&&X.Z>-40.5&&X.Z<-36.5);
+        CHECK(B.Z>T.Z+2&&(S?1:-1)*(B.Y-(S?18:-18))<2);                   // the thumb lies outside the fingers, across to the middle one
+        CHECK(Apart(Seen(P,Wrist[S]),Seen(Ref.Rest,Wrist[S]))<1e-9);
+        double Old=0;
+        for(int I=0;I<=20;++I){const double D=Apart(Seen(Try({0,0,0,0,0,0,0,0,I/20.}),Tip[S]),Seen(Ref.Rest,Tip[S]));CHECK(D-Old<4);Old=D;}
+    }
+    {const auto P=Try({0,0,0,0,0,0,0,0,1});const FVector A=Seen(P,Thumb[0]),B=Seen(P,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);}
     // Straight takes its share out of a bent wrist. The hand stays; the forearm swings and stays in one piece.
     for(int S=0;S<2;++S)for(double Share:{0.,.5,1.})
     {
