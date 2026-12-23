@@ -259,3 +259,20 @@ Answer: yes, by a per-axis fit (dyl's ask outranks the uniform-only rule, which 
 - His eyes stay inside the lenses; the lens openings shrink slightly rather than repeating B's bridge tear.
 - Sheet: the per-axis fit beside the reference and beside A, plus the cushions and neck support worn front, side and back, under soft lighting.
 Runs in the next Blender window; no fal spend.
+
+## dyl 04:21Z: cutaway, thinning and goggles
+- Cutaway done on A (`cutaway.py`, sheet `Previews/Oakum/Helmet/Helmet_cutaway_thickness.jpg`).
+  - The wall is mostly 0.5–0.85 cm (median by zone 0.53–0.85; up to 3 cm under gears and plates).
+  - The gap to skin is the bulk: median 2.2 (brow) to 5.9 (back), up to 7.5 cm.
+  - So thinning the material from the inside widens the gap; it can't bring the helmet closer.
+- Plan "liner" (keeps the outside): thicken the inside toward the head.
+  - Each inner-surface vertex moves inward (toward the skin) until it is 1.0–1.2 cm off the skin; a minimum of 0.8 cm over the brow, ears and lens sockets.
+  - It is displaced along the head-radial direction, with the displacement field smoothed (6 neighbour passes).
+  - It never crosses the outer surface. Wall thickness is reported after.
+  - The liner material is dark padded leather: Codex's cushion material, with a quilted normal at 0.4 strength.
+  - Ear recesses: hold a 1.5 cm gap over the ears.
+  - Sheet: the same cutaway, re-rendered, beside A.
+- Goggles:
+  - Smoky glass at roughness 0.25, coat off, alpha 0.5, so the eyes show.
+  - Studio area lights ×3 size, for soft reflections.
+  - Rims: try 1's own socket rings retained; the riveted rim seated flush, 1 mm proud of the socket.

@@ -1,0 +1,71 @@
+{
+ "variant": "C",
+ "front_scale_cm_per_unit": 21.02,
+ "mouth_shift_down_cm": 3.15,
+ "wrap_delta_cm": {
+  "min": -0.78,
+  "median": 0.11,
+  "max": 2.62
+ },
+ "lens_L_minus_eye_mm": [
+  -0.0,
+  0.0
+ ],
+ "lens_R_minus_eye_mm": [
+  0.0,
+  -0.1
+ ],
+ "lens_size_cm": [
+  2.54,
+  2.01
+ ],
+ "bridge_clear_between_rims_cm": 3.96,
+ "speaker_minus_mouth_mm": [
+  -0.1,
+  0.0
+ ],
+ "speaker_front_of_lips_cm": 3.49,
+ "clearance_cm": {
+  "n": 22485,
+  "min": 0.0,
+  "p5": 0.96,
+  "median": 1.5,
+  "under_0_6": 144,
+  "through_outer": 719
+ },
+ "helmet_size_cm": [
+  20.4,
+  26.4,
+  29.2
+ ],
+ "codex_helmet_size_cm": [
+  19.0,
+  23.8,
+  26.4
+ ],
+ "chin_bottom_z": 149.7,
+ "chin_below_menton_cm": 2.8,
+ "widths_C_cm": {
+  "brow": 19.59,
+  "ear": 16.93,
+  "mouth": 16.94,
+  "jaw": 12.46
+ },
+ "widths_A_cm": {
+  "brow": 26.92,
+  "ear": 23.97,
+  "mouth": 24.03,
+  "jaw": 22.36
+ },
+ "cushions_hidden_outside_shell": 2,
+ "cushions_kept": 37,
+ "LOD2_estimate_tris": 4448,
+ "roundness_ratio_after_over_before": {
+  "Optic R | dark lens": 1.0,
+  "Optic L | dark lens": 1.0,
+  "Hub R | ship wheel (turns on local Z)": 1.0,
+  "Optic L | riveted rim": 1.0,
+  "Optic R | riveted rim": 1.0
+ },
+ "roundness_worst": 1.0
+}
