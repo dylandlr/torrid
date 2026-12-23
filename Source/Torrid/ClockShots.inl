@@ -15,6 +15,7 @@
         int32 Reach=0;          // presses F3 at the start of the shot; 1 aims at the reaching hand, 2 keeps the shot's camera
         bool OldCollar=false;   // the collar band's original material
         double Smoke=0.;        // lens opacity for this shot; 0 keeps the asset's own
+        double Shine=0.,Rough=0.; // lens specular and roughness, likewise
         int32 Arm=0;            // first-person pair seen from outside: 1 aims at the right wrist, -1 at the left
         int32 Play=0;           // hand clip started with the shot: 1 F3 reach, 2 H seed, 3 F7 examine
     };
@@ -22,19 +23,34 @@
     bool ClockClip=true; // the clip comes first, on the open spot where the player starts
     int32 ClockAt=0,ClockTick=0,ClockKeys=0;
     TWeakObjectPtr<ACameraActor> ClockEye;
-    TWeakObjectPtr<UMaterialInstanceDynamic> ClockSmoke;
-    double ClockSmokeRest=0.;
-    void ClockLens(double Opacity)
+    TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> ClockSmoke; // one per LOD: each has its own lens slot
+    FVector ClockGlassRest=FVector::ZeroVector,ClockGlassNow=FVector::ZeroVector; // opacity, specular, roughness
+    void ClockLens(FVector Want)
     {
-        if(!ClockHelmet.IsValid()||(!ClockSmoke.IsValid()&&Opacity<=0.))return;
-        if(!ClockSmoke.IsValid())
+        static const FName Keys[]={TEXT("Opacity"),TEXT("Specular"),TEXT("Roughness")};
+        if(!ClockHelmet.IsValid()||(!ClockSmoke.Num()&&Want.IsZero()))return;
+        if(!ClockSmoke.Num())
             for(int32 I=0;I<ClockHelmet->GetNumMaterials();++I)
                 if(auto* M=ClockHelmet->GetMaterial(I);M&&M->GetName().Contains(TEXT("SmokyLens")))
                 {
-                    float Own=0.f;M->GetScalarParameterValue(FName(TEXT("Opacity")),Own);ClockSmokeRest=Own;
-                    ClockSmoke=ClockHelmet->CreateDynamicMaterialInstance(I,M);
+                    for(int32 K=0;K<3;++K){float Own=0.f;M->GetScalarParameterValue(Keys[K],Own);ClockGlassRest[K]=Own;}
+                    ClockSmoke.Add(ClockHelmet->CreateDynamicMaterialInstance(I,M));
                 }
-        if(ClockSmoke.IsValid())ClockSmoke->SetScalarParameterValue(TEXT("Opacity"),float(Opacity>0.?Opacity:ClockSmokeRest));
+        for(int32 K=0;K<3;++K)if(Want[K]<=0.)Want[K]=ClockGlassRest[K];
+        if(Want.Equals(ClockGlassNow,1e-6))return;
+        ClockGlassNow=Want;
+        FString Read;
+        for(auto& M:ClockSmoke)if(M.IsValid())
+        {
+            Read+=TEXT(" |");
+            for(int32 K=0;K<3;++K)
+            {
+                M->SetScalarParameterValue(Keys[K],float(Want[K]));
+                float Got=-1.f;const bool Known=M->GetMaterial()->GetScalarParameterValue(Keys[K],Got)&&M->GetScalarParameterValue(Keys[K],Got);
+                Read+=Known?FString::Printf(TEXT(" %.3f"),Got):FString(TEXT(" missing"));
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT lens opacity, specular, roughness %.3f %.3f %.3f reads%s"),Want.X,Want.Y,Want.Z,*Read);
     }
     void ClockKey(APlayerController* PC,FKey K,bool Down)
     {
@@ -115,6 +131,28 @@
                 Shot(TEXT("91_walk45"),2,45,2,150,58,12,1,0);
                 Shot(TEXT("92_walk65"),2,65,2,150,58,12,1,0);
                 ClockList=MoveTemp(Pick);
+            }
+            else if(Set==TEXT("lens"))
+            {
+                ClockClip=false;ClockList.Reset();
+                auto Shot=[&](const TCHAR* Name,double Around,int32 Hold,double Smoke,double Shine=0.,double Rough=0.)
+                {
+                    FClockShot S{Name,3,Around,0,95,17,0,0,L,0,Hold,0};S.Smoke=Smoke;S.Shine=Shine;S.Rough=Rough;ClockList.Add(S);
+                };
+                Shot(TEXT("s01_front_050"),0,60,.50);
+                Shot(TEXT("s02_front_055"),0,30,.55);
+                Shot(TEXT("s03_front_065"),0,30,.65);
+                Shot(TEXT("s04_front_095_proof"),0,30,.95); // far outside the range, to prove that the switch reaches the glass
+                Shot(TEXT("s11_quarter25_050"),25,40,.50);
+                Shot(TEXT("s12_quarter25_055"),25,30,.55);
+                Shot(TEXT("s13_quarter25_065"),25,30,.65);
+                // The far lens turns into a flat bright disc at 45 degrees: the same camera with less shine and with a duller glass.
+                Shot(TEXT("s21_far45_now"),45,60,0);
+                Shot(TEXT("s22_far45_half_specular"),45,30,0,.125);
+                Shot(TEXT("s23_far45_rough030"),45,30,0,0,.30);
+                Shot(TEXT("s24_far45_both"),45,30,0,.125,.30);
+                Shot(TEXT("s31_his_left45"),-45,60,0);
+                Shot(TEXT("s32_his_left65"),-65,40,0);
             }
             else if(Set==TEXT("hands"))
             {
@@ -218,7 +256,7 @@
         CollarGrain(!S.OldCollar);
         if(S.Reach>0&&ClockTick<2)ClockKey(PC,EKeys::F3,ClockTick==0);
         if(S.Play&&ClockTick<2)ClockKey(PC,S.Play==1?EKeys::F3:S.Play==2?EKeys::H:EKeys::F7,ClockTick==0);
-        ClockLens(S.Smoke);
+        ClockLens(FVector(S.Smoke,S.Shine,S.Rough));
         const auto* Pair=S.Arm&&Cuffs.IsValid()?Cast<UPoseableMeshComponent>(Cuffs->GetAttachParent()):nullptr;
         if(Pair)
         {
@@ -272,6 +310,9 @@
         }
         if(ClockTick<S.Hold)return;
         auto Lod=[](USkinnedMeshComponent* C){return C?C->GetPredictedLODLevel():-1;};
+        if(P->RiggerView==0&&Cuffs.IsValid())
+            if(const auto* Hands=Cast<UPoseableMeshComponent>(Cuffs->GetAttachParent()))
+                UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT hands %s drawn with %s, sleeve %s"),*GetNameSafe(Hands->GetSkinnedAsset()),*GetNameSafe(Hands->GetMaterial(0)),*GetNameSafe(Cuffs->GetSkinnedAsset()));
         UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT %s view %d range %.0f yaw %.2f nod %.2f helmet %d lod %d body lod %d hood %d face %d move %.2f radius %.1f screen %.4f"),
             S.Name,P->RiggerView,Range,Leather.Yaw,Leather.Nod,int(ClockHelmet.IsValid()&&ClockHelmet->IsVisible()),Lod(ClockHelmet.Get()),Lod(Legs.Get()),
             int(Layers[8]->IsVisible()),int(Portrait->IsVisible()),Move,ClockHelmet.IsValid()?ClockHelmet->Bounds.SphereRadius:0.,ClockHelmet.IsValid()?2.*FMath::Sqrt(ClockHelmet->MaxDistanceFactor):0.);

@@ -6,7 +6,9 @@ import hashlib, math, os, sys
 import unreal
 
 ROOT = os.environ.get('TORRID_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.environ.get('TORRID_HELMET_BUILD', 'e9')       # e10 is e9 with the goggle seams closed; it reuses the e9 textures
 SRC = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_e9')
+MESHES = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_' + BUILD)
 DEST = '/OakumClockHelmet'
 SKELETON_FROM = '/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_Base.SK_Rigger_Base'
 EXPECT = {  # SHA-256 prefixes given by the coordinator
@@ -16,6 +18,10 @@ EXPECT = {  # SHA-256 prefixes given by the coordinator
     'T_HelmetLOD2_Color.png': '2313510e39f7', 'T_HelmetLOD2_Normal.png': '053c7d08edbc', 'T_HelmetLOD2_ORM.png': '753ebfcc9a1a'}
 TEXSETS = [('T_Helmet', 'LOD0'), ('T_HelmetFar', 'LOD1'), ('T_HelmetLOD2', 'LOD2')]
 TRIANGLES = [75042, 21031, 4991]
+if BUILD == 'e10':
+    EXPECT.update({'SK_Helmet_LOD0.fbx': 'b24dfd4f7928', 'SK_Helmet_LOD1.fbx': '43e811024c18', 'SK_Helmet_LOD2.fbx': 'efa85d29b505'})
+    TRIANGLES = [76194, 21415, 4991]
+SIZE = [20.14, 26.01, 35.43]     # cm
 LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.55'))      # agreed range 0.50 to 0.68
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log
@@ -34,17 +40,19 @@ def sha(path):
     return h.hexdigest()
 
 
+if BUILD not in ('e9', 'e10'):
+    fail('unknown helmet build ' + BUILD)
 if not 0.5 <= LENS_OPACITY <= 0.68:
     fail('lens opacity %s is outside 0.50 to 0.68' % LENS_OPACITY)
 
 # 0. inputs present and intact
 for name, prefix in EXPECT.items():
-    p = os.path.join(SRC, name)
+    p = os.path.join(MESHES if name.endswith('.fbx') else SRC, name)
     if not os.path.isfile(p):
         fail('missing ' + p)
     if not sha(p).startswith(prefix):
         fail('hash mismatch ' + name)
-log('CLOCKHELMET inputs ok: %d files' % len(EXPECT))
+log('CLOCKHELMET build %s inputs ok: %d files' % (BUILD, len(EXPECT)))
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 eal = unreal.EditorAssetLibrary
@@ -141,17 +149,24 @@ def const(v, x, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionConstant, x, y); e.set_editor_property('r', v); return e
 c3 = mel.create_material_expression(lens, unreal.MaterialExpressionConstant3Vector, -400, -200)
 c3.set_editor_property('constant', unreal.LinearColor(0.010, 0.012, 0.011, 1.0))
-smoke = mel.create_material_expression(lens, unreal.MaterialExpressionScalarParameter, -400, 0)
-smoke.set_editor_property('parameter_name', 'Opacity')
-smoke.set_editor_property('default_value', LENS_OPACITY)
-for e, target in ((c3, unreal.MaterialProperty.MP_BASE_COLOR), (smoke, unreal.MaterialProperty.MP_OPACITY),
-                  (const(0.16, -400, 100), unreal.MaterialProperty.MP_ROUGHNESS), (const(0.25, -400, 200), unreal.MaterialProperty.MP_SPECULAR),
+LENS = {'Opacity': LENS_OPACITY, 'Specular': 0.25, 'Roughness': 0.16}
+def param(name, y):
+    e = mel.create_material_expression(lens, unreal.MaterialExpressionScalarParameter, -400, y)
+    e.set_editor_property('parameter_name', name)
+    e.set_editor_property('default_value', LENS[name])
+    return e
+for e, target in ((c3, unreal.MaterialProperty.MP_BASE_COLOR), (param('Opacity', 0), unreal.MaterialProperty.MP_OPACITY),
+                  (param('Roughness', 100), unreal.MaterialProperty.MP_ROUGHNESS), (param('Specular', 200), unreal.MaterialProperty.MP_SPECULAR),
                   (const(0.0, -400, 300), unreal.MaterialProperty.MP_METALLIC)):
     if not mel.connect_material_property(e, '', target):
         fail('could not wire the lens material')
 mel.set_base_material_usage(lens, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
 mel.recompile_material(lens)
-log('CLOCKHELMET lens opacity %.2f' % mel.get_material_default_scalar_parameter_value(lens, 'Opacity'))
+for name, want in LENS.items():
+    got = mel.get_material_default_scalar_parameter_value(lens, name)
+    if abs(got - want) > 1e-4:
+        fail('the lens material reads %s %s, not %s' % (name, got, want))
+    log('CLOCKHELMET lens %s %.3f, asked for %.3f' % (name, got, want))
 
 # 3. skeletal mesh on the existing skeleton; LOD1/LOD2 imported as its LODs
 ui = unreal.FbxImportUI()
@@ -169,7 +184,7 @@ sk.set_editor_property('import_morph_targets', False)
 sk.set_editor_property('normal_import_method', unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS)
 sk.set_editor_property('update_skeleton_reference_pose', False)   # never touch the shared skeleton's bind pose
 t = unreal.AssetImportTask()
-t.set_editor_property('filename', os.path.join(SRC, 'SK_Helmet_LOD0.fbx'))
+t.set_editor_property('filename', os.path.join(MESHES, 'SK_Helmet_LOD0.fbx'))
 t.set_editor_property('destination_path', DEST)
 t.set_editor_property('destination_name', 'SK_Helmet')
 t.set_editor_property('options', ui)
@@ -185,7 +200,7 @@ if mesh.get_editor_property('skeleton') != skel:
     fail('imported mesh is not on the existing skeleton')
 sms = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
 for i, f in ((1, 'SK_Helmet_LOD1.fbx'), (2, 'SK_Helmet_LOD2.fbx')):
-    r = sms.import_lod(mesh, i, os.path.join(SRC, f))
+    r = sms.import_lod(mesh, i, os.path.join(MESHES, f))
     if r != i:
         fail(f'LOD{i} import returned {r}')
 log('CLOCKHELMET mesh lods %d' % sms.get_lod_count(mesh))
@@ -257,6 +272,8 @@ if worst[0] > 0.05 or worst[1] > 0.1:
     fail('bind pose differs from SK_Rigger_Base')
 e = mesh.get_imported_bounds().box_extent
 log('CLOCKHELMET size %.2f x %.2f x %.2f cm (FBX: 20.14 x 26.01 x 35.43, any axis order)' % (2 * e.x, 2 * e.y, 2 * e.z))
+if any(abs(a - b) > 0.05 for a, b in zip(sorted((2 * e.x, 2 * e.y, 2 * e.z)), SIZE)):
+    fail('the helmet has a different size')
 
 # 4c. the old helmet's layer keeps its nape cushion under the new shell, but its brow, cheek and crown pads would poke
 # through. They share materials, so plugin copies of those materials draw only the nape (by rest position). The originals
