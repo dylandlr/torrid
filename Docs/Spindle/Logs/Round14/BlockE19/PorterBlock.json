@@ -1,0 +1,824 @@
+{
+ "run": "Round14Block",
+ "shard": "",
+ "points": "Known,-2.35:0.1,-3.3:-1.85",
+ "timeout": 240.0,
+ "stuck": 30.0,
+ "edition": null,
+ "started": "2026-12-23T01:52:29",
+ "exitCode": 0,
+ "thresholds": {
+  "body": 0.45,
+  "cart": 0.22,
+  "ice": 0.22
+ },
+ "builtSha": "50f4851c04c7dd0e47113709f448c3f23fdbc875",
+ "treeSha": "50f4851c04c7dd0e47113709f448c3f23fdbc875",
+ "treeDirty": false,
+ "shaMatch": true,
+ "module": "e58b7631111d19baaa327f0cfb19e87881885b52afd62cc0962308298896f7c2",
+ "log": "Docs/Spindle/Logs/Round14Block/PorterBlock.log",
+ "logSha": "a868022f35b5c74dd89c967a87aec4d9e628571a42fd6f6f6158909d8c20b8d6",
+ "summary": {
+  "points": 10,
+  "complete": true,
+  "failures": [],
+  "passThrough": [],
+  "trapped": [],
+  "unfinished": {
+   "stuck": [],
+   "unseated": [],
+   "timeout": []
+  },
+  "unwalkable": [],
+  "held": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "overlapsTotal": 0,
+  "minBody": 0.57,
+  "minCart": 0.323,
+  "minIce": 0.429,
+  "steppedRound": [
+   0,
+   2,
+   3,
+   4,
+   5,
+   7
+  ],
+  "rested": [],
+  "seatedAlong": [
+   5,
+   6
+  ],
+  "format": "11",
+  "leftOff": [
+   5
+  ],
+  "leftShort": [],
+  "gaveUp": [
+   3
+  ],
+  "heldMost": 20.0,
+  "live": false,
+  "passed": false
+ },
+ "errors": [],
+ "rows": [
+  {
+   "i": 0,
+   "x": -15.15,
+   "y": 3.1,
+   "world": [
+    -1332.039,
+    295.531
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 24,
+   "held": 4.8,
+   "left": true,
+   "parked": true,
+   "end": "left",
+   "body": 0.63,
+   "cart": 0.442,
+   "ice": 0.705,
+   "overlaps": 0,
+   "residents": 17,
+   "secs": 65.3,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 6.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 10.4,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 17.5,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 1,
+   "rests": 0,
+   "leave": "end",
+   "steppedRound": [
+    {
+     "holder": "player",
+     "stage": 0,
+     "seconds": 6.32
+    }
+   ],
+   "plannedRounds": 1,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 24,
+     "held": 4.8,
+     "overlaps": 0,
+     "residents": 17
+    }
+   ]
+  },
+  {
+   "i": 1,
+   "x": -3.65,
+   "y": -1.25,
+   "world": [
+    -1326.437,
+    306.476
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 8,
+   "held": 4.6,
+   "left": true,
+   "parked": false,
+   "end": "left",
+   "body": 3.219,
+   "cart": 3.28,
+   "ice": 3.077,
+   "overlaps": 0,
+   "residents": 1239,
+   "secs": 66.4,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 7.3,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 7.1,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 0,
+   "rests": 0,
+   "leave": "end",
+   "steppedRound": [],
+   "plannedRounds": 0,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 8,
+     "held": 4.6,
+     "overlaps": 0,
+     "residents": 1239
+    }
+   ]
+  },
+  {
+   "i": 2,
+   "x": -3.3,
+   "y": 3.1,
+   "world": [
+    -1330.722,
+    307.308
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 16,
+   "held": 4.6,
+   "left": true,
+   "parked": true,
+   "end": "left",
+   "body": 0.93,
+   "cart": 0.49,
+   "ice": 0.429,
+   "overlaps": 0,
+   "residents": 0,
+   "secs": 64.4,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 10.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.4,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 1,
+   "rests": 0,
+   "leave": "end",
+   "steppedRound": [
+    {
+     "holder": "player",
+     "stage": 0,
+     "seconds": 5.78
+    }
+   ],
+   "plannedRounds": 1,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 16,
+     "held": 4.6,
+     "overlaps": 0,
+     "residents": 0
+    }
+   ]
+  },
+  {
+   "i": 3,
+   "x": -3.3,
+   "y": 1.85,
+   "world": [
+    -1329.479,
+    307.169
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 4,
+   "waits": 9,
+   "held": 20.0,
+   "left": true,
+   "parked": false,
+   "end": "left",
+   "body": 0.932,
+   "cart": 0.323,
+   "ice": 0.706,
+   "overlaps": 0,
+   "residents": 1152,
+   "secs": 59.5,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 7.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 7.8,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 6.1,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 1,
+   "rests": 0,
+   "leave": "gaveup",
+   "steppedRound": [
+    {
+     "holder": "player",
+     "stage": 0,
+     "seconds": 9.52
+    }
+   ],
+   "plannedRounds": 1,
+   "noWayRound": 1,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 9,
+     "held": 20.0,
+     "overlaps": 0,
+     "residents": 1152
+    }
+   ]
+  },
+  {
+   "i": 4,
+   "x": -3.334,
+   "y": 1.54,
+   "world": [
+    -1329.175,
+    307.1
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 6,
+   "held": 9.6,
+   "left": true,
+   "parked": false,
+   "end": "left",
+   "body": 0.689,
+   "cart": 0.49,
+   "ice": 0.755,
+   "overlaps": 0,
+   "residents": 1208,
+   "secs": 71.4,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 7.5,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 6.2,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 2,
+   "rests": 0,
+   "leave": "end",
+   "steppedRound": [
+    {
+     "holder": "player",
+     "stage": 1,
+     "seconds": 6.48
+    },
+    {
+     "holder": "player",
+     "stage": 4,
+     "seconds": 4.44
+    }
+   ],
+   "plannedRounds": 2,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 6,
+     "held": 9.6,
+     "overlaps": 0,
+     "residents": 1208
+    }
+   ]
+  },
+  {
+   "i": 5,
+   "x": -26.45,
+   "y": 2.2,
+   "world": [
+    -1332.402,
+    284.201
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 2,
+   "held": 3.2,
+   "left": true,
+   "parked": true,
+   "end": "left",
+   "body": 0.57,
+   "cart": 0.425,
+   "ice": 2.662,
+   "overlaps": 0,
+   "residents": 9,
+   "secs": 63.2,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 10.7,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 28.8,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 1,
+   "rests": 0,
+   "leave": "off",
+   "steppedRound": [
+    {
+     "holder": "player",
+     "stage": 5,
+     "seconds": 4.28
+    }
+   ],
+   "plannedRounds": 1,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": 3.0,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 2,
+     "held": 3.2,
+     "overlaps": 0,
+     "residents": 9
+    }
+   ]
+  },
+  {
+   "i": 6,
+   "x": -28.25,
+   "y": 2.47,
+   "world": [
+    -1332.87,
+    282.442
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 3,
+   "held": 4.2,
+   "left": true,
+   "parked": true,
+   "end": "left",
+   "body": 1.254,
+   "cart": 0.475,
+   "ice": 2.71,
+   "overlaps": 0,
+   "residents": 997,
+   "secs": 65.8,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 11.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 30.6,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 0,
+   "rests": 0,
+   "leave": "end",
+   "steppedRound": [],
+   "plannedRounds": 0,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": 1.25,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 3,
+     "held": 4.2,
+     "overlaps": 0,
+     "residents": 997
+    }
+   ]
+  },
+  {
+   "i": 7,
+   "x": -10.0,
+   "y": 2.47,
+   "world": [
+    -1330.841,
+    300.579
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 8,
+   "held": 7.4,
+   "left": true,
+   "parked": true,
+   "end": "left",
+   "body": 0.6,
+   "cart": 0.429,
+   "ice": 0.725,
+   "overlaps": 0,
+   "residents": 0,
+   "secs": 68.9,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 9.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 12.4,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 2,
+   "rests": 0,
+   "leave": "end",
+   "steppedRound": [
+    {
+     "holder": "player",
+     "stage": 0,
+     "seconds": 8.84
+    },
+    {
+     "holder": "player",
+     "stage": 5,
+     "seconds": 5.83
+    }
+   ],
+   "plannedRounds": 2,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 8,
+     "held": 7.4,
+     "overlaps": 0,
+     "residents": 0
+    }
+   ]
+  },
+  {
+   "i": 8,
+   "x": -2.35,
+   "y": 0.1,
+   "world": [
+    -1327.635,
+    307.918
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 3,
+   "held": 3.0,
+   "left": true,
+   "parked": false,
+   "end": "left",
+   "body": 1.85,
+   "cart": 2.048,
+   "ice": 1.675,
+   "overlaps": 0,
+   "residents": 945,
+   "secs": 64.8,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 6.2,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 6.4,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 7.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 7.4,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 0,
+   "rests": 0,
+   "leave": "end",
+   "steppedRound": [],
+   "plannedRounds": 0,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 3,
+     "held": 3.0,
+     "overlaps": 0,
+     "residents": 945
+    }
+   ]
+  },
+  {
+   "i": 9,
+   "x": -3.3,
+   "y": -1.85,
+   "world": [
+    -1325.802,
+    306.757
+   ],
+   "stand": true,
+   "seated": true,
+   "stage": 5,
+   "waits": 1,
+   "held": 0.0,
+   "left": true,
+   "parked": true,
+   "end": "left",
+   "body": 3.8,
+   "cart": 0.785,
+   "ice": 3.631,
+   "overlaps": 0,
+   "residents": 0,
+   "secs": 59.8,
+   "exitsBefore": 15,
+   "exitsAfter": 15,
+   "walkedOut": 4,
+   "exits": [
+    {
+     "side": "W",
+     "path": 8.6,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "E",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "S",
+     "path": 6.0,
+     "miss": 0.0,
+     "arrived": true
+    },
+    {
+     "side": "N",
+     "path": 6.8,
+     "miss": 0.0,
+     "arrived": true
+    }
+   ],
+   "rounds": 0,
+   "rests": 0,
+   "leave": "end",
+   "steppedRound": [],
+   "plannedRounds": 0,
+   "noWayRound": 0,
+   "rested": [],
+   "seatedAlong": null,
+   "passesThrough": [],
+   "trapped": false,
+   "leaveLines": [
+    {
+     "waits": 1,
+     "held": 0.0,
+     "overlaps": 0,
+     "residents": 0
+    }
+   ]
+  }
+ ]
+}
