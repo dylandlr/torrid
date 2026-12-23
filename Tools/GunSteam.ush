@@ -1,0 +1,137 @@
+// What a shot leaves in the air and on the wall. One file for the game and the preview, like GunOoze.ush, and it uses that file's noise.
+// The host defines GS_VOLUME (the parameter that brings in the solved cloud, with its trailing comma) and GS_READ(uvw), and GS_PASS (the same parameter handed on).
+// Both guns fire dry steam, never powder, so nothing here is a flame: steam is clear at the muzzle, turns white where the air chills it,
+// and takes the colour of the charge only while it is still hot.
+
+// The cloud Tools/armoury/fx/cloud.py solved: 48 moments of 128x32x32 cells, stacked in depth. Box in metres from the muzzle, X ahead.
+// Gives fog per metre, light left, and hot steam.
+float3 GsCloud(GS_VOLUME float3 p,float Moment)
+{
+    float3 u=(p-float3(-.04,-.18,-.18))/float3(1.12,.36,.36);
+    float m=clamp(Moment,0.,47.),i=floor(min(m,46.)),z=clamp(u.z*32.,.5,31.5);
+    float3 a=GS_READ(float3(u.xy,(i*32.+z)/1536.)),b=GS_READ(float3(u.xy,((i+1.)*32.+z)/1536.));
+    float3 q=lerp(a,b,m-i);
+    // The box is only so big. Let the cloud thin out before its walls.
+    float3 e=min(u,1.-u);float Rim=smoothstep(0.,.10,min(e.y,e.z))*smoothstep(0.,.12,1.-u.x)*step(0.,u.x);
+    return float3(q.x*q.x*48.*Rim,q.y,q.z*Rim);
+}
+// Where a ray enters and leaves a box, in lengths of D.
+float2 GsBox(float3 E,float3 D,float3 Lo,float3 Hi)
+{
+    float3 d=D+(step(0.,D)*2.-1.)*1e-6,a=(Lo-E)/d,b=(Hi-E)/d,n=min(a,b),f=max(a,b);
+    return float2(max(max(n.x,n.y),max(n.z,0.)),min(f.x,min(f.y,f.z)));
+}
+// Muzzle steam. E: the eye, D: unit direction, both in the barrel's frame in metres. Limit: distance to the first solid thing.
+// Age: seconds since the shot. Life: the time the last moment stands for. Thick: how much stronger than life the fog is drawn.
+// Returns grey of the fog, glow of hot steam, glow of the silver thread, cover.
+float4 GsMuzzle(GS_VOLUME float3 E,float3 D,float Limit,float Age,float Life,float Thick,float Seed)
+{
+    float2 h=GsBox(E,D,float3(-.04,-.18,-.18),float3(1.08,.18,.18));h.y=min(h.y,Limit);
+    float Clear=1.,Grey=0.,Warm=0.;
+    if(h.y>h.x)
+    {
+        const int STEPS=28;
+        float Moment=47.*sqrt(saturate(Age/Life)),Step=(h.y-h.x)/float(STEPS),t=h.x+Step*OzHash(D*913.+Seed);
+        // Small curls the solver's cells are too big for. They ride outward with the jet and slow down as it does.
+        float Go=.9*(1.-exp(-Age*9.)),Fade=saturate((Life-Age)/(.35*Life));
+        for(int i=0;i<STEPS;i++)
+        {
+            float3 p=E+D*t;
+            float3 q=GsCloud(GS_PASS p,Moment);
+            if(q.x>.02)
+            {
+                float3 r=float3(p.x-Go,p.y,p.z)+Seed;
+                float n=OzNoise(r*34.)*.6+OzNoise(r*83.+7.)*.4;
+                float Fog=q.x*lerp(1.,smoothstep(.22,.74,n)*1.7,saturate(Age*40.)*.85)*Thick*Fade;
+                float Take=1.-exp(-Fog*Step);
+                Grey+=Clear*Take*lerp(q.y,1.,.12);Warm+=Clear*Take*q.z;Clear*=1.-Take;
+            }
+            Warm+=Clear*q.z*Step*1.5;
+            t+=Step;
+        }
+    }
+    // The fishbone (Docs/Rainbook/Vespers.md): the jet leaves far above street pressure, swells, and is squeezed back again and again.
+    // Each squeeze is a bright rib on a silver thread. First rib at .67 d sqrt(p0/pa), 40 mm for a 10 mm bore at 35 bar.
+    float Bone=0.,Push=exp(-Age/.011);
+    if(Age<.05)for(int j=0;j<7;j++)
+    {
+        float f=float(j),Gap=.040*(.55+.45*Push);
+        float3 c=float3(Gap*(.55+f*(1.-.045*f)),0.,0.);
+        float3 S=float3(.36,1.,1.),e=(E-c)*S,d=D*S;
+        float k=max(-dot(e,d)/dot(d,d),0.);float3 o=e+d*k;
+        float w=.0024*(1.-.07*f);
+        float3 S2=float3(3.2,1.,1.),e2=(E-c-float3(Gap*.42,0.,0.))*S2,d2=D*S2;
+        float k2=max(-dot(e2,d2)/dot(d2,d2),0.);float3 o2=e2+d2*k2;float w2=.0062*(1.-.08*f);
+        Bone+=(exp(-dot(o,o)/(w*w))*step(k,Limit)+.35*exp(-dot(o2,o2)/(w2*w2))*step(k2,Limit))*(1.-.11*f);
+    }
+    float Cover=1.-Clear;
+    return float4(Grey/max(Cover,1e-3),Warm,Bone*Push,Cover);
+}
+// The thin line of damp air a shot leaves behind it. Frame: X along the flight in metres from the muzzle. Long: how far it has flown.
+float GsWake(float3 E,float3 D,float Limit,float Long,float Age,float Speed)
+{
+    // Closest approach to the line of flight.
+    float A=max(1.-D.x*D.x,1e-4),t=-(E.y*D.y+E.z*D.z)/A;
+    float3 p=E+D*t;
+    if(t<0.||t>Limit||p.x<0.||p.x>Long)return 0.;
+    float Old=max(Age-p.x/Speed,0.),r=.0045+.030*sqrt(Old);
+    float n=OzNoise(float3(p.x*9.,Old*3.,2.))*.7+OzNoise(float3(p.x*31.,Old*5.,9.))*.5;
+    float Off=dot(p.yz,p.yz)/(r*r);
+    float Fog=1.5*exp(-Off)*exp(-Old/.07)*smoothstep(.15,.8,n)*(.0045/r)*smoothstep(0.,.5,p.x)*smoothstep(0.,.25,Long-p.x+.05);
+    return 1.-exp(-Fog*min(1./sqrt(A),6.)*.35);
+}
+// The puff where a shot lands. Frame: Z out of the surface, metres, box one unit of Size each way. Kind 0: dust and chips, 1: green mist.
+// Returns shade and cover.
+float2 GsBurst(float3 E,float3 D,float Limit,float Age,float Size,float Seed)
+{
+    float2 h=GsBox(E,D,float3(-Size,-Size,-.02),float3(Size,Size,Size));h.y=min(h.y,Limit);
+    if(h.y<=h.x)return float2(1.,0.);
+    const int STEPS=16;
+    float Step=(h.y-h.x)/float(STEPS),t=h.x+Step*OzHash(D*771.+Seed),Clear=1.,Grey=0.;
+    float R=Size*(.85*(1.-exp(-Age*14.))+.05),Out=R*.45;
+    for(int i=0;i<STEPS;i++)
+    {
+        float3 p=E+D*t;
+        float Side=length(p.xy);
+        // Low and wide against the wall, with a hollow middle once the first push is over.
+        float3 q=float3(p.xy/R,(p.z-Out*.5)/(R*.62));
+        float l=length(q),n=OzNoise(p*(26./Size*.15)+Seed+float3(0.,0.,-Age*4.))*.55+OzNoise(p*(70./Size*.15)+Seed)*.45;
+        float Body=smoothstep(1.,.45,l+(n-.5)*1.1)*lerp(1.,smoothstep(.0,.55,Side/R),saturate(Age*9.));
+        float Fog=Body*(9./Size*.10)*pow(.02/(.02+Age),1.5)*1.6*saturate(1.6-Age*2.6);
+        float Take=1.-exp(-Fog*Step*10.);
+        Grey+=Clear*Take*(.55+.45*saturate(p.z/R+.4));Clear*=1.-Take;t+=Step;
+    }
+    return float2(Grey/max(1.-Clear,1e-3),1.-Clear);
+}
+// The green left on a wall: a pool, fingers thrown out from it that end in beads, runs that creep down, and light that dies as the charge leaves it.
+// U: -1 to 1 across the patch, V the same with down positive. Returns glow and cover.
+float2 GsSplat(float2 U,float Age,float Seed)
+{
+    float Out=1.-exp(-Age*50.),r=length(U)+1e-4;
+    float2 w=U/r;
+    float n=OzNoise(float3(w*1.7,Seed)),m=OzNoise(float3(U*9.,Seed+2.));
+    // Every part adds to one field, so neighbours melt together as wet things do.
+    float Field=smoothstep(1.9,0.,r/((.17+.11*n)*Out+.001))*1.25;
+    for(int i=0;i<15;i++)
+    {
+        float k=float(i)+Seed*13.,a=OzHash(float3(k,1.,2.)),b=OzHash(float3(k,5.,3.)),c=OzHash(float3(k,8.,9.));
+        float t=6.2832*(float(i)+a*.9)/15.,Long=(.22+.62*b*b)*Out;
+        float2 d=float2(cos(t),sin(t));
+        float x=clamp(dot(U,d),0.,Long),y=length(U-d*x);
+        float Wide=lerp(.050,.009,saturate(x/max(Long,.01)));
+        Field+=.62*exp(-y*y/(Wide*Wide))*(1.-.55*smoothstep(.35,.9,x/max(Long,.01))*step(.5,c));
+        float2 e=U-d*(Long+.05*c*Out);float R=.013+.030*c*(1.-b);
+        Field+=.95*exp(-dot(e,e)/(R*R));
+        // A few of them are heavy enough to run.
+        if(c>.70)
+        {
+            float2 q=U-d*Long*.55;float Down=(.12+.40*a)*(1.-exp(-Age*.8)),z=clamp(q.y,0.,Down);
+            float g=length(q-float2(0.,z));float W=lerp(.012,.021,z/max(Down,.01));Field+=.9*exp(-g*g/(W*W))*saturate(Age*5.);
+        }
+    }
+    Field*=.86+.28*m;
+    float Cover=smoothstep(.42,.56,Field),Thick=smoothstep(.45,1.3,Field);
+    // Light comes through where the coat is thin at its rim and pools where it is deep.
+    float Rim=Cover*(1.-smoothstep(.56,.85,Field));
+    return float2(Cover*(.25+.75*Thick*(.6+.6*m)+.30*Rim)*(.12+.88*exp(-Age/1.8)),Cover);
+}

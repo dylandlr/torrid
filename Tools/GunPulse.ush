@@ -1,0 +1,24 @@
+// The heat of a spent ampoule running through the Black Lacquer's mended cracks to the steam drum. One file for the game and the preview,
+// like GunOoze.ush, and it uses that file's noise.
+// Lore (Docs/Rainbook/Vespers.md): two tuned reeds carry the charge of a finite ampoule into the steam. So the light starts at the glass
+// that was just used, runs the seams to the drum behind the barrel, and swells with the beat of the reeds. With no charge left there is no light.
+// E: the baked glow. Base, Metal: the baked surface. P: where this point sits on the resting gun, mm, X to the muzzle, Y left, Z up.
+// From: the ampoule being used. Front: how far the pulse has run, 0 at the glass, 1 at the drum. Power: its strength.
+// Rest, RestPower: the same for the slow pulse between shots. Swell: the reeds' beat, 0 to 1. Charge: share of ampoules left.
+float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,float Power,float Rest,float RestPower,float Swell,float Charge,float Clock)
+{
+    float3 Drum=float3(-27.,0.,-3.);
+    float a=length(P-From),b=length(P-Drum),Whole=length(From-Drum);
+    float s=a/max(a+b,1.),Far=exp(-max((a+b)/max(Whole,1.)-1.15,0.)*.55);
+    float Crawl=.55+.9*OzNoise(P*.42+float3(-Clock*5.,0.,Clock*1.3));
+    float x=(s-Front)/.10,Run=exp(-x*x)+.55*step(s,Front)*exp(-(Front-s)*3.2);
+    float y=(s-Rest)/.16,Slow=exp(-y*y)+.25*step(s,Rest)*exp(-(Rest-s)*4.);
+    float Beat=.72+.55*Swell;
+    float Live=Power*Run*Far*Beat+RestPower*Slow*Far;
+    float Teal=saturate(max(E.g,E.b)*1.6);
+    // The gold is a skin over the crack, so it only lights while the heat passes under it.
+    float Gold=saturate(Metal*2.-1.)*smoothstep(.45,.70,(Base.r-Base.b)/max(Base.r,.02))*smoothstep(.10,.30,Base.r);
+    float3 Cold=E*(.10+.75*Charge)*(.75+.5*Crawl*.8);
+    float3 Hot=float3(.10,1.,.82),White=float3(.75,1.,.92);
+    return Cold+Teal*Crawl*(Hot*Live*2.2+White*Live*Live*1.1)+Gold*(Hot*Live*.55+White*Live*Live*.35)*Crawl;
+}
