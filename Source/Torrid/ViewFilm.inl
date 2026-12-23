@@ -11,27 +11,31 @@
             {EKeys::W,2.,9.},{EKeys::LeftShift,4.,6.2},{EKeys::D,6.8,7.3},{EKeys::H,7.5,7.55},
             {EKeys::Right,9.4,9.6},{EKeys::Left,9.9,10.1},
             {EKeys::Eight,10.4,10.45},{EKeys::Nine,11.4,11.45},{EKeys::F3,12.4,12.45}};
-        static constexpr int32 Settle=240,End=14*60;
+        // -ViewIdle: 35 s of standing still, then five steps and a stop.
+        static const bool Idle=FParse::Param(FCommandLine::Get(),TEXT("ViewIdle"));
+        static const TArray<FCue> Stand={{EKeys::W,35.,38.}};
+        static constexpr int32 Settle=240;
+        static const int32 End=(Idle?41:14)*60;
         P->bClean=true;
         if(!ThirdPerson::Showing(P))P->RiggerView=0; // -OakumMotion starts in the portrait view. -ThirdPerson films from behind
         int32 Lens=0;
         if(FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),Lens))P->Prefs[1]=FMath::Clamp(Lens,0,6);
         const int32 Index=Step-Settle;
-        for(const auto& Cue:Cues)
+        for(const auto& Cue:Idle?Stand:Cues)
         {
             const int32 On=FMath::RoundToInt32(Cue.Down*60.),Off=FMath::RoundToInt32(Cue.Up*60.);
             if(Index==On||Index==Off)
                 PC->InputKey(FInputKeyEventArgs::CreateSimulated(Cue.Key,Index==On?IE_Pressed:IE_Released,Index==On?1.f:0.f));
         }
         if(Index==0)FirstAt=P->Eye->GetComponentLocation();
-        if(Index>=0&&Index<End)
+        if(Index>=0&&Index<End&&(!Idle||Index%2==0)) // the long take keeps every second frame
         {
             Used|=1<<Which;
             Travel=FMath::Max(Travel,FVector::Dist2D(FirstAt,P->Eye->GetComponentLocation()));
             if(LastTake!=Which||Index%60==0)
                 UE_LOG(LogTemp,Display,TEXT("VIEW WALK frame %d %s travel %.0f fov %.2f"),Index,Name(Which),Travel,P->Eye->FieldOfView);
             LastTake=Which;
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Walk%04d.png"),Index),false,false);
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Walk%04d.png"),Idle?Index/2:Index),false,false);
         }
         if(Index>=End&&!FScreenshotRequest::IsScreenshotRequested())
         {
