@@ -43,7 +43,7 @@ Check a short desktop viewport, a 320-pixel phone and a large desktop. Try keybo
 
 Open the [screen gallery](../../Previews/Interface/index.html) for the current 1600 × 900 captures. The [sky comparison](../../Previews/Interface/sky.html) uses the previous save menu, Exchange and Iona captures alongside the current build. Use the PNG links to see the original pixels.
 
-After building TorridEditor, run this command from the project root with PowerShell 7, Python, Pillow and NumPy installed.
+After building TorridEditor, run this command from the project root with PowerShell 5.1 or later, Python, Pillow and NumPy installed.
 
 ```powershell
 .\Tools\ReviewUI.ps1

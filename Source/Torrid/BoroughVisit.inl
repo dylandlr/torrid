@@ -689,13 +689,15 @@ void ATideHUD::BoroughHUD()
 #if !UE_BUILD_SHIPPING
     if(AshVisit() && R.Floor<0)
     {
-        if((!P->bPad && R.EchoLife<=0) || R.ListeningPoint()>=0)
-            Trim.Brush(W-630,10,729,118,Soot,-1,1);
-        if(!P->bPad && R.EchoLife<=0)Text(R.Claim==1?TEXT("Y    Take the claim to Nine Reeds"):R.Claim==2?TEXT("6    Return to Orr & Finch"):TEXT("6    Orr & Finch      Y    Nine Reeds      U    Tram hall"),W-45,77,17,Gold,0,1.);
+        // Two lines need the full banner. A single line sits on a shorter one.
+        const bool Shortcuts=!P->bPad && R.EchoLife<=0,Hears=R.ListeningPoint()>=0;
+        if(Shortcuts && Hears)Trim.Brush(W-630,10,729,118,Soot,-1,1);
+        else if(Shortcuts || Hears)Trim.Brush(W-500,16,599,62,Soot,-1,1);
+        if(Shortcuts)Text(R.Claim==1?TEXT("Y    Take the claim to Nine Reeds"):R.Claim==2?TEXT("6    Return to Orr & Finch"):TEXT("6    Orr & Finch      Y    Nine Reeds      U    Tram hall"),W-45,Hears?77:36,17,Gold,0,1.);
         int Found=0;
         for(int J=0;J<5;J++)Found+=(R.Readings>>J)&1;
         if(R.EchoLife>0. && R.Receipt<=0.)ReportPanel(R.EchoText);
-        if(R.ListeningPoint()>=0)
+        if(Hears)
             Text(FString::Printf(TEXT("%s   /   Listen     %d of 5"),P->bPad?TEXT("LB"):TEXT("Q"),Found),W-45,35,19,Gold,0,1.);
     }
 #endif

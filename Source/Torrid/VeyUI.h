@@ -79,8 +79,10 @@ namespace VeyUI
                 float L=I%5?3:10;
                 if(I%5==0 || I%2==0)
                 {
-                    Line(X+W*T,Y,X+W*T,Y+H,Fade(Bone,I%5?.07f:.16f));
-                    Line(X,Y+H*T,X+W,Y+H*T,Fade(Bone,I%5?.07f:.16f));
+                    // Canvas lines ignore opacity, so the faint grid is ruled with thin plates.
+                    const float Hair=FMath::Max(1.f,Scale)/Scale;
+                    Plate(X+W*T-Hair*.5f,Y,Hair,H,Fade(Bone,I%5?.07f:.16f));
+                    Plate(X,Y+H*T-Hair*.5f,W,Hair,Fade(Bone,I%5?.07f:.16f));
                 }
                 for(float Side:{0.f,1.f})
                 {
