@@ -1,0 +1,44 @@
+{
+  "currency": "USD",
+  "cap": 4.0,
+  "jobs": {
+    "helmet_try1": {
+      "endpoint": "tripo3d/h3.5/multiview-to-3d",
+      "usd": 0.65,
+      "state": "done",
+      "time": "2026-12-23T00:35:11Z",
+      "input": {
+        "image_urls": [
+          "file:reference/0_front.jpeg",
+          "file:reference/1_left.jpeg",
+          "file:reference/2_back.jpeg",
+          "file:reference/3_right.jpeg"
+        ],
+        "geometry_quality": "detailed",
+        "texture": true,
+        "pbr": true,
+        "texture_quality": "detailed",
+        "texture_alignment": "original_image",
+        "orientation": "default",
+        "face_limit": 500000,
+        "model_seed": 7031,
+        "texture_seed": 7031
+      },
+      "why": "First take from dyl's four 1024 px views, as uploaded, in fal's order [front, left, back, right]. Detailed geometry for the gear and rim relief; detailed texture only as a colour guide (metals are rebuilt in Blender).",
+      "request_id": "01a2a052-d112-7612-93ee-2844013bacb1",
+      "status_url": "https://queue.fal.run/tripo3d/h3.5/requests/01a2a052-d112-7612-93ee-2844013bacb1/status",
+      "response_url": "https://queue.fal.run/tripo3d/h3.5/requests/01a2a052-d112-7612-93ee-2844013bacb1",
+      "files": [
+        {
+          "file": "fal/helmet_try1/model_mesh.glb",
+          "bytes": 34688676
+        },
+        {
+          "file": "fal/helmet_try1/rendered_image.png",
+          "bytes": 189896
+        }
+      ],
+      "task_id": "1a8cfcec-67d4-4558-9dda-90dcf940764a"
+    }
+  }
+}

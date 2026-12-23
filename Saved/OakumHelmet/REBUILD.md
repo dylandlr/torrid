@@ -1,0 +1,142 @@
+# Oakum helmet: rebuild from the reference
+
+dyl's verdict on round 1 (tuning Codex's helmet): far from the reference. So we stop tuning that mesh and make a new one from the reference.
+Method chosen by dyl (card, 2026-12-23 00:02Z): **fal Tripo 3.5 multiview, at most $4 list and at most 4 tries**. After generation I retopologise the result, fit it to Oakum's head, and rebuild the metals and moving parts in Blender.
+Timing: nothing runs (fal, Blender, Pillow) until the coordinator relays that Old Chimes' benches are done (about 01:30Z).
+All work here is on copies. Codex's `Oakum Leather.blend` stays untouched. `OakumLeather_src.blend` is my copy of it.
+
+## (a) Inputs: four views
+
+dyl uploaded four separate 1024×1024 views (00:03Z). They replace my earlier cut of the sheet (`multiview/`, kept only as a record).
+I checked each by SHA-256 against the coordinator's list, then copied it to `reference/`:
+
+| fal slot | file | SHA-256 (first 12) | what it shows |
+|---|---|---|---|
+| 1 front | `reference/0_front.jpeg` | fb8ee8bfc960 | face on; eyes visible behind the lenses |
+| 2 left | `reference/1_left.jpeg` | c3b5d4810f7d | wearer's LEFT side, face to image-left, slightly from the rear |
+| 3 back | `reference/2_back.jpeg` | 33be0d5a6dc4 | open dark cavity under a round pierced medallion |
+| 4 right | `reference/3_right.jpeg` | 62f6a8d9501f | wearer's RIGHT side, face to image-right, slightly from the rear |
+
+fal's API page for `tripo3d/h3.5/multiview-to-3d` gives the order as [front, left, back, right], 2 to 4 images, with front required. It doesn't say which "left" it means. A camera at the object's own left sees the face pointing to image-left, which is `1_left`. So the files go in exactly as uploaded, 0→3. If try 1 comes back with the sides swapped (the spoked wheel on the wearer's left), try 2 swaps slots 2 and 4. That is the only fix for that.
+The sides are rear three-quarter views, not 90° profiles. The docs give no angle guidance, so try 1 sends them as they are.
+**Never mirror one side to make the other.** They differ on purpose:
+- Wearer's left: a layered round hub, a long pipe over the crown, a temple gauge and a strap.
+- Wearer's right: a spoked wheel hub, a round gauge at the temple and dense gear clusters.
+
+## Runner and ledger
+
+- `fal_helmet.py` is the PowerArmor `fal_run.py` pattern with tighter limits:
+  - It writes the ledger row (`fal/ledger.json`) before sending, and never resends a job id.
+  - It refuses to send once spending would pass **$4.00**, or once **4** tries are logged.
+  - It sends the key only to `queue.fal.run` and never prints it.
+- `jobs/try1.json` costs $0.65 list:
+  - Detailed geometry, +$0.15, for the gear and rim relief.
+  - Detailed texture, $0.50, used only as a colour guide.
+  - face_limit 500k, seed 7031.
+- Prices are from fal's page, read 2026-12-23:
+  - Texture: none $0.30, standard $0.40, detailed $0.50, extreme $0.60.
+  - Detailed geometry adds $0.15.
+- 4 tries at most cost $2.60. Even with extreme texture, 4 × $0.75 = $3.00, under the cap.
+- After each try I report the spend.
+
+Run order once cleared: `python -I fal_helmet.py quote jobs/tryN.json`, then `run`, then `total`.
+
+## (b) Fit pipeline: from the Tripo GLB to a game part
+
+1. **Import and clean** (Blender 5.3 headless, below-normal priority), in a new file `Helmet_rebuild.blend`, with `OakumLeather_src.blend`'s Oakum appended for fitting:
+   - Delete loose islands under 0.5% of the surface area.
+   - Merge by distance (0.1 mm).
+   - Recalculate normals.
+   - Check the shell is closed around the head opening and the eye openings. The eye openings and the back cavity must stay **open**.
+2. **Scale and place on Oakum's head.**
+   - Align the helmet's inner cavity to Oakum's head: the same bounding-box centre and height as the `Head Mount` object in the source file.
+   - The brow line sits on the forehead at eye height. The lenses sit centred on Oakum's eyes, with 6 to 10 mm clearance.
+   - Scale uniformly only. Adjust until no head vertex passes through the inner shell (raycast check, worst case ≤ 0 mm).
+3. **Retopologise or decimate to budget.**
+
+   | LOD | triangles | method |
+   |---|---|---|
+   | LOD0 | ≤ 40,000 | voxel remesh at 1.5 mm, then QuadriFlow or Decimate to target; the rebuilt parts below are added on top within the budget |
+   | LOD1 | ≤ 15,000 | Decimate (collapse) from LOD0; gears become normal-map relief |
+   | LOD2 | ≤ 5,000 | Decimate from LOD1; pipes and gears baked into the normal map |
+
+   - Bake normals and AO from the Tripo high mesh onto LOD0 (2048² for the shell).
+   - The Tripo texture is only a colour reference. The metals are rebuilt as materials.
+4. **Rebuild the parts generation turns into lumps**, as separate objects:
+   - **Mouthpiece**: bright pierced brass in high relief, with a centre speaker and a side gear on each side.
+   - **Pipes**: thick copper tubes with collars. Curve plus bevel, converted to mesh.
+   - **Gears**: real toothed gears, each its own object with its own pivot so it can turn: 24T and 16T, plus the spoked wheel on the right hub.
+   - **Lenses**: dark glass, not see-through to the face. The eyes are not in the mesh or the texture.
+   - **Back medallion**: pierced, over the cavity, with the strap band running to both side hubs.
+
+   I'll reuse Codex's helmet materials by name: `Antique bronze • main plate`, `Pale brass • burnished edge`, `Fire copper • tubing`, `Blackened brass • shadow` and `Instrument glass • polished`. The leather is near-black pebbled grain, with no blue-teal sheen.
+5. **Bind to the head bone.**
+   - Parent every helmet object to the armature's head bone (bone parent, not skinning), keeping its transform.
+   - Gears get a small spin driver as an option, off by default.
+6. **Hood and collar.**
+   - The helmet sits inside the hood opening. The hood's front edge must not cut through the helmet's side hubs; check the helmet's front and its 3/4 views with the hood on.
+   - The collar must clear the chin by at least 5 mm at a 30° head turn.
+7. **Switching keeps Codex's drivers.**
+   - Every helmet object is shown by the scene property `Helmet` (driver var `hat`).
+   - Body pieces it covers keep `not hat`, on the existing 162 objects.
+   - The lower-face set keeps `not (hat and jaw)`, with `jaw = ["Lower piece"]`, on the existing 23 objects.
+   - New helmet objects get `hide_render`/`hide_viewport` drivers `not hat`. The mouthpiece group adds `jaw`.
+   - Vesper's helmet stays a separate variant. Nothing here changes it.
+8. **Export** an FBX per LOD to `Saved/OakumHelmet/export/`. Unreal import comes later, under the `unreal` lock.
+
+## (c) Pass test
+
+All renders use the matched helmet-only setup (ortho, transparent background, the same framing as the reference). The cameras for the four views are fitted **once**, on the try 1 mesh, by searching azimuth and elevation to maximise IoU. From then on they are frozen, so later rounds can't game them.
+
+Scores, each reported separately:
+1. **Silhouette IoU ≥ 0.90 in every view** (front, left, back, right).
+2. **Brass coverage %**: an HSV mask (hue 25–50°, saturation > 0.35, value > 0.35) inside the silhouette. It must be within ±5 points of the reference in each view.
+3. **Feature checks, pass or fail**, listed from biggest gap first:
+   1. Silhouette: one long slope to a narrow chin, no neck flap breaking the outline.
+   2. Back: an open dark cavity with a rim (and the pierced medallion).
+   3. Gears: dense, overlapping raised brass clusters over the crown and sides.
+   4. Side hubs: the layered hub (left) and the spoked wheel (right), with pipes running into each. Not mirrored.
+   5. Pipes: thick copper tubes with collars, not thin wires.
+   6. Brow and eyes: heavy angled, riveted brow plates over deep dark lenses that are not see-through, with both lens rings matched.
+   7. Mouthpiece: bright pierced brass with side valves and a centre speaker, in high relief.
+   8. Leather: pebbled grain, near black, no blue sheen.
+4. **Eye check**: one sheet per round, reference row on top and render row below, four views. Copies go to `Previews/Oakum/Helmet/`.
+
+Passing means 1 and 2 hold in all four views and all 8 features pass. A further fal try is spent only when the eye check shows a miss that generation can fix (silhouette, cavity or hub layout). Misses in the parts from (b)4 get fixed in Blender at no cost.
+
+## (d) Fallback: hand rebuild
+
+If the tries run out, or the cap is reached, without a usable base:
+1. Block out the shell in Blender, with the four reference views as camera background images on the frozen cameras. Model the silhouette from front and side first (the slope to the chin).
+2. Boolean-cut the back cavity, then add the rim and the medallion.
+3. Bring in the parts from (b)4. They are the same either way.
+4. Scatter gears by raycasting onto the crown shell; `render_rounds.py`'s `scatter_gears` is already written.
+5. Run the same pass test, (c).
+
+This costs nothing on fal, only Blender time.
+
+## Results so far (2026-12-23)
+
+**fal try 1** (`jobs/try1.json`, $0.65 list; the ledger stands at 1 try, $0.65 of $4):
+- Tripo returned a closed solid: 495,824 triangles, 4096² colour, normal and ORM maps, face along +X (yaw −90 applied).
+- Camera fit, frozen in `round_t1/cams_frozen.json`: front az −4°, left az 116° (search limited to 95–160°, because the free search picked the front three-quarter, which has the same outline), back 183°, right 233°.
+- Raw silhouette IoU: front 0.950, left 0.947, back 0.976, right 0.950.
+
+**Blender fixes** (`fix_t1.py` turns `work/t1_base.blend` into `work/t1_fix.blend`), for the coordinator's five faults:
+1. Jaw cutaway and temple slits: a radial filler panel (`t1_radial.py` maps the gaps). It fills gaps with |az| ≤ 128° and el ≥ −62°, except the eyes. It is thickened by 10 mm and tucked 3 mm under the shell.
+2. Right hub: the melted wheel is flattened into a seat. A new spoked wheel (24 teeth, 6 spokes, 0.17 of helmet height) is its own part, pivoting on local Z.
+3. Back cavity: 95,827 inward faces are smoothed and given the near-black rough 'Recess' material.
+4. Eyes: opaque dark glass recessed 10 mm, with pale-brass rims. The left and right fits are averaged and mirrored, so both match.
+5. Leather and brass: the Tripo material is split by its own metal channel. Leather is darker, desaturated, roughness ≥ 0.74 and has weaker grain; brass is warmer and brighter.
+Also, the mouthpiece is a separate object.
+
+Pass 4 scores (`round_t1fix4/score.json`, `features.json`):
+- Silhouette IoU: front 0.954, left 0.941, back 0.977, right 0.955. All pass.
+- Brass coverage, render vs reference: front 7.9 vs 20.0, left 10.2 vs 13.4, back 8.9 vs 13.0, right 6.0 vs 12.8. Only left and back are within ±5 points.
+- Features: 6 of 8 pass. Fails: 5 (pipes are thin bronze, not thick copper with collars) and 7 (the mouthpiece is not yet rebuilt bright and high).
+
+**Fit on Oakum** (`fit_oakum.py` turns a copy of Codex's file into `work/Helmet_fit.blend`; Codex's helmet and inner cushions are hidden in the copy only):
+- The scale and offset search clears 98% of head points by ≥ 0.44 cm (median 4.4 cm). 32 of 10,034 samples are up to 0.35 cm outside, at the neck edge.
+- Scale is 1.55× the size of Codex's helmet, offset 3 cm down. Bone-parented to `head`, with drivers `not hat` and `not (hat and jaw)` for the mouthpiece.
+- LODs: LOD0 39,411, LOD1 14,810, LOD2 5,918 triangles. LOD2 is 918 over its 5k budget, because the mouthpiece and filler floors don't decimate further. FBX files are in `export/`.
+- Open: the helmet reads oversized (about 41 cm tall), because the tapered chin forces a large uniform scale. Next is a non-uniform scale or a cavity deform. The long-coat collar is not checked yet.
