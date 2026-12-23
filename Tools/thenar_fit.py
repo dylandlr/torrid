@@ -2,9 +2,10 @@
 
 The Ember fit laid the artist's relaxed hand flat with one smooth warp that was pinned only along the bone lines. Nothing
 held the back and the palm apart, so the hand came out about half as thick as the source. From above and below it still
-looked right. This script keeps the Nacre outline, UVs, weights and bind, and measures each vertex's height above its
-own source bone to restore the depth. It also writes less glossy roughness and firmer normals. Needs Nacre, Hand-R.glb,
-numpy, scipy and Pillow. Run with Blender 5.3 or the bpy wheel, from the project root:
+looked right. This script keeps the Nacre outline, UVs, finger weights and bind, and measures each vertex's height above its
+own source bone to restore the depth. It also moves the bend of the skin from the middle of the forearm to the wrist, fills
+the pinch at the wrist crease, and writes less glossy roughness and firmer normals. Tools/wrist_check.py tests the wrist.
+Needs Nacre, Hand-R.glb, numpy, scipy and Pillow. Run with Blender 5.3 or the bpy wheel, from the project root:
 
     blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python Tools/thenar_fit.py
 """
@@ -12,6 +13,7 @@ from pathlib import Path
 import bpy,numpy as np,json,hashlib
 from PIL import Image
 from scipy import ndimage as nd
+from scipy.interpolate import PchipInterpolator
 R=Path(__file__).resolve().parents[1]
 base=R/'Art/References/HandR';src=R/'Art/Rill/Nacre/Hands.blend';out=R/'Art/Rill/Thenar'
 DEPTH=.86                       # source hand to game hand, across the bone
@@ -82,6 +84,24 @@ move=mix(move,soft,near((.5,9.5,.8),.6)*1.2);move=mix(move,relax(move,160),near(
 fit=v+relax(move,3)
 fit=mix(fit,relax(fit,20),near((.5,9.5,.85),(.6,.75,.5))*1.3)   # between the first two knuckles
 fit=mix(fit,relax(fit,70),near((2.75,1.1,.1),(1.,1.3,1.1)))     # hollow on the thumb side of the wrist
+# Fill the pinch at the wrist crease. Only the height of the palm and the back changes, so the outline from above stays.
+ease=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
+dy=fit[:,1]-WRIST[1];high=fit[:,2]-WRIST[2];line=np.linspace(-5,5,1001);window=np.hanning(43)/np.hanning(43).sum()
+for face,knots in ((1,((-3.5,0),(-2.5,.04),(-1.5,.10),(-.5,.21),(.25,.34),(.75,.43),(1,.43),(1.25,.37),(1.75,.21),(2.25,.08),(2.75,.02),(3.5,0))),
+        (-1,((-3.5,0),(-2.5,.04),(-1.25,.10),(-.25,.07),(.75,.04),(2,0)))):
+    at,add=np.array(knots).T;add=np.convolve(PchipInterpolator(at,add)(np.clip(line,at[0],at[-1])),window,'same')
+    fit[:,2]+=face*np.interp(dy,line,add)*ease((dy+3.5)*2)*ease((face*high+.3)/1.6)
+# Bend at the wrist. The forearm twist bone carries the skin up to FOLD[0] below the joint and lets go at FOLD[1] past it.
+# The hand-over is a straight ramp with rounded ends: a plain S curve folds the back of the wrist into a corner,
+# and a quicker start leaves a hump on the forearm.
+FOLD=(-3.5,3.);SOFT=(.42,.25)
+t=np.clip((dy-FOLD[0])/(FOLD[1]-FOLD[0]),0,1);rate=1/(1-sum(SOFT)/2)
+held=1-np.where(t<SOFT[0],rate*t*t/(2*SOFT[0]),np.where(t>1-SOFT[1],1-rate*(1-t)**2/(2*SOFT[1]),rate*(t-SOFT[0]/2)))
+palm,arm=group.index('hand.R'),group.index('twist_02.R');share=W[:,palm]+W[:,arm];held=np.minimum(held,share);held[held<1e-4]=0
+bent=np.flatnonzero((dy<FOLD[1])&(share>0));B=W.copy();B[bent,arm]=held[bent];B[bent,palm]=(share-held)[bent]
+cost=np.array([5 if j==arm else 3 if b.startswith('thumb') else 1 for j,b in enumerate(group)])
+for i in bent[(B[bent]>0).sum(1)>4]:                             # a fifth bone: the hand takes over the share that shows least
+    k=[j for j in np.flatnonzero(B[i]) if j!=palm];k=k[(B[i]*cost)[k].argmin()];B[i,palm]+=B[i,k];B[i,k]=0
 shift=np.linalg.norm(fit-v,axis=1);print('FIT max shift cm',shift.max().round(3),flush=True)
 
 out.mkdir(exist_ok=False,parents=True)
@@ -97,6 +117,10 @@ Image.fromarray((np.clip(rough+(1-nail)*(.075+relief+.022*drift),.2,.85)*255+.5)
 
 obj.name=mesh.name='SK_Thenar'
 mesh.vertices.foreach_set('co',np.vstack([fit,fit*[-1,1,1]]).astype(np.float32).ravel());mesh.update()
+for name in {group[j] for j in np.flatnonzero((B!=W).any(0))}:
+    j=group.index(name);changed=bent[B[bent,j]!=W[bent,j]].tolist()
+    for g,first in ((obj.vertex_groups[name],0),(obj.vertex_groups[name[:-1]+'L'],n)):
+        for i in changed:g.add([first+i],B[i,j],'REPLACE') if B[i,j] else g.remove([first+i])
 tree=mesh.materials[0].node_tree;tree.nodes['Normal Map'].inputs['Strength'].default_value=1
 for node in list(tree.nodes):
     if node.type!='TEX_IMAGE':continue

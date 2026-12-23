@@ -1,0 +1,140 @@
+"""Check that the hand bends at the wrist, and that the wrist keeps its shape in every clip.
+
+The skin is cut into 5 mm slices along the forearm. In each frame the tool finds how far each slice has turned away from
+the forearm bone and compares that with the hand bone's own turn. Heights are bind centimetres past the wrist joint, so the
+forearm is negative. The bind shape is compared with Art/Rill/ThenarBefore, the hand as it was before the wrist was fixed.
+Needs numpy. Run with Blender 5.3 or the bpy wheel. The last two numbers are optional and split the frames into parts:
+
+    python3 Tools/wrist_check.py -- Art/Rill/Thenar/Hands.blend [part parts]
+"""
+from pathlib import Path
+import bpy,numpy as np,sys
+R=Path(__file__).resolve().parents[1]
+args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
+blend=Path(args[0]).resolve();part,parts=map(int,args[1:3]) if len(args)>2 else (0,1)
+BEFORE=R/'Art/Rill/ThenarBefore/Hands.blend'
+WRIST=np.array((18.,32.,-40.));STILL=-3.5              # hand weight is zero from here down, on skin and sleeve
+CUTS=np.arange(-7,3,.5)                               # lower edge of each slice
+EVERY=('A_Rigger_','listen_','seed','toll','slip','bell_rest')
+faults=[]
+def mark(ok,*words):
+    if not ok:faults.append(' '.join(map(str,words)))
+
+def skin():
+    """Bind positions, weights and triangles of the hand in the open file."""
+    obj=next(o for o in bpy.data.objects if o.name in ('SK_Thenar','SK_Nacre'));mesh=obj.data
+    assert not any(m.type=='ARMATURE' and m.use_deform_preserve_volume for m in obj.modifiers)
+    v=np.array([q.co[:] for q in mesh.vertices]);group=[g.name for g in obj.vertex_groups];W=np.zeros((len(v),len(group)))
+    for q in mesh.vertices:
+        for g in q.groups:W[q.index,g.group]=g.weight
+    return v,W,group,np.array([p.vertices[:] for p in mesh.polygons]),np.array([l.uv[:] for l in mesh.uv_layers[0].data])
+
+def ring(v,f,dy,height):
+    """The closed loop where the skin crosses one height, as pairs of vertices and the mix between them."""
+    up=dy>height;after={};pair={}
+    for t in f[up[f].any(1)&~up[f].all(1)]:
+        a,b=[(t[i],t[(i+1)%3]) for i in range(3) if up[t[i]]!=up[t[(i+1)%3]]]
+        if up[a[0]]:a,b=b,a                             # one direction around the arm
+        a,b=tuple(sorted(a)),tuple(sorted(b));after[a]=b
+    loops=[]
+    while after:
+        loop=[next(iter(after))]
+        while loop[-1] in after:loop.append(after.pop(loop[-1]))
+        loops.append(loop[:-1])
+    i,j=np.array(max(loops,key=len)).T
+    return i,j,((height-dy[i])/(dy[j]-dy[i]))[:,None]
+
+def area(p,loop):
+    i,j,k=loop;q=p[i]*(1-k)+p[j]*k;q=q-q.mean(0)
+    return np.linalg.norm(np.cross(q,np.roll(q,-1,0)).sum(0))/2
+
+def depths(v,right):
+    dy=v[:,1]-WRIST[1];at=np.arange(-3.25,3.26,.25)
+    return at,np.array([np.ptp(v[right&(abs(dy-c)<=.25),2]) for c in at])
+
+def bind(v,W,group,f,uv,old):
+    """The rules for the bind pose."""
+    v0,W0,group0,f0,uv0=old;dy=v0[:,1]-WRIST[1];right=v0[:,0]>0;moved=np.linalg.norm(v-v0,axis=1) if len(v)==len(v0) else None
+    mark(moved is not None and np.array_equal(f,f0) and np.array_equal(uv,uv0) and group==group0,'mesh: vertices, triangles, UVs or groups changed')
+    if faults:return False
+    at,z=depths(v,right);line=z[0]+(z[-1]-z[0])*(at-at[0])/(at[-1]-at[0])
+    print('DEPTH cm',' '.join(f'{a:+.2f}:{d:.2f}' for a,d in zip(at,z)))
+    mark(z.min()>=3.45,f'depth: {z.min():.2f} cm at dy {at[z.argmin()]:+.2f}, needs 3.45')
+    mark((line-z).max()<=.2,f'depth: {(line-z).max():.2f} cm under the line at dy {at[(line-z).argmax()]:+.2f}, limit 0.20')
+    low,high=moved[dy<=STILL].max(),moved[dy>=4].max()
+    side=0
+    for c in np.arange(-7,4,.5):
+        for s in (right,~right):
+            m=s&(dy>=c)&(dy<c+.5);side=max(side,abs(v[m,0].min()-v0[m,0].min()),abs(v[m,0].max()-v0[m,0].max()))
+    held=W[:,[group.index('hand.R'),group.index('hand.L')]].sum(1)[dy<=STILL].max()
+    kept=[i for i,g in enumerate(group) if g[:-2] not in ('hand','twist_02')];other=abs(W[:,kept]-W0[:,kept]).max()
+    print(f'BIND moved below {low*10:.4f} mm, moved past +4 {high*10:.3f} mm, moved most {moved.max()*10:.2f} mm, outline {side*10:.3f} mm, '
+          f'influences {(W>0).sum(1).max()}, weight sum error {abs(W.sum(1)-1).max():.1e}, hand weight below {held:.4f}, other groups moved {other:.4f}')
+    mark(low<=1e-5,f'bind: skin moved {low*10:.3f} mm at dy <= {STILL}');mark(high<=.03,f'bind: skin moved {high*10:.2f} mm at dy >= 4')
+    mark(side<=.05,f'bind: outline from above moved {side*10:.2f} mm');mark((W>0).sum(1).max()<=4,'weights: more than 4 bones on a vertex')
+    mark(abs(W.sum(1)-1).max()<1e-5,'weights: not normalized');mark(held==0,f'weights: hand holds {held:.3f} at dy <= {STILL}')
+    return True
+
+def swing(M):
+    """Degrees between the forearm bone and the same line after the turn M. Roll about the bone does not count."""
+    return np.degrees(np.arctan2(np.hypot(M[0,1],M[2,1]),M[1,1]))
+
+def turn(a,b):
+    """Best-fit rotation from points a to points b (Kabsch)."""
+    u,_,vt=np.linalg.svd((a-a.mean(0)).T@(b-b.mean(0)));d=np.sign(np.linalg.det(u@vt))
+    return (u@np.diag([1,1,d])@vt).T
+
+def clips():
+    for action in sorted(bpy.data.actions,key=lambda a:a.name):
+        lo,hi=map(int,action.frame_range);step=1 if action.name.startswith(EVERY) else 3
+        yield action,sorted({*range(lo,hi+1,step),hi})[part::parts]
+
+def main():
+    bpy.ops.wm.open_mainfile(filepath=str(BEFORE),load_ui=False,use_scripts=False);old=skin()
+    bpy.ops.wm.open_mainfile(filepath=str(blend),load_ui=False,use_scripts=False)
+    new=v,W,group,f,uv=skin()
+    if not bind(*new,old):return
+    scene=bpy.context.scene;rig=bpy.data.objects['Armature'];rig.data.pose_position='POSE'
+    for o in scene.objects:o.hide_viewport=o!=rig      # only the bones are read, which keeps this quick
+    v0,W0=old[:2];sides={}
+    for s in 'RL':
+        dy=v[:,1]-WRIST[1];mine=(v[:,0]>0)==(s=='R');use=np.flatnonzero(mine&(dy>-8)&(dy<4))
+        back=np.full(len(v),-1);back[use]=np.arange(len(use));g=f[(back[f]>=0).all(1)];cols=[i for i,b in enumerate(group) if b.endswith('.'+s)]
+        wrist=W[:,[group.index('hand.'+s),group.index('twist_02.'+s)]].sum(1)[use]>.95;h=dy[use];slices=[]
+        for c in CUTS:
+            m=np.flatnonzero(wrist&(h>=c)&(h<c+.5))
+            if len(m)>=12:slices.append((h[m].mean(),m))
+        h0=v0[use,1]-WRIST[1]
+        rings=[(ring(v[use],back[g],h,c+.25),ring(v0[use],back[g],h0,c+.25)) for c in CUTS]
+        full=[(area(v[use],a),area(v0[use],b)) for a,b in rings]
+        sides[s]=(use,[group[i] for i in cols],W[np.ix_(use,cols)],W0[np.ix_(use,cols)],slices,rings,full)
+    for action,frames in clips():
+        if rig.animation_data is None:rig.animation_data_create()
+        rig.animation_data.action=action;note={s:dict(low=0,half=[],back=0,hand=[],area=(9,),was=9) for s in 'RL'}
+        for frame in frames:
+            scene.frame_set(frame)
+            for s,(use,bones,w,w0,slices,rings,full) in sides.items():
+                arm=rig.pose.bones['lowerarm.'+s];rest=np.array(rig.data.bones['lowerarm.'+s].matrix_local);home=rest@np.linalg.inv(np.array(arm.matrix))
+                T=np.array([home@np.array(rig.pose.bones[b].matrix)@np.linalg.inv(np.array(rig.data.bones[b].matrix_local)) for b in bones])
+                pose=lambda p,k:np.einsum('vb,bij,vj->vi',k,T[:,:3,:3],p)+k@T[:,:3,3]
+                B=rest[:3,:3];p,p0=pose(v[use],w),pose(v0[use],w0);note_=note[s];own=swing(B.T@T[bones.index('hand.'+s),:3,:3]@B)
+                at=np.array([c for c,_ in slices]);deg=np.array([swing(B.T@turn(v[use][m],p[m])@B) for _,m in slices])
+                note_['hand'].append(own);note_['low']=max(note_['low'],deg[at<=STILL].max());note_['back']=max(note_['back'],(np.maximum.accumulate(deg)-deg).max())
+                if own>=15:
+                    i=np.argmax(deg>=own/2);note_['half'].append(np.interp(own/2,deg[i-1:i+1],at[i-1:i+1]) if i and deg[i]>=own/2 else np.nan)
+                for c,(a,b),(x,y) in zip(CUTS,rings,full):
+                    note_['area']=min(note_['area'],(area(p,a)/x,round(c+.25,2),frame));note_['was']=min(note_['was'],area(p0,b)/y)
+        if not frames:continue
+        for s,q in note.items():
+            who=action.name+'.'+s;half=np.array(q['half']);limit=min(.75,q['was']-.02)
+            print(f"{who:20} frames {len(frames):3}  hand {min(q['hand']):4.1f} to {max(q['hand']):4.1f} deg  forearm {q['low']:5.2f} deg  half at "
+                  +(f"{half.min():+.2f} to {half.max():+.2f}" if len(half) else 'no bend       ')+f"  reversal {q['back']:.2f} deg  area {q['area'][0]:.3f} at {q['area'][1]:+.2f} frame {q['area'][2]} (before {q['was']:.3f})",flush=True)
+            mark(q['low']<=1,who,f"forearm: skin at dy <= {STILL} swings {q['low']:.2f} deg, limit 1")
+            mark(not len(half) or half.min()>=-1 and half.max()<=1.5,who,f"bend: half the swing at dy {half.min() if len(half) else 0:+.2f} to {half.max() if len(half) else 0:+.2f}, needs -1.0 to +1.5")
+            mark(q['back']<=2,who,f"order: swing reverses by {q['back']:.2f} deg, limit 2")
+            mark(q['area'][0]>=limit,who,f"area: {q['area'][0]:.3f} of bind at dy {q['area'][1]:+.2f} frame {q['area'][2]}, needs {limit:.3f}")
+
+main()
+for line in faults:print('FAIL',line)
+print('WRIST OK' if not faults else f'WRIST {len(faults)} failures',flush=True)
+sys.exit(bool(faults))
