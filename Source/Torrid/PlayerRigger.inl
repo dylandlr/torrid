@@ -152,7 +152,7 @@ struct FRigger
         // At rest the hands are at the belt. A close camera can exclude those
         // bounds entirely while a hand reaches above the shoulder. Use the
         // already expanded body bounds, including in the layered Vesper fit.
-        if(FOakumLeather::Enabled()&&(!FCString::Strcmp(Key,TEXT("Gloves"))||!FCString::Strcmp(Key,TEXT("Sleeves"))))
+        if(!FCString::Strcmp(Key,TEXT("Cuffs"))||(FOakumLeather::Enabled()&&(!FCString::Strcmp(Key,TEXT("Gloves"))||!FCString::Strcmp(Key,TEXT("Sleeves")))))
             Piece->bUseAttachParentBound=true;
         Piece->SetSkeletalMesh(Mesh);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);

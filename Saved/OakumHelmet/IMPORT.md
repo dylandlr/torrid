@@ -84,4 +84,5 @@ The merge was made without a normal `git merge`, because git must not write thro
 
 - Collar band: `Tools/ImportCollarGrain.ps1` makes `/OakumClockHelmet/Materials/Collar/M_OC_Edge` from Codex's material, which it only reads. It refuses to run if the asset exists. `-LegacyCollar` in the game keeps the original material.
 - `skylight-test.patch` (beside this file) is the sky light test, not applied. Its switch is `-SkyLightTest`.
-- `cuff-bounds.patch` is not applied. Without it the first-person sleeve (`SK_Tessera`, and probably the Thenar sleeve too) is culled during the F3 reach. The sleeve is `SK_Tessera` only with `-Patina`.
+- `cuff-bounds.patch` is applied in source but not built yet: build it with the next import. It stops the first-person sleeve being culled during the F3 reach. The sleeve is `SK_Tessera` only with `-Patina`.
+- Hands import captures: one run with `-Patina`, so the Thenar sleeve is worn, and one default run without it. In the default run, check the Thenar hands against the default sleeve for a gap or skin cutting through, and report any.
