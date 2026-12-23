@@ -56,7 +56,8 @@ namespace SteamPistol
         SteamGun::FKick Kick;
         float Time=0,Shot=9;
         int32 Left=SteamGun::Shots;
-        bool FromPlayer=false;
+        bool FromPlayer=false,Matte=false,HadMirror=false;
+        float Mirror=0;
         static constexpr int32 ArmParts=6,PerSide=ArmParts+SteamGun::FingerCount;
 
         bool Begin(ATidePawn* P)
@@ -107,8 +108,8 @@ namespace SteamPistol
                 // The steam layer hides vapour within 60 cm of the eye and thins it out to 2.5 m, so the jet at the
                 // muzzle hardly shows. This wider puff opens just past that, where the player can see the shot.
                 TideRig::FPort Puff;Puff.Kind=TideRig::FPort::Exhaust;
-                Puff.At=FVector(.42,0,0);Puff.Dir=FVector::ForwardVector;
-                Puff.Rate=16;Puff.Size=.06;Puff.Speed=5.5;Puff.Life=.6;Puff.Spread=.2;
+                Puff.At=FVector(.5,0,0);Puff.Dir=FVector::ForwardVector;
+                Puff.Rate=46;Puff.Size=.08;Puff.Speed=6.5;Puff.Life=.75;Puff.Spread=.2;
                 P->Physics->AddPort(Steam,Puff);
             }
             FQuat Tilt;double Lift;
@@ -207,6 +208,16 @@ namespace SteamPistol
             auto Set=[On](USceneComponent* C){if(C && C->IsVisible()!=On)C->SetVisibility(On);};
             Set(Gun.Get());Set(Arms.Get());
             for(auto& C:Sleeves)Set(C.Get());
+            // Screen reflections drag streaks of the floor across the polished barrel. Nothing else in the square shows
+            // them, so they rest while the pistol is up and the camera gets its own setting back afterwards.
+            if(auto* Eye=Owner.IsValid()?Owner->Eye.Get():nullptr;Eye && On!=Matte)
+            {
+                auto& Lens=Eye->PostProcessSettings;
+                if(On){HadMirror=Lens.bOverride_ScreenSpaceReflectionIntensity;Mirror=Lens.ScreenSpaceReflectionIntensity;}
+                Lens.bOverride_ScreenSpaceReflectionIntensity=On||HadMirror;
+                Lens.ScreenSpaceReflectionIntensity=On?0.f:Mirror;
+                Matte=On;
+            }
         }
         void Play(const FString& Name,double Seconds)
         {

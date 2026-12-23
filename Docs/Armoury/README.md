@@ -67,8 +67,8 @@ The pistol takes the Starling's place as weapon 1 of the clock trial.
 - Without the assets, or with `-OldStarling`, the old floating shape is drawn and the rules stay the same.
 - To install: put `bake.py`'s FBX, PNG and JSON files in `Art/Armoury/BlackLacquer` and the sounds in `audio` below it, then run `Tools/ImportLacquer.ps1` and again with `-Verify`.
 - Seen in Unreal on 22 December 2026: the game compiles, the import and its check pass, and the clock trial passes with the pistol in hand at the right size. The first import drew the gun at 1/100 size, so `bake.py` now exports in centimetres and the import checks bone scale.
-- Fixed since then, but not yet compiled or seen in Unreal: both hands sank into the shell, because the fit took it as hollow; the shot's beam was stretched sideways into a slab (`NinthBell.cpp`); and the steam hardly showed, so there is a wider puff ahead of the muzzle.
-- Still open: the barrel looks mottled in sunlight, cause not known, and nobody has listened to the sounds.
+- Fixed and seen in Unreal on 23 December 2026: both hands stay outside the shell, the shot is a narrow streak, and a puff of steam opens ahead of the muzzle and thins out in under half a second. The mottled barrel was screen-space reflections dragging the floor across the lacquer (`r.SSR.Quality 0` cleared it, the Lumen switches did not), so `SteamPistol.cpp` rests them while the pistol is up.
+- Still open: the steam sits near the crosshair rather than at the muzzle, because the steam layer hides anything close to the eye. The wrist and arm rig is being fixed elsewhere. Nobody has listened to the sounds.
 
 ## Starling (look dropped)
 
