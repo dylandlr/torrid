@@ -213,8 +213,8 @@ class Fit(unittest.TestCase):
 
 
 class Model(unittest.TestCase):
-    ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 7)}),
-             'Capstan': ('capstan', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 21)})}
+    ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 7)} | {f'Equip_{i}' for i in range(7)}),
+             'Capstan': ('capstan', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 21)} | {f'Equip_{i}' for i in range(21)})}
     LONG = {'Capstan': .3}
 
     def test_export(self):
