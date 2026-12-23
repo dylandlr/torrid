@@ -64,7 +64,7 @@ def main():
             time.sleep(4)
         else: failed += 1; print('still running, rerun to collect', job['name']); continue
         try: r = call(entry['urls'][1], key)
-        except urllib.error.HTTPError as e: entry['failed'] = f'{e.code} {e.read()[:300]!r}'; entry['cost'] = 0 if e.code >= 500 else None; save()      # fal does not bill server errors; failed += 1; print('failed', job['name'], entry['failed']); continue
+        except urllib.error.HTTPError as e: entry['failed'] = f'{e.code} {e.read()[:300]!r}'; entry['cost'] = 0 if e.code >= 500 else None; save(); failed += 1; print('failed', job['name'], entry['failed']); continue      # fal does not bill server errors
         entry['cost'] = job['price'] if mesh else (r.get('usage') or {}).get('cost'); save()       # None keeps the full hold counted
         link = ((r.get('model_urls') or {}).get('glb') or r['model_mesh'])['url'] if mesh else r['images'][0]['url']
         with urllib.request.urlopen(link, timeout=300) as f: data = f.read()      # public link, no key sent
