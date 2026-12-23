@@ -149,6 +149,66 @@
    "prompt": "Steam-powered hand cannon firing one shot, explosive low boom, hard metallic crack and a rush of steam, powerful, close-mic",
    "duration_seconds": 1.5,
    "prompt_influence": 0.5
+  },
+  "v3_Lacquer_fire": {
+   "prompt": "Single shot from a retro energy pistol powered by steam, high-quality game weapon one-shot: a hard electric crack and deep punchy thump land together, a gritty buzzing discharge falls quickly in pitch like an overheated vacuum tube, a short burst of hot steam escapes, then one light brass click as the slide settles. Close, powerful, crisp, full low end, short outdoor echo off stone walls, no music, no voice",
+   "duration_seconds": 1.8,
+   "prompt_influence": 0.5
+  },
+  "v3_Capstan_fire": {
+   "prompt": "Single shot from a heavy steampunk rotary hand cannon, high-quality game weapon one-shot: an explosive flintlock-like boom with a sharp dry crack on top, dense iron knock inside the gun, a thick chuff of high-pressure steam, then a big brass and steel barrel cluster clunks round one notch and locks. Close, heavy, aggressive, deep low end, short echo down a stone street, no music, no voice",
+   "duration_seconds": 1.8,
+   "prompt_influence": 0.5
+  },
+  "v3_Lacquer_reload": {
+   "prompt": "Reloading an ornate brass and steel energy pistol, detailed close-mic game foley in order: a spring latch snaps open, an empty metal rail of small glass ampoules scrapes out with a delicate glassy tick, a short pause, a fresh rail slides in smoothly, a low solid steel clack locks it home, then a warm electric hum wakes and rises. Crisp, tactile, precise, dry room, no music, no voice, no gunshot",
+   "duration_seconds": 2.2,
+   "prompt_influence": 0.5
+  },
+  "v3_Capstan_reload": {
+   "prompt": "Reloading a heavy steampunk rotary cannon, detailed close-mic game foley in order: a thick glass jar twists free of its brass collar with a dull pop, a relief valve sighs a short hiss of steam, a full jar of steel balls rattles as it drops into place, a wide heavy iron clap locks it, then a hand crank ratchets up fast and stops hard. Weighty, tactile, mechanical, dry room, no music, no voice, no gunshot",
+   "duration_seconds": 2.4,
+   "prompt_influence": 0.5
+  },
+  "v3_Lacquer_mechanism": {
+   "prompt": "Mechanism of an ornate brass energy pistol cycling after a shot, no gunshot: a slick steel slide snaps back and clacks home with a short spring twang, a tiny glass vial fizzles out, a quick sip of steam refills a small brass drum and is pinched off with a soft tap, an electric hum throbs and fades. Intricate, precise, extreme close-mic, dry, no music, no voice",
+   "duration_seconds": 1.4,
+   "prompt_influence": 0.5
+  },
+  "v3_Capstan_mechanism": {
+   "prompt": "Mechanism of a heavy steampunk rotary cannon, no gunshot: thick steel gear teeth rattle fast, a massive iron barrel cluster swings round and slams to a stop with a deep clunk, a spinning brass wheel whirs, a steel ball drops and knocks into its chamber, then loose clockwork chatter slows down and stops. Weighty, oily, detailed, close-mic, dry, no music, no voice",
+   "duration_seconds": 1.6,
+   "prompt_influence": 0.5
+  },
+  "v3_Lacquer_projectile": {
+   "prompt": "A solid steel ball fired at a stone wall, no gunshot: a fast whirring whoosh tears past and falls in pitch, then a violent stone impact with a sharp crack and a heavy low thud, chips of rock spray and scatter, the steel ball bounces twice on cobblestones and rolls to a stop. Powerful, detailed, close-mic, outdoors, no music, no voice",
+   "duration_seconds": 1.8,
+   "prompt_influence": 0.5
+  },
+  "v3_Capstan_projectile": {
+   "prompt": "A thin metal capsule full of thick glowing slime fired at a stone wall, no gunshot: a wobbling airy whoosh flies past, then the capsule bursts with a tinny crack and a huge wet slap, heavy goo splatters outward, sizzles and drips, two small metal shell halves clink down on cobblestones. Gooey, punchy, detailed, close-mic, outdoors, no music, no voice",
+   "duration_seconds": 1.8,
+   "prompt_influence": 0.5
+  },
+  "v3b_Lacquer_projectile": {
+   "prompt": "A heavy steel ball flies past the listener and smashes into a stone wall, sounds in order: a fast airy whizz sweeps by and drops in pitch, a hard stone crack with a deep thud, broken stone chips scatter over cobbles, the steel ball bounces with two ringing metal clinks and rolls away. Powerful, realistic, detailed, outdoors, no music, no voice",
+   "duration_seconds": 1.8,
+   "prompt_influence": 0.5
+  },
+  "v3b_Lacquer_mechanism": {
+   "prompt": "Close-mic foley of a small precise brass and steel machine, quiet room, separate sounds in order: a polished metal slide clicks back and snaps shut with a bright spring ring, a tiny glass bulb fizzles, a quick thin puff of steam, a soft valve tap, one last small latch click. Crisp, delicate, intricate, clear gaps between the clicks, no boom, no music, no voice",
+   "duration_seconds": 1.4,
+   "prompt_influence": 0.5
+  },
+  "v3b_Capstan_mechanism": {
+   "prompt": "Close-mic foley of heavy oiled clockwork, quiet room, separate sounds in order: thick steel ratchet teeth click quickly, a massive iron drum turns one notch and locks with a solid metal clunk, a steel ball rolls and drops into a metal cup, a brass flywheel whirs and ticks slower until it stops. Weighty, detailed, realistic metal, no boom, no explosion, no music, no voice",
+   "duration_seconds": 1.6,
+   "prompt_influence": 0.5
+  },
+  "v3c_Capstan_mechanism": {
+   "prompt": "A massive iron bank vault mechanism turns one notch: three quick heavy ratchet clicks, then a deep weighty metal clunk as thick steel locks into place, then a loose brass wheel rattles and slows to a stop. Big, solid, low and heavy, oiled metal, close-mic, dry room, no music, no voice",
+   "duration_seconds": 1.6,
+   "prompt_influence": 0.5
   }
  }
 }
