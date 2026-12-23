@@ -262,6 +262,9 @@
                 Shot(TEXT("p11_far45_no_spot_lights"),45,40,9);
                 Shot(TEXT("p12_far45_no_rect_lights"),45,40,10);
                 Shot(TEXT("p13_far45_lens_on_last"),45,60,0);
+                // The olive is the sky light in the glass's specular: a test value for the next run, not the asset's own.
+                Shot(TEXT("p14_far45_specular003"),45,40,0,.5,.03);
+                Shot(TEXT("p15_front_specular003"),0,40,0,.5,.03);
                 ClockList.Add({TEXT("g10_walk45"),2,45,2,150,58,0,0,L,0,50,1});
             }
             else if(Set==TEXT("hands"))
