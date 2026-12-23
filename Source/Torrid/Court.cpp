@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "ViewHands.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -311,8 +312,34 @@ void ATidePawn::Animate(float Dt)
     }
     else if(State==EPage::Walk)
     {
-        if(!Prefs[3]) At.Z+=FMath::Sin(Distance*.038f)*FMath::Min(Momentum.Size()*.004f,2.);
-        Fov=70+6*Prefs[1]+(Prefs[3]?0:Momentum.Size()*.009f)-Echo*11;
+        static const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
+        if(OldView)
+        {
+            if(!Prefs[3]) At.Z+=FMath::Sin(Distance*.038f)*FMath::Min(Momentum.Size()*.004f,2.);
+            Fov=70+6*Prefs[1]+(Prefs[3]?0:Momentum.Size()*.009f)-Echo*11;
+        }
+        else
+        {
+            Fov=ViewHands::WorldFov(Prefs[1])-Echo*11;
+            // The street has its own call, in BoroughCamera.
+            if(!Region)
+            {
+                ViewHands::FWalk Now;
+                Now.Dt=Dt;Now.Pitch=View.Pitch;Now.Yaw=View.Yaw;
+                const FVector2D Pace=Momentum.GetRotated(-View.Yaw)*.01;
+                // A step sounds every 152 cm here.
+                Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=Distance/152.*ViewHands::Stride;
+                Now.Still=Prefs[3]!=0;
+                const ViewHands::FEye& Stride=ViewHands::Player().Step(Now);
+                At+=FRotator(0.,View.Yaw,0.).RotateVector(FVector(0.,Stride.Right,0.))+FVector(0.,0.,Stride.Up);
+                // In the bell trial the picture must stay on the line of fire.
+                if(!Bell.Active)
+                {
+                    Angle.Pitch+=Stride.Pitch;Angle.Yaw+=Stride.Yaw;Angle.Roll+=Stride.Roll;
+                    Fov+=Stride.Fov;
+                }
+            }
+        }
     }
     else Fov=68;
     if(Driving() || Sailing())DriverEye(At,Angle,Fov);

@@ -1,6 +1,7 @@
 // What a steam gun's shot runs into. Torrid's streets, rooms and squares are procedural meshes without collision, so this
 // looks at their triangles directly. Triangles go in runs of 64, each with its box. Neighbours in a run were built one
 // after the other and stand close together, so a shot tests a few hundred of them, not a few hundred thousand.
+#include "SteamShot.h"
 #include "Tide.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"

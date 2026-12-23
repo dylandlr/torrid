@@ -1,0 +1,32 @@
+"""Film the first-person walk in the street, in the real game, 14 s at 60 frames a second.
+
+python Tools/view_film.py new
+python Tools/view_film.py old --more=-LegacyView
+Writes Saved/ViewFilm/<name>/ with the frames, the log and walk.mp4. An existing folder is never overwritten."""
+from pathlib import Path
+import argparse,os,re,shutil,subprocess
+from movies import executable
+R=Path(__file__).resolve().parents[1]
+p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument('name');p.add_argument('--more',default='',help='further game switches, separated by commas');p.add_argument('--stairs',action='store_true',help='start at the Ash stairs')
+a=p.parse_args()
+assert shutil.disk_usage(R).free>30*1024**3,'Less than 30 GB free'
+dest=R/'Saved'/'ViewFilm'/a.name;dest.mkdir(parents=True);log=dest/'Torrid.log'
+look=re.search(r'set "LOOK=(.*)"',(R/'Tools'/'Play OakumMotion.cmd').read_text()).group(1).split()
+look=[x for x in look if not x.lower().startswith(('-resx=','-resy=')) and (a.stairs or x!='-AshStairs')]
+ue=Path(os.getenv('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
+cmd=[str(ue),str(R/'Torrid.uproject'),'-game',*look,'-HandsFilm','-ViewWalk','-benchmark','-fps=60','-ResX=1280','-ResY=720','-ForceRes',
+     '-RenderOffscreen','-Unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4','-NoCrashDialog','-NoGamepad','-DisablePlugins=ModelContextProtocol,XInputDevice',
+     '-asynctexturecompilation=0','-asyncskeletalmeshcompilation=0',
+     '-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False,[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=7,[DevOptions.Shaders]:NumUnusedShaderCompilingThreadsDuringGame=7',
+     '-ini:Engine:[SystemSettings]:r.PSOPrecaching=0,[SystemSettings]:r.ShaderCompiler.JobCacheDDC=0,[SystemSettings]:r.Streaming.MaxTempMemoryAllowed=192',
+     '-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)','-LocalDataCachePath='+str(R/'Saved/HandPreviewCache'),
+     '-UserDir='+str(dest),'-Abslog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100',*[x for x in a.more.split(',') if x]]
+subprocess.run(cmd,cwd=R,check=True,timeout=1500,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+text=log.read_text(errors='replace')
+for line in text.splitlines():
+    if any(k in line for k in ('VIEW WALK','VIEW HANDS','Error:','Ensure condition failed')):print(line[-200:])
+frames=sorted(dest.rglob('Walk*.png'))
+assert 'VIEW WALK finished' in text and len(frames)==840,len(frames)
+subprocess.run([str(executable()),'-v','error','-nostdin','-framerate','60','-i',str(frames[0].parent/'Walk%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest/'walk.mp4')],check=True)
+print(dest/'walk.mp4')

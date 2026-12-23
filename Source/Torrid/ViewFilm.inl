@@ -1,0 +1,41 @@
+    // -HandsFilm -ViewWalk: one scripted take of the first-person view in the street, for before and after films.
+    // Look about, walk, run, strafe, use the left hand while walking, stop, then the other actions. -ViewFov=0 to 6 sets the settings page's step.
+    const bool ViewWalk=FParse::Param(FCommandLine::Get(),TEXT("ViewWalk"));
+    void RecordWalk(ATidePawn* P,APlayerController* PC)
+    {
+        struct FCue{FKey Key;double Down,Up;};
+        // The stairs start faces some 27 degrees left of the street, so there the look back is shorter.
+        static const double Back=FParse::Param(FCommandLine::Get(),TEXT("AshStairs"))?1.05:1.35;
+        static const TArray<FCue> Cues={
+            {EKeys::Right,.3,.6},{EKeys::Left,.9,Back},{EKeys::Right,1.6,1.75},
+            {EKeys::W,2.,9.},{EKeys::LeftShift,4.,6.2},{EKeys::D,6.8,7.3},{EKeys::H,7.5,7.55},
+            {EKeys::Right,9.4,9.6},{EKeys::Left,9.9,10.1},
+            {EKeys::Eight,10.4,10.45},{EKeys::Nine,11.4,11.45},{EKeys::F3,12.4,12.45}};
+        static constexpr int32 Settle=240,End=14*60;
+        P->bClean=true;P->RiggerView=0; // -OakumMotion starts in the portrait view
+        int32 Lens=0;
+        if(FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),Lens))P->Prefs[1]=FMath::Clamp(Lens,0,6);
+        const int32 Index=Step-Settle;
+        for(const auto& Cue:Cues)
+        {
+            const int32 On=FMath::RoundToInt32(Cue.Down*60.),Off=FMath::RoundToInt32(Cue.Up*60.);
+            if(Index==On||Index==Off)
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(Cue.Key,Index==On?IE_Pressed:IE_Released,Index==On?1.f:0.f));
+        }
+        if(Index==0)FirstAt=P->Eye->GetComponentLocation();
+        if(Index>=0&&Index<End)
+        {
+            Used|=1<<Which;
+            Travel=FMath::Max(Travel,FVector::Dist2D(FirstAt,P->Eye->GetComponentLocation()));
+            if(LastTake!=Which||Index%60==0)
+                UE_LOG(LogTemp,Display,TEXT("VIEW WALK frame %d %s travel %.0f fov %.2f"),Index,Name(Which),Travel,P->Eye->FieldOfView);
+            LastTake=Which;
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Walk%04d.png"),Index),false,false);
+        }
+        if(Index>=End&&!FScreenshotRequest::IsScreenshotRequested())
+        {
+            UE_LOG(LogTemp,Display,TEXT("VIEW WALK finished mask %d travel %.0f cm"),Used,Travel);
+            FPlatformMisc::RequestExit(false);
+        }
+        ++Step;
+    }
