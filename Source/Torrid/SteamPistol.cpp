@@ -156,8 +156,12 @@ namespace SteamPistol
             };
             // The grips are fitted to the Thenar hands. They share Nacre's bones and bind pose, so the older hands still
             // hold the gun, with their thinner palm a little off it.
-            // Hand and sleeve come together, from their own content plugin, or not at all.
-            USkeletalMesh* const Cuff=Load(TEXT("ThenarHands/Sleeve"),TEXT("TesseraThenar"));
+            // Hand and sleeve come together, from their own content plugin, or not at all. Thenar's forearm cuts through the
+            // plain sleeve, so it needs the player to wear the embroidered one (-Patina).
+            TArray<USkeletalMeshComponent*> Pieces;P->GetComponents(Pieces);
+            Pieces.RemoveAll([&](const USkeletalMeshComponent* C){return !Worn || C->LeaderPoseComponent.Get()!=Worn || !C->GetSkeletalMeshAsset();});
+            const bool Plain=Pieces.ContainsByPredicate([](const USkeletalMeshComponent* C){return C->GetSkeletalMeshAsset()->GetName()!=TEXT("SK_Tessera");});
+            USkeletalMesh* const Cuff=Plain?nullptr:Load(TEXT("ThenarHands/Sleeve"),TEXT("TesseraThenar"));
             USkeletalMesh* const Full=Cuff?Load(TEXT("ThenarHands/Hand"),TEXT("Thenar")):nullptr;
             if(Full)Skin=Full;
             if(!Skin)Skin=Load(TEXT("Game/Workshop/Rill/Nacre"),TEXT("Nacre"));
@@ -213,11 +217,7 @@ namespace SteamPistol
                 Piece->SetLeaderPoseComponent(Pair);
                 Sleeves.Add(Piece);
             };
-            if(Worn)
-            {
-                TArray<USkeletalMeshComponent*> Pieces;P->GetComponents(Pieces);
-                for(auto* C:Pieces)if(C->LeaderPoseComponent.Get()==Worn)Sleeve(Full && C->GetSkeletalMeshAsset() && C->GetSkeletalMeshAsset()->GetName()==TEXT("SK_Tessera")?Cuff:C->GetSkeletalMeshAsset(),C);
-            }
+            if(Worn)for(auto* C:Pieces)Sleeve(Full?Cuff:C->GetSkeletalMeshAsset(),C);
             else Sleeve(Full?Cuff:Load(TEXT("Game/Workshop/Tessera"),TEXT("Tessera")),nullptr);
         }
         void DropArms()
