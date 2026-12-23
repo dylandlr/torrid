@@ -16,6 +16,7 @@ from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
 R=Path(__file__).resolve().parents[1]
 base=R/'Art/References/HandR';src=R/'Art/Rill/Nacre/Hands.blend';out=R/'Art/Rill/Thenar'
+assert not out.exists(),f'{out} already exists. Move it aside, then run this again.'
 DEPTH=.86                       # source hand to game hand, across the bone
 WRIST=np.array((18.,32.,-40.));LEVEL=-39.98
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()

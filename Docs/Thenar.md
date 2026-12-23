@@ -36,18 +36,20 @@ Textures and pores were not the cause. The streaks around the UV islands in the 
 * The first Thenar build left the wrist 3.1 cm thick between two thicker neighbours, which showed as a pinch.
 * When the game turns a hand after the clip has played, nothing turns the forearm with it.
 
-`thenar_fit.py` now ends the hand's pull 3.5 cm above the joint and fills the pinch. `tessera_fit.py` binds the sleeve and its dial to the forearm only. `Source/Torrid/WristTwist.inl` sets the two twist bones to 32% and 64% of the hand's real roll, as the last step of each frame. No bones were added.
+`thenar_fit.py` now ends the hand's pull 3.5 cm above the joint and fills the pinch. For Thenar, `tessera_fit.py` binds the sleeve and its dial to the forearm only. `Source/Torrid/WristTwist.inl` sets the two twist bones to 32% and 64% of the hand's real roll, as the last step of each frame. No bones were added. The twist applies to the Thenar hand only.
 
 | Check | Before | Now |
 | --- | --- | --- |
 | Forearm skin turned by a wrist bend, 3.5 cm or more above the joint, worst frame | 24.9° | 0.0° |
 | Sleeve turned by a wrist bend, worst frame | 26° | 0.0° |
 | Thinnest part of the wrist in the bind pose | 3.14 cm | 3.54 cm |
-| Skin through skin, and sleeve through skin, with the new twist rule | not run | 1,256 frames of 16 clips (every third frame of walk, run and breath), 0 contacts |
+| Skin through skin, and sleeve through skin, with the new twist rule | not run | 1,257 frames of 16 clips (every third frame of walk, run and breath), 0 contacts |
 
-`Tools/wrist_check.py` measures the bend and `Tools/test_wrist_twist.py` tests the twist code against stand-ins for the engine types. The twist code has **not been compiled in Unreal**. [HandStudy.patch.md](Thenar/HandStudy.patch.md) lists the five lines that hook it up. `-LegacyTwist` turns it off.
+`Tools/wrist_check.py` measures the bend and `Tools/test_wrist_twist.py` tests the twist code against stand-ins for the engine types. Nothing here has been compiled or run in Unreal: not `WristTwist.inl`, not the sleeve choice in `PaceMeter.inl` (which is live code and compiles at the next build), and neither importer. [HandStudy.patch.md](Thenar/HandStudy.patch.md) lists the five lines that hook it up. `-LegacyTwist` turns it off.
 
-Two limits remain. At 47 degrees the back of the wrist folds into a fairly tight hollow. The bend itself comes from the clips, so a straighter wrist in play means changing the animation.
+`wrist_check.py` also compares the bind pose with `Art/Rill/ThenarBefore`, a build from commit 7907795. It skips that comparison when the folder is absent.
+
+Three limits remain. The sleeve mouth shows a dark gap around the wrist, which was there before. At 47 degrees the back of the wrist folds into a fairly tight hollow. The bend itself comes from the clips, so a straighter wrist in play means changing the animation.
 
 ## Checks
 
@@ -63,15 +65,24 @@ Grip poses fitted to Nacre need fitting again, because the palm and pads are thi
 
 Build Nacre first ([Nacre.md](Nacre.md)). `nacre_fit.py` can stop on its face check with the bpy 5.3.1 wheel, because two vertices sort in the other order there.
 
+`thenar_fit.py` needs SciPy and Pillow, and Blender's bundled Python is not known to include them (not checked on Windows). The tested route is Python with `bpy` 5.3.1, NumPy, SciPy and Pillow, running `python Tools/thenar_fit.py`. Set `$blender` as in [Nacre.md](Nacre.md).
+
+Move an old `Art/Rill/Thenar` aside first. Before importing a rebuild, delete an older `SK_Thenar` and `SK_TesseraThenar` in the project. The Nacre Tessera assets must already be in the project. The block stops when a command fails.
+
 ```powershell
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python Tools/thenar_fit.py
-$env:TORRID_PALM='Thenar'; $env:RILL_STEP='1'
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python Tools/rill_sweep.py
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python Tools/tessera_fit.py
-./Tools/ImportNacre.ps1 -Hand Thenar
-./Tools/ImportNacre.ps1 -Hand Thenar -Verify
-./Tools/ImportTessera.ps1 -Hand Thenar
-./Tools/ImportTessera.ps1 -Hand Thenar -Verify
+try {
+    function Confirm-Exit { if($LASTEXITCODE){throw 'The last command failed.'} }
+    python Tools/thenar_fit.py; Confirm-Exit
+    $env:TORRID_PALM='Thenar'; $env:RILL_STEP='1'
+    & $blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python Tools/rill_sweep.py; Confirm-Exit
+    & $blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python Tools/tessera_fit.py; Confirm-Exit
+    ./Tools/ImportNacre.ps1 -Hand Thenar
+    ./Tools/ImportNacre.ps1 -Hand Thenar -Verify
+    ./Tools/ImportTessera.ps1 -Hand Thenar
+    ./Tools/ImportTessera.ps1 -Hand Thenar -Verify
+} finally {
+    Remove-Item Env:TORRID_PALM,Env:RILL_STEP -ErrorAction SilentlyContinue
+}
 ```
 
 Import the hand and its sleeve together. The old sleeve, `SK_Tessera`, stays for the Nacre hands. The Thenar sleeve is a separate asset, `SK_TesseraThenar`.

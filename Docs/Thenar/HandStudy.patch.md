@@ -30,11 +30,13 @@ In `Begin`, once the 51-bone check has passed:
 
 ```cpp
         if(L<0||R<0||Ref.GetNum()!=51)return false;
-        if(Twist&&!Forearm.Bind(Ref))UE_LOG(LogTemp,Warning,TEXT("TORRID STUDY forearm twist not bound"));   // added
+        if(Twist&&Mesh->GetName()==TEXT("SK_Thenar")&&!Forearm.Bind(Ref))UE_LOG(LogTemp,Warning,TEXT("TORRID STUDY forearm twist not bound"));   // added
         StudyWrist=L;
 ```
 
-A failed bind is not a reason to fail `Begin`. `Solve` then does nothing.
+The twist is bound only when the first-person mesh is `SK_Thenar`, because the Nacre hands and sleeve were not swept with it. As the file stands, `Mesh` is never `SK_Thenar`, so nothing binds until the Thenar switch lands.
+
+A failed or skipped bind is not a reason to fail `Begin`. `Solve` then does nothing.
 
 ## 5. Solve
 

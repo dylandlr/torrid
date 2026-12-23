@@ -1,7 +1,7 @@
 """Tailor the original cuff and bind a 216 degree mechanical pace gauge in centimetres.
 
-The hand is read from Art/Rill/Nacre, or from Art/Rill/Thenar when TORRID_PALM=Thenar is set. The sleeve follows the
-forearm only, so it no longer matches the Nacre hand, whose skin bends inside the cuff. Fit and ship it with Thenar.
+The hand is read from Art/Rill/Nacre, or from Art/Rill/Thenar when TORRID_PALM=Thenar is set. For Thenar the sleeve follows
+the forearm only. For Nacre, whose skin bends inside the cuff, the cuff, lining and dial still bend with the hand.
 Nacre writes to Art/Tessera. Thenar writes SK_TesseraThenar.fbx, Tailor.blend and Gauge.json to Art/Tessera/Thenar.
 """
 from pathlib import Path
@@ -42,8 +42,8 @@ bm.to_mesh(m);bm.free();m.update()
 xyz=[v.co[:] for v in m.vertices]
 groups=[{old.vertex_groups[g.group].name:g.weight for g in v.groups} for v in m.vertices]
 names={key for g in groups for key in g}
-# The sleeve ends short of the wrist, so it rolls with the forearm and never bends with the hand. The hand groups stay, empty.
-for g in groups:
+# The Thenar sleeve ends short of the wrist, so it rolls with the forearm and never bends with the hand. The hand groups stay, empty.
+for g in groups if palm=='Thenar' else ():
     for side in 'LR':
         if 'hand.'+side in g:g['twist_02.'+side]=g.get('twist_02.'+side,0)+g.pop('hand.'+side)
 colors=[c.color[:] for c in m.color_attributes['Base'].data]
@@ -66,8 +66,9 @@ for p in m.polygons:
         if mat==3:
             for j in ix:colors[j]=(.052,.149,.132,1)
     uv.extend(coords);smooth.append(p.use_smooth)
-# The dial rides on the cuff. One bone keeps the pivot, cap and scale aligned, and the wrist can bend without moving it.
-mount={'twist_02.L':1.}
+# The dial rides on the cuff. One mix of bones for every part keeps the pivot, cap and scale aligned. On Thenar the mix is the
+# forearm alone, so the wrist can bend without moving the dial.
+mount={'twist_02.L':1.} if palm=='Thenar' else {'twist_02.L':.71,'hand.L':.29}
 brass=(.81,.59,.31,1);bronze=(.39,.21,.09,1);ruby=(.72,.033,.012,1)
 def vertex(p,tint,bones=mount):
     xyz.append(tuple(p));colors.append(tint);groups.append(bones);return len(xyz)-1
@@ -85,7 +86,8 @@ for side,indices in rims.items():
     ring=sorted(indices,key=lambda i:atan2(xyz[i][2]-home.z,xyz[i][0]-home.x))
     angles=[atan2((xyz[j][2]-home.z)/2.37,(xyz[j][0]-home.x)/3.13) for j in ring]
     for y,rx,rz in [(-3.58,3.39,2.68),(-4.2,3.47,2.79),(-5.8,3.59,2.94),(-7.45,3.7,3.11)]:
-        g={'twist_02.'+side:1.}
+        hand=(9+y)/10
+        g={'twist_02.'+side:1.} if palm=='Thenar' else {'twist_02.'+side:1-hand,'hand.'+side:hand}
         course=[]
         for k,i in enumerate(ring):
             phase=angles[k]

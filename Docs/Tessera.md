@@ -32,6 +32,7 @@ The runtime checks read hand and garment mip levels at frames 96, 126 and 464. T
 Restore [runtime content](../README.md) and follow the [hand workshop instructions](Nacre.md) through `Tools/nacre_fit.py`. Use Blender 5.3, UE 5.9, Python with NumPy, Pillow and SciPy, and the project's FFmpeg setup. Run from the root. Set `$blender` and `$editor` to the Blender and UnrealEditor-Cmd executables.
 
 ```powershell
+$env:TORRID_PALM='Nacre'
 $flags = @('-b','--factory-startup','--disable-autoexec','--python-exit-code','5','--python')
 $project = (Resolve-Path Torrid.uproject).Path
 $skill = (Resolve-Path .agents/skills/unreal-import-fidelity).Path
@@ -62,7 +63,7 @@ python -B Tools/tessera_review.py
 python -B Tools/tessera_review.py --maps
 ```
 
-For the [Thenar hands](Thenar.md), set `$env:TORRID_PALM='Thenar'` before `Tools/tessera_fit.py` and import with `./Tools/ImportTessera.ps1 -Hand Thenar`. Its files go to `Art/Tessera/Thenar`. A sleeve built today, for either hand, has six weight groups instead of the eight in the weight report above, because it follows the forearm and never the hand. Every rebuild gives the FBX a new hash, so delete `SK_TesseraThenar` in the project before importing a rebuilt one.
+For the [Thenar hands](Thenar.md), set `$env:TORRID_PALM='Thenar'` before `Tools/tessera_fit.py` and import with `./Tools/ImportTessera.ps1 -Hand Thenar`. Its files go to `Art/Tessera/Thenar`. Only the Thenar sleeve has six weight groups instead of the eight in the weight report above, because it follows the forearm and never the hand. Every rebuild gives the FBX a new hash, so delete `SK_TesseraThenar` in the project before importing a rebuilt one.
 
 The nine shared Patina maps can be recovered from the editor, so the Blender scene works without a copy of the earlier art directory. A checkout with only the nine independent hand and Tessera sources checks those nine and retains the existing 18-map report. Use the importer without `-Verify` only in a project missing the Tessera assets. The importer reuses meshes and textures at occupied paths. Use a fresh destination for a revised mesh.
 

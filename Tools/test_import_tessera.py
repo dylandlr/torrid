@@ -40,19 +40,22 @@ def mesh(path):
     keys=[Thing('Pace%02d'%i) for i in range(13) if i!=6]
     return SkeletalMesh(path,skeleton='bones',morph_targets=keys,materials=slots)
 
-def run(assets,palm,verify=False):
-    """Import once. Returns what happened and the error that stopped it, if any."""
+def stand_in(script,assets,palm,command='',made=mesh,extend=None):
+    """Run an importer once. Returns what happened and the error that stopped it, if any.
+
+    made builds the asset that an import creates, and extend(ue,materials,did) adds what one importer alone needs.
+    """
     did=dict(imported=[],saved=[],built=[],log=[])
     ue=MagicMock()
     ue.SkeletalMesh,ue.Material,ue.Texture2D=SkeletalMesh,Material,Texture2D
-    ue.SystemLibrary.get_command_line.return_value='-CheckTessera' if verify else ''
+    ue.SystemLibrary.get_command_line.return_value=command
     ue.FbxImportUI=lambda:Thing(skeletal_mesh_import_data=Thing())
     ue.AssetImportTask=Thing
     ue.log=did['log'].append
     for key,value in dict(BC7='Base',NORMALMAP='Normal',MASKS='Masks').items():setattr(ue.TextureCompressionSettings,'TC_'+key,value)
     editor=ue.get_editor_subsystem.return_value
     settings=Thing();editor.get_lod_build_settings.return_value=settings
-    if verify:settings.props=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
+    if command:settings.props=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
     ue.SkeletalMeshComponent.return_value.get_num_bones.return_value=51
 
     ed=MagicMock()
@@ -63,7 +66,7 @@ def run(assets,palm,verify=False):
     def tasks(jobs):
         for job in jobs:
             p=job.props['destination_path']+'/'+job.props['destination_name']
-            assets[p]=mesh(p);job.get_objects=lambda:[assets[p]]
+            assets[p]=made(p);job.get_objects=lambda:[assets[p]]
             did['imported'].append((p,Path(job.props['filename']).parent.name+'/'+Path(job.props['filename']).name))
     def props(obj,**values):
         for k,v in values.items():obj.set_editor_property(k,v)
@@ -82,10 +85,11 @@ def run(assets,palm,verify=False):
     materials.GRAPH.get_material_used_textures.side_effect=lambda surface:[assets[
         (DEST if s in ('Braid','Cistern') else PATINA)+'/'+s+k] for s in [STEMS[surface.get_name()[10:]]] for k in ('Base','Normal','Masks')]
 
+    if extend:extend(ue,materials,did)
     kept={k:sys.modules.get(k) for k in ('unreal','materials')};path=list(sys.path);env=os.environ.get('TORRID_PALM')
     sys.modules.update(unreal=ue,materials=materials);os.environ['TORRID_PALM']=palm
     error=None
-    try:runpy.run_path(str(SCRIPT))
+    try:runpy.run_path(str(script))
     except (AssertionError,RuntimeError,ValueError,OSError) as e:error=e
     finally:
         sys.path[:]=path
@@ -95,6 +99,8 @@ def run(assets,palm,verify=False):
         if env is None:del os.environ['TORRID_PALM']
         else:os.environ['TORRID_PALM']=env
     return did,error
+
+def run(assets,palm,verify=False):return stand_in(SCRIPT,assets,palm,'-CheckTessera' if verify else '')
 
 def source(folder,name,data):
     folder.mkdir(parents=True,exist_ok=True)

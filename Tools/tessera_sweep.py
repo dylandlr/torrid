@@ -1,8 +1,8 @@
 """Sweep visible garment/skin contact and the mechanical pivot through six player clips, then through the deepest bends.
 
 The hand is the one Tailor.blend was fitted with: SK_Nacre from Art/Tessera, or SK_Thenar from Art/Tessera/Thenar when
-TORRID_PALM=Thenar is set. The sleeve follows the forearm only, so it no longer matches the Nacre hand. The last two numbers
-are optional and split the frames into parts, and a split run removes the combined reports:
+TORRID_PALM=Thenar is set. The Thenar reports carry the hand in their names. The last two numbers are optional and split the
+frames into parts, and a split run removes that hand's combined reports:
 
     python3 Tools/tessera_sweep.py [-- part parts]
 """
@@ -13,9 +13,10 @@ R=Path(__file__).resolve().parents[1];D=R/'Art/Tessera'
 palm=os.environ.get('TORRID_PALM','Nacre')
 assert palm in ('Nacre','Thenar')
 if palm=='Thenar':D=D/'Thenar'
+hand='Thenar' if palm=='Thenar' else ''              # tessera_review.py reads the Nacre name
 part,parts=map(int,sys.argv[sys.argv.index('--')+1:]) if '--' in sys.argv else (0,1)
 if parts>1:                                          # an older combined report would pass for this run's
-    for stem in ('Clearance','ClearanceExtra'):(R/f'Saved/ImportReview/{stem}.json').unlink(missing_ok=True)
+    for stem in ('Clearance','ClearanceExtra'):(R/f'Saved/ImportReview/{stem}{hand}.json').unlink(missing_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(D/'Tailor.blend'),load_ui=False,use_scripts=False)
 rig=bpy.data.objects['Armature'];S=bpy.context.scene
 obj=bpy.data.objects['SK_Tessera'];skin=bpy.data.objects['SK_'+palm]
@@ -56,7 +57,7 @@ for name,vals in results.items():
     print('CLEARANCE',name,len(vals),np.max(vals,axis=0),'frames with contact',sum(any(v) for v in vals),flush=True)
 tail='' if parts==1 else f'.{part}of{parts}'
 for stem,group in (('Clearance',six),('ClearanceExtra',extra)):
-    (R/f'Saved/ImportReview/{stem}{tail}.json').write_text(json.dumps({a.name:results[a.name] for a in group if a.name in results}))
+    (R/f'Saved/ImportReview/{stem}{hand}{tail}.json').write_text(json.dumps({a.name:results[a.name] for a in group if a.name in results}))
 bad=sum(any(v) for seq in results.values() for v in seq)
 print('CONTACT FRAMES',bad,'of',sum(map(len,results.values())))
 assert not bad

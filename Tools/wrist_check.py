@@ -3,6 +3,7 @@
 The skin is cut into 5 mm slices along the forearm. In each frame the tool finds how far each slice has turned away from
 the forearm bone and compares that with the hand bone's own turn. Heights are bind centimetres past the wrist joint, so the
 forearm is negative. The bind shape is compared with Art/Rill/ThenarBefore, the hand as it was before the wrist was fixed.
+Without that folder the comparison is skipped with a note, and the slice area must stay at or above 0.75 of bind.
 With --sleeve, the Tessera garment is posed in every frame too. It must hold no hand weight and stay with the forearm.
 Needs numpy. Run with Blender 5.3 or the bpy wheel. The last two numbers are optional and split the frames into parts:
 
@@ -69,14 +70,14 @@ def depths(v,right):
     return at,np.array(whole),np.array(little)
 
 def bind(v,W,group,f,uv,old):
-    """The rules for the bind pose."""
-    v0,W0,group0,f0,uv0=old;dy=v0[:,1]-WRIST[1];right=v0[:,0]>0;moved=np.linalg.norm(v-v0,axis=1) if len(v)==len(v0) else None
+    """The rules for the bind pose. old is the hand before the wrist was fixed, or None."""
+    v0,W0,group0,f0,uv0=old or (v,W,group,f,uv);dy=v0[:,1]-WRIST[1];right=v0[:,0]>0;moved=np.linalg.norm(v-v0,axis=1) if len(v)==len(v0) else None
     same=moved is not None and np.array_equal(f,f0) and np.array_equal(uv,uv0) and group==group0
     mark(same,'mesh: vertices, triangles, UVs or groups changed')
     if not same:return False
     at,z,little=depths(v,right);_,_,was=depths(v0,right)
     print('DEPTH cm',' '.join(f'{a:+.2f}:{d:.2f}' for a,d in zip(at,z)))
-    print('LITTLE before cm',' '.join(f'{a:+.2f}:{d:.2f}' for a,d in zip(at,was)))
+    if old:print('LITTLE before cm',' '.join(f'{a:+.2f}:{d:.2f}' for a,d in zip(at,was)))
     print('LITTLE after  cm',' '.join(f'{a:+.2f}:{d:.2f}' for a,d in zip(at,little)))
     # Both halves get the same marks. The slices at the ends are 3.66 to 3.72 cm deep, so the wrist between them should be too.
     for name,d in (('depth',z),('little-finger depth',little)):
@@ -90,11 +91,14 @@ def bind(v,W,group,f,uv,old):
             m=s&(dy>=c)&(dy<c+.5);side=max(side,abs(v[m,0].min()-v0[m,0].min()),abs(v[m,0].max()-v0[m,0].max()))
     held=W[:,[group.index('hand.R'),group.index('hand.L')]].sum(1)[dy<=STILL].max()
     kept=[i for i,g in enumerate(group) if g[:-2] not in ('hand','twist_02')];other=abs(W[:,kept]-W0[:,kept]).max()
-    print(f'BIND moved below {low*10:.4f} mm, moved past +4 {high*10:.3f} mm, moved most {moved.max()*10:.2f} mm, outline {side*10:.3f} mm, '
-          f'influences {(W>0).sum(1).max()}, weight sum error {abs(W.sum(1)-1).max():.1e}, hand weight below {held:.4f}, other groups moved {other:.4f}')
-    mark(low<=1e-5,f'bind: skin moved {low*10:.3f} mm at dy <= {STILL}');mark(high<=.03,f'bind: skin moved {high*10:.2f} mm at dy >= 4')
-    mark(side<=.05,f'bind: outline from above moved {side*10:.2f} mm');mark((W>0).sum(1).max()<=4,'weights: more than 4 bones on a vertex')
+    print(f'BIND influences {(W>0).sum(1).max()}, weight sum error {abs(W.sum(1)-1).max():.1e}, hand weight below {held:.4f}')
+    mark((W>0).sum(1).max()<=4,'weights: more than 4 bones on a vertex')
     mark(abs(W.sum(1)-1).max()<1e-5,'weights: not normalized');mark(held==0,f'weights: hand holds {held:.3f} at dy <= {STILL}')
+    if old:
+        print(f'AGAINST BEFORE moved below {low*10:.4f} mm, moved past +4 {high*10:.3f} mm, moved most {moved.max()*10:.2f} mm, '
+              f'outline {side*10:.3f} mm, other groups moved {other:.4f}')
+        mark(low<=1e-5,f'bind: skin moved {low*10:.3f} mm at dy <= {STILL}');mark(high<=.03,f'bind: skin moved {high*10:.2f} mm at dy >= 4')
+        mark(side<=.05,f'bind: outline from above moved {side*10:.2f} mm')
     return True
 
 def swing(M):
@@ -141,13 +145,16 @@ def clips():
 
 def main():
     cloth=garment() if sleeve else {}
-    bpy.ops.wm.open_mainfile(filepath=str(BEFORE),load_ui=False,use_scripts=False);old=skin()
+    old=None
+    if BEFORE.exists():
+        bpy.ops.wm.open_mainfile(filepath=str(BEFORE),load_ui=False,use_scripts=False);old=skin()
+    else:print('NOTE Art/Rill/ThenarBefore is not here, so nothing is compared with the hand before the wrist was fixed')
     bpy.ops.wm.open_mainfile(filepath=str(blend),load_ui=False,use_scripts=False)
     new=v,W,group,f,uv=skin()
     if not bind(*new,old):return
     scene=bpy.context.scene;rig=bpy.data.objects['Armature'];rig.data.pose_position='POSE'
     for o in scene.objects:o.hide_viewport=o!=rig      # only the bones are read, which keeps this quick
-    v0,W0=old[:2];sides={}
+    v0,W0=(old or new)[:2];sides={}
     for s in 'RL':
         dy=v[:,1]-WRIST[1];mine=(v[:,0]>0)==(s=='R');use=np.flatnonzero(mine&(dy>-8)&(dy<4))
         back=np.full(len(v),-1);back[use]=np.arange(len(use));g=f[(back[f]>=0).all(1)];cols=[i for i,b in enumerate(group) if b.endswith('.'+s)]
@@ -181,7 +188,7 @@ def main():
                 if own>=15:
                     i=np.argmax(deg>=own/2);note_['half'].append(np.interp(own/2,deg[i-1:i+1],at[i-1:i+1]) if i and deg[i]>=own/2 else np.nan)
                 for c,(a,b),(x,y) in zip(CUTS,rings,full):
-                    note_['area']=min(note_['area'],(area(p,a)/x,round(c+.25,2),frame));note_['was']=min(note_['was'],area(p0,b)/y)
+                    note_['area']=min(note_['area'],(area(p,a)/x,round(c+.25,2),frame));note_['was']=min(note_['was'],area(p0,b)/y) if old else 9
         for s,worst in worn.items():
             if not every:continue
             print(f"{'SLEEVE '+action.name+'.'+s:27} frames {len(every):3}  swing {worst:5.2f} deg",flush=True)
@@ -190,7 +197,8 @@ def main():
         for s,q in note.items():
             who=action.name+'.'+s;half=np.array(q['half']);limit=min(.75,q['was']-.02)
             print(f"{who:20} frames {len(frames):3}  hand {min(q['hand']):4.1f} to {max(q['hand']):4.1f} deg  forearm {q['low']:5.2f} deg  half at "
-                  +(f"{half.min():+.2f} to {half.max():+.2f}" if len(half) else 'no bend       ')+f"  reversal {q['back']:.2f} deg  area {q['area'][0]:.3f} at {q['area'][1]:+.2f} frame {q['area'][2]} (before {q['was']:.3f})",flush=True)
+                  +(f"{half.min():+.2f} to {half.max():+.2f}" if len(half) else 'no bend       ')+f"  reversal {q['back']:.2f} deg  area {q['area'][0]:.3f} at {q['area'][1]:+.2f} frame {q['area'][2]}"
+                  +(f" (before {q['was']:.3f})" if old else ''),flush=True)
             mark(q['low']<=1,who,f"forearm: skin at dy <= {STILL} swings {q['low']:.2f} deg, limit 1")
             mark(not len(half) or half.min()>=-1 and half.max()<=1.5,who,f"bend: half the swing at dy {half.min() if len(half) else 0:+.2f} to {half.max() if len(half) else 0:+.2f}, needs -1.0 to +1.5")
             mark(q['back']<=2,who,f"order: swing reverses by {q['back']:.2f} deg, limit 2")

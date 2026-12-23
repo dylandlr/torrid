@@ -1,4 +1,7 @@
-"""Build an additive first person skin in UE using the existing immutable bind."""
+"""Build an additive first person skin in UE using the existing immutable bind.
+
+TORRID_PALM=Thenar refuses to stand in for an SK_Thenar made from another FBX.
+"""
 import unreal as ue
 from pathlib import Path
 import sys,os,json,hashlib
@@ -24,6 +27,13 @@ def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
     return obj
+thenar=variant=='Thenar'
+if thenar:
+    # Checked before anything is made.
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    made=ED.does_asset_exist(dest+'/'+name)
+    if made and ED.get_metadata_tag(read(dest+'/'+name,ue.SkeletalMesh),'TorridFbx')!=digest:
+        raise RuntimeError(dest+'/'+name+' was made from a different FBX. Delete that asset and import again.')
 
 def fbx(name,path,bind=None):
     target=dest+'/'+name
@@ -110,6 +120,9 @@ if verify:
     assert not GRAPH.recompile_material(surface)
     assert set(GRAPH.get_material_used_textures(surface))==set(tex.values())
 mesh=fbx(name,path,skeleton)
+if thenar and not verify and not made:
+    ED.set_metadata_tag(mesh,'TorridFbx',digest)
+    save(mesh)
 assert mesh.get_editor_property('skeleton')==skeleton
 editor=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 keys=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
