@@ -310,13 +310,14 @@ Torrid build running; checked by process list before the claim).
   project's per-user settings), and a CSV profile started from Python came
   out ragged, hence the tick-delta measure.
 
-### Step 6 result: Mesh to MetaHuman (attempted, not completed)
+### Step 6 result: Mesh to MetaHuman — first attempt failed, retry succeeded end to end
 
 The 5.9 MetaHuman plugins expose the identity pipeline to Python
 (`MetaHumanAnimatorScriptingSubsystem`: `create_identity_from_mesh`,
 `promote_and_track_camera_frame`, `conform_identity_face`,
 `generate_identity_rig`). In the throwaway project:
 
+**First attempt (Oakum's face plate) — failed:**
 - `create_identity_from_mesh(SK_Rigger_Face)` worked: `MHI_OakumFace` and
   `SK_Rigger_Face_CaptureData` now exist under
   `/Game/Workshop/GASPTest/MetaHuman/`.
@@ -326,12 +327,36 @@ The 5.9 MetaHuman plugins expose the identity pipeline to Python
   `SK_Rigger_Face` is a face plate whose asset bounds are a 0.6 cm box, not a
   full head, and the tracker wants a head that fills the frame. The conform
   step was therefore never reached.
-- The last step, `generate_identity_rig`, runs on Epic's AutoRig cloud and
-  must be started by the owner from the editor; a script cannot do that part.
-- Recommended retry: export Orso's head (`Art/Moth/SK_Orso.fbx`, a 64-bone
-  body with a real head) or a head-only cut of Oakum as a static mesh, run
-  the same four calls, then compare the conformed face with the 38-control
-  morph face by eye. Nothing from this step touched Torrid.
+
+**Retry with real heads — succeeded, both of them:**
+- Exported two cleaned static heads (skin materials only; eyes, lashes,
+  groom, teeth, jewellery, shape keys and rig stripped): `Orso_Head.fbx`
+  (167k verts) from a scratch copy of `Art/Moth/Orso.blend`'s `SK_Orso`
+  (412k verts, real head+neck), and a head cut from a scratch copy of
+  Codex's current `Oakum Leather.blend` (`"OC / Seed3D HD"`, 101k verts).
+  Both source `.blend` files were copied, never touched.
+- Both imported as static meshes (`SM_OrsoHead`, `SM_OakumLeatherHead`) and
+  both tracked valid contours on the **automatic front view alone** — no
+  hand-placed views needed, unlike the failed face-plate attempt.
+  `conform_identity_face` solved for both: `ID_SM_OrsoHead` and
+  `ID_SM_OakumLeatherHead`, gate `ConformedFace` satisfied.
+- `generate_identity_rig` (Epic's AutoRig cloud step) needs a Body part with
+  a body-type preset added first (the editor's own gate), and must be
+  started by the owner signed into their Epic account — a script cannot do
+  that part. In the 5.9 UI the button is labelled **"Auto-Rig MetaHuman
+  Identity"**, not "Mesh to MetaHuman".
+- dyl ran it for both: Orso signed in via the Epic account portal and
+  clicked it himself (2026-12-23 01:31Z, "Autorigging service executed",
+  DNA applied in 4.7s); the PC session clicked it for the Oakum leather head
+  at his request once the Epic session was already valid (01:40:54Z, DNA
+  applied in 5.2s, no new sign-in needed). Both gates now read `AutoRigged`
+  satisfied: `SK_ID_SM_OrsoHead` and `SK_ID_SM_OakumLeatherHead`, each with
+  an embedded MetaHuman DNA asset, exist in the throwaway project.
+- **Verdict: Mesh to MetaHuman works end to end on this UE 5.9.0 build**,
+  given a real head mesh (face plates don't work) and the owner at the
+  editor once for the cloud sign-in. Not yet done: comparing either rigged
+  face against the 38-control morph face in the editor by eye (needs a
+  slot). Nothing from this step touched Torrid or Codex's files.
 
 ### Step 7 result: the current pipeline's cost, for scale
 
@@ -369,8 +394,11 @@ Local copies of all profiles: `Previews/Studio/GASPTest/*profile*`.
   armoured sleeve hangs static — needs an in-editor fix, not yet done);
   `patella_*` and `flap_*` get no motion; head and hands ride as leader-pose
   children.
-- Mesh to MetaHuman needs a real head mesh and the owner at the editor for
-  the cloud step.
+- Mesh to MetaHuman works end to end on this 5.9.0 build: it fails on a face
+  plate (Oakum's shipped `SK_Rigger_Face`) but succeeds on a real head —
+  proven on both Orso's head and a head cut from Codex's current OakumLeather
+  sculpt, both autorigged to a finished MetaHuman face. The only manual step
+  is the owner's one-time Epic sign-in for the cloud autorig call.
 - Against the uncommitted OakumLeather work: same 64-bone skeleton per
   `Docs/OakumClock.md`, so the rig and retargeter should carry over, but that
   was not verified bone by bone; its leather motion lives in C++ morph curves
