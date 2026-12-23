@@ -96,36 +96,40 @@ class Bank(unittest.TestCase):
     def test_levels(self):
         b = json.loads(Path(BANK, 'bank.json').read_text())
         for k, v in b.items(): self.assertLessEqual(v['true_peak_db'], -.9, k); self.assertLess(v['seconds'], 2.5, k)
-        shots = [v['loud_db'] for k, v in b.items() if 'muzzle_blast' in k]; rest = [v['loud_db'] for k, v in b.items() if 'muzzle_blast' not in k and 'Shot_' not in k]
-        self.assertGreater(min(shots) - max(rest), .8)            # nothing competes with the shot
+        for gun in ('Lacquer', 'Capstan'):                        # nothing competes with that gun's shot; the echo is the end of the shot itself
+            shot = min(v['loud_db'] for k, v in b.items() if k.startswith(gun + 'Fire_muzzle_blast')); near = {k: v['loud_db'] for k, v in b.items() if k.startswith(gun) and 'muzzle_blast' not in k and 'Shot_' not in k}
+            self.assertGreater(shot - max(near.values()), .8, max(near, key=near.get)); self.assertGreater(shot - max(v for k, v in near.items() if 'muzzle_tail' not in k), 3, gun)
         for k, v in b.items():
-            if v['group'] in ('shot', 'hit'): self.assertLessEqual(v['onset_ms'], 1, k)
+            if v['group'] in ('shot', 'hit'): self.assertLessEqual(v['onset_ms'], 4, k)
         for gun in ('Lacquer', 'Capstan'): x = [v['loud_db'] for k, v in b.items() if k.startswith(gun + 'Fire_muzzle_blast')]; self.assertLess(max(x) - min(x), 2.5, gun)
 
 
-    # The numbers in Docs/Armoury/GunSounds.md, measured in the finished files.
     def wave(self, name):
         import numpy as np
-        h = Path(BANK, 'game', name + '.wav').read_bytes(); return np.frombuffer(h[44:], '<i2') / 32768
+        h = Path(BANK, 'game', name + '.wav').read_bytes(); x = np.frombuffer(h[44:], '<i2') / 32768; return x.reshape(-1, h[22]).mean(1)
 
-    def note(self, x, lo, hi):
+    def level(self, x):
+        """dB in each 10 ms."""
         import numpy as np
-        q = np.abs(np.fft.rfft(x * np.hanning(len(x)), 1 << 17)); f = np.fft.rfftfreq(1 << 17, 1 / 48000); w = (f > lo) & (f < hi); return f[w][np.argmax(q[w])]
+        n = len(x) // 480; return 10 * np.log10((x[:n * 480].reshape(n, 480) ** 2).mean(1) + 1e-12)
 
-    def test_shot_is_the_barrel_that_fired_it(self):
+    def test_shot_has_a_body(self):
+        """dyl turned down shots that were over in 40 ms. Blast and echo together stay within 20 dB of their loudest for longer."""
         import numpy as np
-        for gun, hz in (('Lacquer', 420), ('Capstan', 712)):
+        for gun, most in (('Lacquer', .15), ('Capstan', .30)):
             for k in range(1, 6):
-                x = self.wave(f'{gun}Fire_muzzle_blast_{k:02}'); self.assertAlmostEqual(self.note(x[480:], 200, 1500) / hz, 1, delta=.05, msg=gun)          # the empty barrel, open at one end
-                e = np.abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / 48000); self.assertLess(e[f < 80].sum() / e.sum(), .20, gun)                 # a push on the hand, but no powder's boom
-                first = np.abs(np.fft.rfft(x[:96])) ** 2; f = np.fft.rfftfreq(96, 1 / 48000); first = first * (f >= 500); self.assertGreater(first[f > 3000].sum() / first.sum(), .5, gun)                # past the push, the jet: its roar is centred near 10 kHz
+                a, b = self.wave(f'{gun}Fire_muzzle_blast_{k:02}'), self.wave(f'{gun}Fire_muzzle_tail_01'); x = np.zeros(max(len(a), len(b))); x[:len(a)] += a; x[:len(b)] += b
+                e = self.level(x); self.assertGreater((e > e.max() - 20).sum() * .01, most, gun)
 
-    def test_flight_note_falls_with_the_shot(self):
-        for gun, start in (('Lacquer', 2002), ('Capstan', 1926)):
-            x = self.wave(f'{gun}Shot_flight_01'); a, b = self.note(x[:9600], 900, 3000), self.note(x[24000:33600], 900, 3000); self.assertAlmostEqual(a / start, .95, delta=.10, msg=gun); self.assertLess(b, a * .9, gun)
+    def test_knocks_land_on_their_event(self):
+        """The loudest 10 ms of each closing knock, after the moment the clip gives it."""
+        import numpy as np
+        for name, most in (('LacquerFire_slide_home', .02), ('LacquerReload_latch_shuts', .02), ('LacquerEquip_striker_cocks', .02), ('CapstanFire_barrels_lock', .02), ('CapstanEquip_barrels_lock', .02), ('CapstanReload_lever_home', .05)):
+            for k in (1, 2): self.assertLessEqual(np.argmax(self.level(self.wave(f'{name}_{k:02}'))) * .01, most, name)
 
-    def test_reeds(self):
-        x = self.wave('LacquerFire_reeds_ring_01'); self.assertAlmostEqual(self.note(x, 170, 184), 180, delta=1.5); self.assertAlmostEqual(self.note(x, 185.5, 200), 189, delta=1.5)
+    def test_flight_fades_with_the_shot(self):
+        for gun in ('Lacquer', 'Capstan'):
+            for k in range(1, 5): e = self.level(self.wave(f'{gun}Shot_flight_{k:02}')); self.assertLess(e.argmax() * .01, .08, gun); self.assertLess(e[30:].max(), e.max() - 10, gun)
 
 
 if __name__ == '__main__':

@@ -209,6 +209,16 @@
    "prompt": "A massive iron bank vault mechanism turns one notch: three quick heavy ratchet clicks, then a deep weighty metal clunk as thick steel locks into place, then a loose brass wheel rattles and slows to a stop. Big, solid, low and heavy, oiled metal, close-mic, dry room, no music, no voice",
    "duration_seconds": 1.6,
    "prompt_influence": 0.5
+  },
+  "v3_Lacquer_flight": {
+   "prompt": "A small solid steel ball whizzes past very close and away into the distance: a sharp airy whirring whoosh that starts at once, drops smoothly in pitch and fades out. Clean single fly-by, detailed air movement, outdoors, no impact, no music, no voice",
+   "duration_seconds": 1.0,
+   "prompt_influence": 0.5
+  },
+  "v3_Capstan_flight": {
+   "prompt": "A small metal capsule full of liquid tumbles past very close and away into the distance: a wobbling, fluttering airy whoosh with a faint wet slosh that starts at once, drops smoothly in pitch and fades out. Clean single fly-by, outdoors, no impact, no music, no voice",
+   "duration_seconds": 1.0,
+   "prompt_influence": 0.5
   }
  }
 }
