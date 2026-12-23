@@ -322,7 +322,8 @@ void ATidePawn::Page(EPage Next)
     ChoiceBounds.Reset();
     Echo=0;
     bGuide=false;
-    Sound->SetQuiet(State==EPage::Settings || State==EPage::Speak || State==EPage::Book || State==EPage::Vision || State==EPage::Pause);
+    const bool bTalking = State==EPage::Speak || State==EPage::Vision;
+    Sound->SetQuiet(bTalking || State==EPage::Settings || State==EPage::Book || State==EPage::Pause, bTalking);
     if(auto* PC=Cast<APlayerController>(GetController()))
     {
         PC->SetShowMouseCursor(IsMouseMenu() && !bTest);

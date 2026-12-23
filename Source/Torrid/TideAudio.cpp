@@ -1,4 +1,8 @@
 #include "TideAudio.h"
+#include "RainScore.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Crc.h"
+#include "Misc/Parse.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -692,8 +696,82 @@ void UTideAudio::RetireLoop(TWeakObjectPtr<UAudioComponent>& Loop, float Duratio
     Loop.Reset();
 }
 
+// The procedural wave holds this object alive until the audio mixer has
+// finished its last buffer, even if the map shuts down during a transition.
+class FTideOrchestra
+{
+public:
+    TArray<uint8> Bank;
+    RainScore::Player Player;
+#if !UE_BUILD_SHIPPING
+    bool bTrace = FParse::Param(FCommandLine::Get(), TEXT("ScoreTrace"));
+    std::atomic<int32> Frames{0};
+    std::atomic<int32> Peak{0};
+#endif
+
+    void Fill(USoundWaveProcedural* Stream, int32 Samples)
+    {
+        int16 Buffer[2048];
+        int32 Left = (Samples+1)/2;
+        while (Left>0)
+        {
+            const int32 Count = FMath::Min(Left, 1024);
+            Player.Render(Buffer, Count);
+            Stream->QueueAudio(reinterpret_cast<const uint8*>(Buffer), Count*4);
+#if !UE_BUILD_SHIPPING
+            if (bTrace)
+            {
+                int32 High = Peak.load(std::memory_order_relaxed);
+                for (int32 I=0; I<Count*2; ++I) High = FMath::Max(High, FMath::Abs(int32(Buffer[I])));
+                Peak.store(High, std::memory_order_relaxed);
+                Frames.fetch_add(Count, std::memory_order_relaxed);
+            }
+#endif
+            Left -= Count;
+        }
+    }
+};
+
+bool UTideAudio::StartOrchestra()
+{
+    if (!FApp::CanEverRenderAudio() || FParse::Param(FCommandLine::Get(), TEXT("LegacyScore"))) return false;
+    auto Audio = MakeShared<FTideOrchestra, ESPMode::ThreadSafe>();
+    const FString File = FPaths::ProjectContentDir() / TEXT("AudioSource/Orchestra/RainScore.bank");
+    TArray<uint8>& Bank = Audio->Bank;
+    if (!FFileHelper::LoadFileToArray(Bank, *File) || Bank.Num()<40 ||
+        !Audio->Player.Open(Bank.GetData(), Bank.Num(), FCrc::MemCrc32(Bank.GetData()+12, Bank.Num()-12)))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("TORRID SCORE bank missing or damaged, using location loops"));
+        return false;
+    }
+    static_assert(RainScore::Rate==TidePcm::Rate);
+    auto* Wave = NewObject<USoundWaveProcedural>();
+    Wave->NumChannels = 2;
+    Wave->SetSampleRate(TidePcm::Rate);
+    Wave->SetNumFrames(TidePcm::Rate*60);
+    Wave->Duration = INDEFINITELY_LOOPING_DURATION;
+    Wave->bLooping = true;
+    Wave->Priority = 10.f;
+    Wave->VirtualizationMode = EVirtualizationMode::PlayWhenSilent;
+    Wave->OnSoundWaveProceduralUnderflow.BindLambda(
+        [Audio](USoundWaveProcedural* Stream, int32 Samples) { Audio->Fill(Stream, Samples); });
+    UAudioComponent* Component = UGameplayStatics::CreateSound2D(this, Wave, bMasterMuted ? 0.f : 1.f);
+    if (!Component) return false;
+    Score = Component;
+    Orchestra = Audio;
+    Mix(0.f);
+    Component->Play();
+    UE_LOG(LogTemp, Display, TEXT("TORRID SCORE orchestra online, %d bytes"), Bank.Num());
+    return true;
+}
+
 void UTideAudio::SetTrialPaused(bool Paused)
 {
+    if (Orchestra && Score.IsValid()) Score->SetPaused(Paused);
+#if !UE_BUILD_SHIPPING
+    if (Orchestra && Orchestra->bTrace)
+        UE_LOG(LogTemp, Display, TEXT("TORRID SCORE pause=%d frame=%d"), Paused, Orchestra->Frames.load());
+#endif
     for (const auto& Item : Cues)
         if (auto* Voice=Item.Get(); Voice && Voice->ComponentHasTag(TEXT("TrialAudio")))
             Voice->SetPaused(Paused);
@@ -706,6 +784,7 @@ void UTideAudio::SetTrial(bool Active)
     TidePcm::FadeGroup(Cues,TEXT("TrialAudio"),.18f);
     if (Active) TidePcm::FadeGroup(Cues, TidePcm::StreetTag, .095f);
     bTrial=Active;
+    Flight = Active ? 1 : 0;
     Mix(.35f);
 }
 
@@ -740,6 +819,18 @@ void UTideAudio::BenchScoreGain(float Linear)
 
 void UTideAudio::Mix(float Duration)
 {
+    if (Orchestra)
+    {
+        Orchestra->Player.Set({unsigned(Area), Flight, bConversationPage, Speech.IsValid(),
+                               TrialVoice.IsValid(), bDialogueQuiet, bEnding, ScoreDuck});
+#if !UE_BUILD_SHIPPING
+        if (Orchestra->bTrace)
+            UE_LOG(LogTemp, Display, TEXT("TORRID SCORE frame=%d area=%d flight=%d dialogue=%d speech=%d call=%d quiet=%d finale=%d mute=%d local=%.2f"),
+                Orchestra->Frames.load(), Area, Flight, bConversationPage, Speech.IsValid(), TrialVoice.IsValid(),
+                bDialogueQuiet, bEnding, bMasterMuted, ScoreDuck);
+#endif
+        return;
+    }
     if (Score.IsValid())
     {
         // A portal often closes a dialogue on the very same tick. Do not
@@ -752,13 +843,14 @@ void UTideAudio::Mix(float Duration)
 void UTideAudio::StartScore()
 {
     LoadGestures();
+    if (!Score.IsValid()) StartOrchestra();
     SetLocation(Area);
 }
 
 void UTideAudio::SetLocation(int32 InLocation)
 {
     const int32 Next = FMath::Clamp(InLocation, 0, int32(UE_ARRAY_COUNT(TidePcm::Locations))-1);
-    if (Next == Area && Score.IsValid() && Score->IsPlaying())
+    if (Next == Area && Score.IsValid() && Score->IsPlaying() && !Rooms.IsEmpty())
     {
         return;
     }
@@ -799,6 +891,11 @@ void UTideAudio::SetLocation(int32 InLocation)
     }
     InterruptSpeech();
     TidePcm::FadeGroup(Cues, TidePcm::ListenTag, .21f);
+    if (Orchestra)
+    {
+        Mix(.9f);
+        return;
+    }
     const float Duration = 1.26f;
     UAudioComponent* Incoming = StartLoop(TidePcm::Locations[Area].Music, ScoreLevel(), Duration);
     if (!Incoming)
@@ -827,6 +924,11 @@ void UTideAudio::InterruptSpeech()
 
 void UTideAudio::SpeechFinished(UAudioComponent* Finished)
 {
+    if (TrialVoice.Get() == Finished)
+    {
+        TrialVoice.Reset();
+        Mix(.54f);
+    }
     if (Speech.Get() == Finished)
     {
         Speech.Reset();
@@ -953,6 +1055,16 @@ UAudioComponent* UTideAudio::LoopOn(const FString& Name, USceneComponent* Parent
 
 void UTideAudio::PlayCue(const FString& Name, const FVector* Position, USceneComponent* Parent)
 {
+    if (Orchestra)
+    {
+        if (Name==TEXT("BellDrive") || Name==TEXT("Overture") || Name==TEXT("End")) return;
+        // The existing wave announcements also signal difficulty when muted.
+        if (bTrial && (Name==TEXT("TrialRise") || Name==TEXT("TrialBoss")))
+        {
+            Flight = Name==TEXT("TrialRise") ? 2 : 3;
+            Mix(.35f);
+        }
+    }
     if (bMasterMuted || Name.IsEmpty() || FPaths::GetCleanFilename(Name) != Name ||
         TidePcm::IsLoop(Name))
     {
@@ -1043,6 +1155,12 @@ void UTideAudio::PlayCue(const FString& Name, const FVector* Position, USceneCom
             Speech = Voice;
             Voice->OnAudioFinishedNative.AddUObject(this, &UTideAudio::SpeechFinished);
         }
+        else if (Orchestra && Group==TEXT("TrialCall"))
+        {
+            TrialVoice = Voice;
+            Voice->OnAudioFinishedNative.AddUObject(this, &UTideAudio::SpeechFinished);
+            Mix(.09f);
+        }
         // A finite procedural voice otherwise keeps returning silence after
         // its final PCM frame. Stop against the audio clock, including the tail.
         Voice->StopDelayed(Wave->Duration / Pitch + .08f);
@@ -1128,7 +1246,7 @@ void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meter
     }
 }
 
-void UTideAudio::SetQuiet(bool bQuiet)
+void UTideAudio::SetQuiet(bool bQuiet, bool bConversation)
 {
     if (bQuiet && !bDialogueQuiet)
     {
@@ -1139,9 +1257,10 @@ void UTideAudio::SetQuiet(bool bQuiet)
     {
         InterruptSpeech();
     }
-    if (bDialogueQuiet != bQuiet || (bWasSpeaking && !bQuiet))
+    if (bDialogueQuiet != bQuiet || bConversationPage != bConversation || (bWasSpeaking && !bQuiet))
     {
         bDialogueQuiet = bQuiet;
+        bConversationPage = bConversation;
         Mix(bQuiet ? .32f : .53f);
     }
 }
@@ -1174,6 +1293,7 @@ void UTideAudio::SetFinale(bool bFinale, bool bRain)
 void UTideAudio::StopCues()
 {
     Speech.Reset();
+    TrialVoice.Reset();
     for (const auto& Item : Cues)
     {
         if (UAudioComponent* Voice = Item.Get())
@@ -1357,6 +1477,11 @@ void UTideAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
         Weather->Stop();
     }
     Score.Reset();
+#if !UE_BUILD_SHIPPING
+    if (Orchestra && Orchestra->bTrace)
+        UE_LOG(LogTemp, Display, TEXT("TORRID SCORE stopped frame=%d peak=%d"), Orchestra->Frames.load(), Orchestra->Peak.load());
+#endif
+    Orchestra.Reset();
     Weather.Reset();
     UGameplayStatics::DeactivateReverbEffect(this, TidePcm::RoomTag);
     MonoClips.Reset();

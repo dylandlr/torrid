@@ -43,7 +43,7 @@ public:
     void BenchScoreGain(float Linear);
     void StormCall(USceneComponent* Leader);
     void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);
-    void SetQuiet(bool bQuiet);
+    void SetQuiet(bool bQuiet, bool bConversation = false);
     void SetMuted(bool bMuted);
     void SetTrial(bool Active);
     void SetTrialPaused(bool Paused);
@@ -69,6 +69,11 @@ private:
     UAudioComponent* StartLoop(const FString& Name, float Level, float Duration);
     void RetireLoop(TWeakObjectPtr<UAudioComponent>& Loop, float Duration);
     float ScoreLevel() const;
+    bool StartOrchestra();
+    TSharedPtr<class FTideOrchestra, ESPMode::ThreadSafe> Orchestra;
+    TWeakObjectPtr<UAudioComponent> TrialVoice;
+    uint8 Flight = 0;
+    bool bConversationPage = false;
     void Mix(float Duration);
     void SpeechFinished(UAudioComponent* Finished);
     void InterruptSpeech();
