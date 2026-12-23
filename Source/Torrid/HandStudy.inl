@@ -142,6 +142,10 @@ struct FTake
 
 #include "PlayerRigger.inl"
 #include "WristTwist.inl"
+#ifdef TORRID_SLEEVE
+#include "SleeveArm.inl"
+#include "SleeveWear.inl"
+#endif
 #include "ViewArms.inl"
 struct FViewer
 {
@@ -155,6 +159,9 @@ struct FViewer
     TStrongObjectPtr<UTideSlot> Scratch;
     const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
     FWristTwist Forearm;
+#ifdef TORRID_SLEEVE
+    FSleeveWear Sleeve;
+#endif
     const bool Twist=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTwist"));
     double StreamTime=0.,Lift=0.,Turn=0.;
     void DressCuffs()
@@ -334,6 +341,9 @@ struct FViewer
         if(Rigger.Active)Rig->PrestreamTextures(30.f,false);
         if(Rigger.Active&&!Rigger.Init(P,Rig))return false;
         if(Rigger.Active&&Focus){DressCuffs();PrimeFirstPerson();}
+#ifdef TORRID_SLEEVE
+        if(Rigger.Active)Sleeve.Begin(P,Rig,Rigger.Cuffs.Get());
+#endif
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
             auto* Obj=NewObject<UStaticMeshComponent>(P,FName(Key));
@@ -514,6 +524,9 @@ struct FViewer
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
         Body->MarkRenderDynamicDataDirty();
+#ifdef TORRID_SLEEVE
+        Sleeve.Tick(Body.Get(),Dt);
+#endif
         FVector Centre=FVector::ZeroVector,Axis=FVector::UpVector;
         double Radius=0,Half=0;
         bool Show=Action<11 && SampleHandProp(Action,FMath::RoundToInt(Seconds*60.),Centre,Axis,Radius,Half) && Blend>=.95;
