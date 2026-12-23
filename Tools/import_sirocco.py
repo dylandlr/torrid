@@ -4,6 +4,7 @@ import json,sys,hashlib,unreal as ue
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
 import paving_material as paving
+import wear_material as wear
 from materials import ED,MP,TC,GRAPH,wire,props,save
 mat.DEST=dest='/Game/Workshop/Sirocco'
 base=mat.ART/'Sirocco'
@@ -29,10 +30,10 @@ def check(name,used,pins):
         assert not GRAPH.recompile_material(a)
         assert set(GRAPH.get_material_used_textures(a))==set(used)
     ue.log('SIROCCO PASS '+name)
-for r in rows:
-    name=r['name'];target='M_Dust_'+name
-    assert hashlib.sha256((base/(name+'.png')).read_bytes()).hexdigest()==r['source']
-    maps=[tex('T_Dust_'+name+'_'+k,c,r['maps'][k]) for k,c in zip(['B','N','ORM'],[TC.TC_BC7,TC.TC_NORMALMAP,TC.TC_MASKS])]
+WALLS=('Lime','Oxide','Travertine','Cedar','Damask')
+GROUND=('Setts','Flags')
+def build(target,r,maps,wet):
+    name=r['name']
     if not verify:
         m=mat.Material(target)
         uv=m.node('TextureCoordinate',-1750,-285,coordinate_index=0)
@@ -49,13 +50,23 @@ for r in rows:
         grit=m.binary('LinearInterpolate',-650,133,m.channel(pbr,-990,146,'r'),m.channel(orm,-990,370,'g'),const_alpha=.70)
         metal=m.binary('Multiply',-420,437,m.channel(pbr,-765,283,'g'),m.channel(orm,-990,546,'b'))
         light=m.binary('Multiply',-324,779,tint,m.channel(lum,-824,752,'r'))
+        ao=m.channel(orm,-545,603,'r')
         m.outputs={MP.MP_BASE_COLOR:sat,MP.MP_NORMAL:normal,MP.MP_ROUGHNESS:grit,MP.MP_METALLIC:metal,
-                   MP.MP_AMBIENT_OCCLUSION:m.channel(orm,-545,603,'r'),MP.MP_EMISSIVE_COLOR:light}
-        if name in ('Setts','Flags'):
-            paving.coat(m,name,m.outputs[MP.MP_AMBIENT_OCCLUSION])
+                   MP.MP_AMBIENT_OCCLUSION:ao,MP.MP_EMISSIVE_COLOR:light}
+        if name in GROUND:
+            paving.coat(m,name,ao)
+            if wet:wear.wet(m,paving.read('Lime_B'),ao)
+        if name in WALLS:wear.wear(m,paving.read('Lime_B'),ao)
         m.commit()
-    used=maps+[paving.read('Lime_B')] if name in ('Setts','Flags') else maps
+    used=maps+[paving.read('Lime_B')] if name in GROUND+WALLS else maps
     check(target,used,[MP.MP_BASE_COLOR,MP.MP_NORMAL,MP.MP_ROUGHNESS,MP.MP_METALLIC,MP.MP_AMBIENT_OCCLUSION,MP.MP_EMISSIVE_COLOR])
+for r in rows:
+    name=r['name'];target='M_Dust_'+name
+    assert hashlib.sha256((base/(name+'.png')).read_bytes()).hexdigest()==r['source']
+    maps=[tex('T_Dust_'+name+'_'+k,c,r['maps'][k]) for k,c in zip(['B','N','ORM'],[TC.TC_BC7,TC.TC_NORMALMAP,TC.TC_MASKS])]
+    build(target,r,maps,False)
+    # The wet street is a separate finish, loaded only with -WetStreets until the bench has costed it.
+    if name in GROUND:build(target+'_Wet',r,maps,True)
 for name in ['Kite','Well','Shell','Spire']:
     t=tex(name,TC.TC_BC7)
     target='M_Dust_'+name

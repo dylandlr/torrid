@@ -7,7 +7,9 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     if(Region)return;
     if(!BoroughMaterials.Num())
     {
-        for(auto Name:{TEXT("M_Dust_Lime"),TEXT("M_Dust_Oxide"),TEXT("M_Dust_Travertine"),TEXT("M_Light"),TEXT("M_Dust_Cedar"),TEXT("M_Dust_Sail"),TEXT("M_Crag"),TEXT("M_Granite"),TEXT("M_Dust_Damask"),TEXT("M_Dust_Setts"),TEXT("M_Dust_Flags"),TEXT("M_Dust_Kite"),TEXT("M_Dust_Well"),TEXT("M_Dust_Shell"),TEXT("M_Dust_Spire")})
+        // -WetStreets: the setts and flags with puddles (Tools/wear_material.py), until the bench has costed them.
+        const bool WetStreets=FParse::Param(FCommandLine::Get(),TEXT("WetStreets"));
+        for(auto Name:{TEXT("M_Dust_Lime"),TEXT("M_Dust_Oxide"),TEXT("M_Dust_Travertine"),TEXT("M_Light"),TEXT("M_Dust_Cedar"),TEXT("M_Dust_Sail"),TEXT("M_Crag"),TEXT("M_Granite"),TEXT("M_Dust_Damask"),WetStreets?TEXT("M_Dust_Setts_Wet"):TEXT("M_Dust_Setts"),WetStreets?TEXT("M_Dust_Flags_Wet"):TEXT("M_Dust_Flags"),TEXT("M_Dust_Kite"),TEXT("M_Dust_Well"),TEXT("M_Dust_Shell"),TEXT("M_Dust_Spire")})
         {
             const TCHAR* Root=FCString::Strncmp(Name,TEXT("M_Dust_"),7)==0?TEXT("/Game/Workshop/Sirocco"):TEXT("/Game/Court");
             auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,Name,Name));
@@ -15,7 +17,7 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
             BoroughMaterials.Add(M);
         }
     }
-    UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
+    UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes%s"),BoroughMaterials.Num(),BoroughMaterials.Num()>9 && BoroughMaterials[9]->GetName().EndsWith(TEXT("_Wet"))?TEXT(", wet streets"):TEXT(""));
     if(!bCityBuilt)bCityBuilt=LoadStreets();
     if(!bCityBuilt)return;
     Region=MakeShared<FRun>(this);

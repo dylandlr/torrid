@@ -1,0 +1,93 @@
+"""Weathering for the Sirocco street finishes (dyl's reference video, 23 Dec 2026).
+
+Walls: grime settles in crevices, rain streaks run down from ledges and fixings, broad damp stains, paint worn
+through to the plaster in small chips, rust on the metal parts. Ground (the _Wet variants only, chosen in game by
+-WetStreets): puddles that reflect the lamps, broken up by dry setts, with wet joints between.
+Every pattern reads the Lime_B map in world space. The road rebases in 100 m steps, so every horizontal period
+divides 10000 cm and wraps with no jump across origins.
+"""
+import materials as mat
+from materials import MP,wire,props
+
+GRIME=(.075,.062,.048)
+PLASTER=(.43,.40,.355)
+RUST=(.23,.092,.036)
+
+
+class Kit:
+    def __init__(self,m,noise_map,x0=-3600,y0=1900):
+        self.m,self.map,self.x,self.y=m,noise_map,x0,y0
+        self.pos=m.node('WorldPosition',x0,y0)
+
+    def at(self):
+        self.y+=90
+        return self.x+600,self.y
+
+    def sat(self,a):
+        b=self.m.node('Saturate',*self.at());wire(a,b);return b
+
+    def mul(self,a,b):return self.m.binary('Multiply',*self.at(),a,b)
+
+    def add(self,a,b):return self.m.binary('Add',*self.at(),a,b)
+
+    def one(self,a):
+        b=self.m.node('OneMinus',*self.at());wire(a,b);return b
+
+    def lerp(self,a,b,f):
+        z=self.m.node('LinearInterpolate',*self.at())
+        wire(a,z,'A')
+        if isinstance(b,float):props(z,const_b=b)
+        else:wire(b,z,'B')
+        wire(f,z,'Alpha')
+        return z
+
+    def ramp(self,a,gain,shift):
+        """saturate(a*gain+shift): a soft threshold on a noise reading."""
+        return self.sat(self.add(self.mul(a,gain),shift))
+
+    def noise(self,across,down):
+        """Lime_B's red channel, across = period along the wall (cm), down = period in height (cm); down=None reads
+        the ground plane (x, y) instead."""
+        m=self.m
+        if down is None:
+            uv=m.node('ComponentMask',*self.at(),r=True,g=True,b=False,a=False);wire(self.pos,uv)
+            uv=self.mul(uv,1./across)
+        else:
+            x=m.channel(self.pos,*self.at(),'r');y=m.channel(self.pos,*self.at(),'g');z=m.channel(self.pos,*self.at(),'b')
+            u=self.mul(self.add(x,y),1./across)
+            v=self.mul(z,-1./down)
+            uv=m.node('AppendVector',*self.at());wire(u,uv,'A');wire(v,uv,'B')
+        t=m.node('TextureSample',*self.at(),texture=self.map)
+        wire(uv,t,'UVs')
+        return m.channel(t,*self.at(),'r')
+
+
+def wear(m,noise_map,ao):
+    """Walls and trim. Changes base colour, roughness and (on metal) metallic."""
+    k=Kit(m,noise_map)
+    crevice=k.sat(k.mul(k.one(ao),2.))
+    streak=k.ramp(k.noise(200.,1250.),3.,-1.6)
+    blotch=k.ramp(k.noise(625.,625.),2.6,-1.3)
+    grime=k.sat(k.add(k.add(k.mul(crevice,.55),k.mul(streak,.35)),k.mul(blotch,.25)))
+    chip=k.ramp(k.noise(50.,50.),6.,-4.6)
+    metal=m.outputs[MP.MP_METALLIC]
+    rust=k.mul(k.sat(k.mul(metal,3.)),k.ramp(k.noise(250.,160.),3.,-1.2))
+    color=k.lerp(m.outputs[MP.MP_BASE_COLOR],m.rgb(*k.at(),GRIME),k.mul(grime,.6))
+    color=k.lerp(color,m.rgb(*k.at(),PLASTER),k.mul(chip,.8))
+    m.outputs[MP.MP_BASE_COLOR]=k.lerp(color,m.rgb(*k.at(),RUST),rust)
+    rough=k.lerp(m.outputs[MP.MP_ROUGHNESS],.95,k.mul(grime,.5))
+    m.outputs[MP.MP_ROUGHNESS]=k.lerp(rough,.9,rust)
+    m.outputs[MP.MP_METALLIC]=k.lerp(metal,0.,rust)
+
+
+def wet(m,noise_map,ao):
+    """Setts and flags, after the dust coat: puddles and wet joints."""
+    k=Kit(m,noise_map,y0=2900)
+    puddle=k.ramp(k.noise(1000.,None),4.5,-2.6)
+    joints=k.mul(k.sat(k.mul(k.one(ao),2.)),.35)
+    damp=k.sat(k.add(puddle,joints))
+    m.outputs[MP.MP_BASE_COLOR]=k.mul(m.outputs[MP.MP_BASE_COLOR],k.lerp(m.node('Constant',*k.at(),r=1.),.5,damp))
+    m.outputs[MP.MP_ROUGHNESS]=k.lerp(m.outputs[MP.MP_ROUGHNESS],.06,damp)
+    n=k.lerp(m.outputs[MP.MP_NORMAL],m.rgb(*k.at(),(0.,0.,1.)),puddle)
+    flat=m.node('Normalize',*k.at());wire(n,flat)
+    m.outputs[MP.MP_NORMAL]=flat
