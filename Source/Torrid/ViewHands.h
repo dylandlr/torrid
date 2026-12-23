@@ -378,7 +378,8 @@ namespace ViewHands
                 // Pressing the seed into the palm makes the fingers under it give, index first.
                 if(Busy&&Action==Seed&&I==0)
                     for(int D=0;D<5;++D){const double S=.68+.025*D;Goal.Finger[D]+=(D?11:4)*Ease(Age,S,S+.14)*(1-Ease(Age,S+.2,S+.6));}
-                if(!Busy){const double Low=Clamp(Tuck[I].X,0,1);Goal.X-=5*Low;Goal.Z-=15*Low;}
+                // An action gives way to a wall as well, or the wall cuts the hand. Two hands on one seed go down together.
+                const double Low=Clamp(Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,0,1);Goal.X-=5*Low;Goal.Z-=15*Low;
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
                 // Fingers take longer than the arm to close, and longer still to open. The left hand's fast actions don't wait for them.
                 const bool Slow=!Busy||Action==Seed||Action==Reach;
