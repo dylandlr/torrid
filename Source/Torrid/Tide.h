@@ -12,6 +12,7 @@
 #include "AudioDevice.h"
 #include "ISubmixBufferListener.h"
 #include "Misc/App.h"
+#include "SteamShot.h"
 #include "Tide.generated.h"
 
 class UCameraComponent;
@@ -137,6 +138,9 @@ struct FBellRun
     float LastDt=0;
     FString Hint;
     float HintTime=0;
+    SteamShot::FShot Shots[12];     // in the air, metres in the same frame as Position
+    SteamShot::FStrike Strikes[8];  // the last eight hits, Strikes[(Struck-1)%8] the newest
+    int Serial=0,Struck=0;
 };
 
 UCLASS()
@@ -180,6 +184,8 @@ public:
     void BellRender(const FVector& At,const FRotator& Angle);
     void BellDemo(int Step);
     void BellTest();
+    // SteamShot.cpp. The first scenery between two points, in cm.
+    bool ShotWall(const FVector& From,const FVector& To,FVector& At,FVector& Face);
     void PoseFigures(float Dt);
     void InitVault();
     void UpdateVault(float Dt);

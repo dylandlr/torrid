@@ -1,8 +1,8 @@
 # Shots, fluids and containers: reading notes
 
-Read on 23 December 2026 for the two steam guns. Nothing here is built yet. "Computed" means worked out from the formula beside it, not measured.
+Read on 23 December 2026 for the two steam guns. Real flight (step 1) is now built, see the end. The rest is not. "Computed" means worked out from the formula beside it, not measured.
 
-## What the guns do today
+## What the guns did before
 
 - `Tools/armoury/steam.py` solves the shot inside the barrel: choked steam flow, work on the shot, recoil. Black Lacquer throws 4.2 g at 166 m/s, the Capstan 2.6 g at 168.5 m/s.
 - Outside the barrel there is no projectile. `BellStep` (`NinthBell.cpp`) picks the target nearest the crosshair and takes its health away on the frame the trigger is pulled.
@@ -13,7 +13,7 @@ Read on 23 December 2026 for the two steam guns. Nothing here is built yet. "Com
 ## Flight through air
 
 - Drag is `F = 1/2 rho Cd A v^2` ([NASA Glenn](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-of-a-sphere)). Without gravity this gives `v = v0 exp(-k x)` and `t = (exp(k x) - 1) / (k v0)`, with `k = rho Cd A / 2m`. NASA gives the [forms with gravity](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/flight-equations-with-drag/).
-- `Cd` for a ball at Mach 0.5 is about 0.48 to 0.52 at a Reynolds number of 10,000, in the drag table of [Krumins 1972](https://ntrs.nasa.gov/citations/19720017345). Ours is near 110,000, outside the part of the table I could read, so 0.5 is an estimate. It matters little at these ranges.
+- `Cd` for a ball at Mach 0.5 is about 0.48 to 0.52 at a Reynolds number of 10,000, in the drag table of [Krumins 1972](https://ntrs.nasa.gov/citations/19720017345). Ours is near 110,000, outside the part of the table I could read, so 0.5 is an estimate. It matters little at these ranges. The game uses Clift and Gauvin's fit instead, which gives 0.49 and is good to a Reynolds number of about 200,000 ([Du and others](https://arxiv.org/abs/2409.00333)). Below Mach 0.6 compressibility hardly matters ([Capecelatro and Wagner](https://arxiv.org/abs/2303.00825)); our shots start at Mach 0.49.
 - Computed for Black Lacquer, 10 mm ball, `Cd` 0.5:
 
 | Distance | Time | Speed left | Drop |
@@ -44,6 +44,12 @@ This is called hydrodynamic ram. It has four stages: shock, drag, cavity, exit (
 - A ball entering an open surface leaves an air cavity that pinches off after `1.726 sqrt(r/g)`, whatever its speed ([Truscott and Techet 2009](https://web.mit.edu/ahtechet/www/papers/TechetJFM2009a_uncorrectedproof.pdf)). They tested low speeds. For a 10 mm ball that is about 39 ms, then a jet rises.
 
 What a player could see, in order: a hole and a spray back at the entry, a pale cavity and a lift of the surface, a bigger split and burst at the exit, then steady leaks.
+
+## A fluid shot in the air
+
+- A bare drop breaks up once its Weber number `rho_air U^2 d / sigma` passes about 11, and past about 350 it is torn to mist ([Kulkarni](https://arxiv.org/abs/2306.10421)). A 1 cm drop at 168 m/s is near 4,500. It is flat after about 0.3 characteristic times `(d / U) sqrt(rho_liquid / rho_air)` and mostly mist by 2 to 6 ([Ullman and others](https://arxiv.org/abs/2504.09007)). For us one such time is about 2 ms, or a third of a metre. **Free green fluid would never reach a moth.**
+- So the Capstan throws a capsule: a steel shell with a 1 mm wall round 0.32 cc of green brine. That adds up to the 2.6 g its solver uses, and explains why the shot is too light for solid steel.
+- On impact the shell splits and the fluid splashes. A splash needs `We^0.5 Re^0.25` above about 50; ours is far above it. Fewer drops are large, `N(r) ~ exp(-r / r0)`, and a smooth plate throws a thin crown where a rough one spits low and early ([Xu](https://arxiv.org/abs/physics/0702080)).
 
 ## Leaks
 
@@ -80,3 +86,15 @@ Checks for step 1: the numbers in the flight table to 1%, the same answer at 30,
 - `Cd` at our exact speed and size, and the shape of the Capstan's shot (2.6 g is light for a steel ball of its 10.5 mm bore).
 - The Annual Review paper on water entry and Varas's aluminium tests were read only in part or in summary.
 - How any of this looks or what it costs in Unreal.
+
+## Built: real flight
+
+`Source/Torrid/SteamShot.h`, checked by `Tools/test_armoury.py` without the engine.
+
+- Each shot has a position, a velocity, drag and gravity, solved with fourth-order steps. 30, 60 and 144 frames a second agree to a tenth of a millimetre.
+- It leaves the muzzle toward whatever the eye is looking at. The sights allow for drop out to 25 m; past that the shot falls below them.
+- Streak, hit, sound and damage all happen on arrival. Damage is full while the shot keeps 80% of its energy (18 m for Black Lacquer, 11 m for the Capstan) and falls with the energy after that.
+- A moving target is met by the exact first touch of two moving balls, so nothing is passed through between frames.
+- Walls: `SteamShot.cpp` looks at the triangles of the visible procedural meshes. Static props, such as lamps and machines, are not in it yet, so shots pass through those.
+- The clock trial is as hard as before: a simulated win takes the same number of shots and 0.1 s longer.
+- `FBellRun::Shots` and `Strikes` hold what effects and sounds need. `Splash()` gives the capsule's drops, with its mass kept and at most a third of its energy.

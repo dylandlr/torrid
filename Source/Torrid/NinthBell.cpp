@@ -156,6 +156,50 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     if(B.Music==0){BellSound(TEXT("BellDrive"));B.Music=12;}
     B.Flux=FMath::Min(100.f,B.Flux+Dt*(Has(TEXT("ninth"))&&!B.Practice?11.f:7.f));
     auto Hint=[&](const TCHAR* S){B.Hint=S;B.HintTime=1.36f;};
+    int Alive=0;
+    auto Hurt=[&](int i,float Hit,bool Stagger)
+    {
+        auto& M=B.Moths[i];
+        B.Hit=.15f;M.Flash=.16f;M.Health-=Hit;
+        if(M.Health<=0)
+        {
+            --Alive;++B.Kills;B.Burst=M.At;B.Shard=.46f;
+            B.Flux=FMath::Min(100.f,B.Flux+11);BellSound(TEXT("BreakWing"),&M.At);
+        }
+        else
+        {
+            if(Stagger){M.Mode=1;M.Wind=2.3f;}
+            BellSound(TEXT("Shard"),&M.At);
+        }
+    };
+    // A steam gun's shot takes its time to arrive. Everything that follows from it, the hit, its sound and the damage, happens there.
+    auto SI=[](const FVector& A){return SteamShot::V{A.X*.01,A.Y*.01,A.Z*.01};};
+    auto Cm=[](const SteamShot::V& A){return FVector(A.X*100,A.Y*100,A.Z*100);};
+    FVector Was[4];
+    for(int i=0;i<4;i++)Was[i]=B.Moths[i].At;
+    auto Flight=[&]
+    {
+        for(auto& S:B.Shots)
+        {
+            if(!S.Live)continue;
+            const auto From=S.At;
+            const double Left=S.End-S.Age,Go=FMath::Min(double(Dt),Left);
+            SteamShot::Fly(S,Go);
+            int Target=-1;double First=2;
+            for(int i=0;i<4;i++)
+                if(B.Moths[i].Health>0)
+                    if(const double T=SteamShot::Meet(From,S.At,SI(Was[i]),SI(B.Moths[i].At),i==3?.80:.49);T<First){First=T;Target=i;}
+            const bool Wall=Target<0 && Left<=Dt;
+            if(Target<0 && !Wall){S.Live=S.Age<SteamShot::Life;continue;}
+            S.Live=false;
+            auto& Hit=B.Strikes[B.Struck++%8];
+            Hit.Way=S.Way;Hit.Slot=S.Slot;Hit.Serial=S.Serial;Hit.Target=Target;Hit.Time=B.Time;
+            Hit.At=Wall?S.Stop:From+(S.At-From)*First;
+            Hit.Normal=Wall?S.Face:SteamShot::Unit(Hit.At-(SI(Was[Target])+(SI(B.Moths[Target].At)-SI(Was[Target]))*First));
+            B.Impact=Cm(Hit.At);
+            if(Target>=0)Hurt(Target,float(SteamShot::Damage(S.Slot,SteamShot::Size(S.Way))),false);
+        }
+    };
     // Six ampoules or twenty capsules, then a real reload. Changing weapon or drinking takes the left hand away and stops it.
     auto Load=[&](double Seconds)
     {
@@ -217,6 +261,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     }
     if(B.Next>0)
     {
+        Flight();
         B.Next-=Dt;
         if(B.Next<=0)
         {
@@ -235,7 +280,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     }
     float Step=B.Freeze>0?.045f*Dt:Dt;
     B.WaveTime+=Step;
-    int Alive=0; B.Focus=-1;
+    B.Focus=-1;
     double Best=1e6;
     float Dist[4]={},Miss[4]={};
     for(int i=0;i<4;i++)
@@ -279,6 +324,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         if(Miss[i]<(i==3?80:49) && Miss[i]<Best){Best=Miss[i];B.Focus=i;}
         ++Alive;
     }
+    Flight();
     const bool Ready=Strike && B.Lock==0 && B.Swap==0 && B.Drink==0 && B.Load==0;
     const bool Fire=Ready && (!Loads || Ammo>0);
     // The striker falls on an empty clip, and the hand goes for a new one.
@@ -293,7 +339,27 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
             BellSound(*Cue(B.Weapon?Id(TEXT("CapstanShot"),1+Used%5):Id(TEXT("LacquerShot"),1+Used),Acts[0]));
         }
         else BellSound(Acts[B.Weapon]);
-        B.Impact=B.Focus<0?Position+View.Vector()*1030:B.Moths[B.Focus].At;
+        const FVector Ahead=View.Vector();
+        if(Loads)
+        {
+            // From the muzzle to whatever the eye is looking at: a moth near the crosshair, else the wall behind it.
+            auto Ray=[&](const SteamShot::V& A,const SteamShot::V& C,SteamShot::V& At,SteamShot::V& Face)
+            {
+                FVector Spot,Normal;
+                if(!ShotWall(Cm(A),Cm(C),Spot,Normal))return false;
+                At=SI(Spot);Face={Normal.X,Normal.Y,Normal.Z};return true;
+            };
+            const auto Eye=SI(Position);const SteamShot::V Look{Ahead.X,Ahead.Y,Ahead.Z};
+            SteamShot::V Spot,Face;
+            const double Range=B.Focus>=0?(B.Moths[B.Focus].At-Position).Dot(Ahead)*.01:Ray(Eye,Eye+Look*150,Spot,Face)?SteamShot::Size(Spot-Eye):60;
+            auto& S=B.Shots[B.Serial%UE_ARRAY_COUNT(B.Shots)];
+            S=SteamShot::FShot();S.Slot=B.Weapon;S.Serial=++B.Serial;S.Live=true;
+            const SteamShot::V Right=SteamShot::Unit(SteamShot::V{-Look.Y,Look.X,0}),Up=SteamShot::Cross(Look,Right),Out=SteamShot::Muzzle(B.Weapon)*.01;
+            S.At=Eye+Look*Out.Y+Right*Out.X+Up*Out.Z;
+            S.Way=SteamShot::Aim(B.Weapon,S.At,Eye+Look*FMath::Max(Range,.8));
+            SteamShot::Plan(S,Ray);
+        }
+        else B.Impact=B.Focus<0?Position+Ahead*1030:B.Moths[B.Focus].At;
     }
     for(int i=0;i<4;i++)
     {
@@ -301,24 +367,11 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         float Hit=Shock?61:0;
         if(Fire)
         {
-            if(B.Weapon==0 && B.Focus==i)Hit+=56;
-            if(B.Weapon==SteamGun::RotarySlot && B.Focus==i)Hit+=30;
             if(B.Weapon==1 && Miss[i]<68+Dist[i]*.17f) Hit+=Dist[i]<355?96:43;
             if(B.Weapon==2 && Dist[i]<315 && Miss[i]<180) Hit+=124;
             if(B.Weapon==3 && Dist[i]<247) Hit+=183;
         }
-        if(Hit==0)continue;
-        B.Hit=.15f;M.Flash=.16f;M.Health-=Hit;
-        if(M.Health<=0)
-        {
-            --Alive;++B.Kills;B.Burst=M.At;B.Shard=.46f;
-            B.Flux=FMath::Min(100.f,B.Flux+11);BellSound(TEXT("BreakWing"),&M.At);
-        }
-        else
-        {
-            if(Shock||Blade(B.Weapon)){M.Mode=1;M.Wind=2.3f;}
-            BellSound(TEXT("Shard"),&M.At);
-        }
+        if(Hit>0)Hurt(i,Hit,Shock||Blade(B.Weapon));
     }
     if(!Alive && B.Wave<3)
     {
@@ -390,7 +443,18 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     {
         FVector A,Z;
         bool On=false;
-        if(i<3)
+        double Wide=1.35;
+        if(i<3 && SteamGun::Loads(B.Weapon))
+        {
+            // The newest three shots in the air. A streak is as long as the shot flies in 1/120 s, half a frame's blur, and
+            // widens with distance by just enough to stay about two pixels across.
+            const auto& S=B.Shots[(B.Serial-1-i+2*UE_ARRAY_COUNT(B.Shots))%UE_ARRAY_COUNT(B.Shots)];
+            On=S.Live && S.Age>0;
+            const FVector Head(S.At.X*100,S.At.Y*100,S.At.Z*100),Way(S.Way.X,S.Way.Y,S.Way.Z);
+            Z=Head;A=Head-Way.GetSafeNormal()*FMath::Min(S.Path*100,Way.Size()*100/120);
+            Wide=.13*(1+(Head-At).Size()/150);
+        }
+        else if(i<3)
         {
             On=!Hand && B.Shot>Delay[B.Weapon]-.082f && (i==0 || B.Weapon==1);
             A=Muzzle;
@@ -403,16 +467,6 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             FVector V=FRotator(47*FMath::Sin(i*5.f),137.5*i,0).Vector()*(175+19*i);
             A=B.Burst+V*T-FVector(0,0,290*T*T);
             Z=A+V*B.Shard*.11;
-        }
-        double Wide=1.35;
-        if(i==0 && Steam)
-        {
-            // A steam gun throws a slug, not a beam: a fine streak that leaves the muzzle, crosses the square and is gone.
-            // It widens with distance by just enough to stay about two pixels across.
-            const double U=FMath::Clamp((Delay[B.Weapon]-B.Shot)/.082,0.,1.),Far=(Z-A).Size();
-            const FVector From=A,Way=Z-A;
-            A=From+Way*FMath::Min(U,.96);Z=From+Way*FMath::Min(1.,U+.3);
-            Wide=.13*(1+U*Far/150)*(1-.4*U);
         }
         Show(Id(TEXT("Trace"),i),On,A,(Z-A).Rotation(),FVector((Z-A).Size()*.01,Wide,Wide));
     }

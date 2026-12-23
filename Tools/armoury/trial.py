@@ -31,10 +31,12 @@ struct FMath{template<class T>static T Max(T a,T b){return a>b?a:b;}template<cla
 template<class T>static T Abs(T a){return a<0?-a:a;}static double Sign(double a){return a>0?1:a<0?-1:0;}static double Sin(double a){return std::sin(a);}static double Cos(double a){return std::cos(a);}
 static FVector VInterpTo(FVector a,FVector b,float d,float s){return a+(b-a)*Clamp(double(d*s),0.,1.);}static FVector Lerp(FVector a,FVector b,double k){return a+(b-a)*k;}};
 struct FAudio{void SetTrial(bool){}};
-#include "SteamPistol.h"
+#include "SteamShot.h"
+#define UE_ARRAY_COUNT(A) int(sizeof(A)/sizeof(A[0]))
 '''
 MAIN = r'''
 struct ATidePawn{FBellRun Bell;FVector Position{-1345,0,167};FRotator View;FVector2D Momentum;FAudio Sounding,*Sound=&Sounding;bool bTest=true;std::map<std::string,int>Heard;
+bool ShotWall(const FVector&A,const FVector&B,FVector&At,FVector&Face){/*a wall 12 m ahead of the player*/double T=(-145-A.X)/(B.X-A.X);if(!(T>=0&&T<=1))return false;At=A+(B-A)*T;Face=FVector(-1,0,0);return true;}
 bool Has(const TCHAR*){return false;}void BellSound(const TCHAR*K,const FVector* =nullptr){++Heard[K];}void BellStep(float,int,bool);};
 STEP
 int main(){for(int Workshop=0;Workshop<4;Workshop++)for(int Weapon=0;Weapon<5;Weapon++){ATidePawn P;P.Bell.Active=true;P.Bell.Workshop=Workshop;int Low=9,I=0;
