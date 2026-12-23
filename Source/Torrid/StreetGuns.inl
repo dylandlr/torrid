@@ -1,5 +1,6 @@
 // The gun test. It stands in the city streets, by a hall with municipal cicadas, and the targets are the cicadas that already
 // fly there. Included by Borough.cpp. NinthBell.cpp keeps the guns' rules: rate of fire, loads, shots in the air, hits.
+bool TorridSteamVoice(const ATidePawn* P,int32 Weapon); // SteamPistol.cpp
 namespace VeyMetro
 {
     // A cicada is 8 cm across, which is a few pixels at the far end of a hall. They fly larger while they are targets.
@@ -78,7 +79,7 @@ bool ATidePawn::StartGuns()
     R.Watch=R.MapOpen=R.HoldLift=R.Deliberate=false;
     Focus=INDEX_NONE;Tip=0;Quiet=0;
     Page(EPage::Walk);
-    BellSound(TEXT("LacquerDraw"));
+    if(!TorridSteamVoice(this,0))BellSound(TEXT("LacquerDraw"));
     Bell.Hint=TEXT("Shoot the cicadas. The flock leaves its roost every few seconds.");
     Bell.HintTime=5;
     StreetGuns(0);

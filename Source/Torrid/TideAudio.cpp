@@ -682,7 +682,7 @@ void UTideAudio::SpeechFinished(UAudioComponent* Finished)
 }
 
 UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, const FVector& Position,
-                                  USceneComponent* Parent, float Level, float Pitch)
+                                  USceneComponent* Parent, float Level, float Pitch, FName Bone)
 {
     // Inner and outer radii in cm, then low-pass cutoff at the outer edge.
     // The trial's warning must carry across the arena, even behind the player.
@@ -695,6 +695,7 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         {420, 4200, 4900}, // passing swarm
         {460, 2100, 7900}, // combat
         {420, 1900, 8500}, // in-world speech
+        {600, 4600, 9000}, // the player's own gun, also seen from behind
     };
     static_assert(UE_ARRAY_COUNT(Ranges) == int32(ESpace::Count));
     if (!Wave || Position.ContainsNaN() || (Parent && (!IsValid(Parent) || !Parent->IsRegistered())))
@@ -742,10 +743,20 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         A.ReverbDistanceMax = Range.Outer;
         A.ReverbWetLevelMin = .035f;
         A.ReverbWetLevelMax = .17f;
+        if (Space == ESpace::Gun)
+        {
+            // Its parts are 25 to 60 cm from the ear. The radius above would flatten them all to the middle of the head.
+            A.NonSpatializedRadiusStart = 4.f;
+            A.NonSpatializedRadiusEnd = 1.f;
+            // The player's own body would count as a wall.
+            A.bEnableOcclusion = false;
+            // The files are dry. The street answers here.
+            A.ReverbWetLevelMin = .09f;
+        }
     }
     Wave->AttenuationSettings = Profile;
     if (Parent)
-        return UGameplayStatics::SpawnSoundAttached(Wave, Parent, NAME_None, Position,
+        return UGameplayStatics::SpawnSoundAttached(Wave, Parent, Bone, Position,
             EAttachLocation::KeepRelativeOffset, true, Level, Pitch, 0.f, Profile);
     return UGameplayStatics::SpawnSoundAtLocation(this, Wave, Position, FRotator::ZeroRotator,
                                                    Level, Pitch, 0.f, Profile);
@@ -897,6 +908,72 @@ void UTideAudio::PlayCue(const FString& Name, const FVector* Position, USceneCom
     {
         Mix(.19f);
     }
+}
+
+bool UTideAudio::GunWarm(const FString& Name)
+{
+    if (const auto* Have = GunClips.Find(Name)) return Have->IsValid();
+    auto& Clip = GunClips.Add(Name);
+    TArray<uint8> Bytes;
+    const FString Path = FPaths::ProjectContentDir() / TEXT("AudioSource") / (Name + TEXT(".wav"));
+    if (FFileHelper::LoadFileToArray(Bytes, *Path, FILEREAD_Silent) && Bytes.Num() > TidePcm::HeaderBytes)
+    {
+        const uint8* H = Bytes.GetData();
+        const int32 Channels = H[22];
+        uint32 Rate, Data;
+        FMemory::Memcpy(&Rate, H + 24, 4);
+        FMemory::Memcpy(&Data, H + 40, 4);
+        if (!FMemory::Memcmp(H, "RIFF", 4) && !FMemory::Memcmp(H + 8, "WAVEfmt ", 8) && !FMemory::Memcmp(H + 36, "data", 4) &&
+            H[16] == 16 && H[20] == 1 && H[34] == 16 && Rate == 48000 && (Channels == 1 || Channels == 2) &&
+            Data == uint32(Bytes.Num() - TidePcm::HeaderBytes) && Data % (2 * Channels) == 0)
+            Clip = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>(MoveTemp(Bytes));
+    }
+    if (!Clip) UE_LOG(LogTemp, Warning, TEXT("Torrid audio needs 48 kHz 16-bit PCM in %s"), *Path);
+    return Clip.IsValid();
+}
+
+void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, FName Group, float Lead)
+{
+    if (bMasterMuted || !IsValid(Gun) || !Gun->IsRegistered() || !GunWarm(Name)) return;
+    const TSharedPtr<const TArray<uint8>, ESPMode::ThreadSafe> Data = GunClips.FindChecked(Name);
+    const int32 Channels = (*Data)[22], Frame = 2 * Channels;
+    const int32 Wait = FMath::RoundToInt32(FMath::Clamp(Lead, 0.f, 1.f) * 48000.f) * Frame;
+    auto* Wave = NewObject<USoundWaveProcedural>();
+    Wave->NumChannels = Channels;
+    Wave->SetSampleRate(48000);
+    const int32 Frames = (Wait + Data->Num() - TidePcm::HeaderBytes) / Frame;
+    Wave->SetNumFrames(Frames);
+    Wave->Duration = Frames / 48000.f;
+    // If the mixer runs out of voices, a click goes before a shot does.
+    Wave->Priority = Group == TEXT("GunShot") ? 8.f : 1.f;
+    Wave->OnSoundWaveProceduralUnderflow.BindLambda([Data, Wait, Offset = TidePcm::HeaderBytes](USoundWaveProcedural* Stream, int32 Samples) mutable
+    {
+        if (Wait > 0)
+        {
+            TArray<uint8> Silence;
+            Silence.SetNumZeroed(Wait);
+            Stream->QueueAudio(Silence.GetData(), Wait);
+            Wait = 0;
+        }
+        const int32 Count = FMath::Min(FMath::Max(8192, Samples * 2), Data->Num() - Offset);
+        if (Count > 0) Stream->QueueAudio(Data->GetData() + Offset, Count);
+        Offset += FMath::Max(0, Count);
+    });
+    // The echo gives way to the player's voice by 3 dB. The shot and the metal never do.
+    const float Level = .88f * (Group == TEXT("GunTail") && Speech.IsValid() ? .71f : 1.f);
+    UAudioComponent* Voice = Channels == 1 ? Emit(Wave, ESpace::Gun, FVector::ZeroVector, Gun, Level, 1.f, Bone)
+                                           : UGameplayStatics::SpawnSound2D(this, Wave, Level);
+    if (!Voice) return;
+    Voice->ComponentTags.Add(Group);
+    if (bTrial) Voice->ComponentTags.Add(TEXT("TrialAudio"));
+    Voice->StopDelayed(Wave->Duration + .08f);
+    Cues.RemoveAllSwap([](const TWeakObjectPtr<UAudioComponent>& Item) { return !Item.IsValid(); });
+    Cues.Emplace(Voice);
+}
+
+void UTideAudio::GunStop(FName Group, float Fade)
+{
+    TidePcm::FadeGroup(Cues, Group, Fade);
 }
 
 void UTideAudio::StormCall(USceneComponent* Leader)
