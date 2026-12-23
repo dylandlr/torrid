@@ -136,10 +136,22 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
 #if !UE_BUILD_SHIPPING
     RiggerGrounded=false;
 #endif
-    double Bob=Prefs[3]?0:.019*FMath::Sin(R.Walk*4.62);
+    static const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
+    double Bob=OldView&&!Prefs[3]?.019*FMath::Sin(R.Walk*4.62):0.;
     // In world space the upper floors are instanced at the same reference.
     At=Anchor+Z(R.Floor<0?R.Here-R.Shift:R.In,1.64+Bob+(R.Floor<0?R.Ground:0.))*100.;
-    Angle=R.Look; Fov=78+4*Prefs[1];
+    Angle=R.Look; Fov=OldView?78+4*Prefs[1]:ViewHands::WorldFov(Prefs[1]);
+    ViewHands::FEye Stride;
+    if(!OldView)
+    {
+        ViewHands::FWalk Now;
+        Now.Dt=GetWorld()->GetDeltaSeconds();
+        Now.Pitch=R.Look.Pitch;Now.Yaw=R.Look.Yaw;
+        const V Pace=R.CamMove.GetRotated(-R.Look.Yaw);
+        Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=R.Walk;Now.Ground=R.Ground;
+        Now.Still=Prefs[3]!=0;
+        Stride=ViewHands::Player().Step(Now);
+    }
     if(R.InspectKind>=0){R.BenchView(At,Angle,Fov);Eye->SetFieldOfView(Fov);return;}
     if(R.Watch)if(auto* Insect=R.NearestCicada())
     {
@@ -252,6 +264,22 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         }
     }
 #endif
+    // The stride moves only the player's own eye: not the third-person camera, the tram or a study lens.
+    bool Own=!OldView&&!R.Cab&&Fov==ViewHands::WorldFov(Prefs[1]);
+#if !UE_BUILD_SHIPPING
+    Own=Own&&!RiggerView;
+#endif
+    if(Own)
+    {
+        const Z Side=FRotator(0.,R.Look.Yaw,0.).RotateVector(Z(0.,1.,0.));
+        At+=Side*Stride.Right+Z(0.,0.,Stride.Up);
+        // With a gun up, the picture must stay on the line of fire.
+        if(!Bell.Active)
+        {
+            Angle.Pitch+=Stride.Pitch;Angle.Yaw+=Stride.Yaw;Angle.Roll+=Stride.Roll;
+            Fov+=Stride.Fov;
+        }
+    }
     if(R.Cab && R.Floor<0)
     {
         const auto Dir=R.Look.Vector();
