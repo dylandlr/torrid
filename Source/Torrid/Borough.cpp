@@ -33,6 +33,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "UnrealClient.h"
+#include "ContentStreaming.h"
 
 namespace VeyMetro
 {

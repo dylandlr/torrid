@@ -10,6 +10,9 @@
 // Optional unattended run. Exercise the same choice, save and interaction paths with a separate slot.
 void ATidePawn::SnapTest()
 {
+#if WITH_EDITOR && !UE_BUILD_SHIPPING
+#include "VeyReview.inl"
+#endif
 #if !UE_BUILD_SHIPPING || WITH_EDITOR
     if(Shot==TEXT("Reel")) {ReelTick();return;}
 #endif

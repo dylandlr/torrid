@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Torrid • Before and after</title>
+<style>
+@font-face{font-family:Barlow;src:url("../../Content/Story/Ink/BarlowCondensed-SemiBold.ttf")}
+*{box-sizing:border-box}body{margin:0;color:#f6eed7;background:#0a1218 url("../../Content/Story/Ink/Soundings.png") center top/cover fixed;font:18px Georgia,serif;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;background:#07121cc4;z-index:-1}
+main{padding:clamp(15px,3.2vw,76px);max-width:3350px;margin:auto}
+a{color:inherit;text-underline-offset:4px}a:hover,button:hover{color:#93e3d6}
+header,nav,figcaption,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,figcaption,footer{justify-content:space-between}
+header,button,select,figcaption,footer{font:clamp(17px,1.4vw,26px) Barlow,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+header img{display:block;width:clamp(140px,16vw,320px)}
+nav{gap:6px;max-width:100%}button,select{background:#0c171df0;border:1px solid #d1b07777;padding:9px;color:inherit;cursor:pointer;min-height:46px}
+button{min-width:46px}select{max-width:100%;text-transform:none}
+:focus-visible{outline:3px solid #95e4d4;outline-offset:2px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:1.8vw;margin:2vw auto}
+figure{margin:0;min-width:0}figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;box-shadow:0 12px 24px #0007;cursor:zoom-in}
+figcaption{margin-bottom:12px;color:#dabc86}figure+figure figcaption{color:#8fdbcd}small{color:#c8cdc2;font-size:80%}
+footer{border-top:1px solid #d1b07766;padding:20px 0;color:#dabc86}
+h1{font:normal clamp(25px,3vw,50px) Georgia,serif;margin:1.6vw 0 0}
+@media(max-width:890px){section{grid-template-columns:1fr;gap:24px;margin:20px 0}nav{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;width:100%}h1{margin-top:24px}footer{font-size:16px}}
+</style>
+<main><header><img alt="Torrid" src="../../Content/Story/Ink/Logotype.png"><nav><button aria-label="Previous screen" id="prev">←</button>
+<select id="pick" aria-label="Screen"><option value="Title">01 · Menus / Title</option>
+<option value="EmptyFiles">02 · Menus / Empty story files</option>
+<option value="Files">03 · Menus / Story files</option>
+<option value="Continue">04 · Menus / Continue</option>
+<option value="SaveUnavailable">05 · Menus / Save unavailable</option>
+<option value="Settings">06 · Menus / Settings</option>
+<option value="Pad">07 · Menus / Controller settings</option>
+<option value="Confirm">08 · Menus / Start over</option>
+<option value="Opening">09 · Menus / Opening film</option>
+<option value="OriginClerk">10 · Story / City clerk</option>
+<option value="OriginRigger">11 · Story / Canal rigger</option>
+<option value="OriginMedic">12 · Story / Ward medic</option>
+<option value="Intro">13 · Story / The clerk’s summons</option>
+<option value="Walk">14 · Story / The Exchange</option>
+<option value="Saved">15 · Story / Story saved</option>
+<option value="SaveFailed">16 · Story / Save failed</option>
+<option value="Pause">17 · Story / Intermission</option>
+<option value="Listen">18 · Story / Listen</option>
+<option value="Prompt">19 · Story / Approach Iona</option>
+<option value="Iona">20 · Story / Iona</option>
+<option value="Lens">21 · Story / Through the lens</option>
+<option value="Book">22 · Journal / Field journal</option>
+<option value="BookLeaf">23 · Journal / Later entries</option>
+<option value="Inventory">24 · Journal / Personal effects</option>
+<option value="Seed">25 · Journal / Pear stone</option>
+<option value="Spent">26 · Journal / Spent and given items</option>
+<option value="FinderNear">27 · Photography / Glass plate camera</option>
+<option value="Finder">28 · Photography / In focus</option>
+<option value="Album">29 · Photography / Four views of Vey</option>
+<option value="AlbumUnfound">30 · Photography / Missing plate</option>
+<option value="Deck">31 · Districts / Little Mercy</option>
+<option value="DeckBook">32 · Districts / Deck plan</option>
+<option value="Vault">33 · Districts / Undercroft</option>
+<option value="VaultBook">34 · Districts / Undercroft plan</option>
+<option value="Market">35 · Districts / Dry Quay</option>
+<option value="Crouch">36 · Districts / Stealth</option>
+<option value="Threat">37 · Districts / Heron nearby</option>
+<option value="Alarm">38 · Districts / Archive locked</option>
+<option value="MarketBook">39 · Districts / Market streets</option>
+<option value="Wards">40 · Six Wards / Six Wards</option>
+<option value="StreetMap">41 · Six Wards / The Empty Seat</option>
+<option value="Residents">42 · Six Wards / Residents of Vey</option>
+<option value="Follow">43 · Six Wards / Tracking a resident</option>
+<option value="Postcard">44 · Six Wards / Postcard camera</option>
+<option value="Loft">45 · Six Wards / Upper room</option>
+<option value="LoftFound">46 · Six Wards / Examined record</option>
+<option value="Bridge">47 · Six Wards / Service bridge</option>
+<option value="Workshop">48 · Six Wards / Workshop trial</option>
+<option value="Port">49 · Harbour / Port streets</option>
+<option value="Chart0">50 · Harbour / Islands</option>
+<option value="Chart1">51 · Harbour / Addresses</option>
+<option value="Chart2">52 · Harbour / People</option>
+<option value="Chart3">53 · Harbour / Favours</option>
+<option value="Shop">54 · Harbour / Shop floor plan</option>
+<option value="Cab">55 · Harbour / Steam cab</option>
+<option value="CabInside">56 · Harbour / Cab view</option>
+<option value="Boat">57 · Harbour / Canal launch</option>
+<option value="BoatInside">58 · Harbour / Launch view</option>
+<option value="Bell">59 · The Ninth Bell / Combat</option>
+<option value="Still">60 · The Ninth Bell / Time held</option>
+<option value="BellPause">61 · The Ninth Bell / Trial paused</option>
+<option value="Defeat">62 · The Ninth Bell / Defeat</option>
+<option value="Victory">63 · The Ninth Bell / Victory</option>
+<option value="ArchiveEmpty">64 · Endings / Collected endings</option>
+<option value="Archive">65 · Endings / Unlocked memories</option>
+<option value="End">66 · Endings / After the sale</option>
+<option value="EndingView">67 · Endings / Closing view</option>
+<option value="Letter">68 · Endings / A letter from the quay</option>
+<option value="Region-Ash">69 · Greater Vey / Kettle Mile</option>
+<option value="Region-Listen">70 · Greater Vey / Testimony</option>
+<option value="Region-Tram">71 · Greater Vey / Regional tram</option>
+<option value="Region-Orr">72 · Greater Vey / Orr &amp; Finch</option>
+<option value="Region-Receipt">73 · Greater Vey / Claim receipt</option>
+<option value="Region-Reeds">74 · Greater Vey / Nine Reeds</option>
+<option value="Region-Phial">75 · Greater Vey / Pressure phial</option>
+<option value="Region-Address">76 · Greater Vey / Street address</option>
+<option value="Region-Lobby">77 · Greater Vey / Ground floor</option>
+<option value="Region-Lift">78 · Greater Vey / Lift selector</option>
+<option value="Region-Upper">79 · Greater Vey / Upper floor</option>
+<option value="Region-Gauge">80 · Greater Vey / Well pressure</option>
+<option value="Region-Valve">81 · Greater Vey / Pressure test</option>
+<option value="Region-Street">82 · Greater Vey / Tram hall</option>
+<option value="Region-Guide">83 · Greater Vey / Service directions</option>
+<option value="Region-Bench">84 · Greater Vey / Service casing</option>
+<option value="Region-Movement">85 · Greater Vey / Winding train</option>
+<option value="Region-Loupe">86 · Greater Vey / Cicada loupe</option>
+<option value="Region-Detail">87 · Greater Vey / Magnified loupe</option>
+<option value="Region-Hoopoe">88 · Greater Vey / Signal post</option>
+<option value="Region-Signal">89 · Greater Vey / Pressure signal</option>
+<option value="Region-Cab">90 · Greater Vey / Greater Vey cab</option>
+<option value="Region-Grate">91 · Greater Vey / Sewer entrance</option>
+<option value="Region-Sewer">92 · Greater Vey / Eighteen cups</option>
+<option value="Region-Cache">93 · Greater Vey / Ration cache</option>
+<option value="Region-Record">94 · Greater Vey / Recovered record</option>
+<option value="Region-Decision">95 · Greater Vey / Who gets an address?</option>
+<option value="Region-Order">96 · Greater Vey / Repair order</option>
+<option value="Region-Docket">97 · Greater Vey / Market docket</option>
+<option value="Region-Slip">98 · Greater Vey / Read docket</option>
+<option value="Region-Tap">99 · Greater Vey / Water fixture</option>
+<option value="Region-Draw">100 · Greater Vey / Water drawn</option></select><button id="next" aria-label="Next screen">→</button></nav></header>
+<h1 aria-live="polite"></h1>
+<section><figure><figcaption>Previous design <small>1600 × 900</small></figcaption><a><img alt="Previous design"></a></figure>
+<figure><figcaption>Current design <small>1600 × 900</small></figcaption><a><img alt="Current design"></a></figure></section>
+<footer><a href="Screen%20studies.html">Visual guide studies</a><small>Use ← and → to browse or open either image at full size</small><a href="../../Previews/Interface/index.html">All screens</a></footer></main>
+<script>
+const pick=document.querySelector('#pick'),files=[...pick.options].map(opt=>opt.value);
+function show(){
+ const i=Math.max(0,files.indexOf(location.hash.slice(1)));pick.selectedIndex=i;
+ const title=pick.options[i].text.split(' / ').slice(1).join(' / ');
+ document.querySelector('h1').textContent=title;
+ document.querySelectorAll('figure a').forEach((a,n)=>{
+   a.href=["../../Previews/Interface/previous/","../../Previews/Interface/shots/"][n]+files[i]+'.png';
+   const img=a.querySelector('img');img.alt=title+(n?' • Current':' • Previous');img.src=a.href;
+ });
+}
+function step(diff){location.hash=files[(pick.selectedIndex+diff+files.length)%files.length]}
+pick.onchange=()=>location.hash=pick.value;
+document.querySelector('#prev').onclick=()=>step(-1);
+document.querySelector('#next').onclick=()=>step(1);
+window.onkeydown=e=>{if(e.altKey||e.metaKey||e.ctrlKey||e.target===pick)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}};
+window.onhashchange=show;show();
+</script></html>
