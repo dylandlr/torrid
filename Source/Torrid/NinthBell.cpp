@@ -592,8 +592,8 @@ void ATidePawn::BellTest()
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("LacquerShots")))
     {
-        // One gun alone, one saved picture a frame at 60 steps a second: hold, two shots, an early reload, hold.
-        // With -Capstan the second pull of the trigger is held for six shots.
+        // One gun alone, one saved picture a frame at 60 steps a second: hold, four shots, an early reload, hold.
+        // With -Capstan it is one shot, then the trigger held for six.
         static const bool Drum=FParse::Param(FCommandLine::Get(),TEXT("Capstan"));
         const int Step=InputStep++-1;
         if(Step<300)
@@ -607,7 +607,7 @@ void ATidePawn::BellTest()
                 if(const double Away=(M.At-Position).Size();M.Health>0 && Away<Nearest){Nearest=Away;Want=(M.At-Position).Rotation();}
             View=Step?FMath::RInterpTo(View,Want,1.f/60,9.f):FRotator(2,0,0);
             const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?128:110)?10:0;
-            BellStep(1.f/60,Command,Step==40||Step==75||(Drum&&Step>62&&Step<120));
+            BellStep(1.f/60,Command,Drum?Step==40||(Step>62&&Step<120):Step>=40&&Step<100&&(Step-40)%15==0);
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
             return;
         }

@@ -9,12 +9,19 @@ This is the reference for Source/Torrid/SteamPistol.cpp, which does the same sum
 import argparse, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from grip import Hand, POP, turn
+from grip import Hand, POP, opened, turn
 import grip
 
 HOLD = dict(at=(8.2, 30.5, -8.6), pitch=1.0, yaw=2.2, roll=5.0)           # chamber place and attitude in the eye's frame
 LEAN = dict(at=(6.0, 31.0, -7.5), pitch=14.0, yaw=24.0, roll=20.0)          # brought in and turned to show the clip
 ROTARY = dict(at=(10.0, 46.5, -7.2), pitch=2.5, yaw=8.0, roll=3.0), dict(at=(6.5, 39.0, -14.5), pitch=4.0, yaw=16.0, roll=6.0)      # the Capstan's, from the big gear
+
+
+# How the left hand comes to the Capstan's hopper: up from below, then in from the left with the fingers open. SteamGun::Rotary has the same.
+FROM, SIDE, OPENINGS = np.array((-4.0, -7, -24)), np.array((-8.0, -2, 1)), 3
+
+
+def ease(t, a, b): k = min(1, max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k)
 
 
 def mat(r=np.eye(3), t=(0, 0, 0)): m = np.eye(4); m[:3, :3] = r; m[:3, 3] = t; return m
@@ -51,18 +58,30 @@ class Pose:
         self.item = item; d = np.load(os.path.join(folder, 'hand.npz')); self.rest = {str(n): m for n, m in zip(d['bones'], d['rest'])}; self.hands = {}
         for key, side, name in (('grip', '.R', 'fit'), ('press', '.R', 'press'), ('pinch', '.L', 'pinch')):
             h = Hand(d, side, 40); x = np.load(os.path.join(folder, name + '.npz'))['x']; R = h.wrist(x); self.hands[key] = (mat(R, x[3:6] - R @ h.pivot), h.deltas(x[6:]))
+        self.open = [h.deltas(opened(x, k / OPENINGS)[6:]) for k in range(OPENINGS + 1)]                       # the loop ends on the left hand
     def side(self, key, gun, side):
         wrist, fingers = self.hands[key]; hand = gun @ wrist; out = {k + side: v for k, v in arm(self.rest, hand, side).items()}; out.update({n: hand @ m for n, m in fingers.items()}); return out
-    def bones(self, gun, trigger=0, clip=None):
+    def reaching(self, gun, on):
+        """The Capstan's left hand part way: 0 away, 1 on the hopper."""
+        wrist = self.hands['pinch'][0]; hand = gun @ wrist; hand[:3, 3] += FROM * (1 - ease(on, 0, .7)) + SIDE * (1 - ease(on, .3, 1)); f = (1 - ease(on, .5, 1)) * OPENINGS; i = min(OPENINGS - 1, int(f)); f -= i
+        out = {k + '.L': v for k, v in arm(self.rest, hand, '.L').items()}
+        for n in self.open[0]:
+            if not n.startswith('hand'): a, b = self.open[i][n], self.open[i + 1][n]; qa, qb = quat(a[:3, :3]), quat(b[:3, :3]); q = qa * (1 - f) + qb * f * (1 if qa @ qb >= 0 else -1); out[n] = hand @ mat(rotation(q), a[:3, 3] * (1 - f) + b[:3, 3] * f)
+        return out
+    def bones(self, gun, trigger=0, clip=None, on=1):
         a = self.side('press' if trigger > .5 else 'grip', gun, '.R')
         if clip is not None:
             if self.item == 'lacquer' and clip[0, 3] > POP[0]: clip = mat(t=POP)                         # the latch draws the clip home out of the fingers
-            a.update(self.side('pinch', gun @ clip, '.L'))
+            a.update(self.side('pinch', gun @ clip, '.L') if on >= 1 else self.reaching(gun, on))
         return a
 
 
 def quat(R):
     from scipy.spatial.transform import Rotation; q = Rotation.from_matrix(R).as_quat(); return q * (1 if q[3] >= 0 else -1)
+
+
+def rotation(q):
+    from scipy.spatial.transform import Rotation; return Rotation.from_quat(q).as_matrix()
 
 
 def table(folder, item='lacquer'):
@@ -75,6 +94,10 @@ def table(folder, item='lacquer'):
     names = [n for n in pose.hands['grip'][1] if not n.startswith('hand')]; out.append('static const char* const Fingers[]={%s};' % ','.join('"%s"' % n[:-2] for n in names))
     for key, tag in (('grip', 'Grip'), ('press', 'Press'), ('pinch', 'Pinch')):
         wrist, D = pose.hands[key]; side = '.L' if key == 'pinch' else '.R'; out.append(f'static const M {tag}Hand={row(wrist)};'); out.append(f'static const M {tag}Fingers[]={{'); out += ['    %s,' % row(D[n[:-2] + side]) for n in names]; out.append('};')
+    if item == 'capstan':
+        out.append(f'static const M OpenFingers[{OPENINGS}][{len(names)}]={{ // the left hand let go by thirds')
+        for D in pose.open[1:]: out.append('    {'); out += ['    %s,' % row(D[n[:-2] + '.L']) for n in names]; out.append('    },')
+        out.append('};')
     open(os.path.join(root, 'Source/Torrid', 'SteamGrip.inl' if item == 'lacquer' else 'CapstanGrip.inl'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 
 

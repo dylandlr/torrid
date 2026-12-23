@@ -264,7 +264,7 @@ namespace SteamPistol
                 const M* const Parts[]={&A.Clavicle,&A.Upper,&A.Lower,&A.Twist1,&A.Twist2,&A.Hand};
                 for(int32 I=0;I<ArmParts;++I)Move[Side*PerSide+I]=Flip(*Parts[I]);
                 for(int32 I=0;I<FingerCount;++I)
-                    Move[Side*PerSide+ArmParts+I]=Flip(A.Hand*(Side?Kit.Pinch.Fingers[I]:Mix(Kit.Grip.Fingers[I],Kit.Press.Fingers[I],Press)));
+                    Move[Side*PerSide+ArmParts+I]=Flip(A.Hand*(Side?LeftFinger(Kit,I,Load):Mix(Kit.Grip.Fingers[I],Kit.Press.Fingers[I],Press)));
             }
             // No reload, no left arm: park it behind the eye.
             if(Load<=0 || Load>Kit.LoadSeconds())

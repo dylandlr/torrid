@@ -78,16 +78,18 @@ namespace SteamGun
         double Take,Leave,Gone; // s into the clip: left hand on, letting go, and away
         double Pop;             // cm. The hand goes no nearer the shell than this; the latch does the rest
         FHands Grip,Press,Pinch;
+        V From,Side;            // cm. Where the left hand comes from: below first, then this far to the side of the hold
+        const M (*Open)[FingerCount]; // the left fingers let go by thirds, so that they close round what they take. Null: they stay as they are
         double LoadSeconds()const{return ClipSeconds+Reach;}
     };
     // Six ampoules. Solver: frame kick 12.7 mm.
     static const FGun BlackLacquer{6,.215,1.9,.25,.22,.05,1.27,6.,{0,-5,-7},
         {{8.2,30.5,-8.6},1,2.2,5},{{6.0,31.0,-7.5},14,24,20},1.58,1.9,.13,1.46,1.8,1.4,
-        {Lacquer::GripHand,Lacquer::GripFingers},{Lacquer::PressHand,Lacquer::PressFingers},{Lacquer::PinchHand,Lacquer::PinchFingers}};
+        {Lacquer::GripHand,Lacquer::GripFingers},{Lacquer::PressHand,Lacquer::PressFingers},{Lacquer::PinchHand,Lacquer::PinchFingers},{-9,-7,-24},{},nullptr};
     // Twenty capsules, five barrels. Solver: kick 3.9 mm, and the wheel takes 44 of every 100 parts of the climb.
     static const FGun Rotary{20,.17,2.3,.25,.22,.034,.39,1.6,{0,-16,-10},
         {{10,46.5,-7.2},2.5,8,3},{{6.5,39.0,-14.5},4,16,6},1.9,2.25,.04,1.86,2.15,0,
-        {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers}};
+        {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers},{-4,-7,-24},{-8,-2,1},Capstan::OpenFingers};
     constexpr int RotarySlot=4; // Bell.Weapon: 0 is the Black Lacquer, 1 to 3 are the older pieces
     inline const FGun& Kit(int Weapon){return Weapon==RotarySlot?Rotary:BlackLacquer;}
     inline bool Loads(int Weapon){return Weapon==0 || Weapon==RotarySlot;}
@@ -174,12 +176,27 @@ namespace SteamGun
         auto Rolled=[&](double K){return Pivot(About(Axis,Twist*K),E)*Fore;};
         return {{{},S-S0},Upper,Rolled(0),Rolled(.32),Rolled(.64),Hand};
     }
+    // 0 while the left hand is away, 1 while it holds the clip or the hopper.
+    inline double Holding(const FGun& G,double Load)
+    {
+        const double T=ClipTime(G,Load),In=(T+G.Reach)/(G.Take+G.Reach),Out=(G.Gone-T)/(G.Gone-G.Leave);
+        const double K=In<Out?In:Out;return K<0?0:K>1?1:K;
+    }
     // The left hand rides on the clip or the hopper. It comes from below and to the left, and leaves the same way. On the
     // Black Lacquer it never goes nearer the shell than where the clip springs out to: the latch draws the last stretch.
     inline M LeftHand(const FGun& G,const M& Gun,M Clip,double Load)
     {
         if(G.Pop>0 && Clip.T.X>-G.Pop)Clip={{},{-G.Pop,0,0}};
-        const double T=ClipTime(G,Load),Away=1-Ease(T,-G.Reach,G.Take)*(1-Ease(T,G.Leave,G.Gone));
-        M H=Gun*Clip*G.Pinch.Hand;H.T=H.T+V{-9,-7,-24}*Away;return H;
+        const double On=Holding(G,Load);
+        M H=Gun*Clip*G.Pinch.Hand;
+        H.T=H.T+G.From*(1-Ease(On,0,G.Open?.7:1))+G.Side*(1-Ease(On,.3,1));
+        return H;
+    }
+    inline M LeftFinger(const FGun& G,int I,double Load)
+    {
+        if(!G.Open)return G.Pinch.Fingers[I];
+        const double Free=3*(1-Ease(Holding(G,Load),.5,1));
+        const int Step=Free<1?0:Free<2?1:2;
+        return Mix(Step?G.Open[Step-1][I]:G.Pinch.Fingers[I],G.Open[Step][I],Free-Step);
     }
 }

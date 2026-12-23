@@ -79,6 +79,16 @@ def surface(name,fn,sides):
     assert all(GRAPH.has_material_usage(s,u) for u in USAGE) and s.get_editor_property('two_sided')==sides,name
     if verify:assert not GRAPH.recompile_material(s),name
     return s
+SKY=read('/Game/Court/qwantani_sunset_puresky_4k',ue.TextureCube)
+def mirror(m,y,orm):
+    """What the metal would mirror: Tools/GunMirror.ush. Mirror scales it, so a level can turn it down."""
+    pins={'Ray':m.node('ReflectionVectorWS',-1400,y),'Orm':orm,'Sky':m.node('TextureObject',-1400,y+140,texture=SKY,sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),
+          'Turn':m.node('Constant',-1400,y+280,r=72.),'Tint':m.rgb(-1400,y+380,(1.,.90,.78)),'Floor':m.rgb(-1400,y+520,(.42,.31,.22)),
+          'Gain':m.node('ScalarParameter',-1400,y+660,parameter_name='Mirror',default_value=.8)}
+    shader=m.node('Custom',-1020,y+200,description='Gun mirror',code=(Path(__file__).resolve().parent/'GunMirror.ush').read_text(encoding='utf-8-sig'),
+                  inputs=[props(ue.CustomInput(),input_name=k) for k in pins],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
+    for pin,n in pins.items():mat.wire(n,shader,pin)
+    return shader
 def lacquer(m):
     def sample(role,y,kind):return m.node('TextureSample',-1020,y,texture=maps[role],sampler_type=kind)
     ST=ue.MaterialSamplerType
@@ -87,15 +97,18 @@ def lacquer(m):
     m.outputs[MP.MP_BASE_COLOR]=d;m.outputs[MP.MP_NORMAL]=n
     m.outputs[MP.MP_AMBIENT_OCCLUSION]=m.channel(orm,-620,-160,'r')
     m.outputs[MP.MP_ROUGHNESS]=m.channel(orm,-620,0,'g')
-    m.outputs[MP.MP_METALLIC]=m.channel(orm,-620,160,'b')
+    metal=m.outputs[MP.MP_METALLIC]=m.channel(orm,-620,160,'b')
     # The brine's own light. Glow lets a level turn it down without another bake.
-    m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value=2.))
+    glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value=4. if NAME=='Capstan' else 2.))
+    m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Add',-160,330,glow,m.binary('Multiply',-420,1000,mirror(m,1000,orm),m.binary('Multiply',-700,1000,d,metal)))
 def glass(m):
     props(m.asset,blend_mode=ue.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     m.outputs[MP.MP_BASE_COLOR]=m.rgb(-560,-300,(.55,.72,.70))
     m.outputs[MP.MP_ROUGHNESS]=m.node('Constant',-320,-80,r=.06)
     m.outputs[MP.MP_SPECULAR]=m.node('Constant',-320,80,r=.5)
-    m.outputs[MP.MP_OPACITY]=m.binary('Add',-320,260,m.binary('Multiply',-540,260,m.node('Fresnel',-760,260,exponent=4.,base_reflect_fraction=.04),.55),.06)
+    edge=m.node('Fresnel',-760,260,exponent=3.,base_reflect_fraction=.05)
+    m.outputs[MP.MP_OPACITY]=m.binary('Add',-320,260,m.binary('Multiply',-540,260,edge,.75),.08)
+    m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Multiply',-320,600,mirror(m,600,m.rgb(-1400,460,(1.,.06,0.))),edge)      # else the glass is lost against a bright street
 palette={'M_'+NAME:surface('M_'+NAME,lacquer,False),'M_ArmouryGlass':surface('M_ArmouryGlass',glass,False)}      # each gun keeps its own copy of the glass
 
 mesh=fbx('SK_'+NAME)

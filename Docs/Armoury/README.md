@@ -84,6 +84,8 @@ A rotary steam gun built from the owner's own model and sketch. The name is a wo
 - **In the game** it is the fifth weapon of the clock trial (key 5): hold fire, 20 shots, 30 damage a shot, 2.3 s reload. `trial.py` wins in 16.4 s with 41 shots and 3 reloads, against 15.2 s for the Black Lacquer.
 - Build with `bake.py --item capstan`, `sound.py --item capstan`, then `Tools/ImportLacquer.ps1 -Gun Capstan` and again with `-Verify`.
 - Seen in Unreal on 23 December 2026: 43 assets pass the check and the clock trial passes with it in hand. Its bare steel and brass mirrored only the dark blue sky and read as navy, so `SteamPistol.cpp` gives this gun a warm light of its own (`Fill`), nearly all of it highlight, on its own lighting channel. Still open: the fingers pass through the glass for two or three frames as the left hand arrives, and the turning barrels are hard to see because all five look alike.
+- It was still far too dark in that film. The scene causes it, not the textures: reflections are screen space only, the sky light is tinted blue, and its lower half is black.
+- Written since, **not compiled or seen in Unreal yet**: `GunMirror.ush` adds the missing reflection to both guns' metal and glass (parameter `Mirror`; turn it down if the scene's own light is fixed). The left hand comes in open from the left and closes on the hopper, where the fist used to cut 20 mm into the glass. The deepest contact is now 3.8 mm, in the finished hold.
 
 ## Starling (look dropped)
 
