@@ -160,3 +160,25 @@ Pass 4 scores (`round_t1fix4/score.json`, `features.json`):
      - **Neck support**: in the reference back view, the vertical panel or ridge at the bottom of the cavity (smoothed away in round 1). Rebuild it as a separate padded brace or strap from the lower back rim under the medallion, curving under the occiput onto the back of the neck. It must clear the collar at turn ±60° and nod ±30°. Codex's neck support (collection 09) is the starting point. Say what the shape is based on.
      - Show both from below and behind with the head ghosted, plus a section cut.
      - Keep the open dark back readable. The brace sits low and recessed inside the cavity, and no protruding flap comes back. The cushions fill the 1.0–1.5 cm gap, so the helmet looks worn, not floating. Add an inside view (looking up into the shell) and a back 3/4 view. If the brace hides the open back, render with and without it side by side for dyl to choose.
+
+## Round 2 status (02:50Z, paused for Old Chimes round 14 until "Unreal free")
+Done:
+- Face landmarks on the OakumLeather head (`face_probe.py`, `work/face.json`): eyes L (3.20, −9.43, 164.33), R (−3.40, −9.34, 164.34); nose tip z 161.0; mouth z 156.5; menton about 152.5; head top 177.0; back y 10.03.
+- `fix_t1.py` round 2: try 1's own colour, metal and normal maps, with only the leather roughness changed (≥ 0.66 where Tripo's metal channel < 0.45). The right wheel is a ship's wheel: 8 spokes past the rim to turned pegs, a rim ring and a hub, no teeth.
+- `fit2_oakum.py` pass 1 (on the old round 1 surface): scale 30 / 32 / 30 (Codex's ref 28.3 / 30 / 26.9).
+  - Lens centre vs eye: L (+2.2, +2.2) mm, R (−2.8, +1.2) mm. The lenses sit 2.7 cm in front of the lash line.
+  - Lens openings 4.3 × 3.4 cm (85 % of try 1).
+  - Speaker vs mouth: (+1.2, −2.2) mm; 3.6 cm in front of the lips.
+  - Skin clearance median 1.36 cm, p5 0.31 cm.
+  - Size 20.8 × 26.1 × 29.5 cm, 9–12 % over Codex's. The chin sat 3.6 cm under the menton.
+Next, when free:
+1. Rerun the fit (pass 2 is already coded): jaw 20 % shorter below the mouth line (a change from the reference's long chin, to be shown side by side); a centre-ray penetration test, so eye and neck openings no longer count as hits; lashes no longer used as obstacles; push-only final passes so the cushions sit inside the shell; LOD2 budgets cut.
+2. `fit2_views.py` (24 stills) and `collar_check.py` (neutral, turn ±60°, nod ±30°, long coat on).
+3. Outer-shell closure:
+   - Build the patch at the interpolated OUTER radius, not tucked under. Overlap ring: 3 cells, at +1.5 mm over the shell edge, so it covers the notch rim.
+   - UVs: map the patch's (az, el) onto the largest pure-leather square in try 1's colour map, so the patch shows try 1's own pebbled leather at the same texel density.
+   - Test: true 90° profiles with backface culling on every material; and a radial-map gap count in the jaw region (|az| 70–128°, el ≥ −62°), which must be 0.
+4. Pipes: trace the routes on a high-pass radial relief image (ridges that are metal-masked, long and thin). Rebuild them as curve tubes, radius 0.45–0.5 cm, copper (0.72, 0.36, 0.20), roughness 0.3, with collars (r × 1.35, 1.2 cm long) at the ends and every ~6 cm. They will be separate objects.
+5. Mouthpiece: per-vertex colour from try 1's texture. Bright filigree becomes polished brass (0.86, 0.64, 0.30, roughness 0.22) displaced 3 mm outward along the normal; dark texels stay near-black holes.
+6. Re-bake: Cycles normal bake, high to LOD0 (cage extrusion 0.5 cm, max ray 1 cm, 2048²). LOD1 and LOD2 reuse it (same UVs).
+7. The PR 23 still issues (Saved/AAA/Queue.md) after the helmet, in the next unreal slot.

@@ -10,6 +10,7 @@ Also: mouthpiece separated as its own object."""
 import bpy,bmesh,sys,math
 import numpy as np
 from mathutils import Vector,Matrix
+bpy.context.preferences.filepaths.save_version=0
 a=sys.argv[sys.argv.index('--')+1:];NPZ,OUT=a[0],a[1]
 s=bpy.context.scene;H=bpy.data.objects['Helmet_T1']
 z=np.load(NPZ);R=z['R'];NN=z['N'];AZ=z['AZ'];EL=z['EL'];C=Vector(z['c'].tolist())
@@ -37,42 +38,20 @@ nt=leather.node_tree;tc=nt.nodes.new('ShaderNodeTexCoord');vo=nt.nodes.new('Shad
 vo.feature='DISTANCE_TO_EDGE'
 bu=nt.nodes.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.28;bu.inputs['Distance'].default_value=.0008
 nt.links.new(tc.outputs['Object'],vo.inputs['Vector']);nt.links.new(vo.outputs['Distance'],bu.inputs['Height']);nt.links.new(bu.outputs['Normal'],lb.inputs['Normal'])
-# ---------- 5: Tripo material split by a brass mask
+# ---------- 5 (round 2): keep try 1's own colour, metal and normal maps; only leather roughness changes
 tm=H.data.materials[0];T=tm.node_tree;P=[n for n in T.nodes if n.type=='BSDF_PRINCIPLED'][0]
-ctex=[l.from_node for l in T.links if l.to_socket==P.inputs['Base Color']][0]
-def node(t,**kw):
-    n=T.nodes.new(t)
-    for k,v in kw.items():setattr(n,k,v)
-    return n
 def math_(op,a_,b_):
-    n=node('ShaderNodeMath',operation=op)
-    for i,v in enumerate((a_,b_)):
-        if isinstance(v,(int,float)):n.inputs[i].default_value=v
-        else:T.links.new(v,n.inputs[i])
+    n=T.nodes.new('ShaderNodeMath');n.operation=op
+    for i_,v_ in enumerate((a_,b_)):
+        if isinstance(v_,(int,float)):n.inputs[i_].default_value=v_
+        else:T.links.new(v_,n.inputs[i_])
     return n.outputs[0]
-sep=node('ShaderNodeSeparateColor',mode='HSV');T.links.new(ctex.outputs['Color'],sep.inputs['Color'])
-h,sa,v=sep.outputs[0],sep.outputs[1],sep.outputs[2]
 msrc=[l.from_socket for l in T.links if l.to_socket==P.inputs['Metallic']]
-hue_m=math_('MULTIPLY',math_('MULTIPLY',math_('GREATER_THAN',h,.04),math_('LESS_THAN',h,.18)),math_('MULTIPLY',math_('GREATER_THAN',sa,.18),math_('GREATER_THAN',v,.16)))
-m=math_('GREATER_THAN',msrc[0],.45) if msrc else hue_m   # Tripo's own metal channel; the hue test also caught leather grain highlights
-hl=node('ShaderNodeHueSaturation');hl.inputs['Saturation'].default_value=.30;hl.inputs['Value'].default_value=.75;T.links.new(ctex.outputs['Color'],hl.inputs['Color'])
-hb=node('ShaderNodeHueSaturation');hb.inputs['Saturation'].default_value=1.35;hb.inputs['Value'].default_value=2.2;T.links.new(ctex.outputs['Color'],hb.inputs['Color'])
-mix=node('ShaderNodeMix',data_type='RGBA');T.links.new(m,mix.inputs[0]);T.links.new(hl.outputs['Color'],mix.inputs[6]);T.links.new(hb.outputs['Color'],mix.inputs[7])   # colour A/B sockets (names repeat per type)
-warm=node('ShaderNodeMix',data_type='RGBA');warm.inputs[0].default_value=.35;T.links.new(hb.outputs['Color'],warm.inputs[6]);warm.inputs[7].default_value=(.78,.55,.24,1)
-T.links.new(warm.outputs[2],mix.inputs[7])
-T.links.new(mix.outputs[2],P.inputs['Base Color'])
-def rewire(sock,fn):
-    ls=[l for l in T.links if l.to_socket==sock]
-    src=ls[0].from_socket if ls else None
-    if ls:T.links.remove(ls[0])
-    out=fn(src if src is not None else sock.default_value);T.links.new(out,sock)
-rewire(P.inputs['Roughness'],lambda g:math_('ADD',math_('MULTIPLY',math_('MAXIMUM',g,.74),math_('SUBTRACT',1.,m)),math_('MULTIPLY',math_('MULTIPLY',g,.85),m)))
-rewire(P.inputs['Metallic'],lambda b:math_('ADD',math_('MULTIPLY',b,0.),m))
-nm=[n for n in T.nodes if n.type=='NORMAL_MAP']
-if nm:T.links.new(math_('ADD',.45,math_('MULTIPLY',m,.55)),nm[0].inputs['Strength'])
-P.inputs['Specular IOR Level'].default_value=.35
-for k in ('Coat Weight','Sheen Weight'):
-    if k in P.inputs:P.inputs[k].default_value=0.
+rl=[l for l in T.links if l.to_socket==P.inputs['Roughness']]
+if msrc and rl:
+    g=rl[0].from_socket;T.links.remove(rl[0])
+    is_leather=math_('LESS_THAN',msrc[0],.45)                                # Tripo's metal channel: below .45 = leather
+    T.links.new(math_('ADD',math_('MULTIPLY',math_('MAXIMUM',g,.66),is_leather),math_('MULTIPLY',g,math_('SUBTRACT',1.,is_leather))),P.inputs['Roughness'])
 # ---------- mesh edits on the shell
 H.data.materials.append(recess)
 bm=bmesh.new();bm.from_mesh(H.data);bm.verts.ensure_lookup_table();bm.faces.ensure_lookup_table()
@@ -173,14 +152,19 @@ def ring(b,ri,ro_,z0,z1,seg=64):
         A_,B_=L[q],L[(q+1)%4]
         for k in range(seg):b.faces.new((A_[k],A_[(k+1)%seg],B_[(k+1)%seg],B_[k]))
 wb=bmesh.new()
-ring(wb,.040,.049,0,.010)
-for k in range(24):box(wb,.0535*math.cos(2*math.pi*k/24),.0535*math.sin(2*math.pi*k/24),.001,.009,.0065,.010,2*math.pi*k/24)
-for k in range(6):a_=2*math.pi*k/6;box(wb,.027*math.cos(a_),.027*math.sin(a_),.001,.008,.0065,.028,a_)
-bmesh.ops.create_cone(wb,cap_ends=True,segments=32,radius1=.014,radius2=.014,depth=.018,matrix=Matrix.Translation((0,0,.009)))
-bmesh.ops.create_cone(wb,cap_ends=True,segments=24,radius1=.006,radius2=.006,depth=.006,matrix=Matrix.Translation((0,0,.021)))
+# ship's wheel: rim ring, 8 spokes running past the rim to turned handle pegs, hub boss (no teeth)
+ring(wb,.036,.043,.001,.009)
+for k in range(8):
+    a_=2*math.pi*k/8+math.pi/8
+    box(wb,.030*math.cos(a_),.030*math.sin(a_),.0015,.0085,.0050,.042,a_)                      # spoke r .009 -> .051
+    for (r0,r1,rad) in ((.051,.056,.0034),(.056,.061,.0044),(.061,.064,.0030)):              # turned peg: neck, bulb, tip
+        m_=Matrix.Translation(((r0+r1)/2*math.cos(a_),(r0+r1)/2*math.sin(a_),.005))@Matrix.Rotation(a_,4,'Z')@Matrix.Rotation(math.pi/2,4,'Y')
+        bmesh.ops.create_cone(wb,cap_ends=True,segments=12,radius1=rad,radius2=rad,depth=r1-r0,matrix=m_)
+bmesh.ops.create_cone(wb,cap_ends=True,segments=32,radius1=.013,radius2=.013,depth=.016,matrix=Matrix.Translation((0,0,.008)))
+bmesh.ops.create_cone(wb,cap_ends=True,segments=24,radius1=.007,radius2=.005,depth=.008,matrix=Matrix.Translation((0,0,.019)))
 wm=bpy.data.meshes.new('Hub R wheel');wb.to_mesh(wm);wb.free();wm.materials.append(brass)
-wo=bpy.data.objects.new('Hub R | spoked wheel (turns on local Z)',wm);col.objects.link(wo)
-wo.matrix_world=Matrix.Translation(hp-hn*.004)@frame(hn).to_4x4()@Matrix.Diagonal((1.42,1.42,1.2,1.))   # reference wheel is ~0.17 of helmet height across
+wo=bpy.data.objects.new('Hub R | ship wheel (turns on local Z)',wm);col.objects.link(wo)
+wo.matrix_world=Matrix.Translation(hp-hn*.004)@frame(hn).to_4x4()@Matrix.Diagonal((1.30,1.30,1.2,1.))   # reference wheel (pegs included) is ~0.17 of helmet height across
 bw=wo.modifiers.new('Bevel','BEVEL');bw.width=.0008;bw.segments=2
 for o in col.objects:
     if o.type=='MESH':
