@@ -60,4 +60,4 @@ if ($Output.Count -gt 0) {
     if ($LASTEXITCODE) {throw 'Inspect the flagged sky captures'}
     Write-Output "$Review\index.html"
 }
-if ($Missing.Count) {throw ("Screens not reached in this run — " + ($Missing -join ', '))}
+if ($Missing.Count) {throw ("Screens not reached in this run: " + ($Missing -join ', '))}
