@@ -20,8 +20,15 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Animation/MorphTarget.h"
+#if WITH_EDITOR
+#include "Rendering/SkeletalMeshRenderData.h"
+#include "Rendering/SkeletalMeshLODRenderData.h"
+#include "Rendering/SkinWeightVertexBuffer.h"
+#endif
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -133,6 +140,7 @@ struct FTake
 };
 
 #include "PlayerRigger.inl"
+#include "WristTwist.inl"
 struct FViewer
 {
     FRigger Rigger;
@@ -144,6 +152,8 @@ struct FViewer
     float SkyStrength=28.f,LastBounce=0.f;
     TStrongObjectPtr<UTideSlot> Scratch;
     const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
+    FWristTwist Forearm;
+    const bool Twist=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTwist"));
     double StreamTime=0.,Lift=0.,Turn=0.;
     void DressCuffs()
     {
@@ -242,10 +252,21 @@ struct FViewer
         // existing skeleton, authored prop sockets or third-person wardrobe.
         if(Rigger.Active && Mesh && !FParse::Param(FCommandLine::Get(),TEXT("OriginalHands")))
         {
-            const bool UseNacre=!FParse::Param(FCommandLine::Get(),TEXT("EmberHands"))
+            // Thenar when the sleeve that will be worn has a copy fitted to it, else Nacre, else Ember: its forearm cuts through
+            // the other sleeves. PaceMeter.inl picks the sleeve by the same rule, so keep the two in step.
+            // -NacreHands and -EmberHands ask for the older pairs. -ThenarHands wears Thenar with any sleeve, for tests.
+            const bool Wanted=Rigger.Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"));
+            const bool Plain=!Wanted&&(PlayerEdition()==TEXT("OakumLeather")||PlayerEdition()==TEXT("OakumClock"));
+            const TCHAR* Fitted=Wanted?TEXT("/ThenarHands/Sleeve/SK_TesseraThenar"):Plain?TEXT("/ThenarHands/Sleeve/SK_CuffsThenar"):nullptr;
+            const bool Matched=Fitted&&FPackageName::DoesPackageExist(Fitted);
+            const bool Forced=FParse::Param(FCommandLine::Get(),TEXT("ThenarHands"));
+            const bool UseEmber=FParse::Param(FCommandLine::Get(),TEXT("EmberHands"));
+            const bool UseThenar=!UseEmber&&!FParse::Param(FCommandLine::Get(),TEXT("NacreHands"))
+                && (Matched||Forced) && FPackageName::DoesPackageExist(TEXT("/ThenarHands/Hand/SK_Thenar"));
+            const bool UseNacre=!UseEmber&&!UseThenar
                 && FPackageName::DoesPackageExist(TEXT("/Game/Workshop/Rill/Nacre/SK_Nacre"));
-            const FString Model(UseNacre?TEXT("Nacre"):TEXT("Ember"));
-            const FString Root=FString::Printf(TEXT("/Game/Workshop/Rill/%s/SK_%s"),*Model,*Model);
+            const FString Model(UseThenar?TEXT("Thenar"):UseNacre?TEXT("Nacre"):TEXT("Ember"));
+            const FString Root=UseThenar?FString(TEXT("/ThenarHands/Hand/SK_Thenar")):FString::Printf(TEXT("/Game/Workshop/Rill/%s/SK_%s"),*Model,*Model);
             if(FPackageName::DoesPackageExist(Root))
             {
                 const FString Path=Root+TEXT(".SK_")+Model;
@@ -264,6 +285,7 @@ struct FViewer
                     }
                 }
                 Mesh=Pair;
+                UE_LOG(LogTemp,Display,TEXT("RILL HANDS pair %s with %s%s"),*Model,UseThenar&&Matched?Fitted:TEXT("the edition's own sleeve"),UseThenar&&!Matched?TEXT(", forced by -ThenarHands"):TEXT(""));
                 UE_LOG(LogTemp,Display,TEXT("RILL HANDS %s paired bind %d / %s"),*Model,Current.GetNum(),*Pair->GetMaterials()[0].MaterialInterface->GetName());
             }
         }
@@ -271,6 +293,7 @@ struct FViewer
         const auto& Ref=Mesh->GetRefSkeleton();
         int L=Ref.FindBoneIndex(TEXT("hand_L")),R=Ref.FindBoneIndex(TEXT("hand_R"));
         if(L<0||R<0||Ref.GetNum()!=51)return false;
+        if(Twist&&Mesh->GetName()==TEXT("SK_Thenar")&&!Forearm.Bind(Ref))UE_LOG(LogTemp,Warning,TEXT("TORRID STUDY forearm twist not bound"));
         StudyWrist=L;
         StudyShoulder=Ref.FindBoneIndex(TEXT("clavicle_L"));
         for(int I=0;I<(Rigger.Active?13:11);I++)
@@ -400,18 +423,25 @@ struct FViewer
             else Pose[I].Blend(Before[I],M,float(Blend*Blend*(3.-2.*Blend)));
         }
         Blend=FMath::Min(1.,Blend+double(Dt)*8.5);
-        // The Atelier hand layer (-AtelierHands) rides on the first-person arms too, in step with the body's
-        // weight and time. Same skeleton family; bones are matched by name.
-        if(Rigger.Atelier.Frames&&Rigger.AtelierWeight>0.)
+        // The first-person clips own these wrists. The Atelier layer is keyed for the body rig, whose hand bones have another
+        // bind pose, and only the two hand bones share a name with this rig: copied over, they bend the wrists far back.
+        // -AtelierArms brings that copy back, for comparison only.
+        static const bool RawCopy=FParse::Param(FCommandLine::Get(),TEXT("AtelierArms"));
+        if(RawCopy&&Rigger.Atelier.Frames&&Rigger.AtelierWeight>0.)
         {
             const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+            int32 Shared=0;
             for(int32 K=0;K<Rigger.HandChain.Num();++K)
             {
                 const int32 J=Ref.FindBoneIndex(Rigger.HandNames[K]);
                 if(J==INDEX_NONE||J>=Pose.Num())continue;
+                ++Shared;
                 Pose[J].SetRotation(FQuat::Slerp(Pose[J].GetRotation(),Rigger.Atelier.At(Rigger.HandChain[K],Rigger.AtelierTime).GetRotation(),float(Rigger.AtelierWeight)).GetNormalized());
             }
+            static bool Told=false;
+            if(!Told){Told=true;UE_LOG(LogTemp,Display,TEXT("ATELIER raw copy on the first-person arms, %d of %d bones share a name"),Shared,Rigger.HandChain.Num());}
         }
+        Rigger.HandTake=Action;Rigger.HandAge=Seconds;
         // Hands enter the frame on deliberate actions. Bring the eye above the palm
         // to show the seed, leaving the forward sight line clear during traversal.
         float Load=float(FMath::Clamp(FMath::Min(Seconds,Takes[Action].End()-Seconds)*3.,0.,1.));
@@ -444,6 +474,7 @@ struct FViewer
         const FQuat Raise=FRotator(38.*Lift+22.*Turn,-27.*Turn,0.).Quaternion();
         const FVector Offset=Wrist-Raise.RotateVector(Wrist)+FVector(-12.,2.7,.45)*Lift+FVector(-1.,.4,-.45)*Turn;
         if(Rigger.Active)InspectWrist(Seconds,Raise*Tilt*Facing,Study&&Body->IsVisible());
+        if(Twist)Forearm.Solve(Pose);
         Body->SetRelativeLocationAndRotation(Shift+Offset,Raise*Tilt*Facing);
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
@@ -586,8 +617,9 @@ struct FViewer
         bool Full=false;
         if(Rigger.Active)
         {
+            Rigger.Leather.Start(P,Visible,Rigger.Dress);
             if(Rigger.Tailored&&Press(EKeys::F4)&&P->RiggerView)Rigger.Dress=(Rigger.Dress+1)%3;
-            if(Rigger.Tailored&&Visible&&P->RiggerView==3)Rigger.Dress=1;
+            if(Rigger.Tailored&&Visible&&P->RiggerView==3&&!Rigger.Leather.Live)Rigger.Dress=1;
             if(Rigger.Tailored&&Visible&&Press(EKeys::N))Rigger.Expression.Speak(P);
             if(Rigger.Iris&&Rigger.Tailored&&Visible&&Press(EKeys::X))Rigger.Expression.Speak(P,true);
             if(Rigger.Livery&&Rigger.Tailored&&Visible&&Press(EKeys::Z)&&Rigger.Expression.Age<0.)

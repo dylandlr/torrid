@@ -131,7 +131,7 @@ def run(tag):
         if tessera:
             if glint and '--cold' not in sys.argv:
                 assert 'GLINT warm 18/18 maps' in t
-            assert 'TESSERA fitted SK_Tessera / 12 pointer keys' in t
+            assert re.search('TESSERA fitted SK_Tessera(Thenar)? / 12 pointer keys',t)
             pace=re.findall(r'TESSERA pace (\d+) input ([\d.]+) dial ([\d.]+)',t)
             assert len(pace)>40 and all(0<=float(x[2])<=1 for x in pace)
             print('pace range',min(float(x[2]) for x in pace),max(float(x[2]) for x in pace))

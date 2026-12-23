@@ -7,10 +7,26 @@
     bool FitCuffs(ATidePawn* Pawn,UPoseableMeshComponent* Leader)
     {
         USkeletalMesh* Gauge=nullptr;
-        const TCHAR* Path=TEXT("/Game/Workshop/Tessera/SK_Tessera");
-        if(Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"))&&FPackageName::DoesPackageExist(Path))
+        FString Path=TEXT("/Game/Workshop/Tessera/SK_Tessera");
+        const bool Wanted=Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"));
+        const bool Thenar=Leader->GetSkinnedAsset()&&Leader->GetSkinnedAsset()->GetName()==TEXT("SK_Thenar");
+        // The refitted sleeves follow the forearm only, so they go with the Thenar hand.
+        USkeletalMesh* Plain=nullptr;
+        if(Thenar&&!Wanted&&(PlayerEdition()==TEXT("OakumLeather")||PlayerEdition()==TEXT("OakumClock")))
         {
-            Gauge=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Tessera/SK_Tessera.SK_Tessera"));
+            const TCHAR* Cloth=TEXT("/ThenarHands/Sleeve/SK_CuffsThenar");
+            if(FPackageName::DoesPackageExist(Cloth))Plain=LoadObject<USkeletalMesh>(nullptr,TEXT("/ThenarHands/Sleeve/SK_CuffsThenar.SK_CuffsThenar"));
+            if(!Plain)UE_LOG(LogTemp,Warning,TEXT("TESSERA SK_CuffsThenar is missing for SK_Thenar, wearing the edition's own sleeve"));
+        }
+        if(Wanted&&Thenar)
+        {
+            const TCHAR* Fitted=TEXT("/ThenarHands/Sleeve/SK_TesseraThenar");
+            if(FPackageName::DoesPackageExist(Fitted))Path=Fitted;
+            else UE_LOG(LogTemp,Warning,TEXT("TESSERA SK_TesseraThenar is missing for SK_Thenar, wearing SK_Tessera"));
+        }
+        if(Wanted&&FPackageName::DoesPackageExist(Path))
+        {
+            Gauge=LoadObject<USkeletalMesh>(nullptr,*(Path+TEXT(".")+FPackageName::GetShortName(Path)));
             if(!Gauge||Gauge->GetMaterials().Num()!=6||Gauge->GetRefSkeleton().GetNum()!=51)return false;
             for(int I=0;I<=12;++I)
             {
@@ -21,8 +37,9 @@
                 PaceKeys.Add(Key,0.f);
             }
         }
-        Cuffs=Garment(Pawn,Leader,TEXT("Cuffs"),Gauge);
+        Cuffs=Garment(Pawn,Leader,TEXT("Cuffs"),Gauge?Gauge:Plain);
         if(Gauge&&Cuffs.IsValid())UE_LOG(LogTemp,Display,TEXT("TESSERA fitted %s / %d pointer keys"),*Gauge->GetName(),PaceKeys.Num());
+        if(Plain&&Cuffs.IsValid())UE_LOG(LogTemp,Display,TEXT("TESSERA fitted %s"),*Plain->GetName());
         return Cuffs.IsValid();
     }
     void PaceTick(double Dt)

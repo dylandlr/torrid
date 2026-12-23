@@ -3,19 +3,25 @@
 #if !UE_BUILD_SHIPPING
 #include "Materials/MaterialInstanceDynamic.h"
 #include "HandStudy.inl"
+#include "PlaySpeed.inl"
 class FTorridVisitModule : public FDefaultGameModuleImpl
 {
     FDelegateHandle StudyHandle;
+    FDelegateHandle SpeedHandle;
 public:
     virtual void StartupModule() override
     {
         FDefaultGameModuleImpl::StartupModule();
         if(FParse::Param(FCommandLine::Get(),TEXT("HandsStudy")))
             StudyHandle=FWorldDelegates::OnWorldPostActorTick.AddStatic(&VeyHands::Tick);
+        if(FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed")))
+            SpeedHandle=FWorldDelegates::OnWorldPostActorTick.AddStatic(&PlaySpeed::Tick);
     }
     virtual void ShutdownModule() override
     {
         if(StudyHandle.IsValid())FWorldDelegates::OnWorldPostActorTick.Remove(StudyHandle);
+        if(SpeedHandle.IsValid())FWorldDelegates::OnWorldPostActorTick.Remove(SpeedHandle);
+        PlaySpeed::Run.Reset();
         VeyHands::Preview.Reset();
         FDefaultGameModuleImpl::ShutdownModule();
     }
