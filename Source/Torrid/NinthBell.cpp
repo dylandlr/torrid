@@ -12,6 +12,8 @@
 bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVector& Muzzle);
 // The same file: true when that gun has a sound installed for each moving part and plays them itself.
 bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
+// True while GunFX.cpp draws that gun's steam, wakes and splashes.
+bool TorridSteamClouds(const ATidePawn* P,int32 Weapon);
 
 namespace Chimes
 {
@@ -538,7 +540,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             // The newest three shots in the air. A streak is as long as the shot flies in 1/120 s, half a frame's blur, and
             // widens with distance by just enough to stay about two pixels across.
             const auto& S=B.Shots[(B.Serial-1-i+2*UE_ARRAY_COUNT(B.Shots))%UE_ARRAY_COUNT(B.Shots)];
-            On=S.Live && S.Age>0;
+            On=S.Live && S.Age>0 && !(S.Slot==SteamGun::RotarySlot && TorridSteamClouds(this,S.Slot)); // a green capsule has its own wake
             const FVector Head(S.At.X*100,S.At.Y*100,S.At.Z*100),Way(S.Way.X,S.Way.Y,S.Way.Z);
             Z=Head;A=Head-Way.GetSafeNormal()*FMath::Min(S.Path*100,Way.Size()*100/120);
             Wide=.13*(1+(Head-At).Size()/150);

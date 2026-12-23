@@ -106,6 +106,7 @@ namespace SteamPistol
         SteamMove::FCarry Carry;
         float Time=0,Shot=9;
         double Since=9; // s since it was last taken in hand
+        bool Clouds=false; // GunFX draws the steam, so the plain exhaust rests
         bool Handy=false; // it was in hand a frame ago
         int32 Left;
         bool FromPlayer=false;
@@ -345,7 +346,7 @@ namespace SteamPistol
             if(Fired)
             {
                 Kick.Shot(Kit);Carry.Shot(Weight);Shot=0;
-                if(P->Physics && Steam>=0 && On)P->Physics->Pulse(Steam,1.);
+                if(P->Physics && Steam>=0 && On && !Clouds)P->Physics->Pulse(Steam,1.);
             }
             Left=Rounds;
             if(Voiced)
@@ -388,13 +389,13 @@ namespace SteamPistol
             Muzzle=FTransform(Angle,At).TransformPosition(Held.TransformPosition(Kind.Muzzle));
             if(P->Physics && Steam>=0)
             {
-                TideRig::FDrive Drive;Drive.Work=.6; // steady below the relief valve, see Config/TidePhysics.json
+                TideRig::FDrive Drive;Drive.Work=Clouds?0:.6; // steady below the relief valve, see Config/TidePhysics.json
                 P->Physics->Drive(Steam,Drive);
             }
             FGunLook Seen;
             Seen.Gun=C;Seen.Fix=GunFix;Seen.Slot=Kind.Slot;Seen.Left=Marks(Kit,Load,Rounds);Seen.Fired=Used;
             Seen.Shot=Shot;Seen.Reload=Load>0&&!Dry?Seconds:-9;Seen.Clock=B.Time;Seen.Dt=float(Dt);
-            TorridGunFX(P,Seen);
+            Clouds=TorridGunFX(P,Seen);
             return true;
         }
     };
@@ -441,6 +442,13 @@ bool TorridSteamVoice(const ATidePawn* P,int32 Weapon)
         }
         return Known[I]>0;
     }
+    return false;
+}
+
+bool TorridSteamClouds(const ATidePawn* P,int32 Weapon)
+{
+    using namespace SteamPistol;
+    for(int32 I=0;I<Count;++I)if(Kinds[I].Slot==Weapon)return Views[I] && Views[I]->Owner.Get()==P && Views[I]->Clouds;
     return false;
 }
 

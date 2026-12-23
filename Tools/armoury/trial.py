@@ -36,6 +36,7 @@ struct FAudio{void SetTrial(bool){}};
 #include "BakerVoice.h"
 #define UE_ARRAY_COUNT(A) int(sizeof(A)/sizeof(A[0]))
 struct ATidePawn;bool TorridSteamVoice(const ATidePawn*,int){return false;}
+bool TorridSteamClouds(const ATidePawn*,int){return false;}
 '''
 MAIN = r'''
 struct ATidePawn{FBellRun Bell;FVector Position{-1345,0,167};FRotator View;FVector2D Momentum;FAudio Sounding,*Sound=&Sounding;bool bTest=true;std::map<std::string,int>Heard;
