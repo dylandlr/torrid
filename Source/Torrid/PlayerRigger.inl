@@ -56,6 +56,8 @@ struct FRigger
     bool Masked=[](){FString Marker;return FFileHelper::LoadFileToString(Marker,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt"))))&&Marker.Contains(TEXT("masked"));}();
     TWeakObjectPtr<USkeletalMeshComponent> Foundation,Portrait;
     TWeakObjectPtr<UGroomComponent> Groom;
+    // -ClockHelmet (off by default): the rebuilt clockwork helmet from the content-only plugin /OakumClockHelmet/, worn in the helmet fit.
+    TWeakObjectPtr<USkeletalMeshComponent> ClockHelmet;
     bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
@@ -254,6 +256,13 @@ struct FRigger
                 if(!Outer.IsValid()||!Loc[5].Read(Mesh,TEXT("Signal"),true))return false;
                 UE_LOG(LogTemp,Display,TEXT("LIVERY action keys %d"),Loc[5].Frames);
             }
+            if(FParse::Param(FCommandLine::Get(),TEXT("ClockHelmet"))&&FPackageName::DoesPackageExist(TEXT("/OakumClockHelmet/SK_Helmet")))
+            {
+                // Loaded only from the plugin; nothing changes when the switch is off or the asset is absent.
+                if(auto* HelmetMesh=LoadObject<USkeletalMesh>(nullptr,TEXT("/OakumClockHelmet/SK_Helmet.SK_Helmet")))
+                    if(auto* Worn=Garment(P,Base,TEXT("ClockHelmet"),HelmetMesh))ClockHelmet=Worn;
+                UE_LOG(LogTemp,Display,TEXT("CLOCKHELMET %s"),ClockHelmet.IsValid()?TEXT("worn"):TEXT("requested but not loaded (skeleton mismatch or missing)"));
+            }
             if(HasFace&&Portrait.IsValid())Expression.Init(Portrait.Get());
             UE_LOG(LogTemp,Display,TEXT("BELL adaptive apron with IK clearance active"));
             if(!Foundation.IsValid()||!Portrait.IsValid())return false;
@@ -380,6 +389,18 @@ struct FRigger
                     Layers[j]->SetVisibility(On);Layers[j]->SetCastShadow(On);
                 }
                 Legs->SetCastShadow(!Fitting);
+            }
+        }
+        if(ClockHelmet.IsValid())
+        {
+            // Helmet fit only, third person only: the old helmet (the hood layer) is hidden while it is worn, and the face
+            // shows so the eyes read behind the smoky lenses. First person hides it so it never blocks the view.
+            const bool Worn=Full&&Dress==0;
+            ClockHelmet->SetVisibility(Worn);ClockHelmet->SetCastShadow(Worn);
+            if(Worn)
+            {
+                if(Layers.IsValidIndex(8)){Layers[8]->SetVisibility(false);Layers[8]->SetCastShadow(false);}
+                if(Portrait.IsValid())Portrait->SetVisibility(true);
             }
         }
         if(Tailored&&Leather.Live)Locks.Show(Legs.Get(),Full&&Dress!=0);
