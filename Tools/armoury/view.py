@@ -18,7 +18,7 @@ ROTARY = dict(at=(10.0, 46.5, -7.2), pitch=2.5, yaw=8.0, roll=3.0), dict(at=(9.0
 
 
 # How the left hand comes to the Capstan's hopper: up from below, then in from the left with the fingers open. SteamGun::Rotary has the same.
-FROM, SIDE, OPENINGS = np.array((-4.0, -7, -24)), np.array((-8.0, -2, 1)), 3
+FROM, SIDE, OPENINGS = np.array((-14.0, -7, -20)), np.array((-8.0, -2, 1)), 3
 
 
 def ease(t, a, b): k = min(1, max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k)

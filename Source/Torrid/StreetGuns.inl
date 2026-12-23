@@ -7,7 +7,7 @@ namespace VeyMetro
     // A cicada is 8 cm across, which is a few pixels at the far end of a hall. They fly larger while they are targets.
     static double TargetScale()
     {
-        static const double Scale=[]{float S=3;FParse::Value(FCommandLine::Get(),TEXT("CicadaScale="),S);return double(FMath::Clamp(S,1.f,8.f));}();
+        static const double Scale=[]{float S=5;FParse::Value(FCommandLine::Get(),TEXT("CicadaScale="),S);return double(FMath::Clamp(S,1.f,8.f));}();
         return Scale;
     }
     constexpr double CicadaMass=.06; // kg, of brass and spring
@@ -32,10 +32,10 @@ namespace VeyMetro
         const V Nest=B->Site+V(B->Storm->Centre)*.01;
         const double Top=B->Storm->Centre.Z*.01,Mouth=B->VaultHalf;const V Middle=B->VaultMid; // Stream below can move the block
         const V Out=Dot(Nest-B->VaultMid,B->VaultAxis)<0?-B->VaultAxis:B->VaultAxis;
-        for(double Range=Mouth+9.;Range>2.;Range-=.75)for(double Side:{0.,1.2,-1.2})
+        for(double Range=Mouth+6.;Range>2.;Range-=.75)for(double Side:{0.,1.2,-1.2})
         {
             const V Spot=Middle+Out*Range+Left(Out)*Side;
-            if(!R.Allowed(Spot,false) || (Spot-Nest).Size()>20.)continue;
+            if(!R.Allowed(Spot,false) || (Spot-Nest).Size()>16.)continue;
             R.Here=Spot;R.Stream(true);
             R.Ground=Height(Spot)+(R.OnWalk(Spot)?.14:0.);
             const double Up=Top-R.Ground-1.64;
