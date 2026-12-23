@@ -226,14 +226,14 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
         // A heap of rock salt in an emptied tray: a rounded mound 0.11 m high in three tiers, brine-grey where it
         // meets the zinc and whiter at the crown, with loose crystals round its foot. Until round 14 it was one
         // 5.7 cm cone of a single white, which read in the evening film as a flat white disc in each tray.
-        auto SaltHeap=[&](double CX,double CY,int Which)
+        auto SaltHeap=[&](double CX,double CY,int HeapSide)
         {
             D.Flare(CX,CY,Tall+.061,Tall+.1,.27,.2,0xcfc8b6,0.,14);
             D.Flare(CX,CY,Tall+.1,Tall+.142,.2,.1,0xe2dccb,0.,14);
             D.Flare(CX,CY,Tall+.142,Tall+.171,.1,0.,0xefeadf,0.,14);
             for(int J=0;J<6;++J)
             {
-                const double HeapA=1.047*J+.6*Which+.3*FMath::Sin(2.1*J+Which),HeapR=.235+.025*FMath::Sin(3.7*J+Which);
+                const double HeapA=1.047*J+.6*HeapSide+.3*FMath::Sin(2.1*J+HeapSide),HeapR=.235+.025*FMath::Sin(3.7*J+HeapSide);
                 P.Box(CX+HeapR*FMath::Cos(HeapA),CY+HeapR*FMath::Sin(HeapA),Tall+.066,.018+.006*(J%3),.016+.005*(J%2),.012,J%2?0xece6d8:0xd9d2c1,7);
             }
         };

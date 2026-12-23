@@ -16,6 +16,12 @@
     V PorterAt=V::ZeroVector,CartAt=V::ZeroVector;
     double CartYaw=0.;
     int CartWay=-1;
+    // The cart rolling from where she let go of it to its parking place (ParkCart): the pose it left, the seconds of
+    // the roll done and the roll's length, and the wall-clock time of the last step. Until round 14 it jumped 2.4 m
+    // and turned 90 degrees in one frame.
+    bool CartRolling=false;
+    V RollFrom=V::ZeroVector;
+    double RollYawFrom=0.,RollDone=0.,RollLength=0.,RollLast=0.;
     // The cells round the parked cart's place that reach the edge of CartLeavesWay's window by gaps at least twice
     // CartWide across: bit 1 with the cart's block in place, bit 2 without it. Read once a seating, like CartWay.
     TArray<uint8> CartRoom;
@@ -295,7 +301,7 @@
         for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
         if(Porter.IsValid())Porter->DestroyComponent();
         StopExchange();ExchangeStart=0.;
-        Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;PorterGone=false;PorterDue=false;
+        Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;CartRolling=false;PorterGone=false;PorterDue=false;
         CartShown=false;CartWay=-1;CartRoom.Reset();
         PorterRound=FPorterRound();PorterResting=false;PorterSeatSince=0.;PorterStillHeld=0.;PorterLeftAs=TEXT("none");
     }
@@ -504,12 +510,40 @@
     // Never parked onto or beside the player, and never where its solid would close a way: while they stand within
     // PorterClear of its footprint the cart stays where it is, passable, and the parking is tried again each frame
     // (TendPorter), also after she has left. At midday it is first shown here, so it is never drawn onto them either.
+    // Shown where she let go of it, the cart rolls to its place over RollLength seconds (0.8 m/s, at least 2 s),
+    // turning from her heading to the row's as it goes. Each step is taken only if the cart's footprint there stays
+    // CartRollClear from the player and from every resident; otherwise it holds where it is and tries again next
+    // frame, so it never rolls into anyone. It becomes solid only once it stands in its place.
+    static constexpr double CartRollClear=.3;
     void ParkCart()
     {
         if(!Cart || PorterParked)return;
         auto* B=Blocks.Find({-12,4});
         const FSpindle* Stall=MothPitch();
         if(!B || !Stall || !CartClear(*Stall) || !CartWay)return;
+        const double Now=FPlatformTime::Seconds();
+        if(CartShown && !CartRolling && ((CartAt-V(CartX,CartY)).Size()>.02 || FMath::Abs(CartYaw)>.5))
+        {
+            CartRolling=true;RollFrom=CartAt;RollYawFrom=CartYaw;RollDone=0.;RollLast=Now;
+            RollLength=FMath::Max(2.,(CartAt-V(CartX,CartY)).Size()/.8);
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter cart rolls %.2f m to its place over %.1f s"),(CartAt-V(CartX,CartY)).Size(),RollLength);
+        }
+        if(CartRolling)
+        {
+            const double RollStep=FMath::Min(Now-RollLast,.1),RollTo=FMath::Min(RollDone+RollStep,RollLength);
+            RollLast=Now;
+            const double RollEase=FMath::SmoothStep(0.,1.,RollTo/RollLength);
+            const V RollAt=FMath::Lerp(RollFrom,V(CartX,CartY),RollEase);
+            const double RollYaw=FMath::Lerp(RollYawFrom,0.,RollEase);
+            bool RollBlocked=CartGap(PorterLocal(*Stall,Here),RollAt.X,RollAt.Y,RollYaw)<CartRollClear;
+            for(int I=0;I<Pawn->StreetPeople.Num() && !RollBlocked;++I)
+                if(PorterResident(I) && CartGap(PorterLocal(*Stall,PorterResidentAt(I)),RollAt.X,RollAt.Y,RollYaw)<CartRollClear)RollBlocked=true;
+            if(RollBlocked)return;
+            RollDone=RollTo;
+            if(RollTo<RollLength){PutCart(RollAt.X,RollAt.Y,RollYaw,true);return;}
+            CartRolling=false;
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter cart parked after rolling"));
+        }
         PutCart(CartX,CartY,0.,true);
         B->Solid.Add(CartBox(*Stall));
         PorterParked=true;
