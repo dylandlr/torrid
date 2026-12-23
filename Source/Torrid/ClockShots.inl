@@ -262,10 +262,28 @@
                 Shot(TEXT("p11_far45_no_spot_lights"),45,40,9);
                 Shot(TEXT("p12_far45_no_rect_lights"),45,40,10);
                 Shot(TEXT("p13_far45_lens_on_last"),45,60,0);
-                // The olive is the sky light in the glass's specular: a test value for the next run, not the asset's own.
-                Shot(TEXT("p14_far45_specular003"),45,40,0,.5,.03);
-                Shot(TEXT("p15_front_specular003"),0,40,0,.5,.03);
                 ClockList.Add({TEXT("g10_walk45"),2,45,2,150,58,0,0,L,0,50,1});
+            }
+            else if(Set==TEXT("e11"))
+            {
+                // Both goggles, then the glass's specular: the sky light in it gives the far lens its olive colour.
+                ClockClip=false;ClockList.Reset();
+                auto Shot=[&](const TCHAR* Name,double Around,int32 Hold,double Shine=0.)
+                {
+                    FClockShot S{Name,3,Around,0,95,17,0,0,L,0,Hold,0};S.Smoke=Shine>0.?.5:0.;S.Shine=Shine;ClockList.Add(S);
+                };
+                Shot(TEXT("g03_his_right45"),45,60);
+                Shot(TEXT("g04_his_right65"),65,40);
+                Shot(TEXT("g05_his_left45"),-45,40);
+                Shot(TEXT("g06_his_left65"),-65,40);
+                Shot(TEXT("q01_far45_specular0125"),45,60,.125);
+                Shot(TEXT("q02_far45_specular006"),45,40,.06);
+                Shot(TEXT("q03_far45_specular003"),45,40,.03);
+                Shot(TEXT("q04_far45_specular0"),45,40,1e-5);
+                Shot(TEXT("q11_front_specular0125"),0,60,.125);
+                Shot(TEXT("q12_front_specular006"),0,40,.06);
+                Shot(TEXT("q13_front_specular003"),0,40,.03);
+                Shot(TEXT("q14_front_specular0"),0,40,1e-5);
             }
             else if(Set==TEXT("hands"))
             {
