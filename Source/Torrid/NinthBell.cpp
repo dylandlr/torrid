@@ -887,7 +887,7 @@ void ATidePawn::BellTest()
             }
         }
         const int Step=InputStep++-1;
-        if(Step<(Bell.Street?480:300))
+        if(Step<(Bell.Street?570:300))
         {
             // -BareShots leaves the interface out, to see the arms behind it.
             static const bool Bare=FParse::Param(FCommandLine::Get(),TEXT("BareShots"));
@@ -911,7 +911,8 @@ void ATidePawn::BellTest()
             else View=Step?FMath::RInterpTo(View,Want,1.f/60,9.f):FRotator(2,0,0);
             // In the street there is time for a second burst after the reload.
             const bool Again=Bell.Street && (Drum?Step>290&&Step<390:Step>=270&&Step<345&&(Step-270)%15==0);
-            const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?128:110)?10:0;
+            // It ends by putting this gun away and drawing the other.
+            const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?128:110)?10:Bell.Street&&Step==450?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
             BellStep(1.f/60,Command,Drum?Step==40||(Step>62&&Step<120):Step>=40&&Step<100&&(Step-40)%15==0||Again);
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
             return;
