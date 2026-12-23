@@ -18,6 +18,24 @@ if not exist "Binaries\Win64\UnrealEditor-Torrid.dll" (
 if not exist "Binaries\Win64\UnrealEditor-Torrid.dll" exit /b 1
 :editor
 rem Oakum in his coat, clockwork helmet and fitted hands. Set TORRID_PLAIN_PLAYER=1 to play without them.
+rem The models are not in git, so the new look needs all of them here. One missing would give half an outfit.
 set "LOOK="
-if not defined TORRID_PLAIN_PLAYER if exist "Content\Workshop\Player\OakumLeather" set "LOOK=-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet -NoTestKeys"
+set "MISSING="
+if defined TORRID_PLAIN_PLAYER goto play
+for %%F in (
+    "Content\Workshop\Player\OakumLeather"
+    "Plugins\OakumClockHelmet\Content\SK_Helmet.uasset"
+    "Plugins\ThenarHands\Content\Hand\SK_Thenar.uasset"
+    "Plugins\ThenarHands\Content\Bracer\SK_CuffsBracer.uasset"
+) do if not exist %%F (
+    echo Missing: %%~F
+    set "MISSING=1"
+)
+if defined MISSING (
+    echo Starting with the plain player instead of Oakum's new look.
+    timeout /t 8
+    goto play
+)
+set "LOOK=-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet -NoTestKeys"
+:play
 start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Torrid.uproject" -game %LOOK% -windowed -ResX=1600 -ResY=900 -NoSplash -NoLiveCoding
