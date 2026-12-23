@@ -61,18 +61,18 @@ namespace ViewHands
         return {Joints[Joint]*Digits[Digit],0};
     }
     // A closed fist, in degrees from the open bind hand. Fitted on the skin of the Thenar hands by Tools/fit_fist.py: the fingers
-    // lie side by side with their tips on the palm, and the thumb across the index and middle fingers.
+    // lie side by side with their tips on the palm, and the thumb forward along the index, its tip turned in towards the middle finger.
     // Flex is about the finger's own width, Lean about the hand's length, Turn about the palm's normal, both mirrored by hand.
     struct FJointPose{double Flex=0,Turn=0,Lean=0;};
     inline FJointPose Fist(int Digit,int Joint)
     {
         static constexpr double Pose[5][3][3]=
         {
-            {{-14,-17,-79},{38,7,0},{42,20,0}},
-            {{91,0,-10},{98,0,1},{46,0,0}},
-            {{92,0,-5},{109,0,1},{51,0,0}},
-            {{91,0,3},{106,0,1},{47,0,0}},
-            {{87,0,13},{95,0,-4},{48,0,0}},
+            {{-5,-7,-75},{14,7,0},{13,12,0}},
+            {{83,0,-17},{111,0,1},{36,0,0}},
+            {{85,0,-11},{115,0,2},{56,0,0}},
+            {{84,0,-1},{113,0,4},{50,0,0}},
+            {{75,0,11},{108,0,-1},{45,0,0}},
         };
         const double* P=Pose[Digit][Joint];
         return {P[0],P[1],P[2]};
@@ -98,7 +98,7 @@ namespace ViewHands
     // hand up, the left hand is half open in the lower left. Measured from screenshots; see Docs/ViewHands.md.
     //                                X     Y     Z   Pitch  Yaw  Roll  Curl Straight Fist
     static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40., .65}; // under the picture, only before the hands first come up
-    static constexpr FArm RestR {-12.3,-9.8, 14.4, -35.5,-59.5, -130.,  72., .65, 1.};
+    static constexpr FArm RestR {-12.3,-9.8, 13.5, -35.5,-59.5, -130.,  72., .65, 1.};
     static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14., .65};
     static constexpr FArm Sprint { -1.,  0.,  4.5,   -4.,   4.,  -96.,  62., .65, 1.}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)

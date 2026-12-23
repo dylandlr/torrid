@@ -51,7 +51,9 @@ def signed(a,b,bn):
     """signed distance of points a to the skin b (negative = inside)"""
     t=cKDTree(b);d,i=t.query(a,k=4);v=a[:,None]-b[i];s=(v*bn[i]).sum(2);s0=np.median(s,1);dd=d[:,0]
     return np.where((s0<0)&(dd<.7),-np.minimum(-s0,dd+.05),np.where(dd<.12,np.maximum(s0,0),dd))
-PRI={'index':(82,95,45),'middle':(86,98,50),'ring':(86,98,50),'pinky':(84,95,45)}
+import os
+PIP=float(os.environ.get('PIP','114'));PRI={'index':(82,PIP,50),'middle':(86,PIP,52),'ring':(86,PIP-2,52),'pinky':(84,PIP-6,48)}
+DY=float(os.environ.get('DY','1.4'));DX=float(os.environ.get('DX','1.6'))
 def unpack(x):
     A={};k=0
     for d in F:A[d]=[(x[k],0,x[k+3]),(x[k+1],0,x[k+4]),(x[k+2],0,0)];k+=5
@@ -61,7 +63,7 @@ def soft(s,q=3):return np.sort(s)[:q].mean()
 def rf(x):
     A=unpack(x);S={k:pose(A,I) for k,I in SET.items() if k[0]!='thumb'};pv,pn=PV;o=[]
     for d in F:
-        a=A[d];o+=[.012*(a[j][0]-PRI[d][j]) for j in range(3)]+[.012*a[0][2],.03*a[1][2]]
+        a=A[d];o+=[(.012,.05,.012)[j]*(a[j][0]-PRI[d][j]) for j in range(3)]+[.012*a[0][2],.03*a[1][2]]
         g=soft(signed(S[d,3][0],pv,pn));o.append((4 if g<0 else 1.5)*(g+.03))
         g=soft(signed(S[d,2][0],pv,pn));o.append(4*min(0,g))
     for a,b in zip(F,F[1:]):
@@ -77,16 +79,16 @@ def rt(x,A,S,fv,fn):
     T={j:pose(A,SET['thumb',j]) for j in(1,2,3)}
     B=bones(A)
     g=soft(signed(T[3][0],*S['index',2]),6);o.append((4 if g<0 else 2)*(g+.04))
-    g=soft(signed(T[3][0],*S['middle',2]),6);o.append((4 if g<0 else 2.5)*(g+.04))
+    g=soft(signed(T[3][0],*S['middle',2]),6);o.append((4 if g<0 else 1.2)*(g+.04))
     for j in(1,2,3):
         s=signed(T[j][0],fv,fn);o.append(10*min(0,soft(s,4)+.1))
     R=B['thumb_03.R'][0];o.append(1.2*min(0,(R@NAIL)[2]-.75))
-    tip=R@P['thumb'][3]+B['thumb_03.R'][1];mm=.5*(S['middle',2][0].mean(0));c=S['middle',2][0].mean(0);o.append(1.0*(tip[0]-c[0]+.2));o.append(.6*(tip[1]-c[1]))
+    tip=R@P['thumb'][3]+B['thumb_03.R'][1];mm=.5*(S['middle',2][0].mean(0));c=S['middle',2][0].mean(0);o.append(1.0*(tip[0]-c[0]-DX));o.append(1.0*(tip[1]-c[1]-DY))
     o+=list(.003*np.array(x[:3]))+[.01*(x[3]-20),.03*x[4],.01*(x[5]-35),.03*x[6]]
     for v,l,h in((x[0],-10,50),(x[1],-30,60),(x[2],-75,30),(x[3],0,60),(x[5],0,70),(x[4],-12,12),(x[6],-12,12)):o.append(.08*(min(0,v-l)+max(0,v-h)))
     return np.array(o)
 i=(dom=='thumb_03.R');PREV=[(25,1,-38),(6,16,0),(-17,21,0)];NAIL=(J('thumb',PREV[0])@J('thumb',PREV[1])@J('thumb',PREV[2])).T@np.array([.7,0,.7])   # the nail's side of the thumb in the bind; refined below
-def fit_thumb(A,n=24):
+def fit_thumb(A,n=12):
     S={k:pose(A,I) for k,I in SET.items() if k[0]!='thumb'};fv=np.vstack([v[0] for v in S.values()]);fn=np.vstack([v[1] for v in S.values()])
     g=np.random.default_rng(4);best=None
     for k in range(n):
