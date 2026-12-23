@@ -1,0 +1,69 @@
+# The sleeve that follows the arm
+
+The first-person sleeve used to be a stiff tube bound to the forearm. It had no arm inside it and no elbow. `SK_CuffsArm` replaces it: a rigged bare arm from wrist to upper arm, his strapped leather bracer over it, and corduroy that is simulated every frame so that it lies on the arm, folds at the elbow, hangs, and trails a fast move.
+
+**State:** checked in Blender and with stand-ins for Unreal's types. Not compiled, imported or filmed in Unreal yet.
+
+## How it works
+
+| Part | What it does |
+| --- | --- |
+| `Source/Torrid/SleeveCloth.h` | The shape of the arm and sleeve, and the solver. Plain C++, no engine types. |
+| `Source/Torrid/SleeveArm.inl` | Matches bones by name, checks that the mesh was cut to the header's shape, turns the hands' pose into the sleeve's. |
+| `Source/Torrid/SleeveWear.inl` | Swaps the mesh on the player and drives it once a frame. |
+| `Tools/arm_fit.py` | Builds the mesh and its bones from the same header. |
+
+The cloth is 15 rings of 12 places on each arm. Three rings are held: one by the upper arm, two by the bracer. The other 12 rings carry 144 bones an arm, `cloth_<ring>_<column>_L/R`, 288 in all. A fixed 300 steps a second keep stretch, shear, folds, gravity, drag and contact. The step never changes length, because the folds at rest depend on it: with a step cut to each frame, a still sleeve crept by up to 2 mm a frame when frame times varied. Time short of a whole step is carried over, and the sleeve rides on the arm for the rest of the frame. Contact is with the arm's own sections, a wall through the crease of the elbow, and the hand from its joint on. A cut, a pause over a quarter of a second, or an arm faster than 720 cm/s hangs the sleeve afresh in the folds it last had. Numbers that are not finite leave it as it was.
+
+The 288 bones are on a skeleton of the sleeve's own. The visible sleeve follows an unseen poseable copy of itself, and that copy takes the arm's finished pose by bone name.
+
+## Checks
+
+| Check | Result |
+| --- | --- |
+| `test_sleeve_cloth.py`: shape, rest, following, 30 to 240 frames a second, uneven frames, waking, an idle that rolls the arm 35 degrees, 600 frames of abuse, bad numbers (also with fast maths), mirrored space, wrong skeletons refused | pass |
+| `sleeve_sweep.py`: all 16 clips, every third frame (506), both arms, wrist solver on | no bare skin, no hand or arm triangle through the cloth |
+| The same with `look`: 70 degrees up and down, swinging sideways, bobbing, uneven frames | the same, 0 on all 506 |
+| The same sweep with the cloth shrunk by a fifth, to prove that it can fail | up to 543 bare points |
+| `test_import_arm.py` | pass |
+| Solver time, both arms, one frame at 60 a second, cloud CPU | about 0.4 ms |
+| The frame on which the hands appear again | about 2 ms, and about 16 ms the first time |
+| Unreal | **not done** |
+
+The mesh has 85,141 triangles, against 63,765 for `SK_CuffsBracer`. The upper end is open and stays behind the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in two and costs one more draw call.
+
+## Build and import
+
+Needs `Bracer.blend` and the three `T_Bracer_*.png` in `Art/Cuffs/Bracer`, and the two source sleeves. The art stays out of git.
+
+```powershell
+$env:TORRID_CUFFS='<SK_Rigger_Cuffs.fbx>'; $env:TORRID_SLEEVES='<SK_Rigger_Sleeves.fbx>'
+python Tools/arm_fit.py
+python Tools/sleeve_sweep.py
+./Tools/ImportArm.ps1
+./Tools/ImportArm.ps1 -Verify
+```
+
+`SK_Thenar` and `SK_CuffsBracer` must be imported first (`Tools/ImportBracer.ps1` is in PR 32). The result is `/ThenarHands/Arm/SK_CuffsArm` and its skeleton. Nothing in `/Game` is saved. Changing the shape or the rings in `SleeveCloth.h` needs a new mesh: the game logs `SLEEVE SK_CuffsArm does not fit this build` and keeps the old sleeve.
+
+## Hooking it into HandStudy.inl
+
+The sleeve goes on only where the game already wears `SK_CuffsBracer` on `SK_Thenar`. That choice is `FittedCloth` in PR 32 (`claude/project-thread-rah3mb`): the `OakumLeather` edition, without `-PlainCuffs`. A build without PR 32 keeps its old sleeve, and the log says which two meshes it found.
+
+Four additions. `Garment` and `FittedCloth` stay as they are, because the swap happens after them.
+
+1. At the top of the file that includes `HandStudy.inl`, outside every struct and namespace: `#include "SleeveCloth.h"`.
+2. After `#include "WristTwist.inl"`: `#include "SleeveArm.inl"` and `#include "SleeveWear.inl"`. Inside `FViewer`, beside `FWristTwist Forearm;`: `FSleeveWear Sleeve;`.
+3. In `Begin`, after `if(Rigger.Active&&Focus){DressCuffs();PrimeFirstPerson();}`:
+
+```cpp
+        if(Rigger.Active)Sleeve.Begin(P,Rig,Rigger.Cuffs.Get());
+```
+
+4. In `Draw`, after `Body->RefreshBoneTransforms();` and `Body->MarkRenderDynamicDataDirty();`:
+
+```cpp
+        Sleeve.Tick(Body.Get(),Dt);
+```
+
+`-LegacySleeve` keeps the stiff bracer sleeve. When it works the log says `SLEEVE cloth on 339 bones`.
