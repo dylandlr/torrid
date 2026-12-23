@@ -140,3 +140,23 @@ Pass 4 scores (`round_t1fix4/score.json`, `features.json`):
 - Scale is 1.55× the size of Codex's helmet, offset 3 cm down. Bone-parented to `head`, with drivers `not hat` and `not (hat and jaw)` for the mouthpiece.
 - LODs: LOD0 39,411, LOD1 14,810, LOD2 5,918 triangles. LOD2 is 918 over its 5k budget, because the mouthpiece and filler floors don't decimate further. FBX files are in `export/`.
 - Open: the helmet reads oversized (about 41 cm tall), because the tapered chin forces a large uniform scale. Next is a non-uniform scale or a cavity deform. The long-coat collar is not checked yet.
+
+## Round 2 order (coordinator, 2026-12-23 01:46–01:53Z; dyl: "needs to be properly sized and fit to the face of our main character or warden here")
+1. **Face fit on the OakumLeather (Warden) head**, each target shown by a still:
+   - About Codex's helmet size (no bobblehead).
+   - Lens centres on the eye centres ±3 mm; the lens depth clears the eyelids and brows.
+   - The mouthpiece speaker centred on the mouth, clearing the lips and chin.
+   - Inner shell 0.8–1.5 cm off the skin. No skin, ear, hood or hair (OakComb, -WardenSimLocks) through it; penetration check on the head plus hair cards or groom proxy.
+   - Jaw and neck edge clear the collar and the long coat collar at neutral, at head turn ±60° and at nod ±30°.
+   - Sheet: reference row, then worn front, side and 3/4, plus close-ups at the eye line and the mouth.
+2. **Outer shell closed** behind the jaw (the round 1 panel filled only the silhouette, under a notch). Test: true 90° profiles with backface culling, plus a boundary-edge and hole count on the outer shell.
+3. **Surface**: start again from try 1's own colour, metal and normal maps. Change only leather roughness and the metal mask; re-bake onto the LODs with a correct cage. Compare front-on with raw try 1 per area.
+4. **Right wheel**: a ship's wheel (spokes with pegs past the rim), not a toothed gear.
+5. Thick copper pipes with collars (separate curves); bright pierced brass mouthpiece in high relief; LOD2 ≤ 5k.
+   - Also: the nose bridge sits over the nose, with the pupils level at the lens centres. The chin sits just inside the shell's chin, clear of the chest and collar, with some neck visible from the front and side. Head plus helmet read right against the shoulders.
+   - Also deliver front and side views with the head ghosted through the shell (wireframe or 30% alpha), next to Codex's helmet from the same camera. If the face fit moves away from the reference's proportions, show that difference side by side and say what changed. The Warden and the OakumLeather Oakum are one character.
+   - dyl: "make sure the cushions and the neck support are added in too."
+     - **Cushions**: reuse Codex's inner cushions (collection 08, hidden in the round 1 copy). Refit them between the new shell and the head, in the 0.8–1.5 cm gap, at the crown, temples, cheeks and back. They touch or nearly touch the head, so the shell visibly rests on them. Dark padded or quilted leather.
+     - **Neck support**: in the reference back view, the vertical panel or ridge at the bottom of the cavity (smoothed away in round 1). Rebuild it as a separate padded brace or strap from the lower back rim under the medallion, curving under the occiput onto the back of the neck. It must clear the collar at turn ±60° and nod ±30°. Codex's neck support (collection 09) is the starting point. Say what the shape is based on.
+     - Show both from below and behind with the head ghosted, plus a section cut.
+     - Keep the open dark back readable. The brace sits low and recessed inside the cavity, and no protruding flap comes back. The cushions fill the 1.0–1.5 cm gap, so the helmet looks worn, not floating. Add an inside view (looking up into the shell) and a back 3/4 view. If the brace hides the open back, render with and without it side by side for dyl to choose.
