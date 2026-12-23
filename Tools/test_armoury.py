@@ -151,6 +151,49 @@ int main(){for(int K:{0,4}){
         self.assertLess(self.n['share4'], .34); self.assertGreater(self.n['out4'], 0)
 
 
+class Motion(unittest.TestCase):
+    """What the hands feel, SteamMove.h, compiled without the engine."""
+    CODE = r"""
+#include <cstdio>
+#include <initializer_list>
+#include "SteamMove.h"
+using namespace SteamMove;
+double Deg(const M& A){const double W=std::fabs(A.R.W);return 360/Pi*std::acos(W<1?W:1);}
+double Gap(const M& A,const M& B){return Size(A.T-B.T);}
+int main(){for(int K:{0,4}){const FBody& B=Body(K);const auto& G=SteamGun::Kit(K);
+ printf("ready%d %.4f\nlate%d %.4f\n",K,Deg(Raised(B,B.Rise)),K,Deg(Raised(B,1.)));
+ // The highest point of the gun in the picture, as the tangent below the line of sight, while it is away.
+ double High=-9;for(const M& C:{Raised(B,0),Lowered(B,1)}){const M At=SteamGun::Gun(G,0,{},C);for(double Y=-12;Y<=22;Y+=2)for(double Z:{-9.,6.}){const V P=At.At({0,Y,Z});if(P.Y>1)High=std::fmax(High,P.Z/P.Y);}}printf("away%d %.3f\n",K,High);
+ double Jump=0,Most=0,Shift=0;M Was=Worked(B,0,G.LeanTo,G.Palm);for(double T=1/240.;T<=G.LeanTo+.02;T+=1/240.){const M Is=Worked(B,T,G.LeanTo,G.Palm);Jump=std::fmax(Jump,Deg(Is*Was.Back()));Most=std::fmax(Most,Deg(Is));Shift=std::fmax(Shift,std::fabs(Size(Is.At(G.Palm)-G.Palm)));Was=Is;}
+ printf("start%d %.6f\nend%d %.6f\njump%d %.3f\nmost%d %.3f\nshift%d %.3f\n",K,Deg(Worked(B,0,G.LeanTo,G.Palm)),K,Deg(Worked(B,G.LeanTo,G.LeanTo,G.Palm)),K,Jump,K,Most,K,Shift);
+ // Turn at 200 degrees a second for half a second, then stop. The same at 30 and 240 frames a second, and still again after.
+ M End[2];double Lag=0,Rest=0;int I=0;for(int F:{30,240}){FCarry C;FLook L;L.Dt=1./F;L.Still=true;C.Step(B,L,G.Palm);for(int N=0;N<F/2;++N){L.Yaw+=200./F;End[I]=C.Step(B,L,G.Palm);}Lag=Deg(End[I]);for(int N=0;N<F;++N)Rest=Deg(C.Step(B,L,G.Palm));++I;}
+ printf("lag%d %.3f\nframes%d %.4f\nrest%d %.4f\n",K,Lag,K,Deg(End[0]*End[1].Back()),K,Rest);
+ FCarry C;FLook L;L.Dt=1/60.;double Breath=0,Walk=0;for(int N=0;N<600;++N)Breath=std::fmax(Breath,Size(C.Step(B,L,G.Palm).At(G.Palm)-G.Palm));for(int N=0;N<600;++N){L.Walked+=2.23/60;Walk=std::fmax(Walk,Size(C.Step(B,L,G.Palm).At(G.Palm)-G.Palm));}
+ L.Yaw=170;L.Walked=900;const double Cut=Deg(C.Step(B,L,G.Palm));printf("breath%d %.4f\nwalk%d %.4f\ncut%d %.3f\n",K,Breath,K,Walk,K,Cut);
+ FCarry S;FLook Q;Q.Still=true;Q.Dt=1/120.;S.Step(B,Q,G.Palm);double Kick=0;for(int N=0;N<240;++N){if(N%26==0)S.Shot(B);Kick=std::fmax(Kick,Deg(S.Step(B,Q,G.Palm)));}printf("twist%d %.3f\n",K,Kick);
+ }
+ printf("away_first %d\nthen_up %d\nplain %d\n",InHand(0,4,Drop(0)+Rise(4)),InHand(0,4,Rise(4)),InHand(0,2,.1));}"""
+    setUpClass = Shot.__dict__['setUpClass']
+
+    def test_drawing_and_putting_away(self):
+        for k in (0, 4):
+            self.assertLess(self.n[f'away{k}'], -.5, 'still in the picture while away'); self.assertLess(self.n[f'ready{k}'], 4, 'far off the aim when it may fire'); self.assertLess(self.n[f'late{k}'], .05)
+        self.assertEqual((self.n['away_first'], self.n['then_up'], self.n['plain']), (0, 4, 2))
+
+    def test_the_reload_starts_and_ends_on_the_aim(self):
+        for k in (0, 4):
+            self.assertLess(self.n[f'start{k}'], .01); self.assertLess(self.n[f'end{k}'], .01); self.assertLess(self.n[f'jump{k}'], .6, 'a jump between frames'); self.assertLess(self.n[f'most{k}'], 9); self.assertLess(self.n[f'shift{k}'], 1.6)
+
+    def test_the_gun_trails_the_head_and_comes_to_rest(self):
+        for k in (0, 4):
+            self.assertGreater(self.n[f'lag{k}'], 2); self.assertLess(self.n[f'lag{k}'], 6); self.assertLess(self.n[f'frames{k}'], .35); self.assertLess(self.n[f'rest{k}'], .05); self.assertLess(self.n[f'cut{k}'], 2, 'a cut is not a turn')
+        self.assertGreater(self.n['lag4'], self.n['lag0'])
+
+    def test_breath_stride_and_twist_stay_small(self):
+        for k in (0, 4): self.assertLess(self.n[f'breath{k}'], .3); self.assertGreater(self.n[f'walk{k}'], .3); self.assertLess(self.n[f'walk{k}'], .9); self.assertLess(self.n[f'twist{k}'], 5)
+
+
 class Fit(unittest.TestCase):
     """The moving parts of the lacquer pistol must clear its body through recoil and reload."""
     def test_moving_parts_clear_the_body(self):

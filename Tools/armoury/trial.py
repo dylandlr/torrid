@@ -32,6 +32,7 @@ template<class T>static T Abs(T a){return a<0?-a:a;}static double Sign(double a)
 static FVector VInterpTo(FVector a,FVector b,float d,float s){return a+(b-a)*Clamp(double(d*s),0.,1.);}static FVector Lerp(FVector a,FVector b,double k){return a+(b-a)*k;}};
 struct FAudio{void SetTrial(bool){}};
 #include "SteamShot.h"
+#include "SteamMove.h"
 #include "BakerVoice.h"
 #define UE_ARRAY_COUNT(A) int(sizeof(A)/sizeof(A[0]))
 struct ATidePawn;bool TorridSteamVoice(const ATidePawn*,int){return false;}
@@ -48,12 +49,12 @@ printf("{\"workshop\":%d,\"weapon\":%d,\"result\":%d,\"kills\":%d,\"seconds\":%.
 ATidePawn P;auto&B=P.Bell;B.Active=true;P.View.Y=3.1;auto Run=[&](int N,int C,bool S){for(int I=0;I<N;I++)P.BellStep(.03f,C,S);};bool Ok=true;auto Check=[&](const char*W,bool V){if(!V){printf("FAIL %s\n",W);Ok=false;}};
 Run(30,0,false);Run(1,0,true);Check("first shot",B.Clip==5&&P.Heard["LacquerShot1"]==1);Run(1,0,true);Check("rate of fire",B.Clip==5);
 Run(9,0,false);Run(1,10,false);Check("reload starts",B.Load>2&&B.Clip==5);Run(10,0,true);Check("no fire while loading",B.Clip==5);Run(1,2,false);Check("changing weapon stops it",B.Load==0&&B.Clip==5&&B.Weapon==1);
-Run(12,1,false);Run(1,10,false);Run(80,0,false);Check("reload fills",B.Clip==6&&B.Load==0&&P.Heard["LacquerReload"]==2);
+Run(20,1,false);Run(1,10,false);Run(80,0,false);Check("reload fills",B.Clip==6&&B.Load==0&&P.Heard["LacquerReload"]==2);
 for(int I=0;I<200;I++){if(!B.Clip)break;Run(1,0,true);}
 Run(10,0,true);Check("six shots, then the dry click",B.Clip==0&&P.Heard["LacquerShot6"]==1&&P.Heard["LacquerDry"]==1&&B.Load>0);
-Run(1,11,false);Run(12,0,false);Check("the Capstan has its own load",B.Weapon==4&&B.Clip==0&&B.Drum==20);
+Run(1,11,false);Run(24,0,false);Check("the Capstan has its own load",B.Weapon==4&&B.Clip==0&&B.Drum==20);
 for(int I=0;I<400;I++){if(!B.Drum)break;Run(1,0,true);}Check("twenty shots, five barrels in turn",P.Heard["CapstanShot1"]==4&&P.Heard["CapstanShot5"]==4);Run(8,0,true);Check("then its dry click",B.Drum==0&&P.Heard["CapstanDry"]==1&&B.Load>0);
-Run(100,0,false);Check("and a full hopper",B.Drum==20&&B.Load==0&&B.Clip==0);Run(1,1,false);Run(12,0,false);Check("which does not fill the pistol",B.Clip==0||B.Load>0);
+Run(100,0,false);Check("and a full hopper",B.Drum==20&&B.Load==0&&B.Clip==0);Run(1,1,false);Run(24,0,false);Check("which does not fill the pistol",B.Clip==0||B.Load>0);
 B.Life=50;Run(1,8,false);Check("a drink stops the reload",B.Load==0&&B.Drink>0);B.Paused=true;Run(5,10,true);Check("pause",B.Load==0&&B.Clip==0);
 // The street: twelve cicadas that cross at 5 m/s, 11 m out. The player keeps the crosshair near one, as a hand on a mouse would.
 for(int Gun=0;Gun<2;Gun++){ATidePawn Q;auto&S=Q.Bell;S.Active=S.Street=S.Practice=true;S.Next=0;double T=0;for(int I=0;I<12;I++)S.Cicadas[I].Health=I<2?90:25;

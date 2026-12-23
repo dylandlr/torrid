@@ -121,14 +121,12 @@ namespace SteamGun
     }
     // Gun frame in eye space: X right, Y down the barrel, Z up, origin at the chamber or, for
     // the Capstan, at the big gear on the barrels' axis.
-    inline M Gun(const FGun& K,double Load,const FKick& Kick,double Lowered,const V& Sway)
+    // Carry moves it as a whole in eye space and Worn about its own grip: SteamMove.h.
+    inline M Gun(const FGun& K,double Load,const FKick& Kick,const M& Carry={},const M& Worn={})
     {
         const M Aim=Mix(Place(K.Hold),Place(K.Lean),Leaning(K,Load));
         const M Give={{},V{0,-Kick.Back,.3*Kick.Back}};
-        const M Draw=Pivot(About({1,0,0},-38*Lowered),{8,10,-30});
-        M G=Draw*Give*Aim*Pivot(About({1,0,0},Kick.Rise),K.Palm);
-        G.T=G.T+Sway;
-        return G;
+        return Carry*Give*Aim*Pivot(About({1,0,0},Kick.Rise),K.Palm)*Worn;
     }
 
     // Shoulder, elbow and wrist: the elbow hangs down and out. Where that would bend the wrist past Bend, the forearm

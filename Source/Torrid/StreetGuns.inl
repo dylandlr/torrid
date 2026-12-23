@@ -1,6 +1,7 @@
 // The gun test. It stands in the city streets, by a hall with municipal cicadas, and the targets are the cicadas that already
 // fly there. Included by Borough.cpp. NinthBell.cpp keeps the guns' rules: rate of fire, loads, shots in the air, hits.
 bool TorridSteamVoice(const ATidePawn* P,int32 Weapon); // SteamPistol.cpp
+#include "SteamMove.h"
 namespace VeyMetro
 {
     // A cicada is 8 cm across, which is a few pixels at the far end of a hall. They fly larger while they are targets.
@@ -74,7 +75,7 @@ bool ATidePawn::StartGuns()
     const FVector Home=Position;const FRotator Facing=View;
     Bell=FBellRun();
     Bell.Active=Bell.Street=Bell.Practice=true;
-    Bell.FromTitle=FromTitle;Bell.Came=Came;Bell.Next=0;
+    Bell.FromTitle=FromTitle;Bell.Came=Came;Bell.Next=0;Bell.Swap=float(SteamMove::Rise(0));
     Bell.Baker=BakerVoice::FVoice(uint32(Clock*977)+1);
     Bell.Home=Home;Bell.Facing=Facing;Bell.Corner=Corner;Bell.Outlook=Faced;Bell.Origin=R.Shift;
     R.Watch=R.MapOpen=R.HoldLift=R.Deliberate=false;
@@ -138,7 +139,7 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
     {
         R.TickStorm(Dt);
         for(auto& C:B.Cicadas)C.Up=false;
-        Position=EyeOf(R);View=R.Look;
+        Position=EyeOf(R);View=R.Look;B.Walked=R.Walk;
         return -1.;
     }
     auto& Rig=*Block->Storm;
@@ -223,6 +224,6 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
         // Shell and wing roots. The thin wing tips do not stop a shot.
         C.Radius=Shell.GetScale3D().X*144.+1.5;
     }
-    Position=EyeOf(R);View=R.Look;
+    Position=EyeOf(R);View=R.Look;B.Walked=R.Walk;
     return Rig.Elapsed;
 }

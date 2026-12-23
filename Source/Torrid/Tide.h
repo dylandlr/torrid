@@ -152,6 +152,8 @@ struct FBellRun
     SteamShot::FStrike Strikes[8];  // the last eight hits, Strikes[(Struck-1)%8] the newest
     int Serial=0,Struck=0;
     BakerVoice::FVoice Baker;       // when the player speaks
+    int Held=0;                     // the piece being put away while Swap runs
+    double Walked=0;                // m, for the stride
     int Streak=0;                   // shots since the trigger last rested
     // The gun test in the city streets. No flights of moths, no life to lose: only slots 0 and 4 and the cicadas.
     bool Street=false,FromTitle=false,Came=false;

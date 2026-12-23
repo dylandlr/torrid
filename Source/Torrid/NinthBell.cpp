@@ -2,14 +2,14 @@
 #include "VeyUI.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
-#include "SteamPistol.h"
+#include "SteamMove.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
 #include "UnrealClient.h"
 
 // SteamPistol.cpp: draws the steam gun in hand, slot 0 or 4. False when it is not one of those or its assets are not installed.
-bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,double Bob,FVector& Muzzle);
+bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVector& Muzzle);
 // The same file: true when that gun has a sound installed for each moving part and plays them itself.
 bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 
@@ -61,6 +61,7 @@ void ATidePawn::StartBell(bool Practice)
     Bell.Active=true; Bell.Practice=Practice;
     Bell.Workshop=Practice?0:WorkshopTrial();
     Bell.Baker=BakerVoice::FVoice(uint32(Clock*977)+1);
+    Bell.Swap=float(SteamMove::Rise(0));
     Bell.Home=ReturnAt; Bell.Facing=ReturnView;
     if(!Practice)
     {
@@ -139,7 +140,7 @@ void ATidePawn::BellControl(float Dt,APlayerController* PC)
     }
     else
     {
-        MoveInCourt(Dt);
+        MoveInCourt(Dt);Bell.Walked=Distance/152.*1.36;
         Position.X=FMath::Clamp(Position.X,-1490.,-1000.);
         Position.Y=FMath::Clamp(Position.Y,-245.,245.);
     }
@@ -278,7 +279,8 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     }
     if(const int Next=Picked(Command);Next>=0 && B.Weapon!=Next)
     {
-        B.Weapon=Next; B.Swap=.24f;B.Shot=0;B.Load=0;B.Streak=0;
+        B.Held=SteamMove::InHand(B.Held,B.Weapon,B.Swap);B.Weapon=Next;
+        B.Swap=float((B.Held==Next?0:SteamMove::Drop(B.Held))+SteamMove::Rise(Next));B.Shot=0;B.Load=0;B.Streak=0;
         Say(BakerVoice::EEvent::Draw);
         if(Parts()){}
         else if(SteamGun::Loads(Next))BellSound(*Cue(Next?TEXT("CapstanDraw"):TEXT("LacquerDraw"),TEXT("Chamber")));
@@ -506,7 +508,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     float Swing=FMath::Sin(UE_PI*Progress);
     float Bob=Prefs[3]?0:FMath::Sin(B.Time*5)*.7f+FMath::Sin(Distance*.034)*.9f;
     bool Hand=Blade(B.Weapon);
-    FVector P(41-6*Progress,21+Bob,-13+Bob-17*FMath::Sin(B.Swap/.24f*UE_PI));
+    FVector P(41-6*Progress,21+Bob,-13+Bob-17*FMath::Sin(FMath::Min(1.f,B.Swap/.24f)*UE_PI));
     FRotator Pose(4+11*Progress,-13,-8+Bob);
     if(Hand)
     {
@@ -515,7 +517,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     }
     FVector HandAt=At+Angle.RotateVector(P);
     FVector Muzzle=HandAt+Angle.RotateVector({30,-7,4});
-    const bool Steam=TorridSteamPistol(this,At,Angle,Bob,Muzzle);
+    const bool Steam=TorridSteamPistol(this,At,Angle,Muzzle);
     for(int i=0;i<4;i++) Show(Gear[i],!Steam&&i==(B.Weapon==SteamGun::RotarySlot?0:B.Weapon),HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
     for(int i=0;i<2;++i)
     {
