@@ -627,10 +627,12 @@ struct FViewer
         }
         ++Step;
     }
+#include "ViewFilm.inl"
     void Update(ATidePawn* P,APlayerController* PC,float Dt)
     {
         if(!Body.IsValid() || !Fill.IsValid() || !Seed.IsValid() || !Bead.IsValid())return;
-        if(Film){Record(P,PC);Dt=1.f/24.f;}
+        if(Film&&ViewWalk){RecordWalk(P,PC);Dt=1.f/60.f;}
+        else if(Film){Record(P,PC);Dt=1.f/24.f;}
         const FVector At=P->Eye->GetComponentLocation();
         double Speed=FVector::Dist2D(At,Last)/FMath::Max(double(Dt),.001);
         Last=At;

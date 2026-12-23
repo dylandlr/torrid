@@ -46,3 +46,5 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 4. Lighting on the hands with the first-person lens on and off.
 
 The guns' arms are a separate pair and are not on this lens. A gun, its glass, its steam and its arms have to change together.
+
+To film the same walk before and after: `python Tools/view_film.py new` and `python Tools/view_film.py old --more=-LegacyView`.
