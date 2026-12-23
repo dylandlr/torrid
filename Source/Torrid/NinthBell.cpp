@@ -3,6 +3,7 @@
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "SteamMove.h"
+#include "GunTape.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
@@ -43,7 +44,7 @@ namespace Chimes
 
 void ATidePawn::BellSound(const TCHAR* Key, const FVector* Impact)
 {
-    if(!bTest)
+    if(Heard())
     {
         if(Impact) Sound->CueAt(Key,*Impact);
         else Sound->Cue(Key);
@@ -891,6 +892,14 @@ void ATidePawn::BellTest()
                 UE_LOG(LogTemp,Error,TEXT("TORRID LACQUER SHOTS no flock came out"));
             }
         }
+        // -GunTape: the same steps against the wall clock, to write down the game's own sound instead of pictures.
+        static const bool Taped=FParse::Param(FCommandLine::Get(),TEXT("GunTape"));
+        if(Taped)
+        {
+            auto& Tape=FGunTape::Only_();
+            if(!Tape){Tape=MakeShared<FGunTape,ESPMode::ThreadSafe>();Tape->Begin(GetWorld()->GetAudioDeviceRaw());}
+            if(!Tape->Due(InputStep-1))return;
+        }
         const int Step=InputStep++-1;
         if(Step<(Bell.Street?(Drum?640:570):300))
         {
@@ -926,9 +935,10 @@ void ATidePawn::BellTest()
             // It ends by putting this gun away and drawing the other.
             const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?(Bell.Street?236:134):110)?10:Bell.Street&&Step==(Drum?520:450)?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
             BellStep(1.f/60,Command,(Drum?Step==40||(Step>62&&Step<(Bell.Street?222:120)):Step>=40&&Step<100&&(Step-40)%15==0)||Again);
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
+            if(!Taped)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
             return;
         }
+        if(Taped)FGunTape::Only_()->End(GetWorld()->GetAudioDeviceRaw());
         UE_LOG(LogTemp,Display,TEXT("TORRID LACQUER SHOTS clip=%d drum=%d load=%.2f street=%d shots=%d down=%d"),Bell.Clip,Bell.Drum,Bell.Load,int(Bell.Street),Bell.Serial,Bell.Kills);
         bShotDone=true;InputTime=Clock;
         return;

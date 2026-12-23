@@ -12,6 +12,8 @@
 #include "AudioDevice.h"
 #include "ISubmixBufferListener.h"
 #include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "SteamShot.h"
 #include "BakerVoice.h"
 #include "Tide.generated.h"
@@ -205,6 +207,8 @@ public:
     void BoroughWalk(APlayerController* PC,float Dt);
     void LeaveBell();
     void BellSound(const TCHAR* Key, const FVector* Impact = nullptr);
+    // Whether the game may be heard. The automated tests are silent, unless -GunTape writes down the sound of a gun film.
+    bool Heard() const {static const bool Taped=FParse::Param(FCommandLine::Get(),TEXT("GunTape"));return !bTest || Taped;}
     void BellStep(float Dt,int Command,bool Strike);
     void BellControl(float Dt,APlayerController* PC);
     void BellRender(const FVector& At,const FRotator& Angle);
