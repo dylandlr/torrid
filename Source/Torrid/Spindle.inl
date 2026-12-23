@@ -223,6 +223,20 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
         // run full in the morning and down to one fish and salt by evening.
         // Along the row each house has sold down its own way: fish (0), a
         // heap of salt (1) or the next delivery's parcels (2) in each tray.
+        // A heap of rock salt in an emptied tray: a rounded mound 0.11 m high in three tiers, brine-grey where it
+        // meets the zinc and whiter at the crown, with loose crystals round its foot. Until round 14 it was one
+        // 5.7 cm cone of a single white, which read in the evening film as a flat white disc in each tray.
+        auto SaltHeap=[&](double CX,double CY,int Which)
+        {
+            D.Flare(CX,CY,Tall+.061,Tall+.1,.27,.2,0xcfc8b6,0.,14);
+            D.Flare(CX,CY,Tall+.1,Tall+.142,.2,.1,0xe2dccb,0.,14);
+            D.Flare(CX,CY,Tall+.142,Tall+.171,.1,0.,0xefeadf,0.,14);
+            for(int J=0;J<6;++J)
+            {
+                const double HeapA=1.047*J+.6*Which+.3*FMath::Sin(2.1*J+Which),HeapR=.235+.025*FMath::Sin(3.7*J+Which);
+                P.Box(CX+HeapR*FMath::Cos(HeapA),CY+HeapR*FMath::Sin(HeapA),Tall+.066,.018+.006*(J%3),.016+.005*(J%2),.012,J%2?0xece6d8:0xd9d2c1,7);
+            }
+        };
         for(int N=-1;N<=1;++N)
         {
             Tray(N*.844,.388,0x668284);
@@ -239,10 +253,8 @@ static void DressPitch(FPen& P,const FSpindle& Pitch)
                 P.Box(X,Y,Tall+.1+.012*J,.17,.11,.07,J%2?0xd9c9a4:0xc9b893,8);
                 P.Beam({X,Y-.06,Tall+.14+.012*J},{X,Y+.06,Tall+.14+.012*J},.008,0x6b5a3c);
             }
-            if(Moth && Phase==MarketEvening && N!=0)
-                D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
-            if(!Fish && Good==1)
-                D.Flare(N*.844+.05*N,.03,Tall+.061,Tall+.118,.27,.03,0xe9e3d3,0.,12);
+            if(Moth && Phase==MarketEvening && N!=0)SaltHeap(N*.844+.05*N,.03,N);
+            if(!Fish && Good==1)SaltHeap(N*.844+.05*N,.03,N);
             if(!Fish && Good==2)for(int J=0;J<3;++J)
             {
                 const double X=N*.844+(J-1)*.2,Y=(J-1)*.04;
