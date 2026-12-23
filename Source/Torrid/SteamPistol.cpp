@@ -24,11 +24,11 @@ namespace SteamPistol
     {
         int32 Slot;
         const TCHAR *Name,*Rear,*Carried; // the model, a bone behind the muzzle on the gun's axis, and the bone the left hand takes
-        FVector Muzzle,Along,Puff;        // muzzle from the origin and from the rear bone, X ahead, cm. Puff in metres
+        FVector Muzzle,Along;             // from the origin and from the rear bone, X ahead, cm
     };
     const FKind Kinds[]={
-        {0,TEXT("BlackLacquer"),TEXT("striker"),TEXT("clip"),FVector(18,0,0),FVector(22.55,0,0),FVector(.42,0,0)},
-        {SteamGun::RotarySlot,TEXT("Capstan"),TEXT("barrels"),TEXT("hopper"),FVector(7.7,0,-1.74),FVector(7.7,0,-1.74),FVector(.33,0,-.0174)}};
+        {0,TEXT("BlackLacquer"),TEXT("striker"),TEXT("clip"),FVector(18,0,0),FVector(22.55,0,0)},
+        {SteamGun::RotarySlot,TEXT("Capstan"),TEXT("barrels"),TEXT("hopper"),FVector(7.7,0,-1.74),FVector(7.7,0,-1.74)}};
 
     // Eye space here is X right, Y ahead. Unreal's is X ahead, Y right. The flip is its own inverse.
     FVector Flip(const SteamGun::V& A){return FVector(A.Y,A.X,A.Z);}
@@ -114,15 +114,6 @@ namespace SteamPistol
             Part->PrestreamTextures(30.f,false);
             Gun=Part;
             if(P->Physics)Steam=P->Physics->Bind(*Model,Part,Part);
-            if(Steam>=0)
-            {
-                // The steam layer hides vapour within 60 cm of the eye and thins it out to 2.5 m, so the jet at the
-                // muzzle hardly shows. This wider puff opens just past that, where the player can see the shot.
-                TideRig::FPort Puff;Puff.Kind=TideRig::FPort::Exhaust;
-                Puff.At=Kind.Puff;Puff.Dir=FVector::ForwardVector;
-                Puff.Rate=16;Puff.Size=.06;Puff.Speed=5.5;Puff.Life=.6;Puff.Spread=.2;
-                P->Physics->AddPort(Steam,Puff);
-            }
             FQuat Tilt;double Lift;
             if(Steam>=0)P->Physics->Sway(Steam,Tilt,Lift); // this file places the gun; the steam layer must not
             Reach(P);
@@ -317,6 +308,26 @@ namespace SteamPistol
     constexpr int32 Count=UE_ARRAY_COUNT(Kinds);
     TUniquePtr<FView> Views[Count];
     TWeakObjectPtr<ATidePawn> Refused[Count];
+    // Screen reflections drag streaks of the floor across the polished barrel. Nothing else in the square shows them, so
+    // they rest while either gun is up and the camera gets its own setting back afterwards. One switch for both guns:
+    // changing from one to the other must not save the rested setting as the camera's own.
+    struct FMirror
+    {
+        TWeakObjectPtr<ATidePawn> Owner;
+        bool Rested=false,Had=false;
+        float Was=0;
+        void Rest(ATidePawn* P,bool On)
+        {
+            if(Owner.Get()!=P){Owner=P;Rested=false;}
+            auto* Eye=P->Eye.Get();
+            if(!Eye || On==Rested)return;
+            auto& Lens=Eye->PostProcessSettings;
+            if(On){Had=Lens.bOverride_ScreenSpaceReflectionIntensity;Was=Lens.ScreenSpaceReflectionIntensity;}
+            Lens.bOverride_ScreenSpaceReflectionIntensity=On||Had;
+            Lens.ScreenSpaceReflectionIntensity=On?0.f:Was;
+            Rested=On;
+        }
+    } Mirror;
 }
 
 bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,double Bob,FVector& Muzzle)
@@ -339,5 +350,6 @@ bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,doub
         }
         Drawn|=View->Draw(P,At,Angle,Bob,Muzzle);
     }
+    Mirror.Rest(P,Drawn);
     return Drawn;
 }

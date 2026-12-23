@@ -37,7 +37,7 @@ def arm(rest, hand, side):
     # Twist of the wrist about the forearm, shared out along it.
     v = np.array((D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1])); twist = 2 * np.degrees(np.arctan2(v @ axis, 2 * (1 + np.trace(D)) ** .5 * (1 + np.trace(D)) ** .5 / 2 + 1e-9))
     def rolled(k): R = turn(axis, twist * k); return mat(R, e - R @ e) @ fore
-    return {'clavicle': mat(t=s - S), 'upperarm': upper, 'lowerarm': rolled(.0), 'twist_01': rolled(.30), 'twist_02': rolled(.70), 'hand': hand}
+    return {'clavicle': mat(t=s - S), 'upperarm': upper, 'lowerarm': rolled(.0), 'twist_01': rolled(.32), 'twist_02': rolled(.64), 'hand': hand}
 
 
 class Pose:

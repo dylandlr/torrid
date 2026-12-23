@@ -130,7 +130,7 @@ namespace SteamGun
     }
 
     // Shoulder, elbow and wrist: the shoulder stays put, the elbow hangs down and
-    // out, and the forearm shares the wrist's twist along its length.
+    // out, and the two twist bones take .32 and .64 of the wrist's roll, as the hands are rigged.
     struct FArm{M Clavicle,Upper,Lower,Twist1,Twist2,Hand;};
     inline Q Basis(const V& Along,const V& Up)
     {
@@ -164,7 +164,7 @@ namespace SteamGun
         if(Left.W<0)Left={-Left.X,-Left.Y,-Left.Z,-Left.W};
         const double Twist=2*std::atan2(Dot({Left.X,Left.Y,Left.Z},Axis),Left.W)*180/Pi;
         auto Rolled=[&](double K){return Pivot(About(Axis,Twist*K),E)*Fore;};
-        return {{{},S-S0},Upper,Rolled(0),Rolled(.30),Rolled(.70),Hand};
+        return {{{},S-S0},Upper,Rolled(0),Rolled(.32),Rolled(.64),Hand};
     }
     // The left hand rides on the clip or the hopper. It comes from below and to the left, and leaves the same way. On the
     // Black Lacquer it never goes nearer the shell than where the clip springs out to: the latch draws the last stretch.

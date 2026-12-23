@@ -403,7 +403,17 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             A=B.Burst+V*T-FVector(0,0,290*T*T);
             Z=A+V*B.Shard*.11;
         }
-        Show(Id(TEXT("Trace"),i),On,A,(Z-A).Rotation(),FVector((Z-A).Size()*.01,1.35,1.35));
+        double Wide=1.35;
+        if(i==0 && Steam)
+        {
+            // A steam gun throws a slug, not a beam: a fine streak that leaves the muzzle, crosses the square and is gone.
+            // It widens with distance by just enough to stay about two pixels across.
+            const double U=FMath::Clamp((Delay[B.Weapon]-B.Shot)/.082,0.,1.),Far=(Z-A).Size();
+            const FVector From=A,Way=Z-A;
+            A=From+Way*FMath::Min(U,.96);Z=From+Way*FMath::Min(1.,U+.3);
+            Wide=.13*(1+U*Far/150)*(1-.4*U);
+        }
+        Show(Id(TEXT("Trace"),i),On,A,(Z-A).Rotation(),FVector((Z-A).Size()*.01,Wide,Wide));
     }
     if(FlashLight)
     {
@@ -588,7 +598,11 @@ void ATidePawn::BellTest()
         const int Step=InputStep++-1;
         if(Step<300)
         {
-            View={2,0,0};
+            // Follow the nearest moth, so that the shots land where they can be seen.
+            FRotator Want(2,0,0);double Nearest=1.e9;
+            for(const auto& M:Bell.Moths)
+                if(const double Away=(M.At-Position).Size();M.Health>0 && Away<Nearest){Nearest=Away;Want=(M.At-Position).Rotation();}
+            View=Step?FMath::RInterpTo(View,Want,1.f/60,9.f):FRotator(2,0,0);
             const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?128:110)?10:0;
             BellStep(1.f/60,Command,Step==40||Step==75||(Drum&&Step>62&&Step<120));
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
