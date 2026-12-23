@@ -168,8 +168,8 @@ def made(name, seconds, k, raw):
     if name == '@blast': x = blast(P.GUN, seconds, 100 + k, .011)
     elif name == '@cannon': x = blast(M.GUN, seconds, 300 + k, .0075)
     elif name in ('@thump', '@thud'): f, s = (58, .045) if name == '@thump' else (72, .030); x = np.sin(tau * (f * (1 + .02 * k) * t + 4.5 * (1 - np.exp(-t / .011)))) * np.exp(-t / s) * (1 - np.exp(-t / .0008))
-    elif name == '@reeds':
-        f = S.tine(*P.REED) * (1 + .002 * (k - 1)); x = P.ring(t, [(f * m, a, d) for m, a, d in ((1, 1, .22), (1.006, .8, .20), (2, .22, .14), (6.27, .16, .06), (17.55, .05, .018))]) * (1 - np.exp(-t / .004))
+    elif name == '@reeds':                                             # 180 and 189 Hz: they beat nine times a second, in step with the light in the seams
+        f = S.tine(*P.REED); x = P.ring(t, [(f * m, a, d) for m, a, d in ((1, 1, .22), (1.05, .8, .20), (2, .22, .14), (6.27, .16, .06), (17.55, .05, .018))]) * (1 - np.exp(-t / .004))
     elif name == '@teeth': turn = M.index()['seconds']; e = (np.arange(11) + .5) / 11; w = np.where(e < .5, np.sqrt(e / 2), 1 - np.sqrt((1 - e) / 2)) * turn; x = lay(w, .5 + .5 * np.sin(pi * w / turn))
     elif name == '@wheel': u = np.clip(1 - t / M.SPIN, 0, 1); x = P.band(rng.standard_normal(len(t)), 250, 2400) * u * (1 + .6 * np.sin(tau * (2 * 8 * (t - t * t / 2 / M.SPIN))))
     elif name == '@winding': e = np.arange(14) / 14; x = lay(.262 * e ** .9, .7 + .3 * e, speed=.02)
