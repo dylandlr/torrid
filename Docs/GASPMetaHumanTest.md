@@ -365,12 +365,29 @@ The 5.9 MetaHuman plugins expose the identity pipeline to Python
   has no visible geometry until Torrid's morph driver and hood dress it).
   Both heads render as untextured white clay (the identity plugin's masked
   head material didn't render in the throwaway project; texturing was never
-  in scope) and lashes show as solid white clumps, same cause. So: the
-  pipeline mechanics (track → conform → autorig) work on a real head, but
-  whether the resulting face actually resembles the source is case by case —
-  likely the tracked contours or the beard area on Orso's head threw the fit
-  off, not confirmed. Not yet done: a quantitative mesh-deviation check
-  against the source geometry, and a textured render. Nothing from this step
+  in scope) and lashes show as solid white clumps, same cause.
+
+  **Confirmed with a geometry measurement**, not just by eye: nearest-surface
+  deviation from each conformed MetaHuman template (LOD0 head, 24,049 verts
+  both heads) to its source static head, in Blender, headless:
+
+  | | Source dims (w×d×h, cm) | Template dims (cm) | mean dev | median | p95 | max |
+  |---|---|---|---|---|---|---|
+  | Orso | 20.0 × 22.7 × 31.4 | 16.0 × 11.1 × 18.6 | 1.92 cm | 1.71 | 3.63 | 4.97 |
+  | OakumLeather | 18.8 × 23.1 × 34.1 | 34.5 × 23.7 × 41.1 | 0.67 cm | 0.45 | 1.83 | 9.22 |
+
+  OakumLeather's template hugs its source to well under a centimetre over
+  most of the face (its 9.2 cm max is at the neck/shoulder skirt the source
+  head doesn't have, not the face). **Orso's template actually shrank and
+  flattened relative to the source** — 11 cm deep against a 23 cm deep
+  source, 19 cm tall against 31 cm, 1.9 cm mean / 3.6 cm p95 error over the
+  whole face — which is exactly the pinched-bridge, dented-brow look in the
+  renders. So this isn't a rendering artifact: Orso's autorig genuinely
+  diverged from the source geometry; OakumLeather's tracks it closely.
+  Likely cause (not confirmed): Orso was only tracked from the automatic
+  front view, no second promoted frame; a three-quarter promoted frame
+  before the Identity Solve, or a cleaner neutral capture, is the next thing
+  to try for a re-solve — not attempted in this test. Nothing from this step
   touched Torrid or Codex's files.
 
 ### Step 7 result: the current pipeline's cost, for scale
@@ -411,14 +428,20 @@ Local copies of all profiles: `Previews/Studio/GASPTest/*profile*`.
   children.
 - Mesh to MetaHuman's mechanics run end to end on this 5.9.0 build (track,
   conform, autorig) given a real head mesh — it fails outright on a face
-  plate (Oakum's shipped `SK_Rigger_Face`). But fit quality is NOT proven:
-  Orso's autorigged face came back a visibly bad fit (pinched nose,
-  narrower/flatter face than the source, dented scalp), while OakumLeather's
-  came back clean but unverified against a real reference. So "it works" is
-  true of the pipeline mechanics, not yet true of the output quality — don't
-  read this as a usable face pipeline without more work on the fit. The only
-  manual step either way is the owner's one-time Epic sign-in for the cloud
-  autorig call.
+  plate (Oakum's shipped `SK_Rigger_Face`). Fit quality is **measured, not
+  just eyeballed, and it's uneven**: nearest-surface deviation from each
+  conformed template to its source head is 0.67 cm mean / 1.83 cm p95 for
+  OakumLeather (tracks the source closely) versus 1.92 cm mean / 3.63 cm p95
+  for Orso, whose template is measurably smaller and flatter than its source
+  (11 cm deep vs 23 cm, 19 cm tall vs 31 cm) — a real divergence, matching
+  the pinched-bridge look in the renders, not a rendering artifact. Likely
+  cause: Orso was tracked from the automatic front view only, no second
+  promoted frame; OakumLeather may have gotten a better initial track.
+  Untried fix: a three-quarter promoted frame before the Identity Solve. So
+  "it works" is true of the pipeline mechanics, not yet true of the output
+  quality on every head — don't read this as a usable face pipeline without
+  more work on the fit. The only manual step either way is the owner's
+  one-time Epic sign-in for the cloud autorig call.
 - Against the uncommitted OakumLeather work: same 64-bone skeleton per
   `Docs/OakumClock.md`, so the rig and retargeter should carry over, but that
   was not verified bone by bone; its leather motion lives in C++ morph curves
