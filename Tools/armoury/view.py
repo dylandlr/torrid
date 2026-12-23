@@ -65,8 +65,13 @@ class Pose:
         """The Capstan's left hand part way: 0 away, 1 on the hopper."""
         wrist = self.hands['pinch'][0]; hand = gun @ wrist; hand[:3, 3] += FROM * (1 - ease(on, 0, .7)) + SIDE * (1 - ease(on, .3, 1)); f = (1 - ease(on, .5, 1)) * OPENINGS; i = min(OPENINGS - 1, int(f)); f -= i
         out = {k + '.L': v for k, v in arm(self.rest, hand, '.L').items()}
-        for n in self.open[0]:
-            if not n.startswith('hand'): a, b = self.open[i][n], self.open[i + 1][n]; qa, qb = quat(a[:3, :3]), quat(b[:3, :3]); q = qa * (1 - f) + qb * f * (1 if qa @ qb >= 0 else -1); out[n] = hand @ mat(rotation(q), a[:3, 3] * (1 - f) + b[:3, 3] * f)
+        # Each bone turns about its own joint. Blending the whole moves instead pulls the fingers apart.
+        A, B, up, done = self.open[i], self.open[i + 1], np.eye(4), None
+        for n in A:
+            if n.startswith('hand'): continue
+            if n.startswith('meta') or n.startswith('thumb_01'): up, done = np.eye(4), None
+            local = lambda D: D[n][:3, :3] if done is None else D[done][:3, :3].T @ D[n][:3, :3]
+            qa, qb = quat(local(A)), quat(local(B)); R = rotation(qa * (1 - f) + qb * f * (1 if qa @ qb >= 0 else -1)); p = self.rest[n][:3, 3]; up = up @ mat(R, p - R @ p); done = n; out[n] = hand @ up
         return out
     def bones(self, gun, trigger=0, clip=None, on=1):
         a = self.side('press' if trigger > .5 else 'grip', gun, '.R')
@@ -98,6 +103,7 @@ def table(folder, item='lacquer'):
         out.append(f'static const M OpenFingers[{OPENINGS}][{len(names)}]={{ // the left hand let go by thirds')
         for D in pose.open[1:]: out.append('    {'); out += ['    %s,' % row(D[n[:-2] + '.L']) for n in names]; out.append('    },')
         out.append('};')
+        out.append('static const V Joints_L[]={%s}; // where each finger bone turns, at bind' % ','.join('{%s}' % ','.join(f'{v:.5g}' for v in pose.rest[n[:-2] + '.L'][:3, 3]) for n in names))
     open(os.path.join(root, 'Source/Torrid', 'SteamGrip.inl' if item == 'lacquer' else 'CapstanGrip.inl'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 
 

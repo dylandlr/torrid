@@ -1,9 +1,12 @@
 // The reflection the game does not give bare metal in the hand. Reflections are screen space only, the sky light is tinted blue,
-// and its lower half is black, so steel and brass read as navy. This mirrors the same sky untinted, over a warm stone floor.
+// and its lower half is black, so steel and brass read as navy. This mirrors the same sky untinted, over a warm stone floor, with the dark of the
+// arches and houses between them: polished metal reads as metal by that dark band.
 const float Rough=Orm.g;
 const float3 R=normalize(Ray);
 float S,C;sincos(radians(Turn),S,C);
 const float3 Look=float3(R.x*C+R.y*S,R.y*C-R.x*S,R.z); // the same turn as M_Sky
 const float3 Above=min(Sky.SampleLevel(SkySampler,Look,3+6*Rough).rgb,6); // the sun itself comes from the real light
-const float3 Around=lerp(Floor,Above*Tint,smoothstep(-.1-.5*Rough,.1+.3*Rough,R.z));
+const float Soft=.06+.35*Rough;
+const float3 Street=lerp(Floor,Wall,smoothstep(-.22-Soft,-.22+Soft,R.z));
+const float3 Around=lerp(Street,Above*Tint,smoothstep(.24-Soft,.24+Soft,R.z));
 return Around*sqrt(Orm.r)*Gain;

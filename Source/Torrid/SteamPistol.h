@@ -197,6 +197,15 @@ namespace SteamGun
         if(!G.Open)return G.Pinch.Fingers[I];
         const double Free=3*(1-Ease(Holding(G,Load),.5,1));
         const int Step=Free<1?0:Free<2?1:2;
-        return Mix(Step?G.Open[Step-1][I]:G.Pinch.Fingers[I],G.Open[Step][I],Free-Step);
+        const M *A=Step?G.Open[Step-1]:G.Pinch.Fingers,*B=G.Open[Step];
+        // Each bone turns about its own joint. Blending the whole moves instead cuts the corner and pulls the finger apart.
+        const int Root=I<16?I-I%4:16; // four bones a finger, then the thumb's three
+        M Out;
+        for(int J=Root;J<=I;++J)
+        {
+            const Q Shut=J==Root?A[J].R:A[J-1].R.Back()*A[J].R,Wide=J==Root?B[J].R:B[J-1].R.Back()*B[J].R;
+            Out=Out*Pivot(Mix({Shut,{}},{Wide,{}},Free-Step).R,Capstan::Joints_L[J]);
+        }
+        return Out;
     }
 }
