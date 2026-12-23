@@ -280,9 +280,10 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     auto& R=*Region;
 #if !UE_BUILD_SHIPPING
     if(FParse::Param(FCommandLine::Get(),TEXT("ValveInput")))R.CheckValveKeys(PC);
-    if(FParse::Param(FCommandLine::Get(),TEXT("Rigger")) && Press(EKeys::F6))
+    const bool Trials=!FParse::Param(FCommandLine::Get(),TEXT("NoTestKeys"));
+    if(Trials && FParse::Param(FCommandLine::Get(),TEXT("Rigger")) && Press(EKeys::F6))
         RiggerView=RiggerView==3?0:(RiggerView+1)%3;
-    if(FParse::Param(FCommandLine::Get(),TEXT("Weave")) && Press(EKeys::O))
+    if(Trials && FParse::Param(FCommandLine::Get(),TEXT("Weave")) && Press(EKeys::O))
         RiggerView=RiggerView==3?2:3;
     if(AshVisit() && (R.ExchangeVisit || R.ExchangeProof)){bClean=true;R.ExchangeTour(PC,Dt);return true;}
     if(AshVisit() && R.CastTest){bClean=true;R.CastSurvey();return true;}

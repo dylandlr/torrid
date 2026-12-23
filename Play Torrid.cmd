@@ -17,4 +17,7 @@ if not exist "Binaries\Win64\UnrealEditor-Torrid.dll" (
 )
 if not exist "Binaries\Win64\UnrealEditor-Torrid.dll" exit /b 1
 :editor
-start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Torrid.uproject" -game -windowed -ResX=1600 -ResY=900 -NoSplash -NoLiveCoding
+rem Oakum in his coat, clockwork helmet and fitted hands. Set TORRID_PLAIN_PLAYER=1 to play without them.
+set "LOOK="
+if not defined TORRID_PLAIN_PLAYER if exist "Content\Workshop\Player\OakumLeather" set "LOOK=-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet -NoTestKeys"
+start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Torrid.uproject" -game %LOOK% -windowed -ResX=1600 -ResY=900 -NoSplash -NoLiveCoding

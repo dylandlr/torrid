@@ -12,11 +12,11 @@
         const bool Thenar=Leader->GetSkinnedAsset()&&Leader->GetSkinnedAsset()->GetName()==TEXT("SK_Thenar");
         // The refitted sleeves follow the forearm only, so they go with the Thenar hand.
         USkeletalMesh* Plain=nullptr;
-        if(Thenar&&!Wanted&&(PlayerEdition()==TEXT("OakumLeather")||PlayerEdition()==TEXT("OakumClock")))
+        if(const TCHAR* Cloth=Thenar&&!Wanted?FittedCloth():nullptr)
         {
-            const TCHAR* Cloth=TEXT("/ThenarHands/Sleeve/SK_CuffsThenar");
-            if(FPackageName::DoesPackageExist(Cloth))Plain=LoadObject<USkeletalMesh>(nullptr,TEXT("/ThenarHands/Sleeve/SK_CuffsThenar.SK_CuffsThenar"));
-            if(!Plain)UE_LOG(LogTemp,Warning,TEXT("TESSERA SK_CuffsThenar is missing for SK_Thenar, wearing the edition's own sleeve"));
+            const FString Name=FPackageName::GetShortName(Cloth);
+            if(FPackageName::DoesPackageExist(Cloth))Plain=LoadObject<USkeletalMesh>(nullptr,*(FString(Cloth)+TEXT(".")+Name));
+            if(!Plain)UE_LOG(LogTemp,Warning,TEXT("TESSERA %s is missing for SK_Thenar, wearing the edition's own sleeve"),*Name);
         }
         if(Wanted&&Thenar)
         {
