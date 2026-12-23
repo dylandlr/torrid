@@ -20,6 +20,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Animation/MorphTarget.h"

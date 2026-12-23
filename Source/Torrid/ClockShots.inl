@@ -14,10 +14,28 @@
         int32 Walk;             // 1 walk, 2 run
         int32 Reach=0;          // presses F3 at the start of the shot; 1 aims at the reaching hand, 2 keeps the shot's camera
         bool OldCollar=false;   // the collar band's original material
+        double Smoke=0.;        // lens opacity for this shot; 0 keeps the asset's own
+        int32 Arm=0;            // first-person pair seen from outside: 1 aims at the right wrist, -1 at the left
+        int32 Play=0;           // hand clip started with the shot: 1 F3 reach, 2 H seed, 3 F7 examine
     };
     TArray<FClockShot> ClockList;
     bool ClockClip=true; // the clip comes first, on the open spot where the player starts
     int32 ClockAt=0,ClockTick=0,ClockKeys=0;
+    TWeakObjectPtr<ACameraActor> ClockEye;
+    TWeakObjectPtr<UMaterialInstanceDynamic> ClockSmoke;
+    double ClockSmokeRest=0.;
+    void ClockLens(double Opacity)
+    {
+        if(!ClockHelmet.IsValid()||(!ClockSmoke.IsValid()&&Opacity<=0.))return;
+        if(!ClockSmoke.IsValid())
+            for(int32 I=0;I<ClockHelmet->GetNumMaterials();++I)
+                if(auto* M=ClockHelmet->GetMaterial(I);M&&M->GetName().Contains(TEXT("SmokyLens")))
+                {
+                    float Own=0.f;M->GetScalarParameterValue(FName(TEXT("Opacity")),Own);ClockSmokeRest=Own;
+                    ClockSmoke=ClockHelmet->CreateDynamicMaterialInstance(I,M);
+                }
+        if(ClockSmoke.IsValid())ClockSmoke->SetScalarParameterValue(TEXT("Opacity"),float(Opacity>0.?Opacity:ClockSmokeRest));
+    }
     void ClockKey(APlayerController* PC,FKey K,bool Down)
     {
         PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
@@ -72,7 +90,60 @@
                 {TEXT("51_first_person_walk"),0,0,0,0,0,0,0,L,0,40,1},
             };
             FString Set;
-            if(FParse::Value(FCommandLine::Get(),TEXT("ClockSet="),Set)&&Set==TEXT("look"))
+            FParse::Value(FCommandLine::Get(),TEXT("ClockSet="),Set);
+            if(Set==TEXT("e9"))
+            {
+                // The e8 stills' own cameras, then more quarters still and walking, and the lens opacity.
+                ClockClip=false;
+                TArray<FClockShot> Pick;
+                for(const auto& S:ClockList)
+                    if(const int32 N=FCString::Atoi(S.Name);N<=8||N==11||N==14||N==17||(N>=30&&N<=32)||N==40)Pick.Add(S);
+                auto Shot=[&](const TCHAR* Name,int32 View,double Around,double Up,double Far,double Tall,int32 Hold,int32 Walk,double Smoke)
+                {
+                    FClockShot S{Name,View,Around,Up,Far,Tall,0,0,L,0,Hold,Walk};S.Smoke=Smoke;Pick.Add(S);
+                };
+                Shot(TEXT("80_quarter25"),3,25,2,150,58,40,0,0);
+                Shot(TEXT("81_quarter45"),3,45,2,150,58,40,0,0);
+                Shot(TEXT("82_quarter65"),3,65,2,150,58,40,0,0);
+                Shot(TEXT("83_goggles25"),3,25,0,95,17,40,0,0);
+                Shot(TEXT("84_goggles45"),3,45,0,95,17,40,0,0);
+                Shot(TEXT("85_goggles65"),3,65,0,95,17,40,0,0);
+                Shot(TEXT("86_lens050"),3,15,0,95,17,40,0,.50);
+                Shot(TEXT("87_lens055"),3,15,0,95,17,20,0,.55);
+                Shot(TEXT("88_lens065"),3,15,0,95,17,20,0,.65);
+                Shot(TEXT("90_walk25"),2,25,2,150,58,50,1,0);
+                Shot(TEXT("91_walk45"),2,45,2,150,58,12,1,0);
+                Shot(TEXT("92_walk65"),2,65,2,150,58,12,1,0);
+                ClockList=MoveTemp(Pick);
+            }
+            else if(Set==TEXT("hands"))
+            {
+                // The first-person pair through the game's own eye and from a second camera beside it.
+                ClockClip=false;ClockList.Reset();
+                auto Shot=[&](const TCHAR* Name,int32 Arm,double Around,double Up,double Tall,int32 Hold,int32 Play)
+                {
+                    FClockShot S{Name,0,Around,Up,Arm?45.:0.,Tall,0,0,0,0,Hold,0};S.Arm=Arm;S.Play=Play;ClockList.Add(S);
+                };
+                Shot(TEXT("h01_eye_rest"),0,0,0,0,60,0);
+                Shot(TEXT("h02_eye_reach_a"),0,0,0,0,22,1);
+                Shot(TEXT("h03_eye_reach_b"),0,0,0,0,18,0);
+                Shot(TEXT("h10_side_rest"),1,90,0,30,150,0);
+                Shot(TEXT("h11_wrist_rest"),1,90,10,13,12,0);
+                Shot(TEXT("h12_wrist_rest_inner"),1,-90,10,13,12,0);
+                Shot(TEXT("h13_wrist_rest_top"),1,150,65,13,12,0);
+                Shot(TEXT("h20_side_reach"),1,90,0,30,24,1);
+                Shot(TEXT("h21_wrist_reach"),1,90,10,13,3,0);
+                Shot(TEXT("h22_wrist_reach_inner"),1,-90,10,13,3,0);
+                Shot(TEXT("h29_settle"),0,0,0,0,150,0);
+                Shot(TEXT("h30_eye_seed_a"),0,0,0,0,35,2);
+                Shot(TEXT("h31_seed_arm_a"),1,90,10,18,4,0);
+                Shot(TEXT("h32_seed_arm_b"),1,150,45,18,8,0);
+                Shot(TEXT("h33_eye_seed_b"),0,0,0,0,8,0);
+                Shot(TEXT("h39_settle"),0,0,0,0,90,0);
+                Shot(TEXT("h40_examine_a"),0,0,0,0,75,3);
+                Shot(TEXT("h41_examine_b"),0,0,0,0,45,0);
+            }
+            else if(Set==TEXT("look"))
             {
                 // Collar and reach stills plus a few of the standard shots, without the clip.
                 ClockClip=false;
@@ -146,6 +217,27 @@
         if(ClockHelmet.IsValid())ClockHelmet->SetForcedLOD(S.Lod);
         CollarGrain(!S.OldCollar);
         if(S.Reach>0&&ClockTick<2)ClockKey(PC,EKeys::F3,ClockTick==0);
+        if(S.Play&&ClockTick<2)ClockKey(PC,S.Play==1?EKeys::F3:S.Play==2?EKeys::H:EKeys::F7,ClockTick==0);
+        ClockLens(S.Smoke);
+        const auto* Pair=S.Arm&&Cuffs.IsValid()?Cast<UPoseableMeshComponent>(Cuffs->GetAttachParent()):nullptr;
+        if(Pair)
+        {
+            // The pair hangs on the player's eye, so a second camera looks at it.
+            if(!ClockEye.IsValid())
+            {
+                ClockEye=P->GetWorld()->SpawnActor<ACameraActor>();
+                ClockEye->GetCameraComponent()->bConstrainAspectRatio=false;
+                ClockEye->GetCameraComponent()->PostProcessSettings=P->Eye->PostProcessSettings;
+                ClockEye->GetCameraComponent()->PostProcessBlendWeight=P->Eye->PostProcessBlendWeight;
+            }
+            const FVector Wrist=const_cast<UPoseableMeshComponent*>(Pair)->GetBoneLocationByName(S.Arm>0?TEXT("hand_R"):TEXT("hand_L"),EBoneSpaces::WorldSpace);
+            const FVector From=Wrist+FRotator(S.Up,P->Eye->GetComponentRotation().Yaw+S.Around,0).Vector()*S.Distance;
+            ClockEye->SetActorLocationAndRotation(From,(Wrist-From).Rotation());
+            ClockEye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2.*FMath::Atan(S.Height*8./9./S.Distance)));
+            if(PC->GetViewTarget()!=ClockEye.Get())PC->SetViewTarget(ClockEye.Get());
+            PC->UpdateCameraManager(0.f);
+        }
+        else if(PC->GetViewTarget()!=P)PC->SetViewTarget(P);
         FVector Joint=Legs->GetBoneLocationByName(TEXT("head"),EBoneSpaces::WorldSpace);
         if(FMath::Abs(S.Reach)==1)
         {
@@ -155,8 +247,8 @@
             const FVector Elbow=Legs->GetBoneLocationByName(Legs->GetParentBone(FName(FString(TEXT("hand_"))+Side)),EBoneSpaces::WorldSpace);
             Joint=Wrist+(Wrist-Elbow).GetSafeNormal()*7.;
         }
-        double Range=S.Distance;
-        if(S.Lod>1&&!Range)
+        double Range=S.Arm?0.:S.Distance;
+        if(S.Lod>1&&!Range&&!S.Arm)
         {
             // Where the renderer would switch by the helmet's own screen size, at the game's 16:9 field of view.
             const auto* Mesh=ClockHelmet.IsValid()?ClockHelmet->GetSkeletalMeshAsset():nullptr;
