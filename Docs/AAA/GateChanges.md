@@ -836,3 +836,115 @@ The fixtures use R9_COMMIT (d5d6cd4). There are 11 new tests in three classes.
 - `Round9Verdicts` (1): the recorded verdicts on the R9_COMMIT files. These are round 8's, with SY-07 and AU-03 TESTED_ONLY.
 
 The suite has 353 tests.
+
+## 2026-12-23: round 10, the solid rolling cart and the re-read ways
+
+Since round 9 (673fd39) one game commit changed code the gate pins: b56a353 (Porter.inl only), merged into the fix line at 4c2bcc9. It was made to close two of SY-09's open items from round 9. It has not been compiled or run. On 4c2bcc9 the round-9 gate read SY-09 as "evidence unparseable" (Porter.inl's print moved) and CH-12 as "code as read on the round-14 tip False". Round 10 re-reads the change by hand and re-pins it. Round 8's read is kept, so a tree without TendCartWay is still judged by it.
+
+Summary before (4c2bcc9, round-9 gate): PROVED 15, DISPROVED 10, TESTED_ONLY 10, UNKNOWN 7, 17 failing. After: the same counts and the same 17 failing (CH-02a, CH-04, CH-08, CH-11, CH-12, CH-14, EN-10, SY-06, SY-09, FP-02, FP-04, FP-05, FP-07, FP-08, FP-10, FP-21, FP-14). No verdict flips.
+
+**What changed in the source (b56a353)**
+
+- **The cart is solid where it is drawn while it rolls.** Each applied roll step that does not end the roll draws the cart (PutCart), then calls DropRollSolid, which removes from block (-12,4)'s Solid every entry equal field for field (SameSolid, exact float equality) to RollSolid. It then builds StepBox = CartBoxAt(*Stall, RollAt, RollYaw), the drawn footprint padded 0.22 m on both axes. If CartLeavesWayAt(StepBox, false) holds, StepBox is added and stored in RollSolid/RollSolidOn. Otherwise that step is passable. Steps are still taken only when CartGap from the player and every resident is at least CartRollClear (0.3 m). At the end of the roll the transient solid is dropped, the parked CartBox is added, and CartSign is recorded. RetirePorter drops the transient solid too and zeroes CartSign.
+- **CartLeavesWayAt.** CartLeavesWay(Stall) is now CartLeavesWayAt(CartBox(Stall), true). Room gates the CartRoom fill. The roll's own solid (IsRollSolid) is left out of Near. CartBox is now CartBoxAt at (CartX, CartY, 0). That is round 8's box bit for bit, because GetRotated(0) turns by cos 1 and sin 0.
+- **TendCartWay.** TendPorter calls it every frame the cart exists, after ParkCart and before her walk. CartNearSign hashes (HashCombine of GetTypeHash of Mid, X and Half) the LOD 1+ solids within CartLeavesWayAt's Near reach of the parked CartBox. The roll's solid and the parked CartBox are left out. When the hash changes, an unparked cart gets CartWay = -1, so CartClear reads it again before parking. A parked cart whose CartBox now fails CartLeavesWayAt(CartBox, false) gets CartWay = 0, its solid is removed, and a warning is logged. The first reading (CartSign == 0) only records.
+
+**What I re-read, and what holds**
+
+- ParkCart, PutCart, CartBox, CartBoxAt, SameSolid, IsRollSolid, DropRollSolid, CartNearSign, TendCartWay, CartLeavesWay, CartLeavesWayAt, RetirePorter, TendPorter's head, SeatPorter, and Borough.cpp's Stream, Allowed and Step.
+- At most one cart solid stands at a time, and it stands where the cart is drawn. A held step returns before PutCart and before the drop, so a held roll keeps the solid of the pose it is drawn at. The only path that adds StepBox drops the previous one first. The end of the roll drops it before adding CartBox, and RetirePorter drops it. A Moth block rebuilt at another LOD is a new FBrick with a new mesh: SeatPorter sees `PorterStand != B->Mesh` and re-seats her (RetirePorter), so no stale RollSolidOn survives a rebuild that matters, and DropRollSolid on the new block removes nothing.
+- The transient solid is the footprint CartGap tests, padded 0.22 m. CartBoxAt turns the offset and the axis by Yaw exactly as PorterRectGap does.
+- The way check of a roll step is a fresh full scan. It runs against the solids without the transient one, and the parked CartBox is not yet present.
+- For the parked cart, CartNearSign covers exactly the solids that CartLeavesWayAt's Near filter reads. Both use the same reach and LOD >= 1.
+
+**What it adds, or does not cover (stated in SY-09)**
+
+1. **The corner.** CartRollClear 0.3 m is a Euclidean gap from the footprint. The solid is the footprint padded 0.22 m along each of its axes, so its corners reach 0.22·√2 = 0.311 m. A step can be taken with a still player inside the new solid at a corner, within 0.22 m on both axes and at least 0.3 m away (for example 0.215 m and 0.215 m, Euclidean 0.304 m). So b56a353's own premise, "the player is outside the new solid", is false there. The overlap counter (Euclidean, 0.22 m) does not count it, and Step lets the player out by any sub-step that ends outside. But Allowed() refuses their point while that solid stands. A block-test point that ends there logs stand=0 and BlockExits returns 0, so the point logs trapped=1 and the gate reads DISPROVED from a bound log. New missing item CORNER_R10, computed from the read numbers: it goes away when CartRollClear >= pad·√2.
+2. **The parked re-check is not the parking test.** TendCartWay calls CartLeavesWayAt(CartBox, false) while the parked CartBox is still in the Moth block's Solid, and CartLeavesWayAt leaves out only the roll's solid. So the cart's own solid is among the solids it tests against. The box's -X and -Y edges fall exactly on the 128 x 156 grid, because CartMargin 2.5 is 50 CartCell, so cell 50 sits at L = -Half. Whether a cell on those edges is "inside" the self-solid then depends on the rounding of Stall.Axis. A free cell beside the box that is marked solid drops out of the ring of cells that must stay connected. I replayed the grid in Python doubles with these numbers, for random axes and centres near block (-12,4). It marked 1 to 75 of the 160 ring cells solid. For some axes it marked every one of the 54 west-edge cells, and up to 27 south-edge cells. A side with no ring cells is not checked, so a way the cart closes on that side is not seen. This cuts both ways. A spurious failure takes the solid away, which is safe. A missed closure keeps it, which is unsafe. Whether the real Moth stall's axis does this is not knowable without its floats. It goes in TRAP_CODE_R10.
+3. **The transient solid of a held roll is never re-checked.** The signature reads the parking place only, and an unparked cart only has CartWay reset. A held mid-roll solid can stand up to about 3 m from the parking place, and nothing tests it again when the solids round it change. Also in TRAP_CODE_R10.
+4. **The roll step skips the CartRoom pass.** A transient solid can leave the player a way narrower than CartWide (CartFreesPlayer is asked only before parking). This narrows the way but does not trap.
+5. **CartSign 0.** Zero means both "not yet read" and an empty neighbourhood. A change through an empty set is read as a first reading and re-checks nothing. The Moth block's own counters and posts are near the place, and a Moth rebuild re-seats her, so the set should not empty while she is seated. The gate cannot check that without runtime solids.
+6. **Hash collision.** A change that hashes the same is missed, about 1 in 2^32 per change. Order-only changes, such as a re-ordered TMap iteration, give spurious re-reads, which are harmless.
+7. **Once CartWay is 0 after parking, the solid is never put back.** The cart stays shown and passable for the seating. That is safe.
+8. **Cost.** CartNearSign walks every solid of every LOD 1+ block each frame the cart exists, with no per-block distance cut. Allowed() has one (156 m). Each applied roll step now runs a whole CartLeavesWayAt: 128 x 156 = 19,968 cells, each tested against every Near solid, plus a flood, with five TArray allocations. That happens once a frame for the length of a roll (2 to about 4 s), where round 8 ran it once a seating. It is bounded but heavy, and it happens during the Morning bench film.
+
+**Round 9's three missing SY-09 items**
+
+- **The CartWay re-check on a LOD change:** addressed by code (TendCartWay), but not closed. It stays as TRAP_CODE_R10, for items 2 and 3 above.
+- **The trap check on all four sides:** still needs run evidence. Round 14's block test is to add points east and south of the parked cart, and none is bound. The trap line also now covers a held roll's transient solid, because BlockExits reads Allowed().
+- **The cart left unparked or held mid-roll after she has gone:** still needs run evidence, reworded as AFTER_LEAVE_R10. A cart held mid-roll is now solid if that step passed the way check, so a moving player cannot walk into it. A cart never rolled (left where she let it go) is never solid. TendPorter still returns before the overlap counter at stage 6.
+- **The block-test item is open again.** Round14/PorterBlock.log was built at 3584aa2, and Porter.inl differs on this tree, so it no longer binds.
+
+**Code review of b56a353 (not fixed here; Source/ is not changed)**
+
+- **Compile error.** Porter.inl:519 `bool CartLeavesWayAt(const FObstacle& Box,bool Room)`: the parameter `Room` shadows the member `FInside Room` of FRun (Borough.cpp:965). Porter.inl is included inside FRun through SpindleRun.inl, which Borough.cpp:992 includes. Both targets use BuildSettingsVersion.Latest, whose default makes shadowing an error (C4458). No other FRun method in the tree has a parameter named like an FRun member.
+- **Logic.** Porter.inl:476 (TendCartWay) runs the parked re-check with the cart's own solid in Near, because Porter.inl:524 excludes only IsRollSolid (item 2).
+- **Logic.** Porter.inl:563 CartRollClear 0.3 < 0.311 against the square-padded StepBox added at Porter.inl:596 (item 1).
+- **Per-frame cost.** Porter.inl:461 is a full solid scan each frame. Porter.inl:596 runs a full grid per applied roll step (item 8). Neither is unbounded.
+
+**Re-pins (old -> new)**
+
+- `PORTER_FILE_PINS_R10`, chosen by `porter_pins` when Porter.inl defines TendCartWay (`porter_read_r10`):
+  - "Porter.inl (walk-check loops and constants aside)": a0123c6a6a4fec27 -> f15c65bbe957a744.
+  - "porter state and calls outside ...": a23b12541da15ed8, unchanged. It is now printed with `_PORTER_NAMES_R10`, which adds RollSolidOn, RollSolid, CartSign, CartNearSign, TendCartWay, DropRollSolid, CartLeavesWayAt, CartBoxAt, IsRollSolid and SameSolid. The round-8 names match none of these, so an outside `RollSolidOn=false;` changed no pin. No file outside Porter.inl names them today.
+  - The constants print 6e024bc57935642a and the other pieces are unchanged. `PORTER_FILE_PINS_R8` and older are kept.
+- New exact reads (`cart_roll_r10`):
+  - ROLL_R10 is ROLL_R8 with the step and end rewritten.
+  - PutCart is round 8's.
+  - SOLID_PIECES_R10 holds CartBox, SameSolid, IsRollSolid, DropRollSolid, CartNearSign, TendCartWay and CartLeavesWay, exactly.
+  - CartBoxAt is read with its two pads, which must be equal. SY-09 also requires the pad to equal the overlap counter's 0.22 m.
+  - CartLeavesWayAt is pinned by its flattened print 0bb1756d140a9b5a (`LEAVES_WAY_AT_R10`).
+  - RetirePorter must contain `DropRollSolid();...CartWay=-1;CartRoom.Reset();CartSign=0;`.
+  - TendPorter's head must call TendCartWay right after ParkCart.
+  - With the source texts:
+    - round 8's puts and roll writes;
+    - RollSolidOn, RollSolid, CartSign and CartWay written only as read (`SOLID_WRITES_R10`);
+    - `Solid.Add(CartBox(` once;
+    - each new name a fixed number of times under Source/ (`SOLID_NAMES_R10`, which includes `.RemoveAll(` 2 and `Solid.Add(StepBox)` 1).
+
+**Per-obligation changes (4c2bcc9, before -> after)**
+
+- SY-09: UNKNOWN ("evidence unparseable: porter code as read on the round-14 tip") -> UNKNOWN, for stated reasons. Against round 9 (673fd39), still UNKNOWN. The model reads the solid roll, and the still-player simulation still finds 0 places reached. The missing list now holds:
+  - a bound block test of this source (re-opened, because Round14 no longer binds);
+  - trapping by test on each side;
+  - TRAP_CODE_R10, replacing TRAP_CODE_R6;
+  - CORNER_R10 (new);
+  - AFTER_LEAVE_R10, replacing AFTER_LEAVE_R8.
+
+  The note describes items 1 to 8.
+- CH-12: UNKNOWN -> UNKNOWN. The measured text now reads "code as read on the round-14 solid-cart tip (b56a353) True" (it was False), and the "gate re-read" missing item is gone. The note adds that the solid roll and TendCartWay write neither her stage, nor her clock, nor her pose.
+- No other obligation's verdict, measured text or missing list changed.
+
+**Tests**
+
+The fixtures use R10_COMMIT (4c2bcc9). There are 11 new tests in three classes.
+
+- `RefuteRound10` (9):
+  - The model and the solid roll's numbers. Round 8's exact roll read refuses b56a353's ParkCart.
+  - SY-09 states the solid roll and its gaps.
+  - CH-12 parses.
+  - 16 `SOLID_BREAKS` fail the read without the pins, and none passes SY-09 even with the pins bypassed:
+    - a solid without the way check;
+    - the previous solid kept;
+    - the transient solid kept at the end;
+    - a solid where the cart is not drawn;
+    - a solid before the step test;
+    - TendCartWay that never re-reads;
+    - a parked re-check that keeps the solid;
+    - a parked re-check that never runs;
+    - no signature at parking;
+    - a blind signature;
+    - the roll's solid tested against itself;
+    - a roll step that writes CartRoom;
+    - unequal pads;
+    - RetirePorter that keeps the solid;
+    - DropRollSolid that keeps its flag;
+    - no TendCartWay call.
+  - The corner item follows the numbers: gone at 0.32 m, kept at 0.31 m. A 0.1 m pad is refused.
+  - Outside writes and calls of the solid's state unpin. The round-8 names would miss them.
+  - A second StepBox solid, a second RemoveAll or a second TendCartWay call is refused.
+  - A Porter.inl without TendCartWay is judged by round 8's read, and round 8's tree is still read as round 8 read it.
+- `BindingRound10` (1): round 14's block log re-bound to this source. Its held-roll note says the cart may be solid where it stood, and the after-she-has-gone item stays missing.
+- `Round10Verdicts` (1): the recorded verdicts on the R10_COMMIT files, which are round 9's.
+
+The suite has 364 tests.
