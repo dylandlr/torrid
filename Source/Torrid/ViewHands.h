@@ -98,7 +98,7 @@ namespace ViewHands
     // hand up, the left hand is half open in the lower left. Measured from screenshots; see Docs/ViewHands.md.
     //                                X     Y     Z   Pitch  Yaw  Roll  Curl Straight Fist
     static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40., .65}; // under the picture, only before the hands first come up
-    static constexpr FArm RestR  {-7.5,-9.3, 11.3,  -32., -55., -150.,  72., .65, 1.};
+    static constexpr FArm RestR {-12.3,-9.8, 14.4, -35.5,-59.5, -130.,  72., .65, 1.};
     static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14., .65};
     static constexpr FArm Sprint { -1.,  0.,  4.5,   -4.,   4.,  -96.,  62., .65, 1.}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
