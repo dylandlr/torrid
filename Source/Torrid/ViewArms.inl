@@ -4,7 +4,7 @@
 struct FViewArms
 {
     struct FArmBones{int32 Shoulder=INDEX_NONE,Elbow=INDEX_NONE,Wrist=INDEX_NONE,Shown=-1;double Mixed=1.;};
-    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.;FQuat Basis=FQuat::Identity;}; // Arm: 0 left and the shared root, 1 right
+    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;}; // Arm: 0 left and the shared root, 1 right
     FArmBones Side[2];
     TArray<FJoint> Joints;
     TArray<FTransform> Before,Clean;
@@ -12,9 +12,9 @@ struct FViewArms
     FVector Across=FVector::RightVector;
     double Lifted=0.;   // cm a fingertip rises when the finger closes in the bind pose, palm up. It must be positive
 
-    FQuat Close(double Flex,double Turn) const
+    static FQuat Close(const FVector& Hinge,double Flex,double Turn)
     {
-        return FQuat(FVector::UpVector,FMath::DegreesToRadians(Turn))*FQuat(Across,-FMath::DegreesToRadians(Flex));
+        return FQuat(FVector::UpVector,FMath::DegreesToRadians(Turn))*FQuat(Hinge,-FMath::DegreesToRadians(Flex));
     }
     // Facing turns the mesh so that the arms point ahead of the eye.
     bool Bind(const FReferenceSkeleton& Ref,const FQuat& Facing)
@@ -43,13 +43,19 @@ struct FViewArms
                 if(!Label.StartsWith(FString(Digits[Digit])+FString::FromInt(Knuckle+1)))continue;
                 const ViewHands::FBend Part=ViewHands::Bend(Digit,Knuckle);
                 Joint.Flex=Part.Flex;Joint.Turn=Right?-Part.Turn:Part.Turn;
-                Joint.Basis=World[I].GetRotation();
+                Joint.Basis=World[I].GetRotation();Joint.Hinge=Across;
+                // The fingers fan out, up to 17 degrees. Each bends about its own width: about the palm's, the index would cone out of the fist.
+                if(Digit>0&&Knuckle>0)
+                {
+                    const FVector Length=(World[I].GetLocation()-World[Parent].GetLocation()).GetSafeNormal();
+                    Joint.Hinge=Joints[Parent].Hinge=(Across-Length*FVector::DotProduct(Across,Length)).GetSafeNormal();
+                }
             }
         }
         const int32 Knuckle=Ref.FindBoneIndex(TEXT("middle_01_L")),Tip=Ref.FindBoneIndex(TEXT("tip_middle_L"));
         if(Knuckle==INDEX_NONE||Tip==INDEX_NONE)return false;
         const FVector Along=World[Tip].GetLocation()-World[Knuckle].GetLocation();
-        Lifted=Close(30.,0.).RotateVector(Along).Z-Along.Z;
+        Lifted=Close(Across,30.,0.).RotateVector(Along).Z-Along.Z;
         for(const auto& Bones:Side)if(Bones.Shoulder==INDEX_NONE||Bones.Elbow==INDEX_NONE||Bones.Wrist==INDEX_NONE)return false;
         return true;
     }
@@ -93,7 +99,7 @@ struct FViewArms
             const auto& Joint=Joints[I];
             if(Joint.Flex==0.)continue;
             const double Curl=View.Hold[Joint.Arm].Now.Curl;
-            Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Flex*Curl,Joint.Turn*Curl)*Joint.Basis).GetNormalized());
+            Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Curl,Joint.Turn*Curl)*Joint.Basis).GetNormalized());
         }
         const FTransform Eye(Face);
         const FVector Root(ViewHands::Root[0],ViewHands::Root[1],ViewHands::Root[2]);

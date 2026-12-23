@@ -129,7 +129,7 @@ struct FMath{static double DegreesToRadians(double D){return D*3.141592653589793
 struct FVector
 {
     double X,Y,Z;
-    static const FVector UpVector,RightVector;
+    static const FVector UpVector,RightVector,ZeroVector;
     FVector():X(NAN),Y(NAN),Z(NAN){}   // uninitialised in the engine
     FVector(double x,double y,double z):X(x),Y(y),Z(z){}
     FVector operator+(const FVector& B)const{return {X+B.X,Y+B.Y,Z+B.Z};}
@@ -138,8 +138,9 @@ struct FVector
     FVector operator*(double S)const{return {X*S,Y*S,Z*S};}
     double Size()const{return std::sqrt(X*X+Y*Y+Z*Z);}
     FVector GetSafeNormal()const{return *this*(1/Size());}
+    static double DotProduct(const FVector& A,const FVector& B){return A.X*B.X+A.Y*B.Y+A.Z*B.Z;}
 };
-const FVector FVector::UpVector(0,0,1),FVector::RightVector(0,1,0);
+const FVector FVector::UpVector(0,0,1),FVector::RightVector(0,1,0),FVector::ZeroVector(0,0,0);
 static FVector Cross(const FVector& A,const FVector& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
 struct FQuat
 {
@@ -229,13 +230,16 @@ int main()
         return int32(World.size())-1;
     };
     const int32 Base=Add("root",-1,{1,2,3});
-    int32 Wrist[2],Tip[2],Knuckle[2],Thumb[2];
+    int32 Wrist[2],Tip[2],Knuckle[2],Thumb[2],Index[2],IndexTip[2];
     for(int S=0;S<2;++S)
     {
         const std::string E=S?"_R":"_L";const double M=S?1:-1;
         const int32 C=Add("clavicle"+E,Base,{-8,4*M,-15}),U=Add("upperarm"+E,C,{-6,12*M,-18}),L=Add("lowerarm"+E,U,{5,18*M,-40}),H=Add("hand"+E,L,{32,18*M,-40});
         const int32 A=Add("middle_01"+E,H,{41,18*M,-40}),B=Add("middle_02"+E,A,{45,18*M,-40}),D=Add("middle_03"+E,B,{48,18*M,-40});
         Wrist[S]=H;Knuckle[S]=A;Tip[S]=Add("tip_middle"+E,D,{50,18*M,-40});
+        // The index fans out by 15 degrees towards the thumb, as on the real hand.
+        auto Fan=[&](double Out){return FVector(41+Out*.966,(20+Out*.259)*M,-40);};
+        Index[S]=Add("index_01"+E,H,Fan(0));IndexTip[S]=Add("tip_index"+E,Add("index_03"+E,Add("index_02"+E,Index[S],Fan(4)),Fan(7)),Fan(9));
         const int32 T=Add("thumb_01"+E,H,{34,21*M,-40});Thumb[S]=Add("tip_thumb"+E,Add("thumb_03"+E,Add("thumb_02"+E,T,{38,23*M,-40}),{41,24*M,-40}),{43,25*M,-40});
     }
     FViewArms Arms;CHECK(Arms.Bind(Ref,Facing));CHECK(Arms.Lifted>1);
@@ -254,6 +258,8 @@ int main()
         CHECK((Seen(P,Thumb[S]).Z<-41)==(S==1));
         // Closing brings the fingertip up over the palm and back towards the wrist, and the thumb with it.
         P=Try({0,0,0,0,0,0,80});CHECK(Seen(P,Tip[S]).Z>T.Z+3&&Seen(P,Tip[S]).X<T.X-4&&Apart(Seen(P,Knuckle[S]),Seen(Ref.Rest,Knuckle[S]))<1e-9);
+        // A fanned finger closes along its own length. Bent about the palm's width, the index sticks out of the fist.
+        const FVector Reach=Seen(P,IndexTip[S])-Seen(P,Index[S]);CHECK(std::fabs(Reach.X*.259*(S?1:-1)-Reach.Y*.966)<1e-6&&Reach.Z>3);
         CHECK(Seen(P,Thumb[S]).Z>-39.5&&std::fabs(Seen(P,Thumb[S]).Y)<24.9);
     }
     // The two arms mirror one another.

@@ -17,7 +17,7 @@ Seen in Blender only so far. Nothing here has been compiled or run in Unreal yet
 middle of the picture. Each arm now has its own clip and crosses over in 0.18 s. The free arm goes on with the walk.
 
 **Framing.** Hands come in from the lower corners with the back of the hand to the eye, and the middle stays clear.
-They drop out of the picture five seconds after the last action or run. A run brings up two closed fists.
+They drop out of the picture five seconds after the last action or run. A run brings up two closed fists. Each finger bends about its own width. Bent about the palm's width, the index cones out and the fist looks like a claw.
 The Toll is drawn back for a tenth of a second and then thrown, palm to the street.
 
 **Two lenses.** The city is seen at 75 degrees by default instead of 86, in steps from 67 to 91.

@@ -49,7 +49,7 @@ namespace ViewHands
     enum EAction{Rest,Walk,Run,ListenOpen,ListenWait,ListenRelease,Seed,BellRest,Still,Toll,Slip,Examine,Reach,Actions};
     static constexpr double Root[3]={2,0,-20}; // cm, where the shoulders hang: Sway turns about this point
     constexpr double Cross=.18; // s, one arm crossing from one clip to the next
-    // How the curl is shared out: about the palm's width, and for the thumb also about the palm's normal, mirrored by hand.
+    // How the curl is shared out: about each finger's own width, and for the thumb also about the palm's normal, mirrored by hand.
     struct FBend{double Flex=0,Turn=0;};
     inline FBend Bend(int Digit,int Joint) // 0 thumb, 1 index to 4 little finger; joint 0 is the knuckle
     {
@@ -72,8 +72,8 @@ namespace ViewHands
     // Where the arms sit when no action owns them, for the right hand. The left mirrors it.
     //                              X     Y     Z   Pitch  Yaw  Roll  Curl
     static constexpr FArm Away {  -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture
-    static constexpr FArm Ready{  -4., -1.,   7.5, -10.,  -6., -100.,  62.}; // low in the corner, back of the hand to the eye
-    static constexpr FArm Sprint{ -1.,  0.,   4.5,  -4.,  -2.,  -78.,  78.}; // fists, driven by the dash clip
+    static constexpr FArm Ready{  -4., -1.,   7.5, -10.,   4., -114.,  68.}; // low in the corner, back of the hand to the eye
+    static constexpr FArm Sprint{ -1.,  0.,   4.5,  -4.,   4.,  -96.,  62.}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
         return {Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K)};
