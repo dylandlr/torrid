@@ -50,6 +50,10 @@ thumb and index at the worst of the poses checked, and the fist's fingers press 
 "Head movement: Still" the arms hold still and only the fingers move. Atelier's hand clips weren't used: they are three second
 gestures for the whole body, so they would loop as well.
 
+**Closing and opening.** The fingers take longer than the arm: 0.26 s to close and 0.38 s to open, thumb first. Before, the fist
+opened with the arm's crossfade and most of it happened in 0.1 s. The left hand's fast actions keep 0.18 s. When the right hand presses
+the seed into the left palm, the left fingers give by up to 11 degrees, index first, and come back.
+
 **Walking.** The hands hold the resting pose and bob with the stride. One arm goes forward
 as the other goes back, the hands reach the bottom of a step at slightly different times, and no two steps carry equally far. The stride clip is no longer used in first person: it swung each
 hand through a third of the picture. A run still swings two fists, and the pose crosses over with the clip in the same 0.18 s. With

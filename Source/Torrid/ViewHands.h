@@ -355,7 +355,7 @@ namespace ViewHands
         }
         // Where each arm is held, turned about its wrist: 0 left, 1 right. Once a frame, after Play.
         // Running says that the free arms play the dash clip. The pose crosses over with the clip, or the hand would jump.
-        struct FHold{FArm Now,From;int What=-2;double Fade=1;};
+        struct FHold{FArm Now,From;int What=-2;double Fade=1,Grip=1;};
         FHold Hold[2];
         void Hands(double Dt,bool Snap=false,bool Running=false)
         {
@@ -364,7 +364,7 @@ namespace ViewHands
                 FHold& H=Hold[I];
                 const bool Busy=Owns(Action,I==1);
                 const int What=Busy?Action:Running?-3:-1;
-                if(What!=H.What){H.Fade=H.What==-2?1:0;H.From=H.Now;H.What=What;}
+                if(What!=H.What){H.Fade=H.Grip=H.What==-2?1:0;H.From=H.Now;H.What=What;}
                 H.Fade=Snap?1:Clamp(H.Fade+Dt/Cross,0,1);
                 FArm Goal=Busy?Frame(Action,Age,End):Free(Up.X,Running?1:0,I==1);
                 Idle.Hand[I].Free=!Busy;
@@ -375,8 +375,15 @@ namespace ViewHands
                     if(!In.Still){Goal.X+=L.X;Goal.Y+=L.Y;Goal.Z+=L.Z;Goal.Pitch+=L.Pitch;Goal.Yaw+=L.Yaw;Goal.Roll+=L.Roll;}
                     Goal.Spread+=L.Spread;for(int D=0;D<5;++D)Goal.Finger[D]+=L.Finger[D];
                 }
+                // Pressing the seed into the palm makes the fingers under it give, index first.
+                if(Busy&&Action==Seed&&I==0)
+                    for(int D=0;D<5;++D){const double S=.68+.025*D;Goal.Finger[D]+=(D?11:4)*Ease(Age,S,S+.14)*(1-Ease(Age,S+.2,S+.6));}
                 if(!Busy){const double Low=Clamp(Tuck[I].X,0,1);Goal.X-=5*Low;Goal.Z-=15*Low;}
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
+                // Fingers take longer than the arm to close, and longer still to open. The left hand's fast actions don't wait for them.
+                const bool Slow=!Busy||Action==Seed||Action==Reach;
+                H.Grip=Snap?1:Clamp(H.Grip+Dt/(!Slow?Cross:Goal.Fist<H.From.Fist?.38:.26),0,1);
+                H.Now.Fist=Mix(H.From.Fist,Goal.Fist,Ease(H.Grip,0,1));
             }
         }
     };

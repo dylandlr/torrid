@@ -27,6 +27,24 @@ static FWalk Player(double T,double Dt,double& Walked)
     Walked+=std::hypot(W.Ahead,W.Right)*Dt;W.Walked=Walked;W.Ground=.4*Ease(T,2.5,3.5);
     return W;
 }
+static void SlowFist()
+{
+    // The fist opens over .38 s when the right hand goes for the seed, and the fingers under it give and come back.
+    {
+        FView O;FWalk Q;Q.Dt=1/60.;double Shut=1,Give=0;
+        for(int F=0;F<200;++F){O.Step(Q);O.Play(Rest,0,1);O.Hands(1/60.);}
+        CHECK(O.Hold[1].Now.Fist>.98);
+        for(int F=1;F<=96;++F)
+        {
+            O.Step(Q);O.Play(Seed,F/60.,1.6);O.Hands(1/60.);
+            const double G=O.Hold[1].Now.Fist;CHECK(G<=Shut&&Shut-G<.08);Shut=G;
+            if(F==11)CHECK(G>.3);
+            if(F==23)CHECK(G<1e-9);
+            Give=std::fmax(Give,O.Hold[0].Now.Finger[2]);CHECK(F<11||O.Hold[1].Now.Finger[2]==0);
+        }
+        CHECK(Give>9&&std::fabs(O.Hold[0].Now.Finger[2])<1e-9);
+    }
+}
 static void LongIdle()
 {
     // Ten minutes of standing still. Nothing jumps, nothing goes far, the fist only opens, and one hand fidgets at a time.
@@ -191,6 +209,7 @@ int main()
     CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);
     for(int D=0;D<5;++D){CHECK(Closing(D,0)==0&&Closing(D,1)==1);if(D)CHECK(Closing(0,.5)<Closing(D,.5));}
     LongIdle();
+    SlowFist();
     CHECK(WorldFov(2)==75&&WorldFov(0)==67&&WorldFov(6)==91&&WorldFov(99)==91);
     std::printf("motion passed\n");
 }
