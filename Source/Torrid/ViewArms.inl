@@ -1,0 +1,118 @@
+// Puts the framing of ViewHands.h on the two first-person arms.
+// Play gives each arm its own clip, Place closes the fingers and carries the arm whole from its shoulder.
+// Both start from the clips every frame, so nothing builds up. FWristTwist::Solve still runs last.
+struct FViewArms
+{
+    struct FArmBones{int32 Shoulder=INDEX_NONE,Elbow=INDEX_NONE,Wrist=INDEX_NONE,Shown=-1;double Mixed=1.;};
+    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.;FQuat Basis=FQuat::Identity;}; // Arm: 0 left and the shared root, 1 right
+    FArmBones Side[2];
+    TArray<FJoint> Joints;
+    TArray<FTransform> Before,Clean;
+    FQuat Face=FQuat::Identity;
+    FVector Across=FVector::RightVector;
+    double Lifted=0.;   // cm a fingertip rises when the finger closes in the bind pose, palm up. It must be positive
+
+    FQuat Close(double Flex,double Turn) const
+    {
+        return FQuat(FVector::UpVector,FMath::DegreesToRadians(Turn))*FQuat(Across,-FMath::DegreesToRadians(Flex));
+    }
+    // Facing turns the mesh so that the arms point ahead of the eye.
+    bool Bind(const FReferenceSkeleton& Ref,const FQuat& Facing)
+    {
+        const auto& Rest=Ref.GetRefBonePose();
+        Face=Facing;Across=Facing.Inverse().RotateVector(FVector::RightVector);
+        TArray<FTransform> World;
+        World.SetNum(Ref.GetNum());Joints.SetNum(Ref.GetNum());
+        const TCHAR* Digits[]={TEXT("thumb_0"),TEXT("index_0"),TEXT("middle_0"),TEXT("ring_0"),TEXT("pinky_0")};
+        for(int32 I=0;I<Ref.GetNum();++I)
+        {
+            const int32 Parent=Ref.GetParentIndex(I);
+            World[I]=Parent==INDEX_NONE?Rest[I]:Rest[I]*World[Parent];
+            auto& Joint=Joints[I];
+            Joint=FJoint();
+            const FString Label=Ref.GetBoneName(I).ToString();
+            const bool Right=Label.EndsWith(TEXT("_R")),Left=Label.EndsWith(TEXT("_L"));
+            Joint.Arm=Right?1:!Left&&Parent!=INDEX_NONE?Joints[Parent].Arm:0;
+            if(!Right&&!Left)continue;
+            auto& Bones=Side[Joint.Arm];
+            if(Label.StartsWith(TEXT("clavicle_")))Bones.Shoulder=I;
+            if(Label.StartsWith(TEXT("lowerarm_")))Bones.Elbow=I;
+            if(Label.StartsWith(TEXT("hand_")))Bones.Wrist=I;
+            for(int32 Digit=0;Digit<5;++Digit)for(int32 Knuckle=0;Knuckle<3;++Knuckle)
+            {
+                if(!Label.StartsWith(FString(Digits[Digit])+FString::FromInt(Knuckle+1)))continue;
+                const ViewHands::FBend Part=ViewHands::Bend(Digit,Knuckle);
+                Joint.Flex=Part.Flex;Joint.Turn=Right?-Part.Turn:Part.Turn;
+                Joint.Basis=World[I].GetRotation();
+            }
+        }
+        const int32 Knuckle=Ref.FindBoneIndex(TEXT("middle_01_L")),Tip=Ref.FindBoneIndex(TEXT("tip_middle_L"));
+        if(Knuckle==INDEX_NONE||Tip==INDEX_NONE)return false;
+        const FVector Along=World[Tip].GetLocation()-World[Knuckle].GetLocation();
+        Lifted=Close(30.,0.).RotateVector(Along).Z-Along.Z;
+        for(const auto& Bones:Side)if(Bones.Shoulder==INDEX_NONE||Bones.Elbow==INDEX_NONE||Bones.Wrist==INDEX_NONE)return false;
+        return true;
+    }
+    // Read(Clip,Bone) samples a clip at its own time.
+    template<class TRead> void Play(TArray<FTransform>& Out,int32 Action,int32 Walk,double Dt,bool Snap,TRead Read)
+    {
+        if(Clean.Num()!=Out.Num()){Clean=Out;Before=Out;}
+        for(int32 S=0;S<2;++S)
+        {
+            auto& Bones=Side[S];
+            const int32 Clip=ViewHands::Owns(Action,S==1)?Action:Walk;
+            if(Clip!=Bones.Shown)
+            {
+                Bones.Mixed=Bones.Shown<0?1.:0.;Bones.Shown=Clip;
+                for(int32 I=0;I<Out.Num();++I)if(Joints[I].Arm==S)Before[I]=Clean[I];
+            }
+            Bones.Mixed=Snap?1.:FMath::Min(1.,Bones.Mixed+Dt/ViewHands::Cross);
+            const float K=float(ViewHands::Ease(Bones.Mixed,0.,1.));
+            for(int32 I=0;I<Out.Num();++I)
+            {
+                if(Joints[I].Arm!=S)continue;
+                const FTransform M=Read(Clip,I);
+                if(K>=1.f)Clean[I]=M;else Clean[I].Blend(Before[I],M,K);
+            }
+        }
+        Out=Clean;
+    }
+    static FTransform Whole(const TArray<FTransform>& Local,const FReferenceSkeleton& Ref,int32 I)
+    {
+        FTransform M=Local[I];
+        while((I=Ref.GetParentIndex(I))!=INDEX_NONE)M=M*Local[I];
+        return M;
+    }
+    // Returns the left arm's move in view space, which its props share.
+    FTransform Place(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const ViewHands::FView& View) const
+    {
+        FTransform LeftMove=FTransform::Identity;
+        if(Pose.Num()!=Joints.Num())return LeftMove;
+        for(int32 I=0;I<Pose.Num();++I)
+        {
+            const auto& Joint=Joints[I];
+            if(Joint.Flex==0.)continue;
+            const double Curl=View.Hold[Joint.Arm].Now.Curl;
+            Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Flex*Curl,Joint.Turn*Curl)*Joint.Basis).GetNormalized());
+        }
+        const FTransform Eye(Face);
+        const FVector Root(ViewHands::Root[0],ViewHands::Root[1],ViewHands::Root[2]);
+        for(int32 S=0;S<2;++S)
+        {
+            const auto& Bones=Side[S];
+            if(Bones.Shoulder==INDEX_NONE||Bones.Elbow==INDEX_NONE||Bones.Wrist==INDEX_NONE)continue;
+            const ViewHands::FArm Hold=View.Hold[S].Now,Sway=View.Sway(S==1);
+            const FVector Wrist=Face.RotateVector(Whole(Pose,Ref,Bones.Wrist).GetLocation());
+            const FVector Along=(Wrist-Face.RotateVector(Whole(Pose,Ref,Bones.Elbow).GetLocation())).GetSafeNormal();
+            // A rotator's roll about X has the opposite sign to a quaternion's. Hold.Roll is a rotator's.
+            const FQuat Held=FRotator(Hold.Pitch,Hold.Yaw,0.).Quaternion()*FQuat(Along,-FMath::DegreesToRadians(Hold.Roll));
+            const FTransform Move=FTransform(-Wrist)*FTransform(Held,Wrist+FVector(Hold.X,Hold.Y,Hold.Z))
+                *FTransform(-Root)*FTransform(FRotator(Sway.Pitch,Sway.Yaw,Sway.Roll).Quaternion(),Root+FVector(Sway.X,Sway.Y,Sway.Z));
+            if(S==0)LeftMove=Move;
+            const int32 Parent=Ref.GetParentIndex(Bones.Shoulder);
+            const FTransform Above=Parent==INDEX_NONE?FTransform::Identity:Whole(Pose,Ref,Parent);
+            Pose[Bones.Shoulder]=Pose[Bones.Shoulder]*Above*Eye*Move*Eye.Inverse()*Above.Inverse();
+        }
+        return LeftMove;
+    }
+};

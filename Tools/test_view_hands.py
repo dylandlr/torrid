@@ -1,0 +1,287 @@
+"""Check the first-person camera and hand motion outside Unreal: ViewHands.h alone, then ViewArms.inl on small stand-ins."""
+from pathlib import Path
+import subprocess,tempfile
+R=Path(__file__).resolve().parents[1]
+
+MOTION=r'''
+#include "ViewHands.h"
+#include <cstdio>
+#include <cstdlib>
+#include <initializer_list>
+#define CHECK(x) do{if(!(x)){std::printf("FAILED line %d: %s\n",__LINE__,#x);std::exit(1);}}while(0)
+using namespace ViewHands;
+static double Far(const FArm& A,const FArm& B)
+{
+    double Worst=0;
+    for(double D:{A.X-B.X,A.Y-B.Y,A.Z-B.Z,A.Pitch-B.Pitch,A.Yaw-B.Yaw,A.Roll-B.Roll})Worst=std::fmax(Worst,std::fabs(D));
+    return Worst;
+}
+// A walk, a run, a hard look round, a strafe and a stop.
+static FWalk Player(double T,double Dt,double& Walked)
+{
+    FWalk W;W.Dt=Dt;
+    W.Ahead=2.23*Ease(T,.5,.8)+3.73*Ease(T,2,2.3)-5.96*Ease(T,4,4.3);
+    W.Right=2*(Ease(T,3,3.2)-Ease(T,3.6,3.8));
+    W.Yaw=170*Ease(T,1.2,1.5)+30*std::sin(T*2);W.Pitch=35*std::sin(T*1.3);
+    Walked+=std::hypot(W.Ahead,W.Right)*Dt;W.Walked=Walked;W.Ground=.4*Ease(T,2.5,3.5);
+    return W;
+}
+int main()
+{
+    // The spring gives the same answer in one step as in a thousand.
+    FSpring A,B;A.Step(3,12,.7,.05);for(int I=0;I<1000;++I)B.Step(3,12,.7,.00005);
+    CHECK(std::fabs(A.X-B.X)<1e-9&&std::fabs(A.Rate-B.Rate)<1e-7);
+    A.Step(3,12,.7,9);CHECK(std::fabs(A.X-3)<1e-9);
+
+    // The same walk looks the same at 30, 60 and 240 frames a second, and never leaves its limits.
+    FArm Ends[3][3];FEye Eyes[3][3];int Row=0;
+    for(int Rate:{30,60,240})
+    {
+        FView V;double Walked=0;int Stop=0;FEye Old;FArm Last[2];
+        for(int I=0;I<Rate*5;++I)
+        {
+            const double T=double(I)/Rate;
+            const FEye E=V.Step(Player(T,1./Rate,Walked));
+            V.Play(Rest,0,1);V.Hands(1./Rate);
+            CHECK(std::fabs(E.Up)<5&&std::fabs(E.Right)<1.8&&std::fabs(E.Roll)<2.5&&std::fabs(E.Pitch)<2.5&&E.Fov>=0&&E.Fov<=7.5);
+            for(int S=0;S<2;++S)
+            {
+                const FArm Sway=V.Sway(S==1);
+                CHECK(std::fabs(Sway.Yaw)<7&&std::fabs(Sway.Pitch)<6&&std::fabs(Sway.Y)<5&&std::fabs(Sway.Z)<8);
+                if(I&&Rate==240)CHECK(Far(Sway,Last[S])<1);
+                Last[S]=Sway;
+            }
+            if(I&&Rate==240)CHECK(std::fabs(E.Up-Old.Up)<.4&&std::fabs(E.Roll-Old.Roll)<.12);
+            Old=E;
+            if(Stop<3&&(I+1)%(Rate*3/2)==0){Eyes[Row][Stop]=E;Ends[Row][Stop++]=V.Sway(false);}
+        }
+        // Standing still again, the eye is back at its own height. The old bob stopped wherever the last step left it.
+        FWalk Rested=V.In;Rested.Ahead=Rested.Right=0;Rested.Dt=1./Rate;
+        for(int I=0;I<Rate*2;++I)V.Step(Rested);
+        CHECK(std::fabs(V.Eye.Up)<.02&&std::fabs(V.Eye.Right)<.02&&std::fabs(V.Eye.Roll)<.02&&V.Eye.Fov<.02);
+        ++Row;
+    }
+    for(int K=0;K<3;++K){CHECK(Far(Ends[1][K],Ends[2][K])<.45);CHECK(Far(Ends[0][K],Ends[2][K])<1.1);CHECK(std::fabs(Eyes[0][K].Up-Eyes[2][K].Up)<.9);}
+
+    // The eye is lowest on the step sound and highest between two of them.
+    FView W;double Walked=0;
+    for(int I=0;I<480;++I){FWalk N;N.Dt=1/240.;N.Ahead=2.23;Walked+=2.23/240;N.Walked=Walked;W.Step(N);}
+    auto At=[&](double M){FView V=W;FWalk N=W.In;N.Dt=1e-5;N.Walked=M;return V.Step(N);};
+    CHECK(At(10*Stride).Up<-1.2&&At(10.5*Stride).Up>1.2);
+    CHECK(At(10.5*Stride).Right*At(11.5*Stride).Right<0);
+
+    // Still means still, for the eye and for the hands.
+    FView Q;Walked=0;
+    for(int I=0;I<300;++I)
+    {
+        FWalk N=Player(I/60.,1/60.,Walked);N.Still=true;N.Pitch=0;const FEye E=Q.Step(N);
+        CHECK(E.Up==0&&E.Right==0&&E.Pitch==0&&E.Yaw==0&&E.Roll==0&&E.Fov==0&&Far(Q.Sway(true),{})==0);
+    }
+
+    // Turning right leaves the hands behind to the left; looking up leaves them low.
+    FView L;FWalk N;N.Dt=1/60.;L.Step(N);
+    for(int I=0;I<12;++I){N.Yaw+=3;N.Pitch+=1.5;L.Step(N);}
+    CHECK(L.Sway(true).Yaw<-2&&L.Sway(true).Pitch<-1);
+    // A door or a tram is not a turn of the head. Neither is crossing due south.
+    FView C;N={};N.Dt=1/60.;C.Step(N);N.Yaw=160;N.Ground=9;C.Step(N);CHECK(std::fabs(C.Sway(true).Yaw)<1e-9&&std::fabs(C.Eye.Up)<1e-9);
+    FView S;N={};N.Dt=1/60.;N.Yaw=179.5;S.Step(N);N.Yaw=-179.5;S.Step(N);CHECK(S.TurnRate>50&&S.TurnRate<70);
+    FView P;N={};N.Dt=0;P.Step(N);P.Step(N);CHECK(P.Eye.Up==P.Eye.Up);
+
+    // Every change of action crosses over without a jump, whatever interrupts it.
+    for(int First=0;First<Actions;++First)for(int Next=0;Next<Actions;++Next)
+    {
+        FView V;N={};N.Dt=1/120.;FArm Old[2];
+        for(int I=0;I<200;++I)
+        {
+            const bool Late=I>=90;
+            V.Step(N);V.Play(Late?Next:First,(Late?I-90:I)/120.,2.9);V.Hands(1/120.);
+            for(int K=0;K<2;++K){if(I)CHECK(Far(V.Hold[K].Now,Old[K])<22);Old[K]=V.Hold[K].Now;}
+        }
+    }
+    // An arm that is not acting is held exactly as it would be without the action.
+    FView X;N={};N.Dt=1/60.;for(int I=0;I<60;++I){X.Step(N);X.Play(Toll,.2,.55);X.Hands(1/60.);}
+    CHECK(Far(X.Hold[1].Now,Side(Blend(Away,Ready,X.Up.X),true))<1e-9);
+    CHECK(X.Hold[0].Now.Roll>100);
+    // Two hands at one job move as one, so the finger stays on the seed.
+    X.Play(Seed,.8,1.6);CHECK(Far(X.Sway(true),X.Sway(false))==0&&Far(Frame(Seed,.8,1.6),{})==0);
+    // The hands go down again some seconds after the last action.
+    X.Play(Rest,0,1);for(int I=0;I<60*4;++I)X.Step(N);CHECK(X.Up.X>.95);
+    for(int I=0;I<60*3;++I)X.Step(N);
+    CHECK(X.Up.X<.05);
+    CHECK(WorldFov(2)==75&&WorldFov(0)==67&&WorldFov(6)==91&&WorldFov(99)==91);
+    std::printf("motion passed\n");
+}
+'''
+
+ARMS=r'''
+#include "ViewHands.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+#define CHECK(x) do{if(!(x)){std::printf("FAILED line %d: %s\n",__LINE__,#x);std::exit(1);}}while(0)
+// Unreal's conventions: quaternion products and transform products apply right to left and left to right.
+using int32=int;using TCHAR=char;
+#define TEXT(s) s
+constexpr int32 INDEX_NONE=-1;
+struct FMath{static double DegreesToRadians(double D){return D*3.14159265358979323846/180;}static double Min(double A,double B){return A<B?A:B;}};
+struct FVector
+{
+    double X,Y,Z;
+    static const FVector UpVector,RightVector;
+    FVector():X(NAN),Y(NAN),Z(NAN){}   // uninitialised in the engine
+    FVector(double x,double y,double z):X(x),Y(y),Z(z){}
+    FVector operator+(const FVector& B)const{return {X+B.X,Y+B.Y,Z+B.Z};}
+    FVector operator-(const FVector& B)const{return {X-B.X,Y-B.Y,Z-B.Z};}
+    FVector operator-()const{return {-X,-Y,-Z};}
+    FVector operator*(double S)const{return {X*S,Y*S,Z*S};}
+    double Size()const{return std::sqrt(X*X+Y*Y+Z*Z);}
+    FVector GetSafeNormal()const{return *this*(1/Size());}
+};
+const FVector FVector::UpVector(0,0,1),FVector::RightVector(0,1,0);
+static FVector Cross(const FVector& A,const FVector& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
+struct FQuat
+{
+    double X=NAN,Y=NAN,Z=NAN,W=NAN;
+    static const FQuat Identity;
+    FQuat()=default;
+    FQuat(double x,double y,double z,double w):X(x),Y(y),Z(z),W(w){}
+    FQuat(const FVector& A,double R){const double S=std::sin(R/2);X=A.X*S;Y=A.Y*S;Z=A.Z*S;W=std::cos(R/2);}
+    FQuat operator*(const FQuat& B)const{return {W*B.X+X*B.W+Y*B.Z-Z*B.Y,W*B.Y-X*B.Z+Y*B.W+Z*B.X,W*B.Z+X*B.Y-Y*B.X+Z*B.W,W*B.W-X*B.X-Y*B.Y-Z*B.Z};}
+    FQuat Inverse()const{return {-X,-Y,-Z,W};}
+    FQuat GetNormalized()const{const double L=std::sqrt(X*X+Y*Y+Z*Z+W*W);return {X/L,Y/L,Z/L,W/L};}
+    FVector RotateVector(const FVector& V)const{const FVector Q(X,Y,Z),T=::Cross(Q,V)*2;return V+T*W+::Cross(Q,T);}
+};
+const FQuat FQuat::Identity(0,0,0,1);
+struct FRotator
+{
+    double Pitch,Yaw,Roll;
+    FRotator(double P,double Y,double R):Pitch(P),Yaw(Y),Roll(R){}
+    // As in UnrealMath: FRotator::Quaternion.
+    FQuat Quaternion()const
+    {
+        const double H=3.14159265358979323846/360,SP=std::sin(Pitch*H),CP=std::cos(Pitch*H),SY=std::sin(Yaw*H),CY=std::cos(Yaw*H),SR=std::sin(Roll*H),CR=std::cos(Roll*H);
+        return {CR*SP*SY-SR*CP*CY,-CR*SP*CY-SR*CP*SY,CR*CP*SY-SR*SP*CY,CR*CP*CY+SR*SP*SY};
+    }
+};
+struct FTransform
+{
+    FQuat Q=FQuat::Identity;FVector T=FVector(0,0,0);
+    static const FTransform Identity;
+    FTransform()=default;
+    explicit FTransform(const FVector& t):T(t){}
+    explicit FTransform(const FQuat& q):Q(q){}
+    FTransform(const FQuat& q,const FVector& t):Q(q),T(t){}
+    FTransform operator*(const FTransform& B)const{return {(B.Q*Q).GetNormalized(),B.Q.RotateVector(T)+B.T};}
+    FTransform Inverse()const{const FQuat I=Q.Inverse();return {I,I.RotateVector(-T)};}
+    FQuat GetRotation()const{return Q;}FVector GetLocation()const{return T;}
+    void SetRotation(const FQuat& In){Q=In;}
+    FVector TransformPosition(const FVector& V)const{return Q.RotateVector(V)+T;}
+    void Blend(const FTransform& A,const FTransform& B,float K)
+    {
+        const double D=A.Q.X*B.Q.X+A.Q.Y*B.Q.Y+A.Q.Z*B.Q.Z+A.Q.W*B.Q.W,S=D<0?-K:K;
+        Q=FQuat(A.Q.X*(1-K)+B.Q.X*S,A.Q.Y*(1-K)+B.Q.Y*S,A.Q.Z*(1-K)+B.Q.Z*S,A.Q.W*(1-K)+B.Q.W*S).GetNormalized();T=A.T*(1-K)+B.T*K;
+    }
+};
+const FTransform FTransform::Identity;
+template<class T> struct TArray
+{
+    std::vector<T> V;
+    int32 Num()const{return int32(V.size());}void SetNum(int32 N){V.resize(size_t(N));}
+    T& operator[](int32 I){return V.at(size_t(I));}const T& operator[](int32 I)const{return V.at(size_t(I));}
+};
+struct FString
+{
+    std::string S;
+    explicit FString(const char* In):S(In){}FString(const std::string& In):S(In){}
+    static FString FromInt(int32 I){return FString(std::to_string(I));}
+    FString operator+(const FString& B)const{return FString(S+B.S);}
+    bool StartsWith(const FString& B)const{return S.compare(0,B.S.size(),B.S)==0;}
+    bool StartsWith(const char* B)const{return StartsWith(FString(B));}
+    bool EndsWith(const char* B)const{const size_t N=std::strlen(B);return S.size()>=N&&S.compare(S.size()-N,N,B)==0;}
+};
+struct FName{std::string S;FString ToString()const{return FString(S);}};
+struct FReferenceSkeleton
+{
+    std::vector<std::string> Names;std::vector<int32> Parents;TArray<FTransform> Rest;
+    int32 GetNum()const{return Rest.Num();}
+    int32 GetParentIndex(int32 I)const{return Parents.at(size_t(I));}
+    FName GetBoneName(int32 I)const{return {Names.at(size_t(I))};}
+    int32 FindBoneIndex(const char* N)const{for(size_t I=0;I<Names.size();++I)if(Names[I]==N)return int32(I);return -1;}
+    const TArray<FTransform>& GetRefBonePose()const{return Rest;}
+};
+#include "ViewArms.inl"
+
+static double Apart(const FVector& A,const FVector& B){return (A-B).Size();}
+int main()
+{
+    // Two palm-up arms in the hands' own bind measures, in centimetres ahead, right and up. The imported mesh is turned by
+    // a quarter and its bones have arbitrary axes, as an importer may leave them.
+    const FQuat Facing(FVector::UpVector,1.5707963267948966);
+    FReferenceSkeleton Ref;std::vector<FTransform> World;
+    auto Add=[&](const std::string& Name,int32 Parent,const FVector& InView)
+    {
+        const double K=double(World.size());
+        const FTransform W(FQuat(FVector(.3+.1*std::sin(K),-.5,.8).GetSafeNormal(),K*1.7),Facing.Inverse().RotateVector(InView));
+        World.push_back(W);Ref.Names.push_back(Name);Ref.Parents.push_back(Parent);
+        Ref.Rest.V.push_back(Parent<0?W:W*World[size_t(Parent)].Inverse());
+        return int32(World.size())-1;
+    };
+    const int32 Base=Add("root",-1,{1,2,3});
+    int32 Wrist[2],Tip[2],Knuckle[2],Thumb[2];
+    for(int S=0;S<2;++S)
+    {
+        const std::string E=S?"_R":"_L";const double M=S?1:-1;
+        const int32 C=Add("clavicle"+E,Base,{-8,4*M,-15}),U=Add("upperarm"+E,C,{-6,12*M,-18}),L=Add("lowerarm"+E,U,{5,18*M,-40}),H=Add("hand"+E,L,{32,18*M,-40});
+        const int32 A=Add("middle_01"+E,H,{41,18*M,-40}),B=Add("middle_02"+E,A,{45,18*M,-40}),D=Add("middle_03"+E,B,{48,18*M,-40});
+        Wrist[S]=H;Knuckle[S]=A;Tip[S]=Add("tip_middle"+E,D,{50,18*M,-40});
+        const int32 T=Add("thumb_01"+E,H,{34,21*M,-40});Thumb[S]=Add("tip_thumb"+E,Add("thumb_03"+E,Add("thumb_02"+E,T,{38,23*M,-40}),{41,24*M,-40}),{43,25*M,-40});
+    }
+    FViewArms Arms;CHECK(Arms.Bind(Ref,Facing));CHECK(Arms.Lifted>1);
+    auto Seen=[&](const TArray<FTransform>& Pose,int32 I){return Facing.RotateVector(FViewArms::Whole(Pose,Ref,I).GetLocation());};
+    auto Try=[&](const ViewHands::FArm& Hold){ViewHands::FView V;V.In.Still=true;V.Hold[0].Now=V.Hold[1].Now=Hold;TArray<FTransform> Pose=Ref.Rest;Arms.Place(Pose,Ref,V);return Pose;};
+    for(int S=0;S<2;++S)
+    {
+        const FVector W=Seen(Ref.Rest,Wrist[S]),T=Seen(Ref.Rest,Tip[S]);
+        CHECK(Apart(W,{32,S?18.:-18.,-40})<1e-9);
+        CHECK(Apart(Seen(Try({}),Tip[S]),T)<1e-9);
+        CHECK(Apart(Seen(Try({3,-2,5,0,0,0,0}),Tip[S]),T+FVector(3,-2,5))<1e-9);
+        auto P=Try({0,0,0,20,0,0,0});CHECK(Seen(P,Tip[S]).Z>T.Z+5&&Apart(Seen(P,Wrist[S]),W)<1e-9);
+        P=Try({0,0,0,0,20,0,0});CHECK(Seen(P,Tip[S]).Y>T.Y+5&&Apart(Seen(P,Wrist[S]),W)<1e-9);
+        // Clockwise from behind: the side of the hand nearer the right edge goes down.
+        P=Try({0,0,0,0,0,60,0});CHECK(Apart(Seen(P,Tip[S]),T)<1e-9);
+        CHECK((Seen(P,Thumb[S]).Z<-41)==(S==1));
+        // Closing brings the fingertip up over the palm and back towards the wrist, and the thumb with it.
+        P=Try({0,0,0,0,0,0,80});CHECK(Seen(P,Tip[S]).Z>T.Z+3&&Seen(P,Tip[S]).X<T.X-4&&Apart(Seen(P,Knuckle[S]),Seen(Ref.Rest,Knuckle[S]))<1e-9);
+        CHECK(Seen(P,Thumb[S]).Z>-39.5&&std::fabs(Seen(P,Thumb[S]).Y)<24.9);
+    }
+    // The two arms mirror one another.
+    auto Fist=Try({0,0,0,0,0,0,70});const FVector F0=Seen(Fist,Thumb[0]),F1=Seen(Fist,Thumb[1]);CHECK(Apart(F0,{F1.X,-F1.Y,F1.Z})<1e-9);
+    // Seed: both arms and the seed on the left palm move together under any sway.
+    ViewHands::FView V;ViewHands::FWalk N;N.Dt=1/60.;V.Step(N);
+    for(int I=0;I<40;++I){N.Yaw+=4;N.Ahead=2;N.Right=1;N.Walked+=.04;V.Play(ViewHands::Seed,I/60.,1.6);V.Step(N);V.Play(ViewHands::Seed,I/60.,1.6);V.Hands(1/60.);}
+    TArray<FTransform> Pose=Ref.Rest;const FTransform Prop=Arms.Place(Pose,Ref,V);
+    CHECK(std::fabs(Apart(Seen(Pose,Tip[0]),Seen(Pose,Tip[1]))-36)<1e-9);
+    CHECK(Apart(Prop.TransformPosition(Seen(Ref.Rest,Tip[0])),Seen(Pose,Tip[0]))<1e-9);
+    CHECK(Apart(Seen(Pose,Tip[0]),Seen(Ref.Rest,Tip[0]))>1);
+    // The arms play different clips and cross over in .18 s. Clip K raises every bone by K.
+    auto Clip=[&](int32 K,int32 I){FTransform M=Ref.Rest[I];M.T.Z+=K;return M;};
+    TArray<FTransform> Out=Ref.Rest;
+    auto Gain=[&](int32 I){return Out[I].T.Z-Ref.Rest[I].T.Z;};
+    Arms.Play(Out,0,0,1/60.,false,Clip);CHECK(std::fabs(Gain(Wrist[0]))<1e-9);
+    double Old=0;
+    for(int I=0;I<12;++I){Arms.Play(Out,ViewHands::Toll,1,1/60.,false,Clip);CHECK(Gain(Wrist[0])>=Old&&Gain(Wrist[0])-Old<1.4);Old=Gain(Wrist[0]);}
+    CHECK(std::fabs(Gain(Wrist[0])-ViewHands::Toll)<1e-9&&std::fabs(Gain(Wrist[1])-1)<1e-9);
+    for(int I=0;I<12;++I)Arms.Play(Out,ViewHands::Reach,2,1/60.,false,Clip);
+    CHECK(std::fabs(Gain(Wrist[0])-2)<1e-9&&std::fabs(Gain(Wrist[1])-ViewHands::Reach)<1e-9);
+    std::printf("arms passed\n");
+}
+'''
+
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory() as folder:
+        for name,source in (('motion',MOTION),('arms',ARMS)):
+            code=Path(folder)/(name+'.cpp');code.write_text(source);exe=Path(folder)/name
+            subprocess.run(['g++','-std=c++17','-O1','-Wall','-Wextra','-Wshadow','-Werror','-I',str(R/'Source'/'Torrid'),str(code),'-o',str(exe)],check=True)
+            subprocess.run([str(exe)],check=True)
