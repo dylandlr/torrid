@@ -32,6 +32,7 @@ template<class T>static T Abs(T a){return a<0?-a:a;}static double Sign(double a)
 static FVector VInterpTo(FVector a,FVector b,float d,float s){return a+(b-a)*Clamp(double(d*s),0.,1.);}static FVector Lerp(FVector a,FVector b,double k){return a+(b-a)*k;}};
 struct FAudio{void SetTrial(bool){}};
 #include "SteamShot.h"
+#include "BakerVoice.h"
 #define UE_ARRAY_COUNT(A) int(sizeof(A)/sizeof(A[0]))
 struct ATidePawn;bool TorridSteamVoice(const ATidePawn*,int){return false;}
 '''

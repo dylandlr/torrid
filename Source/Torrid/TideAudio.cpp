@@ -932,7 +932,7 @@ bool UTideAudio::GunWarm(const FString& Name)
     return Clip.IsValid();
 }
 
-void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, FName Group, float Lead)
+void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, FName Group, float Lead, bool bSpeaking)
 {
     if (bMasterMuted || !IsValid(Gun) || !Gun->IsRegistered() || !GunWarm(Name)) return;
     const TSharedPtr<const TArray<uint8>, ESPMode::ThreadSafe> Data = GunClips.FindChecked(Name);
@@ -960,7 +960,7 @@ void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, F
         Offset += FMath::Max(0, Count);
     });
     // The echo gives way to the player's voice by 3 dB. The shot and the metal never do.
-    const float Level = .88f * (Group == TEXT("GunTail") && Speech.IsValid() ? .71f : 1.f);
+    const float Level = .88f * (Group == TEXT("GunTail") && (bSpeaking || Speech.IsValid()) ? .71f : 1.f);
     UAudioComponent* Voice = Channels == 1 ? Emit(Wave, ESpace::Gun, FVector::ZeroVector, Gun, Level, 1.f, Bone)
                                            : UGameplayStatics::SpawnSound2D(this, Wave, Level);
     if (!Voice) return;

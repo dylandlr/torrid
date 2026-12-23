@@ -13,6 +13,7 @@
 #include "ISubmixBufferListener.h"
 #include "Misc/App.h"
 #include "SteamShot.h"
+#include "BakerVoice.h"
 #include "Tide.generated.h"
 
 class UCameraComponent;
@@ -150,6 +151,8 @@ struct FBellRun
     SteamShot::FShot Shots[12];     // in the air, metres in the same frame as Position
     SteamShot::FStrike Strikes[8];  // the last eight hits, Strikes[(Struck-1)%8] the newest
     int Serial=0,Struck=0;
+    BakerVoice::FVoice Baker;       // when the player speaks
+    int Streak=0;                   // shots since the trigger last rested
     // The gun test in the city streets. No flights of moths, no life to lose: only slots 0 and 4 and the cicadas.
     bool Street=false,FromTitle=false,Came=false;
     FVector2D Corner=FVector2D::ZeroVector,Origin=FVector2D::ZeroVector; // where to go back to, and the street's origin, in metres

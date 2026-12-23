@@ -29,7 +29,7 @@ namespace VeyMetro
         const auto* B=R.Blocks.Find(FIntPoint(Stops[Stop].I,Stops[Stop].J));
         if(!B || !B->Storm || !B->Storm->Ready || B->VaultHalf<=0.)return false;
         const V Nest=B->Site+V(B->Storm->Centre)*.01;
-        const double Lift=B->Storm->Centre.Z*.01,Mouth=B->VaultHalf;const V Middle=B->VaultMid; // Stream below can move the block
+        const double Top=B->Storm->Centre.Z*.01,Mouth=B->VaultHalf;const V Middle=B->VaultMid; // Stream below can move the block
         const V Out=Dot(Nest-B->VaultMid,B->VaultAxis)<0?-B->VaultAxis:B->VaultAxis;
         for(double Range=Mouth+9.;Range>2.;Range-=.75)for(double Side:{0.,1.2,-1.2})
         {
@@ -37,7 +37,7 @@ namespace VeyMetro
             if(!R.Allowed(Spot,false) || (Spot-Nest).Size()>20.)continue;
             R.Here=Spot;R.Stream(true);
             R.Ground=Height(Spot)+(R.OnWalk(Spot)?.14:0.);
-            const double Up=Lift-R.Ground-1.64;
+            const double Up=Top-R.Ground-1.64;
             R.Look=Z(Nest-Spot,Up*.75).Rotation();
             return Roost(R)!=nullptr;
         }
@@ -75,6 +75,7 @@ bool ATidePawn::StartGuns()
     Bell=FBellRun();
     Bell.Active=Bell.Street=Bell.Practice=true;
     Bell.FromTitle=FromTitle;Bell.Came=Came;Bell.Next=0;
+    Bell.Baker=BakerVoice::FVoice(uint32(Clock*977)+1);
     Bell.Home=Home;Bell.Facing=Facing;Bell.Corner=Corner;Bell.Outlook=Faced;Bell.Origin=R.Shift;
     R.Watch=R.MapOpen=R.HoldLift=R.Deliberate=false;
     Focus=INDEX_NONE;Tip=0;Quiet=0;

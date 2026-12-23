@@ -68,6 +68,7 @@ namespace SteamPistol
         UTideAudio* Audio;
         USceneComponent* Gun;
         int32 Spent;
+        bool Speaking;
         static FName Tag(SteamSound::EGroup G)
         {
             static const FName Tags[]={TEXT("GunShot"),TEXT("GunTail"),TEXT("GunMech"),TEXT("GunWork")};
@@ -77,7 +78,7 @@ namespace SteamPistol
         {
             FName Bone(ANSI_TO_TCHAR(C.Bone));
             if(Bone==TEXT("fill_n"))Bone=FName(*FString::Printf(TEXT("fill_%d"),FMath::Max(0,Spent-1)));
-            Audio->GunCue(Take(C,N),Gun,Bone,Tag(C.Group),float(Lead));
+            Audio->GunCue(Take(C,N),Gun,Bone,Tag(C.Group),float(Lead),Speaking);
         }
         void Cut(SteamSound::EGroup G,double Fade){Audio->GunStop(Tag(G),float(Fade));}
     };
@@ -317,7 +318,7 @@ namespace SteamPistol
             const bool On=B.Active && B.Result==0 && B.Weapon==Kind.Slot;
             const int32 Rounds=Kind.Slot?B.Drum:B.Clip;
             // A new trial starts its own clock.
-            if(B.Time<Time){Time=B.Time;Kick=FKick();if(Voiced){FSink Out{P->Sound,Gun.Get(),0};Sound.Halt(Out,true);}Sound=SteamSound::FHands();Shot=9;Left=Rounds;if(Arms.IsValid() && !FromPlayer){DropArms();Reach(P);}}
+            if(B.Time<Time){Time=B.Time;Kick=FKick();if(Voiced){FSink Out{P->Sound,Gun.Get(),0,false};Sound.Halt(Out,true);}Sound=SteamSound::FHands();Shot=9;Left=Rounds;if(Arms.IsValid() && !FromPlayer){DropArms();Reach(P);}}
             const double Dt=FMath::Clamp(double(B.Time-Time),0.,.25);
             Time=B.Time;
             Shot=FMath::Min(9.f,Shot+float(Dt));
@@ -333,7 +334,7 @@ namespace SteamPistol
             if(Voiced)
             {
                 // Silent in the automated tests, like every other sound of the trial: see Voiced in Begin.
-                FSink Out{P->Sound,Gun.Get(),Kit.Shots-Rounds};
+                FSink Out{P->Sound,Gun.Get(),Kit.Shots-Rounds,B.Baker.Speaking(B.Time)};
                 Sound.Step(Out,Kit,Kind.Slot!=0,On,B.Active && B.Result==0,Fired,Filled,Dt,Shot,B.Load);
             }
             if(!On)return false;

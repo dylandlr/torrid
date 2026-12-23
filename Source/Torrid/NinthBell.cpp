@@ -60,6 +60,7 @@ void ATidePawn::StartBell(bool Practice)
     Bell=FBellRun();
     Bell.Active=true; Bell.Practice=Practice;
     Bell.Workshop=Practice?0:WorkshopTrial();
+    Bell.Baker=BakerVoice::FVoice(uint32(Clock*977)+1);
     Bell.Home=ReturnAt; Bell.Facing=ReturnView;
     if(!Practice)
     {
@@ -172,6 +173,19 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     B.Flux=FMath::Min(100.f,B.Flux+Dt*(Has(TEXT("ninth"))&&!B.Practice?11.f:7.f));
     // With a sound for each moving part installed, SteamPistol.cpp plays them on the gun and the single takes below stay silent.
     auto Parts=[&](){return TorridSteamVoice(this,B.Weapon);};
+    if(const auto Line=B.Baker.Tick(B.Time,B.Damage>0,false);Line.Number)
+    {
+        char Name[40];
+        const FString File=Cue(FString(BakerVoice::File(Line,Name)),TEXT(""));
+        if(**File)BellSound(*File);
+    }
+    auto Say=[&](BakerVoice::EEvent Event){if(SteamGun::Loads(B.Weapon))B.Baker.Say(Event,B.Weapon!=0,B.Time);};
+    if(B.Time<=Dt*1.5f)Say(BakerVoice::EEvent::Draw);
+    if(B.Streak && B.Lock==0 && !Strike)
+    {
+        if(B.Streak>=10)Say(BakerVoice::EEvent::LongBurst);
+        B.Streak=0;
+    }
     auto Hint=[&](const TCHAR* S){B.Hint=S;B.HintTime=1.36f;};
     int Alive=0;
     auto Hurt=[&](int i,float Hit,bool Stagger)
@@ -184,6 +198,9 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
             {
                 C.Up=false;C.Fell=true;
                 ++B.Kills;B.Burst=C.At;B.Shard=.46f;BellSound(TEXT("BreakWing"),&C.At);
+                bool More=false;
+                for(const auto& Other:B.Cicadas)More|=Other.Up;
+                Say(More?BakerVoice::EEvent::Kill:BakerVoice::EEvent::Clear);
             }
             else BellSound(TEXT("Shard"),&C.At);
             return;
@@ -194,6 +211,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         {
             --Alive;++B.Kills;B.Burst=M.At;B.Shard=.46f;
             B.Flux=FMath::Min(100.f,B.Flux+11);BellSound(TEXT("BreakWing"),&M.At);
+            Say(BakerVoice::EEvent::Kill);
         }
         else
         {
@@ -239,6 +257,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
                 const double Rate=SteamShot::Size(Turn);
                 C.Spin=FVector(Turn.X,Turn.Y,Turn.Z)*(Rate>25?25/Rate:1);
             }
+            else if(Target<0 && S.Slot==0)Say(BakerVoice::EEvent::Miss);
             if(Target>=0)Hurt(Target,float(SteamShot::Damage(S.Slot,SteamShot::Size(S.Way))),false);
         }
     };
@@ -246,6 +265,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     auto Load=[&](double Seconds)
     {
         B.Load=float(Seconds);
+        Say(Seconds>SteamGun::Kit(B.Weapon).LoadSeconds()?BakerVoice::EEvent::Dry:BakerVoice::EEvent::Reload);
         if(!Parts() && Seconds>SteamGun::Kit(B.Weapon).LoadSeconds())BellSound(*Cue(B.Weapon?TEXT("CapstanDry"):TEXT("LacquerDry"),TEXT("Chamber")));
     };
     if(B.Load>0)
@@ -258,7 +278,8 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     }
     if(const int Next=Picked(Command);Next>=0 && B.Weapon!=Next)
     {
-        B.Weapon=Next; B.Swap=.24f;B.Shot=0;B.Load=0;
+        B.Weapon=Next; B.Swap=.24f;B.Shot=0;B.Load=0;B.Streak=0;
+        Say(BakerVoice::EEvent::Draw);
         if(Parts()){}
         else if(SteamGun::Loads(Next))BellSound(*Cue(Next?TEXT("CapstanDraw"):TEXT("LacquerDraw"),TEXT("Chamber")));
         else BellSound(TEXT("Chamber"));
@@ -389,6 +410,8 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         if(Loads)
         {
             const int Used=Kit.Shots-Ammo--;
+            B.Baker.Shot(B.Time);++B.Streak;
+            if(!B.Weapon && Ammo==1)Say(BakerVoice::EEvent::LastShot);
             if(!Parts())BellSound(*Cue(B.Weapon?Id(TEXT("CapstanShot"),1+Used%5):Id(TEXT("LacquerShot"),1+Used),Acts[0]));
         }
         else BellSound(Acts[B.Weapon]);
@@ -440,6 +463,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     {
         B.Focus=-1;
         B.Next=1.45f;
+        Say(BakerVoice::EEvent::Clear);
     }
     if(B.Life<=0 || (!Alive && B.Wave==3))
     {
