@@ -12,12 +12,12 @@
   "pistol_report_b": {
    "prompt": "Single gunshot from a high-pressure steam pistol, hard dry crack, deep chest thump, short burst of escaping steam, close-mic, outdoors, no music",
    "duration_seconds": 1.5,
-   "unused": "made for the first version, before the sounds were worked out from the guns"
+   "unused": "only in shots.py, the layered version"
   },
   "pistol_report_c": {
    "prompt": "Single gunshot from a high-pressure steam pistol, hard dry crack, deep chest thump, short burst of escaping steam, close-mic, outdoors, no music",
    "duration_seconds": 1.5,
-   "unused": "made for the first version, before the sounds were worked out from the guns"
+   "unused": "only in shots.py, the layered version"
   },
   "latch_sheet": {
    "prompt": "Four small brass spring latches snapping open, one after another, one second of silence between each, crisp metallic clicks, close-mic, dry room",
@@ -34,7 +34,7 @@
   "capstan_report_a": {
    "prompt": "Single shot from a heavy steam-powered rotary cannon, short dry pneumatic bang with metallic punch and a clipped blast of steam, close-mic, outdoors",
    "duration_seconds": 1.2,
-   "unused": "made for the first version, before the sounds were worked out from the guns"
+   "unused": "only in shots.py, the layered version"
   },
   "barrels_index": {
    "prompt": "Heavy steel gear indexing, fast ratchet clicks ending in one hard metal clank, repeated four times with half-second gaps, close-mic, dry",
@@ -72,7 +72,7 @@
   "street_tail": {
    "prompt": "Echo of a single distant gunshot rolling down a stone city street, soft low rumble and slap echoes off brick walls, fading out",
    "duration_seconds": 3,
-   "unused": "made for the first version, before the sounds were worked out from the guns"
+   "unused": "only in shots.py, the layered version"
   },
   "hopper_set": {
    "prompt": "Heavy glass jar set down into a steel ring, then twisted and locked with a deep catch, solid thunk and clunk, close-mic, dry",
@@ -85,7 +85,7 @@
   "capstan_reports": {
    "prompt": "Heavy steam-powered cannon firing three separate single shots with a full second between them, short dry pneumatic bang, hard metallic punch, clipped blast of steam, close-mic, outdoors, no music",
    "duration_seconds": 4,
-   "unused": "made for the first version, before the sounds were worked out from the guns"
+   "unused": "only in shots.py, the layered version"
   },
   "winding": {
    "prompt": "Hand winding a small steel ratchet lever fast, a run of about fourteen even heavy clicks speeding up, ending in one hard stop clunk, close-mic, dry room",
@@ -119,6 +119,36 @@
   "steel_jar": {
    "prompt": "Thick glass jar holding twenty steel ball bearings the size of marbles, carried and tilted: the steel balls roll and knock against each other and against the glass the whole time, dull glassy knocks, close microphone, dry room",
    "duration_seconds": 3
+  },
+  "aircannon_a": {
+   "prompt": "Compressed-air cannon firing one shot, deep hollow punch with a hard pressurized crack, powerful, close-mic",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.5
+  },
+  "zap_a": {
+   "prompt": "Vintage energy pistol firing one shot, sharp electric zap with a fat low punch and crackling hot-tube decay, powerful, close-mic",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.5
+  },
+  "zap_b": {
+   "prompt": "Retro plasma gun discharge, thick electric crack and falling resonant pulse, tube amplifier grit, single shot, close-mic",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.5
+  },
+  "clunk_a": {
+   "prompt": "Heavy brass and steel mechanism slamming one notch round, single huge metallic clunk with a deep iron thud, close-mic, dry",
+   "duration_seconds": 1,
+   "prompt_influence": 0.5
+  },
+  "steam_blast_a": {
+   "prompt": "Violent burst of high-pressure steam from a locomotive valve, thick and full, cut short, close-mic",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.5
+  },
+  "steam_cannon_a": {
+   "prompt": "Steam-powered hand cannon firing one shot, explosive low boom, hard metallic crack and a rush of steam, powerful, close-mic",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.5
   }
  }
 }
