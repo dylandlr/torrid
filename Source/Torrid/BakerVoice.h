@@ -11,20 +11,21 @@ namespace BakerVoice
 {
     enum class EGroup{LacquerDraw,LacquerReload,LacquerDry,LastShot,CapstanDraw,CapstanReload,CapstanDry,LongBurst,Kill,Miss,Effort,Count};
     enum class EEvent{Draw,Reload,Dry,LastShot,LongBurst,Kill,Miss,Clear};
-    struct FLines{const char* Name;int Count;double Seconds[6];};
+    constexpr int Most=7;             // lines in the largest group
+    struct FLines{const char* Name;int Count;double Seconds[Most][2];}; // take A and take B, 0 where there is no B
     constexpr FLines Lines[]=
     {
-        {"LacquerDraw",2,{3.59,2.52}},
-        {"LacquerReload",4,{1.16,1.68,1.25,1.67}},
-        {"LacquerDry",2,{0.94,1.58}},
-        {"LastShot",1,{1.18}},
-        {"CapstanDraw",2,{2.57,3.10}},
-        {"CapstanReload",4,{1.58,1.77,1.94,1.28}},
-        {"CapstanDry",2,{1.03,0.87}},
-        {"LongBurst",2,{1.46,1.32}},
-        {"Kill",6,{0.84,0.60,0.88,1.16,1.36,1.60}},
-        {"Miss",2,{2.08,0.90}},
-        {"Effort",3,{1.21,1.97,2.22}},
+        {"LacquerDraw",2,{{3.59,3.48},{2.52,2.57}}},
+        {"LacquerReload",4,{{1.16,1.15},{1.68,1.68},{1.25,1.34},{1.67,1.68}}},
+        {"LacquerDry",2,{{0.94,0.94},{1.58,1.61}}},
+        {"LastShot",1,{{1.18,1.18}}},
+        {"CapstanDraw",2,{{2.57,2.61},{3.10,3.08}}},
+        {"CapstanReload",5,{{1.58,1.58},{1.77,1.77},{1.94,1.96},{1.28,1.21},{1.94,1.96}}},
+        {"CapstanDry",2,{{1.03,1.04},{0.87,0.83}}},
+        {"LongBurst",2,{{1.46,1.79},{1.32,1.31}}},
+        {"Kill",7,{{0.84,0.91},{0.60,0.67},{0.88,0.85},{1.16,1.17},{1.36,1.31},{1.60,1.63},{1.02,1.09}}},
+        {"Miss",2,{{2.08,1.98},{0.90,0.96}}},
+        {"Effort",3,{{1.21,0.00},{1.97,0.00},{2.22,0.00}}},
     };
     static_assert(sizeof(Lines)/sizeof(Lines[0])==int(EGroup::Count),"one row for each group");
     constexpr double Quiet=8;        // between the end of one spoken line and the start of the next
@@ -32,11 +33,11 @@ namespace BakerVoice
     constexpr double Alone=60;       // a group with a single line waits this long before it repeats
     constexpr double BackToAim[]={1.83,2.15}; // from the start of the reload until the gun moves back to the aim
 
-    struct FPick{EGroup Group=EGroup::Count;int Number=0;double Seconds=0;};
+    struct FPick{EGroup Group=EGroup::Count;int Number=0,Take=0;double Seconds=0;}; // Take 0 is A, 1 is B
     // Out must hold 40 characters.
     inline const char* File(const FPick& P,char* Out)
     {
-        std::snprintf(Out,40,"VO_Baker_%s_%02d",Lines[int(P.Group)].Name,P.Number);return Out;
+        std::snprintf(Out,40,"VO_Baker_%s_%02d%s",Lines[int(P.Group)].Name,P.Number,P.Take?"B":"");return Out;
     }
 
     class FVoice
@@ -90,7 +91,7 @@ namespace BakerVoice
             const int Number=Choose(Wish,Now);
             const FWish W=Wish;Wish=FWish();
             if(!Number)return {};
-            FPick P;P.Group=W.Group;P.Number=Number;P.Seconds=Lines[int(W.Group)].Seconds[Number-1];
+            FPick P;P.Group=W.Group;P.Number=Number;P.Take=ChooseTake(W,Number,Now);P.Seconds=Lines[int(W.Group)].Seconds[Number-1][P.Take];
             if(W.Group==EGroup::LacquerDraw)Drawn[0]=true;
             if(W.Group==EGroup::CapstanDraw)Drawn[1]=true;
             BusyUntil=Now+P.Seconds;
@@ -108,20 +109,38 @@ namespace BakerVoice
         bool Drawn[2]={false,false};
         unsigned Used[int(EGroup::Count)]={};
         int Last[int(EGroup::Count)]={};
+        int Heard[int(EGroup::Count)][Most]={}; // the take each line used last, plus one
         double SoloAt=-1e9;
         FWish Wish;
 
         unsigned Roll(unsigned N){Dice^=Dice<<13;Dice^=Dice>>17;Dice^=Dice<<5;return (Dice>>8)%N;}
         bool Chance(unsigned OneIn){return Roll(OneIn)==0;}
 
+        // Which takes of a line can end in time: 1 for A, 2 for B, 3 for both.
+        static int Fit(const FWish& W,int Line,double Now)
+        {
+            int Mask=0;
+            for(int T=0;T<2;T++){const double S=Lines[int(W.Group)].Seconds[Line][T];if(S>0&&Now+S<=W.EndBy)Mask|=1<<T;}
+            return Mask;
+        }
+
+        // A or B at random. A line that comes back leans to the take not heard last time, three times in four.
+        int ChooseTake(const FWish& W,int Number,double Now)
+        {
+            int& Before=Heard[int(W.Group)][Number-1];const int Mask=Fit(W,Number-1,Now);
+            int T=Mask==2?1:0;
+            if(Mask==3)T=!Before?int(Roll(2)):Chance(4)?Before-1:2-Before;
+            Before=T+1;return T;
+        }
+
         // Every line of a group is heard before any comes back, and never the same one twice running.
         int Choose(const FWish& W,double Now)
         {
-            if(W.Fixed)return Now+Lines[int(W.Group)].Seconds[W.Fixed-1]<=W.EndBy?W.Fixed:0;
+            if(W.Fixed)return Fit(W,W.Fixed-1,Now)?W.Fixed:0;
             const int G=int(W.Group),N=Lines[G].Count;
             if(Used[G]==(1u<<N)-1)Used[G]=N>1?1u<<(Last[G]-1):0;
-            int Fits[6],Count=0;
-            for(int I=0;I<N;I++)if(!(Used[G]>>I&1)&&Now+Lines[G].Seconds[I]<=W.EndBy)Fits[Count++]=I;
+            int Fits[Most],Count=0;
+            for(int I=0;I<N;I++)if(!(Used[G]>>I&1)&&Fit(W,I,Now))Fits[Count++]=I;
             if(!Count||(N==1&&Now<SoloAt+Alone))return 0;
             if(N==1)SoloAt=Now;
             const int I=Fits[Roll(unsigned(Count))];

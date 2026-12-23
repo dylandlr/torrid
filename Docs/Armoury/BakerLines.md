@@ -1,6 +1,6 @@
 # The main character's gun lines
 
-Thirty short lines for the Black Lacquer and the Capstan, in the ElevenLabs voice "Baker" (see [voice cast](../TorridVoiceCast.md)). Words, lengths, levels, prompts and settings are in [BakerLines.json](BakerLines.json). The WAV files are not in git.
+Thirty-two short lines in 61 recordings for the Black Lacquer and the Capstan, in the ElevenLabs voice "Baker" (see [voice cast](../TorridVoiceCast.md)). Words, lengths, levels, prompts and settings are in [BakerLines.json](BakerLines.json). The WAV files are not in git.
 
 He talks to himself, quietly. He notices who made a thing and who has to live near it. He never boasts, never explains a mystery and never names himself.
 
@@ -23,19 +23,20 @@ He talks to himself, quietly. He notices who made a thing and who has to live ne
 - Nothing starts within 0.35 s of a shot, while he is being hit, or once the result is showing.
 - A reload line always ends before the gun is back at the aim.
 - A group is heard right through before any line returns.
+- Each line has two takes, A and B, and one is picked at random. A line that comes back uses the take not heard last time three times in four. The three effort sounds have one take each.
 
 Send `Dry` or `Reload` for one reload, not both. `Speaking` is true while the steam and gun tails should drop 3 dB. The shot and the clicks never drop.
 
-`python Tools/test_baker.py` plays 200 ten-minute fights and checks these rules. Add `--audio FOLDER` to check the files.
+`python Tools/test_baker.py` plays 1,000 ten-minute fights and checks these rules. Add `--audio FOLDER` to check the files.
 
 ## Files
 
-- `VO_Baker_<Group>_<NN>.wav` for the game: 44.1 kHz, 16 bit, both channels the same, for `Content/AudioSource`. Play it with `Cue` in first person. In third person place the mono version at the head.
+- `VO_Baker_<Group>_<NN>.wav` is take A and `VO_Baker_<Group>_<NN>B.wav` is take B. For the game: 44.1 kHz, 16 bit, both channels the same, for `Content/AudioSource`. Play it with `Cue` in first person. In third person place the mono version at the head.
 - Masters: 48 kHz, 24 bit, mono. ElevenLabs delivered 128 kbit/s MP3, so these hold no more detail than that.
 - Words are at -20 LUFS. "Got you" is a whisper at -23, the sigh with "Alright" is at -24, breath and effort are at -29. True peaks stay below -3 dB.
-- `Tools/baker/master.py RAW OUT` cuts, picks and masters. `table.py` then writes the JSON and the table in the header.
+- `Tools/baker/master.py RAW OUT` cuts and masters. Five reload recordings that ran past the reload were shortened: in their pauses where there was room, and four of them were also sped up by 1 to 6% at the same pitch. `table.py` then writes the JSON and the table in the header.
 
-The take was picked by measurement: a settled ending, movement in pitch, no strain, and a length that fits. One pick was changed because the transcriber misheard it. Nobody had listened to the lines when this was written.
+dyl listened to the lines on 23 December 2026 and asked for all of them, in both takes. Two takes were not on that listening page: `Kill_07B` and `CapstanReload_05B`.
 
 ## Licence
 

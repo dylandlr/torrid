@@ -13,7 +13,7 @@ MAIN = r'''
 #include <cstdlib>
 using namespace BakerVoice;
 // A stand-in player: bursts, misses, kills, reloads and hits, for ten minutes with each seed.
-int main(){for(unsigned Seed=1;Seed<=200;Seed++){
+int main(){for(unsigned Seed=1;Seed<=1000;Seed++){
  FVoice V(Seed);std::srand(Seed);auto R=[]{return std::rand()/(RAND_MAX+1.);};
  int Ammo=6;bool Rotary=false;double Load=0,Lock=0,Hurt=0,Pause=1;int Burst=0;const double D=1/60.;V.Say(EEvent::Draw,false,0);
  for(double T=0;T<600;T+=D){
@@ -36,9 +36,12 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--audio'); a = ap.parse_args()
     book = json.loads((ROOT / 'Docs/Armoury/BakerLines.json').read_text(encoding='utf-8'))['lines']
     head = (ROOT / 'Source/Torrid/BakerVoice.h').read_text(encoding='utf-8')
-    table = {m[0]: [float(x) for x in m[2].split(',')] for m in re.findall(r'\{"(\w+)",(\d+),\{([\d.,]+)\}\}', head)}
+    table = {m[0]: [[float(x) for x in p if float(x)] for p in re.findall(r'\{([\d.]+),([\d.]+)\}', m[2])] for m in re.findall(r'\{"(\w+)",(\d+),\{([\d.,{}]+)\}\}', head)}
     want = {}
-    for r in book: want.setdefault(r['group'], []).append(r['seconds'])
+    for r in book:
+        g = want.setdefault(r['group'], [])
+        if r['take'] == 'A': g.append([])
+        assert len(g) == r['number'], r['file']; g[-1].append(r['seconds'])
     assert table == want, 'BakerVoice.h and BakerLines.json disagree: run Tools/baker/table.py'
     cc = shutil.which('g++') or shutil.which('clang++'); assert cc, 'needs a C++ compiler'
     with tempfile.TemporaryDirectory() as d:
@@ -46,27 +49,33 @@ def main():
         subprocess.run([cc, '-std=c++17', '-O1', '-Wall', '-Wextra', '-Wshadow', '-Werror', '-Wno-misleading-indentation', '-I', str(ROOT / 'Source/Torrid'), str(Path(d) / 'm.cpp'), '-o', str(exe)], check=True)
         text = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout
         assert text == subprocess.run([str(exe)], capture_output=True, text=True).stdout, 'the same seed must give the same lines'
-    files = {r['file'][:-4] for r in book}; seen = set(); shot = {}; busy = {}; words = {}; last = {}; solo = {}; draws = {}; spoken = loads = loaded = 0
+    files = {r['file'][:-4] for r in book}; seen = set(); shot = {}; busy = {}; words = {}; last = {}; solo = {}; draws = {}; plays = {}; takes = {}; same = again = 0; spoken = loads = loaded = 0
     for row in map(str.split, text.splitlines()):
         s, t = row[1], float(row[2])
         if row[0] == 'S': shot[s] = t; continue
         if row[0] == 'L': loads += 1; continue
         name, sec, hurt, over, load = row[3], float(row[4]), row[5] == '1', row[6] == '1', float(row[7])
-        assert name in files, name; seen.add(name); group = name[9:-3]; breath = group == 'Effort' and not name.endswith('03')
+        assert name in files, name; seen.add(name); plays[name] = plays.get(name, 0) + 1; line = name.rstrip('B'); group = line[9:-3]; breath = group == 'Effort' and not line.endswith('03')
         assert not hurt and not over, 'spoke while hit or after the end'
         assert t - shot.get(s, -9) >= .349, (row, 'talked over a shot')
         assert t >= busy.get(s, -9) - .001, (row, 'two at once')
         if not breath:
             assert t - words.get(s, -99) >= 7.99, (row, 'too soon'); words[s] = t + sec; spoken += 1
-        if len(want[group]) > 1 and group != 'Effort': assert last.get((s, group)) != name, (row, 'same line twice running')
+        if len(want[group]) > 1 and group != 'Effort': assert last.get((s, group)) != line, (row, 'same line twice running')
         if group == 'LastShot': assert t - solo.get(s, -99) >= 60, row; solo[s] = t
         if group.endswith(('Reload', 'Dry')):
             loaded += 1; assert load >= 0 and load + sec <= (2.15 if group[0] == 'C' else 1.83) + .02, (row, 'still talking when the gun is back up')
         if group.endswith('Draw'): draws[s, group] = draws.get((s, group), 0) + 1; assert draws[s, group] == 1, 'first draw said twice'
-        last[s, group] = name; busy[s] = t + sec
+        if line + 'B' in files and (s, line) in takes: again += 1; same += takes[s, line] == name
+        takes[s, line] = name; last[s, group] = line; busy[s] = t + sec
     assert seen == files, ('never heard', files - seen)
     assert loaded / loads < .34, 'reloads talk too often'
-    print(f'BAKER_OK {len(files)} lines, all reachable; {spoken / 2000:.1f} spoken a minute of steady fighting; {100 * loaded / loads:.0f}% of reloads have words')
+    lines = {f.rstrip('B') for f in files}; pairs = [l for l in lines if l + 'B' in files]
+    share = {l: plays[l + 'B'] / (plays[l] + plays[l + 'B']) for l in pairs}
+    # Even odds, allowing four standard deviations of chance for however often the line came up.
+    assert all(abs(share[l] - .5) < 2 / (plays[l] + plays[l + 'B']) ** .5 for l in pairs), ('one take is favoured', share)
+    assert .15 < same / again < .35, same / again
+    print(f'BAKER_OK {len(lines)} lines in {len(files)} recordings, all reachable; take B {100 * min(share.values()):.0f} to {100 * max(share.values()):.0f}% of the time, the same take again {100 * same / again:.0f}%; {spoken / 10000:.1f} spoken a minute of steady fighting; {100 * loaded / loads:.0f}% of reloads have words')
     if a.audio:
         import numpy as np, soundfile as sf
         for r in book:
