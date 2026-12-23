@@ -118,6 +118,9 @@ namespace ThirdPerson
             return S;
         }
     };
+    // A shot flies from the first-person muzzle, straight to what the crosshair marks. How much of the way over to this view's
+    // muzzle its streak is drawn, after so many cm of flight. A straight fade keeps the streak straight.
+    inline double Join(double Flown){return Clamp(1-Flown/Plain,0,1);}
     // Which way the hips face: the walk clip only goes ahead and back, so the hips follow the feet and the spine
     // turns the rest of the way to the aim. No further than a waist turns. All in degrees, to the right.
     constexpr double Waist=48;

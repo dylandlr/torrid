@@ -47,4 +47,4 @@ Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is th
 
 - Nobody has seen it in the game yet. It has run only in the tests and in Blender.
 - The body has no crouch, so sneaking lowers the camera and not Oakum.
-- A shot's streak starts at the first-person muzzle, not at this one.
+- From the shoulder camera Oakum's back hides most of a reload.

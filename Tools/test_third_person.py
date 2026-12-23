@@ -123,6 +123,7 @@ int main()
     {FCamera C;FLook L;L.Dt=1/60.;L.Eye={0,0,167};L.Ceiling=230;L.Pitch=-70;const FShot S=C.Step(L,Open);CHECK(S.At.Z<=216.1);}
 
     // The hips follow the feet, no further than a waist turns.
+    CHECK(Join(0)==1&&Join(-5)==1&&Join(Plain)==0&&Join(9000)==0&&std::fabs(Join(Plain/2)-.5)<1e-9);
     CHECK(std::fabs(Wrap(Hips(170,-170)+170))<1e-9);CHECK(Hips(10,100)==10+Waist);CHECK(Hips(10,-80)==10-Waist);
 
     const FRig R=Body();CHECK(R.Count<=Most);

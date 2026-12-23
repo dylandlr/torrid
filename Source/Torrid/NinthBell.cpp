@@ -3,6 +3,7 @@
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "SteamPistol.h"
+#include "ThirdPersonView.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
@@ -540,6 +541,15 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             const FVector Head(S.At.X*100,S.At.Y*100,S.At.Z*100),Way(S.Way.X,S.Way.Y,S.Way.Z);
             Z=Head;A=Head-Way.GetSafeNormal()*FMath::Min(S.Path*100,Way.Size()*100/120);
             Wide=.13*(1+(Head-At).Size()/150);
+            if(Steam && S.Slot==B.Weapon && ThirdPerson::Showing(this))
+            {
+                // It flies from the first-person muzzle. Draw it leaving the gun in the character's hand and joining that path.
+                const auto Out=SteamShot::Muzzle(S.Slot);
+                const FVector Aside=Muzzle-(At+Angle.RotateVector(FVector(Out.Y,Out.X,Out.Z)));
+                const double Flown=S.Path*100;
+                A+=Aside*ThirdPerson::Join(Flown-(Z-A).Size());
+                Z+=Aside*ThirdPerson::Join(Flown);
+            }
         }
         else if(i<3)
         {
