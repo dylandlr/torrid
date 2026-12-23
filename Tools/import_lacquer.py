@@ -94,13 +94,17 @@ def lacquer(m):
     ST=ue.MaterialSamplerType
     d,n=sample('D',-420,ST.SAMPLERTYPE_COLOR),sample('N',700,ST.SAMPLERTYPE_NORMAL)
     orm,e=sample('ORM',-40,ST.SAMPLERTYPE_MASKS),sample('E',330,ST.SAMPLERTYPE_COLOR)
-    m.outputs[MP.MP_BASE_COLOR]=d;m.outputs[MP.MP_NORMAL]=n
-    m.outputs[MP.MP_AMBIENT_OCCLUSION]=m.channel(orm,-620,-160,'r')
+    m.outputs[MP.MP_NORMAL]=n
+    # The bake shades crevices of a gun this crowded to a third on average, which would also kill the metal's reflections.
+    shade=m.node('Power',-420,-160,const_exponent=.5);mat.wire(m.channel(orm,-620,-160,'r'),shade,'Base');m.outputs[MP.MP_AMBIENT_OCCLUSION]=shade
     m.outputs[MP.MP_ROUGHNESS]=m.channel(orm,-620,0,'g')
     metal=m.outputs[MP.MP_METALLIC]=m.channel(orm,-620,160,'b')
+    # The Capstan's steel is baked at .30 where real steel is near .55. Lift brings the bare metal up without another bake.
+    gain=m.binary('Add',-420,-600,m.binary('Multiply',-560,-600,metal,m.node('ScalarParameter',-760,-600,parameter_name='Lift',default_value=.6 if NAME=='Capstan' else 0.)),1.)
+    base=m.node('Saturate',-120,-420);mat.wire(m.binary('Multiply',-280,-420,d,gain),base);m.outputs[MP.MP_BASE_COLOR]=base
     # The brine's own light. Glow lets a level turn it down without another bake.
     glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value=4. if NAME=='Capstan' else 2.))
-    m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Add',-160,330,glow,m.binary('Multiply',-420,1000,mirror(m,1000,orm),m.binary('Multiply',-700,1000,d,metal)))
+    m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Add',-160,330,glow,m.binary('Multiply',-420,1000,mirror(m,1000,orm),m.binary('Multiply',-700,1000,base,metal)))
 def glass(m):
     props(m.asset,blend_mode=ue.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     m.outputs[MP.MP_BASE_COLOR]=m.rgb(-560,-300,(.55,.72,.70))
