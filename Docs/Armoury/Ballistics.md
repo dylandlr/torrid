@@ -98,3 +98,17 @@ Checks for step 1: the numbers in the flight table to 1%, the same answer at 30,
 - Walls: `SteamShot.cpp` looks at the triangles of the visible procedural meshes. Static props, such as lamps and machines, are not in it yet, so shots pass through those.
 - The clock trial is as hard as before: a simulated win takes the same number of shots and 0.1 s longer.
 - `FBellRun::Shots` and `Strikes` hold what effects and sounds need. `Splash()` gives the capsule's drops, with its mass kept and at most a third of its energy.
+
+## The gun test in the city streets
+
+`Source/Torrid/StreetGuns.inl`. The title's "Gun practice" and V beside a hall with cicadas start it. The old trial in the
+square stays for the story, and `-Court` brings it back as practice and for `-LacquerShots` films.
+
+- Targets: the twelve municipal cicadas (`StormRig.inl`), on the paths they already fly. They leave the roost every 2.5 s
+  instead of about every minute, and fly three times their size (24 cm, not 8 cm). `-CicadaScale=1` gives the true size.
+- The two leaders take 90 damage, the ten scouts 25.
+- A hit gives the cicada the shot's momentum. At 60 g, a pistol ball at 160 m/s throws it at 11 m/s, a capsule at 7 m/s. It
+  falls with drag (12 m/s at the most), bounces off the real street and walls, and lies there until the next flight.
+- The sights take a cicada within about 1.3 degrees of the crosshair and lead it by the shot's own flight time. A shot
+  further off goes where it points and usually misses.
+- `python Tools/armoury/trial.py` plays the rules outside Unreal, with cicadas crossing at 5 m/s, 11 m away.

@@ -4,8 +4,10 @@
 // without a gun's assets keeps the older floating shape and plays the same. The arms are a second pair in
 // their own component. The everyday hands hide themselves during the trial and are only read here, never changed.
 #include "SteamPistol.h"
+#include "SteamSound.h"
 #include "ThirdPersonView.h"
 #include "Tide.h"
+#include "TideAudio.h"
 #include "TidePhysics.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -17,8 +19,11 @@
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 #include "Misc/Parse.h"
 #include "UObject/StrongObjectPtr.h"
+
+bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 
 namespace SteamPistol
 {
@@ -51,6 +56,34 @@ namespace SteamPistol
         return Out;
     }
 
+    FString Take(const SteamSound::FCue& C,int32 N){return FString::Printf(TEXT("%s_%02d"),ANSI_TO_TCHAR(C.Name),N);}
+    template<class F>void EachTake(bool Rotary,F&& Do)
+    {
+        const auto& V=SteamSound::Voice(Rotary);
+        for(const auto& L:{V.Fire,V.Dry,V.Reload,V.Equip,V.Holster})
+            for(int32 I=0;I<L.Count;++I)for(int32 N=1;N<=L.Cues[I].Takes;++N)Do(Take(L.Cues[I],N));
+    }
+    // Hands the tracker's cues to the mixer, each on its bone.
+    struct FSink
+    {
+        UTideAudio* Audio;
+        USceneComponent* Gun;
+        int32 Spent;
+        bool Speaking;
+        static FName Tag(SteamSound::EGroup G)
+        {
+            static const FName Tags[]={TEXT("GunShot"),TEXT("GunTail"),TEXT("GunMech"),TEXT("GunWork")};
+            return Tags[int32(G)];
+        }
+        void Play(const SteamSound::FCue& C,int32 N,double Lead)
+        {
+            FName Bone(ANSI_TO_TCHAR(C.Bone));
+            if(Bone==TEXT("fill_n"))Bone=FName(*FString::Printf(TEXT("fill_%d"),FMath::Max(0,Spent-1)));
+            Audio->GunCue(Take(C,N),Gun,Bone,Tag(C.Group),float(Lead),Speaking);
+        }
+        void Cut(SteamSound::EGroup G,double Fade){Audio->GunStop(Tag(G),float(Fade));}
+    };
+
     struct FView
     {
         const FKind& Kind;
@@ -67,6 +100,8 @@ namespace SteamPistol
         // Which move each arm bone follows. Fingers and arm segments first, then whatever hangs from them.
         TArray<int32> Follows;
         SteamGun::FKick Kick;
+        SteamSound::FHands Sound;
+        bool Voiced=false;
         float Time=0,Shot=9;
         int32 Left;
         bool FromPlayer=false;
@@ -128,6 +163,8 @@ namespace SteamPistol
             FQuat Tilt;double Lift;
             if(Steam>=0)P->Physics->Sway(Steam,Tilt,Lift); // this file places the gun; the steam layer must not
             Reach(P);
+            Voiced=!P->bTest && P->Sound && TorridSteamVoice(P,Kind.Slot);
+            if(Voiced)EachTake(Kind.Slot!=0,[&](const FString& Name){P->Sound->GunWarm(Name);});
             UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL %s %d bones %d clips yaw %.1f steam %d arms %d sleeves %d"),
                 Kind.Name,Part->GetNumBones(),Clips.Num(),GunFix.Rotator().Yaw,Steam,int(Arms.IsValid()),Sleeves.Num());
             if(auto* Pair=Arms.Get())UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL hands %s%s"),*GetNameSafe(Pair->GetSkinnedAsset()),FromPlayer?TEXT(" as the player wears them"):TEXT(""));
@@ -285,19 +322,26 @@ namespace SteamPistol
             const bool On=B.Active && B.Result==0 && B.Weapon==Kind.Slot;
             const int32 Rounds=Kind.Slot?B.Drum:B.Clip;
             // A new trial starts its own clock.
-            if(B.Time<Time){Time=B.Time;Kick=FKick();Shot=9;Left=Rounds;if(Arms.IsValid() && !FromPlayer){DropArms();Reach(P);}}
+            if(B.Time<Time){Time=B.Time;Kick=FKick();if(Voiced){FSink Out{P->Sound,Gun.Get(),0,false};Sound.Halt(Out,true);}Sound=SteamSound::FHands();Shot=9;Left=Rounds;if(Arms.IsValid() && !FromPlayer){DropArms();Reach(P);}}
             const double Dt=FMath::Clamp(double(B.Time-Time),0.,.25);
             Time=B.Time;
             Shot=FMath::Min(9.f,Shot+float(Dt));
             Kick.Step(Dt);
-            const bool Outside=ThirdPerson::Showing(P),Fired=Rounds<Left;
+            const bool Outside=ThirdPerson::Showing(P);
             Show(On,Outside);
+            const bool Fired=Rounds<Left,Filled=Rounds>Left;
             if(Fired)
             {
                 Kick.Shot(Kit);Shot=0;
                 if(P->Physics && Steam>=0 && On)P->Physics->Pulse(Steam,1.);
             }
             Left=Rounds;
+            if(Voiced)
+            {
+                // Silent in the automated tests, like every other sound of the trial: see Voiced in Begin.
+                FSink Out{P->Sound,Gun.Get(),Kit.Shots-Rounds,B.Baker.Speaking(B.Time)};
+                Sound.Step(Out,Kit,Kind.Slot!=0,On,B.Active && B.Result==0,Fired,Filled,Dt,Shot,B.Load);
+            }
             if(!On)return false;
             const double Load=B.Load,Seconds=ClipTime(Kit,Load);
             const bool Dry=Load>Kit.LoadSeconds();
@@ -366,6 +410,27 @@ namespace SteamPistol
             Rested=On;
         }
     } Mirror;
+}
+
+bool TorridSteamVoice(const ATidePawn* P,int32 Weapon)
+{
+    using namespace SteamPistol;
+    static int8 Known[Count]={-1,-1};
+    for(int32 I=0;I<Count;++I)
+    {
+        if(Kinds[I].Slot!=Weapon)continue;
+        if(Refused[I].Get()==P)return false;
+        if(Known[I]<0)
+        {
+            int32 Missing=0;
+            EachTake(Weapon!=0,[&](const FString& Name){Missing+=!FPaths::FileExists(FPaths::ProjectContentDir()/TEXT("AudioSource")/(Name+TEXT(".wav")));});
+            const bool Drawn=!FParse::Param(FCommandLine::Get(),TEXT("OldStarling")) && FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Workshop/Armoury/%s/SK_%s"),Kinds[I].Name,Kinds[I].Name));
+            Known[I]=Drawn && !Missing;
+            UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL %s sounds: %s, %d files missing"),Kinds[I].Name,Known[I]?TEXT("one for each part"):TEXT("one for each action"),Missing);
+        }
+        return Known[I]>0;
+    }
+    return false;
 }
 
 bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,double Bob,FVector& Muzzle)

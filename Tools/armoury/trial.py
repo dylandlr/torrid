@@ -20,11 +20,11 @@ SHIM = r'''
 typedef char TCHAR; constexpr double UE_PI=3.14159265358979;
 struct FString:std::string{using std::string::string;FString(){}FString(const std::string&s):std::string(s){}FString(const TCHAR*s):std::string(s){}const TCHAR*operator*()const{return c_str();}static FString FromInt(int i){return std::to_string(i);}};
 inline FString operator+(const FString&a,const FString&b){return std::string(a)+std::string(b);}
-struct FRotator;struct FVector2D{double X=0,Y=0;double Size()const{return std::sqrt(X*X+Y*Y);}};
+struct FRotator;struct FVector2D{double X=0,Y=0;static const FVector2D ZeroVector;double Size()const{return std::sqrt(X*X+Y*Y);}};
 struct FVector{double X=0,Y=0,Z=0;FVector(){}FVector(double x,double y,double z):X(x),Y(y),Z(z){}static const FVector ZeroVector;
 FVector operator+(FVector b)const{return{X+b.X,Y+b.Y,Z+b.Z};}FVector operator-(FVector b)const{return{X-b.X,Y-b.Y,Z-b.Z};}FVector operator*(double s)const{return{X*s,Y*s,Z*s};}
 double Dot(FVector b)const{return X*b.X+Y*b.Y+Z*b.Z;}double Size()const{return std::sqrt(Dot(*this));}double Size2D()const{return std::sqrt(X*X+Y*Y);}inline FRotator Rotation()const;};
-const FVector FVector::ZeroVector;
+const FVector FVector::ZeroVector;const FVector2D FVector2D::ZeroVector;
 struct FRotator{double P=0,Y=0,R=0;static const FRotator ZeroRotator;FVector Vector()const{return{std::cos(P)*std::cos(Y),std::cos(P)*std::sin(Y),std::sin(P)};}};const FRotator FRotator::ZeroRotator;
 FRotator FVector::Rotation()const{return{std::atan2(Z,Size2D()),std::atan2(Y,X),0};}
 struct FMath{template<class T>static T Max(T a,T b){return a>b?a:b;}template<class T>static T Min(T a,T b){return a<b?a:b;}template<class T>static T Clamp(T v,T a,T b){return Min(Max(v,a),b);}
@@ -32,7 +32,9 @@ template<class T>static T Abs(T a){return a<0?-a:a;}static double Sign(double a)
 static FVector VInterpTo(FVector a,FVector b,float d,float s){return a+(b-a)*Clamp(double(d*s),0.,1.);}static FVector Lerp(FVector a,FVector b,double k){return a+(b-a)*k;}};
 struct FAudio{void SetTrial(bool){}};
 #include "SteamShot.h"
+#include "BakerVoice.h"
 #define UE_ARRAY_COUNT(A) int(sizeof(A)/sizeof(A[0]))
+struct ATidePawn;bool TorridSteamVoice(const ATidePawn*,int){return false;}
 '''
 MAIN = r'''
 struct ATidePawn{FBellRun Bell;FVector Position{-1345,0,167};FRotator View;FVector2D Momentum;FAudio Sounding,*Sound=&Sounding;bool bTest=true;std::map<std::string,int>Heard;
@@ -52,7 +54,18 @@ Run(10,0,true);Check("six shots, then the dry click",B.Clip==0&&P.Heard["Lacquer
 Run(1,11,false);Run(12,0,false);Check("the Capstan has its own load",B.Weapon==4&&B.Clip==0&&B.Drum==20);
 for(int I=0;I<400;I++){if(!B.Drum)break;Run(1,0,true);}Check("twenty shots, five barrels in turn",P.Heard["CapstanShot1"]==4&&P.Heard["CapstanShot5"]==4);Run(8,0,true);Check("then its dry click",B.Drum==0&&P.Heard["CapstanDry"]==1&&B.Load>0);
 Run(100,0,false);Check("and a full hopper",B.Drum==20&&B.Load==0&&B.Clip==0);Run(1,1,false);Run(12,0,false);Check("which does not fill the pistol",B.Clip==0||B.Load>0);
-B.Life=50;Run(1,8,false);Check("a drink stops the reload",B.Load==0&&B.Drink>0);B.Paused=true;Run(5,10,true);Check("pause",B.Load==0&&B.Clip==0);return Ok?0:1;}
+B.Life=50;Run(1,8,false);Check("a drink stops the reload",B.Load==0&&B.Drink>0);B.Paused=true;Run(5,10,true);Check("pause",B.Load==0&&B.Clip==0);
+// The street: twelve cicadas that cross at 5 m/s, 11 m out. The player keeps the crosshair near one, as a hand on a mouse would.
+for(int Gun=0;Gun<2;Gun++){ATidePawn Q;auto&S=Q.Bell;S.Active=S.Street=S.Practice=true;S.Next=0;double T=0;for(int I=0;I<12;I++)S.Cicadas[I].Health=I<2?90:25;
+auto Tick=[&](int C,bool Fire,double Off){T+=1/60.;for(int I=0;I<12;I++){auto&M=S.Cicadas[I];FVector At(-1345+1100,(I-5.5)*60+400*std::sin(T*1.25+I*.1),340+30*std::sin(T*2+I));M.Was=M.Up?M.At:At;M.At=At;M.Go=(At-M.Was)*60;M.Radius=9;M.Up=M.Health>0;M.Fell=false;}
+for(auto&M:S.Cicadas)if(M.Up){Q.View=(M.At-Q.Position).Rotation();Q.View.Y+=Off;break;}
+Q.BellStep(1/60.f,C,Fire);};
+Tick(Gun?11:1,false,0);for(int I=0;I<30;I++)Tick(0,false,0);const int Before=S.Serial;for(int I=0;I<360;I++)Tick(0,true,.008);
+printf("{\"street\":%d,\"shots\":%d,\"strikes\":%d,\"down\":%d}\n",Gun*4,S.Serial-Before,S.Struck,S.Kills);
+Check("cicadas can be hit",S.Kills>=(Gun?5:4)&&S.Result==0&&S.Life==100&&S.Wave==0);
+const int K=S.Kills;for(int I=0;I<240;I++)Tick(0,I%30==0,.12);Check("a shot well off the mark misses",S.Kills<=K+1);
+Tick(2,false,0);Tick(6,false,0);Check("only the two guns, no spells",(S.Weapon==0||S.Weapon==4)&&S.Cast==0);}
+return Ok?0:1;}
 '''
 
 
@@ -68,7 +81,8 @@ def build(folder):
 def play():
     with tempfile.TemporaryDirectory() as t:
         r = subprocess.run([str(build(t))], capture_output=True, text=True); lines = r.stdout.splitlines()
-        return [json.loads(x) for x in lines if x[0] == '{'], [x for x in lines if x[0] != '{'], r.returncode
+        rows = [json.loads(x) for x in lines if x[0] == '{']
+        return [x for x in rows if 'street' not in x], [x for x in lines if x[0] != '{'], r.returncode
 
 
 if __name__ == '__main__':

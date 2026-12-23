@@ -1,0 +1,319 @@
+{
+ "voice": {
+  "name": "Baker",
+  "voice_id": "AWU9M2EuuNj0nG2hZu2y",
+  "service": "ElevenLabs",
+  "model": "eleven_v4",
+  "settings": "defaults, two takes a script (one take of D)",
+  "credits": 1528,
+  "plan": "free: no commercial licence, see BakerLines.md"
+ },
+ "scripts": {
+  "A": "[quietly] Black lacquer. Somebody polished this every night.\n\nListen. It hums before it bites.\n\nFresh glass.\n\nThat's six. Give me a second.\n\nCome on... seat.\n\nStill warm, this one.\n\nEasy. Don't crack it.\n\nDead glass.\n\nEmpty. Of course.\n\nOne glass left.",
+  "B": "[quietly] Five barrels. Seems like plenty.\n\nWhoever built this had neighbours. And a grudge.\n\nHopper's dry.\n\nThat's the lot.\n\nUp... and off.\n\nTwenty more. Hold still.\n\n[straining] Heavy old thing.\n\nCome on, sit down.\n\n[breathless] That'll wake the stairs.\n\nMy ears are ringing.",
+  "C": "[under his breath] Got you.\n\nThere.\n\nOne down.\n\nDown you come.\n\nSorry, little one.\n\nThat was good clockwork.\n\nSomebody wound you this morning.\n\n[frustrated] Wide.\n\nSlow down.\n\nQuick little thing.",
+  "D": "[exhales sharply] Hah.\n\n[grunts with effort] Hnn.\n\n[long relieved sigh] Alright."
+ },
+ "lines": [
+  {
+   "file": "VO_Baker_LacquerDraw_01.wav",
+   "group": "LacquerDraw",
+   "words": "Black lacquer. Somebody polished this every night.",
+   "seconds": 3.59,
+   "lufs": -20.0,
+   "true_peak_db": -3.5,
+   "take": 2,
+   "source": "A2"
+  },
+  {
+   "file": "VO_Baker_LacquerDraw_02.wav",
+   "group": "LacquerDraw",
+   "words": "Listen. It hums before it bites.",
+   "seconds": 2.52,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 1,
+   "source": "A1"
+  },
+  {
+   "file": "VO_Baker_LacquerReload_01.wav",
+   "group": "LacquerReload",
+   "words": "Fresh glass.",
+   "seconds": 1.16,
+   "lufs": -20.0,
+   "true_peak_db": -4.3,
+   "take": 1,
+   "source": "A1"
+  },
+  {
+   "file": "VO_Baker_LacquerReload_02.wav",
+   "group": "LacquerReload",
+   "words": "That's six. Give me a second.",
+   "seconds": 1.68,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 1,
+   "source": "A1"
+  },
+  {
+   "file": "VO_Baker_LacquerReload_03.wav",
+   "group": "LacquerReload",
+   "words": "Still warm, this one.",
+   "seconds": 1.25,
+   "lufs": -20.0,
+   "true_peak_db": -3.4,
+   "take": 2,
+   "source": "A2"
+  },
+  {
+   "file": "VO_Baker_LacquerReload_04.wav",
+   "group": "LacquerReload",
+   "words": "Easy. Don't crack it.",
+   "seconds": 1.67,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 1,
+   "source": "A1"
+  },
+  {
+   "file": "VO_Baker_LacquerDry_01.wav",
+   "group": "LacquerDry",
+   "words": "Dead glass.",
+   "seconds": 0.94,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 1,
+   "source": "A1"
+  },
+  {
+   "file": "VO_Baker_LacquerDry_02.wav",
+   "group": "LacquerDry",
+   "words": "Empty. Of course.",
+   "seconds": 1.58,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 2,
+   "source": "A2"
+  },
+  {
+   "file": "VO_Baker_LastShot_01.wav",
+   "group": "LastShot",
+   "words": "One glass left.",
+   "seconds": 1.18,
+   "lufs": -20.0,
+   "true_peak_db": -4.4,
+   "take": 1,
+   "source": "A1"
+  },
+  {
+   "file": "VO_Baker_CapstanDraw_01.wav",
+   "group": "CapstanDraw",
+   "words": "Five barrels. Seems like plenty.",
+   "seconds": 2.57,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 1,
+   "source": "B1"
+  },
+  {
+   "file": "VO_Baker_CapstanDraw_02.wav",
+   "group": "CapstanDraw",
+   "words": "Whoever built this had neighbours. And a grudge.",
+   "seconds": 3.1,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 2,
+   "source": "B2"
+  },
+  {
+   "file": "VO_Baker_CapstanReload_01.wav",
+   "group": "CapstanReload",
+   "words": "Up... and off.",
+   "seconds": 1.58,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 2,
+   "source": "B2"
+  },
+  {
+   "file": "VO_Baker_CapstanReload_02.wav",
+   "group": "CapstanReload",
+   "words": "Twenty more. Hold still.",
+   "seconds": 1.77,
+   "lufs": -20.0,
+   "true_peak_db": -4.8,
+   "take": 2,
+   "source": "B2"
+  },
+  {
+   "file": "VO_Baker_CapstanReload_03.wav",
+   "group": "CapstanReload",
+   "words": "Heavy old thing.",
+   "seconds": 1.94,
+   "lufs": -20.0,
+   "true_peak_db": -3.4,
+   "take": 2,
+   "source": "B2"
+  },
+  {
+   "file": "VO_Baker_CapstanReload_04.wav",
+   "group": "CapstanReload",
+   "words": "Come on, sit down.",
+   "seconds": 1.28,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 1,
+   "source": "B1"
+  },
+  {
+   "file": "VO_Baker_CapstanDry_01.wav",
+   "group": "CapstanDry",
+   "words": "Hopper's dry.",
+   "seconds": 1.03,
+   "lufs": -20.0,
+   "true_peak_db": -4.2,
+   "take": 1,
+   "source": "B1"
+  },
+  {
+   "file": "VO_Baker_CapstanDry_02.wav",
+   "group": "CapstanDry",
+   "words": "That's the lot.",
+   "seconds": 0.87,
+   "lufs": -20.0,
+   "true_peak_db": -4.6,
+   "take": 1,
+   "source": "B1"
+  },
+  {
+   "file": "VO_Baker_LongBurst_01.wav",
+   "group": "LongBurst",
+   "words": "That'll wake the stairs.",
+   "seconds": 1.46,
+   "lufs": -20.0,
+   "true_peak_db": -4.1,
+   "take": 2,
+   "source": "B2"
+  },
+  {
+   "file": "VO_Baker_LongBurst_02.wav",
+   "group": "LongBurst",
+   "words": "My ears are ringing.",
+   "seconds": 1.32,
+   "lufs": -20.0,
+   "true_peak_db": -3.7,
+   "take": 2,
+   "source": "B2"
+  },
+  {
+   "file": "VO_Baker_Kill_01.wav",
+   "group": "Kill",
+   "words": "Got you.",
+   "seconds": 0.84,
+   "lufs": -23.0,
+   "true_peak_db": -7.6,
+   "take": 1,
+   "source": "C1"
+  },
+  {
+   "file": "VO_Baker_Kill_02.wav",
+   "group": "Kill",
+   "words": "There.",
+   "seconds": 0.6,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 2,
+   "source": "C2"
+  },
+  {
+   "file": "VO_Baker_Kill_03.wav",
+   "group": "Kill",
+   "words": "One down.",
+   "seconds": 0.88,
+   "lufs": -20.0,
+   "true_peak_db": -5.4,
+   "take": 2,
+   "source": "C2"
+  },
+  {
+   "file": "VO_Baker_Kill_04.wav",
+   "group": "Kill",
+   "words": "Sorry, little one.",
+   "seconds": 1.16,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 1,
+   "source": "C1"
+  },
+  {
+   "file": "VO_Baker_Kill_05.wav",
+   "group": "Kill",
+   "words": "That was good clockwork.",
+   "seconds": 1.36,
+   "lufs": -20.0,
+   "true_peak_db": -3.7,
+   "take": 2,
+   "source": "C2"
+  },
+  {
+   "file": "VO_Baker_Kill_06.wav",
+   "group": "Kill",
+   "words": "Somebody wound you this morning.",
+   "seconds": 1.6,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 1,
+   "source": "C1"
+  },
+  {
+   "file": "VO_Baker_Miss_01.wav",
+   "group": "Miss",
+   "words": "Wide. Slow down.",
+   "seconds": 2.08,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 2,
+   "source": "C2"
+  },
+  {
+   "file": "VO_Baker_Miss_02.wav",
+   "group": "Miss",
+   "words": "Quick little thing.",
+   "seconds": 0.9,
+   "lufs": -20.0,
+   "true_peak_db": -3.2,
+   "take": 2,
+   "source": "C2"
+  },
+  {
+   "file": "VO_Baker_Effort_01.wav",
+   "group": "Effort",
+   "words": "(sharp breath out)",
+   "seconds": 1.21,
+   "lufs": -29.0,
+   "true_peak_db": -10.2,
+   "take": 1,
+   "source": "D1"
+  },
+  {
+   "file": "VO_Baker_Effort_02.wav",
+   "group": "Effort",
+   "words": "(grunt of effort)",
+   "seconds": 1.97,
+   "lufs": -29.0,
+   "true_peak_db": -13.7,
+   "take": 1,
+   "source": "D1"
+  },
+  {
+   "file": "VO_Baker_Effort_03.wav",
+   "group": "Effort",
+   "words": "(long sigh) Alright.",
+   "seconds": 2.22,
+   "lufs": -24.0,
+   "true_peak_db": -6.9,
+   "take": 1,
+   "source": "D1"
+  }
+ ]
+}

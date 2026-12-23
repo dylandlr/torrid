@@ -42,10 +42,11 @@ namespace ThirdPerson
             bool Loaded=false;
             FCamera Eye;
             double Pitch=0,Yaw=0,Heading=0,Speed=0;
-            FVector Last=FVector::ZeroVector;
+            FVector Last=FVector::ZeroVector;FRotator Look=FRotator::ZeroRotator;float Lens=0;
             // The gun
             FDrawn Gun;TWeakObjectPtr<USceneComponent> Part;
-            uint64 Drawn=0,Seen=0;     // frames
+            uint64 Drawn=0,Looked=0;   // frames
+            double Wall=0;
             float Quiet=99;            // seconds since a shot
             double Up=0,Low=0;         // how far the hold is in, and how far a run has lowered the gun
             M InHand,Body;             // the gun against the right hand, and against the body
@@ -75,22 +76,31 @@ namespace ThirdPerson
 #endif
             return On;
         }
-        // Centimetres along the line of fire to the moth nearest it, or to the wall behind.
-        double Depth(ATidePawn* P,const FVector& From,const FVector& Way)
+        // Centimetres along the line of fire to what the player is aiming at. All the targets ahead count, the nearer the line
+        // the more, so the picture does not twitch as they cross. With none, the wall behind.
+        double Depth(ATidePawn* P,FState& S,const FVector& From,const FVector& Way)
         {
             if(!Trial(P))return Plain;
-            double Best=150,Range=0;
-            for(const FBellMoth& Moth:P->Bell.Moths)
+            double Sum=0,Shares=0;
+            auto Add=[&](const FVector& Mark)
             {
-                if(Moth.Health<=0)continue;
-                const FVector D=Moth.At-From;const double Along=D.Dot(Way);
-                if(Along<=0)continue;
+                const FVector D=Mark-From;const double Along=D.Dot(Way);
+                if(Along<50)return;
                 const double Miss=(D-Way*Along).Size();
-                if(Miss<Best){Best=Miss;Range=Along;}
+                if(Miss>Along)return;
+                const double Share=1/(Miss*Miss+900);
+                Sum+=Share/Along;Shares+=Share;
+            };
+            if(P->Bell.Street){for(const auto& Mark:P->Bell.Cicadas)if(Mark.Up)Add(Mark.At);}
+            else for(const auto& Moth:P->Bell.Moths)if(Moth.Health>0)Add(Moth.At);
+            if(Shares>0)return Shares/Sum;
+            // The wall moves little from frame to frame and is dear to look for.
+            if(GFrameCounter>=S.Looked+6||S.Wall<=0)
+            {
+                FVector Spot,Face;
+                S.Looked=GFrameCounter;S.Wall=P->ShotWall(From,From+Way*Far,Spot,Face)?FMath::Max(1.,(Spot-From).Dot(Way)):Far;
             }
-            if(Range>0)return Range;
-            FVector Spot,Face;
-            return P->ShotWall(From,From+Way*Far,Spot,Face)?(Spot-From).Dot(Way):Far;
+            return S.Wall;
         }
         bool Measure(FState& S,const USkinnedAsset* Mesh)
         {
@@ -168,6 +178,12 @@ namespace ThirdPerson
     }
     void Ready(ATidePawn* P){State(P).Loaded=true;}
     bool Showing(const ATidePawn* P){return P->RiggerView==View;}
+    float Sight(const ATidePawn* P,FVector& At,FRotator& Angle)
+    {
+        if(!Showing(P))return 0;
+        const FState& S=State(P);
+        At=S.Last;Angle=S.Look;return S.Lens;
+    }
     bool Armed(const ATidePawn* P){return Showing(P)&&Trial(P)&&SteamGun::Loads(P->Bell.Weapon);}
 
     bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov,bool Indoors,TFunctionRef<bool(const FVector&)> Free)
@@ -188,7 +204,7 @@ namespace ThirdPerson
         if(Indoors)L.Ceiling=P->RiggerOrigin.Z+(P->Region?330.:285.);
         L.Gun=Trial(P);
         L.Rush=FMath::SmoothStep(320.,500.,S.Speed);
-        L.Depth=Depth(P,At,Look.Vector());
+        L.Depth=Depth(P,S,At,Look.Vector());
         L.Still=P->Prefs[3]!=0;
         const FShot Shot=S.Eye.Step(L,[&](const V& From,const V& Step,double Reach)
         {
@@ -210,7 +226,7 @@ namespace ThirdPerson
         });
         // Backed into a corner the head would fill the picture. Look out of the character's own eyes until there is room.
         if(Shot.Close){P->RiggerView=0;S.Posed=false;return false;}
-        P->RiggerView=View;
+        P->RiggerView=View;S.Look=Look;S.Lens=float(Shot.Fov);
         // Recoil, blows and dodges. The sway of a walking head stays with first person.
         const FRotator Shake=Trial(P)?(Angle-Look).GetNormalized():FRotator::ZeroRotator;
         At=Swap(Shot.At);
@@ -255,7 +271,7 @@ namespace ThirdPerson
     void Hold(ATidePawn* P,UPoseableMeshComponent* Body,double Dt,double Heading,bool Glances)
     {
         FState& S=State(P);
-        S.Heading=Heading;S.Seen=GFrameCounter;
+        S.Heading=Heading;
         const bool Held=Armed(P)&&S.Drawn==GFrameCounter&&S.Part.IsValid();
         if(!Held&&S.Up<=0){S.Posed=false;return;}
         if(!Body||!Body->GetSkinnedAsset()||!Measure(S,Body->GetSkinnedAsset())||Body->BoneSpaceTransforms.Num()!=S.Rig.Count){S.Posed=false;return;}

@@ -30,6 +30,9 @@ namespace ThirdPerson
     // The same for the court, the bell trial and the older streets, which have no region of their own.
     bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov);
     bool Showing(const ATidePawn* P);
+    // After Camera, the player's own eye again, for whatever is drawn or aimed from it. Leaves both alone in first person.
+    // Returns the degrees this view takes off the lens.
+    float Sight(const ATidePawn* P,FVector& At,FRotator& Angle);
     // Places the gun in the character's hand: X ahead, Y right, as the gun's own frame. False in first person.
     bool Carry(ATidePawn* P,const FDrawn& Now,FTransform& World);
     bool Armed(const ATidePawn* P);

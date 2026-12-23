@@ -10,16 +10,16 @@ A playable view over Oakum's right shoulder, with the steam gun in their own han
 | Left stick held in, then right stick pressed | The same on a pad |
 | `-ThirdPerson` | Start in it |
 
-It needs the full character, which today loads only with `-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet`. Without it F2 says so and nothing changes. It works in the streets, indoors, in the court and in the gun test. Menus, the camera, the inventory, vehicles, the market, the vault and the deck keep first person and give the view back afterwards.
+It needs the full character, which today loads only with `-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet`. Without it F2 says so and nothing changes. It works in the streets, indoors, in the court, and in both gun tests (the street cicadas and the bell). Menus, the camera, the inventory, vehicles, the market, the vault and the deck keep first person and give the view back afterwards.
 
 ## Rules it keeps
 
-- **The rules never see the camera.** A shot leaves along the player's own eye line exactly as in first person. The camera turns so that the crosshair lies on that line where it meets the target: the moth nearest the line, else the wall behind it, else 12 m.
+- **The rules never see the camera.** A shot leaves along the player's own eye line exactly as in first person. The camera turns so that the crosshair lies on that line where it meets the target. Every moth or cicada ahead counts, the nearer the line the more, so the picture does not twitch as a flock crosses. With none, it is the wall behind, or 12 m when no gun is out.
 - **The gun never leaves the hand.** Guns are drawn before the body is posed, so `Settle` moves the gun to the final hand before anything is rendered. The clip, kick, trigger and reload times are the gun's own.
 - **The camera never goes through a wall.** It comes in at once and goes out gently. Beside a wall on the right it moves over the head or to the other shoulder. With under 40 cm of room it shows first person until there is 72 cm.
 - **Head movement: Still** turns the camera's glide off.
 
-The Sunbell, Crescent and Mallet of the trial (slots 1 to 3) have no fitted grip. Choosing one shows first person until a steam gun is chosen again.
+The Sunbell, Crescent and Mallet of the trial (slots 1 to 3) have no fitted grip. The street test has only the steam guns; in the bell, choosing one of the three shows first person until a steam gun is chosen again.
 
 ## Files
 

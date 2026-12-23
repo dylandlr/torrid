@@ -263,7 +263,8 @@ enum class FKey{F2,Left,Right};struct EKeys{static constexpr FKey F2=FKey::F2,Ga
 struct APlayerController{bool F2=false,Held=false,Pressed=false;bool IsInputKeyDown(FKey)const{return Held;}bool WasInputKeyJustPressed(FKey K)const{return K==FKey::F2?F2:Pressed;}};
 enum class EPage{Title,Walk};
 struct FBellMoth{FVector At{0,0,0};float Health=0;};
-struct FBellRun{FBellMoth Moths[4];bool Active=false;int Result=0,Weapon=0;};
+struct FBellMark{FVector At{0,0,0};bool Up=false;};
+struct FBellRun{FBellMoth Moths[4];FBellMark Cicadas[12];bool Active=false,Street=false;int Result=0,Weapon=0;};
 struct ATidePawn
 {
     UWorld World;FBellRun Bell;EPage State=EPage::Walk;FVector Position{0,0,167},RiggerOrigin{0,0,0};FRotator View{0,0,0};void* Region=nullptr;
@@ -338,6 +339,15 @@ int main()
     P.View=FRotator(std::atan2(93,std::hypot(700,180))/DegToRad,std::atan2(180,700)/DegToRad,0);
     for(int I=0;I<240;++I)Frame();
     const FVector To=P.Bell.Moths[1].At-At;CHECK(To.Dot(Angle.Vector())/To.Size()>std::cos(.05*DegToRad));
+    // The same on the street's cicadas. The gun is still drawn from the player's eye.
+    P.Bell.Street=true;P.Bell.Cicadas[7]={{1200,-300,420},true};
+    P.View=FRotator(std::atan2(253,std::hypot(1200,300))/DegToRad,std::atan2(-300,1200)/DegToRad,0);
+    for(int I=0;I<240;++I)Frame();
+    {
+        const FVector D=P.Bell.Cicadas[7].At-At;CHECK(D.Dot(Angle.Vector())/D.Size()>std::cos(.05*DegToRad));
+        CHECK(ThirdPerson::Sight(&P,At,Angle)<-5&&(At-P.Position).Size()<1e-9&&std::fabs(Angle.Yaw-P.View.Yaw)<1e-9);
+    }
+    P.Bell.Street=false;
     // The older weapons have no grip, so they keep first person and give the view back.
     P.Bell.Weapon=2;Frame();CHECK(!On&&P.RiggerView==0);P.Bell.Weapon=0;Frame();CHECK(On&&P.RiggerView==4);
     P.Bell.Active=false;for(int I=0;I<60;++I)Frame();
