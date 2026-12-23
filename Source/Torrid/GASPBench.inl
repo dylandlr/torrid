@@ -18,16 +18,17 @@
     // 2.3 m ahead and 0.7 m to the camera's right: inside the frame, beside the vendor the stop looks at rather than behind them.
     static constexpr double GaspAhead=230.,GaspSide=70.,GaspHalfHeight=96.;
     // The ground under the point a few metres in front of the camera, or eye height below it when nothing is hit.
-    mutable bool GaspGroundOk=false;
+    // The streets have no collision floor for a capsule, so ground comes from the region's height field, exactly as
+    // ATidePawn::RiggerFloorZ grounds the player and BoroughWalkers place the walkers: World = Anchor + (Q - Shift, H) * 100.
+    double GaspGroundZ(const Z& World) const
+    {
+        const V Q=Shift+V(World-Anchor)*.01;
+        return Anchor.Z+100.*(Height(Q)+(OnWalk(Q)?.14:0.));
+    }
     Z GaspViewPoint() const
     {
         Z P=ReviewEye+ReviewAim.Vector()*GaspAhead+FRotationMatrix(ReviewAim).GetUnitAxis(EAxis::Y)*GaspSide;
-        FHitResult Hit;
-        FCollisionQueryParams Q(SCENE_QUERY_STAT(GaspGround),false,Pawn);
-        if(GaspPawn.IsValid())Q.AddIgnoredActor(GaspPawn.Get());
-        // Start just above eye height so stall canopies are not taken for ground.
-        GaspGroundOk=Pawn->GetWorld()->LineTraceSingleByChannel(Hit,P+Z(0,0,120.),P-Z(0,0,2500.),ECC_Visibility,Q);
-        P.Z=GaspGroundOk?Hit.ImpactPoint.Z:ReviewEye.Z-164.;
+        P.Z=GaspGroundZ(P);
         return P;
     }
     USkeletalMeshComponent* GaspBaseMesh() const
@@ -55,9 +56,14 @@
         FActorSpawnParameters S;S.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
         auto* C=Pawn->GetWorld()->SpawnActor<ACharacter>(PawnClass,At+Z(0,0,GaspHalfHeight),FRotator(0,ReviewAim.Yaw+180.,0),S);
         if(!C){UE_LOG(LogTemp,Error,TEXT("GASP spawn failed"));return;}
-        // Torrid's streets have no collision floor for a character capsule (the ground trace never hits), so the figure is
-        // carried between stops rather than walked: motion matching runs on a standing figure, locomotion is not exercised here.
-        if(auto* Move=C->GetCharacterMovement()){Move->bRunPhysicsWithNoController=true;Move->GravityScale=0.f;Move->SetMovementMode(MOVE_None);}
+        // No capsule floor on the streets: the movement component flies without gravity so input still produces real velocity
+        // and acceleration for the motion-matching trajectory, and GaspDrive pins Z to the height field every frame.
+        if(auto* Move=C->GetCharacterMovement())
+        {
+            Move->bRunPhysicsWithNoController=true;Move->GravityScale=0.f;
+            Move->DefaultLandMovementMode=MOVE_Flying;Move->SetMovementMode(MOVE_Flying);
+            Move->BrakingDecelerationFlying=Move->BrakingDecelerationWalking;
+        }
         if(Visual)
         {
             TInlineComponentArray<UChildActorComponent*> Children(C);
@@ -91,16 +97,26 @@
         const double D=To.Size();
         const bool Settled=Index!=GaspLastIndex&&Hold>=0.;
         if(Settled)GaspLastIndex=Index;
-        const bool Fallen=C->GetActorLocation().Z<Target.Z-400.;
-        // Only ever set the figure down on traced ground; a guessed height over a void would drop it out of the world.
-        if(Settled)UE_LOG(LogTemp,Display,TEXT("GASP settle stop %d figure %s target %s ground %d dist %.0f"),Index,*C->GetActorLocation().ToString(),*Target.ToString(),GaspGroundOk?1:0,D);
-        if(Settled&&D>150.)
+        auto* Move=C->GetCharacterMovement();
+        if(Settled)UE_LOG(LogTemp,Display,TEXT("GASP settle stop %d figure %s target %s dist %.0f speed %.0f mode %d"),Index,*C->GetActorLocation().ToString(),*Target.ToString(),D,C->GetVelocity().Size2D(),Move?int(Move->MovementMode.GetValue()):-1);
+        // A stop further than a sprint can cover in the travel is a hop; everything nearer is walked.
+        if(D>2500.)
         {
-            UE_LOG(LogTemp,Display,TEXT("GASP set down at %s (fallen %d)"),*Target.ToString(),Fallen?1:0);
+            UE_LOG(LogTemp,Display,TEXT("GASP hop to %s"),*Target.ToString());
             C->SetActorLocationAndRotation(Target+Z(0,0,GaspHalfHeight),FRotator(0,ReviewAim.Yaw+180.,0),false,nullptr,ETeleportType::TeleportPhysics);
+            if(Move)Move->StopMovementImmediately();
             return;
         }
+        if(Move)
+        {
+            if(Move->MovementMode!=MOVE_Flying)Move->SetMovementMode(MOVE_Flying);
+            Move->MaxFlySpeed=Move->MaxWalkSpeed;
+        }
         if(D>60.)C->AddMovementInput(To/D,FMath::Clamp(D/400.,.25,1.));
+        // Pin the feet to the height field after the move; the flight has no vertical intent of its own.
+        Z At=C->GetActorLocation();At.Z=GaspGroundZ(At)+GaspHalfHeight;
+        C->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
+        if(Move)Move->Velocity.Z=0.;
     }
     // The procedural Rigger: its origin walks toward the view point, so FPlayerJoints strides from the displacement.
     void GaspStand(double Dt)
