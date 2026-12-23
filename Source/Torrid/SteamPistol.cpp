@@ -8,6 +8,7 @@
 #include "TidePhysics.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -25,10 +26,11 @@ namespace SteamPistol
         int32 Slot;
         const TCHAR *Name,*Rear,*Carried; // the model, a bone behind the muzzle on the gun's axis, and the bone the left hand takes
         FVector Muzzle,Along;             // from the origin and from the rear bone, X ahead, cm
+        float Fill;                       // a warm light on the gun alone. Bare steel and brass otherwise mirror only the dark blue sky
     };
     const FKind Kinds[]={
-        {0,TEXT("BlackLacquer"),TEXT("striker"),TEXT("clip"),FVector(18,0,0),FVector(22.55,0,0)},
-        {SteamGun::RotarySlot,TEXT("Capstan"),TEXT("barrels"),TEXT("hopper"),FVector(7.7,0,-1.74),FVector(7.7,0,-1.74)}};
+        {0,TEXT("BlackLacquer"),TEXT("striker"),TEXT("clip"),FVector(18,0,0),FVector(22.55,0,0),0},
+        {SteamGun::RotarySlot,TEXT("Capstan"),TEXT("barrels"),TEXT("hopper"),FVector(7.7,0,-1.74),FVector(7.7,0,-1.74),160}};
 
     // Eye space here is X right, Y ahead. Unreal's is X ahead, Y right. The flip is its own inverse.
     FVector Flip(const SteamGun::V& A){return FVector(A.Y,A.X,A.Z);}
@@ -57,6 +59,7 @@ namespace SteamPistol
         TWeakObjectPtr<ATidePawn> Owner;
         TWeakObjectPtr<USkeletalMeshComponent> Gun;
         TWeakObjectPtr<UPoseableMeshComponent> Arms;
+        TWeakObjectPtr<UPointLightComponent> Fill;
         TArray<TWeakObjectPtr<USkeletalMeshComponent>> Sleeves;
         TMap<FName,TStrongObjectPtr<UAnimSequence>> Clips;
         TArray<FTransform> GunBind,ArmBind;
@@ -113,6 +116,23 @@ namespace SteamPistol
             Part->SetComponentTickEnabled(false); // posed below, once a frame, so the hand and the clip never part
             Part->PrestreamTextures(30.f,false);
             Gun=Part;
+            float Bright=Kind.Fill;
+            FParse::Value(FCommandLine::Get(),TEXT("GunFill="),Bright);
+            if(Kind.Fill>0)
+            {
+                Part->SetLightingChannels(true,true,false);
+                auto* Lamp=NewObject<UPointLightComponent>(P);
+                Lamp->SetupAttachment(P->Eye);
+                Lamp->SetRelativeLocation(FVector(12,-24,24));
+                Lamp->SetAttenuationRadius(120.f);
+                Lamp->SetSourceRadius(9.f);
+                Lamp->SetCastShadows(false);
+                Lamp->SetLightingChannels(false,true,false);
+                Lamp->SetLightColor(FLinearColor(1,.86f,.72f));
+                Lamp->SetIntensity(Bright);
+                Lamp->SetVisibility(false);
+                Lamp->RegisterComponent();Fill=Lamp;
+            }
             if(P->Physics)Steam=P->Physics->Bind(*Model,Part,Part);
             FQuat Tilt;double Lift;
             if(Steam>=0)P->Physics->Sway(Steam,Tilt,Lift); // this file places the gun; the steam layer must not
@@ -219,7 +239,7 @@ namespace SteamPistol
         void Show(bool On)
         {
             auto Set=[On](USceneComponent* C){if(C && C->IsVisible()!=On)C->SetVisibility(On);};
-            Set(Gun.Get());Set(Arms.Get());
+            Set(Gun.Get());Set(Arms.Get());Set(Fill.Get());
             for(auto& C:Sleeves)Set(C.Get());
         }
         void Play(const FString& Name,double Seconds)

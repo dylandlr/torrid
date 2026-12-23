@@ -78,16 +78,18 @@ namespace SteamGun
         double Take,Leave,Gone; // s into the clip: left hand on, letting go, and away
         double Pop;             // cm. The hand goes no nearer the shell than this; the latch does the rest
         FHands Grip,Press,Pinch;
+        double Round;           // degrees. The left hand takes a round hopper this far round from where the grip was fitted
+        V Axis;                 // a point on the axis it goes round, gun frame
         double LoadSeconds()const{return ClipSeconds+Reach;}
     };
     // Six ampoules. Solver: frame kick 12.7 mm.
     static const FGun BlackLacquer{6,.215,1.9,.25,.22,.05,1.27,6.,{0,-5,-7},
         {{8.2,30.5,-8.6},1,2.2,5},{{6.0,31.0,-7.5},14,24,20},1.58,1.9,.13,1.46,1.8,1.4,
-        {Lacquer::GripHand,Lacquer::GripFingers},{Lacquer::PressHand,Lacquer::PressFingers},{Lacquer::PinchHand,Lacquer::PinchFingers}};
+        {Lacquer::GripHand,Lacquer::GripFingers},{Lacquer::PressHand,Lacquer::PressFingers},{Lacquer::PinchHand,Lacquer::PinchFingers},0,{}};
     // Twenty capsules, five barrels. Solver: kick 3.9 mm, and the wheel takes 44 of every 100 parts of the climb.
     static const FGun Rotary{20,.17,2.3,.25,.22,.034,.39,1.6,{0,-16,-10},
         {{9.4,40.5,-9.4},1,2.2,4},{{6.5,39.0,-14.5},4,16,6},1.9,2.25,.04,1.86,2.15,0,
-        {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers}};
+        {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers},-60,{0,-11.46,0}};
     constexpr int RotarySlot=4; // Bell.Weapon: 0 is the Black Lacquer, 1 to 3 are the older pieces
     inline const FGun& Kit(int Weapon){return Weapon==RotarySlot?Rotary:BlackLacquer;}
     inline bool Loads(int Weapon){return Weapon==0 || Weapon==RotarySlot;}
@@ -176,10 +178,11 @@ namespace SteamGun
     }
     // The left hand rides on the clip or the hopper. It comes from below and to the left, and leaves the same way. On the
     // Black Lacquer it never goes nearer the shell than where the clip springs out to: the latch draws the last stretch.
+    // The Capstan's hopper turns a sixth of a turn to unlock. Round starts the hand far enough back that the arm stays on the left.
     inline M LeftHand(const FGun& G,const M& Gun,M Clip,double Load)
     {
         if(G.Pop>0 && Clip.T.X>-G.Pop)Clip={{},{-G.Pop,0,0}};
         const double T=ClipTime(G,Load),Away=1-Ease(T,-G.Reach,G.Take)*(1-Ease(T,G.Leave,G.Gone));
-        M H=Gun*Clip*G.Pinch.Hand;H.T=H.T+V{-9,-7,-24}*Away;return H;
+        M H=Gun*Clip*Pivot(About({0,0,1},G.Round),G.Axis)*G.Pinch.Hand;H.T=H.T+V{-9,-7,-24}*Away;return H;
     }
 }

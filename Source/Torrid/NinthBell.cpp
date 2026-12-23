@@ -177,9 +177,9 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     }
     const bool Loads=SteamGun::Loads(B.Weapon);
     const auto& Kit=SteamGun::Kit(B.Weapon);
-    int& Rounds=B.Weapon?B.Drum:B.Clip;
+    int& Ammo=B.Weapon?B.Drum:B.Clip;
     // Between flights a part-used clip is changed without asking.
-    if(Loads && B.Load==0 && Rounds<Kit.Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (Command==10 || B.Next>0))
+    if(Loads && B.Load==0 && Ammo<Kit.Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (Command==10 || B.Next>0))
         Load(Kit.LoadSeconds());
     if(Command==8 || Command==9)
     {
@@ -279,7 +279,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         ++Alive;
     }
     const bool Ready=Strike && B.Lock==0 && B.Swap==0 && B.Drink==0 && B.Load==0;
-    const bool Fire=Ready && (!Loads || Rounds>0);
+    const bool Fire=Ready && (!Loads || Ammo>0);
     // The striker falls on an empty clip, and the hand goes for a new one.
     if(Ready && !Fire)Load(Kit.LoadSeconds()+Kit.ClickSeconds);
     if(Fire)
@@ -288,7 +288,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         // One cue for each of the six ampoules, and one for each of the Capstan's five barrels.
         if(Loads)
         {
-            const int Used=Kit.Shots-Rounds--;
+            const int Used=Kit.Shots-Ammo--;
             BellSound(*Cue(B.Weapon?Id(TEXT("CapstanShot"),1+Used%5):Id(TEXT("LacquerShot"),1+Used),Acts[0]));
         }
         else BellSound(Acts[B.Weapon]);

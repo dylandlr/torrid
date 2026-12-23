@@ -16,6 +16,8 @@ HOLD = dict(at=(8.2, 30.5, -8.6), pitch=1.0, yaw=2.2, roll=5.0)           # cham
 LEAN = dict(at=(6.0, 31.0, -7.5), pitch=14.0, yaw=24.0, roll=20.0)          # brought in and turned to show the clip
 ROTARY = dict(at=(9.4, 40.5, -9.4), pitch=1.0, yaw=2.2, roll=4.0), dict(at=(6.5, 39.0, -14.5), pitch=4.0, yaw=16.0, roll=6.0)      # the Capstan's, from the big gear
 
+HOPPER, ROUND = np.array((0, -11.46, 0)), -60.0                             # SteamGun::Rotary has the same two
+
 
 def mat(r=np.eye(3), t=(0, 0, 0)): m = np.eye(4); m[:3, :3] = r; m[:3, 3] = t; return m
 def place(h): return mat(turn((0, 0, 1), h['yaw']) @ turn((1, 0, 0), h['pitch']) @ turn((0, 1, 0), h['roll']), h['at'])
@@ -57,6 +59,7 @@ class Pose:
         a = self.side('press' if trigger > .5 else 'grip', gun, '.R')
         if clip is not None:
             if self.item == 'lacquer' and clip[0, 3] > POP[0]: clip = mat(t=POP)                         # the latch draws the clip home out of the fingers
+            if self.item == 'capstan': clip = clip @ mat(t=HOPPER) @ mat(turn((0, 0, 1), ROUND)) @ mat(t=-HOPPER)      # the hopper is round: take it where the arm stays on the left
             a.update(self.side('pinch', gun @ clip, '.L'))
         return a
 
