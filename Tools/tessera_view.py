@@ -1,10 +1,16 @@
-"""Review the fitted and returned gauge in matched light. Requires the Tessera bake."""
+"""Review the fitted and returned gauge in matched light. Requires the Tessera bake.
+
+TORRID_PALM=Thenar reviews the sleeve in Art/Tessera/Thenar and names its pictures TesseraThenar.
+"""
 from pathlib import Path
 import bpy,os,json
 from mathutils import Vector
 R=Path(__file__).resolve().parents[1];D=R/'Art/Tessera'
+palm=os.environ.get('TORRID_PALM','Nacre')
+assert palm in ('Nacre','Thenar')
+fit,series=(D/'Thenar','TesseraThenar') if palm=='Thenar' else (D,'Tessera')
 out=R/'Saved/Studio/frames/Blender';out.mkdir(parents=True,exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=str(D/'Tailor.blend'),load_ui=False,use_scripts=False)
+bpy.ops.wm.open_mainfile(filepath=str(fit/'Tailor.blend'),load_ui=False,use_scripts=False)
 S=bpy.context.scene;rig=bpy.data.objects['Armature'];rig.data.pose_position='REST'
 obj=bpy.data.objects['SK_Tessera']
 for o in S.objects:o.hide_render=o not in (rig,obj)
@@ -45,7 +51,7 @@ for i,m in enumerate(obj.data.materials):
     norm=make('NormalMap');link(combine.outputs[0],norm.inputs['Color']);link(norm.outputs[0],bs.inputs['Normal'])
 returned=os.getenv('TESSERA_RETURN')=='1'
 if returned:
-    path=R/'Saved/ImportReview/Workshop__Tessera__SK_Tessera.fbx'
+    path=R/f'Saved/ImportReview/Workshop__Tessera__SK_{series}.fbx'
     bpy.ops.import_scene.fbx(filepath=str(path),use_image_search=False,use_anim=False)
     copy,=[o for o in bpy.context.selected_objects if o.type=='MESH']
     copy.data.color_attributes[0].name='Base'
@@ -81,5 +87,5 @@ for label,step,pt,delta in [('Center',6,target,(1,-6,14)),('Low',1,target,(8,-8,
     if not returned:
         for key in list(obj.data.shape_keys.key_blocks)[1:]:key.value=float(key.name=='Pace%02d'%step)
     aim(cam,pt,delta)
-    S.render.filepath=str(out/('Tessera'+('Return' if returned else label)+'.png'))
+    S.render.filepath=str(out/(series+('Return' if returned else label)+'.png'))
     bpy.ops.render.render(write_still=True)

@@ -1,27 +1,44 @@
-"""Build an additive first person skin in UE using the existing immutable bind."""
+"""Build an additive first person skin in UE using the existing immutable bind.
+
+TORRID_PALM=Thenar writes to the ThenarHands plugin, never to /Game, and refuses to stand in for an SK_Thenar made from
+another FBX.
+"""
 import unreal as ue
 from pathlib import Path
 import sys,os,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
-from materials import ED,GRAPH,MP,TC,TOOLS,props,save
+from materials import ED,GRAPH,MP,TC,TOOLS,props,save as keep
 base=Path(__file__).resolve().parents[1]/'Art'
-variant='Nacre'
-mat.DEST=dest='/Game/Workshop/Rill/'+variant
+variant=os.environ.get('TORRID_PALM','Nacre')
+assert variant in ('Nacre','Thenar')
+TAG=variant.upper()
+thenar=variant=='Thenar'
+mat.DEST=dest='/ThenarHands/Hand' if thenar else '/Game/Workshop/Rill/'+variant
 src=base/'Rill'/variant
 name='SK_'+variant
 path=src/(name+'.fbx')
+def save(asset):
+    # The Thenar run reads /Game and writes only to its own plugin.
+    if thenar and not asset.get_path_name().startswith('/ThenarHands/'):raise RuntimeError('Refused to save '+asset.get_path_name())
+    keep(asset)
 verify='-checknacre' in ue.SystemLibrary.get_command_line().lower()
 if not verify:
     report=json.loads((src/'Fit.json').read_text())
     assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
-    sweep=json.loads((base.parent/'Saved/Studio/Rill/NacreFull.json').read_text())
+    sweep=json.loads((base.parent/'Saved/Studio/Rill'/(variant+'Full.json')).read_text())
     assert sum(map(len,sweep.values()))==632 and not any(y for x in sweep.values() for y in x.values())
-    if not ED.does_directory_exist(dest):ED.make_directory(dest)
+    if not ED.does_directory_exist(dest) and not ED.make_directory(dest) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
     return obj
+if thenar:
+    # Checked before anything is made.
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    made=ED.does_asset_exist(dest+'/'+name)
+    if made and ED.get_metadata_tag(read(dest+'/'+name,ue.SkeletalMesh),'TorridFbx')!=digest:
+        raise RuntimeError(dest+'/'+name+' was made from a different FBX. Delete that asset and import again.')
 
 def fbx(name,path,bind=None):
     target=dest+'/'+name
@@ -45,7 +62,7 @@ def fbx(name,path,bind=None):
         props(obj,use_default_sample_rate=False,custom_sample_rate=60,remove_redundant_keys=False,
               import_bone_tracks=True,convert_scene=True,convert_scene_unit=True)
     job=props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=dest,destination_name=name,
-              factory=ue.FbxFactory(),automated=True,replace_existing=False,save=True,options=opt)
+              factory=ue.FbxFactory(),automated=True,replace_existing=False,save=not thenar,options=opt)
     TOOLS.import_asset_tasks([job])
     ue.log('TORRID_ARMS_LOAD '+name+' '+str([i.get_name() for i in job.get_objects()]))
     return read(target,kind)
@@ -55,7 +72,15 @@ def fbx(name,path,bind=None):
 skeleton=read('/Game/Workshop/FirstPerson/SK_Hands',ue.SkeletalMesh).get_editor_property('skeleton')
 tex={}
 for tag,comp in [('Albedo',TC.TC_BC7),('Normal',TC.TC_NORMALMAP),('Roughness',TC.TC_MASKS)]:
-    t=read('/Game/Workshop/Rill/Ember/'+tag,ue.Texture2D)
+    # Thenar brings its own normal and roughness. The skin colour stays shared.
+    own=variant=='Thenar' and tag!='Albedo'
+    if own and not verify:
+        mat.ART=src
+        t=mat.texture(tag+'.png',comp)
+        props(t,srgb=False,max_texture_size=4096,lod_bias=0)
+        if tag=='Normal':props(t,flip_green_channel=True)
+        save(t)
+    t=read((dest if own else '/Game/Workshop/Rill/Ember')+'/'+tag,ue.Texture2D)
     assert t.get_editor_property('compression_settings')==comp
     assert t.blueprint_get_size_x()==t.blueprint_get_size_y()==4096
     assert t.get_editor_property('srgb')==(tag=='Albedo')
@@ -63,7 +88,7 @@ for tag,comp in [('Albedo',TC.TC_BC7),('Normal',TC.TC_NORMALMAP),('Roughness',TC
     tex[tag]=t
 usage=ue.MaterialUsage.MATUSAGE_SKELETAL_MESH
 if not verify:
-    m=mat.Material('M_Nacre')
+    m=mat.Material('M_'+variant)
     mode=ue.MaterialSamplerType
     props(m.asset,shading_model=ue.MaterialShadingModel.MSM_SUBSURFACE)
     albedo=m.node('TextureSample',-1400,-600,texture=tex['Albedo'])
@@ -73,7 +98,7 @@ if not verify:
     # Keep the three source textures and all other characters' lighting untouched.
     dermis=m.binary('Multiply',-618,-730,rgb,m.rgb(-984,-854,(.715,.695,1.02)))
     n=m.node('TextureSample',-980,510,texture=tex['Normal'],sampler_type=mode.SAMPLERTYPE_NORMAL)
-    norm=m.binary('Multiply',-596,495,n,m.rgb(-920,855,(1.04,1.04,1.)))
+    norm=m.binary('Multiply',-596,495,n,m.rgb(-920,855,(1.04,1.04,1.) if variant=='Nacre' else (1.,1.,1.)))
     m.outputs[MP.MP_NORMAL]=m.node('Normalize',-378,490)
     mat.wire(norm,m.outputs[MP.MP_NORMAL])
     r=m.node('TextureSample',-1410,-154,texture=tex['Roughness'],sampler_type=mode.SAMPLERTYPE_MASKS)
@@ -94,17 +119,20 @@ if not verify:
     GRAPH.set_base_material_usage(m.asset,usage,True)
     props(m.asset,two_sided=False)
     save(m.asset)
-surface=read(dest+'/M_Nacre',ue.Material)
+surface=read(dest+'/M_'+variant,ue.Material)
 assert GRAPH.has_material_usage(surface,usage)
 if verify:
     assert not GRAPH.recompile_material(surface)
     assert set(GRAPH.get_material_used_textures(surface))==set(tex.values())
 mesh=fbx(name,path,skeleton)
+if thenar and not verify and not made:
+    ED.set_metadata_tag(mesh,'TorridFbx',digest)
+    save(mesh)
 assert mesh.get_editor_property('skeleton')==skeleton
 editor=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 keys=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
 settings=editor.get_lod_build_settings(mesh,0)
-ue.log('NACRE_LOD '+str(settings))
+ue.log(TAG+'_LOD '+str(settings))
 if not verify:
     props(settings,**keys)
     editor.set_lod_build_settings(mesh,0,settings)
@@ -121,4 +149,4 @@ else:
     slots[0]=props(slots[0].copy(),material_interface=surface)
     props(mesh,materials=slots)
     save(mesh)
-ue.log('NACRE_OK '+str(editor.get_num_verts(mesh,0))+' vertices, 51 bones, three original 4K maps')
+ue.log(TAG+'_OK '+str(editor.get_num_verts(mesh,0))+' vertices, 51 bones, three 4K maps')

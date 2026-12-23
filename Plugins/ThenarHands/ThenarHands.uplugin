@@ -1,0 +1,11 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Thenar Hands",
+	"Description": "Torrid | The player's Thenar hands and the sleeve that fits them",
+	"Category": "Torrid",
+	"EnabledByDefault": true,
+	"CanContainContent": true,
+	"Installed": false
+}

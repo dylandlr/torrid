@@ -1,11 +1,19 @@
-"""Tailor the original cuff and bind a 216 degree mechanical pace gauge in centimetres."""
+"""Tailor the original cuff and bind a 216 degree mechanical pace gauge in centimetres.
+
+The hand is read from Art/Rill/Nacre, or from Art/Rill/Thenar when TORRID_PALM=Thenar is set. For Thenar the sleeve follows
+the forearm only. For Nacre, whose skin bends inside the cuff, the cuff, lining and dial still bend with the hand.
+Nacre writes to Art/Tessera. Thenar writes SK_TesseraThenar.fbx, Tailor.blend and Gauge.json to Art/Tessera/Thenar.
+"""
 from pathlib import Path
 from math import sin,cos,pi,tau,radians,atan2
-import bpy,bmesh,numpy as np,hashlib,json
+import bpy,bmesh,numpy as np,hashlib,json,os
 from mathutils import Vector
 R=Path(__file__).resolve().parents[1]
 out=R/'Art/Tessera'
-bpy.ops.wm.open_mainfile(filepath=str(R/'Art/Rill/Nacre/Hands.blend'),load_ui=False,use_scripts=False)
+palm=os.environ.get('TORRID_PALM','Nacre')
+assert palm in ('Nacre','Thenar')
+if palm=='Thenar':out=out/'Thenar'
+bpy.ops.wm.open_mainfile(filepath=str(R/'Art/Rill'/palm/'Hands.blend'),load_ui=False,use_scripts=False)
 S=bpy.context.scene
 rig=bpy.data.objects['Armature']
 rig.data.pose_position='REST'
@@ -33,6 +41,11 @@ bmesh.ops.delete(bm,geom=rem,context='VERTS')
 bm.to_mesh(m);bm.free();m.update()
 xyz=[v.co[:] for v in m.vertices]
 groups=[{old.vertex_groups[g.group].name:g.weight for g in v.groups} for v in m.vertices]
+names={key for g in groups for key in g}
+# The Thenar sleeve ends short of the wrist, so it rolls with the forearm and never bends with the hand. The hand groups stay, empty.
+for g in groups if palm=='Thenar' else ():
+    for side in 'LR':
+        if 'hand.'+side in g:g['twist_02.'+side]=g.get('twist_02.'+side,0)+g.pop('hand.'+side)
 colors=[c.color[:] for c in m.color_attributes['Base'].data]
 faces=[];mats=[];uv=[];smooth=[]
 rims={'L':set(),'R':set()};caps=0
@@ -53,8 +66,9 @@ for p in m.polygons:
         if mat==3:
             for j in ix:colors[j]=(.052,.149,.132,1)
     uv.extend(coords);smooth.append(p.use_smooth)
-# A uniform two-bone mount keeps the pivot, cap and scale aligned through wrist flexion.
-mount={'twist_02.L':.71,'hand.L':.29}
+# The dial rides on the cuff. One mix of bones for every part keeps the pivot, cap and scale aligned. On Thenar the mix is the
+# forearm alone, so the wrist can bend without moving the dial.
+mount={'twist_02.L':1.} if palm=='Thenar' else {'twist_02.L':.71,'hand.L':.29}
 brass=(.81,.59,.31,1);bronze=(.39,.21,.09,1);ruby=(.72,.033,.012,1)
 def vertex(p,tint,bones=mount):
     xyz.append(tuple(p));colors.append(tint);groups.append(bones);return len(xyz)-1
@@ -73,7 +87,7 @@ for side,indices in rims.items():
     angles=[atan2((xyz[j][2]-home.z)/2.37,(xyz[j][0]-home.x)/3.13) for j in ring]
     for y,rx,rz in [(-3.58,3.39,2.68),(-4.2,3.47,2.79),(-5.8,3.59,2.94),(-7.45,3.7,3.11)]:
         hand=(9+y)/10
-        g={'twist_02.'+side:1-hand,'hand.'+side:hand}
+        g={'twist_02.'+side:1.} if palm=='Thenar' else {'twist_02.'+side:1-hand,'hand.'+side:hand}
         course=[]
         for k,i in enumerate(ring):
             phase=angles[k]
@@ -150,7 +164,7 @@ mesh.polygons.foreach_set('material_index',np.array(mats,dtype=np.int32))
 mesh.polygons.foreach_set('use_smooth',np.array(smooth,dtype=bool))
 mesh.uv_layers.new(name='UVMap').data.foreach_set('uv',np.array(uv,dtype=np.float32).ravel())
 mesh.color_attributes.new(name='Base',type='FLOAT_COLOR',domain='POINT').data.foreach_set('color',np.array(colors,dtype=np.float32).ravel())
-for name in sorted({key for g in groups for key in g}):
+for name in sorted(names|{key for g in groups for key in g}):
     vg=obj.vertex_groups.new(name=name)
     for i,b in enumerate(groups):
         if name in b:vg.add([i],b[name],'REPLACE')
@@ -169,7 +183,8 @@ bpy.context.preferences.filepaths.save_version=0
 bpy.ops.object.select_all(action='DESELECT')
 bpy.context.view_layer.objects.active=rig
 rig.select_set(True);obj.select_set(True)
-f=out/(mesh.name+'.fbx')
+out.mkdir(parents=True,exist_ok=True)
+f=out/(('SK_TesseraThenar' if palm=='Thenar' else mesh.name)+'.fbx')
 bpy.ops.export_scene.fbx(filepath=str(f),check_existing=False,use_selection=True,global_scale=1.,
     apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Y',axis_up='Z',
     object_types={'ARMATURE','MESH'},primary_bone_axis='Y',secondary_bone_axis='X',add_leaf_bones=False,
