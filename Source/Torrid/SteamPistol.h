@@ -129,8 +129,9 @@ namespace SteamGun
         return G;
     }
 
-    // Shoulder, elbow and wrist: the shoulder stays put, the elbow hangs down and
-    // out, and the two twist bones take .32 and .64 of the wrist's roll, as the hands are rigged.
+    // Shoulder, elbow and wrist: the elbow hangs down and out. Where that would bend the wrist past Bend, the forearm
+    // swings into line with the hand and the shoulder, which is out of sight, follows. Then the two twist bones take .32 and .64 of the wrist's roll, as the hands are rigged.
+    constexpr double Bend=40; // degrees
     struct FArm{M Clavicle,Upper,Lower,Twist1,Twist2,Hand;};
     inline Q Basis(const V& Along,const V& Up)
     {
@@ -151,7 +152,14 @@ namespace SteamGun
         D=Unit(D);
         const double C=(A*A+R*R-B*B)/(2*A*R);
         V Pole{Right?.55:-.55,-.25,-1};Pole=Unit(Pole-D*Dot(Pole,D));
-        const V E=S+D*(A*C)+Pole*(A*std::sqrt(C*C<1?1-C*C:0));
+        V E=S+D*(A*C)+Pole*(A*std::sqrt(C*C<1?1-C*C:0));
+        const V Along=Unit(Wrist-E),True=Unit(Hand.R.Turn(W0-E0));
+        const double Bent=std::atan2(Size(Cross(Along,True)),Dot(Along,True))*180/Pi;
+        if(Bent>Bend)
+        {
+            E=Wrist-About(Unit(Cross(Along,True)),Bent-Bend).Turn(Along)*B;
+            S=E+Unit(S-E)*A;
+        }
         const V Hinge0=Cross(E0-S0,W0-E0),Hinge=Cross(E-S,Wrist-E);
         auto Bone=[&](const V& P0,const V& P1,const V& Q0,const V& Q1)
         {
