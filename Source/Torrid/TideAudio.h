@@ -74,7 +74,6 @@ private:
     TWeakObjectPtr<UAudioComponent> TrialVoice;
     uint8 Flight = 0;
     bool bConversationPage = false;
-    float ScoreDuck = 1.f;
     void Mix(float Duration);
     void SpeechFinished(UAudioComponent* Finished);
     void InterruptSpeech();
