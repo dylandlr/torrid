@@ -35,6 +35,10 @@ namespace ThirdPerson
     float Sight(const ATidePawn* P,FVector& At,FRotator& Angle);
     // Places the gun in the character's hand: X ahead, Y right, as the gun's own frame. False in first person.
     bool Carry(ATidePawn* P,const FDrawn& Now,FTransform& World);
+    // Shots, wakes and steam are worked out from the first-person muzzle. Lead tells how far the drawn one lies from it, and Aside is
+    // what to add to a point a shot has reached after Flown centimetres, so that it leaves the gun and joins its real path. Zero in first person.
+    void Lead(ATidePawn* P,const FVector& Off);
+    FVector Aside(const ATidePawn* P,double Flown);
     bool Armed(const ATidePawn* P);
     // The body calls these. Ready once it is loaded, Stance for the way the hips face, Hold over the walk, Settle after every other layer.
     void Ready(ATidePawn* P);

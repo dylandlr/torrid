@@ -3,6 +3,7 @@
 // The rules never know about it. A shot still leaves along the player's own eye line, and the camera turns so that the
 // crosshair lies on that line where it meets the target. The body is posed after the frame's guns are drawn, so a gun is
 // drawn where the hand was and moved to where the hand is in Settle, before anything is rendered.
+#include "ThirdPerson.h"
 #include "ThirdPersonView.h"
 #include "Tide.h"
 #include "Components/PoseableMeshComponent.h"
@@ -51,6 +52,7 @@ namespace ThirdPerson
             double Up=0,Low=0;         // how far the hold is in, and how far a run has lowered the gun
             M InHand,Body;             // the gun against the right hand, and against the body
             bool Posed=false;
+            FVector Off=FVector::ZeroVector; // from the first-person muzzle to the drawn one
             // The body
             TWeakObjectPtr<const USkinnedAsset> Shape;
             FRig Rig;TArray<FTransform> Rest;bool Fits=false;
@@ -88,8 +90,8 @@ namespace ThirdPerson
                 if(Along<50)return;
                 const double Miss=(D-Way*Along).Size();
                 if(Miss>Along)return;
-                const double Share=1/(Miss*Miss+900);
-                Sum+=Share/Along;Shares+=Share;
+                const double Weight=1/(Miss*Miss+900);
+                Sum+=Weight/Along;Shares+=Weight;
             };
             if(P->Bell.Street){for(const auto& Mark:P->Bell.Cicadas)if(Mark.Up)Add(Mark.At);}
             else for(const auto& Moth:P->Bell.Moths)if(Moth.Health>0)Add(Moth.At);
@@ -276,6 +278,8 @@ namespace ThirdPerson
         World=Swap(S.Body)*Standing(P,S.Heading);
         return true;
     }
+    void Lead(ATidePawn* P,const FVector& Off){State(P).Off=Off;}
+    FVector Aside(const ATidePawn* P,double Flown){return Armed(P)?State(P).Off*Join(Flown):FVector::ZeroVector;}
     double Stance(const ATidePawn* P,double Sight,double Travel){return Armed(P)?Hips(Sight,Travel):Travel;}
 
     void Hold(ATidePawn* P,UPoseableMeshComponent* Body,double Dt,double Heading,bool Glances)

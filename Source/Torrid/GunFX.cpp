@@ -6,6 +6,7 @@
 #include "GunFX.h"
 #include "GunFluid.h"
 #include "Tide.h"
+#include "ThirdPersonView.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -326,7 +327,7 @@ namespace GunFX
                 // The shot has already flown for part of this frame. Its path is straight enough here to walk it back.
                 const auto& S=B.Shots[Serial%Shots];
                 const FVector Way=FVector(S.Way.X,S.Way.Y,S.Way.Z).GetSafeNormal();
-                Fire(S,Cm(S.At)-Way*S.Path*100,Way,S.Slot);
+                Fire(S,Cm(S.At)-Way*S.Path*100+ThirdPerson::Aside(P,0),Way,S.Slot);
             }
             for(auto& W:Wakes)
             {
@@ -334,7 +335,7 @@ namespace GunFX
                 if(W.Flying)
                 {
                     const auto& S=B.Shots[(W.Serial-1+Shots)%Shots];
-                    if(S.Serial==W.Serial){W.To=Cm(S.At);if(!S.Live){W.Flying=false;W.Puff.Life=W.Puff.Age+.3;}}
+                    if(S.Serial==W.Serial){W.To=Cm(S.At)+ThirdPerson::Aside(P,S.Path*100);if(!S.Live){W.Flying=false;W.Puff.Life=W.Puff.Age+.3;}}
                     else W.Flying=false;
                 }
             }

@@ -527,6 +527,12 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     FVector HandAt=At+Angle.RotateVector(P);
     FVector Muzzle=HandAt+Angle.RotateVector({30,-7,4});
     const bool Steam=TorridSteamPistol(this,At,Angle,Muzzle);
+    const bool Outside=Steam && ThirdPerson::Showing(this);
+    if(Outside)
+    {
+        const auto Out=SteamShot::Muzzle(B.Weapon);
+        ThirdPerson::Lead(this,Muzzle-(At+Angle.RotateVector(FVector(Out.Y,Out.X,Out.Z))));
+    }
     for(int i=0;i<4;i++) Show(Gear[i],!Steam&&i==(B.Weapon==SteamGun::RotarySlot?0:B.Weapon),HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
     for(int i=0;i<2;++i)
     {
@@ -551,14 +557,12 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             const FVector Head(S.At.X*100,S.At.Y*100,S.At.Z*100),Way(S.Way.X,S.Way.Y,S.Way.Z);
             Z=Head;A=Head-Way.GetSafeNormal()*FMath::Min(S.Path*100,Way.Size()*100/120);
             Wide=.13*(1+(Head-At).Size()/150);
-            if(Steam && S.Slot==B.Weapon && ThirdPerson::Showing(this))
+            if(Outside && S.Slot==B.Weapon)
             {
                 // It flies from the first-person muzzle. Draw it leaving the gun in the character's hand and joining that path.
-                const auto Out=SteamShot::Muzzle(S.Slot);
-                const FVector Aside=Muzzle-(At+Angle.RotateVector(FVector(Out.Y,Out.X,Out.Z)));
                 const double Flown=S.Path*100;
-                A+=Aside*ThirdPerson::Join(Flown-(Z-A).Size());
-                Z+=Aside*ThirdPerson::Join(Flown);
+                A+=ThirdPerson::Aside(this,Flown-(Z-A).Size());
+                Z+=ThirdPerson::Aside(this,Flown);
             }
         }
         else if(i<3)
@@ -580,9 +584,10 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     }
     if(FlashLight)
     {
-        FlashLight->SetRelativeLocation(B.Shard>.28f?B.Burst:HandAt+Angle.Vector()*65);
+        FlashLight->SetRelativeLocation(B.Shard>.28f?B.Burst:Outside?Muzzle+Angle.Vector()*45:HandAt+Angle.Vector()*65);
         FlashLight->SetLightColor(B.Shard>.28f||B.Weapon%2?FLinearColor(1,.24f,.055f):FLinearColor(.1f,.75f,1));
-        FlashLight->SetIntensity(B.Active&&!B.Result?180+2000*Progress*Progress+1100*B.Cast+1100*B.Shard:0);
+        // The steady part lights the gun before the player's own eye. From outside it would only tint the sleeve.
+        FlashLight->SetIntensity(B.Active&&!B.Result?(Outside?0:180)+2000*Progress*Progress+1100*B.Cast+1100*B.Shard:0);
     }
 }
 
