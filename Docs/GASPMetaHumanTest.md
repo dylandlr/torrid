@@ -412,3 +412,20 @@ switched off on the live settings object.
   38-control morph faces, and whether a MetaHuman face would ever ride on
   Torrid's 64-bone body (it would need the MetaHuman face rig retargeted or
   attached as a leader-pose child, the way the garments are).
+
+### Garment layers and face shots (2026-12-23, 03:52Z to 04:20Z slot)
+
+- The bare arms hanging straight in the route captures were Oakum's
+  first-person layers: `SK_Rigger_Hands` and `SK_Rigger_Cuffs` live on the
+  51-bone `SK_Hands_Skeleton`, so they can never follow a 64-bone leader.
+  Removed from `BP_Oakum`. `Gloves` and `Sleeves` share Oakum's skeleton and
+  stay.
+- Bone-for-bone measurement in PIE shows the remaining 64-bone layers do not
+  track the base under this child-actor setup either (leader reference stays
+  on the Blueprint template; a runtime `set_leader_pose_component` did not
+  take). They ride attached in rest pose. The proper fix is a leader-pose
+  hookup inside the Blueprint's construction (or C++, as Torrid does), not
+  attempted here.
+- Face comparison: eight shots under `Previews/Studio/GASPTest/FaceCompare/`
+  (MetaHuman rigs vs `SK_Orso` and `SK_Rigger_Face`), mis-framed (meshes
+  face +Y; camera was at -Y and too far). Redo from +Y at ~60 cm.
