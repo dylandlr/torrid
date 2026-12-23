@@ -1,14 +1,17 @@
 """Stills and a slow-motion shot, rendered from the baked model.
 
-python Tools/armoury/film.py --dir DIR stills|frames [first last]
-DIR holds Starling_Baked.blend. Film time runs at one twelfth of real time.
+python Tools/armoury/film.py --item starling|lacquer --dir DIR stills [views] | frames [first last]
+DIR holds <Name>_Baked.blend. Film time runs at one twelfth of real time.
 """
 import os, sys, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from math import exp, sin, cos, tau
 from mathutils import Vector
-import starling as T
+import importlib
+ITEM = sys.argv.pop(sys.argv.index('--item') + 1) if '--item' in sys.argv else 'starling'
+if '--item' in sys.argv: sys.argv.remove('--item')
+T = importlib.import_module(ITEM); import starling as B; N = T.NAME
 
 SLOW, RATE, START, FRAMES = 12, 30, .018, 66
 
@@ -51,19 +54,19 @@ class Steam:
 
 def main():
     a = sys.argv[1:]; d = a[a.index('--dir') + 1]; mode = 'frames' if 'frames' in a else 'stills'
-    bpy.ops.wm.open_mainfile(filepath=os.path.join(d, 'Starling_Baked.blend'))
-    r = bpy.data.objects['SK_Starling']; info = T.clips(r); leave = .05 + info['shot']['time']
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(d, f'{N}_Baked.blend'))
+    r = bpy.data.objects['SK_' + N]; info = T.clips(r); leave = .05 + info['shot']['time']
     if mode == 'stills':
-        T.studio(64, (2400, 1600)); info['pose'](0, strike=info['cock'])
-        for n in (a[a.index('stills') + 1:] or ['left', 'right', 'eye']): T.shoot(os.path.join(d, f'Starling_{n}.png'), *T.VIEWS[n], lens=70 if n != 'eye' else 50)
+        B.studio(64, (2400, 1600)); info['pose'](0, strike=info['cock'])
+        for n in (a[a.index('stills') + 1:] or list(T.VIEWS)): B.shoot(os.path.join(d, f'{N}_{n}.png'), *T.VIEWS[n], lens={'eye': 50, 'heart': 55}.get(n, 70))
         return
-    T.studio(14, (1120, 630)); sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 48; sc.render.use_persistent_data = True
+    B.studio(14, (1120, 630)); sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 48; sc.render.use_persistent_data = True
     c = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(c); sc.camera = c
     c.location = (.20, .56, .13); c.rotation_euler = (Vector((.105, 0, -.012)) - c.location).to_track_quat('-Z', 'Y').to_euler(); st = Steam(leave, c)
     i = a.index('frames'); lo, hi = (int(a[i + 1]), int(a[i + 2])) if len(a) > i + 2 else (0, FRAMES)
     for f in range(lo, hi):
         t = START + f / RATE / SLOW; info['pose'](0, **info['fire'](t)); st.at(t)
-        T.shoot(os.path.join(d, 'f', f'{f:04d}.png'), c.location, (.105, 0, -.012), lens=48)
+        B.shoot(os.path.join(d, 'f', f'{f:04d}.png'), c.location, (.105, 0, -.012), lens=48)
 
 
 main()

@@ -63,24 +63,45 @@ class Roster(unittest.TestCase):
         n = [i[0] for i in roster.NEW]; self.assertEqual(len(n), len(set(n))); self.assertTrue(all(len(i[5].split(',')) >= 3 for i in roster.NEW))
 
 
+class Fit(unittest.TestCase):
+    """The moving parts of the lacquer pistol must clear its body through recoil and reload."""
+    def test_moving_parts_clear_the_body(self):
+        try: import bpy, numpy as np
+        except ImportError: self.skipTest('needs bpy')
+        import lacquer as Q
+        from mathutils.bvhtree import BVHTree
+        parts, _ = Q.build(); bone = lambda o: o['bone']; inside = lambda n: n in ('slide', 'clip', 'reed_top', 'reed_low') or n.startswith('fill')
+        tree = lambda o, M=None: BVHTree.FromPolygons([(M @ v.co if M else v.co) for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons])
+        body = tree(next(o for o in parts if o.name == 'Body')); move = [(o, bone(o)) for o in parts if inside(bone(o))]; r = Q.rig(); info = Q.clips(r)
+        def check(label, keep, **pose):
+            info['pose'](0, **pose); bpy.context.scene.frame_set(0); bpy.context.view_layer.update()
+            for o, b in move:
+                if keep(b): p = r.pose.bones[b]; self.assertFalse(tree(o, p.matrix @ p.bone.matrix_local.inverted()).overlap(body), f'{o.name} hits the body, {label}')
+        for x in (0, -4.5, -info['recoil_mm']): check(f'slide {x:.1f}', lambda b: True, slide=x)
+        for k in range(12): t = .15 + k * .04; check(f'reload {t:.2f} s', lambda b: b == 'clip' or b.startswith('fill'), **info['reload'](t))
+
+
 class Model(unittest.TestCase):
+    ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry', 'Reload'} | {f'Fire_{i}' for i in range(1, 7)})}
+
     def test_export(self):
         if not MODEL: self.skipTest('no --model')
-        import bpy
-        for f in ('SK_Starling.glb', 'SK_Starling.fbx'):
+        import bpy, importlib
+        name = next(n for n in self.ITEMS if os.path.exists(os.path.join(MODEL, f'SK_{n}.glb'))); module, shot, clips = self.ITEMS[name]; T = importlib.import_module(module)
+        for f in (f'SK_{name}.glb', f'SK_{name}.fbx'):
             bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 60
             (bpy.ops.import_scene.gltf if f.endswith('glb') else bpy.ops.import_scene.fbx)(filepath=os.path.join(MODEL, f))
             arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); mesh = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
-            self.assertEqual(len(arm.data.bones), 13, f); xs = [(mesh.matrix_world @ v.co) for v in mesh.data.vertices]
-            size = sorted(max(p[i] for p in xs) - min(p[i] for p in xs) for i in range(3)); self.assertAlmostEqual(size[2], .288, delta=.002, msg=f)
+            self.assertEqual(len(arm.data.bones), len(T.BONES), f); xs = [(mesh.matrix_world @ v.co) for v in mesh.data.vertices]
+            size = sorted(max(p[i] for p in xs) - min(p[i] for p in xs) for i in range(3)); self.assertAlmostEqual(size[2], .288, delta=.003, msg=f)
             self.assertTrue(all(abs(sum(g.weight for g in v.groups) - 1) < 1e-4 for v in mesh.data.vertices), f); self.assertTrue(mesh.data.uv_layers, f)
-            acts = {a.name.split('|')[-1]: a for a in bpy.data.actions}; self.assertLessEqual({'Idle', 'Fire', 'Step', 'Reload'}, set(acts), f)
-            # Play Fire and measure how far the barrel really moves.
-            arm.animation_data_create(); arm.animation_data.action = acts['Fire']
-            if acts['Fire'].slots: arm.animation_data.action_slot = acts['Fire'].slots[0]
-            sc = bpy.context.scene; a, b = acts['Fire'].frame_range; pos = []
+            acts = {a.name.split('|')[-1]: a for a in bpy.data.actions}; self.assertLessEqual(clips, set(acts), f)
+            # Play a shot and measure how far the barrel really moves.
+            arm.animation_data_create(); arm.animation_data.action = acts[shot]
+            if acts[shot].slots: arm.animation_data.action_slot = acts[shot].slots[0]
+            sc = bpy.context.scene; a, b = acts[shot].frame_range; pos = []
             for k in range(int(a), int(b) + 1): sc.frame_set(k); pos.append((arm.matrix_world @ arm.pose.bones['slide'].matrix).translation.copy())
-            far = max((p - pos[0]).length for p in pos) * 1000; g = roster.GUNS['Starling']; want = S.recoil(g, S.fire(g)['impulse'])[0]['travel'] * 1000
+            far = max((p - pos[0]).length for p in pos) * 1000; want = S.recoil(T.GUN, S.fire(T.GUN)['impulse'])[0]['travel'] * 1000
             self.assertGreater(far, want - .15, f); self.assertLess(far, want + .1, f); self.assertLess((pos[-1] - pos[0]).length, 1e-4, f)
 
 

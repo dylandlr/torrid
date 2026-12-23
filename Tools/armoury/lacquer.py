@@ -7,6 +7,7 @@ Origin: bore axis at the chamber face. X down the barrel, Y to the shooter's lef
 import os, sys, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
+import numpy as np
 from dataclasses import replace
 from math import pi, sin, cos, tau, radians, exp
 from mathutils import Vector
@@ -19,6 +20,7 @@ GUN = replace(GUNS['Starling'], name=NAME, boiler=40e-6)        # 11 cm3 in the 
 BORE = GUN.bore * 500; TRAVEL = GUN.barrel * 1000
 REED = (66.0, .95)                                             # free length, thickness, mm: 180 Hz
 SHOTS = 6; PITCH = 8.5; VX = 74.5; VY = 9.4                    # ampoule row: first centre, spacing, distance from the axis
+FOOT, TALL = -6.7, .87                                         # ampoule foot height and scale: the whole clip clears the 16.4 mm slot
 VIAL = [VX - PITCH * i for i in range(SHOTS)]
 MX, MZ, PX = 1135.0, 510.0, 288 / 1614                         # chamber and bore in the 1872 px master, mm per pixel
 at = lambda px, py: ((MX - px) * PX, (MZ - py) * PX)           # master view pixel to model x, z
@@ -26,16 +28,64 @@ PIVOT = (-18.0, 0, -28.5)
 BONES = {
     'root': ((0, 0, 0), (40, 0, 0), None), 'frame': ((0, 0, -20), (40, 0, -20), 'root'),
     'slide': ((20, 0, 0), (60, 0, 0), 'frame'), 'muzzle': ((TRAVEL, 0, 0), (TRAVEL + 20, 0, 0), 'slide'),
-    'spring': ((3.6, 0, 0), (24.6, 0, 0), 'frame'), 'clip': ((VX + 6, VY, -9), (VX - 48, VY, -9), 'slide'),
-    'reed_top': ((80, 0, 8.3), (14, 0, 8.3), 'slide'), 'reed_low': ((80, 0, -8.3), (14, 0, -8.3), 'slide'),
+    'spring': ((3.6, 0, 0), (24.6, 0, 0), 'frame'), 'clip': ((VX + 6, VY, -7.3), (VX - 48, VY, -7.3), 'slide'),
+    'reed_top': ((80, 0, 7.35), (14, 0, 7.35), 'slide'), 'reed_low': ((80, 0, -7.35), (14, 0, -7.35), 'slide'),
     'striker': ((-45.5, 0, 0), (-41, 0, 0), 'frame'), 'trigger': (PIVOT, (PIVOT[0] + 6, 0, PIVOT[2] - 16), 'frame'),
 }
-for i, x in enumerate(VIAL): BONES[f'fill_{i}'] = ((x, VY, -7.6), (x, VY, 4.4), 'clip')
+for i, x in enumerate(VIAL): BONES[f'fill_{i}'] = ((x, VY, FOOT + .9 * TALL), (x, VY, FOOT + 10.3 * TALL), 'clip')
+
+
+SOURCE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'Docs', 'Armoury', 'Source')
+
+
+def lacquer(nt, b):
+    """Black urushi, mended with gold. Seams come from the masks lacquer_body.py wrote, seen from the side, the top and below."""
+    N, L = nt.nodes.new, nt.links.new; g, ramp, noise, mix = surfaces.g, surfaces.ramp, surfaces.noise, surfaces.mix
+    def math(op, a, b=None, c=None, clamp=False):
+        q = N('ShaderNodeMath'); q.operation = op; q.use_clamp = clamp
+        for i, v in enumerate((a, b, c)):
+            if v is None: continue
+            if hasattr(v, 'links'): L(v, q.inputs[i])
+            else: q.inputs[i].default_value = v
+        return q.outputs[0]
+    def step(v, lo, hi): q = N('ShaderNodeMapRange'); q.interpolation_type = 'SMOOTHSTEP'; q.inputs[1].default_value = lo; q.inputs[2].default_value = hi; L(v, q.inputs[0]); return q.outputs[0]
+    def split(v): q = N('ShaderNodeSeparateXYZ'); L(v, q.inputs[0]); return q.outputs
+    x, y, z = split(N('ShaderNodeTexCoord').outputs['Object']); _, ny, _ = split(N('ShaderNodeNewGeometry').outputs['Normal'])
+    W, H, k = 2496, 1664, 1000 / (PX * .75)                    # pictures are 4/3 the size of the master view
+    u = math('MULTIPLY_ADD', x, -k / W, MX / .75 / W); v = math('MULTIPLY_ADD', z, k / H, 1 - MZ / .75 / H); w = math('MULTIPLY_ADD', y, k / 320, .5)
+    def look(name, a, c):
+        t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SOURCE, f'seams_{name}.png'), check_existing=True); t.image.colorspace_settings.name = 'Non-Color'; t.interpolation = 'Cubic'; t.extension = 'CLIP'
+        q = N('ShaderNodeCombineXYZ'); L(a, q.inputs[0]); L(c, q.inputs[1]); L(q.outputs[0], t.inputs[0]); return t.outputs[0]
+    def blend(f, a, c): q = N('ShaderNodeMix'); q.data_type = 'RGBA'; L(f, q.inputs[0]); L(a, q.inputs[6]); L(c, q.inputs[7]); return q.outputs[2]
+    side = blend(step(ny, -.01, .01), look('right', u, v), look('left', u, v)); cap = blend(step(z, -.001, .001), look('bottom', u, w), look('top', u, w))
+    seam = blend(step(math('ABSOLUTE', ny), .22, .42), cap, side); q = N('ShaderNodeSeparateColor'); L(seam, q.inputs[0]); gold_d, teal_d, halo = q.outputs
+    gold, teal = step(gold_d, .55, .62), step(teal_d, .44, .60)
+    base = ramp(nt, noise(nt, 22, 4), [(.3, (.0030, .0030, .0034)), (.7, (.0075, .0068, .0070))])
+    # Wear: chips along the edges down to the brown ground coat, and hairline scratches in a few directions.
+    worn = mix(nt, surfaces.edges(nt, .85, .0009), base, (.120, .078, .046)); scratch = None
+    for i, (turn, scale, limit) in enumerate(((.35, 42, .035), (-.6, 30, .030), (1.25, 24, .028))):
+        o = N('ShaderNodeTexCoord'); q = N('ShaderNodeMapping'); q.inputs['Rotation'].default_value = (0, turn, 0); q.inputs['Location'].default_value = (i * 3.1, i, 0); q.inputs['Scale'].default_value = (.045, .5, 1); L(o.outputs['Object'], q.inputs[0])
+        t = N('ShaderNodeTexVoronoi'); t.feature = 'DISTANCE_TO_EDGE'; t.inputs['Scale'].default_value = scale * 9; L(q.outputs[0], t.inputs['Vector'])
+        line = math('MULTIPLY', math('SUBTRACT', 1, step(t.outputs[0], .002, limit)), ramp(nt, noise(nt, 26 + 7 * i, 3), [(.60, g(0)), (.72, g(1))]).outputs[0]); scratch = line if scratch is None else math('MAXIMUM', scratch, line)
+    worn = mix(nt, math('MULTIPLY', scratch, .16).node, worn, (.060, .054, .050))
+    leaf = ramp(nt, noise(nt, 260, 4), [(.30, (.42, .215, .060)), (.55, (.80, .50, .165)), (.8, (.95, .70, .32))])
+    c = blend(gold, worn.outputs[2], leaf.outputs[0]); water = N('ShaderNodeRGB'); water.outputs[0].default_value = (.004, .085, .080, 1); c = blend(teal, c, water.outputs[0]); L(c, b.inputs['Base Color'])
+    L(math('MULTIPLY', gold, math('SUBTRACT', 1, teal)), b.inputs['Metallic'])
+    rub = ramp(nt, noise(nt, 60, 6, .65), [(.35, g(.13)), (.62, g(.20)), (.80, g(.34))]); rough = math('MULTIPLY_ADD', gold, math('SUBTRACT', .30, rub.outputs[0]), rub.outputs[0]); L(math('MULTIPLY_ADD', scratch, .16, rough), b.inputs['Roughness'])
+    # Light: the brine itself, brightest at its core, and a stain of it under the lacquer round about.
+    cloud = ramp(nt, noise(nt, 170, 4), [(.3, g(.45)), (.7, g(1))]); core = math('MULTIPLY', math('MULTIPLY', step(teal_d, .46, 1.0), math('MULTIPLY_ADD', math('POWER', halo, 2.0), 1.15, .22)), cloud.outputs[0]); power = math('ADD', core, math('MULTIPLY', halo, .050), clamp=True)
+    e = N('ShaderNodeMix'); e.data_type = 'RGBA'; e.inputs[6].default_value = (0, 0, 0, 1); e.inputs[7].default_value = (.13, .90, .78, 1); L(power, e.inputs[0]); L(e.outputs[2], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.0
+    def raise_(height, strength, dist):
+        q = N('ShaderNodeBump'); q.inputs['Strength'].default_value = strength; q.inputs['Distance'].default_value = dist; L(height, q.inputs['Height'])
+        if b.inputs['Normal'].links: L(b.inputs['Normal'].links[0].from_socket, q.inputs['Normal'])
+        L(q.outputs[0], b.inputs['Normal'])
+    raise_(math('MULTIPLY', step(gold_d, .44, .80), math('MULTIPLY_ADD', noise(nt, 300, 3).outputs[0], .5, .75)), .9, .00035)
+    surfaces.bump(nt, b, noise(nt, 14, 2), .10, .0004); surfaces.bump(nt, b, noise(nt, 700, 3, .7, (1, 5, 5)), .025, .00004)
 
 
 def finishes():
-    surfaces.build(); m = surfaces.metal
-    material('Gunsteel', m((.150, .145, .140), (.048, .045, .043), (.50, .49, .47), (.24, .46)))
+    surfaces.build(); m = surfaces.metal; material('Lacquer', lacquer)
+    material('Gunsteel', m((.235, .230, .222), (.075, .071, .068), (.50, .49, .47), (.24, .46)))
     material('Polished', m((.46, .46, .46), (.25, .245, .24), (.74, .74, .73), (.13, .28), .6))
 
 
@@ -53,23 +103,23 @@ def works():
     # Clamps carry the reeds and the ampoule rail
     for nm, x, w in (('Front', 83.0, 6.0), ('Rear', 24.6, 3.4)):
         lathe(f'Clamp{nm}', [(-w / 2, 6.0), (-w / 2, 7.4), (-w / 2 + .5, 7.9), (w / 2 - .5, 7.9), (w / 2, 7.4), (w / 2, 6.0)], 'Gunsteel', at=(x, 0, 0), n=56, cap=False, bevel=.12, **s)
-        plate(f'Lug{nm}', smoothloop([(-3.4, -9.6), (3.4, -9.6), (3.9, -7), (3.7, 0), (3.9, 7), (3.4, 9.6), (-3.4, 9.6), (-3.9, 7), (-3.7, 0), (-3.9, -7)], 4), w, 'Gunsteel', at=(x, 0, 0), u=(0, 1, 0), bevel=.45, seg=3, **s)
-        plate(f'Arm{nm}', [(4, -9.3), (VY + 2.6, -9.3), (VY + 2.6, -7.9), (6, -5.4), (4, -5.4)], w * .8, 'Gunsteel', at=(x, 0, 0), u=(0, 1, 0), bevel=.4, **s)
-        plate(f'ArmTop{nm}', [(4, 5.4), (6, 5.4), (VY + 2.0, 8.4), (VY + 2.0, 9.6), (4, 9.6)], w * .8, 'Gunsteel', at=(x, 0, 0), u=(0, 1, 0), bevel=.4, **s)
-    for z in (9.6, -9.6): slot_screw(f'ReedScrew{z}', (83, 0, z), (0, 0, z), 2.1, 'slide')
-    slot_screw('ArmScrew', (83, 11.6, 9.0), (0, 1, 0), 1.5, 'slide', 1.1); slot_screw('ArmScrewB', (24.6, 11.6, 9.0), (0, 1, 0), 1.2, 'slide', .2)
-    for nm, z in (('top', 8.3), ('low', -8.3)):
+        plate(f'Lug{nm}', smoothloop([(-3.4, -7.6), (3.4, -7.6), (3.9, -6), (3.7, 0), (3.9, 6), (3.4, 7.6), (-3.4, 7.6), (-3.9, 6), (-3.7, 0), (-3.9, -6)], 4), w, 'Gunsteel', at=(x, 0, 0), u=(0, 1, 0), bevel=.45, seg=3, **s)
+        plate(f'Arm{nm}', [(4, -7.9), (VY + 2.6, -7.9), (VY + 2.6, -6.6), (6, -4.8), (4, -4.8)], w * .8, 'Gunsteel', at=(x, 0, 0), u=(0, 1, 0), bevel=.4, **s)
+        plate(f'ArmTop{nm}', [(4, 4.4), (6, 4.4), (VY + 2.0, 6.5), (VY + 2.0, 7.9), (4, 7.9)], w * .8, 'Gunsteel', at=(x, 0, 0), u=(0, 1, 0), bevel=.4, **s)
+    for z in (4.6, -4.6): slot_screw(f'ReedScrew{z}', (86.1, 0, z), (1, 0, 0), 1.7, 'slide')
+    slot_screw('ArmScrew', (83, 11.6, 7.0), (0, 1, 0), .85, 'slide', 1.1); slot_screw('ArmScrewB', (24.6, 11.6, 7.0), (0, 1, 0), .8, 'slide', .2)
+    for nm, z in (('top', 7.35), ('low', -7.35)):
         plate(f'Reed_{nm}', [(80.5, -2.4), (22, -1.9), (15, -1.5), (14, 0), (15, 1.5), (22, 1.9), (80.5, 2.4)], REED[1], 'Polished', at=(0, 0, z), v=(0, 1, 0), bone=f'reed_{nm}', bevel=.2)
     # The clip: a rail with six ampoules, lifts out to the left
     c = dict(bone='clip')
-    plate('Rail', smoothloop([(VX + 4.6, -10.2), (VX + 4.6, -8.2), (VX - 47.1, -8.2), (VX - 47.1, -10.2)], 3), 5.0, 'Gunsteel', at=(0, VY, 0), bevel=.4, **c)
-    plate('RailTop', [(VX + 4.2, 6.9), (VX + 4.2, 7.9), (VX - 46.7, 7.9), (VX - 46.7, 6.9)], 1.0, 'Gunsteel', at=(0, VY + 2.6, 0), bevel=.25, **c)
-    plate('ClipTab', smoothloop([(-6, -10), (6, -10), (4.6, -13), (-4.6, -13)], 4), 1.4, 'Gunsteel', at=(VX - 21, VY + 2.4, 0), bevel=.4, **c)
+    plate('Rail', smoothloop([(VX + 4.6, -7.95), (VX + 4.6, FOOT), (VX - 47.1, FOOT), (VX - 47.1, -7.95)], 3), 5.0, 'Gunsteel', at=(0, VY, 0), bevel=.4, **c)
+    plate('RailTop', [(VX + 4.2, 7.0), (VX + 4.2, 7.8), (VX - 46.7, 7.8), (VX - 46.7, 7.0)], 1.0, 'Gunsteel', at=(0, VY + 2.6, 0), bevel=.25, **c)
+    plate('ClipTab', smoothloop([(-6, -7.9), (6, -7.9), (4.8, -5.4), (-4.8, -5.4)], 4), 1.4, 'Gunsteel', at=(VX - 21.25, VY + 3.3, 0), bevel=.4, **c)
     for i, x in enumerate(VIAL):
-        o = (x, VY, -8.2); up = (0, 0, 1)
-        lathe(f'Cup{i}', [(0, 3.1), (1.4, 3.1), (1.7, 2.9), (1.7, 2.6)], 'Polished', at=o, axis=up, n=32, cap=False, **c)
-        lathe(f'Glass{i}', [(.4, 0), (.5, 2.2), (1.0, 2.75), (10.6, 2.75), (12.4, 2.3), (13.3, 1.45), (15.0, 1.35), (15.7, .9), (15.9, 0), (15.5, 0), (15.3, .6), (14.7, 1.0), (13.2, 1.1), (12.0, 1.9), (10.4, 2.4), (1.3, 2.4), (.9, 1.9), (.8, 0)], 'Glass', at=o, axis=up, n=32, cap=False, **c)
-        lathe(f'Fill{i}', [(.9, 0), (1.0, 1.8), (1.4, 2.32), (10.3, 2.32), (10.2, 1.9), (10.0, 0)], 'Brine', at=o, axis=up, n=28, bone=f'fill_{i}')
+        o = (x, VY, FOOT); tall = lambda q: [(d * TALL, r) for d, r in q]; up = (0, 0, 1)
+        lathe(f'Cup{i}', tall([(0, 3.1), (1.4, 3.1), (1.7, 2.9), (1.7, 2.6)]), 'Polished', at=o, axis=up, n=32, cap=False, **c)
+        lathe(f'Glass{i}', tall([(.4, 0), (.5, 2.2), (1.0, 2.75), (10.6, 2.75), (12.4, 2.3), (13.3, 1.45), (15.0, 1.35), (15.7, .9), (15.9, 0), (15.5, 0), (15.3, .6), (14.7, 1.0), (13.2, 1.1), (12.0, 1.9), (10.4, 2.4), (1.3, 2.4), (.9, 1.9), (.8, 0)]), 'Glass', at=o, axis=up, n=32, cap=False, **c)
+        lathe(f'Fill{i}', tall([(.9, 0), (1.0, 1.8), (1.4, 2.32), (10.3, 2.32), (10.2, 1.9), (10.0, 0)]), 'Brine', at=o, axis=up, n=28, bone=f'fill_{i}')
     # Recoil spring, cross post and valve block stay with the frame
     n = 6 * 20; tube('Spring', [(4.2 + 20 * i / n, 7.1 * cos(tau * i / 20), 7.1 * sin(tau * i / 20)) for i in range(n + 1)], .62, 'Polished', n=10, bone='spring')
     lathe('Block', [(-7, 9.2), (-4.2, 9.2), (-3.4, 8.6), (2.8, 8.6), (3.6, 7.8), (3.6, 6.1), (-1, 6.1)], 'Gunsteel', n=56, cap=False, bevel=.15)
@@ -91,7 +141,8 @@ def works():
 
 
 def model():
-    works()
+    works(); d = np.load(os.path.join(SOURCE, 'lacquer_body.npz')); me = bpy.data.meshes.new('Body'); me.from_pydata(d['v'].astype(float) * 200 / 32767 * MM, [], d['f'].tolist())
+    o = bpy.data.objects.new('Body', me); bpy.context.collection.objects.link(o); me.materials.append(bpy.data.materials['Lacquer']); me.shade_smooth(); o['bone'] = 'frame'
 
 
 def clips(o):
@@ -140,7 +191,7 @@ def rig(): return T.rig(NAME, BONES)
 def bind(r, parts): return T.bind(r, parts, NAME)
 
 
-VIEWS = {'left': ((.045, .62, .06), (.036, 0, -.022)), 'right': ((.045, -.62, .06), (.036, 0, -.022)), 'three': ((.36, .40, .16), (.03, 0, -.018)), 'heart': ((.075, .26, .07), (.028, 0, 0))}
+VIEWS = {'left': ((.045, .62, .06), (.036, 0, -.022)), 'right': ((.045, -.62, .06), (.036, 0, -.022)), 'three': ((.40, .46, .17), (.052, 0, -.020)), 'heart': ((.075, .26, .07), (.028, 0, 0))}
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--samples', type=int, default=24); p.add_argument('--scale', type=float, default=.7); p.add_argument('--views', default='left,heart'); a = p.parse_args()
