@@ -1,4 +1,4 @@
-"""Film the first-person walk in the street, in the real game, 14 s at 60 frames a second.
+"""Film the first-person walk in the street, in the real game, 14 s, 30 frames a second.
 
 python Tools/view_film.py new
 python Tools/view_film.py old --more=-LegacyView
@@ -8,7 +8,7 @@ import argparse,os,re,shutil,subprocess
 from movies import executable
 R=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-p.add_argument('name');p.add_argument('--more',default='',help='further game switches, separated by commas');p.add_argument('--idle',action='store_true',help='35 s of standing still and a few steps, 30 frames a second');p.add_argument('--stairs',action='store_true',help='start at the Ash stairs')
+p.add_argument('name');p.add_argument('--more',default='',help='further game switches, separated by commas');p.add_argument('--idle',action='store_true',help='22 s of standing still and a few steps');p.add_argument('--stairs',action='store_true',help='start at the Ash stairs')
 a=p.parse_args()
 assert shutil.disk_usage(R).free>30*1024**3,'Less than 30 GB free'
 dest=R/'Saved'/'ViewFilm'/a.name;dest.mkdir(parents=True);log=dest/'Torrid.log'
@@ -27,6 +27,6 @@ text=log.read_text(errors='replace')
 for line in text.splitlines():
     if any(k in line for k in ('VIEW WALK','VIEW HANDS','Error:','Ensure condition failed')):print(line[-200:])
 frames=sorted(dest.rglob('Walk*.png'))
-assert 'VIEW WALK finished' in text and len(frames)==(1230 if a.idle else 840),len(frames)
-subprocess.run([str(executable()),'-v','error','-nostdin','-framerate','30' if a.idle else '60','-i',str(frames[0].parent/'Walk%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest/'walk.mp4')],check=True)
+assert 'VIEW WALK finished' in text and len(frames)==(810 if a.idle else 420),len(frames)
+subprocess.run([str(executable()),'-v','error','-nostdin','-framerate','30','-i',str(frames[0].parent/'Walk%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest/'walk.mp4')],check=True)
 print(dest/'walk.mp4')
