@@ -100,14 +100,20 @@ int main()
     }
     // An arm that is not acting is held exactly as it would be without the action.
     FView X;N={};N.Dt=1/60.;for(int I=0;I<60;++I){X.Step(N);X.Play(Toll,.2,.55);X.Hands(1/60.);}
-    CHECK(Far(X.Hold[1].Now,Side(Blend(Away,Ready,X.Up.X),true))<1e-9);
+    CHECK(Far(X.Hold[1].Now,Free(X.Up.X,0,true))<1e-9);
     CHECK(X.Hold[0].Now.Roll>100);
     // Two hands at one job move as one, so the finger stays on the seed.
     X.Play(Seed,.8,1.6);CHECK(Far(X.Sway(true),X.Sway(false))==0&&Far(Frame(Seed,.8,1.6),{})==0);
-    // The hands go down again some seconds after the last action.
-    X.Play(Rest,0,1);for(int I=0;I<60*4;++I)X.Step(N);CHECK(X.Up.X>.95);
-    for(int I=0;I<60*3;++I)X.Step(N);
-    CHECK(X.Up.X<.05);
+    // The hands stay in the picture, however long nothing happens.
+    X.Play(Rest,0,1);for(int I=0;I<60*20;++I){X.Step(N);X.Hands(1/60.);}
+    CHECK(X.Up.X>.99&&Far(X.Hold[0].Now,RestL)<.1&&Far(X.Hold[1].Now,RestR)<.1);
+    // Starting and ending a run crosses in the clips' own .18 s, without a jump.
+    for(int I=0;I<120;++I)
+    {
+        const FArm Was=X.Hold[1].Now;X.Step(N);X.Hands(1/60.,false,I<60);CHECK(Far(X.Hold[1].Now,Was)<12);
+        if(I==11)CHECK(Far(X.Hold[1].Now,Sprint)<1e-9);
+    }
+    CHECK(Far(X.Hold[1].Now,RestR)<.1);
     CHECK(WorldFov(2)==75&&WorldFov(0)==67&&WorldFov(6)==91&&WorldFov(99)==91);
     std::printf("motion passed\n");
 }
