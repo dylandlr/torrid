@@ -1,0 +1,141 @@
+#pragma once
+
+// How the Black Lacquer steam pistol is held: aim, recoil, reload and the arms
+// that reach it. Plain C++ with no engine types, so Tools/test_armoury.py can
+// compile and check it anywhere. The reference is Tools/armoury/view.py and the
+// numbers for recoil and timing come from Tools/armoury/steam.py.
+//
+// Eye space in centimetres: X right, Y ahead, Z up, right handed, the same as
+// the hands rig in Blender. SteamPistol.cpp converts to Unreal axes at the edge.
+#include <cmath>
+
+namespace SteamGun
+{
+    constexpr double Pi=3.14159265358979323846;
+    struct V
+    {
+        double X=0,Y=0,Z=0;
+        V operator+(const V& B)const{return {X+B.X,Y+B.Y,Z+B.Z};}
+        V operator-(const V& B)const{return {X-B.X,Y-B.Y,Z-B.Z};}
+        V operator*(double S)const{return {X*S,Y*S,Z*S};}
+    };
+    inline double Dot(const V& A,const V& B){return A.X*B.X+A.Y*B.Y+A.Z*B.Z;}
+    inline V Cross(const V& A,const V& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
+    inline double Size(const V& A){return std::sqrt(Dot(A,A));}
+    inline V Unit(const V& A){const double L=Size(A);return L>1e-9?A*(1/L):V{0,0,1};}
+    struct Q
+    {
+        double X=0,Y=0,Z=0,W=1;
+        Q operator*(const Q& B)const
+        {
+            return {W*B.X+X*B.W+Y*B.Z-Z*B.Y,W*B.Y-X*B.Z+Y*B.W+Z*B.X,W*B.Z+X*B.Y-Y*B.X+Z*B.W,W*B.W-X*B.X-Y*B.Y-Z*B.Z};
+        }
+        Q Back()const{return {-X,-Y,-Z,W};}
+        V Turn(const V& P)const{const V A{X,Y,Z},T=Cross(A,P)*2;return P+T*W+Cross(A,T);}
+    };
+    inline Q Unit(const Q& A){const double L=1/std::sqrt(A.X*A.X+A.Y*A.Y+A.Z*A.Z+A.W*A.W);return {A.X*L,A.Y*L,A.Z*L,A.W*L};}
+    inline Q About(const V& Axis,double Degrees){const double H=Degrees*Pi/360,S=std::sin(H);const V A=Unit(Axis)*S;return {A.X,A.Y,A.Z,std::cos(H)};}
+    // A move away from the bind pose: turn first, then shift.
+    struct M
+    {
+        Q R;V T;
+        M operator*(const M& B)const{return {Unit(R*B.R),R.Turn(B.T)+T};}
+        V At(const V& P)const{return R.Turn(P)+T;}
+        M Back()const{const Q I=R.Back();return {I,I.Turn(T)*-1};}
+    };
+    inline M Pivot(const Q& R,const V& P){return {R,P-R.Turn(P)};}
+    inline M Mix(const M& A,const M& B,double K)
+    {
+        const double D=A.R.X*B.R.X+A.R.Y*B.R.Y+A.R.Z*B.R.Z+A.R.W*B.R.W,S=D<0?-K:K;
+        return {Unit(Q{A.R.X*(1-K)+B.R.X*S,A.R.Y*(1-K)+B.R.Y*S,A.R.Z*(1-K)+B.R.Z*S,A.R.W*(1-K)+B.R.W*S}),A.T*(1-K)+B.T*K};
+    }
+    inline double Ease(double T,double A,double B){T=(T-A)/(B-A);T=T<0?0:T>1?1:T;return T*T*(3-2*T);}
+
+    #include "SteamGrip.inl"
+    constexpr int FingerCount=sizeof(Fingers)/sizeof(Fingers[0]);
+
+    // Six ampoules. The reload clip is 1.9 s; the hand needs a moment to reach the gun first.
+    constexpr int Shots=6;
+    constexpr double Interval=.215,ClipSeconds=1.9,Reach=.25,LoadSeconds=ClipSeconds+Reach,ClickSeconds=.22,FireLead=.05;
+    // Solver: frame kick 12.7 mm. The muzzle rise is a chosen look, not solved.
+    constexpr double KickBack=1.27,KickRise=6.;
+
+    // A damped spring each way for the hand's give after each shot.
+    struct FKick
+    {
+        double Back=0,BackRate=0,Rise=0,RiseRate=0;
+        static constexpr double W=19,Z=.7,Gain=.437; // peak of the spring, stepped as below, per unit of launch speed over W
+        void Shot(){BackRate+=KickBack*W/Gain;RiseRate+=KickRise*W/Gain;}
+        void Step(double Dt)
+        {
+            for(Dt=Dt<0?0:Dt>.25?.25:Dt;Dt>1e-9;)
+            {
+                const double H=Dt<1/480.?Dt:1/480.;Dt-=H;
+                BackRate+=(-W*W*Back-2*Z*W*BackRate)*H;Back+=BackRate*H;
+                RiseRate+=(-W*W*Rise-2*Z*W*RiseRate)*H;Rise+=RiseRate*H;
+            }
+        }
+    };
+    struct FHold{V At;double Pitch,Yaw,Roll;};
+    constexpr FHold Hold{{8.2,30.5,-8.6},1,2.2,5};      // chamber and attitude while aiming
+    constexpr FHold Lean{{6.0,31.0,-7.5},14,24,20};     // turned in to show the clip
+    inline M Place(const FHold& H){return {Unit(About({0,0,1},H.Yaw)*About({1,0,0},H.Pitch)*About({0,1,0},H.Roll)),H.At};}
+
+    // Seconds into the reload clip, negative while the left hand is still on its way.
+    inline double ClipTime(double Load){return ClipSeconds-Load;}
+    inline double Leaning(double Load){return Load<=0||Load>LoadSeconds?0:Ease(ClipTime(Load),-Reach,.1)*(1-Ease(ClipTime(Load),1.58,1.9));}
+    // Gun frame in eye space: X right, Y down the barrel, Z up, origin at the chamber.
+    inline M Gun(double Load,const FKick& Kick,double Lowered,const V& Sway)
+    {
+        const M Aim=Mix(Place(Hold),Place(Lean),Leaning(Load));
+        const M Give={{},V{0,-Kick.Back,.3*Kick.Back}};
+        const M Draw=Pivot(About({1,0,0},-38*Lowered),{8,10,-30});
+        M G=Draw*Give*Aim*Pivot(About({1,0,0},Kick.Rise),{0,-5,-7});
+        G.T=G.T+Sway;
+        return G;
+    }
+
+    // Shoulder, elbow and wrist: the shoulder stays put, the elbow hangs down and
+    // out, and the forearm shares the wrist's twist along its length.
+    struct FArm{M Clavicle,Upper,Lower,Twist1,Twist2,Hand;};
+    inline Q Basis(const V& Along,const V& Up)
+    {
+        const V A=Unit(Along),N=Unit(Cross(A,Up)),B=Cross(A,N);
+        const double T=A.X+N.Y+B.Z;
+        if(T>0){const double S=std::sqrt(T+1)*2;return Unit(Q{(N.Z-B.Y)/S,(B.X-A.Z)/S,(A.Y-N.X)/S,S/4});}
+        if(A.X>N.Y&&A.X>B.Z){const double S=std::sqrt(1+A.X-N.Y-B.Z)*2;return Unit(Q{S/4,(N.X+A.Y)/S,(B.X+A.Z)/S,(N.Z-B.Y)/S});}
+        if(N.Y>B.Z){const double S=std::sqrt(1+N.Y-A.X-B.Z)*2;return Unit(Q{(N.X+A.Y)/S,S/4,(B.Y+N.Z)/S,(B.X-A.Z)/S});}
+        const double S=std::sqrt(1+B.Z-A.X-N.Y)*2;return Unit(Q{(B.X+A.Z)/S,(B.Y+N.Z)/S,S/4,(A.Y-N.X)/S});
+    }
+    inline FArm Arm(const V (&Bind)[3],const M& Hand,bool Right)
+    {
+        const V S0=Bind[0],E0=Bind[1],W0=Bind[2],Wrist=Hand.At(W0);
+        const double A=Size(E0-S0),B=Size(W0-E0),Most=(A+B)*.985;
+        V S=S0,D=Wrist-S;double R=Size(D);
+        if(R>Most){S=S+D*((R-Most)/R);D=Wrist-S;R=Size(D);}
+        const double Least=std::fabs(A-B)+.5;if(R<Least)R=Least;
+        D=Unit(D);
+        const double C=(A*A+R*R-B*B)/(2*A*R);
+        V Pole{Right?.55:-.55,-.25,-1};Pole=Unit(Pole-D*Dot(Pole,D));
+        const V E=S+D*(A*C)+Pole*(A*std::sqrt(C*C<1?1-C*C:0));
+        const V Hinge0=Cross(E0-S0,W0-E0),Hinge=Cross(E-S,Wrist-E);
+        auto Bone=[&](const V& P0,const V& P1,const V& Q0,const V& Q1)
+        {
+            const Q T=Unit(Basis(Q1-Q0,Hinge)*Basis(P1-P0,Hinge0).Back());
+            return M{T,Q0-T.Turn(P0)};
+        };
+        const M Upper=Bone(S0,E0,S,E),Fore=Bone(E0,W0,E,Wrist);
+        const V Axis=Unit(Wrist-E);
+        Q Left=Unit(Hand.R*Fore.R.Back());
+        if(Left.W<0)Left={-Left.X,-Left.Y,-Left.Z,-Left.W};
+        const double Twist=2*std::atan2(Dot({Left.X,Left.Y,Left.Z},Axis),Left.W)*180/Pi;
+        auto Rolled=[&](double K){return Pivot(About(Axis,Twist*K),E)*Fore;};
+        return {{{},S-S0},Upper,Rolled(0),Rolled(.30),Rolled(.70),Hand};
+    }
+    // The left hand rides on the clip. It comes from below and to the left, and leaves the same way.
+    inline M LeftHand(const M& Gun,const M& Clip,double Load)
+    {
+        const double T=ClipTime(Load),Away=1-Ease(T,-Reach,.13)*(1-Ease(T,1.60,1.9));
+        M H=Gun*Clip*PinchHand;H.T=H.T+V{-9,-7,-24}*Away;return H;
+    }
+}

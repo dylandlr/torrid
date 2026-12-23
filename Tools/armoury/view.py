@@ -98,9 +98,9 @@ def stills(folder, gunfile, handfile, out, samples, names):
         a = act[name]; body.animation_data.action = a
         if a.slots: body.animation_data.action_slot = a.slots[0]
         sc.frame_set(round(when * 60)); b = body.pose.bones['clip']; return turned @ np.array(b.matrix @ b.bone.matrix_local.inverted()) @ inv
-    shots = {'hold': (HOLD, 0, 'Idle', 0), 'kick': (dict(HOLD, at=(8.2, 29.3, -8.2), pitch=7.0), 1, 'Fire_2', .09), 'take': (LEAN, 0, 'Reload', .14), 'out': (LEAN, 0, 'Reload', .5), 'swap': (LEAN, 0, 'Reload', .95), 'back': (LEAN, 0, 'Reload', 1.3)}
+    shots = {'hold': (HOLD, 0, 'Idle', 0), 'kick': (dict(HOLD, at=(8.2, 29.3, -8.2), pitch=7.0), 1, 'Fire_2', .09), 'take': (LEAN, 0, 'Reload_6', .14), 'out': (LEAN, 0, 'Reload_6', .5), 'swap': (LEAN, 0, 'Reload_6', .95), 'back': (LEAN, 0, 'Reload_6', 1.3)}
     for name in names.split(','):
-        h, trig, play, when = shots[name]; clip = moved(play, when); clip = clip if play == 'Reload' else None; G = place(h); gun.matrix_world = Matrix(G @ turned); bones = pose.bones(G, trig, clip)
+        h, trig, play, when = shots[name]; clip = moved(play, when); clip = clip if play == 'Reload_6' else None; G = place(h); gun.matrix_world = Matrix(G @ turned); bones = pose.bones(G, trig, clip)
         for b in rig.data.bones:
             side = b.name[-2:]
             if b.name in bones: m = bones[b.name]

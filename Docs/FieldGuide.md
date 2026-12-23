@@ -265,7 +265,7 @@ Choose **The Ninth Bell** on the title screen to practise without affecting a sa
 | Retry after defeat or collect a win | Enter | A |
 | Leave the trial | V | View |
 
-**Starling** fires a narrow ray. **Sunbell** sends out a fan of light. **Crescent** sweeps in front of you. **Vesper** strikes a short circle around you. Still, Toll and Slip cost 40, 55 and 16 charge. Charge returns over time and with each broken moth.
+**Black Lacquer** is a steam pistol with six brine ampoules. Reload it with R or the right shoulder button. **Sunbell** sends out a fan of light. **Crescent** sweeps in front of you. **Vesper** strikes a short circle around you. Still, Toll and Slip cost 40, 55 and 16 charge. Charge returns over time and with each broken moth.
 
 In the story, the medic carries an extra tonic, the clerk has extra dew and the rigger has 20 more vitality. A win primes the basin pump, saves a bell seal and speeds charge recovery on repeat visits. You can finish the story without taking the trial.
 

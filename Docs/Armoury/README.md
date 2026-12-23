@@ -19,7 +19,9 @@ Black Lacquer is the player's steam pistol. The first look, Starling, was droppe
 | 4b. Working parts | `lacquer.py` | Built to solved sizes. Every moving part is a separate solid tied to one bone. |
 | 5. Maps and export | `bake.py` | 4K colour, normal, ORM and emission. FBX for Unreal, GLB for viewers. |
 | 6. Pictures and film | `plume.py`, `film.py` | Rendered from the baked model. The muzzle steam in the slow-motion clip is a 3D air flow solved from the steam the shot leaves in the barrel. |
-| 7. Checks | `Tools/test_armoury.py` | Physics, documents and, with `--model DIR`, the exported files. |
+| 7. Hands | `grip.py`, `view.py` | Fits the game's own hands to the gun by distance to its surface, solves the arms and renders the first-person view. Writes `SteamGrip.inl`. |
+| 8. Sound | `sound.py` | The shot starts from the solved barrel blowdown. The mix between its layers is chosen by eye on level and spectrum. |
+| 9. Checks | `Tools/test_armoury.py` | Physics, documents, the clock trial's own rules compiled without Unreal (`trial.py`) and, with `--model DIR`, the exported files. |
 
 ```
 pip install bpy pillow numpy                              # leave out --item lacquer to build Starling
@@ -30,6 +32,10 @@ python Tools/armoury/bake.py --item lacquer --out OUT --export-only
 python Tools/armoury/film.py --item lacquer --dir OUT stills
 python Tools/armoury/plume.py --item lacquer --out OUT/plume      # about 15 minutes on four cores
 python Tools/armoury/film.py --item lacquer --dir OUT frames
+python Tools/armoury/grip.py pull --dir OUT/grip --gun OUT/BlackLacquer_Baked.blend --hands Art/Rill/Ember/Hands.blend
+python Tools/armoury/grip.py fit --dir OUT/grip                   # then press, then pinch
+python Tools/armoury/view.py table --dir OUT/grip
+python Tools/armoury/sound.py --out OUT/audio
 python Tools/test_armoury.py --model OUT
 ```
 
@@ -45,11 +51,22 @@ The solver shows where that term matters. It adds under 1 m/s to one Starling sh
 
 A 10 mm steam pistol, 288 mm long. It fires a 4.2 g shot at 166 m/s from 60 bar steam, and the barrel slides back 9.0 mm. Six brine ampoules stand beside the barrel, one for each shot. The reeds ring at 180 Hz.
 
-- The clips are Idle, Fire_1 to Fire_6, Dry and Reload. Each Fire clip drains its own ampoule. The barrel travel comes from the solver. The visible reed beat is slowed so that a 60 frame clip can show it.
+- The clips are Idle, Dry, Fire_1 to Fire_6 and Reload_1 to Reload_6, one FBX each. Fire_n drains ampoule n. Reload_n starts with n of them spent. The barrel travel comes from the solver. The visible reed beat is slowed so that a 60 frame clip can show it.
 - Bones: `slide` carries the barrel and reeds, `clip` carries the ampoules, `fill_0` to `fill_5` are the brine levels. `spring`, `striker`, `trigger` and `muzzle` are as named.
-- Material slots are `M_BlackLacquer` (baked maps) and `M_ArmouryGlass` (needs a translucent material in Unreal). The normal map is OpenGL, so tick Flip Green Channel.
+- Material slots are `M_BlackLacquer` (baked maps) and `M_ArmouryGlass` (translucent). The normal map is OpenGL, so the import flips its green channel.
 - The `Fit` test moves every sliding part through recoil and reload and fails if one touches the body.
-- Not done yet: Unreal import, hand poses, levels of detail, sound, and the hook into `NinthBell.cpp`.
+
+### In the game
+
+The pistol takes the Starling's place as weapon 1 of the clock trial.
+
+- **Rules** are in `BellStep` (`NinthBell.cpp`): one ampoule a shot, six to a clip, then a 2.15 s reload. R or the right shoulder button reloads early, and a part-used clip is changed by itself between flights. Changing weapon or drinking stops a reload. Damage went from 32 to 56 a shot to pay for the reload.
+- **Balance**, from `trial.py`, a simple player that always hits and never dodges: a win took 12.1 s with the old weapon and takes 15.2 s now, with 25 shots and 4 reloads. It also loses 26 life where the old one lost none. The Sunbell takes 18.1 s and loses the same 26.
+- **Drawing** is in `SteamPistol.cpp`, with the arithmetic in `SteamPistol.h`. The kick back is solved. The 6 degree muzzle rise is chosen. The arms are a second pair that copies the skin and sleeves the player wears, and they are drawn only if the skeleton binds exactly where the grip was fitted.
+- **Steam** leaves the muzzle through `UTidePhysics`, profile `SK_BlackLacquer` in `Config/TidePhysics.json`.
+- Without the assets, or with `-OldStarling`, the old floating shape is drawn and the rules stay the same.
+- To install: put `bake.py`'s FBX, PNG and JSON files in `Art/Armoury/BlackLacquer` and the sounds in `audio` below it, then run `Tools/ImportLacquer.ps1` and again with `-Verify`.
+- Not done yet: none of this has been compiled or seen in Unreal. The import script, material and steam size are untested there, and nobody has listened to the sounds.
 
 ## Starling (look dropped)
 

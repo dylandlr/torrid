@@ -63,6 +63,18 @@ class Roster(unittest.TestCase):
         n = [i[0] for i in roster.NEW]; self.assertEqual(len(n), len(set(n))); self.assertTrue(all(len(i[5].split(',')) >= 3 for i in roster.NEW))
 
 
+class Trial(unittest.TestCase):
+    """The game's own trial rules, compiled without the engine."""
+    def test_rules_and_balance(self):
+        import shutil, trial
+        if not (shutil.which('g++') or shutil.which('clang++')): self.skipTest('needs a C++ compiler')
+        rows, faults, code = trial.play(); self.assertEqual((faults, code), ([], 0)); self.assertEqual(len(rows), 16)
+        for r in rows:
+            if r['weapon'] > 1: continue                    # the blades need footwork this simple player does not have
+            self.assertEqual((r['result'], r['kills']), (1, 9), r); self.assertLess(r['seconds'], 25, r)
+            if r['weapon'] == 0: self.assertGreaterEqual(r['reloads'], 3, r); self.assertGreaterEqual(r['low'], 0, r)
+
+
 class Fit(unittest.TestCase):
     """The moving parts of the lacquer pistol must clear its body through recoil and reload."""
     def test_moving_parts_clear_the_body(self):
@@ -82,7 +94,7 @@ class Fit(unittest.TestCase):
 
 
 class Model(unittest.TestCase):
-    ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry', 'Reload'} | {f'Fire_{i}' for i in range(1, 7)})}
+    ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 7)})}
 
     def test_export(self):
         if not MODEL: self.skipTest('no --model')

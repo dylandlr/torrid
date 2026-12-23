@@ -105,7 +105,7 @@ The Keeper is present in the chapel in porcelain and brass. The ear in the east 
 
 The clock draws small mechanical moths. A bell crew counts them in flights of two, three and four. The oldest drill roll has a footprint where a child too small for the levers tried to sign. Every district can send people to the drill.
 
-Inside the trial a single charge feeds three arts. **Still** holds back the swarm for a breath. **Toll** rings through the flight. **Slip** moves the bearer clear of a dive. The four pieces of trial equipment are Starling, Sunbell, Crescent and Vesper. The roll allows tonic for vitality and dew to replenish charge.
+Inside the trial a single charge feeds three arts. **Still** holds back the swarm for a breath. **Toll** rings through the flight. **Slip** moves the bearer clear of a dive. The four pieces of trial equipment are Black Lacquer, Sunbell, Crescent and Vesper. The roll allows tonic for vitality and dew to replenish charge.
 
 A bell seal gives its bearer a faster recovery in later trials. It also puts the basin pump in readiness. It cannot answer for the pilot or issue a warrant. The little alarm bells in the practice hall are separate from the paired bells of the *Mercy*.
 

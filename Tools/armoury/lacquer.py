@@ -168,9 +168,9 @@ def clips(o):
         """Shot n of six. The brine falls as its heat goes into the refill."""
         s = t - .05; used = 0 if s <= 0 else min(1, s / (shot['ready'] + .06))
         return dict(slide=slide(s), trig=radians(12) * (ease(t, 0, .035) - ease(t, .16, .24)), strike=COCK * (1 - ease(t, .036, .050) + ease(t, .20, .30)), ring=ringing(s), fill=[0 if i < n else 1 - used if i == n else 1 for i in range(SHOTS)])
-    def reload(t):
+    def reload(t, used=SHOTS):
         out_, in_ = ease(t, .15, .45), ease(t, 1.15, 1.55); gone = t > .95; k = (1 - in_) if gone else out_; d = ease(t, .4, .9) if not gone else 1 - ease(t, 1.0, 1.35)
-        return dict(clip=(-6 * k, 34 * k, -150 * d), roll=radians(-24) * k, fill=(1,) * SHOTS if gone else (0,) * SHOTS, ring=ringing(t - 1.55) * .7)
+        return dict(clip=(-6 * k, 34 * k, -150 * d), roll=radians(-24) * k, fill=(1,) * SHOTS if gone else (0,) * used + (1,) * (SHOTS - used), ring=ringing(t - 1.55) * .7)
     out = {}
     def clip(name, seconds, fn, loop=False):
         o.animation_data_create(); a = bpy.data.actions.new(name); o.animation_data.action = a; n = round(seconds * FPS)
@@ -180,7 +180,7 @@ def clips(o):
     clip('Idle', 2.0, lambda t: dict(ring=radians(.04) * sin(tau * 3 * t)), True)
     for n in range(SHOTS): clip(f'Fire_{n + 1}', .5, lambda t, n=n: fire(t, seen, n))
     clip('Dry', .3, lambda t: dict(trig=radians(12) * (ease(t, 0, .035) - ease(t, .12, .2)), strike=COCK * (1 - ease(t, .036, .05) + ease(t, .16, .26)), fill=(0,) * SHOTS))
-    clip('Reload', 1.9, reload)
+    for n in range(1, SHOTS + 1): clip(f'Reload_{n}', 1.9, lambda t, n=n: reload(t, n))      # n ampoules already spent
     for b in P: b.location = (0, 0, 0); b.scale = (1, 1, 1); b.rotation_quaternion = (1, 0, 0, 0)
     return {'note_hz': S.tine(REED[0] / 1000, REED[1] / 1000), 'recoil_mm': kick['travel'] * 1000, 'home_s': kick['home'], 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': COCK, 'reload': reload}
 
