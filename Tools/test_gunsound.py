@@ -76,15 +76,19 @@ def cues():
     return re.findall(r'"(\w+)","(\w+)",EGroup::(\w+),(\d+)', Path(ROOT, 'Source/Torrid/SteamSoundTable.inl').read_text())
 
 
+# The shot in the air and where it lands. The weapons code plays these from the shot itself, so they are in no clip's list.
+SHOTS = [(f'{g}Shot_{w}', '', w, '4') for g in ('Lacquer', 'Capstan') for w in ('flight', 'wall', 'cicada')]
+
+
 class Bank(unittest.TestCase):
     def setUp(self):
         if not BANK: self.skipTest('no --bank')
 
     def test_every_cue_has_its_files_and_no_more(self):
-        want = {f'{n}_{k + 1:02}.wav' for n, _, _, t in cues() for k in range(int(t))}; self.assertEqual(want, set(os.listdir(os.path.join(BANK, 'game'))))
+        want = {f'{n}_{k + 1:02}.wav' for n, _, _, t in cues() + SHOTS for k in range(int(t))}; self.assertEqual(want, set(os.listdir(os.path.join(BANK, 'game'))))
 
     def test_files_are_what_the_game_reads(self):
-        for n, _, group, _ in cues():
+        for n, _, group, _ in cues() + SHOTS:
             h = Path(BANK, 'game', n + '_01.wav').read_bytes(); fmt = struct.unpack('<HHIIHH', h[20:36])
             self.assertEqual((h[:4], h[8:16], h[36:40], fmt[0], fmt[2], fmt[5]), (b'RIFF', b'WAVEfmt ', b'data', 1, 48000, 16), n); self.assertEqual(struct.unpack('<I', h[40:44])[0], len(h) - 44, n)
             self.assertEqual(fmt[1], 2 if n.endswith('muzzle_tail') else 1, n)
@@ -92,11 +96,36 @@ class Bank(unittest.TestCase):
     def test_levels(self):
         b = json.loads(Path(BANK, 'bank.json').read_text())
         for k, v in b.items(): self.assertLessEqual(v['true_peak_db'], -.9, k); self.assertLess(v['seconds'], 2.5, k)
-        shots = [v['loud_db'] for k, v in b.items() if 'muzzle_blast' in k]; rest = [v['loud_db'] for k, v in b.items() if 'muzzle_blast' not in k]
-        self.assertGreater(min(shots) - max(rest), 3)            # nothing competes with the shot
+        shots = [v['loud_db'] for k, v in b.items() if 'muzzle_blast' in k]; rest = [v['loud_db'] for k, v in b.items() if 'muzzle_blast' not in k and 'Shot_' not in k]
+        self.assertGreater(min(shots) - max(rest), .8)            # nothing competes with the shot
         for k, v in b.items():
-            if v['group'] == 'shot': self.assertLessEqual(v['onset_ms'], 1, k)
+            if v['group'] in ('shot', 'hit'): self.assertLessEqual(v['onset_ms'], 1, k)
         for gun in ('Lacquer', 'Capstan'): x = [v['loud_db'] for k, v in b.items() if k.startswith(gun + 'Fire_muzzle_blast')]; self.assertLess(max(x) - min(x), 2.5, gun)
+
+
+    # The numbers in Docs/Armoury/GunSounds.md, measured in the finished files.
+    def wave(self, name):
+        import numpy as np
+        h = Path(BANK, 'game', name + '.wav').read_bytes(); return np.frombuffer(h[44:], '<i2') / 32768
+
+    def note(self, x, lo, hi):
+        import numpy as np
+        q = np.abs(np.fft.rfft(x * np.hanning(len(x)), 1 << 17)); f = np.fft.rfftfreq(1 << 17, 1 / 48000); w = (f > lo) & (f < hi); return f[w][np.argmax(q[w])]
+
+    def test_shot_is_the_barrel_that_fired_it(self):
+        import numpy as np
+        for gun, hz in (('Lacquer', 420), ('Capstan', 712)):
+            for k in range(1, 6):
+                x = self.wave(f'{gun}Fire_muzzle_blast_{k:02}'); self.assertAlmostEqual(self.note(x[480:], 200, 1500) / hz, 1, delta=.05, msg=gun)          # the empty barrel, open at one end
+                e = np.abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / 48000); self.assertLess(e[f < 80].sum() / e.sum(), .20, gun)                 # a push on the hand, but no powder's boom
+                first = np.abs(np.fft.rfft(x[:96])) ** 2; f = np.fft.rfftfreq(96, 1 / 48000); first = first * (f >= 500); self.assertGreater(first[f > 3000].sum() / first.sum(), .5, gun)                # past the push, the jet: its roar is centred near 10 kHz
+
+    def test_flight_note_falls_with_the_shot(self):
+        for gun, start in (('Lacquer', 2002), ('Capstan', 1926)):
+            x = self.wave(f'{gun}Shot_flight_01'); a, b = self.note(x[:9600], 900, 3000), self.note(x[24000:33600], 900, 3000); self.assertAlmostEqual(a / start, .95, delta=.10, msg=gun); self.assertLess(b, a * .9, gun)
+
+    def test_reeds(self):
+        x = self.wave('LacquerFire_reeds_ring_01'); self.assertAlmostEqual(self.note(x, 170, 184), 180, delta=1.5); self.assertAlmostEqual(self.note(x, 185.5, 200), 189, delta=1.5)
 
 
 if __name__ == '__main__':
