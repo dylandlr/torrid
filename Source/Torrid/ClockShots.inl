@@ -264,6 +264,27 @@
                 Shot(TEXT("p13_far45_lens_on_last"),45,60,0);
                 ClockList.Add({TEXT("g10_walk45"),2,45,2,150,58,0,0,L,0,50,1});
             }
+            else if(Set==TEXT("e11"))
+            {
+                // Both goggles, then the glass's specular: the sky light in it gives the far lens its olive colour.
+                ClockClip=false;ClockList.Reset();
+                auto Shot=[&](const TCHAR* Name,double Around,int32 Hold,double Shine=0.)
+                {
+                    FClockShot S{Name,3,Around,0,95,17,0,0,L,0,Hold,0};S.Smoke=Shine>0.?.5:0.;S.Shine=Shine;ClockList.Add(S);
+                };
+                Shot(TEXT("g03_his_right45"),45,60);
+                Shot(TEXT("g04_his_right65"),65,40);
+                Shot(TEXT("g05_his_left45"),-45,40);
+                Shot(TEXT("g06_his_left65"),-65,40);
+                Shot(TEXT("q01_far45_specular0125"),45,60,.125);
+                Shot(TEXT("q02_far45_specular006"),45,40,.06);
+                Shot(TEXT("q03_far45_specular003"),45,40,.03);
+                Shot(TEXT("q04_far45_specular0"),45,40,1e-5);
+                Shot(TEXT("q11_front_specular0125"),0,60,.125);
+                Shot(TEXT("q12_front_specular006"),0,40,.06);
+                Shot(TEXT("q13_front_specular003"),0,40,.03);
+                Shot(TEXT("q14_front_specular0"),0,40,1e-5);
+            }
             else if(Set==TEXT("hands"))
             {
                 // The first-person pair through the game's own eye and from a second camera beside it.
@@ -290,6 +311,17 @@
                 Shot(TEXT("h39_settle"),0,0,0,0,90,0);
                 Shot(TEXT("h40_examine_a"),0,0,0,0,75,3);
                 Shot(TEXT("h41_examine_b"),0,0,0,0,45,0);
+                Shot(TEXT("h49_settle"),0,0,0,0,150,0);
+                // The dash clip follows the player's own speed, so these run forward.
+                auto Dash=[&](const TCHAR* Name,int32 Arm,double Around,double Up,double Tall,int32 Hold)
+                {
+                    Shot(Name,Arm,Around,Up,Tall,Hold,0);ClockList.Last().Walk=2;
+                };
+                Dash(TEXT("h50_eye_dash_a"),0,0,0,0,45);
+                Dash(TEXT("h51_side_dash_a"),1,90,0,30,5);
+                Dash(TEXT("h52_side_dash_b"),1,90,0,30,8);
+                Dash(TEXT("h53_wrist_dash"),1,90,10,13,5);
+                Dash(TEXT("h54_eye_dash_b"),0,0,0,0,8);
             }
             else if(Set==TEXT("look"))
             {

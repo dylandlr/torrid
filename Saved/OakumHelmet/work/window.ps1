@@ -1,6 +1,6 @@
 # One Blender at a time, BelowNormal, hard stop at the deadline (UTC). Usage: window.ps1 <deadlineHHmm>
 param([string]$Deadline='03:58')
-$W='C:\Users\delar\Documents\ChatGPT\torrid-oakum\Saved\OakumHelmet';$B='C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
+$W=Split-Path $PSScriptRoot;$B='C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
 $dl=[datetime]::SpecifyKind([datetime]::ParseExact((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')+' '+$Deadline,'yyyy-MM-dd HH:mm',$null),'Utc')
 function Run-Step($name,$args2){
   $left=($dl-(Get-Date).ToUniversalTime()).TotalSeconds-45

@@ -6,7 +6,7 @@ import hashlib, math, os, sys
 import unreal
 
 ROOT = os.environ.get('TORRID_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUILD = os.environ.get('TORRID_HELMET_BUILD', 'e9')       # e10 is e9 with the goggle seams closed; it reuses the e9 textures
+BUILD = os.environ.get('TORRID_HELMET_BUILD', 'e9')       # e10 is e9 with the goggle seams closed; it reuses the e9 textures; e11 is e10 with the brow's torn edge smoothed
 SRC = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_e9')
 MESHES = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_' + BUILD)
 DEST = '/OakumClockHelmet'
@@ -21,8 +21,12 @@ TRIANGLES = [75042, 21031, 4991]
 if BUILD == 'e10':
     EXPECT.update({'SK_Helmet_LOD0.fbx': 'b24dfd4f7928', 'SK_Helmet_LOD1.fbx': '43e811024c18', 'SK_Helmet_LOD2.fbx': 'efa85d29b505'})
     TRIANGLES = [76194, 21415, 4991]
+elif BUILD == 'e11':
+    EXPECT.update({'SK_Helmet_LOD0.fbx': '95801a024456', 'SK_Helmet_LOD1.fbx': 'b791e3b9e0ba', 'SK_Helmet_LOD2.fbx': '947bbb6170a5'})
+    TRIANGLES = [76192, 21415, 4991]
 SIZE = [20.14, 26.01, 35.43]     # cm
 LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.50'))      # agreed range 0.50 to 0.68
+LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.03'))  # the sky light tints the far lens through this
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log
 
@@ -40,8 +44,10 @@ def sha(path):
     return h.hexdigest()
 
 
-if BUILD not in ('e9', 'e10'):
+if BUILD not in ('e9', 'e10', 'e11'):
     fail('unknown helmet build ' + BUILD)
+if not 0.0 <= LENS_SPECULAR <= 0.25:
+    fail('lens specular %s is outside 0 to 0.25' % LENS_SPECULAR)
 if not 0.5 <= LENS_OPACITY <= 0.68:
     fail('lens opacity %s is outside 0.50 to 0.68' % LENS_OPACITY)
 
@@ -150,7 +156,7 @@ def const(v, x, y):
 c3 = mel.create_material_expression(lens, unreal.MaterialExpressionVectorParameter, -400, -200)
 c3.set_editor_property('parameter_name', 'Tint')
 c3.set_editor_property('default_value', unreal.LinearColor(0.010, 0.012, 0.011, 1.0))
-LENS = {'Opacity': LENS_OPACITY, 'Specular': 0.125, 'Roughness': 0.16}
+LENS = {'Opacity': LENS_OPACITY, 'Specular': LENS_SPECULAR, 'Roughness': 0.16}
 def param(name, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionScalarParameter, -400, y)
     e.set_editor_property('parameter_name', name)
