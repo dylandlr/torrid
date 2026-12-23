@@ -295,6 +295,9 @@ def clips(o):
         """The hopper unlocks a sixth of a turn and springs up. The hand carries it off and sets a full one down. The lever swings out and winds the clockwork on its way home."""
         new = t > 1.0; free = 1 - ease(t, 1.70, 1.84) if new else ease(t, .05, .16); k = (1 - ease(t, 1.12, 1.52)) if new else ease(t, .34, .66); d = 1 - ease(t, 1.02, 1.36) if new else ease(t, .56, .96); wind = ease(t, 1.86, 2.12)
         return dict(hop=(-8 * k, 78 * k * (.5 + .5 * k), HOP * free + 30 * k - 230 * d * d), twist=-radians(60) * (free if not new else ease(1 - t, -1.84, -1.70)), tilt=radians(-30) * k, gone=0 if new else n, lever=LEVER * (ease(t, .12, .42) - wind), wheel=-tau * wind, press=full * (1 - .5 * ease(t, .06, .30) + .5 * ease(t, 1.9, 2.2)), relief=-tau * 1.5 * (ease(t, .08, .34) - ease(t, 1.72, 2.0)), glow=1 - .55 * ease(t, .06, .4) + .55 * ease(t, 1.84, 2.2))
+    def film(t):
+        """One shot after another, as fast as the gun goes."""
+        k = int(t / M.GAP); q = fire(t - k * M.GAP, k); q['spin'] += k * STEP; return q
     out = {}
     def clip(name, seconds, fn, loop=False):
         quats.clear(); o.animation_data_create(); a = bpy.data.actions.new(name); o.animation_data.action = a; n = round(seconds * FPS)
@@ -306,9 +309,11 @@ def clips(o):
     clip('Dry', .3, lambda t: dict(trig=radians(13) * (ease(t, 0, .03) - ease(t, .12, .2)), pump=1.0 * (ease(t, .034, .05) - ease(t, .07, .13)), gone=SHOTS))
     for n in range(1, SHOTS + 1): clip(f'Reload_{n}', RELOAD, lambda t, n=n: reload(t, n))      # n capsules already spent
     for b in P: b.location = (0, 0, 0); b.scale = (1, 1, 1); b.rotation_quaternion = (1, 0, 0, 0)
-    return {'note_hz': 0.0, 'recoil_mm': 4.0, 'home_s': M.INDEX + turning['seconds'], 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': 0, 'reload': reload}
+    return {'note_hz': 0.0, 'recoil_mm': 4.0, 'home_s': M.INDEX + turning['seconds'], 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': 0, 'reload': reload, 'film': film}
 
 
+TRAVEL, HIT = MUZZLE, M.HIT                                    # muzzle, mm, and the moment of the shot, for plume.py and film.py
+FILM, CLOCK = ((.27, .60, .13), (.010, 0, .008), 46), (12, 30, .015, 128)      # two shots at a twelfth of their speed
 HOP, RELOAD = 12.0, 2.3                                        # mm the hopper springs up when it unlocks, s for the whole change
 
 

@@ -62,7 +62,7 @@ def main():
         al = 1 - through; b = np.where(al > 1e-4, col / np.maximum(al, 1e-4), .6).clip(0, 1); fade = np.clip((PX - L + .002) / .004, 0, 1) * np.clip((.08 - np.abs(PZ)) / .03, 0, 1) ** 1.5; im = np.stack([b, b * .985, b * .955, al * fade], -1); cv2.imwrite(os.path.join(a.out, name), (im.clip(0, 1) * 65535).round().astype('uint16'))
         return al.max()
     # film.py's clock: frame f shows START + f / RATE / SLOW, and the shot leaves at .05 + its time in the barrel.
-    SLOW, RATE, START, FRAMES = T.CLOCK; FRAMES = a.frames or FRAMES; leave = .05 + shot['time']; now = 0.0; n = 0
+    SLOW, RATE, START, FRAMES = T.CLOCK; FRAMES = a.frames or FRAMES; leave = getattr(T, 'HIT', .05) + shot['time']; now = 0.0; n = 0
     for f in range(FRAMES):
         goal = START + f / RATE / SLOW - leave
         while now < goal:

@@ -35,9 +35,12 @@ def main():
     parts, names = T.build(); r = T.rig(); body = T.bind(r, parts); info = T.clips(r)
     bpy.context.view_layer.objects.active = body; body.select_set(True)
     m = body.modifiers.new('Tri', 'TRIANGULATE'); m.min_vertices = 5
+    if ITEM == 'capstan': bpy.ops.object.modifier_apply(modifier='Tri'); body.data.validate()
+    # A dense shell falls into thousands of small islands. A margin that grows with them wastes two thirds of the map, so count it in pixels.
+    angle, gap, method = (80, .0004, 'FRACTION') if ITEM == 'capstan' else (66, .0006, 'SCALED')
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=66 * pi / 180, island_margin=.0006, area_weight=.3, scale_to_bounds=False)
-    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin=.0006, shape_method='CONCAVE')
+    bpy.ops.uv.smart_project(angle_limit=angle * pi / 180, island_margin=gap, area_weight=.3, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin=gap, margin_method=method, shape_method='CONCAVE')
     bpy.ops.object.mode_set(mode='OBJECT')
     me = body.data; uv = np.empty(len(me.loops) * 2, 'f'); me.uv_layers.active.data.foreach_get('uv', uv)
     uv = uv.reshape(-1, 2); area = 0.0; real = 0.0
@@ -48,7 +51,7 @@ def main():
     print(f'UV use {area:.0%}, {density:.0f} px/cm, {len(me.loop_triangles)} triangles', flush=True)
 
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 4; sc.cycles.use_denoising = False
-    sc.render.bake.margin = 6; sc.render.bake.margin_type = 'EXTEND'
+    sc.render.bake.margin = 6 if ITEM != 'capstan' else 2; sc.render.bake.margin_type = 'EXTEND'
     w = bpy.data.worlds.new('W'); sc.world = w
     mats = [m for m in me.materials]
     def bake(name, kind, passes='EMIT', data=True, samples=4):

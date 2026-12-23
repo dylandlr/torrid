@@ -92,7 +92,7 @@ def reduce(v, f, faces):
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--src', required=True); p.add_argument('--faces', type=int, default=200000); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('--src', required=True); p.add_argument('--faces', type=int, default=120000); a = p.parse_args()
     parts, paint = load(a.src); im = cv2.medianBlur(paint, 5); h, w = im.shape[:2]; kept = {}
     for name, (P, uv, f) in parts.items():
         c = im[(uv[:, 1] * h).astype(int).clip(0, h - 1), (uv[:, 0] * w).astype(int).clip(0, w - 1)].astype(float); warm = c[:, 2] - c[:, 0]; v = level(P)
