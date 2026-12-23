@@ -4,7 +4,7 @@
 struct FViewArms
 {
     struct FArmBones{int32 Shoulder=INDEX_NONE,Elbow=INDEX_NONE,Wrist=INDEX_NONE,Shown=-1;double Mixed=1.;};
-    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;}; // Arm: 0 left and the shared root, 1 right
+    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;int32 Digit=INDEX_NONE,Knuckle=0;FQuat Fist=FQuat::Identity;}; // Arm: 0 left and the shared root, 1 right
     FArmBones Side[2];
     TArray<FJoint> Joints;
     TArray<FTransform> Before,Clean;
@@ -43,7 +43,7 @@ struct FViewArms
                 if(!Label.StartsWith(FString(Digits[Digit])+FString::FromInt(Knuckle+1)))continue;
                 const ViewHands::FBend Part=ViewHands::Bend(Digit,Knuckle);
                 Joint.Flex=Part.Flex;Joint.Turn=Right?-Part.Turn:Part.Turn;
-                Joint.Basis=World[I].GetRotation();Joint.Hinge=Across;
+                Joint.Basis=World[I].GetRotation();Joint.Hinge=Across;Joint.Digit=Digit;Joint.Knuckle=Knuckle;
                 // The fingers fan out, up to 17 degrees. Each bends about its own width: about the palm's, the index would cone out of the fist.
                 if(Digit>0&&Knuckle>0)
                 {
@@ -51,6 +51,17 @@ struct FViewArms
                     Joint.Hinge=Joints[Parent].Hinge=(Across-Length*FVector::DotProduct(Across,Length)).GetSafeNormal();
                 }
             }
+        }
+        // After the loop, because a knuckle takes its hinge from the joint beyond it.
+        const FVector Ahead=Facing.Inverse().RotateVector(FVector::ForwardVector);
+        for(int32 I=0;I<Ref.GetNum();++I)
+        {
+            auto& Joint=Joints[I];
+            if(Joint.Digit==INDEX_NONE)continue;
+            const ViewHands::FJointPose Part=ViewHands::Fist(Joint.Digit,Joint.Knuckle);
+            const double M=Joint.Arm==1?-1.:1.;
+            const FQuat Shut=FQuat(FVector::UpVector,FMath::DegreesToRadians(M*Part.Turn))*FQuat(Ahead,FMath::DegreesToRadians(M*Part.Lean))*Close(Joint.Hinge,Part.Flex,0.);
+            Joint.Fist=(Rest[I].GetRotation()*Joint.Basis.Inverse()*Shut*Joint.Basis).GetNormalized();
         }
         const int32 Knuckle=Ref.FindBoneIndex(TEXT("middle_01_L")),Tip=Ref.FindBoneIndex(TEXT("middle_03_L"));
         if(Knuckle==INDEX_NONE||Tip==INDEX_NONE)return false;
@@ -115,9 +126,10 @@ struct FViewArms
         for(int32 I=0;I<Pose.Num();++I)
         {
             const auto& Joint=Joints[I];
-            if(Joint.Flex==0.)continue;
-            const double Curl=View.Hold[Joint.Arm].Now.Curl;
+            if(Joint.Digit==INDEX_NONE)continue;
+            const double Curl=View.Hold[Joint.Arm].Now.Curl,Shut=ViewHands::Closing(Joint.Digit,View.Hold[Joint.Arm].Now.Fist);
             Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Curl,Joint.Turn*Curl)*Joint.Basis).GetNormalized());
+            if(Shut>0.)Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),Joint.Fist,Shut));
         }
         const FTransform Eye(Face);
         const FVector Root(ViewHands::Root[0],ViewHands::Root[1],ViewHands::Root[2]);

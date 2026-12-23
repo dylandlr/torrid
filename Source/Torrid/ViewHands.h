@@ -46,7 +46,8 @@ namespace ViewHands
     struct FEye{double Right=0,Up=0,Pitch=0,Yaw=0,Roll=0,Fov=0;};
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
     // Straight is the share of the wrist's bend taken out by swinging the forearm. The hand and what it holds stay where they are.
-    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Straight=0;};
+    // Fist is the share of the closed fist below, which replaces the clip's own fingers instead of adding to them.
+    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Straight=0,Fist=0;};
 
     enum EAction{Rest,Walk,Run,ListenOpen,ListenWait,ListenRelease,Seed,BellRest,Still,Toll,Slip,Examine,Reach,Actions};
     static constexpr double Root[3]={2,0,-20}; // cm, where the shoulders hang: Sway turns about this point
@@ -59,6 +60,25 @@ namespace ViewHands
         if(Digit==0)return {Thumb[Joint][0],Thumb[Joint][1]};
         return {Joints[Joint]*Digits[Digit],0};
     }
+    // A closed fist, in degrees from the open bind hand. Fitted on the skin of the Thenar hands by Tools/fit_fist.py: the fingers
+    // lie side by side with their tips on the palm, and the thumb across the index and middle fingers.
+    // Flex is about the finger's own width, Lean about the hand's length, Turn about the palm's normal, both mirrored by hand.
+    struct FJointPose{double Flex=0,Turn=0,Lean=0;};
+    inline FJointPose Fist(int Digit,int Joint)
+    {
+        static constexpr double Pose[5][3][3]=
+        {
+            {{-14,-17,-79},{38,7,0},{42,20,0}},
+            {{91,0,-10},{98,0,1},{46,0,0}},
+            {{92,0,-5},{109,0,1},{51,0,0}},
+            {{91,0,3},{106,0,1},{47,0,0}},
+            {{87,0,13},{95,0,-4},{48,0,0}},
+        };
+        const double* P=Pose[Digit][Joint];
+        return {P[0],P[1],P[2]};
+    }
+    // The little finger closes first and the thumb last, so that it folds over the others and not through them.
+    inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.4,1):Ease(Share,.08*(4-Digit),.56+.08*(4-Digit));}
     // The clip under a free arm. A walk keeps the resting one.
     inline int Carried(int Gait){return Gait==Run?Run:Rest;}
     // Which arm an action owns. The other one stays with the walk.
@@ -76,14 +96,14 @@ namespace ViewHands
     // Where the arms sit when no action owns them. Away and Sprint are for the right hand and the left mirrors them.
     // The two resting hands differ, as in Dishonored: the right forearm lies across the lower right corner with the back of the
     // hand up, the left hand is half open in the lower left. Measured from screenshots; see Docs/ViewHands.md.
-    //                                X     Y     Z   Pitch  Yaw  Roll  Curl Straight
+    //                                X     Y     Z   Pitch  Yaw  Roll  Curl Straight Fist
     static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40., .65}; // under the picture, only before the hands first come up
-    static constexpr FArm RestR  {-7.5,-9.3, 11.3,  -32., -55., -150.,  72., .65};
+    static constexpr FArm RestR  {-7.5,-9.3, 11.3,  -32., -55., -150.,  72., .65, 1.};
     static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14., .65};
-    static constexpr FArm Sprint { -1.,  0.,  4.5,   -4.,   4.,  -96.,  62., .65}; // fists, driven by the dash clip
+    static constexpr FArm Sprint { -1.,  0.,  4.5,   -4.,   4.,  -96.,  62., .65, 1.}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
-        return {Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Straight,B.Straight,K)};
+        return {Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Straight,B.Straight,K),Mix(A.Fist,B.Fist,K)};
     }
     inline FArm Side(FArm A,bool Right){if(!Right){A.Y=-A.Y;A.Yaw=-A.Yaw;A.Roll=-A.Roll;}return A;}
     inline FArm Free(double Up,double Rush,bool Right){return Blend(Blend(Side(Away,Right),Right?RestR:RestL,Up),Side(Sprint,Right),Rush);}
