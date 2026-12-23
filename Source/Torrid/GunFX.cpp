@@ -219,6 +219,7 @@ namespace GunFX
         TArray<FDrop> Drops;
         TWeakObjectPtr<UInstancedStaticMeshComponent> Wet;
         int32 Serial=0,Struck=0,NextMuzzle=0,NextBurst=0,NextWake=0,NextStain=0;
+        double Warm=0; // s left of the warm-up
         bool Ready=false;
 
         bool Begin(ATidePawn* P)
@@ -262,7 +263,7 @@ namespace GunFX
             Set->SetVisibility(false);Set->RegisterComponent();
             Wet=Set;
             Serial=P->Bell.Serial;Struck=P->Bell.Struck;
-            Ready=true;
+            Ready=true;Warm=1;
             UE_LOG(LogTemp,Display,TEXT("TORRID GUNFX ready"));
             return true;
         }
@@ -357,6 +358,33 @@ namespace GunFX
                 A.Age+=Dt;if(A.Age>=20)A.Decal->SetVisibility(false);
             }
             Rain(Dt);
+            if(Warm>0)Rehearse(P,Dt);
+        }
+        // Unreal builds what it needs to draw a material the first time it draws it, and leaves the thing out until that is done: the first shot of
+        // a session lost its first four frames of steam. So one of each is drawn before any shot, 1 cm wide in front of the eye and fully faded.
+        void Rehearse(ATidePawn* P,double Dt)
+        {
+            Warm-=Dt;
+            const bool On=Warm>0;
+            const FVector At=P->Eye->GetComponentLocation()+P->Eye->GetForwardVector()*60+P->Eye->GetUpVector()*15;
+            auto Idle=[&](FPuff& Puff)
+            {
+                if(Puff.Age<Puff.Life)return; // a real shot has taken it
+                Puff.Look->SetScalarParameterValue(TEXT("Age"),9.f);
+                Puff.Box->SetWorldTransform(FTransform(FQuat::Identity,At,FVector(.01)));Puff.Box->SetVisibility(On);
+            };
+            Idle(Muzzles[UE_ARRAY_COUNT(Muzzles)-1]);Idle(Bursts[UE_ARRAY_COUNT(Bursts)-1]);Idle(Wakes[UE_ARRAY_COUNT(Wakes)-1].Puff);
+            if(auto& Mark=Stains[UE_ARRAY_COUNT(Stains)-1];Mark.Age>=20)
+            {
+                Mark.Look->SetScalarParameterValue(TEXT("Fade"),0.f);
+                Mark.Decal->SetWorldLocationAndRotation(At,FQuat::Identity);Mark.Decal->SetVisibility(On);
+            }
+            if(auto* Set=Wet.Get();Set && !Drops.Num())
+            {
+                Set->ClearInstances();
+                if(On)Set->AddInstance(FTransform(FQuat::Identity,At,FVector(.0001)),true);
+                Set->SetVisibility(On);
+            }
         }
         void Rain(float Dt)
         {
