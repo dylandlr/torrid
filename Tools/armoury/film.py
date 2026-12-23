@@ -18,9 +18,9 @@ EYE, AIM, LENS = T.FILM
 
 class Steam:
     """Stands the solved plume (plume.py) up in the barrel's plane, one picture for each frame."""
-    def __init__(self, folder):
+    def __init__(self, folder, side=0):
         L = T.TRAVEL * .001; self.folder = folder; low = -getattr(T, 'RHO', 0) * .001; self.last = len([n for n in os.listdir(folder) if n.endswith('.png')]) - 1; me = bpy.data.meshes.new('Plume'); x0, x1 = L - .002, L + .378
-        me.from_pydata([(x0, 0, low - .08), (x1, 0, low - .08), (x1, 0, low + .08), (x0, 0, low + .08)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new()
+        me.from_pydata([(x0, side, low - .08), (x1, side, low - .08), (x1, side, low + .08), (x0, side, low + .08)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new()
         for l, q in zip(uv.data, ((0, 0), (1, 0), (1, 1), (0, 1))): l.uv = q
         self.o = bpy.data.objects.new('Plume', me); bpy.context.collection.objects.link(self.o)
         m = bpy.data.materials.new('Plume'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N, K = nt.nodes.new, nt.links.new; me.materials.append(m)
@@ -41,10 +41,11 @@ def main():
         return
     B.studio(14, (1280, 720)); sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 48; sc.render.use_persistent_data = True
     c = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(c); sc.camera = c
-    c.location = EYE; c.rotation_euler = (Vector(AIM) - c.location).to_track_quat('-Z', 'Y').to_euler(); st = Steam(os.path.join(d, 'plume'))
+    c.location = EYE; c.rotation_euler = (Vector(AIM) - c.location).to_track_quat('-Z', 'Y').to_euler(); st = Steam(os.path.join(d, 'plume')); again = round(T.M.GAP * SLOW * RATE) if hasattr(T, 'HIT') else FRAMES; second = Steam(os.path.join(d, 'plume'), .0002) if again < FRAMES else None      # each shot of a string has its own sheet of steam
     i = a.index('frames'); lo, hi = (int(a[i + 1]), int(a[i + 2])) if len(a) > i + 2 else (0, FRAMES)
     for f in range(lo, hi):
-        t = START + f / RATE / SLOW; info['pose'](0, **info.get('film', info['fire'])(t)); again = round(T.M.GAP * SLOW * RATE) if 'film' in info else FRAMES; st.at(f if f < again else f - again)      # each shot of a string brings its own steam
+        t = START + f / RATE / SLOW; info['pose'](0, **info.get('film', info['fire'])(t)); st.at(f)
+        if second: second.at(max(0, f - again))
         B.shoot(os.path.join(d, 'f', f'{f:04d}.png'), c.location, AIM, lens=LENS)
 
 

@@ -44,14 +44,14 @@ def main():
     edge = np.ones(N, 'f')                                     # calm the rim, so nothing comes round the back
     for i, C in enumerate((X, Y, Z)): d = np.minimum(C, N[i] - 1 - C); edge *= np.clip(d / 8, 0, 1) ** .25
     pool = ThreadPoolExecutor(4); u = [np.zeros(N, 'f') for _ in range(3)]; c = np.zeros(N, 'f'); rng = np.random.default_rng(3)
-    wob = [F.irfftn(F.rfftn(rng.normal(size=N).astype('f'), workers=4) * np.exp(-K2 * (.004 ** 2)), N, workers=4).astype('f') for _ in range(3)]; wob = [w / w.std() for w in wob]
+    wob = [F.irfftn(F.rfftn(rng.normal(size=N).astype('f'), workers=4) * np.exp(-K2 * (.004 ** 2)), N, workers=4).astype('f') for _ in range(3)]; wob = [w / w.std() for w in wob]; mouth = (rad < .006) & (far >= 0) & (far < .006); wob = [w - w[mouth].mean() for w in wob]      # swirl only: a net push would bend the jet off the bore
     def project(u):
         H = [F.rfftn(q, workers=4) for q in u]; D = sum(k_ * q for k_, q in zip(K, H)) / K2; return [F.irfftn(q - k_ * D, N, workers=4).astype('f') for k_, q in zip(K, H)]
     def carry(q, P): return map_coordinates(q, P, order=1, mode='nearest', prefilter=False)
     def curl(u):
         g = lambda q, ax: (np.roll(q, -1, ax) - np.roll(q, 1, ax)) / (2 * h); return [g(u[2], 1) - g(u[1], 2), g(u[0], 2) - g(u[2], 0), g(u[1], 0) - g(u[0], 1)]
     # Camera rays through a sheet in the barrel's plane, seen from the film's eye.
-    eye, L = np.array(film[0]), T.TRAVEL / 1000; pw, ph = int(.38 / .0005), int(.16 / .0005); sx = L - .002 + (np.arange(pw) + .5) * .0005; sz = .08 - (np.arange(ph) + .5) * .0005
+    eye, L = np.array(film[0]) + (0, 0, getattr(T, 'RHO', 0) / 1000), T.TRAVEL / 1000; pw, ph = int(.38 / .0005), int(.16 / .0005); sx = L - .002 + (np.arange(pw) + .5) * .0005; sz = .08 - (np.arange(ph) + .5) * .0005
     PX, PZ = np.meshgrid(sx, sz); ray = np.stack([PX - eye[0], np.full_like(PX, -eye[1]), PZ - eye[2]], -1); ray /= -ray[..., 1:2]; ys = np.arange(-N[1] * h / 2 + h, N[1] * h / 2, h * .8)[::-1]; ds = np.linalg.norm(ray, axis=-1) * h * .8
     def draw(name):
         t = AIR + c * (110 - AIR); fog = np.maximum(0, c + (1 - c) * ROOM - psat(t) / S.PA) * VAPOUR; fog[t >= 100] = 0; sig = (fog * HAZE).astype('f')

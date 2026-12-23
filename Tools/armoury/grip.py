@@ -1,11 +1,11 @@
 """Fit the player's right hand to a gun grip.
 
-The hand is the 51 bone first-person rig from Torrid-Hand-Workshop.zip. Its bind is the same as SK_Nacre, the mesh
-the game draws. The fit moves the wrist and the finger joints, inside their natural ranges, until the pads touch the
+The hand is the 51 bone first-person rig from Torrid-Hand-Workshop.zip. Its bind is the same as SK_Nacre and
+SK_Thenar, and the grips in Docs/Armoury/Source are fitted to Thenar (kept as SK_Ember in hand.npz). The fit moves the wrist and the finger joints, inside their natural ranges, until the pads touch the
 gun and no skin sinks further than flesh gives. Everything is in centimetres with +Y down the barrel, +X right, +Z up.
 
     python Tools/armoury/grip.py pull --gun OUT/BlackLacquer_Baked.blend --hands Art/Rill/Ember/Hands.blend --dir OUT/grip
-    python Tools/armoury/grip.py fit --dir OUT/grip
+    python Tools/armoury/grip.py fit --dir OUT/grip [--warm OLD]
 """
 import argparse, json, os
 import numpy as np
@@ -39,7 +39,7 @@ def pull(gun, hands, out):
     np.savez(os.path.join(out, 'gun.npz'), v=np.concatenate(V), f=np.concatenate(F), bone=np.array(tag))
     bpy.ops.wm.open_mainfile(filepath=hands, use_scripts=False, load_ui=False); rig = bpy.data.objects['Armature']; d = {}
     for name in ('SK_Ember', 'SK_Rigger_Cuffs'):
-        o = bpy.data.objects[name]; me = o.data; me.calc_loop_triangles(); m = rig.matrix_world.inverted() @ o.matrix_world; W = np.zeros((len(me.vertices), len(o.vertex_groups)), 'f4')
+        o = bpy.data.objects.get(name) or bpy.data.objects['SK_Thenar']; me = o.data; me.calc_loop_triangles(); m = rig.matrix_world.inverted() @ o.matrix_world; W = np.zeros((len(me.vertices), len(o.vertex_groups)), 'f4')
         for q in me.vertices:
             for g in q.groups: W[q.index, g.group] = g.weight
         d.update({name + '_v': np.array([m @ q.co for q in me.vertices]), name + '_f': np.array([t.vertices[:] for t in me.loop_triangles]), name + '_w': W, name + '_g': np.array([g.name for g in o.vertex_groups])})
@@ -104,7 +104,12 @@ class Hand:
     def wrist(x): return turn((1, 0, 0), x[0]) @ turn((0, 1, 0), x[1]) @ turn((0, 0, 1), x[2])
 
 
-def fit(folder, item='lacquer'):
+def nudged(warm, name):
+    """Starts for a new hand: the old hold, and the same hold moved a few millimetres and degrees."""
+    was = np.load(os.path.join(warm, name))['x']; return [was + np.r_[a, 0, 0, s, y, z, np.zeros(len(was) - 6)] for a, s, y, z in ((0, 0, 0, 0), (0, .25, -.2, -.2), (-5, -.2, 0, .2))]
+
+
+def fit(folder, item='lacquer', warm=None):
     from scipy.optimize import least_squares
     G = GUNS[item]; g = np.load(os.path.join(folder, 'gun.npz')); hand = Hand(np.load(os.path.join(folder, 'hand.npz'))); field = Field(g['v'], g['f'], *G['box'], through=item == 'capstan'); trigger = np.array(G['trigger'])
     lo = np.array([-50, -118, -28, -4, -20, -13] + [j[3] for j in JOINTS], float); hi = np.array([10, -62, 28, 8, -6, -.6] + [j[4] for j in JOINTS], float); want = np.array([j[5] for j in JOINTS], float); stiff = np.array([j[6] for j in JOINTS]); lo[3:6] += G['shift']; hi[3:6] += G['shift']
@@ -126,6 +131,7 @@ def fit(folder, item='lacquer'):
     # A new gun starts from the hold that was already looked at. A blind start can end with the thumb on the wrong side.
     starts = [np.r_[pitch, -90, 0, side, y, -3.2, want * .55] for pitch, y in ((-20, -12), (-36, -11.5)) for side in (1.2, 2.6)]
     if G['start']: was = np.array(json.load(open(os.path.join(ROOT, 'Docs/Armoury/Source', G['start'])))['fit']); starts = [was + np.r_[t, 0, 0, s, np.array(G['shift'][1:]) + (0, z), 0 * want] for t, s, z in ((0, 0, 0), (0, .4, -.4), (-10, .2, 0))]
+    if warm: starts = nudged(warm, 'fit.npz')
     best = None
     for x in starts:
         sol = least_squares(cost, np.clip(x, lo + 1e-3, hi - 1e-3), bounds=(lo, hi), diff_step=2e-3, max_nfev=90, x_scale=np.r_[[20] * 3, [1.5] * 3, [25] * len(JOINTS)])
@@ -150,7 +156,7 @@ PINCH = {'thumb_03': (-1.1, 5.2, -.95), 'index_03': (-1.1, 6.0, .95), 'middle_03
 JAR = {'thumb_03': (-.6, HOPPER - 2.40, 8.6), 'index_03': (.9, HOPPER + 2.25, 9.0), 'middle_03': (.6, HOPPER + 2.35, 7.7)}; LIFT = np.array((0, 0, 1.2))      # capstan.HOP, cm
 
 
-def jar(folder):
+def jar(folder, warm=None):
     from scipy.optimize import least_squares
     g = np.load(os.path.join(folder, 'gun.npz')); hand = Hand(np.load(os.path.join(folder, 'hand.npz')), '.L'); box = dict(lo=(-10, HOPPER - 12, -1), hi=(6, HOPPER + 9, 14), h=.07)
     own = (np.char.startswith(g['bone'], 'cap_') | (g['bone'] == 'hopper'))[g['f'][:, 0]]; cup, shell = Field(g['v'], g['f'][own], **box), Field(g['v'], g['f'][~own], **box); field = lambda q: np.minimum(cup(q), shell(q + LIFT) - .05)      # the hand sits in the hopper's frame
@@ -161,13 +167,13 @@ def jar(folder):
         for name in ('ring_03', 'pinky_03', 'middle_02', 'hand'): e = d[hand.pads[name]]; r.append([.8 * np.clip(-np.log(np.mean(np.exp(-e / .3))) * .3, -1, 2)])
         r.append((x[6:] - want) / 57.3 * np.array([j[6] for j in JOINTS]) * 9); r.append([(x[0] - 10) / 57.3, (x[1] - 85) / 57.3 * 1.5, (x[2] + 35) / 57.3 * .6]); r.append([.25 * (x[5] - 6.5)]); return np.concatenate([np.ravel(a) for a in r])
     best = None
-    for a, b, c in ((10, 90, -30), (25, 100, -50), (0, 80, -60), (20, 110, -10)):
-        x = np.r_[a, b, c, -8, HOPPER - 7, 6, want]; s = least_squares(cost, np.clip(x, lo + 1e-3, hi - 1e-3), bounds=(lo, hi), diff_step=2e-3, max_nfev=90, x_scale=np.r_[[20] * 3, [1.5] * 3, [25] * len(JOINTS)]); print('jar', a, b, c, round(s.cost, 3), flush=True); best = s if best is None or s.cost < best.cost else best
+    for x in nudged(warm, 'pinch.npz') if warm else [np.r_[a, b, c, -8, HOPPER - 7, 6, want] for a, b, c in ((10, 90, -30), (25, 100, -50), (0, 80, -60), (20, 110, -10))]:
+        s = least_squares(cost, np.clip(x, lo + 1e-3, hi - 1e-3), bounds=(lo, hi), diff_step=2e-3, max_nfev=90, x_scale=np.r_[[20] * 3, [1.5] * 3, [25] * len(JOINTS)]); print('jar', x[:3].round(), round(s.cost, 3), flush=True); best = s if best is None or s.cost < best.cost else best
     q = hand.pose(best.x); print(best.x[:6].round(1), dict(zip([j[0] for j in JOINTS], best.x[6:].round(0))), 'deepest', round(float(-field(q).min() * 10), 2), {n: (q[hand.pads[n]].mean(0) - t).round(2).tolist() for n, t in JAR.items()}); np.savez(os.path.join(folder, 'pinch.npz'), x=best.x)
 
 
-def pinch(folder, item='lacquer'):
-    if item == 'capstan': return jar(folder)
+def pinch(folder, item='lacquer', warm=None):
+    if item == 'capstan': return jar(folder, warm)
     from scipy.optimize import least_squares
     g = np.load(os.path.join(folder, 'gun.npz')); hand = Hand(np.load(os.path.join(folder, 'hand.npz')), '.L'); box = dict(lo=(-8, -6, -8), hi=(3, 14, 6), h=.07)
     own = (np.char.startswith(g['bone'], 'fill') | (g['bone'] == 'clip'))[g['f'][:, 0]]; clip, shell = Field(g['v'], g['f'][own], **box), Field(g['v'], g['f'][~own], **box); field = lambda q: np.minimum(clip(q), shell(q + POP) - .05)      # the hand sits in the clip's frame
@@ -177,8 +183,8 @@ def pinch(folder, item='lacquer'):
         for name, to in PINCH.items(): r.append(3 * (q[hand.pads[name]].mean(0) - to) * (.8, .7, 1))
         r.append((x[6:] - want) / 57.3 * np.array([j[6] for j in JOINTS]) * 9); r.append([(x[0] - 12) / 57.3 * .8, (x[1] - 80) / 57.3 * .8, (x[2] + 12) / 57.3 * .8]); return np.concatenate([np.ravel(a) for a in r])
     best = None
-    for a, b, c in ((10, 80, -20), (30, 100, 0), (-10, 110, -40), (20, 60, -40)):
-        x = np.r_[a, b, c, -7, -2, -4, want]; s = least_squares(cost, np.clip(x, lo + 1e-3, hi - 1e-3), bounds=(lo, hi), diff_step=2e-3, max_nfev=90, x_scale=np.r_[[20] * 3, [1.5] * 3, [25] * len(JOINTS)]); print('pinch', a, b, c, round(s.cost, 3), flush=True); best = s if best is None or s.cost < best.cost else best
+    for x in nudged(warm, 'pinch.npz') if warm else [np.r_[a, b, c, -7, -2, -4, want] for a, b, c in ((10, 80, -20), (30, 100, 0), (-10, 110, -40), (20, 60, -40))]:
+        s = least_squares(cost, np.clip(x, lo + 1e-3, hi - 1e-3), bounds=(lo, hi), diff_step=2e-3, max_nfev=90, x_scale=np.r_[[20] * 3, [1.5] * 3, [25] * len(JOINTS)]); print('pinch', x[:3].round(), round(s.cost, 3), flush=True); best = s if best is None or s.cost < best.cost else best
     q = hand.pose(best.x); print(best.x[:6].round(1), dict(zip([j[0] for j in JOINTS], best.x[6:].round(0))), 'deepest', round(float(-field(q).min() * 10), 2), {n: (q[hand.pads[n]].mean(0) - t).round(2).tolist() for n, t in PINCH.items()}); np.savez(os.path.join(folder, 'pinch.npz'), x=best.x)
 
 
@@ -202,5 +208,5 @@ def show(folder, samples=24, views='right,left,under,front', size=900, item='lac
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('what', choices=('pull', 'fit', 'press', 'pinch', 'show')); p.add_argument('--dir', required=True); p.add_argument('--views', default='right,left,under,front'); p.add_argument('--item', default='lacquer', choices=tuple(GUNS)); p.add_argument('--gun'); p.add_argument('--hands'); a = p.parse_args()
-    {'pull': lambda: pull(a.gun, a.hands, a.dir), 'fit': lambda: fit(a.dir, a.item), 'press': lambda: press(a.dir, a.item), 'pinch': lambda: pinch(a.dir, a.item), 'show': lambda: show(a.dir, views=a.views, item=a.item)}[a.what]()
+    p = argparse.ArgumentParser(); p.add_argument('what', choices=('pull', 'fit', 'press', 'pinch', 'show')); p.add_argument('--dir', required=True); p.add_argument('--views', default='right,left,under,front'); p.add_argument('--item', default='lacquer', choices=tuple(GUNS)); p.add_argument('--gun'); p.add_argument('--warm', help='folder with fit.npz and pinch.npz of an earlier hand'); p.add_argument('--hands'); a = p.parse_args()
+    {'pull': lambda: pull(a.gun, a.hands, a.dir), 'fit': lambda: fit(a.dir, a.item, a.warm), 'press': lambda: press(a.dir, a.item), 'pinch': lambda: pinch(a.dir, a.item, a.warm), 'show': lambda: show(a.dir, views=a.views, item=a.item)}[a.what]()

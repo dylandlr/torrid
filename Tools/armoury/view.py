@@ -77,7 +77,7 @@ def stills(folder, gunfile, handfile, out, samples, names, item='lacquer'):
     from mathutils import Matrix, Vector
     pose = Pose(folder, item); bpy.ops.wm.open_mainfile(filepath=handfile, use_scripts=False, load_ui=False); sc = bpy.context.scene; rig = bpy.data.objects['Armature']; rig.animation_data_clear()
     for o in list(bpy.data.objects):
-        if o.type in ('LIGHT', 'CAMERA') or o.name.startswith('Prop') or o.name == 'SK_Rigger_Hands': bpy.data.objects.remove(o)
+        if o.type in ('LIGHT', 'CAMERA') or o.name.startswith('Prop') or o.name == 'SK_Rigger_Hands' or o.name == 'SK_Rigger_Cuffs' and 'SK_Tessera' in bpy.data.objects: bpy.data.objects.remove(o)
     with bpy.data.libraries.load(gunfile) as (src, dst): dst.objects = [n for n in src.objects if n.endswith(('BlackLacquer', 'Capstan'))]; dst.actions = list(src.actions)
     gun = bpy.data.objects.new('gun', None); sc.collection.objects.link(gun); body = None
     for o in dst.objects:
@@ -90,7 +90,7 @@ def stills(folder, gunfile, handfile, out, samples, names, item='lacquer'):
     for b in rig.pose.bones:
         for c in b.constraints: c.mute = True
     cloth = bpy.data.materials.new('Cloth'); b = cloth.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.030, .036, .042, 1); b.inputs['Roughness'].default_value = .85      # stand-in: the game dresses the cuffs
-    for s in bpy.data.objects['SK_Rigger_Cuffs'].material_slots: s.link = 'OBJECT'; s.material = cloth
+    for s in bpy.data.objects['SK_Rigger_Cuffs' if 'SK_Rigger_Cuffs' in bpy.data.objects else 'SK_Tessera'].material_slots: s.link = 'OBJECT'; s.material = cloth
     c = bpy.data.cameras.new('v'); c.sensor_width = 36; c.lens = 18 / np.tan(np.radians(76 / 2)); c.clip_start = 1; c.clip_end = 5000; cam = bpy.data.objects.new('v', c); cam.rotation_euler = (np.pi / 2, 0, 0); sc.collection.objects.link(cam); sc.camera = cam
     w = bpy.data.worlds.new('w'); sc.world = w; w.node_tree.nodes['Background'].inputs[0].default_value = (.16, .19, .23, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
     for at, power, size, rgb in (((-90, 30, 110), 6.0e5, 90, (1, .86, .66)), ((120, 90, 40), 2.4e5, 60, (.45, .75, 1)), ((10, -60, 60), 1.2e5, 80, (1, .95, .9))):

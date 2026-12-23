@@ -69,7 +69,8 @@ The pistol takes the Starling's place as weapon 1 of the clock trial.
 - Seen in Unreal on 22 December 2026: the game compiles, the import and its check pass, and the clock trial passes with the pistol in hand at the right size. The first import drew the gun at 1/100 size, so `bake.py` now exports in centimetres and the import checks bone scale.
 - Fixed and seen in Unreal on 23 December 2026: both hands stay outside the shell. The mottled barrel was screen-space reflections dragging the floor across the lacquer (`r.SSR.Quality 0` cleared it, the Lumen switches did not), so `SteamPistol.cpp` rests them while a steam gun is up.
 - Not good enough in that capture: the shot was a flat, solid wedge from the muzzle, and the steam opened in the air ahead of the gun. Both are rewritten (a fine streak that crosses the square, and two jets at the muzzle that may be drawn from 35 cm) and have NOT been compiled or seen in Unreal yet.
-- Still open: the wrist and arm rig is being fixed elsewhere. Nobody has listened to the sounds.
+- Both guns' holds are fitted to the Thenar hands (PR 25) with `grip.py --warm`. The deepest contact is 2.1 mm on this pistol and 3.0 mm on the Capstan. `SteamPistol.cpp` wears `SK_Thenar` and its sleeve when they are imported, and the older hands otherwise. Not seen in Unreal yet.
+- Still open: nobody has listened to the sounds.
 
 ## Capstan
 
