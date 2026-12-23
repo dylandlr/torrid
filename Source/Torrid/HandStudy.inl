@@ -595,7 +595,8 @@ struct FViewer
                 Rigger.Expression.Speak(P,false,true);
                 if(Rigger.Expression.Age==0.)Rigger.CueAge=0.;
             }
-            const double Feet=Rigger.Travel(P,Dt,Visible);
+            static const bool GaspBaseline=FParse::Param(FCommandLine::Get(),TEXT("GASPBaseline"));  // test branch: the bench stands the Rigger in frame
+            const double Feet=Rigger.Travel(P,Dt,Visible||(GaspBaseline&&P->RiggerGrounded));
             if(P->Region&&P->RiggerGrounded)Speed=Feet;
             Full=Rigger.Located&&P->RiggerView!=0;
         }

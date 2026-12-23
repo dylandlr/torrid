@@ -166,6 +166,7 @@
         }
         BenchTimes.Reset();
     }
+#include "GASPBench.inl"
     void RunBench()
     {
         if(FScreenshotRequest::IsScreenshotRequested())return;
@@ -210,6 +211,7 @@
             else if(Stop.Trade==-1)ReviewEye=BenchEyeB+Z(0,0,0)+(FRotator(0,BenchAimB.Yaw,0).Vector()*(Hold*28.));
             else ReviewAim.Yaw=BenchAimB.Yaw+2.5*FMath::Sin(Hold*.35);
         }
+        GaspBench(N,Index,K>=1.?Since-Travel:-1.,1./BenchRate);
         // The work at each stop happens once the camera has settled.
         if(FMath::IsNearlyEqual(Since,Travel+2.,1./(2*BenchRate)))
         {
@@ -224,6 +226,6 @@
                 else Operate(*Tap);
             }
         }
-        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Bench%05d.png"),N),true,false);
+        if(!GaspSkipShot(N))FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Bench%05d.png"),N),true,false);
         ++BenchFrame;
     }

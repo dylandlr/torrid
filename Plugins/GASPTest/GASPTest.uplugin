@@ -1,0 +1,11 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "GASP Test",
+	"Description": "Torrid | Isolated Game Animation Sample locomotion test: UEFN mannequin motion matching, sandbox character, Oakum retarget. Test-only, never shipped.",
+	"Category": "Torrid",
+	"EnabledByDefault": true,
+	"CanContainContent": true,
+	"Installed": false
+}

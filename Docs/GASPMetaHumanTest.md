@@ -472,3 +472,117 @@ tracked frame (three-quarter view) before `MetaHuman Identity Solve`; only
 the automatic front frame was used. Measurement script:
 Blender, `BVHTree.FromPolygons` in world space (an object-space BVH gives
 ~200 cm nonsense; the OBJ export is Y-up).
+
+## Results, 2026-12-23 evening: GASP inside Torrid's own `-game` run
+
+Done on DylPC in the `torrid-gasp` worktree between 21:29Z and 22:34Z of the
+shared `unreal` slot, with the owner's standing approvals and nothing under
+`Content/` (a junction into the main checkout) written.
+
+### How the sample got into Torrid
+
+- GASP's locomotion set lives in a content plugin, `Plugins/GASPTest`
+  (`/GASPTest/...`), never in the shared `Content/` junction. The editor's
+  Advanced Copy duplicates packages and rewrites every reference from
+  `/Game/...` to `/GASPTest/...` as it goes; a plain file copy would have left
+  2,500 packages pointing at paths that do not exist in Torrid.
+- Two things the copy needs that are not written down anywhere: several roots
+  are flattened into the target and collide (`IMC_Sandbox` was asked for at two
+  places and the whole copy refused), and a dependency keeps only the path
+  below the longest prefix it shares with the root. So the root is one
+  throwaway collector Blueprint at the content root (child actor components for
+  `SandboxCharacter_CMC` and `BP_Manny`, a mesh whose AnimBP defaults to the
+  mannequin retargeter), and every dependency lands at its `/Game`-relative
+  path. Game mode and player controller must not be child actors: they spawn
+  the game framework inside the construction script and crash the editor.
+  Torrid uses its own anyway.
+- Hard closure of that root: 2,094 packages; the copy wrote 2,529 assets,
+  2.65 GB (`Blueprints`, `Characters`, `Input`, `Levels`, `MetaHumans`, `Audio`,
+  `Misc`). In 5.9 the Python call wants a completion delegate as its third
+  argument, and the copies stay dirty until saved in chunks (one
+  `save_packages` over all 2,523 did nothing).
+- Plugins added to `Torrid.uproject` on the test branch only: PoseSearch,
+  Chooser, MotionWarping, AnimationWarping, AnimationLocomotionLibrary, Mover,
+  ChaosMover, AnimationLayering, MovieSceneAnimMixer, CurveExpression,
+  Locomotor, GameplayInteractions, SmartObjects, IKRig, RigLogic,
+  NetworkPrediction, and GASPTest itself. `TorridEditor` rebuilt in 47 s.
+
+### Oakum retarget chain, this time against Torrid's real assets
+
+Built by `Tools`-style Python in the Torrid editor into `/GASPTest/Oakum/`,
+reading `Content/Workshop/Player/Oakum/*` and writing nothing there:
+`IK_OakumRigger` (30 chains, pelvis root, Auto FBIK `AllOk`, four goals on
+arms and legs), `RTG_UEFN_to_Oakum` (30 of 30 chains mapped, target preview
+`SK_Rigger_Base`), `ABP_OakumRetarget` (default retargeter set, map cleared),
+`BP_Oakum` (base `SK_Rigger_Base` plus twelve leader-pose garment layers;
+Hands and Cuffs skipped, they sit on the 51-bone hands skeleton). The layers
+are rebound to the live base five frames after the child-actor swap, as the
+PIE test found necessary.
+
+### The hook: `Source/Torrid/GASPBench.inl`
+
+Flag-gated, included from `Benchmark.inl` inside the Old Chimes bench, one
+line each in `BoroughVisit.inl` (camera) and `HandStudy.inl` (Rigger
+visibility). Nothing changes without a flag.
+
+- `-GASPTest` spawns GASP's `SandboxCharacter_CMC` from the plugin with
+  `BP_Oakum` as the visual override and stands it 2.3 m ahead and 0.7 m to the
+  right of the bench camera, beside the vendor each stop looks at.
+- `-GASPBaseline` grounds today's procedural Oakum Rigger (`FPlayerJoints`) at
+  the same point. The plain bench never grounds the Rigger and the hand study
+  only initialises with `-HandsStudy`, so **the 8.14 ms "Torrid, Oakum
+  Rigger" number of 2026-12-22 had no Oakum body in frame** and is withdrawn.
+- `-GASPFace=<stop>` turns the camera onto the figure's head for one shot
+  during that stop's hold; `-GASPNoShots` keeps one bench still in sixty so the
+  profile measures the game and not PNG encoding (with a still every frame the
+  game thread sits at ~89 ms).
+
+### What did not work, honestly
+
+GASP's locomotion did not drive in Torrid. Torrid's streets have no collision
+floor for a character capsule (a ground trace from eye height never hits), and
+the controller-less input path never moved the character; the first GASP runs
+filmed it standing where it spawned, two metres up. The final runs carry the
+figure to each stop with physics off, so motion matching runs on a standing
+figure and the walk itself is not exercised here. A real locomotion test needs
+either collision on the street blocks or a scripted route that moves the
+character by hand, as the PIE test did.
+
+### Numbers, same flags both runs
+
+Midday, 1280x720 windowed, fixed 12 fps timestep, `-GASPNoShots`, 3,600
+frames, one figure beside the vendors. Wall time per frame reported by the
+bench at each stop (mean ms; stop 0 includes loading and is left out of the
+average). Stray `UnrealEditor` pid 83312 (another thread's `-game` run from
+01:49Z, idle) was alive during every measurement; nothing else ran.
+
+| Stop | Procedural Rigger (`-Rigger -HandsStudy -GASPBaseline`) | GASP Oakum (`-GASPTest`) |
+|---|---|---|
+| Market row | 8.58 | 9.40 |
+| Orso's counter | 7.51 | 7.55 |
+| Ice cart | 7.19 | 7.27 |
+| Pear house | 7.68 | 7.81 |
+| Pottery | 7.50 | 7.56 |
+| Instruments | 8.92 | 8.37 |
+| Public tap | 6.82 | 6.79 |
+| Skyline | 5.96 | 6.22 |
+| **Mean, stops 1 to 8** | **7.52** | **7.62** |
+
+One tenth of a millisecond apart, inside run-to-run noise: in Torrid's own
+frame the retargeted motion-matching figure costs no more than the procedural
+one. CSV profiles of both runs are kept beside the stills; their rows are
+ragged (the profiler writes a varying column set), so the per-stop bench times
+above are the figures to quote.
+
+### Face comparison
+
+Both figures wear the same `SK_Rigger_Face` plate, so the two face shots at
+Orso's counter show the same brass mask; the GASP one sits on GASP's idle pose,
+the Rigger's on `FPlayerJoints`. Neither has a MetaHuman head in the game. The
+MetaHuman identity heads from the morning (`face3_MH_OakumLeather*`,
+`face3_MH_Orso*`) remain editor renders only; putting one on the in-game figure
+is a separate piece of work.
+
+Stills, face shots, profiles and bench lines of the final pair, plus one still
+each from the first (invalid) pair: `Previews/Studio/GASPTest/RealGame/`
+(local, git-ignored). Earlier run folders stay in the session scratch.

@@ -157,7 +157,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         Eye->SetFieldOfView(Fov);return;
     }
 #if !UE_BUILD_SHIPPING
-    if(R.ReviewFov>0){At=R.ReviewEye;Angle=R.ReviewAim;Fov=R.ReviewFov;Eye->SetFieldOfView(Fov);return;}
+    if(R.ReviewFov>0){At=R.ReviewEye;Angle=R.ReviewAim;Fov=R.ReviewFov;Eye->SetFieldOfView(Fov);R.GaspPlaceRigger();return;}
     if(R.StudyLens>0 && R.Floor<0 && !R.Cab)Fov=R.StudyLens;
     if(R.Inspecting && !R.Cab)Fov=24.f;
 #endif
