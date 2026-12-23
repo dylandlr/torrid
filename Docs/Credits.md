@@ -8,6 +8,10 @@ The art direction pairs a sunlit canal market with a submerged clockwork chapel.
 
 The four principal characters’ synthetic voices were rendered offline with [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone. Iona uses F3, Mara F2, Sef M5 and the Keeper F5. Their dialogue comprises 42 subtitled conversation lines. The Ninth Bell adds five voice cues. The game ships with rendered recordings and runs offline. The arena uses visual prompts and wave counters. The original instrumental scores, ambiences and effects were composed and synthesized for the game. The trailer combines *A Day of Rain* with the rhythmic cue from The Ninth Bell. The moths, four pieces of gear, flasks and spell effects were built in Blender for this encounter.
 
+## The Measure of Rain
+
+The orchestral score is written and rendered in Python from recorded instruments. Its piano is [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, in the [FLAC remap by kinwie](https://sfzinstruments.github.io/pianos/salamander/), under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Selected notes were resampled, retuned, edited, equalized, spatialized and mixed with the ensemble. The other instruments come from the [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) and the [Versilian Community Sample Library](https://versilian-studios.com/vcsl/), both CC0. No endorsement by the performers is implied.
+
 ## The Six Wards and the Six Islands
 
 The street plan, 18 ground floors, 19 upper rooms and articulated cast were built locally in Blender. Unreal handles 14 house lifts, the survey map, the blue-zero investigation, six neighbourhood cases and three Brassworks trials. The 22 residents make 95 stops on their rounds. Each carries an object suited to their trade. Their movement and work cues use 48 locally synthesized sounds. The district soundscapes include looms, bells and birds.
