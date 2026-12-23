@@ -386,7 +386,7 @@ int main()
         const FVector T=Seen(P,Tip[S]),K=Seen(P,Knuckle[S]),X=Seen(P,IndexTip[S]),B=Seen(P,Thumb[S]);
         CHECK(T.X<K.X-1&&T.Z>-40&&T.Z<-37&&std::fabs(T.Y-K.Y)<.5);       // the fingertip is back over the palm, on it
         CHECK(X.X<K.X-1&&X.Z>-40.5&&X.Z<-36.5);
-        CHECK(B.Z>T.Z+2&&(S?1:-1)*(B.Y-(S?18:-18))<2);                   // the thumb lies outside the fingers, across to the middle one
+        CHECK((S?1:-1)*(B.Y-X.Y)>1&&Apart(B,X)<6);                        // the thumb lies along the outer side of the index
         CHECK(Apart(Seen(P,Wrist[S]),Seen(Ref.Rest,Wrist[S]))<1e-9);
         double Old=0;
         for(int I=0;I<=20;++I){const double D=Apart(Seen(Try({0,0,0,0,0,0,0,0,I/20.}),Tip[S]),Seen(Ref.Rest,Tip[S]));CHECK(D-Old<4);Old=D;}

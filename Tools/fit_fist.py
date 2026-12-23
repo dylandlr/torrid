@@ -53,7 +53,6 @@ def signed(a,b,bn):
     return np.where((s0<0)&(dd<.7),-np.minimum(-s0,dd+.05),np.where(dd<.12,np.maximum(s0,0),dd))
 import os
 PIP=float(os.environ.get('PIP','114'));PRI={'index':(82,PIP,50),'middle':(86,PIP,52),'ring':(86,PIP-2,52),'pinky':(84,PIP-6,48)}
-DY=float(os.environ.get('DY','1.4'));DX=float(os.environ.get('DX','1.6'))
 def unpack(x):
     A={};k=0
     for d in F:A[d]=[(x[k],0,x[k+3]),(x[k+1],0,x[k+4]),(x[k+2],0,0)];k+=5
@@ -75,26 +74,21 @@ def fit_fingers():
     x0=[];[x0.extend([*PRI[d],l,0]) for d,l in zip(F,(-8,-3,3,8))]
     s=least_squares(rf,x0,diff_step=.03,x_scale=10.,max_nfev=25);return unpack(s.x),s
 def rt(x,A,S,fv,fn):
-    A=dict(A);A['thumb']=[tuple(x[:3]),(x[3],x[4],0),(x[5],x[6],0)];o=[]
-    T={j:pose(A,SET['thumb',j]) for j in(1,2,3)}
-    B=bones(A)
-    g=soft(signed(T[3][0],*S['index',2]),6);o.append((4 if g<0 else 2)*(g+.04))
-    g=soft(signed(T[3][0],*S['middle',2]),6);o.append((4 if g<0 else 1.2)*(g+.04))
-    for j in(1,2,3):
-        s=signed(T[j][0],fv,fn);o.append(10*min(0,soft(s,4)+.1))
-    R=B['thumb_03.R'][0];o.append(1.2*min(0,(R@NAIL)[2]-.75))
-    tip=R@P['thumb'][3]+B['thumb_03.R'][1];mm=.5*(S['middle',2][0].mean(0));c=S['middle',2][0].mean(0);o.append(1.0*(tip[0]-c[0]-DX));o.append(1.0*(tip[1]-c[1]-DY))
-    o+=list(.003*np.array(x[:3]))+[.01*(x[3]-20),.03*x[4],.01*(x[5]-35),.03*x[6]]
-    for v,l,h in((x[0],-10,50),(x[1],-30,60),(x[2],-75,30),(x[3],0,60),(x[5],0,70),(x[4],-12,12),(x[6],-12,12)):o.append(.08*(min(0,v-l)+max(0,v-h)))
+    """The thumb lies along the side of the index, over the hollow of its curl, with the nail outward."""
+    a=dict(A);a['thumb']=[tuple(x[:3]),(x[3],x[4],0),(x[5],x[6],0)];o=[];T={j:pose(a,SET['thumb',j]) for j in(1,2,3)};B=bones(a)
+    at=lambda j,p:B[f'index_0{j}.R'][0]@P['index'][p]+B[f'index_0{j}.R'][1]
+    c=np.mean([at(1,0),at(1,1),at(2,2),at(3,3)],0);side=[np.vstack([S['index',j][q] for j in(1,2,3)]) for q in(0,1)]
+    g=soft(signed(T[3][0],*side),6);o.append((4 if g<0 else 2)*(g+.05))
+    for j in(1,2,3):o.append(10*min(0,soft(signed(T[j][0],fv,fn),4)+.1))
+    pad=T[3][0].mean(0);o+=[pad[1]-c[1]-.4,pad[2]-c[2],1.5*min(0,(B['thumb_03.R'][0]@NAIL)[0]-.6)]
+    o+=list(.004*np.array(x[:3]))+[.01*(x[3]-15),.03*x[4],.01*(x[5]-15),.03*x[6]]
+    for v,l,h in((x[0],-20,50),(x[1],-40,60),(x[2],-75,40),(x[3],-5,60),(x[5],-10,70),(x[4],-12,12),(x[6],-12,12)):o.append(.08*(min(0,v-l)+max(0,v-h)))
     return np.array(o)
 i=(dom=='thumb_03.R');PREV=[(25,1,-38),(6,16,0),(-17,21,0)];NAIL=(J('thumb',PREV[0])@J('thumb',PREV[1])@J('thumb',PREV[2])).T@np.array([.7,0,.7])   # the nail's side of the thumb in the bind; refined below
-def fit_thumb(A,n=12):
+def fit_thumb(A):
     S={k:pose(A,I) for k,I in SET.items() if k[0]!='thumb'};fv=np.vstack([v[0] for v in S.values()]);fn=np.vstack([v[1] for v in S.values()])
-    g=np.random.default_rng(4);best=None
-    for k in range(n):
-        x0=[g.uniform(0,50),g.uniform(-10,60),g.uniform(-60,40),20,0,35,0]
-        s=least_squares(rt,x0,args=(A,S,fv,fn),diff_step=.05,x_scale=10.,max_nfev=25)
-        if best is None or s.cost<best.cost:best=s
+    # Started from a compact pose: from random ones the thumb also fits, but sticks out more.
+    best=least_squares(rt,[-9,20,5,29,7,51,-1],args=(A,S,fv,fn),diff_step=.05,x_scale=10.,max_nfev=25)
     x=best.x;A=dict(A);A['thumb']=[tuple(x[:3]),(x[3],x[4],0),(x[5],x[6],0)];return A,best.cost
 def report(A):
     S={k:pose(A,I) for k,I in SET.items()};pv,pn=PV;r={}
