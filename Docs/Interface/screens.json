@@ -1,0 +1,602 @@
+[
+  {
+    "file": "Title.png",
+    "title": "Title",
+    "note": "An orrery hangs over the abyss. Select a new story or open a saved file.",
+    "group": "Menus"
+  },
+  {
+    "file": "EmptyFiles.png",
+    "title": "Empty story files",
+    "note": "Three unused slots in a fresh test profile.",
+    "group": "Menus"
+  },
+  {
+    "file": "Files.png",
+    "title": "Story files",
+    "note": "Three test saves under the red sails of the ferry.",
+    "group": "Menus"
+  },
+  {
+    "file": "Continue.png",
+    "title": "Continue",
+    "note": "Title screen with a story in progress.",
+    "group": "Menus"
+  },
+  {
+    "file": "SaveUnavailable.png",
+    "title": "Save unavailable",
+    "note": "Simulated storage warning on the title screen.",
+    "group": "Menus"
+  },
+  {
+    "file": "Settings.png",
+    "title": "Settings",
+    "note": "Camera, audio, input and navigation settings.",
+    "group": "Menus"
+  },
+  {
+    "file": "Pad.png",
+    "title": "Controller settings",
+    "note": "The map marks the navigation setting. Controller prompts are active.",
+    "group": "Menus"
+  },
+  {
+    "file": "Confirm.png",
+    "title": "Start over",
+    "note": "Confirmation before replacing a story.",
+    "group": "Menus"
+  },
+  {
+    "file": "Opening.png",
+    "title": "Opening film",
+    "note": "Playback with the skip control visible.",
+    "group": "Menus"
+  },
+  {
+    "file": "OriginClerk.png",
+    "title": "City clerk",
+    "note": "The city clerk is selected beside an inkwell, quill and seal.",
+    "group": "Story"
+  },
+  {
+    "file": "OriginRigger.png",
+    "title": "Canal rigger",
+    "note": "A rope and block accompany the canal rigger’s trade.",
+    "group": "Story"
+  },
+  {
+    "file": "OriginMedic.png",
+    "title": "Ward medic",
+    "note": "The ward medic’s phial and the controller bindings.",
+    "group": "Story"
+  },
+  {
+    "file": "Intro.png",
+    "title": "The clerk’s summons",
+    "note": "The clerk’s book and the summons to the observatory.",
+    "group": "Story"
+  },
+  {
+    "file": "Walk.png",
+    "title": "The Exchange",
+    "note": "Exploration compass and contextual controls.",
+    "group": "Story"
+  },
+  {
+    "file": "Saved.png",
+    "title": "Story saved",
+    "note": "Checkpoint feedback at the Exchange.",
+    "group": "Story"
+  },
+  {
+    "file": "SaveFailed.png",
+    "title": "Save failed",
+    "note": "Simulated write failure during play.",
+    "group": "Story"
+  },
+  {
+    "file": "Pause.png",
+    "title": "Intermission",
+    "note": "Resume, journal, settings and save options.",
+    "group": "Story"
+  },
+  {
+    "file": "Listen.png",
+    "title": "Listen",
+    "note": "Landmark names and bearings while listening.",
+    "group": "Story"
+  },
+  {
+    "file": "Prompt.png",
+    "title": "Approach Iona",
+    "note": "Interaction prompt near the auctioneer.",
+    "group": "Story"
+  },
+  {
+    "file": "Iona.png",
+    "title": "Iona",
+    "note": "Live dialogue with the auctioneer.",
+    "group": "Story"
+  },
+  {
+    "file": "Lens.png",
+    "title": "Through the lens",
+    "note": "The memory viewpoint and its action bar.",
+    "group": "Story"
+  },
+  {
+    "file": "Book.png",
+    "title": "Field journal",
+    "note": "Objectives and current position at the Exchange.",
+    "group": "Journal"
+  },
+  {
+    "file": "BookLeaf.png",
+    "title": "Later entries",
+    "note": "Second leaf of the journal.",
+    "group": "Journal"
+  },
+  {
+    "file": "Inventory.png",
+    "title": "Personal effects",
+    "note": "Inventory before finding the pear stone.",
+    "group": "Journal"
+  },
+  {
+    "file": "Seed.png",
+    "title": "Pear stone",
+    "note": "Both illustrated personal effects.",
+    "group": "Journal"
+  },
+  {
+    "file": "Spent.png",
+    "title": "Spent and given items",
+    "note": "Unavailable items have a separate visual state.",
+    "group": "Journal"
+  },
+  {
+    "file": "FinderNear.png",
+    "title": "Glass plate camera",
+    "note": "Off-target reticle with a directional hint.",
+    "group": "Photography"
+  },
+  {
+    "file": "Finder.png",
+    "title": "In focus",
+    "note": "The orrery is framed for exposure.",
+    "group": "Photography"
+  },
+  {
+    "file": "Album.png",
+    "title": "Four views of Vey",
+    "note": "The album displays the actual photograph taken with the in-game camera.",
+    "group": "Photography"
+  },
+  {
+    "file": "AlbumUnfound.png",
+    "title": "Missing plate",
+    "note": "The camera hint remains available before a plate is recorded.",
+    "group": "Photography"
+  },
+  {
+    "file": "Deck.png",
+    "title": "Little Mercy",
+    "note": "The ferry deck shows the search objective and controls to interact or return to Vey.",
+    "group": "Districts"
+  },
+  {
+    "file": "DeckBook.png",
+    "title": "Deck plan",
+    "note": "Journal and live positions on the Little Mercy.",
+    "group": "Districts"
+  },
+  {
+    "file": "Vault.png",
+    "title": "Undercroft",
+    "note": "Advice and controls underground.",
+    "group": "Districts"
+  },
+  {
+    "file": "VaultBook.png",
+    "title": "Undercroft plan",
+    "note": "The Undercroft map marks the bridge, the Keeper and the two cistern controls.",
+    "group": "Districts"
+  },
+  {
+    "file": "Market.png",
+    "title": "Dry Quay",
+    "note": "Copper balance and market navigation.",
+    "group": "Districts"
+  },
+  {
+    "file": "Crouch.png",
+    "title": "Stealth",
+    "note": "The Heron’s attention meter while crouching.",
+    "group": "Districts"
+  },
+  {
+    "file": "Threat.png",
+    "title": "Heron nearby",
+    "note": "The detection gauge rises while standing in view of a guard.",
+    "group": "Districts"
+  },
+  {
+    "file": "Alarm.png",
+    "title": "Archive locked",
+    "note": "The alert state uses a warning label as well as colour.",
+    "group": "Districts"
+  },
+  {
+    "file": "MarketBook.png",
+    "title": "Market streets",
+    "note": "Dry Quay journal map and street layout.",
+    "group": "Districts"
+  },
+  {
+    "file": "Wards.png",
+    "title": "Six Wards",
+    "note": "District compass, lift and tracking shortcuts.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "StreetMap.png",
+    "title": "The Empty Seat",
+    "note": "Records, wards and the live street map.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "Residents.png",
+    "title": "Residents of Vey",
+    "note": "The directory pairs each resident with their trade.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "Follow.png",
+    "title": "Tracking a resident",
+    "note": "The highlighted resident and route on the same map.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "Postcard.png",
+    "title": "Postcard camera",
+    "note": "The unobstructed city camera and its framing guides.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "Loft.png",
+    "title": "Upper room",
+    "note": "The ward plan marks the cloth rabbit, the house lift and your position.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "LoftFound.png",
+    "title": "Examined record",
+    "note": "The entry and room plan after a discovery.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "Bridge.png",
+    "title": "Service bridge",
+    "note": "Route between the two house lifts.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "Workshop.png",
+    "title": "Workshop trial",
+    "note": "The trial available on a workshop floor.",
+    "group": "Six Wards"
+  },
+  {
+    "file": "Port.png",
+    "title": "Port streets",
+    "note": "Navigation and transport shortcuts at the harbour.",
+    "group": "Harbour"
+  },
+  {
+    "file": "Chart0.png",
+    "title": "Islands",
+    "note": "Petition signatures and district destinations.",
+    "group": "Harbour"
+  },
+  {
+    "file": "Chart1.png",
+    "title": "Addresses",
+    "note": "Shop addresses and the counter record at the selected location.",
+    "group": "Harbour"
+  },
+  {
+    "file": "Chart2.png",
+    "title": "People",
+    "note": "Residents and their current activities.",
+    "group": "Harbour"
+  },
+  {
+    "file": "Chart3.png",
+    "title": "Favours",
+    "note": "Crew relationships and pending requests.",
+    "group": "Harbour"
+  },
+  {
+    "file": "Shop.png",
+    "title": "Shop floor plan",
+    "note": "The Fish Auction floor plan marks the double weight, your position and the door.",
+    "group": "Harbour"
+  },
+  {
+    "file": "Cab.png",
+    "title": "Steam cab",
+    "note": "The cab speedometer, passenger instruction and local island chart.",
+    "group": "Harbour"
+  },
+  {
+    "file": "CabInside.png",
+    "title": "Cab view",
+    "note": "Second driving viewpoint with the controller legend.",
+    "group": "Harbour"
+  },
+  {
+    "file": "Boat.png",
+    "title": "Canal launch",
+    "note": "A moving dial tracks launch speed. The island chart marks the route.",
+    "group": "Harbour"
+  },
+  {
+    "file": "BoatInside.png",
+    "title": "Launch view",
+    "note": "Second viewpoint on the water.",
+    "group": "Harbour"
+  },
+  {
+    "file": "Bell.png",
+    "title": "Combat",
+    "note": "The paired dials show vitality and charge during the first flight.",
+    "group": "The Ninth Bell"
+  },
+  {
+    "file": "Still.png",
+    "title": "Time held",
+    "note": "The time-stopping ability and its charge cost.",
+    "group": "The Ninth Bell"
+  },
+  {
+    "file": "BellPause.png",
+    "title": "Trial paused",
+    "note": "Pause controls inside the arena.",
+    "group": "The Ninth Bell"
+  },
+  {
+    "file": "Defeat.png",
+    "title": "Defeat",
+    "note": "The retry and leave controls after the clock falls silent.",
+    "group": "The Ninth Bell"
+  },
+  {
+    "file": "Victory.png",
+    "title": "Victory",
+    "note": "The return action and reward after the final flight.",
+    "group": "The Ninth Bell"
+  },
+  {
+    "file": "ArchiveEmpty.png",
+    "title": "Collected endings",
+    "note": "The archive before any memories are unlocked.",
+    "group": "Endings"
+  },
+  {
+    "file": "Archive.png",
+    "title": "Unlocked memories",
+    "note": "The archive with all seven outcomes and variant memories.",
+    "group": "Endings"
+  },
+  {
+    "file": "End.png",
+    "title": "After the sale",
+    "note": "Closing choices for a completed story.",
+    "group": "Endings"
+  },
+  {
+    "file": "EndingView.png",
+    "title": "Closing view",
+    "note": "Letterboxed view before the ending summary.",
+    "group": "Endings"
+  },
+  {
+    "file": "Letter.png",
+    "title": "A letter from the quay",
+    "note": "The ending with the additional letter.",
+    "group": "Endings"
+  },
+  {
+    "file": "Region-Ash.png",
+    "title": "Kettle Mile",
+    "group": "Greater Vey",
+    "note": "Street prompts and the five listening points."
+  },
+  {
+    "file": "Region-Listen.png",
+    "title": "Testimony",
+    "group": "Greater Vey",
+    "note": "Listening at the first stop displays its account and marks it heard."
+  },
+  {
+    "file": "Region-Tram.png",
+    "title": "Regional tram",
+    "group": "Greater Vey",
+    "note": "The selection, journey distances and local street plan share one screen."
+  },
+  {
+    "file": "Region-Orr.png",
+    "title": "Orr & Finch",
+    "group": "Greater Vey",
+    "note": "The counter offers a numbered claim."
+  },
+  {
+    "file": "Region-Receipt.png",
+    "title": "Claim receipt",
+    "group": "Greater Vey",
+    "note": "Nib stamps the claim and sends the player to Nine Reeds."
+  },
+  {
+    "file": "Region-Reeds.png",
+    "title": "Nine Reeds",
+    "group": "Greater Vey",
+    "note": "The workshop exchanges the claim for a sample."
+  },
+  {
+    "file": "Region-Phial.png",
+    "title": "Pressure phial",
+    "group": "Greater Vey",
+    "note": "Sef tells you to return the phial to Nib before the pressure drops."
+  },
+  {
+    "file": "Region-Address.png",
+    "title": "Street address",
+    "group": "Greater Vey",
+    "note": "The entry prompt names the building under the cursor."
+  },
+  {
+    "file": "Region-Lobby.png",
+    "title": "Ground floor",
+    "group": "Greater Vey",
+    "note": "Inside a building, the address and room replace the district coordinates."
+  },
+  {
+    "file": "Region-Lift.png",
+    "title": "Lift selector",
+    "group": "Greater Vey",
+    "note": "Choose a floor by number or move the dial ten floors at a time."
+  },
+  {
+    "file": "Region-Upper.png",
+    "title": "Upper floor",
+    "group": "Greater Vey",
+    "note": "The address remains visible as the destination changes."
+  },
+  {
+    "file": "Region-Gauge.png",
+    "title": "Well pressure",
+    "group": "Greater Vey",
+    "note": "The well display shows the number of lit lamps and the valve control."
+  },
+  {
+    "file": "Region-Valve.png",
+    "title": "Pressure test",
+    "group": "Greater Vey",
+    "note": "The same indicator reports progress after the valve opens."
+  },
+  {
+    "file": "Region-Street.png",
+    "title": "Tram hall",
+    "group": "Greater Vey",
+    "note": "A street view with navigation and automata controls."
+  },
+  {
+    "file": "Region-Guide.png",
+    "title": "Service directions",
+    "group": "Greater Vey",
+    "note": "The automata locator points toward a working machine."
+  },
+  {
+    "file": "Region-Bench.png",
+    "title": "Service casing",
+    "group": "Greater Vey",
+    "note": "Inspect the exterior and orbit the machine."
+  },
+  {
+    "file": "Region-Movement.png",
+    "title": "Winding train",
+    "group": "Greater Vey",
+    "note": "Removing the casing exposes the working mechanism."
+  },
+  {
+    "file": "Region-Loupe.png",
+    "title": "Cicada loupe",
+    "group": "Greater Vey",
+    "note": "The lens isolates a mechanical insect at the tram hall."
+  },
+  {
+    "file": "Region-Detail.png",
+    "title": "Magnified loupe",
+    "group": "Greater Vey",
+    "note": "The same insect through the high magnification lens."
+  },
+  {
+    "file": "Region-Hoopoe.png",
+    "title": "Signal post",
+    "group": "Greater Vey",
+    "note": "A nearby bird can be wound for a pressure reading."
+  },
+  {
+    "file": "Region-Signal.png",
+    "title": "Pressure signal",
+    "group": "Greater Vey",
+    "note": "The hoopoe reports the state of the mains."
+  },
+  {
+    "file": "Region-Cab.png",
+    "title": "Greater Vey cab",
+    "group": "Greater Vey",
+    "note": "The road view carries speed, brake and parking controls."
+  },
+  {
+    "file": "Region-Grate.png",
+    "title": "Sewer entrance",
+    "group": "Greater Vey",
+    "note": "The hatch offers a descent to the dry sewer."
+  },
+  {
+    "file": "Region-Sewer.png",
+    "title": "Eighteen cups",
+    "group": "Greater Vey",
+    "note": "The underground route shows the area, depth and records found."
+  },
+  {
+    "file": "Region-Cache.png",
+    "title": "Ration cache",
+    "group": "Greater Vey",
+    "note": "The cache gives the player an inspection prompt."
+  },
+  {
+    "file": "Region-Record.png",
+    "title": "Recovered record",
+    "group": "Greater Vey",
+    "note": "Reading the cache reveals the first entry."
+  },
+  {
+    "file": "Region-Decision.png",
+    "title": "Who gets an address?",
+    "group": "Greater Vey",
+    "note": "The ledger puts the cost of both choices alongside the register."
+  },
+  {
+    "file": "Region-Order.png",
+    "title": "Repair order",
+    "group": "Greater Vey",
+    "note": "The families keep their hiding place, but the broker still takes a cup from each delivery."
+  },
+  {
+    "file": "Region-Docket.png",
+    "title": "Market docket",
+    "group": "Greater Vey",
+    "note": "A stall presents its docket and the number of trades recorded."
+  },
+  {
+    "file": "Region-Slip.png",
+    "title": "Read docket",
+    "group": "Greater Vey",
+    "note": "The trade entry appears over the market scene."
+  },
+  {
+    "file": "Region-Tap.png",
+    "title": "Water fixture",
+    "group": "Greater Vey",
+    "note": "A working tap offers a drink."
+  },
+  {
+    "file": "Region-Draw.png",
+    "title": "Water drawn",
+    "group": "Greater Vey",
+    "note": "The fixture confirms the draw."
+  }
+]

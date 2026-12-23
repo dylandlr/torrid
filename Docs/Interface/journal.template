@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101c26">
+<title>Torrid · Field journal</title>
+<style>__style__</style>
+<noscript><style>.crown,#foot,#detail,#scene,#rail,#reading-top{display:none}#view,#reading,#book .chapter{display:block}</style></noscript>
+</head>
+<body class="vey-shell">
+__symbols__
+<header class="crown">
+ <a class="vey-word" href="#journal" aria-label="Torrid journal home">__brand__Torrid</a>
+ <nav id="tabs" aria-label="Field journal"></nav>
+ <div class="tools">
+ <button id="save" aria-label="Bookmark chapter" title="Bookmark chapter" aria-pressed="false"><svg class="vey-glyph"><use href="#i-flag"/></svg></button>
+ <button id="options" aria-label="Reading settings" title="Reading settings"><svg class="vey-glyph"><use href="#i-settings"/></svg></button>
+ </div>
+</header>
+<main id="view">
+ <div id="scene" aria-hidden="true"></div>
+ <aside id="rail">
+  <div class="railhead"><span class="vey-eyebrow" id="group">Campaign</span><span id="count"></span></div>
+  <nav id="entries" aria-label="Entries"></nav>
+  <div id="rail-tip"></div>
+ </aside>
+ <div id="detail">
+  <div id="corner" aria-hidden="true"></div>
+  <div id="figure"></div>
+  <div id="copy" aria-live="polite"></div>
+ </div>
+ <div id="reading">
+  <div id="reading-top"><a id="toc" href="#journal"><svg class="vey-glyph"><use href="#i-back"/></svg> Journal</a><div><button id="smaller" aria-label="Smaller text">A−</button><button id="larger" aria-label="Larger text">A+</button><button id="paper" aria-label="Switch reading theme"><svg class="vey-glyph"><use href="#i-sun"/></svg></button></div></div>
+  <article id="book">__manuscript__<nav class="turn" aria-label="Read more"></nav></article>
+ </div>
+</main>
+<footer id="foot"></footer>
+<dialog id="loupe" aria-labelledby="caption">
+ <div class="loupe-bar"><h2 id="caption"></h2>
+ <button id="zoomout" aria-label="Zoom out">−</button><button id="fit" title="Fit artwork">Fit</button><button id="zoomin" aria-label="Zoom in">+</button>
+ <form method="dialog"><button aria-label="Close artwork" title="Close artwork"><svg class="vey-glyph"><use href="#i-close"/></svg></button></form></div>
+ <div id="glass" tabindex="0" role="region" aria-label="Artwork. Use arrow keys or drag to pan"><img id="original" draggable="false" alt=""></div>
+</dialog>
+<dialog id="settings" aria-labelledby="stitle" class="vey-panel">
+ <form method="dialog"><button class="close" title="Close" aria-label="Close"><svg class="vey-glyph"><use href="#i-close"/></svg></button></form>
+ <div class="vey-eyebrow">Torrid &ensp; / &ensp; Journal</div>
+ <h2 id="stitle">Reading settings</h2>
+ <label>Type size <select id="typesize"><option value="0">Compact</option><option value="1">Standard</option><option value="2">Large</option><option value="3">Extra large</option></select></label>
+ <label>Page <select id="sheet"><option value="paper">Ivory paper</option><option value="night">Night blue</option></select></label>
+ <label>Reduce motion <input id="still" type="checkbox"></label>
+ <div id="bookmark"></div>
+ <button id="print" class="vey-button"><svg class="vey-glyph"><use href="#i-print"/></svg>Print campaign</button>
+</dialog>
+<script type="application/json" id="content">__data__</script>
+<script type="application/json" id="plates">__plates__</script>
+<script>__script__</script>
+</body></html>
