@@ -559,6 +559,21 @@ void ATidePawn::BellTest()
             NoTarget,Still,PauseOK,Toll,Slip,Clean);
         StartBell(true);InputStep=1;
     }
+    if(FParse::Param(FCommandLine::Get(),TEXT("LacquerShots")))
+    {
+        // The pistol alone, one saved picture a frame at 60 steps a second: hold, two shots, an early reload, hold.
+        const int Step=InputStep++-1;
+        if(Step<300)
+        {
+            View={2,0,0};
+            BellStep(1.f/60,Step==110?10:0,Step==40||Step==75);
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
+            return;
+        }
+        UE_LOG(LogTemp,Display,TEXT("TORRID LACQUER SHOTS clip=%d load=%.2f"),Bell.Clip,Bell.Load);
+        bShotDone=true;InputTime=Clock;
+        return;
+    }
     if(InputStep<=120){BellDemo(InputStep-1);InputStep++;return;}
     if(InputStep++<133)return;
     FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots/Bell.png"),true,false);
