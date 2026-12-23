@@ -38,7 +38,13 @@ if NECK:
     TRIANGLES = [85487, 21906, 4932]
 SIZE = [19.56, 26.01, 37.10] if NECK else [20.14, 26.01, 35.43]     # cm
 LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.50'))      # agreed range 0.50 to 0.68
-LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.03'))  # the sky light tints the far lens through this
+LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.25'))
+LENS_DOME = float(os.environ.get('TORRID_LENS_DOME', '0.45'))          # how far the normal leans out at the rim: 0.45 is 24 degrees
+# The glass is flat, so from the side it mirrored one patch of sky as a plain disc. These are the middle of each lens in the texture
+# (V down, as in Unreal) and the centimetres one unit of it spans, for LOD0 to LOD2 of builds e11 to e13. The normal leans outwards
+# from there. A lens found nowhere in this list keeps its flat normal.
+LENS_UV = ((0.24006, 0.52812, 184.5), (0.42790, 0.66417, 204.0), (0.45109, 0.27435, 83.9),
+           (0.02235, 0.25608, 92.9), (0.83558, 0.36134, 79.0), (0.32284, 0.18816, 71.4))
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log
 
@@ -58,8 +64,10 @@ def sha(path):
 
 if BUILD not in ('e9', 'e10', 'e11', 'e13'):
     fail('unknown helmet build ' + BUILD)
-if not 0.0 <= LENS_SPECULAR <= 0.25:
-    fail('lens specular %s is outside 0 to 0.25' % LENS_SPECULAR)
+if not 0.0 <= LENS_SPECULAR <= 0.5:
+    fail('lens specular %s is outside 0 to 0.5' % LENS_SPECULAR)
+if not 0.0 <= LENS_DOME <= 1.0:
+    fail('lens dome %s is outside 0 to 1' % LENS_DOME)
 if not 0.5 <= LENS_OPACITY <= 0.68:
     fail('lens opacity %s is outside 0.50 to 0.68' % LENS_OPACITY)
 
@@ -165,21 +173,47 @@ for lod in [lod for _, lod in TEXSETS]:
 lens = new_asset('M_SmokyLensGlass', DEST + '/Materials', unreal.Material, unreal.MaterialFactoryNew())
 mel.delete_all_material_expressions(lens)            # rebuilt on every import, so a changed value takes effect
 lens.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
-lens.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
+# TLM_SURFACE has no direct highlights. This mode has them, from the sun and the street lamps.
+lens.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+lens.set_editor_property('screen_space_reflections', True)   # reflects what is on screen; fades out above roughness 0.30
 lens.set_editor_property('two_sided', False)
 def const(v, x, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionConstant, x, y); e.set_editor_property('r', v); return e
 c3 = mel.create_material_expression(lens, unreal.MaterialExpressionVectorParameter, -400, -200)
 c3.set_editor_property('parameter_name', 'Tint')
 c3.set_editor_property('default_value', unreal.LinearColor(0.010, 0.012, 0.011, 1.0))
-LENS = {'Opacity': LENS_OPACITY, 'Specular': LENS_SPECULAR, 'Roughness': 0.16}
+LENS = {'Opacity': LENS_OPACITY, 'Specular': LENS_SPECULAR, 'Roughness': 0.16, 'Dome': LENS_DOME}
 def param(name, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionScalarParameter, -400, y)
     e.set_editor_property('parameter_name', name)
     e.set_editor_property('default_value', LENS[name])
     return e
+def formula(code, inputs, kind, y):
+    e = mel.create_material_expression(lens, unreal.MaterialExpressionCustom, -150, y)
+    e.set_editor_property('code', code)
+    e.set_editor_property('output_type', kind)
+    pins = []
+    for name in inputs:
+        pin = unreal.CustomInput(); pin.set_editor_property('input_name', name)
+        pins.append(pin)
+    e.set_editor_property('inputs', pins)
+    for name, source in inputs.items():
+        if not mel.connect_material_expressions(source, '', e, name):
+            fail('could not wire the lens %s' % name)
+    return e
+def plain(cls, y):
+    return mel.create_material_expression(lens, cls, -400, y)
+dome = formula('float2 d = 0; float near = 3.0; ' + ' '.join(
+    'd = length((UV - float2(%.5f, %.5f)) * %.1f) < near ? (UV - float2(%.5f, %.5f)) * %.1f : d;' % (u, v, k, u, v, k) for u, v, k in LENS_UV)
+    + ' return normalize(float3(d / 2.3 * Dome, 1));',
+    {'UV': plain(unreal.MaterialExpressionTextureCoordinate, 400), 'Dome': param('Dome', 500)}, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 400)
+# Glass seen edge-on turns into a mirror; the square of the angle keeps the far lens from filling with sky.
+shine = formula('float a = saturate(dot(normalize(N), normalize(V))); return S * a * a;',
+    {'S': param('Specular', 200), 'N': plain(unreal.MaterialExpressionVertexNormalWS, 600), 'V': plain(unreal.MaterialExpressionCameraVectorWS, 700)},
+    unreal.CustomMaterialOutputType.CMOT_FLOAT1, 200)
 for e, target in ((c3, unreal.MaterialProperty.MP_BASE_COLOR), (param('Opacity', 0), unreal.MaterialProperty.MP_OPACITY),
-                  (param('Roughness', 100), unreal.MaterialProperty.MP_ROUGHNESS), (param('Specular', 200), unreal.MaterialProperty.MP_SPECULAR),
+                  (param('Roughness', 100), unreal.MaterialProperty.MP_ROUGHNESS), (shine, unreal.MaterialProperty.MP_SPECULAR),
+                  (dome, unreal.MaterialProperty.MP_NORMAL),
                   (const(0.0, -400, 300), unreal.MaterialProperty.MP_METALLIC)):
     if not mel.connect_material_property(e, '', target):
         fail('could not wire the lens material')

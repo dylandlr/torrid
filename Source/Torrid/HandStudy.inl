@@ -1,6 +1,7 @@
 // Opt-in movement and contact study. No saved progress or story events.
 #include "Tide.h"
 #include "Misc/PackageName.h"
+#include "CoatEase.h"
 #include "GroomComponent.h"
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"

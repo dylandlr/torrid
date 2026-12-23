@@ -16,7 +16,7 @@
         bool OldCollar=false;   // the collar band's original material
         double Smoke=0.;        // lens opacity for this shot; 0 keeps the asset's own
         double Shine=0.,Rough=0.; // lens specular and roughness, likewise
-        int32 Probe=0;          // what colours the lens: 1 lens hidden, 2 black tint, 3 and up: one renderer feature off, as listed in ClockProbe
+        int32 Probe=0;          // what colours the lens: 1 lens hidden, 2 black tint, 3 to 10: one renderer feature off, as listed in ClockProbe, 11 flat glass, 12 the coat's authored armpits
         int32 Arm=0;            // first-person pair seen from outside: 1 aims at the right wrist, -1 at the left
         int32 Play=0;           // hand clip started with the shot: 1 F3 reach, 2 H seed, 3 F7 examine
     };
@@ -130,6 +130,14 @@
                 const bool Known=M->GetVectorParameterValue(TEXT("Tint"),Got);
                 UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT probe tint %s"),Known?*Got.ToString():TEXT("missing"));
             }
+        if(Was==11||Want==11)
+            for(auto& M:ClockSmoke)if(M.IsValid())
+            {
+                float Own=0.f,Got=-1.f;const bool Known=M->GetMaterial()->GetScalarParameterValue(TEXT("Dome"),Own);
+                M->SetScalarParameterValue(TEXT("Dome"),Want==11?0.f:Own);M->GetScalarParameterValue(TEXT("Dome"),Got);
+                UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT probe dome %s %.3f"),Known?TEXT("reads"):TEXT("missing"),Got);
+            }
+        if(Was==12||Want==12)CoatHard(Want==12);
         for(int32 I=0;I<Usual.Num();++I)if(Was==3+I||Want==3+I)Switch(Keys[I],Want==3+I?0:Usual[I]);
     }
     void ClockKey(APlayerController* PC,FKey K,bool Down)
@@ -284,6 +292,34 @@
                 Shot(TEXT("q12_front_specular006"),0,40,.06);
                 Shot(TEXT("q13_front_specular003"),0,40,.03);
                 Shot(TEXT("q14_front_specular0"),0,40,1e-5);
+            }
+            else if(Set==TEXT("e14"))
+            {
+                // Curved glass at three strengths and flat, then the coat's right armpit with the authored and the eased weights.
+                ClockClip=false;ClockList.Reset();
+                auto Glass=[&](const TCHAR* Name,double Around,int32 Hold,double Shine,int32 Probe=0)
+                {
+                    FClockShot S{Name,3,Around,0,95,17,0,0,L,0,Hold,0};S.Smoke=.5;S.Shine=Shine;S.Probe=Probe;ClockList.Add(S);
+                };
+                struct FView{const TCHAR* Name;double Around;};
+                for(const FView& V:{FView{TEXT("front"),0},FView{TEXT("far45"),45},FView{TEXT("left25"),-25},FView{TEXT("left65"),-65}})
+                {
+                    static TArray<FString> Names; // ClockList keeps the pointers
+                    Names.Reserve(16);
+                    auto Add=[&](const TCHAR* Tag,int32 Hold,double Shine,int32 Probe=0){Names.Add(FString::Printf(TEXT("u_%s_%s"),V.Name,Tag));Glass(*Names.Last(),V.Around,Hold,Shine,Probe);};
+                    Add(TEXT("dome0125"),60,.125);Add(TEXT("dome025"),40,.25);Add(TEXT("dome050"),40,.5);Add(TEXT("flat025"),40,.25,11);
+                }
+                auto Pit=[&](const TCHAR* Name,double Around,int32 Hold,int32 Reach,int32 Probe)
+                {
+                    FClockShot S{Name,3,Around,-4,130,52,0,0,-30,0,Hold,0,Reach};S.Probe=Probe;ClockList.Add(S);
+                };
+                Pit(TEXT("v00_settle"),150,90,0,12);
+                Pit(TEXT("v01_back150_old"),150,34,2,12);Pit(TEXT("v02_back150_new"),150,10,0,0);
+                Pit(TEXT("v03_settle"),120,150,0,12);
+                Pit(TEXT("v04_back120_old"),120,34,2,12);Pit(TEXT("v05_back120_new"),120,10,0,0);
+                Pit(TEXT("v06_settle"),90,150,0,12);
+                Pit(TEXT("v07_side90_old"),90,34,2,12);Pit(TEXT("v08_side90_new"),90,10,0,0);
+                Pit(TEXT("v09_rest_new"),150,150,0,0);Pit(TEXT("v10_rest_old"),150,10,0,12);
             }
             else if(Set==TEXT("hands"))
             {
