@@ -243,3 +243,10 @@ Run inside the window with the deadline kill: fit3 → shell test → views → 
   - Crops come from `reference/0_front.jpeg` and the side views, aligned by the lens centres and the chin point.
   - On the jaw close-ups, overlay each jaw pipe, gear and plate onto the reference: our cluster outlines in colour over the reference crop, at 50 % opacity.
   - Confirm with a check list: each part follows the jaw to the chin and back to the neck support, marked per part, with any part that's off called out.
+
+## Redraw checks (if dyl picks option 1)
+(a) In each edited front view, lens-centre spacing ÷ shell width without pipes ≈ 0.33 (try 1 is 0.48). The side and back views must agree with it: the same shell proportions and the same lens depth.
+(b) Smaller lenses as well as closer ones, leaving room for a nose bridge of about 2 cm or more between the rims.
+(c) Soft lighting in the stills, not hard white square reflections: a large soft-box or HDRI, so the smoky glass and the eyes show.
+(d) The next sheet includes the cushions and the neck support worn: front, side and back.
+Nothing is spent until dyl answers the card.
