@@ -3,14 +3,18 @@
 The skin is cut into 5 mm slices along the forearm. In each frame the tool finds how far each slice has turned away from
 the forearm bone and compares that with the hand bone's own turn. Heights are bind centimetres past the wrist joint, so the
 forearm is negative. The bind shape is compared with Art/Rill/ThenarBefore, the hand as it was before the wrist was fixed.
+With --sleeve, the Tessera garment is posed in every frame too. It must hold no hand weight and stay with the forearm.
 Needs numpy. Run with Blender 5.3 or the bpy wheel. The last two numbers are optional and split the frames into parts:
 
-    python3 Tools/wrist_check.py -- Art/Rill/Thenar/Hands.blend [part parts]
+    python3 Tools/wrist_check.py -- Art/Rill/Thenar/Hands.blend [--sleeve Art/Tessera/Tailor.blend] [part parts]
 """
 from pathlib import Path
 import bpy,numpy as np,sys
 R=Path(__file__).resolve().parents[1]
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
+sleeve=None
+if '--sleeve' in args:
+    i=args.index('--sleeve');sleeve=Path(args[i+1]).resolve();del args[i:i+2]
 blend=Path(args[0]).resolve();part,parts=map(int,args[1:3]) if len(args)>2 else (0,1)
 BEFORE=R/'Art/Rill/ThenarBefore/Hands.blend'
 WRIST=np.array((18.,32.,-40.));STILL=-3.5              # hand weight is zero from here down, on skin and sleeve
@@ -20,14 +24,19 @@ faults=[]
 def mark(ok,*words):
     if not ok:faults.append(' '.join(map(str,words)))
 
-def skin():
-    """Bind positions, weights and triangles of the hand in the open file."""
-    obj=next(o for o in bpy.data.objects if o.name in ('SK_Thenar','SK_Nacre'));mesh=obj.data
+def weights(obj):
+    """Bind positions, weights and group names of a skinned mesh."""
+    mesh=obj.data
     assert not any(m.type=='ARMATURE' and m.use_deform_preserve_volume for m in obj.modifiers)
     v=np.array([q.co[:] for q in mesh.vertices]);group=[g.name for g in obj.vertex_groups];W=np.zeros((len(v),len(group)))
     for q in mesh.vertices:
         for g in q.groups:W[q.index,g.group]=g.weight
-    return v,W,group,np.array([p.vertices[:] for p in mesh.polygons]),np.array([l.uv[:] for l in mesh.uv_layers[0].data])
+    return v,W,group
+
+def skin():
+    """Bind positions, weights and triangles of the hand in the open file."""
+    obj=next(o for o in bpy.data.objects if o.name in ('SK_Thenar','SK_Nacre'));mesh=obj.data
+    return *weights(obj),np.array([p.vertices[:] for p in mesh.polygons]),np.array([l.uv[:] for l in mesh.uv_layers[0].data])
 
 def ring(v,f,dy,height):
     """The closed loop where the skin crosses one height, as pairs of vertices and the mix between them."""
@@ -49,18 +58,31 @@ def area(p,loop):
     return np.linalg.norm(np.cross(q,np.roll(q,-1,0)).sum(0))/2
 
 def depths(v,right):
-    dy=v[:,1]-WRIST[1];at=np.arange(-3.25,3.26,.25)
-    return at,np.array([np.ptp(v[right&(abs(dy-c)<=.25),2]) for c in at])
+    """Depth of each slice of the right hand, and of the thinner little-finger half of either hand."""
+    dy=v[:,1]-WRIST[1];at=np.arange(-3.25,3.26,.25);whole=[];little=[]
+    for c in at:
+        m=abs(dy-c)<=.25;whole.append(np.ptp(v[right&m,2]));half=[]
+        for s in (right,~right):
+            x=abs(v[s&m,0])                              # the thumbs are on the outer side of both hands
+            half.append(np.ptp(v[s&m,2][x<(x.min()+x.max())/2]))
+        little.append(min(half))
+    return at,np.array(whole),np.array(little)
 
 def bind(v,W,group,f,uv,old):
     """The rules for the bind pose."""
     v0,W0,group0,f0,uv0=old;dy=v0[:,1]-WRIST[1];right=v0[:,0]>0;moved=np.linalg.norm(v-v0,axis=1) if len(v)==len(v0) else None
-    mark(moved is not None and np.array_equal(f,f0) and np.array_equal(uv,uv0) and group==group0,'mesh: vertices, triangles, UVs or groups changed')
-    if faults:return False
-    at,z=depths(v,right);line=z[0]+(z[-1]-z[0])*(at-at[0])/(at[-1]-at[0])
+    same=moved is not None and np.array_equal(f,f0) and np.array_equal(uv,uv0) and group==group0
+    mark(same,'mesh: vertices, triangles, UVs or groups changed')
+    if not same:return False
+    at,z,little=depths(v,right);_,_,was=depths(v0,right)
     print('DEPTH cm',' '.join(f'{a:+.2f}:{d:.2f}' for a,d in zip(at,z)))
-    mark(z.min()>=3.45,f'depth: {z.min():.2f} cm at dy {at[z.argmin()]:+.2f}, needs 3.45')
-    mark((line-z).max()<=.2,f'depth: {(line-z).max():.2f} cm under the line at dy {at[(line-z).argmax()]:+.2f}, limit 0.20')
+    print('LITTLE before cm',' '.join(f'{a:+.2f}:{d:.2f}' for a,d in zip(at,was)))
+    print('LITTLE after  cm',' '.join(f'{a:+.2f}:{d:.2f}' for a,d in zip(at,little)))
+    # Both halves get the same marks. The slices at the ends are 3.66 to 3.72 cm deep, so the wrist between them should be too.
+    for name,d in (('depth',z),('little-finger depth',little)):
+        line=d[0]+(d[-1]-d[0])*(at-at[0])/(at[-1]-at[0])
+        mark(d.min()>=3.45,f'{name}: {d.min():.2f} cm at dy {at[d.argmin()]:+.2f}, needs 3.45')
+        mark((line-d).max()<=.2,f'{name}: {(line-d).max():.2f} cm under the line at dy {at[(line-d).argmax()]:+.2f}, limit 0.20')
     low,high=moved[dy<=STILL].max(),moved[dy>=4].max()
     side=0
     for c in np.arange(-7,4,.5):
@@ -84,12 +106,40 @@ def turn(a,b):
     u,_,vt=np.linalg.svd((a-a.mean(0)).T@(b-b.mean(0)));d=np.sign(np.linalg.det(u@vt))
     return (u@np.diag([1,1,d])@vt).T
 
+def garment():
+    """The sleeve's bind weights, checked, and its slices along each forearm."""
+    bpy.ops.wm.open_mainfile(filepath=str(sleeve),load_ui=False,use_scripts=False)
+    v,W,group=weights(bpy.data.objects['SK_Tessera']);dy=v[:,1]-WRIST[1];sides={}
+    held=W[:,[i for i,g in enumerate(group) if g.startswith('hand.')]].sum(1)
+    print(f'SLEEVE {len(v)} vertices, {(held>0).sum()} with hand weight (most {held.max():.4f}), influences {(W>0).sum(1).max()}, '
+          f'weight sum error {abs(W.sum(1)-1).max():.1e}')
+    mark(held.max()==0,f'sleeve: {(held>0).sum()} vertices hold hand weight, up to {held.max():.3f}')
+    mark((W>0).sum(1).max()<=4,'sleeve: more than 4 bones on a vertex');mark(abs(W.sum(1)-1).max()<1e-5,'sleeve: weights not normalized')
+    for s in 'RL':
+        mine=np.flatnonzero((v[:,0]>0)==(s=='R'));mine=mine[np.argsort(dy[mine])];slices=[[]]
+        for i in mine:                                   # 5 mm or more and at least 12 vertices, so none is left out
+            if len(slices[-1])>=12 and dy[i]-dy[slices[-1][0]]>=.5:slices.append([])
+            slices[-1].append(i)
+        if len(slices[-1])<12:slices[-2:]=[slices[-2]+slices[-1]]
+        cols=[i for i,b in enumerate(group) if b.endswith('.'+s)]
+        assert abs(W[np.ix_(mine,cols)].sum(1)-1).max()<1e-5,'sleeve: a vertex follows the other arm'
+        print(f'SLEEVE {s} {len(slices)} slices from dy {dy[mine[0]]:+.2f} to {dy[mine[-1]]:+.2f}')
+        sides[s]=([group[i] for i in cols],v,W[:,cols],[np.array(m) for m in slices])
+    return sides
+
+def posed(rig,side,bones,p,w):
+    """Linear skinning in the open rig, and the turn that takes the posed arm back to the bind forearm."""
+    arm=rig.pose.bones['lowerarm.'+side];rest=np.array(rig.data.bones['lowerarm.'+side].matrix_local);home=rest@np.linalg.inv(np.array(arm.matrix))
+    T=np.array([home@np.array(rig.pose.bones[b].matrix)@np.linalg.inv(np.array(rig.data.bones[b].matrix_local)) for b in bones])
+    return np.einsum('vb,bij,vj->vi',w,T[:,:3,:3],p)+w@T[:,:3,3],T,rest[:3,:3]
+
 def clips():
     for action in sorted(bpy.data.actions,key=lambda a:a.name):
         lo,hi=map(int,action.frame_range);step=1 if action.name.startswith(EVERY) else 3
-        yield action,sorted({*range(lo,hi+1,step),hi})[part::parts]
+        yield action,sorted({*range(lo,hi+1,step),hi})[part::parts],list(range(lo,hi+1))[part::parts]
 
 def main():
+    cloth=garment() if sleeve else {}
     bpy.ops.wm.open_mainfile(filepath=str(BEFORE),load_ui=False,use_scripts=False);old=skin()
     bpy.ops.wm.open_mainfile(filepath=str(blend),load_ui=False,use_scripts=False)
     new=v,W,group,f,uv=skin()
@@ -104,26 +154,36 @@ def main():
         for c in CUTS:
             m=np.flatnonzero(wrist&(h>=c)&(h<c+.5))
             if len(m)>=12:slices.append((h[m].mean(),m))
-        h0=v0[use,1]-WRIST[1]
+        h0=v0[use,1]-WRIST[1];reach=[c for c in CUTS if (wrist&(h>=c)&(h<c+.5)).sum()>=12]
+        low,high=(reach[0],reach[-1]+.5) if reach else (np.nan,np.nan)
+        print(f'SLICES {s} {len(slices)} from dy {low:+.2f} to {high:+.2f}, mean heights {slices[0][0]:+.2f} to {slices[-1][0]:+.2f}')
+        mark(low<=-7 and high>=.5 and len(reach)==round((high-low)/.5),f'slices {s}: measured dy {low:+.2f} to {high:+.2f}, needs -7 to +0.5 with no gap')
         rings=[(ring(v[use],back[g],h,c+.25),ring(v0[use],back[g],h0,c+.25)) for c in CUTS]
         full=[(area(v[use],a),area(v0[use],b)) for a,b in rings]
         sides[s]=(use,[group[i] for i in cols],W[np.ix_(use,cols)],W0[np.ix_(use,cols)],slices,rings,full)
-    for action,frames in clips():
+    measured=0
+    for action,frames,every in clips():
         if rig.animation_data is None:rig.animation_data_create()
         rig.animation_data.action=action;note={s:dict(low=0,half=[],back=0,hand=[],area=(9,),was=9) for s in 'RL'}
-        for frame in frames:
+        worn={s:0 for s in cloth};measured+=len(frames)
+        for frame in sorted({*frames,*(every if cloth else ())}):
             scene.frame_set(frame)
+            for s,(bones,p,w,slices) in cloth.items() if frame in every else ():
+                q,_,B=posed(rig,s,bones,p,w)
+                worn[s]=max(worn[s],max(swing(B.T@turn(p[m],q[m])@B) for m in slices))
+            if frame not in frames:continue
             for s,(use,bones,w,w0,slices,rings,full) in sides.items():
-                arm=rig.pose.bones['lowerarm.'+s];rest=np.array(rig.data.bones['lowerarm.'+s].matrix_local);home=rest@np.linalg.inv(np.array(arm.matrix))
-                T=np.array([home@np.array(rig.pose.bones[b].matrix)@np.linalg.inv(np.array(rig.data.bones[b].matrix_local)) for b in bones])
-                pose=lambda p,k:np.einsum('vb,bij,vj->vi',k,T[:,:3,:3],p)+k@T[:,:3,3]
-                B=rest[:3,:3];p,p0=pose(v[use],w),pose(v0[use],w0);note_=note[s];own=swing(B.T@T[bones.index('hand.'+s),:3,:3]@B)
+                p,T,B=posed(rig,s,bones,v[use],w);p0=posed(rig,s,bones,v0[use],w0)[0];note_=note[s];own=swing(B.T@T[bones.index('hand.'+s),:3,:3]@B)
                 at=np.array([c for c,_ in slices]);deg=np.array([swing(B.T@turn(v[use][m],p[m])@B) for _,m in slices])
                 note_['hand'].append(own);note_['low']=max(note_['low'],deg[at<=STILL].max());note_['back']=max(note_['back'],(np.maximum.accumulate(deg)-deg).max())
                 if own>=15:
                     i=np.argmax(deg>=own/2);note_['half'].append(np.interp(own/2,deg[i-1:i+1],at[i-1:i+1]) if i and deg[i]>=own/2 else np.nan)
                 for c,(a,b),(x,y) in zip(CUTS,rings,full):
                     note_['area']=min(note_['area'],(area(p,a)/x,round(c+.25,2),frame));note_['was']=min(note_['was'],area(p0,b)/y)
+        for s,worst in worn.items():
+            if not every:continue
+            print(f"{'SLEEVE '+action.name+'.'+s:27} frames {len(every):3}  swing {worst:5.2f} deg",flush=True)
+            mark(worst<=1,action.name+'.'+s,f'sleeve: swings {worst:.2f} deg against the forearm, limit 1')
         if not frames:continue
         for s,q in note.items():
             who=action.name+'.'+s;half=np.array(q['half']);limit=min(.75,q['was']-.02)
@@ -133,6 +193,8 @@ def main():
             mark(not len(half) or half.min()>=-1 and half.max()<=1.5,who,f"bend: half the swing at dy {half.min() if len(half) else 0:+.2f} to {half.max() if len(half) else 0:+.2f}, needs -1.0 to +1.5")
             mark(q['back']<=2,who,f"order: swing reverses by {q['back']:.2f} deg, limit 2")
             mark(q['area'][0]>=limit,who,f"area: {q['area'][0]:.3f} of bind at dy {q['area'][1]:+.2f} frame {q['area'][2]}, needs {limit:.3f}")
+    print('FRAMES',measured)
+    mark(measured>0,'frames: none measured, the file has no actions')
 
 main()
 for line in faults:print('FAIL',line)

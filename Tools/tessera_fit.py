@@ -1,11 +1,17 @@
-"""Tailor the original cuff and bind a 216 degree mechanical pace gauge in centimetres."""
+"""Tailor the original cuff and bind a 216 degree mechanical pace gauge in centimetres.
+
+The hand is read from Art/Rill/Nacre, or from Art/Rill/Thenar when TORRID_PALM=Thenar is set. The sleeve follows the
+forearm only, so it no longer matches the Nacre hand, whose skin bends inside the cuff. Fit and ship it with Thenar.
+"""
 from pathlib import Path
 from math import sin,cos,pi,tau,radians,atan2
-import bpy,bmesh,numpy as np,hashlib,json
+import bpy,bmesh,numpy as np,hashlib,json,os
 from mathutils import Vector
 R=Path(__file__).resolve().parents[1]
 out=R/'Art/Tessera'
-bpy.ops.wm.open_mainfile(filepath=str(R/'Art/Rill/Nacre/Hands.blend'),load_ui=False,use_scripts=False)
+palm=os.environ.get('TORRID_PALM','Nacre')
+assert palm in ('Nacre','Thenar')
+bpy.ops.wm.open_mainfile(filepath=str(R/'Art/Rill'/palm/'Hands.blend'),load_ui=False,use_scripts=False)
 S=bpy.context.scene
 rig=bpy.data.objects['Armature']
 rig.data.pose_position='REST'
@@ -33,6 +39,11 @@ bmesh.ops.delete(bm,geom=rem,context='VERTS')
 bm.to_mesh(m);bm.free();m.update()
 xyz=[v.co[:] for v in m.vertices]
 groups=[{old.vertex_groups[g.group].name:g.weight for g in v.groups} for v in m.vertices]
+names={key for g in groups for key in g}
+# The sleeve ends short of the wrist, so it rolls with the forearm and never bends with the hand. The hand groups stay, empty.
+for g in groups:
+    for side in 'LR':
+        if 'hand.'+side in g:g['twist_02.'+side]=g.get('twist_02.'+side,0)+g.pop('hand.'+side)
 colors=[c.color[:] for c in m.color_attributes['Base'].data]
 faces=[];mats=[];uv=[];smooth=[]
 rims={'L':set(),'R':set()};caps=0
@@ -53,8 +64,8 @@ for p in m.polygons:
         if mat==3:
             for j in ix:colors[j]=(.052,.149,.132,1)
     uv.extend(coords);smooth.append(p.use_smooth)
-# A uniform two-bone mount keeps the pivot, cap and scale aligned through wrist flexion.
-mount={'twist_02.L':.71,'hand.L':.29}
+# The dial rides on the cuff. One bone keeps the pivot, cap and scale aligned, and the wrist can bend without moving it.
+mount={'twist_02.L':1.}
 brass=(.81,.59,.31,1);bronze=(.39,.21,.09,1);ruby=(.72,.033,.012,1)
 def vertex(p,tint,bones=mount):
     xyz.append(tuple(p));colors.append(tint);groups.append(bones);return len(xyz)-1
@@ -72,8 +83,7 @@ for side,indices in rims.items():
     ring=sorted(indices,key=lambda i:atan2(xyz[i][2]-home.z,xyz[i][0]-home.x))
     angles=[atan2((xyz[j][2]-home.z)/2.37,(xyz[j][0]-home.x)/3.13) for j in ring]
     for y,rx,rz in [(-3.58,3.39,2.68),(-4.2,3.47,2.79),(-5.8,3.59,2.94),(-7.45,3.7,3.11)]:
-        hand=(9+y)/10
-        g={'twist_02.'+side:1-hand,'hand.'+side:hand}
+        g={'twist_02.'+side:1.}
         course=[]
         for k,i in enumerate(ring):
             phase=angles[k]
@@ -150,7 +160,7 @@ mesh.polygons.foreach_set('material_index',np.array(mats,dtype=np.int32))
 mesh.polygons.foreach_set('use_smooth',np.array(smooth,dtype=bool))
 mesh.uv_layers.new(name='UVMap').data.foreach_set('uv',np.array(uv,dtype=np.float32).ravel())
 mesh.color_attributes.new(name='Base',type='FLOAT_COLOR',domain='POINT').data.foreach_set('color',np.array(colors,dtype=np.float32).ravel())
-for name in sorted({key for g in groups for key in g}):
+for name in sorted(names|{key for g in groups for key in g}):
     vg=obj.vertex_groups.new(name=name)
     for i,b in enumerate(groups):
         if name in b:vg.add([i],b[name],'REPLACE')
