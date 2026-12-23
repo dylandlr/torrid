@@ -352,11 +352,26 @@ The 5.9 MetaHuman plugins expose the identity pipeline to Python
   applied in 5.2s, no new sign-in needed). Both gates now read `AutoRigged`
   satisfied: `SK_ID_SM_OrsoHead` and `SK_ID_SM_OakumLeatherHead`, each with
   an embedded MetaHuman DNA asset, exist in the throwaway project.
-- **Verdict: Mesh to MetaHuman works end to end on this UE 5.9.0 build**,
-  given a real head mesh (face plates don't work) and the owner at the
-  editor once for the cloud sign-in. Not yet done: comparing either rigged
-  face against the 38-control morph face in the editor by eye (needs a
-  slot). Nothing from this step touched Torrid or Codex's files.
+- **The pipeline runs end to end, but the result quality is mixed, not
+  uniform.** Side-by-side renders against each source head
+  (`Previews/Studio/GASPTest/FaceCompare/face3_*.png`, +Y camera, front and
+  three-quarter) show: **Orso's autorigged face is a bad fit** — pinched,
+  faceted nose bridge, nostrils collapsed, a noticeably narrower/flatter
+  face and shorter nose than Orso's own broad-faced, long-nosed morph head,
+  plus dents/hard creases on the scalp and one brow. **OakumLeather's
+  autorigged face is clean** — plausible nose and jaw, one minor dent at the
+  temple; likeness can't be judged since there's no comparable Oakum morph
+  head outside Torrid's own dressed-up rendering (Oakum's `SK_Rigger_Face`
+  has no visible geometry until Torrid's morph driver and hood dress it).
+  Both heads render as untextured white clay (the identity plugin's masked
+  head material didn't render in the throwaway project; texturing was never
+  in scope) and lashes show as solid white clumps, same cause. So: the
+  pipeline mechanics (track → conform → autorig) work on a real head, but
+  whether the resulting face actually resembles the source is case by case —
+  likely the tracked contours or the beard area on Orso's head threw the fit
+  off, not confirmed. Not yet done: a quantitative mesh-deviation check
+  against the source geometry, and a textured render. Nothing from this step
+  touched Torrid or Codex's files.
 
 ### Step 7 result: the current pipeline's cost, for scale
 
@@ -394,11 +409,16 @@ Local copies of all profiles: `Previews/Studio/GASPTest/*profile*`.
   armoured sleeve hangs static — needs an in-editor fix, not yet done);
   `patella_*` and `flap_*` get no motion; head and hands ride as leader-pose
   children.
-- Mesh to MetaHuman works end to end on this 5.9.0 build: it fails on a face
-  plate (Oakum's shipped `SK_Rigger_Face`) but succeeds on a real head —
-  proven on both Orso's head and a head cut from Codex's current OakumLeather
-  sculpt, both autorigged to a finished MetaHuman face. The only manual step
-  is the owner's one-time Epic sign-in for the cloud autorig call.
+- Mesh to MetaHuman's mechanics run end to end on this 5.9.0 build (track,
+  conform, autorig) given a real head mesh — it fails outright on a face
+  plate (Oakum's shipped `SK_Rigger_Face`). But fit quality is NOT proven:
+  Orso's autorigged face came back a visibly bad fit (pinched nose,
+  narrower/flatter face than the source, dented scalp), while OakumLeather's
+  came back clean but unverified against a real reference. So "it works" is
+  true of the pipeline mechanics, not yet true of the output quality — don't
+  read this as a usable face pipeline without more work on the fit. The only
+  manual step either way is the owner's one-time Epic sign-in for the cloud
+  autorig call.
 - Against the uncommitted OakumLeather work: same 64-bone skeleton per
   `Docs/OakumClock.md`, so the rig and retargeter should carry over, but that
   was not verified bone by bone; its leather motion lives in C++ morph curves
