@@ -596,7 +596,10 @@
             bool RollBlocked=CartGap(PorterLocal(*Stall,Here),RollAt.X,RollAt.Y,RollYaw)<CartRollClear;
             for(int I=0;I<Pawn->StreetPeople.Num() && !RollBlocked;++I)
                 if(PorterResident(I) && CartGap(PorterLocal(*Stall,PorterResidentAt(I)),RollAt.X,RollAt.Y,RollYaw)<CartRollClear)RollBlocked=true;
-            if(RollBlocked)return;
+            // Held, the cart is passable again, as it was before it rolled: round 14's block test at e19a818 held the
+            // roll by the player at point 3 with its last step's solid up, and that solid closed her only way round
+            // the player on her way back, so she gave up after 15 s held (on 3584aa2, with no solid, she went round).
+            if(RollBlocked){DropRollSolid();return;}
             RollDone=RollTo;
             if(RollTo<RollLength)
             {
