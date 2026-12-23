@@ -34,7 +34,7 @@ In `Begin`, once the 51-bone check has passed:
         StudyWrist=L;
 ```
 
-The twist is bound only when the first-person mesh is `SK_Thenar`, because the Nacre hands and sleeve were not swept with it. As the file stands, `Mesh` is never `SK_Thenar`, so nothing binds until the Thenar switch lands.
+The twist is bound only when the first-person mesh is `SK_Thenar`, because the Nacre hands and sleeve were not swept with it. As the file stands, `Mesh` is never `SK_Thenar`, so nothing binds until the Thenar switch lands. That switch loads `/ThenarHands/Hand/SK_Thenar`.
 
 A failed or skipped bind is not a reason to fail `Begin`. `Solve` then does nothing.
 

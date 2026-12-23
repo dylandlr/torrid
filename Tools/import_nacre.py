@@ -1,33 +1,38 @@
 """Build an additive first person skin in UE using the existing immutable bind.
 
-TORRID_PALM=Thenar refuses to stand in for an SK_Thenar made from another FBX.
+TORRID_PALM=Thenar writes to the ThenarHands plugin, never to /Game, and refuses to stand in for an SK_Thenar made from
+another FBX.
 """
 import unreal as ue
 from pathlib import Path
 import sys,os,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
-from materials import ED,GRAPH,MP,TC,TOOLS,props,save
+from materials import ED,GRAPH,MP,TC,TOOLS,props,save as keep
 base=Path(__file__).resolve().parents[1]/'Art'
 variant=os.environ.get('TORRID_PALM','Nacre')
 assert variant in ('Nacre','Thenar')
 TAG=variant.upper()
-mat.DEST=dest='/Game/Workshop/Rill/'+variant
+thenar=variant=='Thenar'
+mat.DEST=dest='/ThenarHands/Hand' if thenar else '/Game/Workshop/Rill/'+variant
 src=base/'Rill'/variant
 name='SK_'+variant
 path=src/(name+'.fbx')
+def save(asset):
+    # The Thenar run reads /Game and writes only to its own plugin.
+    if thenar and not asset.get_path_name().startswith('/ThenarHands/'):raise RuntimeError('Refused to save '+asset.get_path_name())
+    keep(asset)
 verify='-checknacre' in ue.SystemLibrary.get_command_line().lower()
 if not verify:
     report=json.loads((src/'Fit.json').read_text())
     assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
     sweep=json.loads((base.parent/'Saved/Studio/Rill'/(variant+'Full.json')).read_text())
     assert sum(map(len,sweep.values()))==632 and not any(y for x in sweep.values() for y in x.values())
-    if not ED.does_directory_exist(dest):ED.make_directory(dest)
+    if not ED.does_directory_exist(dest) and not ED.make_directory(dest) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
     return obj
-thenar=variant=='Thenar'
 if thenar:
     # Checked before anything is made.
     digest=hashlib.sha256(path.read_bytes()).hexdigest()
@@ -57,7 +62,7 @@ def fbx(name,path,bind=None):
         props(obj,use_default_sample_rate=False,custom_sample_rate=60,remove_redundant_keys=False,
               import_bone_tracks=True,convert_scene=True,convert_scene_unit=True)
     job=props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=dest,destination_name=name,
-              factory=ue.FbxFactory(),automated=True,replace_existing=False,save=True,options=opt)
+              factory=ue.FbxFactory(),automated=True,replace_existing=False,save=not thenar,options=opt)
     TOOLS.import_asset_tasks([job])
     ue.log('TORRID_ARMS_LOAD '+name+' '+str([i.get_name() for i in job.get_objects()]))
     return read(target,kind)

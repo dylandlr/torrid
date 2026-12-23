@@ -12,9 +12,11 @@ def texture(path,comp):
 
 def hand(path):return SkeletalMesh(path,skeleton='bones',materials=[Thing()])
 
+def home(variant):return '/ThenarHands/Hand' if variant=='Thenar' else '/Game/Workshop/Rill/'+variant
+
 def project(variant,sleeve=False):
     """Editor content with the hands and the shared skin maps, and the variant's own assets if asked."""
-    dest='/Game/Workshop/Rill/'+variant
+    dest=home(variant)
     assets={HANDS:SkeletalMesh(skeleton='bones'),**{EMBER+'/'+t:texture(EMBER+'/'+t,c) for t,c in MAPS.items()}}
     if sleeve:
         assets[dest+'/SK_'+variant]=hand(dest+'/SK_'+variant)
@@ -25,13 +27,13 @@ def project(variant,sleeve=False):
     return assets
 
 def run(assets,variant,verify=False):
-    dest='/Game/Workshop/Rill/'+variant
+    dest=home(variant)
     def extend(ue,materials,did):
         ue.MaterialShadingModel.MSM_SUBSURFACE='subsurface'
         for c in MAPS.values():setattr(ue.TextureCompressionSettings,'TC_'+c,c)
         ue.SkeletalMeshComponent.return_value.get_num_bones.return_value=51
         materials.ED.does_directory_exist.side_effect=lambda d:any(p.startswith(d+'/') for p in assets)
-        materials.ED.make_directory.side_effect=lambda d:did['built'].append(d)
+        materials.ED.make_directory.side_effect=lambda d:did['built'].append(d) or True
         def own(name,comp):
             path=dest+'/'+name.removesuffix('.png');did['built'].append(path)
             assets[path]=texture(path,comp)
@@ -58,12 +60,13 @@ if __name__=='__main__':
         temp=Path(temp);SCRIPT=temp/'Tools/import_nacre.py'
         SCRIPT.parent.mkdir();shutil.copy(R/'Tools/import_nacre.py',SCRIPT)
         source(temp,'Thenar',b'first hand')
-        asset='/Game/Workshop/Rill/Thenar/SK_Thenar'
+        asset='/ThenarHands/Hand/SK_Thenar'
 
         content=project('Thenar')
         did,error=run(content,'Thenar')
         assert not error,error
         assert [p for p,_ in did['imported']]==[asset] and asset in did['saved'],did
+        assert not did['autosaved'] and did['saved'] and all(p.startswith('/ThenarHands/') for p in did['saved']),did
         assert content[asset].tags=={'TorridFbx':hashlib.sha256(b'first hand').hexdigest()},content[asset].tags
         print('first import makes SK_Thenar and stores the FBX hash')
 

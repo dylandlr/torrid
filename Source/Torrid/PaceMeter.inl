@@ -7,18 +7,18 @@
     bool FitCuffs(ATidePawn* Pawn,UPoseableMeshComponent* Leader)
     {
         USkeletalMesh* Gauge=nullptr;
-        FString Name=TEXT("SK_Tessera");
+        FString Path=TEXT("/Game/Workshop/Tessera/SK_Tessera");
         const bool Wanted=Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"));
         // The refitted sleeve follows the forearm only, so it goes with the Thenar hand.
         if(Wanted&&Leader->GetSkinnedAsset()&&Leader->GetSkinnedAsset()->GetName()==TEXT("SK_Thenar"))
         {
-            if(FPackageName::DoesPackageExist(TEXT("/Game/Workshop/Tessera/SK_TesseraThenar")))Name=TEXT("SK_TesseraThenar");
+            const TCHAR* Fitted=TEXT("/ThenarHands/Sleeve/SK_TesseraThenar");
+            if(FPackageName::DoesPackageExist(Fitted))Path=Fitted;
             else UE_LOG(LogTemp,Warning,TEXT("TESSERA SK_TesseraThenar is missing for SK_Thenar, wearing SK_Tessera"));
         }
-        const FString Path=TEXT("/Game/Workshop/Tessera/")+Name;
         if(Wanted&&FPackageName::DoesPackageExist(Path))
         {
-            Gauge=LoadObject<USkeletalMesh>(nullptr,*(Path+TEXT(".")+Name));
+            Gauge=LoadObject<USkeletalMesh>(nullptr,*(Path+TEXT(".")+FPackageName::GetShortName(Path)));
             if(!Gauge||Gauge->GetMaterials().Num()!=6||Gauge->GetRefSkeleton().GetNum()!=51)return false;
             for(int I=0;I<=12;++I)
             {

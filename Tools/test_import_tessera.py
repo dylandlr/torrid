@@ -16,6 +16,7 @@ class Thing:
     def set_editor_property(self,key,value):self.props[key]=value
     def copy(self):return Thing(**self.props)
     def get_name(self):return self.path.split('/')[-1]
+    def get_path_name(self):return self.path+'.'+self.get_name()
 class SkeletalMesh(Thing):pass
 class Material(Thing):pass
 class Texture2D(Thing):
@@ -45,7 +46,7 @@ def stand_in(script,assets,palm,command='',made=mesh,extend=None):
 
     made builds the asset that an import creates, and extend(ue,materials,did) adds what one importer alone needs.
     """
-    did=dict(imported=[],saved=[],built=[],log=[])
+    did=dict(imported=[],autosaved=[],saved=[],built=[],log=[])
     ue=MagicMock()
     ue.SkeletalMesh,ue.Material,ue.Texture2D=SkeletalMesh,Material,Texture2D
     ue.SystemLibrary.get_command_line.return_value=command
@@ -67,6 +68,7 @@ def stand_in(script,assets,palm,command='',made=mesh,extend=None):
         for job in jobs:
             p=job.props['destination_path']+'/'+job.props['destination_name']
             assets[p]=made(p);job.get_objects=lambda:[assets[p]]
+            if job.props['save']:did['autosaved'].append(p)
             did['imported'].append((p,Path(job.props['filename']).parent.name+'/'+Path(job.props['filename']).name))
     def props(obj,**values):
         for k,v in values.items():obj.set_editor_property(k,v)
@@ -117,16 +119,22 @@ if __name__=='__main__':
             if s in ('Braid','Cistern'):
                 for k in ('Base','Normal','Masks'):(art/(s+k+'.png')).write_bytes(b'tile')
         (art/'Tiles.json').write_text(json.dumps({s+k+'.png':hashlib.sha256(b'tile').hexdigest() for s in ('Braid','Cistern') for k in ('Base','Normal','Masks')}))
-        sleeve=DEST+'/SK_TesseraThenar';ready=[DEST+'/SK_Tessera',*SURFACES,*TEXTURES]
+        sleeve='/ThenarHands/Sleeve/SK_TesseraThenar';ready=[DEST+'/SK_Tessera',*SURFACES,*TEXTURES]
 
         content=project(*ready)
         did,error=run(content,'Thenar')
         assert not error,error
         assert did['imported']==[(sleeve,'Thenar/SK_TesseraThenar.fbx')],did['imported']
-        assert not did['built'] and set(did['saved'])=={sleeve},did
+        assert not did['built'] and not did['autosaved'] and set(did['saved'])=={sleeve},did
         assert [s.get_editor_property('material_interface') for s in content[sleeve].get_editor_property('materials')]==[content[p] for p in SURFACES]
         assert any(line.startswith('TESSERA_OK') for line in did['log'])
         print('first import makes SK_TesseraThenar and saves nothing else')
+
+        strays=project(*ready);strays[sleeve]=content[DEST+'/SK_Tessera'];strays[sleeve].tags=dict(content[sleeve].tags)
+        did,error=run(strays,'Thenar')
+        assert isinstance(error,RuntimeError) and 'Refused to save' in str(error) and not did['saved'],(error,did)
+        content[DEST+'/SK_Tessera'].tags={}
+        print('a /Game asset is never saved')
 
         for verify in (False,True):
             did,error=run(content,'Thenar',verify)

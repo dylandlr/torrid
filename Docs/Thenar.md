@@ -85,6 +85,13 @@ try {
 }
 ```
 
-Import the hand and its sleeve together. The old sleeve, `SK_Tessera`, stays for the Nacre hands. The Thenar sleeve is a separate asset, `SK_TesseraThenar`.
+Import the hand and its sleeve together. Both go into a content plugin, `Plugins/ThenarHands`, and the Thenar run saves nothing in `/Game`:
+
+| Asset | Path |
+| --- | --- |
+| Hand | `/ThenarHands/Hand/SK_Thenar`, with `M_Thenar`, `Normal` and `Roughness` |
+| Sleeve | `/ThenarHands/Sleeve/SK_TesseraThenar` |
+
+The plugin's `Content` folder stays out of git, so back it up with the rest of the runtime content. `Config/DefaultGame.ini` lists the plugin for cooking. That is not tested in a packaged build. The old sleeve, `SK_Tessera`, stays for the Nacre hands.
 
 The game still draws Nacre. `HandStudy.inl` needs a switch for Thenar, which lands with the character branch that is already editing that file.
