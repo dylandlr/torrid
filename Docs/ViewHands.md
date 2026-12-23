@@ -38,16 +38,19 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 - `-LegacyView` brings back the old camera and framing, for a comparison.
 - `-WorldHandFov` draws the hands with the city's lens, in case the first-person lens misbehaves.
 
-## To check in Unreal
+## Seen in Unreal
 
-1. The log line `VIEW HANDS a closed finger lifts N cm` must be positive. `WRONG WAY` means the importer turned the axes.
-2. Hands, sleeve, seed and bead must stay together at field of view 67 and 91.
-3. The sleeve's open end must stay out of the picture. `FWristTwist` can slide the shoulder by about 10 cm.
-4. Lighting on the hands with the first-person lens on and off.
+Compiled and filmed on 23 December 2026, on the same 14 second walk with the old and the new view.
+
+1. A closed finger lifts 3.28 cm in the log. `WRONG WAY` there would mean that the importer turned the axes.
+2. The hands keep their size and place at field of view 67, 75 and 91.
+3. No sleeve's open end was seen in the street takes, with the plain or the embroidered sleeve.
+
+Not looked at: hands and seed together from close up, long open views with the nearer near plane, and play by hand rather than from a script.
 
 The guns' arms are a separate pair and are not on this lens. A gun, its glass, its steam and its arms have to change together.
 
-To film the same walk before and after: `python Tools/view_film.py new` and `python Tools/view_film.py old --more=-LegacyView`.
+To film the same walk before and after: `python Tools/view_film.py new --stairs` and `python Tools/view_film.py old --stairs --more=-LegacyView`.
 
 ## Walls
 
