@@ -44,6 +44,9 @@ BASE_R7 = None
 # Gate round 8: the round-14 porter (PorterGround, the rolling cart) and the heaped salt, at the base of gate/r8.
 R8_COMMIT = "a9dbfca013be459e382612502b0ca2198195fea7"
 BASE_R8 = None
+# Gate round 9: main 20b769d's rain score merged (6abd9dc, 3584aa2) and round 14's block test, at the base of gate/r9.
+R9_COMMIT = "d5d6cd4"
+BASE_R9 = None
 
 
 def _extract(commit, *paths):
@@ -61,8 +64,9 @@ def _extract(commit, *paths):
 
 
 def setUpModule():
-    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6, BASE_R7, BASE_R8
+    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6, BASE_R7, BASE_R8, BASE_R9
     BASE = _extract(BASE_COMMIT)
+    BASE_R9 = _extract(R9_COMMIT, *R5_PATHS)
     BASE_R8 = _extract(R8_COMMIT, *R5_PATHS)
     BASE_R7 = _extract(R7_COMMIT, *R5_PATHS)
     BASE_R5 = _extract(R5_COMMIT, *R5_PATHS)
@@ -79,6 +83,7 @@ def tearDownModule():
     shutil.rmtree(BASE_R6, ignore_errors=True)
     shutil.rmtree(BASE_R7, ignore_errors=True)
     shutil.rmtree(BASE_R8, ignore_errors=True)
+    shutil.rmtree(BASE_R9, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -3367,3 +3372,176 @@ class OwnerAttestation(R5Bound):
         self.put_records([self.GOOD])
         self.edit(g.AUDIO, "    // Route audio", "    void Talk(){Speak(TEXT(\"x\"));}\n    // Route audio")
         self.assertEqual(self.verdict(g.au04).verdict, g.DISPROVED)
+
+
+RAIN = g.SRC + "RainScore.h"
+# Edits to the rain score's writes by address that must never pass the round-9 reading: each one changes what was read.
+RAIN_BREAKS = {
+    "WordAt copies 8 bytes into its 4-byte local": (RAIN, "std::memcpy(&Value, Data, 4);", "std::memcpy(&Value, Data, 8);"),
+    "a PCM pair copied over the bus ramp": (RAIN, "std::memcpy(Pair, Data+4*F, 4);", "std::memcpy(&Bus, Data+4*F, 4);"),
+    "Fill writes through a non-const view": (TIDE, "reinterpret_cast<const uint8*>(Buffer)", "reinterpret_cast<uint8*>(Buffer)"),
+    "Render clears more than its output": (RAIN, "            while (Frames>0)\n            {\n                constexpr int Quantum",
+                                           "            std::memset(Output, 0, Frames*8);\n            while (Frames>0)\n            {\n                constexpr int Quantum"),
+    "a C-style cast write into the bank": (RAIN, "            Pcm = Data+12;", "            Pcm = Data+12;\n            *(uint32_t*)(Pcm) = 0;"),
+    "a second WordAt copy": (RAIN, "        std::memcpy(&Value, Data, 4);", "        std::memcpy(&Value, Data, 4);\n        std::memcpy(&Value, Data, 4);"),
+}
+
+
+class R9Fixture(R5Fixture):
+    """A copy of the R9_COMMIT source (Source/, Docs/Spindle/*.json, Docs/Spindle.md)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_r9_"))
+        shutil.copytree(BASE_R9 / g.SRC, self.tmp / g.SRC)
+        (self.tmp / g.D).mkdir(parents=True)
+        for p in (BASE_R9 / g.D).glob("*.json"):
+            shutil.copy(p, self.tmp / g.D / p.name)
+        shutil.copy(BASE_R9 / g.DOC, self.tmp / g.DOC)
+
+    def fresh(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        R9Fixture.setUp(self)
+
+
+class RefuteRound9(R9Fixture):
+    """Gate round 9: the rain score's three new writes by address, read by hand and pinned; the held roll read from a block
+    test; the contention record held to run_manifest's idle rule; the score a duck margin was measured against."""
+
+    def test_rain_reading_is_accepted(self):
+        r = self.repo()
+        self.assertEqual(g.unbalanced_braces(r), [])
+        g.require_geometry_sites(r, "x")
+        g.require_geometry_sites(r, "x", memory_only=True)
+        new = [x for x in g.geometry_sites(r, True) if x[0] == RAIN or "QueueAudio" in x[1]]
+        self.assertEqual(new, [(RAIN, "std::memcpy(&Value,Data,4)"), (RAIN, "std::memcpy(Pair,Data+4*F,4)"),
+                               (TIDE, "Stream->QueueAudio(reinterpret_cast<constuint8*>(Buffer),Count*4)")])
+        self.assertEqual(self.verdict(g.en07).verdict, g.PROVED)
+        self.assertIn("salt cod", self.verdict(g.en07).measured)
+        self.assertNotEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+
+    def test_rain_breaks_match_no_reading(self):
+        for name, (rel, old, new) in RAIN_BREAKS.items():
+            with self.subTest(name):
+                self.fresh()
+                self.edit(rel, old, new)
+                with self.assertRaises(g.Unparsed):
+                    g.require_geometry_sites(self.repo(), "x", memory_only=True)
+                self.assertNotEqual(self.verdict(g.en07).verdict, g.PROVED)
+                self.assertEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+
+    def test_reading_needs_its_counts_and_its_text(self):
+        # The rain fingerprint with another per-file split, or the old counts with the new statements, is refused.
+        r = self.repo()
+        with self.patched("MEMORY_SITES_RAIN", (g.MEMORY_SITES_RAIN[0], {**g.MEMORY_SITES_RAIN[1], RAIN: 1, TIDE: 14})):
+            with self.assertRaises(g.Unparsed):
+                g.require_geometry_sites(r, "x", memory_only=True)
+        with self.patched("MEMORY_SITES_RAIN", g.MEMORY_SITES):
+            with self.assertRaises(g.Unparsed):
+                g.require_geometry_sites(r, "x", memory_only=True)
+
+    def test_held_roll_read_from_the_block_log(self):
+        import subprocess
+        log = subprocess.run(["git", "-C", str(REPO), "show", f"{R9_COMMIT}:{g.RUNS}Round14/PorterBlock.log"],
+                             capture_output=True, check=True, text=True).stdout
+        b = g.porter_block_log(log)
+        self.assertEqual(b["errors"], [])
+        self.assertEqual([p["i"] for p in b["points"] if p["roll_held"]], [3])
+        self.assertEqual([p["i"] for p in b["points"] if p["rolls"]], [0, 2, 3, 5, 6, 7])
+        self.assertEqual([p["i"] for p in b["points"] if p["parked"]], [0, 2, 5, 6, 7])
+        p3 = b["points"][3]
+        self.assertEqual((p3["rolls"][-1][1], p3["parked"], p3["cart"]), (3.32, False, .301))
+        note = g.held_roll_note([("L", b, (True, True, False, {}))])
+        self.assertIn("point 3 (-3.3, 1.85): the cart began a 3.32 m roll at 2026-12-23 03:45:04Z", note)
+        self.assertIn("not a player standing inside that cart after she has gone", note)
+        # An unsafe or unread log shows nothing, and a parked line after the roll means it was not held.
+        self.assertEqual(g.held_roll_note([("L", b, (False, False, False, {}))]), "")
+        parked = log.replace("place over 4.1 s\n", "place over 4.1 s\n[2026.12.23-03.45.09:000][900]LogTemp: Display: MOTH porter cart parked after rolling\n", 1)
+        self.assertNotEqual(parked, log)
+        self.assertEqual([p["i"] for p in g.porter_block_log(parked)["points"] if p["roll_held"]], [])
+
+    def test_contended_record_follows_the_idle_rule(self):
+        idle = {"name": "UnrealEditor.exe", "pid": 1, "idle": True, "cpuSeconds": .2}
+        def m(top=False, inv=False, others=(idle,), limit=1.):
+            return {"contended": top, "invocations": [{"contended": inv, "contention": {"contended": inv, "others": list(others),
+                                                                                         "idleCpuSeconds": limit}}]}
+        self.assertFalse(g.contended_run("R", m()))
+        self.assertFalse(g.contended_run("R", m(others=())))
+        self.assertFalse(g.contended_run("R", {"contended": False}))  # the gate's own fixtures: no invocations
+        self.assertTrue(g.contended_run("R", m(top=True)))
+        self.assertTrue(g.contended_run("R", m(top=None)))
+        self.assertTrue(g.contended_run("R/Contended", m()))
+        self.assertTrue(g.contended_run("R", m(inv=True)))
+        for o in ({"name": "blender.exe"}, dict(idle, idle=False), dict(idle, cpuSeconds=None), dict(idle, cpuSeconds=1.0),
+                  dict(idle, cpuSeconds=-1), dict(idle, cpuSeconds=True), "blender.exe"):
+            with self.subTest(o):
+                self.assertTrue(g.contended_run("R", m(others=(o,))))
+        # A record that claims a looser threshold is held to 1 s.
+        self.assertTrue(g.contended_run("R", m(others=(dict(idle, cpuSeconds=3.),), limit=5.)))
+        self.assertTrue(g.contended_run("R", {"contended": False, "invocations": ["x"]}))
+
+    def test_duck_margin_names_its_score(self):
+        log = (BASE_R9 / g.RUNS / "Round13bMorning" / "BenchMorning.log").read_text(encoding="utf-8")
+        self.assertIn("against the location loops (no 'TORRID SCORE orchestra online' line)", g.bench_summary(log))
+        on = log.replace("\n", "\n[2026.12.23-03.40.37:271][  0]LogTemp: Display: TORRID SCORE orchestra online, 298111600 bytes\n", 1)
+        self.assertIn("dB against the orchestra score", g.bench_summary(on))
+        self.assertNotIn("orchestra score", g.bench_summary(log.replace("\n", "\nTORRID SCORE orchestra online, 1 bytes\n", 1)))
+
+    def test_report_says_the_stopped_day_failed(self):
+        lines = [l for l in g.run_folder_report(g.Repo(BASE_R9)) if l.startswith(g.RUNS + "Round14/Stopped/Round14Day:")]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("runner status failed (exit 4294967295): checks failed", lines[0])
+
+    def test_au08_reads_the_orchestra_path(self):
+        r = self.verdict(g.au08)
+        self.assertEqual(r.verdict, g.PROVED)
+        self.assertIn("SetLocation starts no loop", r.notes)
+        self.assertNotIn("SetLocation starts no loop", g.au08(g.Repo(BASE_R8)).notes)
+        # The orchestra branch after StartLoop, or a cue per area, is not the read path: no note (the verdict is the loops').
+        self.edit(RAIN, "const Cue Place = Area==2 ? Vault : Streets;", "const Cue Place = Area==5 ? Vault : Streets;")
+        self.assertNotIn("SetLocation starts no loop", self.verdict(g.au08).notes)
+
+    def test_fp21_prints_every_module(self):
+        r = g.fp21(g.Repo(BASE_R9))
+        self.assertIn("bench modules {editor:7e14bf70/e508a252, packaged:8e910a7f}", r.measured)
+        self.assertEqual(r.verdict, g.DISPROVED)
+
+
+class R9Bound(R5Bound):
+    """Run folders bound by a committed run.json, in a git work tree made from the R9_COMMIT files."""
+
+    def setUp(self):
+        R9Fixture.setUp(self)
+        shutil.copytree(BASE_R9 / "Config", self.tmp / "Config")
+        for rel in GATE_FILES_R5 + tuple(FILES):
+            if (BASE_R9 / rel).is_file() and not (self.tmp / rel).is_file():
+                (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(BASE_R9 / rel, self.tmp / rel)
+        self.commit = self.git_commit("source")
+
+
+class BindingRound9(R9Bound):
+    def test_round14_block_test_bound_shows_the_held_roll(self):
+        log = (BASE_R9 / g.RUNS / "Round14" / "PorterBlock.log").read_text(encoding="utf-8")
+        log = log.replace("sha=3584aa2467b0915f8f2bb70cb18aadc1097ea586", "sha=" + self.commit)
+        self.make_run("Block", {"PorterBlock.log": log})
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("bound block-test logs 1 (whole and safe 1, every point left 1", r.measured)
+        self.assertIn("a bound block test shows it: Docs/Spindle/Logs/Block/PorterBlock.log point 3 (-3.3, 1.85): the cart began a "
+                      "3.32 m roll at 2026-12-23 03:45:04Z", r.notes)
+        # The held roll is a note, not a test of the player inside the cart after she has gone: that item stays missing.
+        self.assertTrue(any("cart left unparked, or held mid-roll, on the walk after she has gone" in x for x in r.missing))
+        self.assertFalse(any("a scripted block-test log of this source" in x for x in r.missing))
+
+
+class Round9Verdicts(unittest.TestCase):
+    """The gate on the R9_COMMIT files (not a git tree, so no run folder is bound)."""
+
+    # Round 8's, with SY-07 and AU-03 TESTED_ONLY: Docs/Spindle/Bench*Chimes.json are now round 13b's packaged benches
+    # (module 8e910a7f), which hold every stand and the room at every market stop; the 5abdae9 package's records did not.
+    RECORDED = {**Round8Verdicts.RECORDED, "SY-07": "TESTED_ONLY", "AU-03": "TESTED_ONLY"}
+
+    def test_verdicts_match_record(self):
+        res = g.run_checks(BASE_R9)
+        self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
+        self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])

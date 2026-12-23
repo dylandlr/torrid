@@ -444,7 +444,7 @@ class Runs:
             m = self.manifests[d]
             if build is not None and m.get("build") != build:
                 continue
-            contended = m.get("contended") is not False or any("contended" in s.lower() for s in d.split("/"))
+            contended = contended_run(d, m)
             if timing and contended:
                 why.append(f"{d}: contended, never evidence for timing")
                 continue
@@ -466,6 +466,39 @@ class Runs:
                     continue
                 got.append((d, rel, txt, m))
         return got, why
+
+
+# Gate round 9: since 1f9d073, Tools/run_manifest.py leaves a watched process out of 'contended' when it used less than
+# idleCpuSeconds (1 s) of CPU while the run watched it, and records each one in the invocation's contention 'others' with
+# idle and cpuSeconds. The gate still reads 'contended' false as the only way into timing, and now also holds the record
+# to that rule: a run is contended unless 'contended' is false, no path segment says Contended, no invocation says it
+# was contended, and every other watched process an invocation lists is marked idle with a measured cpuSeconds below
+# the threshold (at most 1 s). A record from before 1f9d073 that lists any other process stays contended.
+IDLE_CPU_MAX = 1.
+
+
+def contended_run(d, m):
+    """True unless the manifest m of folder d shows an uncontended run by the rule above."""
+    if m.get("contended") is not False or any("contended" in s.lower() for s in d.split("/")):
+        return True
+    for inv in m.get("invocations") or []:
+        if not isinstance(inv, dict):
+            return True
+        if inv.get("contended") is True:
+            return True
+        c = inv.get("contention")
+        if c is None:
+            continue
+        if not isinstance(c, dict) or c.get("contended") is True:
+            return True
+        limit = c.get("idleCpuSeconds")
+        limit = min(IDLE_CPU_MAX, limit) if isinstance(limit, (int, float)) and not isinstance(limit, bool) else IDLE_CPU_MAX
+        for o in c.get("others") or []:
+            cpu = o.get("cpuSeconds") if isinstance(o, dict) else None
+            if not (isinstance(o, dict) and o.get("idle") is True and isinstance(cpu, (int, float)) and not isinstance(cpu, bool)
+                    and 0 <= cpu < limit):
+                return True
+    return False
 
 
 def bound_output(r, d, m, name):
@@ -2574,6 +2607,24 @@ MEMORY_SITES = ("6607505980df0aaf", {SRC + "AshMarket.inl": 3, SRC + "BoroughCas
 # The a68737b readings (TideAudio.cpp 7 before the procedural steam).
 GEOMETRY_SITES_A68737B = ("b15722287686c1fa", {**GEOMETRY_SITES[1], SRC + "TideAudio.cpp": 7})
 MEMORY_SITES_A68737B = ("33159adb7694532e", {**MEMORY_SITES[1], SRC + "TideAudio.cpp": 7})
+# Gate round 9: main 20b769d's rain score ("The Measure of Rain"), merged at 6abd9dc and read by hand on d5d6cd4. It adds
+# three sites, each read in full with the code around it:
+#   RainScore.h WordAt: std::memcpy(&Value,Data,4) writes the 4 bytes of a local uint32_t, its exact size.
+#   RainScore.h Player::MixTrack: std::memcpy(Pair,Data+4*F,4) writes a local int16_t Pair[2], its exact size.
+#   TideAudio.cpp FTideOrchestra::Fill: reinterpret_cast<const uint8*>(Buffer) is a read-only view of the local
+#     int16 Buffer[2048] handed to QueueAudio for Count*4 bytes, Count <= 1024: within Buffer.
+# The reads behind them stay inside the bank: Player::Open refuses a bank unless the page directory numbers its blocks
+# 1..Pages in order and Pages*4*Page equals the PCM payload between the 12-byte header and the directory, so every
+# Block-1 is a whole page inside it, and a track's directory index Index+(Cursor/Page)*Desks+D stays below its own
+# entries because Cursor < Frames. Writes the pattern does not match were read too: Render writes Frames*2 int16 to
+# Output (Fill passes Count <= 1024 into Buffer[2048]); MixTrack adds into the local float Stereo[2*64] at most 64
+# frames, advancing Out by 2*N for N frames; Arrange indexes Places[Area] with Area < 6, Waves[Flight-1] with Flight 1..3
+# (two bits), and Music[C], Stem[D] below Count and Desks. Every write lands in a local, in FTideOrchestra (held alive by
+# the procedural wave's lambda) or in UTideAudio's own new members (Orchestra, TrialVoice, Flight, bConversationPage);
+# the game thread hands the scene over in one std::atomic word. None reaches porter, cart, collision or pen state.
+# Accepted beside the earlier readings: 129 statements (20 raw memory), RainScore.h 2 and TideAudio.cpp 13.
+GEOMETRY_SITES_RAIN = ("4ef85d6f3a43e6cc", {**GEOMETRY_SITES[1], SRC + "RainScore.h": 2, SRC + "TideAudio.cpp": 13})
+MEMORY_SITES_RAIN = ("64ef3b57daa79ece", {**MEMORY_SITES[1], SRC + "RainScore.h": 2, SRC + "TideAudio.cpp": 13})
 
 
 def geometry_sites(r, memory_only=False):
@@ -2610,13 +2661,14 @@ def require_geometry_sites(r, why, memory_only=False):
     sites = geometry_sites(r, memory_only)
     fp = hashlib.sha256("\n".join(f"{a}\t{b}" for a, b in sites).encode()).hexdigest()[:16]
     per = collections.Counter(a for a, _ in sites)
-    readings = (MEMORY_SITES, MEMORY_SITES_A68737B) if memory_only else (GEOMETRY_SITES, GEOMETRY_SITES_A68737B)
+    readings = ((MEMORY_SITES_RAIN, MEMORY_SITES, MEMORY_SITES_A68737B) if memory_only
+                else (GEOMETRY_SITES_RAIN, GEOMETRY_SITES, GEOMETRY_SITES_A68737B))
     if any(fp == p[0] and dict(per) == p[1] for p in readings):
         return
     want = readings[0][1]
     changed = sorted(k for k in set(per) | set(want) if per.get(k, 0) != want.get(k, 0))
     req(False, f"{why}: the statements that can {'' if memory_only else 'change pen geometry or '}write memory by address differ "
-        f"from the {sum(want.values())} read on a68737b and a233e44 (files {changed[:4] or 'same counts, changed text'}; re-read them)")
+        f"from the {sum(want.values())} read on d5d6cd4 (and earlier on a68737b and a233e44) (files {changed[:4] or 'same counts, changed text'}; re-read them)")
 
 
 def market_phase_writes(r):
@@ -2827,7 +2879,7 @@ def en07(r):
             "through: the whole of DressPitch, SpindleRows, FPen and FBatch are pinned by fingerprint, GMarketPhase is "
             "shown to take only the three phase values, the modelled files hold no preprocessor directive and are "
             "included once outside any #if, and every statement in Source/ that can change pen geometry already drawn or "
-            "write memory by address is pinned (121 on a68737b, 126 since a233e44's procedural steam). Not checked: helpers outside FPen (Left, Height, the V "
+            "write memory by address is pinned (121 on a68737b, 126 since a233e44's procedural steam, 129 since the rain score merged at 6abd9dc). Not checked: helpers outside FPen (Left, Height, the V "
             "and Z types), the style-7 material and the assets, engine code, and memory writes the lexical scan cannot "
             "recognise. ASSUMPTION: the cod is visible at play distance. Only its size (MIN_LINK) is checked; the evening "
             "cod's top is 0.010 m below the tray's rim and 0.073 m inside it, so from the street side the rim hides "
@@ -4619,6 +4671,11 @@ _LEAVES = {"off": re.compile(_MOTH + r"leaves \d+\.\d\d m off her lane end past 
            "short": re.compile(_MOTH + r"leaves short of her lane end by -?\d+\.\d\d m for (?:player|vendor \d+|resident \d+ \S+) at stage [0-6][ \t]*\r?$", re.M),
            "gaveup": re.compile(_MOTH + r"gives up her round for (?:player|vendor \d+|resident \d+ \S+) at stage [0-6] after [\d.]+ s held[ \t]*\r?$", re.M)}
 _LEAVE_WORDS = ("none", "end", "off", "short", "gaveup")
+# Gate round 9: ParkCart's two roll lines (Porter.inl, round 14). A point whose segment holds a roll line and no parked
+# line after it ended with the roll held: the cart shown where it stood, not solid and unparked. Read for SY-09's note.
+_ROLL = re.compile(r"^(?:\[([^\]\n]*)\])?(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH porter cart rolls (\d+\.\d\d) m to its "
+                   r"place over (\d+\.\d) s[ \t]*\r?$", re.M)
+_ROLL_PARKED = re.compile(_MOTH + r"cart parked after rolling[ \t]*\r?$", re.M)
 
 
 def _near_value(v):
@@ -4672,6 +4729,7 @@ def porter_block_log(txt):
         pl = [p for p in places if int(p.group(1)) == i and p.start() < m.start()]
         seg = txt[pl[-1].end():m.start()] if pl else ""
         t = traps.get(i)
+        rolls, roll_ends = list(_ROLL.finditer(seg)), [m_.start() for m_ in _ROLL_PARKED.finditer(seg)]
         rows.append({"i": i, "x": float(m.group(2)), "y": float(m.group(3)), "stand": m.group(4) == "1", "seated": m.group(5) == "1",
                      "stage": int(m.group(6)), "waits": int(m.group(7)), "held": float(m.group(8)),
                      "rounds": None if m.group(9) is None else int(m.group(9)), "rests": None if m.group(10) is None else int(m.group(10)),
@@ -4679,6 +4737,8 @@ def porter_block_log(txt):
                      "overlaps": None if m.group(18) == "none" else int(m.group(18)) if m.group(18).isdigit() else -1,
                      **{k_: _near_value(m.group(g_)) for k_, g_ in (("body", 15), ("cart", 16), ("ice", 17))},
                      "stepped": len(_STEPPED.findall(seg)), "rests_logged": len(_RESTS.findall(seg)), "placed": bool(pl),
+                     "rolls": [(m_.group(1), float(m_.group(2))) for m_ in rolls],
+                     "roll_held": bool(rolls) and not any(e_ > rolls[-1].start() for e_ in roll_ends),
                      "leave_lines": {k_: len(p_.findall(seg)) for k_, p_ in _LEAVES.items()},
                      "trap": None if t is None else {"parked": t.group(2) == "1", "before": int(t.group(3)), "after": int(t.group(4)),
                                                      "trapped": t.group(6) == "1"}})
@@ -4763,6 +4823,23 @@ def block_judgement(d, commit, known, cartbox, want="round 10"):
     return safe, live, trap, {"errors": why, "overlaps": over, "near": near, "notleft": notleft, "trapped": trapped, "sides": sorted(sides), "gaveup": gaveup,
                               "short": [p["i"] for p in pts if p.get("leave") == "short"], "off": [p["i"] for p in pts if p.get("leave") == "off"],
                               "held": max((p["held"] for p in pts if p["seated"]), default=None)}
+
+
+def held_roll_note(blocks):
+    """Gate round 9: the held rolls a bound, safe block test shows (SY-09's note): points that began a roll and logged no
+    'parked after rolling' after it before the point ended, with the point's parked= 0. Evidence that the case occurs and
+    that the point stayed safe while she was there; not a test of a player inside the cart after she has gone."""
+    seen = [(rel, p) for rel, b_, (s_, *_rest) in blocks if s_ for p in b_["points"] if p.get("roll_held") and not p["parked"]]
+    if not seen:
+        return ""
+    return ("; a bound block test shows it: " + "; ".join(
+        f"{rel} point {p['i']} ({p['x']:g}, {p['y']:g}): the cart began a {p['rolls'][-1][1]:.2f} m roll"
+        + (f" at {re.sub(r'^(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d):\d+$', r'\1-\2-\3 \4:\5:\6Z', p['rolls'][-1][0])}"
+           if p["rolls"][-1][0] else "")
+        + f" and no 'parked after rolling' line followed before the point ended (parked=0, cart= {p['cart']} m, overlaps {p['overlaps']})"
+        for rel, p in seen[:3]) + ". The roll was held to the end of the point, by CartRollClear or by the CartClear/CartWay "
+        "gate that runs before it (the log does not say which), and the cart stayed shown, passable and unparked; this shows the "
+        "case occurs and stayed safe while she was there, not a player standing inside that cart after she has gone")
 
 
 # Gate round 7: what the round-11 code proves about leaving and liveness (porter_leave_r7 reads it exactly).
@@ -4904,7 +4981,7 @@ def sy09_r6(r, po, code, nocol, srcs):
                  f"simulation models the parked pose (A) and the cart left where she let it go (B); the roll poses between them are "
                  f"covered by the code's own test, not simulated. The test is of each drawn pose, not of the path between two "
                  f"(at most {roll['move']:.2f} m and {roll['turn_step']:.2f} deg apart). A roll held for good leaves the cart "
-                 f"unparked. Her rig and the cart are drawn at the ground's height under them (PorterGround), which moves them "
+                 f"unparked{held_roll_note(blocks)}. Her rig and the cart are drawn at the ground's height under them (PorterGround), which moves them "
                  f"only up and down: the pitch-local places, yaws and sweeps are unchanged. ")
     src = [at(PORTER, po, "FPorterHold PorterBlocked("), at(PORTER, po, "static bool PorterSweeps("), at(PORTER, po, "static bool StepNears("),
            at(PORTER, po, "double PorterSeatPast("), at(PORTER, po, "bool PorterPlanRound("), at(PORTER, po, "bool CartLeavesWay("),
@@ -5201,7 +5278,19 @@ def au08(r):
                   f"street area 4 music '{music[4] if len(music) > 4 else '?'}', Old Chimes area 5 music '{music[5] if len(music) > 5 else '?'}' (same {same}); "
                   f"SetLocation starts a new score loop on any area change without a same-track guard: {restarts}",
                   "0 music restarts on boundary crossings", [at(TIDE, td, "constexpr FLocationMix Locations"), at(TIDE, td, "void UTideAudio::SetLocation")],
-                  "Bench records show the room changing between stops, so the crossing occurs on the route.")
+                  "Bench records show the room changing between stops, so the crossing occurs on the route." + orchestra_note(r, sl))
+
+
+def orchestra_note(r, sl):
+    """Gate round 9: what SetLocation does when main 20b769d's orchestra plays the score (read, not scored)."""
+    code = strip_code(sl)
+    rain = r.text(SRC + "RainScore.h") if r.has(SRC + "RainScore.h") else ""
+    if not (re.search(r"\bif\s*\(\s*Orchestra\s*\)\s*\{\s*Mix\(\s*[\d.]+f?\s*\)\s*;\s*return\s*;\s*\}", code)
+            and code.find("if(Orchestra)") < code.find("StartLoop(") and "constCuePlace=Area==2?Vault:Streets;" in re.sub(r"\s+", "", blank(rain))):
+        return ""
+    return (" With the rain score's orchestra (when RainScore.bank opens), SetLocation starts no loop: it hands the area to the "
+            "player and returns, and the player keeps one cue, Streets, for every area but the vault (2), with its cursor running, "
+            "so crossing from the street (4) into Old Chimes (5) changes the desks' levels and restarts nothing.")
 
 
 # ---------------------------------------------------------------- fidelity and performance
@@ -5608,7 +5697,7 @@ def fp21(r):
     one_each = all(len(v) == 1 for v in mods.values())
     v = DISPROVED if stale else (PROVED if src_same and one_each else UNKNOWN)
     return Result("FP-21", "fidelity_performance", v,
-                  f"bench modules {{{', '.join(k + ':' + next(iter(x))[:8] for k, x in mods.items())}}}; Source unchanged 5abdae9..HEAD {src_same}; "
+                  f"bench modules {{{', '.join(k + ':' + '/'.join(sorted(y[:8] for y in x)) for k, x in mods.items())}}}; Source unchanged 5abdae9..HEAD {src_same}; "
                   f"cited records from other modules {stale}",
                   "every cited record from a build of this commit; appearance verdicts on the packaged build",
                   [x[2] for x in BENCH] + [MOTHJSON, D + "Street.json", "git diff 5abdae9 HEAD -- Source"],
@@ -5654,6 +5743,7 @@ def fp15(r):
 # (Tools/run_manifest.py) carries the gate's fields (build, files, outputs) only when its runner called bind(); its
 # kept files are read here from its invocations' outputs too, for the report only.
 _DUCK = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*BENCH duck rest [\d.]+ margin over score and rest (-?[\d.]+) dB", re.M)
+_ORCHESTRA = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*TORRID SCORE orchestra online, \d+ bytes[ \t]*\r?$", re.M)
 _DUCK_UNEVEN = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Warning:[ \t]*BENCH duck uneven", re.M)
 _SEATED = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH porter .+? speed [\d.]+ path \d+ samples clear \d+[ \t]*\r?$", re.M)
 _LEFT = re.compile(r"^(?:\[[^\]\n]*\])*[ \t]*LogTemp:[ \t]*Display:[ \t]*MOTH porter (?!waits )\S.*? left[ \t]*\r?$", re.M)
@@ -5711,7 +5801,13 @@ def bench_summary(txt, timing=None):
                    + f", at the Ice cart stop {porter_at_stop(txt, 'Ice cart')}")
     duck = _DUCK.findall(txt)
     if duck:
-        out.append(f"duck margin over score and rest {', '.join(duck)} dB" + (" (uneven bell and lift cues warned)" if _DUCK_UNEVEN.search(txt) else ""))
+        # Gate round 9: since main 20b769d (the rain score) the score is the orchestra (RainScore.h's player over
+        # RainScore.bank), not the location loops, whenever the bank opens; DuckScore's ScoreDuck reaches it as the bus's
+        # LocalGain, without the location's Level. A margin is said to be against the orchestra only when the log says it
+        # came online; otherwise it was measured against the old loops (or a bank that failed to open).
+        orch = bool(_ORCHESTRA.search(txt))
+        out.append(f"duck margin over score and rest {', '.join(duck)} dB" + (" (uneven bell and lift cues warned)" if _DUCK_UNEVEN.search(txt) else "")
+                   + (" against the orchestra score" if orch else " against the location loops (no 'TORRID SCORE orchestra online' line)"))
     return "; ".join(out)
 
 
@@ -5729,7 +5825,7 @@ def run_folder_report(r):
             lines.append(f"{d}: run.json is not a JSON object")
             continue
         ok, why = rf.bind(d, inputs, game=True)
-        contended = m.get("contended") is not False or any("contended" in s.lower() for s in d.split("/"))
+        contended = contended_run(d, m)
         head = (f"{d}: commit {str(m.get('commit'))[:8]}, dirty {m.get('dirty')}, contended {m.get('contended')}"
                 f"{' (never timing)' if contended else ''}, build {m.get('build')}, files listed {len(m['files']) if isinstance(m.get('files'), dict) else 'none'}; "
                 + ("bound for the game checks" if ok else f"not bound: {why}"))
@@ -5739,6 +5835,13 @@ def run_folder_report(r):
         unlisted = [n for n in here if n not in named]
         if unlisted:
             head += f"; holds files its run.json does not list, never evidence: {unlisted}"
+        # Gate round 9: say when the runner itself recorded a failure (a format-1 invocation's status), so a bound folder
+        # such as a market day stopped by hand is not read as a finished run. Binding is unchanged: a failed run can still
+        # hold a counterexample, and each check reads only what its own patterns find (a stopped day has no 480 s span).
+        failed = [inv for inv in m.get("invocations") or [] if isinstance(inv, dict) and inv.get("status") not in (None, "ok")]
+        if failed:
+            head += (f"; runner status {failed[0].get('status')} (exit {failed[0].get('exitCode')}): "
+                     f"{str(failed[0].get('error'))[:160]}")
         for name in named + unlisted:
             rel = d + "/" + name
             if not r.has(rel) or not name.lower().endswith((".log", ".txt")):

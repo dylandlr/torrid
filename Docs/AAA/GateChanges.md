@@ -759,3 +759,80 @@ The fixtures use R8_COMMIT (a9dbfca). There are 15 new tests in two classes.
 - `Round8Verdicts` (1): the recorded verdicts on the R8_COMMIT files. These are round 7's, plus AU-04 TESTED_ONLY from the owner's record.
 
 The suite has 342 tests.
+
+## 2026-12-23: round 9, the rain score merge and round 14's block test
+
+Since round 8 (370a3e0) the fix line merged main 20b769d, the rain score "The Measure of Rain" (6abd9dc, then 3584aa2 kept one `float ScoreDuck` in TideAudio.h), recorded round 13, 13b and 14 runs, and changed Tools/run_manifest.py's watcher (1f9d073). On d5d6cd4 the unchanged gate read EN-07 UNKNOWN and SY-09 "evidence unparseable". Round 9 reads the merged audio by hand and re-pins it. Earlier readings are kept, so a tree that matches one of them is still judged by it.
+
+Summary on 370a3e0 (round 8): PROVED 15, DISPROVED 12, TESTED_ONLY 8, UNKNOWN 7, 19 failing. On d5d6cd4 before this round: 14, 10, 10, 8, 18 failing. After: PROVED 15, DISPROVED 10, TESTED_ONLY 10, UNKNOWN 7, with 17 failing: CH-02a, CH-04, CH-08, CH-11, CH-12, CH-14, EN-10, SY-06, SY-09, FP-02, FP-04, FP-05, FP-07, FP-08, FP-10, FP-21, FP-14.
+
+**What changed in the source**
+
+- New Source/Torrid/RainScore.h: a five-stem player over RainScore.bank (Content, not in git). The game thread packs the scene into one `std::atomic<uint32_t>`; the audio render thread arranges and mixes.
+- TideAudio.cpp: FTideOrchestra (the bank, the player, trace counters) feeds a USoundWaveProcedural. StartScore starts it unless `-LegacyScore` or the bank fails to open. With it on, Mix hands the scene (area, flight, dialogue, speech, call, quiet, finale, ScoreDuck) to the player and returns, and SetLocation returns before StartLoop. SetLocation's same-area return now also needs `!Rooms.IsEmpty()`. SetQuiet takes a conversation flag; trial calls duck the score.
+- TideAudio.h: the orchestra members and `SetQuiet(bool, bool = false)`. Tide.cpp passes the conversation flag.
+
+**Why EN-07 was UNKNOWN**
+
+Not DressPitch or COD_PINS: Spindle.inl did not change, and DressPitch, SpindleRows, FPen and FBatch print as round 8 read them. The salt cod's pen path also pins every statement in Source/ that can change pen geometry or write memory by address (`require_geometry_sites`). The merge added three, so the cod was not counted, and the Moth evening goods ('salt heap', 'S02', 'salt heap') equalled salt-fish order 6's plan: the conditional clash came back. With the new reading the cod is counted and EN-07 is PROVED again, as in round 8.
+
+**The three new sites, read by hand (and what the scan does not match)**
+
+- RainScore.h `WordAt`: `std::memcpy(&Value, Data, 4)` writes the 4 bytes of a local `uint32_t`.
+- RainScore.h `Player::MixTrack`: `std::memcpy(Pair, Data+4*F, 4)` writes a local `int16_t Pair[2]`.
+- TideAudio.cpp `FTideOrchestra::Fill`: `reinterpret_cast<const uint8*>(Buffer)` is a read-only view of the local `int16 Buffer[2048]`, passed to QueueAudio for Count*4 bytes with Count <= 1024.
+- The reads behind them stay in the bank. `Player::Open` refuses a bank unless the directory numbers its blocks 1..Pages in order and Pages pages fill the payload between the 12-byte header and the directory exactly. So each page read (Block-1)*Page+Within, F < Page-Within, is inside the payload, and a directory index Index+(Cursor/Page)*Desks+D stays inside its track's entries because Cursor < Frames.
+- Writes the lexical scan does not match, read too: Render writes Frames*2 int16 to Output (Fill passes Count <= 1024 into Buffer[2048]); MixTrack adds into the local `float Stereo[128]`, at most 64 frames, advancing Out by 2*N; Arrange indexes Places[Area] with Area < 6, Waves[Flight-1] with a two-bit Flight of 1..3, and Music[C], Stem[D] below Count and Desks. Every write lands in a local, in FTideOrchestra (kept alive by the wave's lambda) or in UTideAudio's new members. None reaches porter, cart, collision or pen state. The pin still cannot see a future plain pointer write; EN-07's note already says so ("memory writes the lexical scan cannot recognise").
+
+**Re-pins (old -> new)**
+
+- `MEMORY_SITES_RAIN`: 6607505980df0aaf (17 statements, TideAudio.cpp 12) -> 64ef3b57daa79ece (20; RainScore.h 2, TideAudio.cpp 13).
+- `GEOMETRY_SITES_RAIN`: 7bb659fc5faeff57 (126) -> 4ef85d6f3a43e6cc (129; RainScore.h 2, TideAudio.cpp 13).
+- The a233e44 and a68737b readings stay accepted, each by its exact fingerprint and per-file counts. No other pin moved: the porter pins (Porter.inl, PorterBlock.inl, Exchange.inl, the outside print), PLAN_CODE_R8 and COD_PINS print as round 8 read them.
+
+**SY-09**
+
+- From "evidence unparseable" to UNKNOWN for stated reasons. The model and the still-player simulation are round 8's (0 places reached).
+- Round14/PorterBlock.log is bound: built at 3584aa2, whose 125 game inputs equal d5d6cd4's blob for blob. It is one whole round-11-format run of all 8 Known points, begin sha the run's commit. It is safe: overlaps 0 at every point, nearest body 0.570 m, cart 0.301 m, ice 0.430 m. Every point left: 7 at her lane end, point 5 off it. None gave up or left short; most held 9.4 s. Its run.json says contended True only because of an idle UnrealEditor; the block test is not timing evidence, so that changes nothing.
+- The held roll round 8 listed as not covered: at 03:45:04Z (point 3, -3.3, 1.85) the cart began a 3.32 m roll and no "parked after rolling" line followed before the point ended (parked=0, cart= 0.301 m, overlaps 0). The gate now reads this from the log (`rolls`, `roll_held` per point; `held_roll_note`) and puts it in SY-09's note. The log cannot say whether CartRollClear or the CartClear/CartWay gate held it. It shows that the case happens and that the point stayed safe while she was there. It is not a test of the player standing inside that cart after she has gone, so that item stays missing.
+- Missing, three items: the trap check on all four sides (the cart parked only at points west and north of CartBox; trap shown 0); the CartWay re-check on a LOD change (code item, unchanged); a block test that stands the player inside a cart left unparked or held mid-roll after she has gone (code item, unchanged).
+
+**Per-obligation flips**
+
+Against round 8's result (370a3e0):
+- SY-07: DISPROVED -> TESTED_ONLY. AU-03: DISPROVED -> TESTED_ONLY. This is why DISPROVED fell from 12 to 10. Both read the committed Docs/Spindle/Bench*.json records (no Bench folder is bound). The three Chimes records were replaced by round 13b's packaged benches (fd507d2, 4dfd274, d3ecebe; module 8e910a7f, a package built from 24bf1fc). Round 8's counterexamples were in the 5abdae9 package's records (module 0a2731fb): Skyline stand false and Instruments 'room street' in all three phases. The new records hold every stand (54/54) and the room at every market stop. BenchMorning.json is now round 14pre's editor Morning (77339a7, module e508a252); Midday and Evening are round 12's (7e14bf70). The flip is the gate's rule applied to newer records, not a change of rule, so I kept it. None of these records was built from d5d6cd4: they are TESTED_ONLY on earlier builds, and FP-21 stays DISPROVED for exactly that (records from other modules).
+- EN-07: PROVED -> UNKNOWN (d5d6cd4, before) -> PROVED (after). The reason is above.
+- SY-09: UNKNOWN -> "evidence unparseable" -> UNKNOWN. The block-test item is closed; three items remain.
+- No other verdict changed. Measured text that changed without a flip: AU-01 recorded starts (17/17, 9/9, 8/8 from the new records; its source lines moved in TideAudio.cpp); AU-08 source lines moved, and a note on the orchestra (below); FP-04 residency from the new records; FP-10 now counts 24 history mismatches for release spindle-2, the latest at 77339a74; CH-12's missing item names the Round14 block log as not a morning (it re-seats her for every point); CH-08, CH-11, SY-06 and FP-05 count more unbound run folders.
+
+**FP-21's printed modules**
+
+`fp21` printed one module per build with `next(iter(set))`. With two editor modules (e508a252 and 7e14bf70), the printed one depended on Python's string hash seed: the saved round-14 output said 7e14bf70, a rerun said e508a252. It now prints all of them, sorted: `editor:7e14bf70/e508a252`. The verdict was always DISPROVED.
+
+**Audio after the merge (AU-01, AU-03, AU-08, the duck)**
+
+- AU-01, AU-03 and AU-08 read the merged TideAudio.cpp. AU-08 stays PROVED on the bSameSong guard. A new note, read only when the code has exactly this shape: with the orchestra, SetLocation starts no loop, and the player keeps one cue (Streets) for every area but the vault, so the street-to-Old-Chimes crossing changes desk levels and restarts nothing.
+- The duck: DuckScore still sets ScoreDuck (clamped to 0..1). With the orchestra it reaches the player as the bus's LocalGain, without the location's Level that ScoreLevel applied to the loops. So every committed duck margin (rounds 10 to 14pre) was measured against the old location loops, none against the score that now plays. The run-folder report now says which: "against the orchestra score" only when the log has "TORRID SCORE orchestra online". No bench log has that line. Margins against the merged score need new benches (Morning, Midday, Evening) on 3584aa2 or later, and CH-11 and SY-06 need a new unswitched market day. No deterministic AU obligation has a dB threshold; AU-07 is the owner's.
+
+**Run folders and the watcher**
+
+- Tools/run_manifest.py (1f9d073) now watches Torrid*.exe too. It leaves out of 'contended' a watched process that used less than 1 CPU-second while watched, recording idle and cpuSeconds per entry in each invocation's contention 'others'. No test in the repository pins run_manifest.py's behaviour (none of Tools/test_*.py imports it). The gate reads 'contended' false as the only way into frame times, and no verdict uses frame times. Round 9 holds the record to the watcher's own rule (`contended_run`): a run is contended unless 'contended' is false, no path segment says Contended, no invocation says contended, and every other process an invocation lists is marked idle with a measured cpuSeconds of at least 0 and below its threshold, capped at 1 s. A record from before 1f9d073 that lists any other process stays contended. This is stricter, not looser. No folder bound today is uncontended, so nothing changes on this tree.
+- Round14/Stopped/Round14Day (stopped after about 2 minutes) binds: built at 65e8ffd, inputs equal. It counts for nothing. Removing the folder changes no verdict or measured text, only the "N more" counts in four missing lists, because it holds no 480 s span, no porter seating and no bench. I did not add a rule that drops stopped folders, since a stopped run can still hold a counterexample. The run-folder report now prints the runner's own status for every folder whose invocation did not end "ok", so it reads "runner status failed (exit 4294967295): checks failed: ...". Round14pre is history built before the merge and does not bind (RainScore.h was added since).
+
+**Tests**
+
+The fixtures use R9_COMMIT (d5d6cd4). There are 11 new tests in three classes.
+- `RefuteRound9` (9):
+  - The rain reading is accepted, with exactly the three statements; EN-07 is PROVED with the cod; SY-09 parses.
+  - Six refuters fail both pins, leave EN-07 not PROVED and SY-09 unparseable: WordAt copying 8 bytes; a PCM pair copied over the bus ramp; Fill writing through a non-const view; Render clearing more than its output; a C-style cast write into the bank; a second WordAt copy.
+  - The reading needs its own per-file counts, and the old counts with the new statements are refused.
+  - The held roll read from round 14's log: point 3 only; an unsafe log shows nothing; a parked line after the roll means it was not held.
+  - `contended_run`: idle entries pass; a missing idle, a cpuSeconds of None, 1.0, -1 or a bool, a claimed 5 s threshold, an invocation or top level saying contended, and a Contended segment all count as contended.
+  - The duck margin names its score.
+  - The report gives the stopped day's runner status.
+  - AU-08's orchestra note, and its absence on R8 and on a cue-per-area edit.
+  - FP-21 prints every module.
+- `BindingRound9` (1): round 14's block log bound in a git tree. SY-09 stays UNKNOWN with the held roll in its note; the block-test item is gone and the after-she-has-gone item stays.
+- `Round9Verdicts` (1): the recorded verdicts on the R9_COMMIT files. These are round 8's, with SY-07 and AU-03 TESTED_ONLY.
+
+The suite has 353 tests.
