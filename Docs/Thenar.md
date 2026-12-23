@@ -86,6 +86,16 @@ python Tools/cuff_fit.py
 
 The import writes `/ThenarHands/Sleeve/SK_CuffsThenar` and takes its materials from the edition's own sleeve. The importer has only been run against a stand-in for the Unreal Python module.
 
+## Detailed skin
+
+`skin_detail.py` adds what the plain maps lack at arm's length: creases across the finger and thumb joints, the fine net of lines, and uneven colour with redder knuckles and fingertips. It lays them out on the hand in centimetres, so they cross the seams of the picture. The nails keep their gloss.
+
+```
+python Tools/skin_detail.py <hand.npz> <Albedo.png> <Normal.png> <Roughness.png> Art/Rill/Thenar
+```
+
+`hand.npz` holds the bind pose: `v`, `n`, `t`, `uv` by corner, and `bn`, `bp` for bone names with head and tail. `Albedo.png` is the shared skin colour, `Ember/Albedo`. With `SkinAlbedo`, `SkinNormal` and `SkinRoughness.png` in `Art/Rill/Thenar`, `ImportNacre.ps1 -Hand Thenar` puts them on `M_Thenar` under those names. The plain maps stay in the project. Take the three files away and import again to go back. Seen in Blender only.
+
 ## Checks
 
 | Check | Result |

@@ -37,7 +37,7 @@ class Skinned:
         T=np.array([D.get(x,np.eye(4)) for x in s.g])[:,:3];o=np.zeros_like(s.v)
         for k in range(8):o+=s.w[:,k,None]*(np.einsum('vij,vj->vi',T[s.i[:,k],:,:3],s.v)+T[s.i[:,k],:,3])
         return o
-sleeve,hand=Skinned(bpy.data.objects['SK_CuffsArm']),Skinned(bpy.data.objects['SK_Thenar'])
+sleeve,hand=Skinned(bpy.data.objects['SK_CuffsArm']),Skinned(bpy.data.objects['SK_Thenar']);s0,h0=sleeve.v,hand.v
 arm=sleeve.m==7;cloth_t=sleeve.t[(sleeve.m!=7)&(sleeve.m!=2)];arm_t=sleeve.t[arm];leg=np.array(wrist.world(ref,'hand_R')[1])[1]
 # Where each piece of skin sits along the arm in the bind pose. The hand's own end cap is inside the arm.
 def rest(sd):return np.array([[*bind[n+sd][:3,3],*Rotation.from_matrix(bind[n+sd][:3,:3]).as_quat()] for n in sc.NAMES])
@@ -45,7 +45,16 @@ elbow=bind['lowerarm.R'][1,3];solver={sd:sc.Sleeve(rest(sd),sd=='.R') for sd in(
 along=lambda v:v[:,1]-elbow+shift
 used=np.unique(arm_t);straight=used[(sleeve.v[used][:,1]>elbow+4)];cover_arm=used[np.isin(used,np.unique(arm_t))]
 hs=along(hand.v);cover_hand=np.flatnonzero((hs>21.2)&(hs<24.4));palm_t=hand.t[(hs[hand.t].min(1)>21.2)]
-clips=[a for a in bpy.data.actions];jobs=clips[part::parts];total=0;worst=[];seen=set()
+# The sleeve's open shoulder end, which the player never sees: a lid over it, so a ray that leaves that way can be told apart
+lids=[]
+for q in(1,-1):
+    e=np.unique(cloth_t);e=e[sleeve.v[e][:,0]*q>0];e=e[along(sleeve.v[e])<along(sleeve.v[e]).min()+.45];c=sleeve.v[e].mean(0);e=e[np.argsort(np.arctan2(sleeve.v[e][:,0]-c[0],sleeve.v[e][:,2]-c[2]))];lids.append(e)
+def lid(s):
+    v=[];f=[]
+    for e in lids:
+        o=len(v);c=s[e].mean(0);v+=[c]+[c+(x-c)*1.03 for x in s[e]];f+=[(o,o+1+i,o+1+(i+1)%len(e)) for i in range(len(e))]
+    return BVHTree.FromPolygons([tuple(x) for x in v],f,all_triangles=True)
+clips=[a for a in bpy.data.actions];jobs=clips[part::parts];total=0;seen_out=dict(inside=0,shoulder=0);worst=[];seen=set()
 for a in jobs:
     f0,f1=map(int,a.frame_range);rig.animation_data.action=a;poses=[]
     for f in range(f0,f1+1):S.frame_set(f);poses.append({b.name:np.array(b.matrix) for b in P if not b.name.startswith('cloth')})
@@ -72,8 +81,8 @@ for a in jobs:
                 for c in range(sc.AN):
                     n=f'cloth_{q:02d}_{c:02d}{sd}';v=g[q*sc.AN+c];x=np.eye(4);x[:3,:3]=Rotation.from_quat(v[3:]).as_matrix();x[:3,3]=v[:3]-x[:3,:3]@bind[n][:3,3];D[n]=x
         if k%3:continue
-        s,h=sleeve.at(D),hand.at(D);tree=BVHTree.FromPolygons(s.tolist(),cloth_t.tolist(),all_triangles=True)
-        def out(v,t,which):
+        s,h=sleeve.at(D),hand.at(D);tree=BVHTree.FromPolygons(s.tolist(),cloth_t.tolist(),all_triangles=True);shut=lid(s)
+        def out(v,t,which,what):
             n=np.zeros_like(v);c=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
             for i in range(3):np.add.at(n,t[:,i],c)
             found=[]
@@ -81,10 +90,16 @@ for a in jobs:
                 if tree.ray_cast(Vector(v[i]),Vector(n[i]/max(np.linalg.norm(n[i]),1e-9)),6.)[0] is not None:continue
                 # Deep in a bent elbow the skin faces along the sleeve and sees out of its end. Being under the cloth is what counts.
                 p,q,_,d=tree.find_nearest(Vector(v[i]))
-                if (Vector(v[i])-p).dot(q)>-.3 and d<4:found.append(i)
+                if (Vector(v[i])-p).dot(q)<=-.3 or d>=4:continue
+                u=Vector(n[i]).normalized();far=tree.ray_cast(Vector(v[i]),u,80.);end=shut.ray_cast(Vector(v[i]),u,80.)
+                if far[0] is not None and far[1].dot(u)>0:seen_out['inside']+=1;continue   # the far wall of the same sleeve, from within
+                if far[0] is None and end[0] is not None:seen_out['shoulder']+=1;continue
+                found.append(i);r0=s0 if what=='arm' else h0
+                print('BARE',a.name,k,what,'R' if r0[i,0]>0 else 'L','along',round(float(along(r0[i:i+1])[0]),2),'nearest cloth',round(d,2),flush=True)
             return found
-        b=out(s,arm_t,cover_arm)+out(h,hand.t,cover_hand);t=len(tree.overlap(BVHTree.FromPolygons(h.tolist(),palm_t.tolist(),all_triangles=True)))
+        b=out(s,arm_t,cover_arm,'arm')+out(h,hand.t,cover_hand,'hand');t=len(tree.overlap(BVHTree.FromPolygons(h.tolist(),palm_t.tolist(),all_triangles=True)))
         skin=tree.overlap(BVHTree.FromPolygons(s.tolist(),arm_t.tolist(),all_triangles=True))
         total+=1;bare=max(bare,len(b));through=max(through,t);worst.append((len(b),t,len(skin),a.name,k))
     print('CLIP',a.name,len(after),'frames, most bare points',bare,'most hand triangles through the cloth',through,'arm triangles',max(w[2] for w in worst if w[3]==a.name),flush=True)
+print('Skin that only sees along the inside of the sleeve:',seen_out)
 print('DONE',total,'checked, worst',sorted(worst,reverse=True)[:4])

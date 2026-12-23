@@ -26,8 +26,8 @@ def project(variant,sleeve=False):
             if variant=='Thenar':assets[dest+'/'+t]=texture(dest+'/'+t,MAPS[t])
     return assets
 
-def run(assets,variant,verify=False):
-    dest=home(variant)
+def run(assets,variant,verify=False,wears=True):
+    dest=home(variant);skin=lambda a:dest+'/SkinAlbedo' in a and wears
     def extend(ue,materials,did):
         ue.MaterialShadingModel.MSM_SUBSURFACE='subsurface'
         for c in MAPS.values():setattr(ue.TextureCompressionSettings,'TC_'+c,c)
@@ -36,7 +36,7 @@ def run(assets,variant,verify=False):
         materials.ED.make_directory.side_effect=lambda d:did['built'].append(d) or True
         def own(name,comp):
             path=dest+'/'+name.removesuffix('.png');did['built'].append(path)
-            assets[path]=texture(path,comp)
+            if path not in assets:assets[path]=texture(path,comp)   # an asset that is there is not read again
             return assets[path]
         def surface(label):
             did['built'].append(label)
@@ -44,7 +44,7 @@ def run(assets,variant,verify=False):
             return m
         materials.texture,materials.Material=own,surface
         materials.GRAPH.get_material_used_textures.side_effect=lambda _:[
-            assets[(dest if variant=='Thenar' and t!='Albedo' else EMBER)+'/'+t] for t in MAPS]
+            assets[dest+'/Skin'+t] if skin(assets) else assets[(dest if variant=='Thenar' and t!='Albedo' else EMBER)+'/'+t] for t in MAPS]
     return stand_in(SCRIPT,assets,variant,'-CheckNacre' if verify else '',hand,extend)
 
 def source(root,variant,data):
@@ -76,6 +76,24 @@ if __name__=='__main__':
             assert any(line.startswith('THENAR_OK') for line in did['log']),did
             if verify:assert not did['saved'] and not did['built'],did
         print('the same FBX passes, in import and verify')
+
+        maps=[temp/f'Art/Rill/Thenar/Skin{t}.png' for t in MAPS]
+        for m in maps:m.write_bytes(m.name.encode())
+        did,error=run(content,'Thenar')
+        assert not error and not did['imported'],(error,did)
+        assert [p for p in did['built'] if '/' in p]==['/ThenarHands/Hand/'+m.stem for m in maps],did
+        assert content['/ThenarHands/Hand/SkinAlbedo'].props['srgb'] and all(p.startswith('/ThenarHands/') for p in did['saved']),did
+        for verify in (False,True):
+            did,error=run(content,'Thenar',verify)
+            assert not error and any('detailed skin' in line for line in did['log']),(error,did)
+        maps[1].write_bytes(b'another normal')
+        did,error=run(content,'Thenar')
+        assert isinstance(error,RuntimeError) and 'different picture' in str(error) and not did['saved'] and not did['built'],(error,did)
+        for m in maps:m.unlink()
+        for verify in (False,True):
+            did,error=run(content,'Thenar',verify,wears=False)
+            assert not error and not any('detailed skin' in line for line in did['log']),(error,did)
+        print('the detailed skin goes on, is checked by hash, and comes off again')
 
         source(temp,'Thenar',b'rebuilt hand')
         for assets in (content,project('Thenar',True)):  # the second carries no hash at all

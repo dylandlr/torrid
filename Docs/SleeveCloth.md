@@ -15,6 +15,8 @@ The first-person sleeve used to be a stiff tube bound to the forearm. It had no 
 
 The cloth is 15 rings of 12 places on each arm. Three rings are held: one by the upper arm, two by the bracer. The other 12 rings carry 144 bones an arm, `cloth_<ring>_<column>_L/R`, 288 in all. A fixed 300 steps a second keep stretch, shear, folds, gravity, drag and contact. The step never changes length, because the folds at rest depend on it: with a step cut to each frame, a still sleeve crept by up to 2 mm a frame when frame times varied. Time short of a whole step is carried over, and the sleeve rides on the arm for the rest of the frame. Contact is with the arm's own sections, a wall through the crease of the elbow, and the hand from its joint on. A cut, a pause over a quarter of a second, or an arm faster than 720 cm/s hangs the sleeve afresh in the folds it last had. Numbers that are not finite leave it as it was.
 
+The cuff ends in a hem: a doubled band rolled over the cut edge and turned in towards the wrist, with two rows of thread stitches. It is geometry, so it shades the hand. Small folds are modelled into the loose cloth above the straps, raised only, and they fade out next to the leather. The large folds still come from the solver and change as the elbow opens.
+
 The 288 bones are on a skeleton of the sleeve's own. The visible sleeve follows an unseen poseable copy of itself, and that copy takes the arm's finished pose by bone name.
 
 ## Checks
@@ -24,13 +26,14 @@ The 288 bones are on a skeleton of the sleeve's own. The visible sleeve follows 
 | `test_sleeve_cloth.py`: shape, rest, following, 30 to 240 frames a second, uneven frames, waking, an idle that rolls the arm 35 degrees, 600 frames of abuse, bad numbers (also with fast maths), mirrored space, wrong skeletons refused | pass |
 | `sleeve_sweep.py`: all 16 clips, every third frame (506), both arms, wrist solver on | no bare skin, no hand or arm triangle through the cloth |
 | The same with `look`: 70 degrees up and down, swinging sideways, bobbing, uneven frames | the same, 0 on all 506 |
+| Holes in the cloth: `arm_fit.py` closes the pinholes left by joining the upper sleeve on, and stops if one remains | 5 closed, 0 left |
 | The same sweep with the cloth shrunk by a fifth, to prove that it can fail | up to 543 bare points |
 | `test_import_arm.py` | pass |
 | Solver time, both arms, one frame at 60 a second, cloud CPU | about 0.4 ms |
 | The frame on which the hands appear again | about 2 ms, and about 16 ms the first time |
 | Unreal | **not done** |
 
-The mesh has 85,141 triangles, against 63,765 for `SK_CuffsBracer`. The upper end is open and stays behind the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in two and costs one more draw call.
+The mesh has 105,951 triangles, against 63,765 for `SK_CuffsBracer`. The hem and its stitches are 20,800 of them. The upper end is open and stays behind the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in two and costs one more draw call.
 
 ## Build and import
 
@@ -44,7 +47,7 @@ python Tools/sleeve_sweep.py
 ./Tools/ImportArm.ps1 -Verify
 ```
 
-`SK_Thenar` and `SK_CuffsBracer` must be imported first (`Tools/ImportBracer.ps1` is in PR 32). The result is `/ThenarHands/Arm/SK_CuffsArm` and its skeleton. Nothing in `/Game` is saved. Changing the shape or the rings in `SleeveCloth.h` needs a new mesh: the game logs `SLEEVE SK_CuffsArm does not fit this build` and keeps the old sleeve.
+`SK_Thenar` and `SK_CuffsBracer` must be imported first (`Tools/ImportBracer.ps1` is in PR 32). The result is `/ThenarHands/Arm/SK_CuffsArm` and its skeleton. Nothing in `/Game` is saved. The folds and the hem change only the mesh, so a new one needs no rebuild of the game. Delete the old `SK_CuffsArm` and its skeleton before importing it. Changing the shape or the rings in `SleeveCloth.h` needs a new mesh: the game logs `SLEEVE SK_CuffsArm does not fit this build` and keeps the old sleeve.
 
 ## Hooking it into HandStudy.inl
 

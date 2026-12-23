@@ -78,9 +78,108 @@ fit=np.where(s_<16,1-smooth(8.4,11,s_),smooth(22.4,24.2,s_))
 detail=np.clip((r-base)*.85,np.where(s_>18,-.2,-.3),1.3)
 r=r-.27*smooth(13,22,s_)                    # and draw in to the thinner arm there
 rn=np.where(cloth,r*(1-fit)+(tight+detail)*fit,r)
+# ---- small folds the cloth keeps, raised only, so they never go nearer the arm ----
+# Each is a ridge that runs part of the way round, leans, and fades at both ends. Closest together where the elbow bends.
+folds=np.random.default_rng(5);crease=np.zeros(len(V))
+for q in(1,-1):
+    for c in range(38):
+        at=-6+20*(c+folds.uniform(.2,.8))/38;mid=c*2.4+folds.uniform(-.5,.5);reach=folds.uniform(.6,1.2);lean=folds.uniform(-1.3,1.3);tall=folds.uniform(.26,.48);wide=folds.uniform(.26,.42)
+        d=(ang-mid+np.pi)%(2*np.pi)-np.pi;x=s_-at-lean*np.sin(d)-.35*np.sin(2.3*d+c)
+        # Steep on one side and soft on the other, as cloth that has slid down against itself
+        x=np.where(x>0,x/wide,x/(wide*2.1));crease=np.where((side==q)&cloth,np.maximum(crease,tall*np.exp(-x*x)*np.exp(-(d/reach)**4)),crease)
+    # Nothing under or against the leather, or the fold would come through it
+    m=(side==q)&cloth;hide=np.flatnonzero((side==q)&(layer>2));flat=lambda k:np.c_[s_[k],2.9*np.cos(ang[k]),2.9*np.sin(ang[k])]
+    crease[m]*=smooth(.35,1.5,cKDTree(flat(hide)).query(flat(np.flatnonzero(m)))[0])
+print('folds: tallest',crease.max().round(2),'raised points by S',[(a,int((crease[cloth&(abs(s_-a)<1)]>.1).sum())) for a in range(-6,20,2)])
+rn=np.where(cloth,rn+crease*(1-smooth(20,21,s_)),rn)
 nv=np.zeros_like(V);
 for i in range(len(V)):nv[i]=S['R' if side[i]>0 else 'L'].place(s_[i],ang[i],rn[i])
 V=nv
+# ---- close the pinholes left where the upper sleeve was joined on ----
+def holes(points,faces,mats,most=8):
+    """Small open loops in the cloth, each as corners in the order that faces the same way as the cloth round it."""
+    _,w=np.unique(points.round(3),axis=0,return_inverse=True);w=w.ravel();once={}
+    for f,m in zip(faces,mats):
+        if m>1:continue
+        for x,y in zip(f,(*f[1:],f[0])):
+            if w[x]==w[y]:continue
+            if (w[y],w[x]) in once:once.pop((w[y],w[x]))
+            else:once[(w[x],w[y])]=(x,y)
+    after={}
+    for (x,y),e in once.items():after.setdefault(y,[]).append((x,e[1]))
+    out=[];seen=set()
+    for y0 in after:
+        if y0 in seen:continue
+        y=y0;loop=[]
+        while y in after and y not in seen and len(loop)<=most:seen.add(y);x,real=after[y][0];loop.append(real);y=x
+        if y==y0 and 3<=len(loop)<=most:out.append(loop)
+    return out
+corner={}
+for lo,f,m in zip(np.cumsum([0]+[len(f) for f in F]),F,FM):
+    if m<2:
+        for j,i in enumerate(f):corner.setdefault(i,UV[lo+j])
+shut=holes(V,F,FM);more=[]
+for loop in shut:
+    u=np.array([corner[i] for i in loop]);u=u if np.ptp(u,axis=0).max()<.03 else np.repeat(u[:1],len(u),0)
+    for j in range(1,len(loop)-1):F.append((loop[0],loop[j],loop[j+1]));FM.append(0);more+=[u[0],u[j],u[j+1]]
+UV=np.r_[UV,np.array(more).reshape(-1,2)];print('pinholes closed',len(shut),[V[l].mean(0).round(1).tolist() for l in shut]);assert not holes(V,F,FM),'the cloth still has pinholes'
+# ---- the hem: a doubled band rolled over the cuff's cut edge, held by two rows of thread ----
+def rim(q):
+    """Where the cuff ends, how far out its cloth lies behind the edge, and the skin, all round the wrist."""
+    G=np.linspace(-np.pi,np.pi,180,endpoint=False);m=np.flatnonzero((side==q)&cloth&(layer<3)&(s_>21));E=[];O=[];K_=[];back=np.array([1.35,1.,.7,.4,.1])
+    for a in G:
+        k=m[np.abs((ang[m]-a+np.pi)%(2*np.pi)-np.pi)<.13];e=s_[k].max();E.append(e);K_.append(L.skin(float(e),float(a)))
+        O.append([rn[k][np.abs(e-b-s_[k])<.24].max() for b in back])
+    def even(x,w=5):
+        x=np.array(x);h=np.hanning(2*w+3)[1:-1];h/=h.sum();return sum(c*np.roll(x,j-w,0) for j,c in enumerate(h))
+    E,O,K_=even(E),np.maximum(even(O),np.array(O)-.02),np.array(K_);O=even(O,2)
+    wrap=lambda x:(lambda a:np.interp((a+np.pi)%(2*np.pi),np.r_[G+np.pi,2*np.pi],np.r_[x,x[:1]]))
+    e,k=wrap(E),wrap(K_);o=[wrap(O[:,j]) for j in range(5)]
+    out=lambda a,b:np.interp(-b,-back,[f(a) for f in o]);round_=np.mean(O[:,2])*2*np.pi
+    return e,k,out,round_
+add=dict(v=[],s=[],a=[],r=[],q=[],l=[],f=[],m=[],uv=[]);ROWS=(.26,.92);PITCH=.36
+def put(sd,s,a,r,l):add['v'].append(S[sd].place(float(s),float(a),float(r)));add['s'].append(s);add['a'].append((a+np.pi)%(2*np.pi)-np.pi);add['r'].append(r);add['q'].append(1 if sd=='R' else -1);add['l'].append(l);return len(V)+len(add['v'])-1
+thread=np.concatenate([UV[Lo_:Lo_+len(f)] for Lo_,f,m in zip(np.cumsum([0]+[len(f) for f in F]),F,FM) if m==5]).mean(0)
+for q,sd in((1,'R'),(-1,'L')):
+    edge,skin,out,length=rim(q);count=int(round(length/PITCH));C=count*4
+    # (behind the edge, above the cloth); the last ones turn under, towards the wrist
+    front=[(1.24,-.05),(1.22,.045),(1.12,.095),(ROWS[1],.075),(.72,.11),(.50,.115),(ROWS[0],.08),(.12,.105),(-.02,.075),(-.10,-.01)]
+    grid=[]
+    for i in range(C+1):
+        a=2*np.pi*i/C-np.pi;e=edge(a);k=skin(a);pull=.018*np.cos(2*np.pi*i/4);col=[]
+        pts=[(e-b,out(a,max(b,.1))+h+(pull if 0<b<1.2 else 0)) for b,h in front];o=pts[-1][1];n=max(k+.13,o-.34)
+        pts+=[(e+.10,(o+n)/2),(e+.03,n),(e-.25,n+.01),(e-.8,min(n+.04,out(a,.8)-.03))]
+        for j,(s,r) in enumerate(pts):
+            col.append(put(sd,s,a,r,0) if i<C else grid[0][j])
+        grid.append(col)
+    J=len(grid[0]);run=np.r_[0,np.cumsum([np.hypot(front[j+1][0]-front[j][0],front[j+1][1]-front[j][1]) if j+1<len(front) else .2 for j in range(J-1)])]
+    # Its cloth comes from a plain stretch of the cuff's own picture, at the cuff's own scale
+    tri=lambda x:np.abs((x/2)%2-1)
+    for i in range(C):
+        for j in range(J-1):
+            f=(grid[i][j],grid[i][j+1],grid[i+1][j+1],grid[i+1][j]);add['f'].append(f);add['m'].append(0)
+            add['uv']+=[(.0255+.0057*run[jj],.853+.0135*tri(length*ii/C/1.9*2)) for ii,jj in((i,j),(i,j+1),(i+1,j+1),(i+1,j))]
+    for row,b in enumerate(ROWS):
+        for c in range(count):
+            mid=(c+.5*row)/count*2*np.pi-np.pi+.25*2*np.pi/count;half_=.12/length*2*np.pi;R=[]
+            for x,w,h in((-1,.018,-.03),(-.72,.036,.022),(0,.038,.045),(.72,.036,.022),(1,.018,-.03)):
+                a=mid+x*half_;s=edge(a)-b+.02*x;r=out(a,b)+.082+h
+                R.append([put(sd,s+w*np.cos(u),a,r+w*np.sin(u),5) for u in np.linspace(0,2*np.pi,6,endpoint=False)])
+            for x in range(4):
+                for u in range(6):add['f'].append((R[x][u],R[x][(u+1)%6],R[x+1][(u+1)%6],R[x+1][u]));add['m'].append(5);add['uv']+=[tuple(thread)]*4
+nb=len(V);V=np.r_[V,np.array(add['v'])];s_=np.r_[s_,add['s']];ang=np.r_[ang,add['a']];side=np.r_[side,add['q']];layer=np.r_[layer,add['l']];cloth=np.r_[cloth,np.ones(len(add['v']),bool)]
+rn=np.r_[rn,add['r']];sk=np.r_[sk,[L.skin(float(s),float(a)) for s,a in zip(add['s'],add['a'])]];W+=[{} for _ in add['v']]
+# Faces look outward: a band face away from the arm's middle line, a stitch away from its own middle
+hemF=add['f'];hemU=np.array(add['uv']).reshape(-1,4,2);cross=lambda f:np.cross(V[f[1]]-V[f[0]],V[f[2]]-V[f[0]])
+for q in(1,-1):
+    for l in(0,5):
+        k=[i for i in range(len(hemF)) if add['m'][i]==l and side[hemF[i][0]]==q]
+        if l==5:k1=k[:24];mid=V[[v for i in k1 for v in hemF[i]]].mean(0)
+        else:k1=k[4:5];mid=S['R' if q>0 else 'L'].line(float(s_[hemF[k[4]][0]]))[0]
+        if sum(cross(hemF[i])@(V[list(hemF[i])].mean(0)-mid) for i in k1)<0:
+            for i in k:hemF[i]=hemF[i][::-1];hemU[i]=hemU[i][::-1].copy()
+F+=hemF;FM+=add['m'];UV=np.r_[UV,hemU.reshape(-1,2)]
+print('hem and stitches: faces',len(hemF),'points',len(add['v']),'least room to the skin',round(float((rn-sk)[nb:].min()),3))
 drop=-12.6;keep=[k for k,f in enumerate(F) if min(s_[list(f)])>drop];print('radius ease now, by S:',[(int(a),round(float((rn-sk)[cloth&(abs(s_-a)<.6)].min()),2),round(float((rn-sk)[cloth&(abs(s_-a)<.6)].mean()),2)) for a in(-18,-10,-3,0,3,6,8,10,11,13,15,18,20,22,23,24,25)])
 # ---- the arm ----
 tv=np.array([th.matrix_world@v.co for v in th.data.vertices]);aS=np.r_[np.arange(-12.2,8,.6),np.arange(8,20.8,.8),21.];K=36;aV=[];aF=[];aU=[];aW=[];aSd=[]
