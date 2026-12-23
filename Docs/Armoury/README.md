@@ -70,7 +70,7 @@ The pistol takes the Starling's place as weapon 1 of the clock trial.
 - Fixed and seen in Unreal on 23 December 2026: both hands stay outside the shell. The mottled barrel was screen-space reflections dragging the floor across the lacquer (`r.SSR.Quality 0` cleared it, the Lumen switches did not), so `SteamPistol.cpp` rests them while a steam gun is up.
 - Seen in Unreal later that day: the shot is a fine streak that crosses the square, and the steam starts at the muzzle and thins out in about a quarter of a second.
 - Both guns' holds are fitted to the Thenar hands (PR 25) with `grip.py --warm`. The deepest contact is 2.1 mm on this pistol and 3.0 mm on the Capstan. `SteamPistol.cpp` wears `SK_Thenar` and its sleeve when they are imported, and the older hands otherwise. Not seen in Unreal yet.
-- The wrist never bends past 40 degrees. The fixed shoulder used to force 83 on the pistol's right wrist and 95 on the left one that lifts the Capstan's hopper. Now the forearm swings into line with the hand and the unseen shoulder follows (`SteamGun::Arm`, the same sums as `view.py`).
+- The wrist never bends past 20 degrees. The fixed shoulder used to force 83 on the pistol's right wrist and 95 on the left one that lifts the Capstan's hopper; a first limit of 40 still looked broken in the reloads, because the wrist sat at it throughout. The pistol's left hold was fitted again with the arm counted (`reach` in `grip.py`): the old one pointed the hand away from the arm. Now the forearm swings into line with the hand and the unseen shoulder follows (`SteamGun::Arm`, the same sums as `view.py`).
 - Still open: nobody has listened to the sounds.
 
 ## Capstan

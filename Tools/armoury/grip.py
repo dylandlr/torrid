@@ -26,6 +26,7 @@ GUNS = {
     'lacquer': dict(trigger=(.15, -1.45, -3.85), web=(.1, -7.0, -1.2), thumb=(-1.55, -3.6, -2.3), wrap=((.5, -4.55, -5.2), (.5, -5.45, -6.7), (.5, -6.0, -8.1)), hinge=(0, -1.8, -2.85), pull=12.0, shift=(0, 0, 0), box=((-4.5, -14, -13), (4.5, 5, 5)), start=None),
     'capstan': dict(trigger=(0, -11.35, -6.3), web=(.1, -18.2, -4.7), thumb=(-1.9, -14.3, -5.4), wrap=((.5, -14.9, -9.1), (.5, -15.6, -10.7), (.5, -15.9, -12.2)), hinge=TRIGGER, pull=13.0, shift=(0, -11.2, -3.5), box=((-5, -27, -18), (5, -7, .5)), start='lacquer_grip.json')}
 GIVE = .12                                                     # cm the flesh yields before it counts as a clash
+EASY = 25.                                                     # degrees the left wrist may bend for free
 
 
 def pull(gun, hands, out):
@@ -175,6 +176,16 @@ def jar(folder, warm=None):
     q = hand.pose(best.x); print(best.x[:6].round(1), dict(zip([j[0] for j in JOINTS], best.x[6:].round(0))), 'deepest', round(float(-field(q).min() * 10), 2), {n: (q[hand.pads[n]].mean(0) - t).round(2).tolist() for n, t in JAR.items()}); np.savez(os.path.join(folder, 'pinch.npz'), x=best.x)
 
 
+def reach(hand, item):
+    """How far the wrist bends, in degrees, when the arm hangs as it wants to: shoulder at rest, elbow down and out, gun turned
+    in for the reload. A hold that ignores this fits the gun and still looks broken from the player's eye."""
+    import view
+    lean = view.place(view.LEAN if item == 'lacquer' else view.ROTARY[1]); lean = lean @ view.mat(t=POP) if item == 'lacquer' else lean; rest = {n: m for n, m in zip(hand.bones, hand.rest)}; E, W = (rest[b + hand.side][:3, 3] for b in ('lowerarm', 'hand')); along = (W - E) / np.linalg.norm(W - E)
+    def bend(x):
+        R = hand.wrist(x); wrist = lean @ view.mat(R, x[3:6] - R @ hand.pivot); fore = view.arm(rest, wrist, hand.side, 180.)['lowerarm'][:3, :3] @ along; return float(np.degrees(np.arccos(np.clip(fore @ wrist[:3, :3] @ along, -1, 1))))
+    return bend
+
+
 def opened(x, much):
     """The same hold with the fingers let go by 0 to 1, for the way in and out."""
     loose = np.array([0 if 'thumb' in j[0] else 8 if j[0].endswith(('_flex', '_tip')) else 14 if j[0].endswith('_mid') else 0 for j in JOINTS], float); y = x.copy(); y[6:] = x[6:] * (1 - much) + loose * much; return y
@@ -186,14 +197,15 @@ def pinch(folder, item='lacquer', warm=None):
     g = np.load(os.path.join(folder, 'gun.npz')); hand = Hand(np.load(os.path.join(folder, 'hand.npz')), '.L'); box = dict(lo=(-8, -6, -8), hi=(3, 14, 6), h=.07)
     own = (np.char.startswith(g['bone'], 'fill') | (g['bone'] == 'clip'))[g['f'][:, 0]]; clip, shell = Field(g['v'], g['f'][own], **box), Field(g['v'], g['f'][~own], **box); field = lambda q: np.minimum(clip(q), shell(q + POP) - .05)      # the hand sits in the clip's frame
     want = np.array([38, 38, 22, 0, 40, 40, 24, 0, 50, 48, 28, 0, 58, 50, 30, 0, 2, 4, 14, 0, 0, 16, 18], float); lo = np.array([-60, 30, -80, -14, -8, -14] + [j[3] for j in JOINTS], float); hi = np.array([60, 170, 80, -2, 12, 3] + [j[4] for j in JOINTS], float)
+    bend = reach(hand, item)
     def cost(x):
         q = hand.pose(x); r = [np.minimum(0, field(q) + GIVE) * 3]
         for name, to in PINCH.items(): r.append(3 * (q[hand.pads[name]].mean(0) - to) * (.8, .7, 1))
-        r.append((x[6:] - want) / 57.3 * np.array([j[6] for j in JOINTS]) * 9); r.append([(x[0] - 12) / 57.3 * .8, (x[1] - 80) / 57.3 * .8, (x[2] + 12) / 57.3 * .8]); return np.concatenate([np.ravel(a) for a in r])
+        r.append((x[6:] - want) / 57.3 * np.array([j[6] for j in JOINTS]) * 9); r.append([(x[0] - 12) / 57.3 * .3, (x[1] - 80) / 57.3 * .3, (x[2] + 12) / 57.3 * .3]); r.append([max(0, bend(x) - EASY) / 57.3 * 4]); return np.concatenate([np.ravel(a) for a in r])
     best = None
     for x in nudged(warm, 'pinch.npz') if warm else [np.r_[a, b, c, -7, -2, -4, want] for a, b, c in ((10, 80, -20), (30, 100, 0), (-10, 110, -40), (20, 60, -40))]:
         s = least_squares(cost, np.clip(x, lo + 1e-3, hi - 1e-3), bounds=(lo, hi), diff_step=2e-3, max_nfev=90, x_scale=np.r_[[20] * 3, [1.5] * 3, [25] * len(JOINTS)]); print('pinch', x[:3].round(), round(s.cost, 3), flush=True); best = s if best is None or s.cost < best.cost else best
-    q = hand.pose(best.x); print(best.x[:6].round(1), dict(zip([j[0] for j in JOINTS], best.x[6:].round(0))), 'deepest', round(float(-field(q).min() * 10), 2), {n: (q[hand.pads[n]].mean(0) - t).round(2).tolist() for n, t in PINCH.items()}); np.savez(os.path.join(folder, 'pinch.npz'), x=best.x)
+    q = hand.pose(best.x); print(best.x[:6].round(1), 'wrist bends', round(bend(best.x)), dict(zip([j[0] for j in JOINTS], best.x[6:].round(0))), 'deepest', round(float(-field(q).min() * 10), 2), {n: (q[hand.pads[n]].mean(0) - t).round(2).tolist() for n, t in PINCH.items()}); np.savez(os.path.join(folder, 'pinch.npz'), x=best.x)
 
 
 def show(folder, samples=24, views='right,left,under,front', size=900, item='lacquer'):

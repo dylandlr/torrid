@@ -133,7 +133,7 @@ namespace SteamGun
 
     // Shoulder, elbow and wrist: the elbow hangs down and out. Where that would bend the wrist past Bend, the forearm
     // swings into line with the hand and the shoulder, which is out of sight, follows. Then the two twist bones take .32 and .64 of the wrist's roll, as the hands are rigged.
-    constexpr double Bend=40; // degrees
+    constexpr double Bend=20; // degrees
     struct FArm{M Clavicle,Upper,Lower,Twist1,Twist2,Hand;};
     inline Q Basis(const V& Along,const V& Up)
     {

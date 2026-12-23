@@ -32,10 +32,10 @@ def frame(along, up):
     a = along / np.linalg.norm(along); n = np.cross(a, up); n /= np.linalg.norm(n); return np.c_[a, n, np.cross(n, a)]
 
 
-BEND = 40.0                                                    # most the wrist may bend, degrees. SteamGun::Bend is the same number
+BEND = 20.0                                                    # most the wrist may bend, degrees. SteamGun::Bend is the same number
 
 
-def arm(rest, hand, side):
+def arm(rest, hand, side, most=None):
     """Two bones reach the wrist, the elbow hangs down and out, the forearm shares the wrist's twist. Where that would bend
     the wrist past BEND, the forearm swings into line with the hand and the shoulder, which is out of sight, follows."""
     p = lambda b: rest[b + side][:3, 3]; S, E, W = p('upperarm'), p('lowerarm'), p('hand'); out = 1 if side == '.R' else -1
@@ -43,7 +43,8 @@ def arm(rest, hand, side):
     if r > (a + b) * .985: s += d / r * (r - (a + b) * .985); d = w - s; r = np.linalg.norm(d)
     r = max(r, abs(a - b) + .5); d = d / np.linalg.norm(d); c = (a * a + r * r - b * b) / (2 * a * r); pole = np.array((.55 * out, -.25, -1.0)); pole -= d * (pole @ d); pole /= np.linalg.norm(pole)
     e = s + d * a * c + pole * a * max(0, 1 - c * c) ** .5; along = (w - e) / b; true = hand[:3, :3] @ (W - E) / b; bend = np.degrees(np.arccos(np.clip(along @ true, -1, 1)))
-    if bend > BEND: e = w - turn(np.cross(along, true), bend - BEND) @ along * b; s = e + (s - e) * (a / np.linalg.norm(s - e))
+    most = BEND if most is None else most
+    if bend > most: e = w - turn(np.cross(along, true), bend - most) @ along * b; s = e + (s - e) * (a / np.linalg.norm(s - e))
     hinge0 = np.cross(E - S, W - E); hinge0 /= np.linalg.norm(hinge0); hinge = np.cross(e - s, w - e); hinge /= np.linalg.norm(hinge)
     def bone(p0, p1, q0, q1): R = frame(q1 - q0, hinge) @ frame(p1 - p0, hinge0).T; return mat(R, q0 - R @ p0)
     upper, fore = bone(S, E, s, e), bone(E, W, e, w); axis = (w - e) / np.linalg.norm(w - e); D = hand[:3, :3] @ fore[:3, :3].T
