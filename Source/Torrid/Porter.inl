@@ -578,7 +578,10 @@
         if(!Cart || PorterParked)return;
         auto* B=Blocks.Find({-12,4});
         const FSpindle* Stall=MothPitch();
-        if(!B || !Stall || !CartClear(*Stall) || !CartWay)return;
+        if(!B || !Stall)return;
+        // Held before it may move at all (someone too near the parked place, or no way round it there): passable, as a
+        // roll held by CartRollClear is below, so no step's solid stays up while it waits (gate round 11).
+        if(!CartClear(*Stall) || !CartWay){DropRollSolid();return;}
         const double Now=FPlatformTime::Seconds();
         if(CartShown && !CartRolling && ((CartAt-V(CartX,CartY)).Size()>.02 || FMath::Abs(CartYaw)>.5))
         {
