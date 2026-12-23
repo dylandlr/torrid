@@ -12,7 +12,7 @@ import steam as S
 from roster import GUNS
 
 GUN = replace(GUNS['Starling'], name='Black Lacquer', boiler=40e-6)      # what fits: 11 cm3 in the drum, 29 in the grip
-REED = (.073, .00115)                                                    # free length and thickness, m
+REED = (.066, .00095)                                                    # free length and thickness, m
 SCALE = 288 / 1614                                                       # mm per pixel of the 1872 px master
 K = 2496 / 2000
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Docs', 'Armoury')
