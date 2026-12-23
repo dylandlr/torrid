@@ -49,6 +49,9 @@ the first 5 cm are coarse; the silver thread is drawn there instead. Air is 10 C
 - The ooze and the ampoules looked grey, because the glass's reflection of the street lay on top. The liquid is now drawn over the glass, and `Veil` lets 18 % of what lies behind it show through.
 - The pulse was lost against the lit street. `PulseGain` makes its teal three times louder and leaves its white alone; the slow pulse at rest comes out half again as strong.
 
+- The steam stood there at full size in its first frame. That is true to the solver, which has it two thirds of a metre out after 7 ms, but it reads as a puff from nowhere. Its first tenth of a second is now shown slower, so it leaves the barrel over about five frames, and it is back in step after a quarter of a second.
+- The first shot of a session had no steam for four frames. Unreal prepares a material when it is first drawn, so each effect is now drawn once, too small and faint to see, as soon as a gun is in hand.
+
 These causes are read from the film, not measured in the editor.
 
 ## Building it

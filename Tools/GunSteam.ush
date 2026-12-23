@@ -31,7 +31,9 @@ float4 GsMuzzle(GS_VOLUME float3 E,float3 D,float Limit,float Age,float Life,flo
     if(h.y>h.x)
     {
         const int STEPS=28;
-        float Moment=47.*sqrt(saturate(Age/Life)),Step=(h.y-h.x)/float(STEPS),t=h.x+Step*OzHash(D*913.+Seed);
+        // Moments lie closer together early on: moment = 47 sqrt(age/Life). Real steam is two thirds of a metre out 7 ms after the shot, before a
+        // screen has shown one frame of it, so it seemed to appear from nowhere. The first tenth of a second is shown slower, then it catches up.
+        float Old=saturate(Age/Life),Moment=47.*lerp(Old,sqrt(Old),smoothstep(.10,.50,Old)),Step=(h.y-h.x)/float(STEPS),t=h.x+Step*OzHash(D*913.+Seed);
         // Small curls the solver's cells are too big for. They ride outward with the jet and slow down as it does.
         float Go=.9*(1.-exp(-Age*9.)),Fade=saturate((Life-Age)/(.35*Life));
         for(int i=0;i<STEPS;i++)

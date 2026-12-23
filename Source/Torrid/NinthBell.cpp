@@ -292,8 +292,13 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     const auto& Kit=SteamGun::Kit(B.Weapon);
     int& Ammo=B.Weapon?B.Drum:B.Clip;
     // Between flights a part-used clip is changed without asking.
-    if(Loads && B.Load==0 && Ammo<Kit.Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (Command==10 || B.Next>0))
+    // Asked for while the last shot still locks the gun, or while it is coming up, it is remembered for a moment.
+    B.Asked=Command==10?.6f:FMath::Max(0.f,B.Asked-Dt);
+    if(Loads && B.Load==0 && Ammo<Kit.Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (B.Asked>0 || B.Next>0))
+    {
+        B.Asked=0;
         Load(Kit.LoadSeconds());
+    }
     if(Command==8 || Command==9)
     {
         int& Units=Command==8?B.Flasks:B.Drops;
@@ -898,12 +903,19 @@ void ATidePawn::BellTest()
                 if(const double Away=(M.At-Position).Size();M.Health>0 && Away<Nearest){Nearest=Away;Want=(M.At-Position).Rotation();}
             if(Bell.Street)
             {
-                // Follow the cicada nearest the crosshair, a little ahead of it, as a player does.
-                FRotator Sight=View;double Close=-2;
-                for(const auto& C:Bell.Cicadas)
+                // Follow the closest cicada in front, a little ahead of it, as a player does, and stay with it until it is down or gone past.
+                static int Prey=-1;
+                auto Front=[&](int I){return ((Bell.Cicadas[I].At-Position).GetSafeNormal()|View.Vector());};
+                if(Prey>=0 && !(Bell.Cicadas[Prey].Up && Front(Prey)>.80 && (Bell.Cicadas[Prey].At-Position).Size()>250))Prey=-1;
+                double Close=1.e9;
+                if(Prey<0)for(int I=0;I<int(UE_ARRAY_COUNT(Bell.Cicadas));++I)
+                    if(const double Off=(Bell.Cicadas[I].At-Position).Size();Bell.Cicadas[I].Up && Off>350 && Off<Close && Front(I)>.87){Close=Off;Prey=I;}
+                FRotator Sight=View;
+                if(Prey>=0)
                 {
-                    const FVector To=C.At+C.Go*.09-Position;
-                    if(const double Front=To.GetSafeNormal().Dot(View.Vector());C.Up && To.Size()>150 && Front>Close){Close=Front;Sight=To.Rotation();}
+                    const auto& C=Bell.Cicadas[Prey];
+                    const FVector To=C.At-Position;
+                    Sight=(To+C.Go*(To.Size()/16600+.09)).Rotation();
                 }
                 Sight=FMath::RInterpTo(View,Sight,1.f/60,11.f);
                 StreetGuns(1.f/60,&Sight);
