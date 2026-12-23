@@ -378,6 +378,11 @@ struct FViewer
         {
             P->Eye->SetEnableFirstPersonFieldOfView(true);
             P->Eye->SetFirstPersonFieldOfView(float(ViewHands::HandFov));
+            // Drawn smaller and nearer, the hands look the same but stay out of walls. Too small, and the near plane cuts the sleeves.
+            float Scale=float(ViewHands::HandScale);
+            FParse::Value(FCommandLine::Get(),TEXT("HandScale="),Scale);
+            P->Eye->SetEnableFirstPersonScale(Scale<1.f);
+            P->Eye->SetFirstPersonScale(FMath::Clamp(Scale,.2f,1.f));
             for(UPrimitiveComponent* Piece:{static_cast<UPrimitiveComponent*>(Rig),static_cast<UPrimitiveComponent*>(Rigger.Cuffs.Get()),
                 static_cast<UPrimitiveComponent*>(Seed.Get()),static_cast<UPrimitiveComponent*>(Bead.Get())})
                 if(Piece)Piece->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
