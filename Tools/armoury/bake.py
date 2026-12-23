@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
 from math import pi
+from mathutils import Matrix
 
 ITEM = sys.argv.pop(sys.argv.index('--item') + 1) if '--item' in sys.argv else 'starling'
 if '--item' in sys.argv: sys.argv.remove('--item')
@@ -106,10 +107,20 @@ def export(out):
                                  axis_forward='Y', axis_up='Z', apply_unit_scale=True, apply_scale_options='FBX_SCALE_UNITS', primary_bone_axis='Y', secondary_bone_axis='X', mesh_smooth_type='FACE', use_triangles=True, use_tspace=True,
                                  bake_anim=clip is not None, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, path_mode='STRIP')
         return hashlib.sha256(open(path(name + '.fbx'), 'rb').read()).hexdigest()
-    files = {f'SK_{N}': {'sha': fbx(f'SK_{N}', True)}}
-    for n, last in info['clips'].items(): files[f'A_{N}_{n}'] = {'sha': fbx(f'A_{N}_{n}', False, bpy.data.actions[n]), 'frames': last + 1}
     body.select_set(True); r.animation_data.action = None
     bpy.ops.export_scene.gltf(filepath=path(f'SK_{N}.glb'), use_selection=True, export_animation_mode='ACTIONS', export_image_format='JPEG', export_jpeg_quality=92)
+    # Unreal skips a top object called Armature; any other name arrives as an extra root bone. It then folds the object's scale
+    # into the mesh's root but not into the clips, so hand over centimetres, like Torrid's other rigs, and there is no scale.
+    r.name = 'Armature'; bpy.context.scene.unit_settings.scale_length = .01; big = Matrix.Scale(100, 4)
+    r.data.transform(big); body.data.transform(big); body.data.update()
+    for x in bpy.data.actions:
+        for bag in (g for l in x.layers for s in l.strips for g in s.channelbags):
+            for c in bag.fcurves:
+                if c.data_path.endswith('location'):
+                    for k in c.keyframe_points: k.co[1] *= 100; k.handle_left[1] *= 100; k.handle_right[1] *= 100
+                    c.update()
+    files = {f'SK_{N}': {'sha': fbx(f'SK_{N}', True)}}
+    for n, last in info['clips'].items(): files[f'A_{N}_{n}'] = {'sha': fbx(f'A_{N}_{n}', False, bpy.data.actions[n]), 'frames': last + 1}
     data = json.load(open(path(f'{N}.json'))); data.update({'fps': T.FPS, 'bones': [b.name for b in r.data.bones], 'slots': [m.name for m in body.data.materials], 'assets': files, 'clips': info['clips'], 'note_hz': info['note_hz'], 'recoil_mm': info['recoil_mm']})
     json.dump(data, open(path(f'{N}.json'), 'w'), indent=1)
 

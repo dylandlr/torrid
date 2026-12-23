@@ -102,6 +102,15 @@ namespace SteamPistol
             Part->PrestreamTextures(30.f,false);
             Gun=Part;
             if(P->Physics)Steam=P->Physics->Bind(TEXT("SK_BlackLacquer"),Part,Part);
+            if(Steam>=0)
+            {
+                // The steam layer hides vapour within 60 cm of the eye and thins it out to 2.5 m, so the jet at the
+                // muzzle hardly shows. This wider puff opens just past that, where the player can see the shot.
+                TideRig::FPort Puff;Puff.Kind=TideRig::FPort::Exhaust;
+                Puff.At=FVector(.42,0,0);Puff.Dir=FVector::ForwardVector;
+                Puff.Rate=16;Puff.Size=.06;Puff.Speed=5.5;Puff.Life=.6;Puff.Spread=.2;
+                P->Physics->AddPort(Steam,Puff);
+            }
             FQuat Tilt;double Lift;
             if(Steam>=0)P->Physics->Sway(Steam,Tilt,Lift); // this file places the gun; the steam layer must not
             Reach(P);

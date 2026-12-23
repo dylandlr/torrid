@@ -125,6 +125,12 @@ for k,v in man['assets'].items():
     anim=fbx(k,skeleton)
     assert anim.get_editor_property('skeleton')==skeleton,k
     assert abs(anim.get_play_length()-(v['frames']-1)/man['fps'])<.002,(k,anim.get_play_length())
+    # A clip in other units than the mesh plays, but draws the gun a hundredth of its size.
+    look=ue.AnimPoseExtensions;opt=ue.AnimPoseEvaluationOptions();opt.set_editor_property('optional_skeletal_mesh',mesh)
+    pose=look.get_anim_pose_at_time(anim,0.,opt);world=ue.AnimPoseSpaces.WORLD
+    for bone in ('root','muzzle'):
+        for t in (look.get_bone_pose(pose,bone,world),look.get_ref_bone_pose(pose,bone,world)):
+            assert (t.scale3d-ue.Vector(1,1,1)).length()<.001 and abs(t.translation.x-(18 if bone=='muzzle' else 0))<.05,(k,bone,t)
     if not verify:save(anim)
 # TideAudio reads plain stereo 44.1 kHz files beside the content, not sound assets.
 audio=Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_content_dir()))/'AudioSource'

@@ -66,7 +66,7 @@ The pistol takes the Starling's place as weapon 1 of the clock trial.
 - **Steam** leaves the muzzle through `UTidePhysics`, profile `SK_BlackLacquer` in `Config/TidePhysics.json`.
 - Without the assets, or with `-OldStarling`, the old floating shape is drawn and the rules stay the same.
 - To install: put `bake.py`'s FBX, PNG and JSON files in `Art/Armoury/BlackLacquer` and the sounds in `audio` below it, then run `Tools/ImportLacquer.ps1` and again with `-Verify`.
-- Not done yet: none of this has been compiled or seen in Unreal. The import script, material and steam size are untested there, and nobody has listened to the sounds.
+- Seen in Unreal on 22 December 2026: the game compiles, the import and its check pass, and the clock trial passes with the pistol in hand. The first import drew the gun at 1/100 size, so `bake.py` now exports in centimetres and the import checks bone scale. Not done yet: the wider steam puff in `SteamPistol.cpp` has not been compiled or seen, a fingertip cuts into the gun body during the reload, and nobody has listened to the sounds.
 
 ## Starling (look dropped)
 
