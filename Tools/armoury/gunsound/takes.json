@@ -6,15 +6,18 @@
  "takes": {
   "pistol_report_a": {
    "prompt": "Single gunshot from a high-pressure steam pistol, hard dry crack, deep chest thump, short burst of escaping steam, close-mic, outdoors, no music",
-   "duration_seconds": 1.5
+   "duration_seconds": 1.5,
+   "unused": "made for the first version, before the sounds were worked out from the guns"
   },
   "pistol_report_b": {
    "prompt": "Single gunshot from a high-pressure steam pistol, hard dry crack, deep chest thump, short burst of escaping steam, close-mic, outdoors, no music",
-   "duration_seconds": 1.5
+   "duration_seconds": 1.5,
+   "unused": "made for the first version, before the sounds were worked out from the guns"
   },
   "pistol_report_c": {
    "prompt": "Single gunshot from a high-pressure steam pistol, hard dry crack, deep chest thump, short burst of escaping steam, close-mic, outdoors, no music",
-   "duration_seconds": 1.5
+   "duration_seconds": 1.5,
+   "unused": "made for the first version, before the sounds were worked out from the guns"
   },
   "latch_sheet": {
    "prompt": "Four small brass spring latches snapping open, one after another, one second of silence between each, crisp metallic clicks, close-mic, dry room",
@@ -30,7 +33,8 @@
   },
   "capstan_report_a": {
    "prompt": "Single shot from a heavy steam-powered rotary cannon, short dry pneumatic bang with metallic punch and a clipped blast of steam, close-mic, outdoors",
-   "duration_seconds": 1.2
+   "duration_seconds": 1.2,
+   "unused": "made for the first version, before the sounds were worked out from the guns"
   },
   "barrels_index": {
    "prompt": "Heavy steel gear indexing, fast ratchet clicks ending in one hard metal clank, repeated four times with half-second gaps, close-mic, dry",
@@ -42,7 +46,8 @@
   },
   "capsule_jar": {
    "prompt": "Glass jar full of small hard glass capsules, rattling as it is lifted, tilted and set down, close-mic, dry",
-   "duration_seconds": 3
+   "duration_seconds": 3,
+   "unused": "made for the first version, before the sounds were worked out from the guns"
   },
   "medium": {
    "prompt": "Thick liquid gurgling and frothing inside a small sealed glass tank, quick surge then bubbles settling, close-mic, dry",
@@ -66,7 +71,8 @@
   },
   "street_tail": {
    "prompt": "Echo of a single distant gunshot rolling down a stone city street, soft low rumble and slap echoes off brick walls, fading out",
-   "duration_seconds": 3
+   "duration_seconds": 3,
+   "unused": "made for the first version, before the sounds were worked out from the guns"
   },
   "hopper_set": {
    "prompt": "Heavy glass jar set down into a steel ring, then twisted and locked with a deep catch, solid thunk and clunk, close-mic, dry",
@@ -78,7 +84,8 @@
   },
   "capstan_reports": {
    "prompt": "Heavy steam-powered cannon firing three separate single shots with a full second between them, short dry pneumatic bang, hard metallic punch, clipped blast of steam, close-mic, outdoors, no music",
-   "duration_seconds": 4
+   "duration_seconds": 4,
+   "unused": "made for the first version, before the sounds were worked out from the guns"
   },
   "winding": {
    "prompt": "Hand winding a small steel ratchet lever fast, a run of about fourteen even heavy clicks speeding up, ending in one hard stop clunk, close-mic, dry room",
@@ -86,11 +93,32 @@
   },
   "jar_rattle": {
    "prompt": "Glass jar full of small hard glass capsules carried and tilted, capsules sliding and rattling against the glass the whole time, close-mic, dry room",
-   "duration_seconds": 3
+   "duration_seconds": 3,
+   "unused": "made for the first version, before the sounds were worked out from the guns"
   },
   "slide_clacks": {
    "prompt": "Pistol slide snapping home, five separate single steel clacks with half a second of silence between each, sharp heavy metal impact with a short brass ring, close-mic, dry room",
    "duration_seconds": 4
+  },
+  "steam_snaps": {
+   "prompt": "Four separate instant bursts of very high pressure steam let out of a narrow steel pipe and cut off at once, each one a hard bright airy snap lasting a few thousandths of a second, one second of silence between each, close microphone, dry, thin and sharp, no bass boom, no echo",
+   "duration_seconds": 4
+  },
+  "ball_stone": {
+   "prompt": "Small steel ball bearing smashing into a granite wall at very high speed: one hard stony crack, a spray of stone chips and grit, then the ball ticks and bounces away on cobblestones. Two separate hits with silence between, close microphone, dry, no whine",
+   "duration_seconds": 4
+  },
+  "capsule_splat": {
+   "prompt": "Thin steel capsule the size of a marble, full of thick syrup, bursts against a stone wall: a sharp tinny crack, a hard wet slap, syrup spatters outward, heavy drops patter and drip, two tiny metal halves tinkle on stone. Two separate hits with silence between, close microphone, dry",
+   "duration_seconds": 4
+  },
+  "cicada_hit": {
+   "prompt": "Palm-sized brass clockwork insect struck hard by a steel ball: thin brass shell punched in with a short tinny clank, a fine wing snaps, tiny gears and a spring scatter and jingle. Three separate hits with silence between, close microphone, dry",
+   "duration_seconds": 4
+  },
+  "steel_jar": {
+   "prompt": "Thick glass jar holding twenty steel ball bearings the size of marbles, carried and tilted: the steel balls roll and knock against each other and against the glass the whole time, dull glassy knocks, close microphone, dry room",
+   "duration_seconds": 3
   }
  }
 }

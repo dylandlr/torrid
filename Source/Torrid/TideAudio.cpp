@@ -932,7 +932,7 @@ bool UTideAudio::GunWarm(const FString& Name)
     return Clip.IsValid();
 }
 
-void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, FName Group, float Lead, bool bSpeaking)
+void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, FName Group, float Lead, bool bSpeaking, bool bAway)
 {
     if (bMasterMuted || !IsValid(Gun) || !Gun->IsRegistered() || !GunWarm(Name)) return;
     const TSharedPtr<const TArray<uint8>, ESPMode::ThreadSafe> Data = GunClips.FindChecked(Name);
@@ -946,7 +946,7 @@ void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, F
     Wave->Duration = Frames / 48000.f;
     // If the mixer runs out of voices, a click goes before a shot does.
     Wave->Priority = Group == TEXT("GunShot") ? 8.f : 1.f;
-    Wave->OnSoundWaveProceduralUnderflow.BindLambda([Data, Wait, Offset = TidePcm::HeaderBytes](USoundWaveProcedural* Stream, int32 Samples) mutable
+    Wave->OnSoundWaveProceduralUnderflow.BindLambda([Data, Wait = Wait, Offset = TidePcm::HeaderBytes](USoundWaveProcedural* Stream, int32 Samples) mutable
     {
         if (Wait > 0)
         {
@@ -961,7 +961,7 @@ void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, F
     });
     // The echo gives way to the player's voice by 3 dB. The shot and the metal never do.
     const float Level = .88f * (Group == TEXT("GunTail") && (bSpeaking || Speech.IsValid()) ? .71f : 1.f);
-    UAudioComponent* Voice = Channels == 1 ? Emit(Wave, ESpace::Gun, FVector::ZeroVector, Gun, Level, 1.f, Bone)
+    UAudioComponent* Voice = Channels == 1 ? Emit(Wave, bAway ? ESpace::Battle : ESpace::Gun, FVector::ZeroVector, Gun, Level, 1.f, Bone)
                                            : UGameplayStatics::SpawnSound2D(this, Wave, Level);
     if (!Voice) return;
     Voice->ComponentTags.Add(Group);

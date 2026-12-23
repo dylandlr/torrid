@@ -146,7 +146,7 @@ namespace ThirdPerson
     struct FSpine{double Spine,Chest,Neck,Head;};
     static constexpr FSpine Turn{.34,.48,.09,.09},Tip{.16,.24,.2,.25};
     constexpr double Wrist=32;             // degrees. The most the left wrist bends
-    constexpr double Hung=35,Raise=.22,Highest=22,Protract=11; // degrees the arm lifts before its collarbone does, the share it then adds, its most, and how far it comes ahead
+    constexpr double Hung=35,Share=.22,Highest=22,Protract=11; // degrees the arm lifts before its collarbone does, the share it then adds, its most, and how far it comes ahead
     constexpr double Blade=-14;            // degrees. The gun shoulder comes forward, and the head turns back by as much
 
     // One arm of the body rig at rest, in body space: the arm, then five digits from thumb to little finger.
@@ -191,7 +191,7 @@ namespace ThirdPerson
     inline Q Collarbone(const V& To,bool Right)
     {
         const double Raised=std::acos(Clamp(-To.Z,-1,1))*180/Pi,Way=Right?1:-1;
-        return Unit(About({0,0,1},Way*Protract*Clamp(To.Y,0,1))*About({0,1,0},-Way*Clamp((Raised-Hung)*Raise,0,Highest)));
+        return Unit(About({0,0,1},Way*Protract*Clamp(To.Y,0,1))*About({0,1,0},-Way*Clamp((Raised-Hung)*Share,0,Highest)));
     }
     struct FReach{Q Upper,Lower,Hand;V Elbow,Wrist;double Bent=0,Fold=0,Short=0;}; // turns away from rest, body space; degrees at the wrist and at the elbow; cm the arm fell short
     // Shoulder stays where the spine put it. Hand is where the resting hand must go.
@@ -228,16 +228,16 @@ namespace ThirdPerson
     struct FHeld
     {
         int Weapon=0;
-        double Load=0,Lowered=0,Press=0;
+        double Load=0,Press=0;
         SteamGun::FKick Kick;
         M Rail;                            // how far the clip or the hopper has been carried from its seat, in the gun's frame
-        V Sway;
+        M Raise,Worn;                      // being drawn or put away, and what its weight does in the hand: SteamMove.h
     };
     // The gun in body space. Yaw is the aim against the hips; Low is 1 at a run.
     inline M Gun(const FHeld& H,double Pitch,double Yaw,double Low)
     {
         const SteamGun::FGun G=Outside(H.Weapon);
-        return Aim(Pitch,Yaw)*Carry(Low*(H.Load>0?0:1))*SteamGun::Gun(G,H.Load,H.Kick,H.Lowered,H.Sway);
+        return Aim(Pitch,Yaw)*Carry(Low*(H.Load>0?0:1))*SteamGun::Gun(G,H.Load,H.Kick,H.Raise,H.Worn);
     }
     inline M RightHand(const FHeld& H,const M& Grip,const FLimb& L)
     {

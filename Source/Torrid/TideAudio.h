@@ -36,7 +36,7 @@ public:
     // One part of a gun in the hands, on its bone. Files are 48 kHz 16-bit: mono on the bone, stereo (the street's echo) around
     // the player. Lead is silence before it, so the mixer times it to the sample. Warm reads the file ahead of the first use.
     bool GunWarm(const FString& Name);
-    void GunCue(const FString& Name, USceneComponent* Gun, FName Bone, FName Group, float Lead, bool bSpeaking = false);
+    void GunCue(const FString& Name, USceneComponent* Gun, FName Bone, FName Group, float Lead, bool bSpeaking = false, bool bAway = false); // bAway: out in the street, not in the hand
     void GunStop(FName Group, float Fade);
     void StormCall(USceneComponent* Leader);
     void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);

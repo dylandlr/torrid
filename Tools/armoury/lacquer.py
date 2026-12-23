@@ -174,6 +174,9 @@ def clips(o):
         # is set down at the same place and the latch pulls it home as the hand lets go.
         out_, in_ = ease(t, .15, .45), ease(t, 1.10, 1.44); gone = t > .95; k = (1 - in_) if gone else out_; free = 1 - ease(t, 1.47, 1.55) if gone else ease(t, .04, .10); d = ease(t, .4, .9) if not gone else 1 - ease(t, 1.0, 1.35)
         return dict(clip=(-6 * k, POP * free + (34 - POP) * k, -150 * d), roll=radians(-24) * k, fill=(1,) * SHOTS if gone else (0,) * used + (1,) * (SHOTS - used), ring=ringing(t - 1.55) * .7)
+    def equip(t, n=0):
+        """Coming up: the striker is drawn back just before the gun is ready, and the reeds wake and settle."""
+        return dict(strike=COCK * ease(t, .22, .30), ring=radians(.5) * sin(tau * 15 * t) * ease(t, .30, .42) * (1 - ease(t, .45, .75)), fill=[0 if i < n else 1 for i in range(SHOTS)])
     out = {}
     def clip(name, seconds, fn, loop=False):
         o.animation_data_create(); a = bpy.data.actions.new(name); o.animation_data.action = a; n = round(seconds * FPS)
@@ -184,8 +187,9 @@ def clips(o):
     for n in range(SHOTS): clip(f'Fire_{n + 1}', .5, lambda t, n=n: fire(t, seen, n))
     clip('Dry', .3, lambda t: dict(trig=radians(12) * (ease(t, 0, .035) - ease(t, .12, .2)), strike=COCK * (1 - ease(t, .036, .05) + ease(t, .16, .26)), fill=(0,) * SHOTS))
     for n in range(1, SHOTS + 1): clip(f'Reload_{n}', 1.9, lambda t, n=n: reload(t, n))      # n ampoules already spent
+    for n in range(SHOTS + 1): clip(f'Equip_{n}', .75, lambda t, n=n: equip(t, n))
     for b in P: b.location = (0, 0, 0); b.scale = (1, 1, 1); b.rotation_quaternion = (1, 0, 0, 0)
-    return {'note_hz': S.tine(REED[0] / 1000, REED[1] / 1000), 'recoil_mm': kick['travel'] * 1000, 'home_s': kick['home'], 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': COCK, 'reload': reload}
+    return {'note_hz': S.tine(REED[0] / 1000, REED[1] / 1000), 'recoil_mm': kick['travel'] * 1000, 'home_s': kick['home'], 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': COCK, 'reload': reload, 'equip': equip}
 
 
 def build():

@@ -289,15 +289,19 @@ def clips(o):
         k = span(t, M.INDEX, M.INDEX + turning['seconds']); return STEP * (2 * k * k if k < .5 else 1 - 2 * (1 - k) ** 2)
     def fire(t, n=0):
         s = t - M.HIT; k = span(s, 0, M.SPIN); low = shot['boiler_after']; back = path[min(len(path) - 1, max(0, int(s / (path[1][0] - path[0][0]))))][1] * 1000 if s > 0 else 0
-        return dict(trig=radians(13) * (ease(t, 0, .03) - ease(t, .09, .15)), pump=4.0 * (ease(s, 0, .012) - ease(s, .03, .11)), spin=indexed(t), ram=1.4 * (ease(t, .10, .12) - ease(t, .13, .16)), wheel=-tau * (1 - (1 - k) ** 2), press=full if s <= 0 else low + (full - low) * span(s, .008, .008 + shot['ready']),
+        return dict(trig=radians(13) * (ease(t, 0, .03) - ease(t, .09, .15)), pump=4.0 * (ease(s, 0, .012) - ease(s, .03, .11)), spin=n * STEP + indexed(t), ram=1.4 * (ease(t, .10, .12) - ease(t, .13, .16)), wheel=-tau * (1 - (1 - k) ** 2), press=full if s <= 0 else low + (full - low) * span(s, .008, .008 + shot['ready']),
                     glow=1 - .22 * (ease(s, 0, .02) - ease(s, .04, .125)), buffer=min(6, -back * 1.5), gone=n, fall=span(t, .06, .14))
     def reload(t, n=SHOTS):
         """The hopper unlocks a sixth of a turn and springs up. The hand carries it off and sets a full one down. The lever swings out and winds the clockwork on its way home."""
         new = t > 1.0; free = 1 - ease(t, 1.70, 1.84) if new else ease(t, .05, .16); k = (1 - ease(t, 1.12, 1.52)) if new else ease(t, .34, .66); d = 1 - ease(t, 1.02, 1.36) if new else ease(t, .56, .96); wind = ease(t, 1.86, 2.12)
-        return dict(hop=(-8 * k, 78 * k * (.5 + .5 * k), HOP * free + 30 * k - 230 * d * d), twist=-radians(60) * (free if not new else ease(1 - t, -1.84, -1.70)), tilt=radians(-30) * k, gone=0 if new else n, lever=LEVER * (ease(t, .12, .42) - wind), wheel=-tau * wind, press=full * (1 - .5 * ease(t, .06, .30) + .5 * ease(t, 1.9, 2.2)), relief=-tau * 1.5 * (ease(t, .08, .34) - ease(t, 1.72, 2.0)), glow=1 - .55 * ease(t, .06, .4) + .55 * ease(t, 1.84, 2.2))
+        home = tau * (n // 5 + 1)                              # one barrel is marked, so they turn on to where a full gun starts, never back
+        return dict(spin=n * STEP + (home - n * STEP) * wind, hop=(-8 * k, 78 * k * (.5 + .5 * k), HOP * free + 30 * k - 230 * d * d), twist=-radians(60) * (free if not new else ease(1 - t, -1.84, -1.70)), tilt=radians(-30) * k, gone=0 if new else n, lever=LEVER * (ease(t, .12, .42) - wind), wheel=-tau * wind, press=full * (1 - .5 * ease(t, .06, .30) + .5 * ease(t, 1.9, 2.2)), relief=-tau * 1.5 * (ease(t, .08, .34) - ease(t, 1.72, 2.0)), glow=1 - .55 * ease(t, .06, .4) + .55 * ease(t, 1.84, 2.2))
+    def equip(t, n=0):
+        """Coming up: the barrels run one free turn, slower and slower, until the lock takes them."""
+        return dict(spin=n * STEP - tau * (1 - span(t, .16, .55)) ** 3, gone=n, press=full * (.9 + .1 * ease(t, .1, .5)), glow=.8 + .2 * ease(t, .2, .7))
     def film(t):
         """One shot after another, as fast as the gun goes."""
-        k = int(t / M.GAP); q = fire(t - k * M.GAP, k); q['spin'] += k * STEP; return q
+        k = int(t / M.GAP); return fire(t - k * M.GAP, k)
     out = {}
     def clip(name, seconds, fn, loop=False):
         quats.clear(); o.animation_data_create(); a = bpy.data.actions.new(name); o.animation_data.action = a; n = round(seconds * FPS)
@@ -308,8 +312,9 @@ def clips(o):
     for n in range(SHOTS): clip(f'Fire_{n + 1}', .3, lambda t, n=n: fire(t, n))
     clip('Dry', .3, lambda t: dict(trig=radians(13) * (ease(t, 0, .03) - ease(t, .12, .2)), pump=1.0 * (ease(t, .034, .05) - ease(t, .07, .13)), gone=SHOTS))
     for n in range(1, SHOTS + 1): clip(f'Reload_{n}', RELOAD, lambda t, n=n: reload(t, n))      # n capsules already spent
+    for n in range(SHOTS + 1): clip(f'Equip_{n}', .75, lambda t, n=n: equip(t, n))
     for b in P: b.location = (0, 0, 0); b.scale = (1, 1, 1); b.rotation_quaternion = (1, 0, 0, 0)
-    return {'note_hz': 0.0, 'recoil_mm': 4.0, 'home_s': M.INDEX + turning['seconds'], 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': 0, 'reload': reload, 'film': film}
+    return {'note_hz': 0.0, 'recoil_mm': 4.0, 'home_s': M.INDEX + turning['seconds'], 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': 0, 'reload': reload, 'equip': equip, 'film': film}
 
 
 TRAVEL, HIT = MUZZLE, M.HIT                                    # muzzle, mm, and the moment of the shot, for plume.py and film.py

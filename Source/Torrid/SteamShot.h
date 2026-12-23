@@ -90,7 +90,7 @@ namespace SteamShot
         return S.Age-(S.Path-Range)/Size(S.Way);
     }
     // Where the muzzle is while aiming, in cm from the eye: X right, Y ahead, Z up.
-    inline V Muzzle(int Slot){return SteamGun::Gun(SteamGun::Kit(Slot),0,{},0,{}).At(Load(Slot).Muzzle);}
+    inline V Muzzle(int Slot){return SteamGun::Gun(SteamGun::Kit(Slot),0,{}).At(Load(Slot).Muzzle);}
     // Seconds a shot is followed before it is dropped, about 200 m.
     constexpr double Life=2;
     // Finds what stands in a shot's way. Ray(A,B,At,Face) gives the first scenery between two points in metres. Chords of

@@ -2,7 +2,7 @@
 #include "VeyUI.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
-#include "SteamPistol.h"
+#include "SteamMove.h"
 #include "ThirdPersonView.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -10,9 +10,11 @@
 #include "UnrealClient.h"
 
 // SteamPistol.cpp: draws the steam gun in hand, slot 0 or 4. False when it is not one of those or its assets are not installed.
-bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,double Bob,FVector& Muzzle);
+bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVector& Muzzle);
 // The same file: true when that gun has a sound installed for each moving part and plays them itself.
 bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
+// True while GunFX.cpp draws that gun's steam, wakes and splashes.
+bool TorridSteamClouds(const ATidePawn* P,int32 Weapon);
 
 namespace Chimes
 {
@@ -62,6 +64,7 @@ void ATidePawn::StartBell(bool Practice)
     Bell.Active=true; Bell.Practice=Practice;
     Bell.Workshop=Practice?0:WorkshopTrial();
     Bell.Baker=BakerVoice::FVoice(uint32(Clock*977)+1);
+    Bell.Swap=float(SteamMove::Rise(0));
     Bell.Home=ReturnAt; Bell.Facing=ReturnView;
     if(!Practice)
     {
@@ -140,7 +143,7 @@ void ATidePawn::BellControl(float Dt,APlayerController* PC)
     }
     else
     {
-        MoveInCourt(Dt);
+        MoveInCourt(Dt);Bell.Walked=Distance/152.*1.36;
         Position.X=FMath::Clamp(Position.X,-1490.,-1000.);
         Position.Y=FMath::Clamp(Position.Y,-245.,245.);
     }
@@ -279,7 +282,8 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     }
     if(const int Next=Picked(Command);Next>=0 && B.Weapon!=Next)
     {
-        B.Weapon=Next; B.Swap=.24f;B.Shot=0;B.Load=0;B.Streak=0;
+        B.Held=SteamMove::InHand(B.Held,B.Weapon,B.Swap);B.Weapon=Next;
+        B.Swap=float((B.Held==Next?0:SteamMove::Drop(B.Held))+SteamMove::Rise(Next));B.Shot=0;B.Load=0;B.Streak=0;
         Say(BakerVoice::EEvent::Draw);
         if(Parts()){}
         else if(SteamGun::Loads(Next))BellSound(*Cue(Next?TEXT("CapstanDraw"):TEXT("LacquerDraw"),TEXT("Chamber")));
@@ -289,8 +293,13 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     const auto& Kit=SteamGun::Kit(B.Weapon);
     int& Ammo=B.Weapon?B.Drum:B.Clip;
     // Between flights a part-used clip is changed without asking.
-    if(Loads && B.Load==0 && Ammo<Kit.Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (Command==10 || B.Next>0))
+    // Asked for while the last shot still locks the gun, or while it is coming up, it is remembered for a moment.
+    B.Asked=Command==10?.6f:FMath::Max(0.f,B.Asked-Dt);
+    if(Loads && B.Load==0 && Ammo<Kit.Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (B.Asked>0 || B.Next>0))
+    {
+        B.Asked=0;
         Load(Kit.LoadSeconds());
+    }
     if(Command==8 || Command==9)
     {
         int& Units=Command==8?B.Flasks:B.Drops;
@@ -507,7 +516,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     float Swing=FMath::Sin(UE_PI*Progress);
     float Bob=Prefs[3]?0:FMath::Sin(B.Time*5)*.7f+FMath::Sin(Distance*.034)*.9f;
     bool Hand=Blade(B.Weapon);
-    FVector P(41-6*Progress,21+Bob,-13+Bob-17*FMath::Sin(B.Swap/.24f*UE_PI));
+    FVector P(41-6*Progress,21+Bob,-13+Bob-17*FMath::Sin(FMath::Min(1.f,B.Swap/.24f)*UE_PI));
     FRotator Pose(4+11*Progress,-13,-8+Bob);
     if(Hand)
     {
@@ -516,7 +525,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     }
     FVector HandAt=At+Angle.RotateVector(P);
     FVector Muzzle=HandAt+Angle.RotateVector({30,-7,4});
-    const bool Steam=TorridSteamPistol(this,At,Angle,Bob,Muzzle);
+    const bool Steam=TorridSteamPistol(this,At,Angle,Muzzle);
     for(int i=0;i<4;i++) Show(Gear[i],!Steam&&i==(B.Weapon==SteamGun::RotarySlot?0:B.Weapon),HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
     for(int i=0;i<2;++i)
     {
@@ -537,7 +546,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             // The newest three shots in the air. A streak is as long as the shot flies in 1/120 s, half a frame's blur, and
             // widens with distance by just enough to stay about two pixels across.
             const auto& S=B.Shots[(B.Serial-1-i+2*UE_ARRAY_COUNT(B.Shots))%UE_ARRAY_COUNT(B.Shots)];
-            On=S.Live && S.Age>0;
+            On=S.Live && S.Age>0 && !(S.Slot==SteamGun::RotarySlot && TorridSteamClouds(this,S.Slot)); // a green capsule has its own wake
             const FVector Head(S.At.X*100,S.At.Y*100,S.At.Z*100),Way(S.Way.X,S.Way.Y,S.Way.Z);
             Z=Head;A=Head-Way.GetSafeNormal()*FMath::Min(S.Path*100,Way.Size()*100/120);
             Wide=.13*(1+(Head-At).Size()/150);
@@ -893,7 +902,7 @@ void ATidePawn::BellTest()
             }
         }
         const int Step=InputStep++-1;
-        if(Step<(Bell.Street?480:300))
+        if(Step<(Bell.Street?570:300))
         {
             // -BareShots leaves the interface out, to see the arms behind it.
             static const bool Bare=FParse::Param(FCommandLine::Get(),TEXT("BareShots"));
@@ -904,12 +913,19 @@ void ATidePawn::BellTest()
                 if(const double Away=(M.At-Position).Size();M.Health>0 && Away<Nearest){Nearest=Away;Want=(M.At-Position).Rotation();}
             if(Bell.Street)
             {
-                // Follow the cicada nearest the crosshair, a little ahead of it, as a player does.
-                FRotator Sight=View;double Close=-2;
-                for(const auto& C:Bell.Cicadas)
+                // Follow the closest cicada in front, a little ahead of it, as a player does, and stay with it until it is down or gone past.
+                static int Prey=-1;
+                auto Front=[&](int I){return ((Bell.Cicadas[I].At-Position).GetSafeNormal()|View.Vector());};
+                if(Prey>=0 && !(Bell.Cicadas[Prey].Up && Front(Prey)>.80 && (Bell.Cicadas[Prey].At-Position).Size()>250))Prey=-1;
+                double Close=1.e9;
+                if(Prey<0)for(int I=0;I<int(UE_ARRAY_COUNT(Bell.Cicadas));++I)
+                    if(const double Off=(Bell.Cicadas[I].At-Position).Size();Bell.Cicadas[I].Up && Off>350 && Off<Close && Front(I)>.87){Close=Off;Prey=I;}
+                FRotator Sight=View;
+                if(Prey>=0)
                 {
-                    const FVector To=C.At+C.Go*.09-Position;
-                    if(const double Front=To.GetSafeNormal().Dot(View.Vector());C.Up && To.Size()>150 && Front>Close){Close=Front;Sight=To.Rotation();}
+                    const auto& C=Bell.Cicadas[Prey];
+                    const FVector To=C.At-Position;
+                    Sight=(To+C.Go*(To.Size()/16600+.09)).Rotation();
                 }
                 Sight=FMath::RInterpTo(View,Sight,1.f/60,11.f);
                 StreetGuns(1.f/60,&Sight);
@@ -917,8 +933,9 @@ void ATidePawn::BellTest()
             else View=Step?FMath::RInterpTo(View,Want,1.f/60,9.f):FRotator(2,0,0);
             // In the street there is time for a second burst after the reload.
             const bool Again=Bell.Street && (Drum?Step>290&&Step<390:Step>=270&&Step<345&&(Step-270)%15==0);
-            const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?128:110)?10:0;
-            BellStep(1.f/60,Command,Drum?Step==40||(Step>62&&Step<120):Step>=40&&Step<100&&(Step-40)%15==0||Again);
+            // It ends by putting this gun away and drawing the other.
+            const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?134:110)?10:Bell.Street&&Step==450?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
+            BellStep(1.f/60,Command,(Drum?Step==40||(Step>62&&Step<120):Step>=40&&Step<100&&(Step-40)%15==0)||Again);
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
             return;
         }

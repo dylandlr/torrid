@@ -16,7 +16,7 @@ namespace ThirdPerson
     // The gun being drawn this frame, from whoever plays its clips.
     struct FDrawn
     {
-        FHeld Held;                    // Weapon, Load, Lowered, Press, Kick, Rail
+        FHeld Held;                    // Weapon, Load, Press, Kick, Rail, Raise, Worn
         bool Fired=false;              // a shot left this frame
         USceneComponent* Part=nullptr; // the gun's component, and the turn from its mesh to X ahead
         FQuat Fix=FQuat::Identity;

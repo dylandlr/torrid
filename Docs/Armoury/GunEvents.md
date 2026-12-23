@@ -67,7 +67,7 @@ Weapon slot 0, key 1. 6 shots, one every 0.215 s while firing. The Fire clip sta
 | `seams_light` | 1.550 | 1.900 | `frame` | glow runs from the full rail back along the seams |
 | `gun_returns` | 1.580 | 1.900 | `frame` | back to the aim; ready to fire at 1.90 |
 
-### Equip (planned, times may move)
+### Equip
 
 | Event | From | To | On | What happens |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ Weapon slot 0, key 1. 6 shots, one every 0.215 s while firing. The Fire clip sta
 | `seams_light` | 0.300 | 0.750 | `frame` | glow runs from the ampoules to the drum |
 | `ready` | 0.300 |  | `frame` | may fire from here |
 
-### Holster (planned, times may move)
+### Holster
 
 | Event | From | To | On | What happens |
 |---|---|---|---|---|
@@ -155,7 +155,7 @@ Weapon slot 4, key 5. 20 shots, one every 0.17 s while firing. The Fire clip sta
 | `pressure_up` | 1.900 | 2.200 | `frame` | needles climb |
 | `gun_returns` | 1.900 | 2.250 | `frame` | back to the aim; ready to fire at 2.30 |
 
-### Equip (planned, times may move)
+### Equip
 
 | Event | From | To | On | What happens |
 |---|---|---|---|---|
@@ -164,7 +164,7 @@ Weapon slot 4, key 5. 20 shots, one every 0.17 s while firing. The Fire clip sta
 | `barrels_lock` | 0.550 |  | `barrels` | clank |
 | `ready` | 0.420 |  | `frame` | may fire from here; a shot cuts the spin short |
 
-### Holster (planned, times may move)
+### Holster
 
 | Event | From | To | On | What happens |
 |---|---|---|---|---|

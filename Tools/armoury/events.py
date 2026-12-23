@@ -48,7 +48,7 @@ def capstan():
             ('medium_fills', 1.72, 2.12, 'medium', 'green rises in the window'), ('lever_winds', 1.86, 2.12, 'lever', 'fourteen ratchet clicks, wheel makes a full turn, hard stop at 2.12'), ('hand_lets_go', 1.86, 2.15, 'hand_L', 'fingers open, sleeve'), ('pressure_up', 1.90, 2.20, 'frame', 'needles climb'), ('gun_returns', 1.90, 2.25, 'frame', 'back to the aim; ready to fire at 2.30')])
 
 
-# Not built yet. Names are fixed, times are what the new clips are being made to and may move.
+# Drawing and putting away. The parts move in the Equip clips; the gun as a whole is moved by Source/Torrid/SteamMove.h.
 PLANNED = {
     'Black Lacquer': dict(equip=[('gun_rises', 0, .30, 'frame', 'cloth and leather, up from below right'), ('striker_cocks', .22, .30, 'striker', 'double click'), ('reeds_wake', .30, .75, 'reed_top', 'low hum swells and settles'), ('seams_light', .30, .75, 'frame', 'glow runs from the ampoules to the drum'), ('ready', .30, None, 'frame', 'may fire from here')], holster=[('gun_drops', 0, .20, 'frame', 'cloth')]),
     'Capstan': dict(equip=[('gun_rises', 0, .38, 'frame', 'heavier; capsules rattle in the hopper'), ('barrels_spin_up', .16, .55, 'barrels', 'one full free turn, ratchet slowing'), ('barrels_lock', .55, None, 'barrels', 'clank'), ('ready', .42, None, 'frame', 'may fire from here; a shot cuts the spin short')], holster=[('gun_drops', 0, .24, 'frame', 'cloth and a rattle')])}
@@ -66,7 +66,7 @@ def main():
     out = ['# Gun events', '', __doc__.split('\n\n', 1)[1].strip(), '', 'Written by `Tools/armoury/events.py`. `GunEvents.json` beside it has the same rows for programs.', '']
     for g in guns:
         out += [f'## {g["name"]}', '', f'Weapon slot {g["slot"]}, key {g["key"]}. {g["shots"]} shots, one every {g["interval"]} s while firing. The Fire clip starts at {g["lead"]} s, the moment of the shot.', '', '| Bone | Part |', '|---|---|'] + [f'| `{k}` | {v} |' for k, v in g['bones'].items()] + ['']
-        for k, q in [(k, g[k]) for k in ('fire', 'dry', 'reload')] + [(k + ' (planned, times may move)', v) for k, v in g['planned'].items()]:
+        for k, q in [(k, g[k]) for k in ('fire', 'dry', 'reload')] + [(k, v) for k, v in g['planned'].items()]:
             out += [f'### {k[0].upper() + k[1:]}', '', '| Event | From | To | On | What happens |', '|---|---|---|---|---|'] + [f'| `{r["event"]}` | {r["t"]:.3f} | {("%.3f" % r["to"]) if "to" in r else ""} | `{r["at"]}` | {r["what"]} |' for r in q] + ['']
     open(os.path.join(HOME, 'Docs/Armoury/GunEvents.md'), 'w').write('\n'.join(out))
 
