@@ -1,0 +1,73 @@
+{
+ "run": "Round14Day",
+ "edition": null,
+ "seconds": 600.0,
+ "gapLimit": 10.0,
+ "started": "2026-12-23T02:04:15",
+ "exitCode": 4294967295,
+ "treeSha": "6fafb10ada773c9bfc01b85f09800ecc3fdef851",
+ "treeDirty": false,
+ "builtSha": null,
+ "shaMatch": false,
+ "workTable": {
+  "Morning": [
+   0,
+   1
+  ],
+  "Midday": [
+   1,
+   2,
+   3
+  ],
+  "Evening": [
+   1,
+   4
+  ]
+ },
+ "module": "e58b7631111d19baaa327f0cfb19e87881885b52afd62cc0962308298896f7c2",
+ "log": "MarketDay.log",
+ "logSha": "0351159322897e6ca39b78121753c9e875a0645b8eb01580b1338aab66b7bbff",
+ "checks": [
+  {
+   "name": "command line logged",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "no -MarketPhase anywhere in the log",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "no -MarketNight",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "no MARKETDAY fail line",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "one begin, stand and complete line",
+   "passed": false,
+   "detail": "1 1 0"
+  },
+  {
+   "name": "no .sav file written or changed",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "game exited cleanly",
+   "passed": false,
+   "detail": "exit code 4294967295"
+  },
+  {
+   "name": "the binary was built from HEAD's game inputs",
+   "passed": false,
+   "detail": "built None HEAD 6fafb10ada773c9bfc01b85f09800ecc3fdef851"
+  }
+ ],
+ "passed": false
+}
