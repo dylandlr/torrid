@@ -2,29 +2,32 @@
 
 Steam weapons and field technology for Torrid. [Roster.md](Roster.md) lists all 22 designs and what each one moves. [Armoury.json](Armoury.json) holds the same data for tools.
 
-![Starling, rendered from its baked game maps](Starling.jpg)
+![Black Lacquer, rendered from its baked game maps](Black_Lacquer.jpg)
 
-![Starling, working drawing](Starling_Blueprint.png)
+![Black Lacquer, working drawing](Lacquer_Blueprint.jpg)
+
+Black Lacquer is the player's steam pistol. The first look, Starling, was dropped. Its files stay because Black Lacquer reuses its solver numbers and tools.
 
 ## How an item is made
 
 | Step | Tool | Rule |
 | --- | --- | --- |
 | 1. Numbers | `Tools/armoury/steam.py`, `roster.py` | Bore, pressure and masses give speed, recoil travel and water per shot. Those set the sizes and the timing. |
-| 2. Model | `Tools/armoury/starling.py` | Every moving part is a separate solid tied to one bone. |
-| 3. Drawing | `blueprint.py` | Drawn from the model, so the sheet and the model always agree. |
-| 4. Picture and mesh pass | fal | Paints over exact views of the Blender model. Not run yet, see below. |
+| 2. Pictures | `paint.py`, briefs in `Concepts/round*.json` | Nano Banana 3 on fal: concepts to choose from, then a master view, each side and end, the working parts and the drawing. Hard spending cap, and a local ledger so nothing is paid for twice. |
+| 3. Drawing | `lacquer_plate.py` | Lettered from the solver over the generated plate. |
+| 4. Body mesh | `paint.py`, then `lacquer_body.py` | Tripo H3.5 on fal makes one mesh from the four views. The script warps it onto the approved side view, fills stray grooves and cuts seats for the working parts. |
+| 4b. Working parts | `lacquer.py` | Built to solved sizes. Every moving part is a separate solid tied to one bone. |
 | 5. Maps and export | `bake.py` | 4K colour, normal, ORM and emission. FBX for Unreal, GLB for viewers. |
 | 6. Pictures and film | `film.py` | Rendered from the baked model, not from the source materials. |
 | 7. Checks | `Tools/test_armoury.py` | Physics, documents and, with `--model DIR`, the exported files. |
 
 ```
-pip install bpy pillow numpy
+pip install bpy pillow numpy                              # leave out --item lacquer to build Starling
 python Tools/armoury/roster.py
-python Tools/armoury/blueprint.py --out Docs/Armoury
-python Tools/armoury/bake.py --out OUT
-python Tools/armoury/bake.py --out OUT --export-only
-python Tools/armoury/film.py --dir OUT stills
+python Tools/armoury/lacquer_body.py                      # also needs scipy opencv-python DracoPy trimesh
+python Tools/armoury/bake.py --item lacquer --out OUT
+python Tools/armoury/bake.py --item lacquer --out OUT --export-only
+python Tools/armoury/film.py --item lacquer --dir OUT stills
 python Tools/test_armoury.py --model OUT
 ```
 
@@ -36,7 +39,17 @@ One term is invented. While the reed rings, heat crosses from the charged brine 
 
 The solver shows where that term matters. It adds under 1 m/s to one Starling shot. Over ten fast shots, a ringing reed holds 172 m/s and a damped one falls to 63.
 
-## Starling
+## Black Lacquer
+
+A 10 mm steam pistol, 288 mm long. It fires a 4.2 g shot at 166 m/s from 60 bar steam, and the barrel slides back 9.0 mm. Six brine ampoules stand beside the barrel, one for each shot. The reeds ring at 180 Hz.
+
+- The clips are Idle, Fire_1 to Fire_6, Dry and Reload. Each Fire clip drains its own ampoule. The barrel travel comes from the solver. The visible reed beat is slowed so that a 60 frame clip can show it.
+- Bones: `slide` carries the barrel and reeds, `clip` carries the ampoules, `fill_0` to `fill_5` are the brine levels. `spring`, `striker`, `trigger` and `muzzle` are as named.
+- Material slots are `M_BlackLacquer` (baked maps) and `M_ArmouryGlass` (needs a translucent material in Unreal). The normal map is OpenGL, so tick Flip Green Channel.
+- The `Fit` test moves every sliding part through recoil and reload and fails if one touches the body.
+- Not done yet: Unreal import, hand poses, levels of detail, sound, and the hook into `NinthBell.cpp`.
+
+## Starling (look dropped)
 
 The clips are Idle, Fire, Step (the wing moves on one ampoule) and Reload. The barrel slide and the dial needle in Fire come straight from the solver. The fork’s real note is 172 Hz, too fast for a 60 frame clip, so the clip shows a slow beat with a decay chosen by eye.
 

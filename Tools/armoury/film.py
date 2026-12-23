@@ -14,6 +14,7 @@ if '--item' in sys.argv: sys.argv.remove('--item')
 T = importlib.import_module(ITEM); import starling as B; N = T.NAME
 
 SLOW, RATE, START, FRAMES = 12, 30, .018, 66
+EYE, AIM, LENS = getattr(T, 'FILM', ((.20, .56, .13), (.105, 0, -.012), 48))
 
 
 def puff_material(k):
@@ -62,11 +63,11 @@ def main():
         return
     B.studio(14, (1120, 630)); sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 48; sc.render.use_persistent_data = True
     c = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(c); sc.camera = c
-    c.location = (.20, .56, .13); c.rotation_euler = (Vector((.105, 0, -.012)) - c.location).to_track_quat('-Z', 'Y').to_euler(); st = Steam(leave, c)
+    c.location = EYE; c.rotation_euler = (Vector(AIM) - c.location).to_track_quat('-Z', 'Y').to_euler(); st = Steam(leave, c)
     i = a.index('frames'); lo, hi = (int(a[i + 1]), int(a[i + 2])) if len(a) > i + 2 else (0, FRAMES)
     for f in range(lo, hi):
         t = START + f / RATE / SLOW; info['pose'](0, **info['fire'](t)); st.at(t)
-        B.shoot(os.path.join(d, 'f', f'{f:04d}.png'), c.location, (.105, 0, -.012), lens=48)
+        B.shoot(os.path.join(d, 'f', f'{f:04d}.png'), c.location, AIM, lens=LENS)
 
 
 main()
