@@ -22,7 +22,7 @@ if BUILD == 'e10':
     EXPECT.update({'SK_Helmet_LOD0.fbx': 'b24dfd4f7928', 'SK_Helmet_LOD1.fbx': '43e811024c18', 'SK_Helmet_LOD2.fbx': 'efa85d29b505'})
     TRIANGLES = [76194, 21415, 4991]
 SIZE = [20.14, 26.01, 35.43]     # cm
-LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.55'))      # agreed range 0.50 to 0.68
+LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.50'))      # agreed range 0.50 to 0.68
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log
 
@@ -147,9 +147,10 @@ lens.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLighti
 lens.set_editor_property('two_sided', False)
 def const(v, x, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionConstant, x, y); e.set_editor_property('r', v); return e
-c3 = mel.create_material_expression(lens, unreal.MaterialExpressionConstant3Vector, -400, -200)
-c3.set_editor_property('constant', unreal.LinearColor(0.010, 0.012, 0.011, 1.0))
-LENS = {'Opacity': LENS_OPACITY, 'Specular': 0.25, 'Roughness': 0.16}
+c3 = mel.create_material_expression(lens, unreal.MaterialExpressionVectorParameter, -400, -200)
+c3.set_editor_property('parameter_name', 'Tint')
+c3.set_editor_property('default_value', unreal.LinearColor(0.010, 0.012, 0.011, 1.0))
+LENS = {'Opacity': LENS_OPACITY, 'Specular': 0.125, 'Roughness': 0.16}
 def param(name, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionScalarParameter, -400, y)
     e.set_editor_property('parameter_name', name)

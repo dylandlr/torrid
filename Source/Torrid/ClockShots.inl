@@ -16,6 +16,7 @@
         bool OldCollar=false;   // the collar band's original material
         double Smoke=0.;        // lens opacity for this shot; 0 keeps the asset's own
         double Shine=0.,Rough=0.; // lens specular and roughness, likewise
+        int32 Probe=0;          // what colours the lens: 1 lens hidden, 2 black tint, 3 and up: one renderer feature off, as listed in ClockProbe
         int32 Arm=0;            // first-person pair seen from outside: 1 aims at the right wrist, -1 at the left
         int32 Play=0;           // hand clip started with the shot: 1 F3 reach, 2 H seed, 3 F7 examine
     };
@@ -51,6 +52,85 @@
             }
         }
         UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT lens opacity, specular, roughness %.3f %.3f %.3f reads%s"),Want.X,Want.Y,Want.Z,*Read);
+    }
+    int32 HandTake=-1;double HandAge=0.; // the first-person clip and its time, for the log
+    // Wrist angles from joint positions: the forearm seen in the palm's frame (middle finger, knuckle line, back of the hand).
+    void ClockWrists(UPoseableMeshComponent* Hands,const FString& Shot)
+    {
+        const auto& Ref=Hands->GetSkinnedAsset()->GetRefSkeleton();
+        auto Rest=[&](const FString& Bone)
+        {
+            int32 I=Ref.FindBoneIndex(FName(*Bone));if(I==INDEX_NONE)return FTransform::Identity;
+            FTransform M=Ref.GetRefBonePose()[I];
+            while((I=Ref.GetParentIndex(I))!=INDEX_NONE)M=M*Ref.GetRefBonePose()[I];
+            return M;
+        };
+        auto Now=[&](const FString& Bone){return Hands->GetBoneTransformByName(FName(*Bone),EBoneSpaces::ComponentSpace);};
+        for(const TCHAR* Side:{TEXT("_L"),TEXT("_R")})
+        {
+            auto Angles=[&](auto At)
+            {
+                const FVector Wrist=At(FString(TEXT("hand"))+Side).GetLocation();
+                const FVector Fore=(Wrist-At(FString(TEXT("lowerarm"))+Side).GetLocation()).GetSafeNormal();
+                const FVector Along=(At(FString(TEXT("middle_01"))+Side).GetLocation()-Wrist).GetSafeNormal();
+                FVector Across=At(FString(TEXT("index_01"))+Side).GetLocation()-At(FString(TEXT("pinky_01"))+Side).GetLocation();
+                Across=(Across-Along*(Across|Along)).GetSafeNormal();
+                const FVector Out=Along^Across;
+                return FVector(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Fore|Along,-1.,1.))),FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Fore|Out,-1.,1.))),FMath::RadiansToDegrees(FMath::Atan2(Fore|Across,Fore|Along)));
+            };
+            const FVector A=Angles(Now),B=Angles(Rest);
+            UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT wrist %s%s clip %d at %.4f total %.1f bend %.1f side %.1f; bind total %.1f bend %.1f side %.1f"),*Shot,Side,HandTake,HandAge,A.X,A.Y,A.Z,B.X,B.Y,B.Z);
+            for(const TCHAR* Bone:{TEXT("lowerarm"),TEXT("hand"),TEXT("middle_01")})
+            {
+                const FTransform T=Now(FString(Bone)+Side);
+                UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT joint %s %s%s at %s quat %s"),*Shot,Bone,Side,*T.GetLocation().ToString(),*T.GetRotation().ToString());
+            }
+        }
+    }
+    int32 ClockProbeNow=0;
+    void ClockProbe(int32 Want)
+    {
+        if(Want==ClockProbeNow||!ClockHelmet.IsValid())return;
+        const int32 Was=ClockProbeNow;ClockProbeNow=Want;
+        auto Switch=[](const TCHAR* Key,int32 Value)
+        {
+            auto* V=IConsoleManager::Get().FindConsoleVariable(Key);
+            if(V)V->Set(Value,ECVF_SetByConsole);
+            UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT probe %s asked %d reads %d"),Key,Value,V?V->GetInt():-1);
+        };
+        static const TCHAR* Keys[]={TEXT("r.SSR.Quality"),TEXT("r.ReflectionEnvironment"),TEXT("r.TranslucencyLightingVolume"),
+            TEXT("ShowFlag.DirectionalLights"),TEXT("ShowFlag.SkyLighting"),TEXT("ShowFlag.PointLights"),TEXT("ShowFlag.SpotLights"),TEXT("ShowFlag.RectLights")};
+        static TArray<int32> Usual;
+        if(!Usual.Num())
+            for(const TCHAR* Key:Keys){const auto* V=IConsoleManager::Get().FindConsoleVariable(Key);Usual.Add(V?V->GetInt():-1);}
+        if(Was==1||Want==1)
+        {
+            int32 Count=0;
+            const auto* Mesh=ClockHelmet->GetSkeletalMeshAsset();
+            for(int32 L=0;L<Mesh->GetLODNum();++L)
+            {
+                const auto& Sections=Mesh->GetResourceForRendering()->LODRenderData[L].RenderSections;
+                const auto& Map=Mesh->GetLODInfo(L)->LODMaterialMap;
+                for(int32 I=0;I<Sections.Num();++I)
+                {
+                    const int32 Slot=Map.IsValidIndex(I)&&Map[I]!=INDEX_NONE?Map[I]:Sections[I].MaterialIndex;
+                    const auto* M=ClockHelmet->GetMaterial(Slot);
+                    if(!M||!M->GetMaterial()->GetName().Contains(TEXT("SmokyLens")))continue;
+                    ClockHelmet->ShowMaterialSection(Slot,I,Want!=1,L);++Count;
+                }
+            }
+            UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT probe lens %s, %d sections"),Want==1?TEXT("hidden"):TEXT("shown"),Count);
+        }
+        if(Was==2||Want==2)
+            for(auto& M:ClockSmoke)if(M.IsValid())
+            {
+                FLinearColor Own(1,1,1),Got(1,1,1);
+                M->GetMaterial()->GetVectorParameterValue(TEXT("Tint"),Own);
+                M->SetVectorParameterValue(TEXT("Tint"),Want==2?FLinearColor::Black:Own);
+                const bool Known=M->GetVectorParameterValue(TEXT("Tint"),Got);
+                UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT probe tint %s"),Known?*Got.ToString():TEXT("missing"));
+            }
+        for(int32 I=0;I<Usual.Num();++I)if(Was==3+I||Want==3+I)Switch(Keys[I],Want==3+I?0:Usual[I]);
     }
     void ClockKey(APlayerController* PC,FKey K,bool Down)
     {
@@ -153,6 +233,36 @@
                 Shot(TEXT("s24_far45_both"),45,30,0,.125,.30);
                 Shot(TEXT("s31_his_left45"),-45,60,0);
                 Shot(TEXT("s32_his_left65"),-65,40,0);
+            }
+            else if(Set==TEXT("e10"))
+            {
+                // The closed goggle seams from both sides, one walking still, and what gives the far lens its olive colour.
+                ClockClip=false;ClockList.Reset();
+                auto Shot=[&](const TCHAR* Name,double Around,int32 Hold,int32 Probe,double Smoke=0.,double Shine=0.)
+                {
+                    FClockShot S{Name,3,Around,0,95,17,0,0,L,0,Hold,0};S.Probe=Probe;S.Smoke=Smoke;S.Shine=Shine;ClockList.Add(S);
+                };
+                ClockList.Add({TEXT("g01_front"),3,0,2,150,58,0,0,L,0,60,0});
+                Shot(TEXT("g02_goggles_front"),0,40,0);
+                Shot(TEXT("g03_his_right45"),45,40,0);
+                Shot(TEXT("g04_his_right65"),65,40,0);
+                Shot(TEXT("g05_his_left45"),-45,40,0);
+                Shot(TEXT("g06_his_left65"),-65,40,0);
+                Shot(TEXT("p00_far45_lens_on"),45,60,0,.5,.125);
+                Shot(TEXT("p01_far45_lens_hidden"),45,40,1);
+                Shot(TEXT("p02_far45_lens_black"),45,40,2,1.,1e-5);
+                Shot(TEXT("p03_far45_no_ssr"),45,60,3);
+                Shot(TEXT("p04_far45_no_reflection_environment"),45,60,4);
+                Shot(TEXT("p05_far45_lens_on_again"),45,60,0);
+                Shot(TEXT("p06_far45_specular0"),45,40,0,.5,1e-5);
+                Shot(TEXT("p07_far45_no_translucency_volume"),45,40,5);
+                Shot(TEXT("p08_far45_no_sun"),45,40,6);
+                Shot(TEXT("p09_far45_no_skylight"),45,40,7);
+                Shot(TEXT("p10_far45_no_point_lights"),45,40,8);
+                Shot(TEXT("p11_far45_no_spot_lights"),45,40,9);
+                Shot(TEXT("p12_far45_no_rect_lights"),45,40,10);
+                Shot(TEXT("p13_far45_lens_on_last"),45,60,0);
+                ClockList.Add({TEXT("g10_walk45"),2,45,2,150,58,0,0,L,0,50,1});
             }
             else if(Set==TEXT("hands"))
             {
@@ -257,6 +367,7 @@
         if(S.Reach>0&&ClockTick<2)ClockKey(PC,EKeys::F3,ClockTick==0);
         if(S.Play&&ClockTick<2)ClockKey(PC,S.Play==1?EKeys::F3:S.Play==2?EKeys::H:EKeys::F7,ClockTick==0);
         ClockLens(FVector(S.Smoke,S.Shine,S.Rough));
+        ClockProbe(S.Probe);
         const auto* Pair=S.Arm&&Cuffs.IsValid()?Cast<UPoseableMeshComponent>(Cuffs->GetAttachParent()):nullptr;
         if(Pair)
         {
@@ -312,7 +423,13 @@
         auto Lod=[](USkinnedMeshComponent* C){return C?C->GetPredictedLODLevel():-1;};
         if(P->RiggerView==0&&Cuffs.IsValid())
             if(const auto* Hands=Cast<UPoseableMeshComponent>(Cuffs->GetAttachParent()))
+            {
+                ClockWrists(const_cast<UPoseableMeshComponent*>(Hands),S.Name);
+                const auto* View=PC->PlayerCameraManager.Get();
+                const FTransform Near=FTransform(View->GetCameraRotation(),View->GetCameraLocation()).GetRelativeTransform(P->Eye->GetComponentTransform());
+                UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT camera %s from the eye %s turned %s fov %.1f"),S.Name,*Near.GetLocation().ToString(),*Near.Rotator().ToString(),View->GetFOVAngle());
                 UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT hands %s drawn with %s, sleeve %s"),*GetNameSafe(Hands->GetSkinnedAsset()),*GetNameSafe(Hands->GetMaterial(0)),*GetNameSafe(Cuffs->GetSkinnedAsset()));
+            }
         UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT %s view %d range %.0f yaw %.2f nod %.2f helmet %d lod %d body lod %d hood %d face %d move %.2f radius %.1f screen %.4f"),
             S.Name,P->RiggerView,Range,Leather.Yaw,Leather.Nod,int(ClockHelmet.IsValid()&&ClockHelmet->IsVisible()),Lod(ClockHelmet.Get()),Lod(Legs.Get()),
             int(Layers[8]->IsVisible()),int(Portrait->IsVisible()),Move,ClockHelmet.IsValid()?ClockHelmet->Bounds.SphereRadius:0.,ClockHelmet.IsValid()?2.*FMath::Sqrt(ClockHelmet->MaxDistanceFactor):0.);
