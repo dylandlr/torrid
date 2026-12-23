@@ -68,6 +68,8 @@ In short, the pistol is a snap over a soft, humming machine. The Capstan is a sh
 
 ## In the game
 
+`-TideTest=Bell -LacquerShots [-Capstan] -GunTape`, without `-UseFixedTimeStep` and `-NoSound`, runs the gun film against the wall clock and writes the game's own mix to `Saved/Screenshots/GunTape.wav` instead of pictures. It starts with the film's first picture (`Source/Torrid/GunTape.h`).
+
 `SteamSound.h` decides what plays and when, with no engine types. `UTideAudio::GunCue` places each cue on its bone with Unreal's 3D audio, early and with exact silence in front, so a click does not move with the frame rate. A new shot cuts the last one's works in 20 ms, and a reload given up stops in 40 ms. The echo drops 3 dB while the player speaks. Without the files the older single takes play as before.
 
 Install: copy `game/*.wav` into `Content/AudioSource`. Audio stays out of git. After a clip is retimed, run `build.py table`.

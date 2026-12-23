@@ -172,7 +172,7 @@ namespace SteamPistol
             FQuat Tilt;double Lift;
             if(Steam>=0)P->Physics->Sway(Steam,Tilt,Lift); // this file places the gun; the steam layer must not
             Reach(P);
-            Voiced=!P->bTest && P->Sound && TorridSteamVoice(P,Kind.Slot);
+            Voiced=P->Heard() && P->Sound && TorridSteamVoice(P,Kind.Slot);
             if(Voiced)EachTake(Kind.Slot!=0,[&](const FString& Name){P->Sound->GunWarm(Name);});
             UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL %s %d bones %d clips yaw %.1f steam %d arms %d sleeves %d"),
                 Kind.Name,Part->GetNumBones(),Clips.Num(),GunFix.Rotator().Yaw,Steam,int(Arms.IsValid()),Sleeves.Num());
@@ -491,7 +491,7 @@ bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVec
     }
     static float Then=0;
     TorridGunAir(P,FMath::Clamp(P->Bell.Time-Then,0.f,.1f));Then=P->Bell.Time;
-    if(!P->bTest)TorridShotSound(P);
+    if(P->Heard())TorridShotSound(P);
     Mirror.Rest(P,Drawn);
     return Drawn;
 }
