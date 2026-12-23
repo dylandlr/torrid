@@ -69,7 +69,18 @@ The pistol takes the Starling's place as weapon 1 of the clock trial.
 - Seen in Unreal on 22 December 2026: the game compiles, the import and its check pass, and the clock trial passes with the pistol in hand at the right size. The first import drew the gun at 1/100 size, so `bake.py` now exports in centimetres and the import checks bone scale.
 - Fixed and seen in Unreal on 23 December 2026: both hands stay outside the shell. The mottled barrel was screen-space reflections dragging the floor across the lacquer (`r.SSR.Quality 0` cleared it, the Lumen switches did not), so `SteamPistol.cpp` rests them while a steam gun is up.
 - Not good enough in that capture: the shot was a flat, solid wedge from the muzzle, and the steam opened in the air ahead of the gun. Both are rewritten (a fine streak that crosses the square, and two jets at the muzzle that may be drawn from 35 cm) and have NOT been compiled or seen in Unreal yet.
-- Still open: the steam sits near the crosshair rather than at the muzzle, because the steam layer hides anything close to the eye. The wrist and arm rig is being fixed elsewhere. Nobody has listened to the sounds.
+- Still open: the wrist and arm rig is being fixed elsewhere. Nobody has listened to the sounds.
+
+## Capstan
+
+A rotary steam gun built from the owner's own model and sketch. The name is a working one. Five barrels turn on a spindle, a brass hopper on top holds 20 shots, and a crank wheel with counterweights feeds them.
+
+- **Solved** in `capstan_mech.py`: 168.5 m/s and 36.9 J a shot, 52 bar at the peak, 5.88 shots a second. The barrels need 36 ms to index, so the shot waits until they are still. The wheel turns against them and takes out 43.7% of the climb they would cause. The brine keeps all 20 shots at full speed.
+- **Shell** (`capstan_body.py`): the model's own surface, cleaned and thinned to 120,000 triangles, with its paint read into material masks. The moving parts are built new in `capstan.py`: barrels, gears, wheel, pump, ram, lever, trigger and hopper.
+- **Shot pile** (`capstan_pile.py`): each fill level of the hopper is a settled Bullet simulation, so the pile sinks as you fire.
+- **Clips** are Idle, Dry, Fire_1 to Fire_20 and Reload_1 to Reload_20. The left hand lifts the hopper off and brings a full one.
+- **In the game** it is the fifth weapon of the clock trial (key 5): hold fire, 20 shots, 30 damage a shot, 2.3 s reload. `trial.py` wins in 16.4 s with 41 shots and 3 reloads, against 15.2 s for the Black Lacquer.
+- Build with `bake.py --item capstan`, `sound.py --item capstan`, then `Tools/ImportLacquer.ps1 -Gun Capstan`. **Not compiled or imported in Unreal yet.**
 
 ## Starling (look dropped)
 

@@ -598,6 +598,9 @@ void ATidePawn::BellTest()
         const int Step=InputStep++-1;
         if(Step<300)
         {
+            // -BareShots leaves the interface out, to see the arms behind it.
+            static const bool Bare=FParse::Param(FCommandLine::Get(),TEXT("BareShots"));
+            if(auto* PC=Cast<APlayerController>(GetController());Bare && PC && PC->GetHUD())PC->GetHUD()->bShowHUD=false;
             // Follow the nearest moth, so that the shots land where they can be seen.
             FRotator Want(2,0,0);double Nearest=1.e9;
             for(const auto& M:Bell.Moths)

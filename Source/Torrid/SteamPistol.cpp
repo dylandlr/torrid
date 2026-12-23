@@ -119,6 +119,8 @@ namespace SteamPistol
             Reach(P);
             UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL %s %d bones %d clips yaw %.1f steam %d arms %d sleeves %d"),
                 Kind.Name,Part->GetNumBones(),Clips.Num(),GunFix.Rotator().Yaw,Steam,int(Arms.IsValid()),Sleeves.Num());
+            if(auto* Pair=Arms.Get())UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL hands %s%s"),*GetNameSafe(Pair->GetSkinnedAsset()),FromPlayer?TEXT(" as the player wears them"):TEXT(""));
+            for(auto& C:Sleeves)if(C.IsValid())UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL sleeve %s"),*GetNameSafe(C->GetSkeletalMeshAsset()));
             return true;
         }
         static void Dress(USkinnedMeshComponent* Part)
