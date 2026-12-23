@@ -41,6 +41,9 @@ BASE_R6 = None
 # Gate round 7: the round-11 porter (842c506's game inputs) and the round 11 run folders, as merged into gate/r7.
 R7_COMMIT = "4454043f6cab807c4a43fa054fb2c50f78be1cea"
 BASE_R7 = None
+# Gate round 8: the round-14 porter (PorterGround, the rolling cart) and the heaped salt, at the base of gate/r8.
+R8_COMMIT = "a9dbfca013be459e382612502b0ca2198195fea7"
+BASE_R8 = None
 
 
 def _extract(commit, *paths):
@@ -58,8 +61,9 @@ def _extract(commit, *paths):
 
 
 def setUpModule():
-    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6, BASE_R7
+    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6, BASE_R7, BASE_R8
     BASE = _extract(BASE_COMMIT)
+    BASE_R8 = _extract(R8_COMMIT, *R5_PATHS)
     BASE_R7 = _extract(R7_COMMIT, *R5_PATHS)
     BASE_R5 = _extract(R5_COMMIT, *R5_PATHS)
     BASE_R6 = _extract(R6_COMMIT, *R5_PATHS)
@@ -74,6 +78,7 @@ def tearDownModule():
     shutil.rmtree(BASE_R5, ignore_errors=True)
     shutil.rmtree(BASE_R6, ignore_errors=True)
     shutil.rmtree(BASE_R7, ignore_errors=True)
+    shutil.rmtree(BASE_R8, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -3047,6 +3052,233 @@ class Round7Verdicts(unittest.TestCase):
 
     def test_verdicts_match_record(self):
         res = g.run_checks(BASE_R7)
+        self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
+        self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])
+
+
+class R8Fixture(R5Fixture):
+    """A copy of the R8_COMMIT source (Source/, Docs/Spindle/*.json, Docs/Spindle.md)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_r8_"))
+        shutil.copytree(BASE_R8 / g.SRC, self.tmp / g.SRC)
+        (self.tmp / g.D).mkdir(parents=True)
+        for p in (BASE_R8 / g.D).glob("*.json"):
+            shutil.copy(p, self.tmp / g.D / p.name)
+        shutil.copy(BASE_R8 / g.DOC, self.tmp / g.DOC)
+
+    def fresh(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        R8Fixture.setUp(self)
+
+    def model_and_hold(self):
+        r = self.repo()
+        po = r.text(g.PORTER)
+        model = g.read_porter_model(r, po)
+        return model, g.porter_hold_r6(g.blank(po), model)
+
+
+# Edits to the round-14 ParkCart that must never pass: each breaks what SY-09's roll argument rests on.
+ROLL_BREAKS = {
+    # The step is drawn without the clearance check.
+    "no hold for anyone": ("            if(RollBlocked)return;\n", ""),
+    # The player is not tested, only the residents.
+    "player not tested": ("bool RollBlocked=CartGap(PorterLocal(*Stall,Here),RollAt.X,RollAt.Y,RollYaw)<CartRollClear;", "bool RollBlocked=false;"),
+    # The residents are not tested.
+    "residents not tested": ("if(PorterResident(I) && CartGap(", "if(false && PorterResident(I) && CartGap("),
+    # The step is drawn before it is tested.
+    "drawn before the test": ("            RollLast=Now;\n", "            RollLast=Now;PutCart(RollFrom.X,RollFrom.Y,RollYawFrom,true);\n"),
+    # The solid is added when the roll starts, not when it ends.
+    "solid at the start": ("CartRolling=true;RollFrom=CartAt;", "CartRolling=true;B->Solid.Add(CartBox(*Stall));RollFrom=CartAt;"),
+    # The solid is added on every step of the roll.
+    "solid each step": ("if(RollTo<RollLength){PutCart(RollAt.X,RollAt.Y,RollYaw,true);return;}",
+                        "if(RollTo<RollLength){PutCart(RollAt.X,RollAt.Y,RollYaw,true);B->Solid.Add(CartBox(*Stall));return;}"),
+    # A weaker clearance than the one read (the step tested against a smaller gap).
+    "a smaller gap": ("RollAt.X,RollAt.Y,RollYaw)<CartRollClear;\n", "RollAt.X,RollAt.Y,RollYaw)<CartRollClear*.5;\n"),
+    # The parking no longer waits for CartClear.
+    "no CartClear": ("if(!B || !Stall || !CartClear(*Stall) || !CartWay)return;", "if(!B || !Stall || !CartWay)return;"),
+}
+
+
+class RefuteRound8(R8Fixture):
+    """Gate round 8: the round-14 porter (PorterGround, the ice hidden while she pulls, the rolling cart) and the heaped
+    salt, re-read by hand and re-pinned; each new read refuses the edits that would break what it rests on."""
+
+    def test_model_reads_round14(self):
+        model, hold = self.model_and_hold()
+        self.assertEqual((model["shape"], model["ground"]), ("r7", True))
+        self.assertEqual(g.porter_pins(self.repo()), [])
+        self.assertEqual({k: round(v, 3) for k, v in hold["roll"].items()},
+                         {"clear": .3, "near": .02, "turn": .5, "least": 2.0, "pace": .8, "step": .1, "move": .12, "turn_step": 6.75})
+        self.assertEqual((hold["reach"], hold["pad"], hold["pad_player"]), (.55, .35, .22))
+        run = g.porter_run(model, 1.11)
+        self.assertEqual([s for s, _ in run["seen"]], [0, 1, 2, 3, 4, 5, 6])
+
+    def test_ch12_parses_round14(self):
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("code as read on the round-14 tip True", r.measured)
+        self.assertIn("largest position jump 0.00 m", r.measured)
+        self.assertIn("Round 14 draws her at the ground's height", r.notes)
+        self.assertTrue(any("walk check that samples the stage [1, 5]" in m for m in r.missing))
+
+    def test_sy09_r8_reads_the_roll(self):
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertNotEqual(r.measured, "evidence unparseable")
+        self.assertIn("each roll pose drawn only 0.3 m clear of the player and every resident", r.measured)
+        self.assertIn("0 by her, 0 by the ice, 0 by the pulled cart, 0 parked onto, 0 drawn onto at midday, 0 on her first frame", r.measured)
+        self.assertIn("The rolling cart (round 14), by code read", r.notes)
+        self.assertIn("at most 7 step-outs of a way round", r.notes)
+        self.assertIn(g.AFTER_LEAVE_R8, r.missing)
+        self.assertNotIn(g.AFTER_LEAVE_R6, r.missing)
+        self.assertIn(g.TRAP_CODE_R6, r.missing)
+
+    def test_fp10_reads_the_model_and_the_aimed_release(self):
+        r = self.verdict(g.fp10)
+        self.assertEqual(r.verdict, g.DISPROVED)
+        self.assertNotIn("porter model unread", r.measured)
+        self.assertIn("porter seated by the bench's own hold", r.measured)
+        self.assertIn("until the film reaches ReleaseAt", r.notes)
+        self.assertNotIn("at most BenchPorterLead s", r.notes)
+        # A release with another rule is not described as the aimed one.
+        self.edit(g.BENCHSRC, "BenchPorterHaul*FilmPerWall;", "BenchPorterHaul*FilmPerWall*2.;")
+        r = self.verdict(g.fp10)
+        self.assertNotIn("until the film reaches ReleaseAt", r.notes)
+
+    def test_en07_proved_with_the_heaped_salt(self):
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.PROVED)
+        self.assertIn("'evening': ('salt heap', 'S02+salt cod', 'salt heap')", r.measured)
+
+    def test_salt_heap_edits_unpin_en07(self):
+        cases = {
+            # A casting in the heap: the branch is no longer the read one.
+            "a casting in the heap": ("        auto SaltHeap=[&](double CX,double CY,int HeapSide)\n        {\n",
+                                      "        auto SaltHeap=[&](double CX,double CY,int HeapSide)\n        {\n            Stock(TEXT(\"S02\"),CX,CY,Tall,1.,0.);\n"),
+            # The heap only at the Moth pitch: a non-Moth tray whose plan says salt is left empty.
+            "no heap at other pitches": ("if(!Fish && Good==1)SaltHeap(N*.844+.05*N,.03,N);", ""),
+            # A heap that differs by pitch, not only by slot.
+            "a heap by pitch": ("if(!Fish && Good==1)SaltHeap(N*.844+.05*N,.03,N);", "if(!Fish && Good==1)SaltHeap(N*.844+.05*N,.03,N+Seed);"),
+        }
+        for why, (old, new) in cases.items():
+            with self.subTest(why):
+                self.fresh()
+                self.edit(g.SPINDLE, old, new)
+                r = self.verdict(g.en07)
+                self.assertEqual(r.verdict, g.UNKNOWN, why)
+                self.assertIn("re-derive stock_plan", r.notes)
+
+    def test_dresspitch_edit_outside_the_branches_leaves_the_cod_uncounted(self):
+        # The round-14 DressPitch print is accepted beside the a68737b one, and only it: a write to the pen before the tail
+        # still leaves the cod uncounted, and the Moth evening clash with order 6 comes back.
+        self.edit(g.SPINDLE, TAIL_CUT, "    if(Moth)P.Alt-=5.;\n" + TAIL_CUT)
+        r = self.verdict(g.en07)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("salt cod not counted: the salt cod is drawn through ['DressPitch']", r.measured)
+
+    def test_roll_breaks_fail_the_read_without_the_pins(self):
+        code = g.blank(self.repo().text(g.PORTER))
+        k = g.porter_consts(code)
+        self.assertTrue(g.cart_roll_r8(code, k, g.source_texts(self.repo())))
+        for why, (old, new) in ROLL_BREAKS.items():
+            with self.subTest(why):
+                self.fresh()
+                self.edit(g.PORTER, old, new)
+                r = self.repo()
+                code = g.blank(r.text(g.PORTER))
+                with self.assertRaises(g.Unparsed):
+                    g.cart_roll_r8(code, g.porter_consts(code), g.source_texts(r))
+
+    def test_roll_breaks_never_pass_sy09(self):
+        for why, (old, new) in ROLL_BREAKS.items():
+            with self.subTest(why):
+                self.fresh()
+                self.edit(g.PORTER, old, new)
+                self.assertIn("Porter.inl (walk-check loops and constants aside)", g.porter_pins(self.repo()), why)
+                r = self.verdict(g.sy09)
+                self.assertEqual((r.verdict, r.measured), (g.UNKNOWN, "evidence unparseable"), why)
+                # With the pins bypassed, the exact roll read still refuses it.
+                with self.patched("porter_pins_r8", lambda r_: []):
+                    r = self.verdict(g.sy09)
+                self.assertEqual((r.verdict, r.measured), (g.UNKNOWN, "evidence unparseable"), why)
+                self.assertIn("ParkCart", r.notes)
+
+    def test_roll_clearance_below_the_padding_is_refused(self):
+        self.edit(g.PORTER, "static constexpr double CartRollClear=.3;", "static constexpr double CartRollClear=.1;")
+        self.assertIn("Porter.inl constants no model reads", g.porter_pins(self.repo()))
+        with self.patched("porter_pins_r8", lambda r_: []):
+            r = self.verdict(g.sy09)
+        self.assertEqual((r.verdict, r.measured), (g.UNKNOWN, "evidence unparseable"))
+        self.assertIn("CartRollClear 0.1 m at least the player padding 0.22 m", r.notes)
+
+    def test_roll_state_written_elsewhere_unpins(self):
+        # The round-6 names would not see an outside write of the roll's state; the round-14 names do.
+        before6 = g.porter_outside_r6(self.repo())
+        before8 = g.porter_outside_r6(self.repo(), g._PORTER_NAMES_R8)
+        self.assertEqual(before6, before8)
+        self.edit(g.BENCHSRC, "    double BenchFrameMs=0.;\n", "    double BenchFrameMs=0.;\n    void BenchRoll(){CartRolling=false;RollDone=RollLength;}\n")
+        self.assertEqual(g.porter_outside_r6(self.repo()), before6)
+        self.assertNotEqual(g.porter_outside_r6(self.repo(), g._PORTER_NAMES_R8), before8)
+        self.assertIn("porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl", g.porter_pins(self.repo()))
+        code = g.blank(self.repo().text(g.PORTER))
+        with self.assertRaises(g.Unparsed):
+            g.cart_roll_r8(code, g.porter_consts(code), g.source_texts(self.repo()))
+        self.assertEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+
+    def test_a_second_solid_or_put_elsewhere_is_refused(self):
+        code = g.blank(self.repo().text(g.PORTER))
+        k = g.porter_consts(code)
+        for extra in ("void X(){if(auto*B=Blocks.Find({-12,4}))B->Solid.Add(CartBox(*MothPitch()));}", "void X(){PutCart(0.,0.,45.,true);}"):
+            with self.subTest(extra):
+                with self.assertRaises(g.Unparsed):
+                    g.cart_roll_r8(code, k, g.source_texts(self.repo()) + [extra])
+
+    def test_ground_edits_fail_the_model(self):
+        cases = {
+            # The ground rule moves her along the row, not only up.
+            "moves her": ("return PorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre));", "return PorterPlace(X+.5,Y,Yaw,Height(Q)-Height(PorterCentre));"),
+            # It turns her.
+            "turns her": ("return PorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre));", "return PorterPlace(X,Y,Yaw+10.,Height(Q)-Height(PorterCentre));"),
+            # Her frame tilts: a pitch in the frame would make the height move her across the plane.
+            "tilted frame": ("PorterFrame=FTransform(FRotator(0,Z(Stall->Axis,0).Rotation().Yaw,0),", "PorterFrame=FTransform(FRotator(5.,Z(Stall->Axis,0).Rotation().Yaw,0),"),
+            # The ice in her hands shown while she pulls, against the read (it rides in the bed then).
+            "ice shown while pulling": ("IceCarried->SetVisibility(Carrying && !Pulling);", "IceCarried->SetVisibility(Carrying || Pulling);"),
+        }
+        for why, (old, new) in cases.items():
+            with self.subTest(why):
+                self.fresh()
+                self.edit(g.PORTER, old, new)
+                with self.patched("porter_pins_r8", lambda r_: []):
+                    for check in (g.sy09, g.ch12):
+                        r = self.verdict(check)
+                        self.assertEqual(r.verdict, g.UNKNOWN, (why, check.__name__))
+                        if check is g.sy09:
+                            self.assertEqual(r.measured, "evidence unparseable", why)
+        # PorterCentre written outside SeatPorter is not the read.
+        self.fresh()
+        with self.assertRaises(g.Unparsed):
+            g.ground_r8(g.blank(self.repo().text(g.PORTER)), g.source_texts(self.repo()) + ["void X(){PorterCentre=V(1.,2.);}"])
+
+    def test_round11_pins_still_judge_the_round11_shape(self):
+        # A Porter.inl without PorterGround is judged by the round-11 read, not the round-14 one.
+        r = self.repo()
+        code = g.blank(r.text(g.PORTER))
+        self.assertTrue(g.porter_read_r8(code))
+        self.assertEqual(g.porter_read_name(code), "the round-14 tip")
+        self.edit(g.PORTER, "    FTransform PorterGround(double X,double Y,double Yaw)const", "    FTransform PorterLevel(double X,double Y,double Yaw)const")
+        code = g.blank(self.repo().text(g.PORTER))
+        self.assertEqual(g.porter_read_name(code), "the round-11 tip")
+        self.assertIn("Porter.inl (walk-check loops and constants aside)", g.porter_pins(self.repo()))
+
+
+class Round8Verdicts(unittest.TestCase):
+    """The gate on the R8_COMMIT files (not a git tree, so no run folder is bound)."""
+
+    RECORDED = {**Round7Verdicts.RECORDED, "AU-04": "TESTED_ONLY"}  # the owner's spend record (Docs/Owner) is in this tree
+
+    def test_verdicts_match_record(self):
+        res = g.run_checks(BASE_R8)
         self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
         self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])
 

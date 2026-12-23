@@ -671,3 +671,91 @@ There are 7 new tests in two classes.
 ## Owner attestation for AU-04 (2026-12-22)
 
 The spend clause of AU-04 has no repository evidence: the provider ledgers are gitignored. On 2026-12-22 22:25Z the owner wrote, in the words they were asked for, "no unapproved spend on Old Chimes". It is recorded in `Docs/Owner/Attestations.json` with where and when it was said. `owner_attestation` accepts only an exact, complete record (obligation, owner `dyl`, the exact words, an ISO time, a non-empty source). Such a record lifts AU-04 from UNKNOWN to TESTED_ONLY, never to PROVED, and never over a routing violation, which still disproves it. ASSUMPTION: the record is the owner's. The gate cannot tell a planted record from a real one, so the source message is named for a human to check. The file sits outside `Docs/AAA/`, because the gate never reads its own folder as evidence. Tests: `OwnerAttestation` (4). The gate reads 15 PROVED, 12 DISPROVED, 8 TESTED_ONLY, 7 UNKNOWN, with 19 failing on this tree. Round 12's evidence doesn't bind here, because 10c323a changed Benchmark.inl after it was built.
+
+## 2026-12-23: round 8, the rolling cart, ground-following porter and heaped salt
+
+Three game commits since round 7 changed code the gate pins. On a9dbfca the gate read CH-12, SY-09 and EN-07 as "evidence unparseable", and FP-10 reported "porter model unread". Round 8 re-reads each change by hand and re-pins it. Earlier pins are kept, so a tree that matches an earlier read is still judged by that read.
+
+Summary before: PROVED 14, DISPROVED 12, TESTED_ONLY 8, UNKNOWN 8, with 20 mandatory obligations failing. After: PROVED 15, DISPROVED 12, TESTED_ONLY 8, UNKNOWN 7, with 19 failing.
+
+**What changed in the source**
+
+- **a8ce6a9 (Porter.inl).** New members PorterCentre and PorterAxis are set in SeatPorter from the same pitch as PorterFrame. A new `PorterGround(X,Y,Yaw)` returns `PorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre))`, where Q is the pitch-local (X,Y) on the pitch. PutCart, the seat transform and TendPorter's per-frame transform now use PorterGround. IceLanded still uses PorterPlace with .938. The ice in her hands is now `SetVisibility(Carrying && !Pulling)`, because it rides in the cart bed while she pulls.
+- **3ababef (Spindle.inl).** The salt heap in the Kind==0 branch is now a local lambda, SaltHeap: three D.Flare tiers and six small P.Box crystals. It is called in exactly the two places the single D.Flare was: evening Moth side trays (N!=0), and non-Moth trays whose plan says 1 (Good==1). The centre is the same, and the slot N is its only other argument.
+- **4352295 (Porter.inl).** ParkCart no longer jumps a shown cart onto its parking pose. If the cart is shown away from (CartX,CartY,0), more than 0.02 m or 0.5 deg off, ParkCart starts a roll (CartRolling, RollFrom, RollYawFrom, RollDone, RollLast). The roll lasts RollLength = max(2, distance/0.8) s. Each call advances it by min(dt, 0.1) s along a SmoothStep lerp of position and yaw. The step is taken (PutCart) only if CartGap from the player and from every resident to the cart at the new pose is at least CartRollClear (0.3 m). Otherwise ParkCart returns and the cart holds where it was. The solid CartBox is added, and PorterParked set, only after the step that ends the roll, at the parked pose. The existing gate, `if(!B||!Stall||!CartClear(*Stall)||!CartWay)return;`, still runs first on every call. RetirePorter (called by SeatPorter) resets CartRolling.
+- **10c323a, b3db91f and 6a799a6 (Benchmark.inl, MarketAudio.inl).** These landed after round 7 (5c26fa6), as did 81377fa, which closes the brine drum function in TideAudio.cpp so the braces balance again. None of them breaks a pin: on a9dbfca, before this round, only CH-12, SY-09 and EN-07 were unparseable. The porter outside-statement print is unchanged, because the bench's names (BenchPorterHold and the like) are not porter names. One thing was stale: FP-10's note said the bench releases her "at most BenchPorterLead s of film before the Ice cart stop". 10c323a replaced that rule with `ReleaseAt = Start + BenchTravel + BenchPorterAim - BenchPorterHaul * FilmPerWall`, where FilmPerWall comes from a running average of frame times. The release is still gated by the duck reading or the meter being off, and happens at the latest at the stop. So how early she is released depends on the run's frame times. With short frames she can be released well before the stop. FP-10 now reads that exact line and describes it. With any other release rule it falls back to the old wording. No verdict depends on it.
+
+**What I re-read**
+
+All of Porter.inl's diff since 5c26fa6: PorterGround, PutCart, SeatPorter, ParkCart, RetirePorter and TendPorter's draw block. I also re-read Spindle.inl's Kind==0 branch and the rest of DressPitch, and Benchmark.inl's release.
+
+- **PorterGround.** It hands X, Y and Yaw to PorterPlace unchanged. PorterPlace turns Z(X,Y,H) (Z is FVector) by PorterFrame, which SeatPorter builds from a pure yaw rotator and a move. So H moves her and the cart only along the pitch's up axis. Every pitch-local X, Y and Yaw that the sweeps, the gaps and the overlap counter read is still the drawn one. The model holds.
+- **The hidden carried ice.** Hiding the ice only removes drawn geometry. The sweeps (PorterBodyGap on Pose.Carries) and the overlap counter still reckon the ice wherever she would carry it. That is conservative, so the model holds.
+- **SaltHeap.** It draws only through D.Flare and P.Box at literal heights. It writes only its own locals, calls no Stock, touches no Exhibits, changes no basis, Alt, Contour or phase, and has no return. Every heap at slot N is the same drawing, at the Moth pitch and at every other pitch. stock_plan()'s "salt heap" label still names one thing, and moth_plans() is unchanged. The model holds.
+- **The roll.** It changes what SY-09 reasons about. The cart is now drawn at intermediate poses after stage 1, and it is not solid until it is parked. The model is extended below. The old ParkCart read cannot be reused.
+
+**Re-pins (old -> new)**
+
+- `PORTER_FILE_PINS_R8` (the round-14 read), chosen by `porter_pins` when Porter.inl defines `PorterGround` (`porter_read_r8`).
+  - "Porter.inl (walk-check loops and constants aside)": 6df7740f48a6ecbc -> a0123c6a6a4fec27.
+  - "Porter.inl constants no model reads": 2ad2dfa684aa1ebf -> 6e024bc57935642a. The only change is the new `CartRollClear=.3`, which is pinned by value. SY-09's roll read also reads it.
+  - "porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl": a23b12541da15ed8, unchanged. It is now printed with `_PORTER_NAMES_R8`, which adds CartRolling, CartRollClear, RollFrom, RollYawFrom, RollDone, RollLength and RollLast. The round-6 names did not match these, so an outside `CartRolling=false;` would have changed no pin. No file outside Porter.inl names them today, so the print is the same.
+  - Exchange.inl 6750212f087700b9, PorterBlock.inl 64d3c00ce8dd4f1f, TendMoth 6a3a1512926011b2 and MothPitch 6fcec681541bc60b are unchanged.
+  - `PORTER_FILE_PINS_R7` and older are kept, and still judge trees of their own shape.
+- `PLAN_CODE_R8`: branch 0 (salt fish) 87e949e1b34f97a0 -> 6bda391fe675650a. Branches 1 to 3 are PLAN_CODE's. Both PLAN_CODE and PLAN_CODE_R8 select the Plans-table model.
+- `COD_PINS["DressPitch"]`: d660ab7304309b7d, plus e74e93040afcaa9b, which is the same DressPitch with SaltHeap. Without this second print, EN-07 came out UNKNOWN on the salt cod (not counted, so the Moth-evening clash with order 6 came back) rather than PROVED.
+
+**Model changes**
+
+- **Shared (`porter_model_r6`, `ground_r8`).** On the round-14 shape, TEND_SCHEDULE_R6's transform and SeatPorter's seat transform are read with PorterGround in place of PorterPlace. PorterGround's body must be exactly `constVQ=PorterCentre+PorterAxis*X+Left(PorterAxis)*Y;returnPorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre));`. PorterPlace must be the e22c58a text, defined once. SeatPorter must build PorterFrame from a yaw-only rotator and set PorterCentre and PorterAxis from the same Stall, and PorterFrame must be set nowhere else. Under Source/, PorterCentre and PorterAxis must be written only as read. The model carries `ground: True`.
+- **SY-09 (`cart_roll_r8`).** ParkCart is read exactly (`ROLL_R8`, comments blanked, whitespace removed). Its five numbers are taken from the text: 0.02 m, 0.5 deg, 2 s, 0.8 m/s and 0.1 s. PutCart is read exactly (`PUT_CART_R8`): PorterGround(X,Y,Yaw), with CartAt and CartYaw set to the drawn pose. With the source texts, three more things must hold:
+  - The cart is put only at the five places read: hidden at seating, seated, the roll pose, parked, and pulled.
+  - The roll's state is written only as read (`ROLL_WRITES_R8`).
+  - `Solid.Add(CartBox(` appears once under Source/, in ParkCart.
+
+  On top of the round-7 checks, SY-09 also requires CartRollClear >= the overlap counter's player padding (0.22 m).
+
+  What is proved by code read: every pose the cart is drawn at on its roll was tested with CartGap against the player's place that frame and against every resident's. CartGap is the footprint DrawCart lies inside, as checked since round 6. Each tested pose was at least 0.3 m clear, more than the 0.22 m padding, so a player who stands still is never inside a drawn roll pose. A step that is held leaves the cart where it was, shown and not solid. The solid is added only after the step to the parked pose, or with no roll at all at the parked place, and CartClear (0.45 m) and CartWay still gate that.
+
+  The still-player simulation still models (A) the parked pose and (B) the cart left where she let it go. The poses between are covered by the code's own test, not simulated. This is stated in the note, with what it does not cover:
+  - The test is of each drawn pose, not of the path between two. They are at most 0.12 m and 6.75 deg apart, from SmoothStep's slope of 1.5.
+  - A moving player can walk into the shown, non-solid cart, as before.
+  - A roll held for good leaves the cart unparked.
+
+  The missing item for after she leaves now reads "a cart left unparked, or held mid-roll, on the walk after she has gone". ParkCart keeps rolling the cart after she has left, while TendPorter returns before its overlap counter (`AFTER_LEAVE_R8`).
+- **CH-12.** The note adds that round 14 draws her at the ground's height, so the positions read are the ones drawn, and that the cart now rolls after stage 1 begins, which moves no stage. The read name is "the round-14 tip".
+- **EN-07.** No model change.
+
+**Per-obligation flip list (a9dbfca, before -> after)**
+
+- EN-07: UNKNOWN (evidence unparseable: PLAN_CODE[0]) -> PROVED. This is the round-7 proof on the new pins, with the salt cod counted: Moth evening is ('salt heap', 'S02+salt cod', 'salt heap'), and there is no same-trade clash.
+- CH-12: UNKNOWN (evidence unparseable: TendPorter transcription) -> UNKNOWN, for stated reasons. The code is read ("code as read on the round-14 tip True"), the stage order 0..6 is proved, and the largest position jump is 0.00 m. Two items are missing:
+  - A bound morning-run log. The Round11 folders were built at 842c506 and no longer bind, because Porter.inl changed.
+  - A walk check that samples the stage 1 and 5 positions. This was already missing in round 7.
+- SY-09: UNKNOWN (evidence unparseable: Porter.inl pins) -> UNKNOWN, for stated reasons. The model reads the roll, and finds 0 still-player places reached by her, the ice, the pulled cart, the parked cart, the midday cart or her first frame. Four items are missing:
+  - A bound block test of this source. Round11's no longer binds.
+  - The trap check on all four sides.
+  - The CartWay re-check on a LOD change.
+  - The cart left unparked or mid-roll after she has gone.
+- FP-10: DISPROVED -> DISPROVED, for the film-sha clauses. The porter model is now read, so "porter model unread" is gone from the measured text, and the note describes the 10c323a release.
+- No other obligation's verdict, measured text or missing list changed.
+
+**Tests**
+
+The fixtures use R8_COMMIT (a9dbfca). There are 15 new tests in two classes.
+
+- `RefuteRound8` (14):
+  - The round-14 model and roll numbers.
+  - CH-12 and SY-09 parse it.
+  - FP-10 reads the model and the aimed release, and does not claim it for another rule.
+  - EN-07 is PROVED with the heaped salt.
+  - Three salt-heap edits leave EN-07 UNKNOWN: a casting in the heap, no heap at the other pitches, and a heap that differs by pitch.
+  - A pen write before the tail leaves the cod uncounted.
+  - Eight roll breaks fail `cart_roll_r8` without the pins, and none passes SY-09 even with the pins bypassed: no hold, the player not tested, the residents not tested, the step drawn before the test, the solid at the roll's start, the solid on each step, a halved gap, and no CartClear.
+  - CartRollClear below the padding is refused.
+  - An outside write of the roll's state unpins (the round-6 names would miss it), and so does a second solid or PutCart elsewhere.
+  - Four PorterGround and draw edits fail the model with the pins bypassed: moved along the row, turned, a tilted frame, and the ice shown while pulling. PorterCentre written elsewhere also fails.
+  - A Porter.inl without PorterGround is judged by the round-11 read.
+- `Round8Verdicts` (1): the recorded verdicts on the R8_COMMIT files. These are round 7's, plus AU-04 TESTED_ONLY from the owner's record.
+
+The suite has 342 tests.

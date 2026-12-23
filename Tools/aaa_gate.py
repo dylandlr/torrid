@@ -1015,7 +1015,7 @@ _PORTER_NAMES_R6 = re.compile(r"\b(?:Porter\w*|Cart(?:At|Yaw|Way|Room|Shown|Box|
                               r"RetirePorter|DrawCart|DrawIce|HeldBy\w*|FPorter\w*)\b")
 
 
-def porter_outside_r6(r):
+def porter_outside_r6(r, names=None):
     """Each statement outside Porter.inl, Exchange.inl and PorterBlock.inl (comments and string contents blanked,
     whitespace removed) that names the porter's state, her calls or the block test's, prefixed with its file and the
     headers of every block it sits in (the function, each 'if', loop or 'else' round it). Refuter round 6: each
@@ -1027,7 +1027,7 @@ def porter_outside_r6(r):
         if rel in (PORTER, EXCHANGE, PORTER_BLOCK):
             continue
         t = re.sub(r"\s+", "", blank(r.text(rel), strings=True))
-        hits = [m for m in _PORTER_NAMES_R6.finditer(t)]
+        hits = [m for m in (names or _PORTER_NAMES_R6).finditer(t)]
         if not hits:
             continue
         cut = lambda i: max(t.rfind(";", 0, i), t.rfind("{", 0, i), t.rfind("}", 0, i)) + 1  # noqa: E731
@@ -1067,9 +1067,10 @@ def porter_unread_consts_r6(text):
     return sorted(out)
 
 
-def porter_pins_r6(r, pins=None):
+def porter_pins_r6(r, pins=None, names=None):
     """The pieces of porter code that differ from the round-10 read (empty when all match). pins: another read's prints
-    in the same pieces (the round-11 read, porter_pins_r7)."""
+    in the same pieces (the round-11 read, porter_pins_r7; the round-14 read, porter_pins_r8, with names, the names an
+    outside statement is pinned by)."""
     pins = PORTER_FILE_PINS_R6 if pins is None else pins
     got = {}
     try:
@@ -1079,7 +1080,7 @@ def porter_pins_r6(r, pins=None):
         m = blank(r.text(MOTH))
         got["TendMoth"] = _fp(body(m, r"void TendMoth\(\)"))
         got["MothPitch"] = _fp(body(m, r"const FSpindle\* MothPitch\(\)const"))
-        got["porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl"] = _fp("\n".join(porter_outside_r6(r)))
+        got["porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl"] = _fp("\n".join(porter_outside_r6(r, names)))
         got["Porter.inl constants no model reads"] = _fp("\n".join(porter_unread_consts_r6(r.text(PORTER))))
     except Unparsed:
         pass
@@ -1114,15 +1115,51 @@ def porter_read_r7(r):
     return bool(re.search(PORTER_LEAVE_R7, blank(r.text(PORTER))))
 
 
+# Gate round 8: the porter's code as read on the round-14 tip (a9dbfca: a8ce6a9's PorterGround, which draws her and the
+# cart at the ground's height under them and hides the carried ice while she pulls; 4352295's rolling cart, which ParkCart
+# moves to its place over RollLength seconds, a step only where the cart stays CartRollClear from the player and every
+# resident, and makes solid only once it stands there). The pieces are round 7's. The names an outside statement is
+# pinned by add the roll's state (CartRolling, RollFrom, RollYawFrom, RollDone, RollLength, RollLast) and CartRollClear,
+# which the round-6 names did not match: before, a 'CartRolling=false;' in Benchmark.inl would have changed no pin.
+# CartRollClear is pinned by value with the other constants no model reads, and SY-09's roll read also reads it.
+PORTER_GROUND_R8 = r"FTransform PorterGround\(double X,double Y,double Yaw\)const"
+PORTER_FILE_PINS_R8 = {"Porter.inl (walk-check loops and constants aside)": "a0123c6a6a4fec27", "Exchange.inl": "6750212f087700b9",
+                       "PorterBlock.inl": "64d3c00ce8dd4f1f", "TendMoth": "6a3a1512926011b2", "MothPitch": "6fcec681541bc60b",
+                       "porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl": "a23b12541da15ed8",
+                       "Porter.inl constants no model reads": "6e024bc57935642a"}
+ROLL_STATE_R8 = r"CartRolling|RollFrom|RollYawFrom|RollDone|RollLength|RollLast"
+_PORTER_NAMES_R8 = re.compile(_PORTER_NAMES_R6.pattern[:-3] + r"|CartRolling|CartRollClear|RollFrom|RollYawFrom|RollDone|RollLength|RollLast)\b")
+
+
+def porter_pins_r8(r):
+    """The pieces of porter code that differ from the round-14 read (empty when all match)."""
+    return porter_pins_r6(r, PORTER_FILE_PINS_R8, _PORTER_NAMES_R8)
+
+
+def porter_read_r8(code):
+    """Whether blanked porter code has the round-14 shape (PorterGround defined), so the round-14 read is the one it must match."""
+    return bool(re.search(PORTER_GROUND_R8, code))
+
+
+def porter_read_name(code):
+    """The read a blanked Porter.inl's shape calls for, as the notes name it."""
+    if re.search(PORTER_LEAVE_R7, code):
+        return "the round-14 tip" if porter_read_r8(code) else "the round-11 tip"
+    return "the round-10 tip" if re.search(PORTER_TIMES_R6, code) else "e22c58a"
+
+
 def porter_pins(r):
-    """The porter code's differences from the read its shape calls for: the round-11 read when PorterLeave() is defined,
-    the round-10 read when PorterStages() is, else the e22c58a read. Empty when the code is exactly a pinned read."""
+    """The porter code's differences from the read its shape calls for: the round-14 read when PorterGround() is defined,
+    the round-11 read when PorterLeave() is, the round-10 read when PorterStages() is, else the e22c58a read. Empty when
+    the code is exactly a pinned read."""
     try:
         code = blank(r.text(PORTER))
         r7 = bool(re.search(PORTER_LEAVE_R7, code))
         r6 = bool(re.search(PORTER_TIMES_R6, code))
     except Unparsed:
         return ["Porter.inl (unreadable)"]
+    if r7 and porter_read_r8(code):
+        return porter_pins_r8(r)
     return porter_pins_r7(r) if r7 else porter_pins_r6(r) if r6 else porter_pins_r5(r)
 
 
@@ -1264,6 +1301,31 @@ def _stage_branches(fn, first_decl):
     return pos, end
 
 
+# Gate round 8 (a8ce6a9): what stands on the street is drawn at the ground's height under it. PorterGround passes its
+# X, Y and Yaw to PorterPlace unchanged and sets only PorterPlace's height, the ground at the pitch-local place less the
+# ground at the pitch centre her frame stands on. PorterPlace turns (X, Y, H) by PorterFrame, a yaw and a move (SeatPorter,
+# pinned), so H moves her and the cart only up and down: every pitch-local X, Y and Yaw the models read is the one drawn.
+GROUND_R8 = "constVQ=PorterCentre+PorterAxis*X+Left(PorterAxis)*Y;returnPorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre));"
+PLACE_R8 = "FTransformPorterPlace(doubleX,doubleY,doubleYaw,doubleH=0.)const{returnFTransform(FRotator(0,Yaw,0),Z(X,Y,H)*100.)*PorterFrame;}"
+GROUND_WRITES_R8 = sorted(["PorterAxis=Stall->Axis", "PorterAxis=V(1.", "PorterCentre=Stall->Centre"])  # a declaration's first name is not listed
+
+
+def ground_r8(code, srcs=()):
+    """The round-14 ground rule, read exactly: PorterGround hands X, Y and Yaw to PorterPlace unchanged; PorterPlace is
+    as read since e22c58a; SeatPorter makes her frame with a yaw only, and sets PorterCentre and PorterAxis from the
+    same pitch; and with the source texts, those two are written nowhere else."""
+    flat = re.sub(r"\s+", "", code)
+    req(re.sub(r"\s+", "", body(code, PORTER_GROUND_R8)) == GROUND_R8, "PorterGround: PorterPlace with X, Y and Yaw unchanged, only the height set")
+    req(PLACE_R8 in flat and flat.count("FTransformPorterPlace(") == 1, "PorterPlace: pitch-local metres and yaw, turned by PorterFrame")
+    sp = re.sub(r"\s+", "", body(code, r"void SeatPorter\(\)"))
+    req("PorterFrame=FTransform(FRotator(0,Z(Stall->Axis,0).Rotation().Yaw,0),Z(Stall->Centre-B->Site,Height(Stall->Centre))*100.);"
+        "PorterCentre=Stall->Centre;PorterAxis=Stall->Axis;" in sp, "SeatPorter: her frame a yaw and a move, PorterCentre and PorterAxis from the same pitch")
+    req(len(re.findall(r"(?<![\w.>])PorterFrame\s*=(?!=)", flat)) == 1, "PorterFrame set only in SeatPorter")
+    if srcs:
+        writes = porter_state_writes(srcs, r"PorterCentre|PorterAxis")
+        req(writes == GROUND_WRITES_R8, f"PorterCentre and PorterAxis written only as read ({sorted(set(writes) ^ set(GROUND_WRITES_R8))[:3]})")
+
+
 def porter_model_r6(po, ex, srcs=()):
     """porter_model() for the round-6 shape: the table read from PorterStages(), the positions from PorterScheduled(), the
     seat, the walk check and TendPorter's use of them. The same keys as porter_model(), and yaw, pulls and carries for
@@ -1299,9 +1361,14 @@ def porter_model_r6(po, ex, srcs=()):
         carries[s] = "Carrying=false" not in text
     tp = body(code, r"void TendPorter\(\)")
     flat_tp = re.sub(r"\s+", "", tp)
-    for x in TEND_SCHEDULE_R6:
-        req(x in flat_tp, f"TendPorter: {x[:60]}")
     r7 = bool(re.search(PORTER_LEAVE_R7, code))
+    ground = r7 and porter_read_r8(code)
+    if ground:
+        ground_r8(code, srcs)
+    place = "PorterGround(" if ground else "PorterPlace("
+    for x in TEND_SCHEDULE_R6:
+        x = x.replace("Porter->SetRelativeTransform(PorterPlace(", "Porter->SetRelativeTransform(" + place)
+        req(x in flat_tp, f"TendPorter: {x[:60]}")
     if r7:
         leave = porter_leave_r7(code, flat_tp, srcs)
     else:
@@ -1314,7 +1381,7 @@ def porter_model_r6(po, ex, srcs=()):
     sp = body(code, r"void SeatPorter\(\)")
     flat = re.sub(r"\s+", "", sp)
     req("constdoubleSeatTime=FPlatformTime::Seconds();doubleSeatX=FarX;" in flat
-        and "C->SetRelativeTransform(PorterPlace(SeatX,WalkY,-90.));" in flat
+        and f"C->SetRelativeTransform({place}SeatX,WalkY,-90.));" in flat
         and "PorterLast=FPlatformTime::Seconds();PorterStart=PorterLast-(SeatX-FarX)/PorterSpeed;PorterStage=0;" in flat
         and "PorterPose={SeatX,WalkY,0.,true,true};PutCart(SeatX-1.25,WalkY,90.,true);" in flat,
         "SeatPorter: seated at SeatX (FarX, or further along her haul) with her clock started as if she had walked there")
@@ -1327,7 +1394,7 @@ def porter_model_r6(po, ex, srcs=()):
             "stages": ["Haul", "Haul+1.5", "Haul+1.5+Carry", "Haul+1.5+Carry+Beat", "Haul+1.5+Carry+Beat+Carry",
                        "Haul+1.5+Carry+Beat+Carry+Haul"],
             "pos": pos, "spawn": ("FarX", "WalkY"), "checks": checks, "yaw": yaw, "pulls": pulls, "carries": carries,
-            "shape": "r7" if r7 else "r6", "leave": leave if r7 else None}
+            "shape": "r7" if r7 else "r6", "leave": leave if r7 else None, "ground": ground}
 
 
 def read_porter_model(r, po):
@@ -1508,7 +1575,7 @@ def ch12(r):
     pins = porter_pins(r)
     r6 = model.get("shape") in ("r6", "r7")
     r7 = model.get("shape") == "r7"
-    read = "the round-11 tip" if r7 else "the round-10 tip" if r6 else "e22c58a"
+    read = porter_read_name(code) if r6 else "e22c58a"
     measured = (f"Carry={form} = {run['carry']:.3f} s at v={speed} ({sign} for every v>0); "
                 f"stages reached {stages}; beat {run['beat_len']} s (Beat {model['beat']:g}"
                 + (f"; ExchangeBeat() {' or '.join(f'{b:g}' for b in model['beats'])} s, both modelled" if len(model["beats"]) > 1 else "") + "); "
@@ -1591,6 +1658,10 @@ def ch12(r):
                       "0..6 is proved for every morning in which neither happens; one that ends either way is not a whole "
                       "morning (a give-up is not a delivery) and is not counted, and a vanishing short of her lane end is "
                       "FP-11's to judge. ")
+        if model.get("ground"):
+            order += ("Round 14 draws her at the ground's height under her (PorterGround hands X, Y and Yaw to PorterPlace "
+                      "unchanged and sets only the height), so the positions read here are the ones drawn; the cart now rolls to "
+                      "its place after stage 1 begins (ParkCart), which moves no stage. ")
     else:
         order = (f"Code read proves the order and continuity for frames shorter than the shortest stage ({shortest:.2f} s "
                  "at these paces): TendPorter's while loop can move several stages in one tick and runs the stage-entry code (ParkCart, "
@@ -2111,6 +2182,12 @@ def kind_branches(dp):
 # transcribed exactly; any other branch text leaves EN-07 UNKNOWN until the model is re-derived from the new code.
 # gate/r3 (186920d): each branch reads Plan=Plans[Layout] from the 12x3 table PLANS below; stock_plan() models it.
 PLAN_CODE = {0: "87e949e1b34f97a0", 1: "7cdc6f00584b3991", 2: "4877702796fe4e25", 3: "ead66df3a2750f39"}
+# Gate round 8 (3ababef): the same shape with the salt heap of the Kind==0 branch drawn by a local lambda, SaltHeap (three
+# D.Flare tiers and six small P.Box crystals, no casting, no Stock, no return), called in exactly the two places the one
+# D.Flare was: an evening Moth side tray (N!=0) and a non-Moth tray whose plan says 1 (Good==1), at the same centre, with
+# the slot N as its only other argument. So every salt heap at slot N is the same drawing, and stock_plan() still models
+# it as 'salt heap'. Only branch 0 changed; branches 1 to 3 are PLAN_CODE's.
+PLAN_CODE_R8 = {**PLAN_CODE, 0: "6bda391fe675650a"}
 # fix/all (2026-12-18): per-trade arithmetic on Layout (Odd, Heap, Best, Fill, Basin, Flip, Twin, Bell, Pick); stock_plan_r1().
 PLAN_CODE_R1 = {0: "836d3411d973607d", 1: "b285f2992e845a87", 2: "dad61a5724806b0b", 3: "332d5c09349de6e1"}
 # The Stock lambda both shapes share: a casting is SM_Vey_<ID>, so the ID names the goods. Hashed like the branches.
@@ -2434,8 +2511,11 @@ def _fp(text):
 # after the call (nothing may drop the faces DressPitch drew), and on FPen and FBatch (Box, Quad, World, Map, Finish:
 # nothing may skip a colour, a style or a height). Each is pinned by its fingerprint (comments blanked, whitespace
 # removed), read by hand on a68737b. Any edit leaves EN-07 UNKNOWN until it is read again.
+# Gate round 8 (3ababef): DressPitch's only change is the salt heap of the Kind==0 branch, now the local lambda SaltHeap:
+# three D.Flare and six P.Box calls at literal heights and places, writing only its own locals (HeapA, HeapR, J), with no
+# basis, Alt, Contour or phase change and no return. Read by hand on a9dbfca and accepted beside the a68737b print.
 COD_PINS = {
-    "DressPitch": ("d660ab7304309b7d",),
+    "DressPitch": ("d660ab7304309b7d", "e74e93040afcaa9b"),
     "SpindleRows": ("076c3eb3a4f5fac3",),
     "FPen": ("edbef8f2edeb500d",),
     "FBatch": ("a282827235318b1e",),
@@ -2634,7 +2714,7 @@ def en07(r):
         "Stock lambda loads SM_Vey_<ID> (changed: re-derive the model)")
     kb = kind_branches(dpb)
     got = {k: hashlib.sha256(re.sub(r"\s+", "", t).encode()).hexdigest()[:16] for k, t in kb.items()}
-    if got == PLAN_CODE:
+    if got in (PLAN_CODE, PLAN_CODE_R8):
         shape, table = "Plans table", plans_table(dpb)
         req(table == PLANS, f"Plans table in the source differs from the modelled table: {table}")
         model = lambda k, L: stock_plan(k, L)  # noqa: E731 (looked up at call time)
@@ -4270,6 +4350,10 @@ AFTER_LEAVE_R6 = ("a block test that also stands the player inside a cart left u
                   "(TendPorter still returns before its overlap counter at stage 6)")
 
 
+AFTER_LEAVE_R8 = ("a block test that also stands the player inside a cart left unparked, or held mid-roll, on the walk after she has "
+                  "gone (TendPorter still returns before its overlap counter at stage 6, and ParkCart rolls the cart on after she has left)")
+
+
 def porter_hold_r6(code, model):
     """The round-10 hold, seat, sweep, parking and overlap rules (Porter.inl, comments and #if 0 blanked) read into the
     numbers porter_walk_into_r5 takes, and the seat-past rule. Porter.inl is pinned whole (porter_pins_r6), so these
@@ -4336,9 +4420,14 @@ def porter_hold_r6(code, model):
         r"constFPorterPoseSeat\{Along,WalkY,0\.,true,true\},Onward\{Along\+([\d.]+),WalkY,0\.,true,true\};"
         r"if\(PorterBlocked\(Stall,At\(Along\),At\(Along\+\4\),Seat,Onward\)\.Kind!=HeldByPlayer\)returnAlong;\}returnCartX;",
         fb(r"double PorterSeatPast\(const FSpindle& Stall\)")), "PorterSeatPast: the first free place along her haul")
-    req(fb(r"void ParkCart\(\)") == "if(!Cart||PorterParked)return;auto*B=Blocks.Find({-12,4});constFSpindle*Stall=MothPitch();"
-        "if(!B||!Stall||!CartClear(*Stall)||!CartWay)return;PutCart(CartX,CartY,0.,true);B->Solid.Add(CartBox(*Stall));PorterParked=true;",
-        "ParkCart: parks and shows the cart only when CartClear and CartWay")
+    ground = porter_read_r8(code)
+    roll = None
+    if ground:
+        roll = cart_roll_r8(code, k)
+    else:
+        req(fb(r"void ParkCart\(\)") == "if(!Cart||PorterParked)return;auto*B=Blocks.Find({-12,4});constFSpindle*Stall=MothPitch();"
+            "if(!B||!Stall||!CartClear(*Stall)||!CartWay)return;PutCart(CartX,CartY,0.,true);B->Solid.Add(CartBox(*Stall));PorterParked=true;",
+            "ParkCart: parks and shows the cart only when CartClear and CartWay")
     req(re.fullmatch(r"if\(CartWay<0\)\{CartWay=CartLeavesWay\(Stall\)\?1:0;if\(!CartWay\)UE_LOG\(LogTemp,Warning,TEXT\(\"[^\"]*\"\)\);\}"
                      r"returnCartGap\(PorterLocal\(Stall,Here\),CartX,CartY,0\.\)>=PorterClear&&CartFreesPlayer\(Stall\);",
                      fb(r"bool CartClear\(const FSpindle& Stall\)")), "CartClear")
@@ -4346,6 +4435,9 @@ def porter_hold_r6(code, model):
     req(tp.startswith("SeatPorter();StepAside();if(Cart&&!PorterParked&&(GMarketPhase==MarketMidday||PorterStage>=1||PorterGone))ParkCart();"
                       "if(!Porter.IsValid()||PorterStage<0)return;"), "TendPorter: seat, residents aside, park, then walk")
     for x in TEND_HOLD_R6:
+        if ground:  # round 14: drawn at the ground's height; the ice in her hands hidden while she pulls (it rides in the bed)
+            x = x.replace("Porter->SetRelativeTransform(PorterPlace(", "Porter->SetRelativeTransform(PorterGround(").replace(
+                "IceCarried->SetVisibility(Carrying);", "IceCarried->SetVisibility(Carrying&&!Pulling);")
         req(x in tp, f"TendPorter: {x[:60]}")
     parking = req(re.search(r"constboolParking=ParkWait&&Now-PorterParkSince<=([\d.]+);", tp), "Parking")
     over = req(re.search(r"autoTouches=\[&\]\(constV&Who\)\{constVL=PorterLocal\(\*Stall,Who\);return\(Who-PorterAt\)\.Size\(\)<([\d.]+)\|\|"
@@ -4376,7 +4468,65 @@ def porter_hold_r6(code, model):
             "pull": (off, pyaw), "seat": float(seat.group(2)), "seat_yaw": float(seat.group(1)), "release": float(parking.group(1)),
             "radius": float(over.group(1)), "pad": k["PorterPad"], "pad_player": float(over.group(2)), "parts": parts, "ice": ice_parts,
             "yaw": dict(model["yaw"]), "carry": dict(model["carries"]), "pulls": dict(model["pulls"]),
-            "past": (float(past.group(1)), float(past.group(2)), float(past.group(3)), float(past.group(4)))}
+            "past": (float(past.group(1)), float(past.group(2)), float(past.group(3)), float(past.group(4))), "roll": roll}
+
+
+# Gate round 8 (4352295): the rolling cart, read exactly (comments blanked, whitespace removed, strings kept). The numbers
+# are read from the text: the start tolerances, the shortest roll, the roll's pace and the longest step. The order is
+# the property: ParkCart returns unless CartClear and CartWay hold (every call, as before); a roll starts only from a
+# shown cart away from its place; each step's pose is tested against the player and every resident with CartGap, the
+# code footprint DrawCart lies inside, and the step is taken (drawn, PutCart) only if both are CartRollClear clear, else
+# ParkCart returns with the cart where it was; the solid CartBox is added and PorterParked set only after the step that
+# ends the roll, whose pose is the parked one (SmoothStep(0,1,1) is 1), or with no roll at all, at the parked place.
+ROLL_R8 = (r"if\(!Cart\|\|PorterParked\)return;auto\*B=Blocks\.Find\(\{-12,4\}\);constFSpindle\*Stall=MothPitch\(\);"
+           r"if\(!B\|\|!Stall\|\|!CartClear\(\*Stall\)\|\|!CartWay\)return;constdoubleNow=FPlatformTime::Seconds\(\);"
+           r"if\(CartShown&&!CartRolling&&\(\(CartAt-V\(CartX,CartY\)\)\.Size\(\)>([\d.]+)\|\|FMath::Abs\(CartYaw\)>([\d.]+)\)\)\{"
+           r"CartRolling=true;RollFrom=CartAt;RollYawFrom=CartYaw;RollDone=0\.;RollLast=Now;"
+           r"RollLength=FMath::Max\(([\d.]+),\(CartAt-V\(CartX,CartY\)\)\.Size\(\)/([\d.]+)\);"
+           r"UE_LOG\(LogTemp,Display,TEXT\(\"MOTHportercartrolls%\.2fmtoitsplaceover%\.1fs\"\),\(CartAt-V\(CartX,CartY\)\)\.Size\(\),RollLength\);\}"
+           r"if\(CartRolling\)\{constdoubleRollStep=FMath::Min\(Now-RollLast,([\d.]+)\),RollTo=FMath::Min\(RollDone\+RollStep,RollLength\);"
+           r"RollLast=Now;constdoubleRollEase=FMath::SmoothStep\(0\.,1\.,RollTo/RollLength\);"
+           r"constVRollAt=FMath::Lerp\(RollFrom,V\(CartX,CartY\),RollEase\);constdoubleRollYaw=FMath::Lerp\(RollYawFrom,0\.,RollEase\);"
+           r"boolRollBlocked=CartGap\(PorterLocal\(\*Stall,Here\),RollAt\.X,RollAt\.Y,RollYaw\)<CartRollClear;"
+           r"for\(intI=0;I<Pawn->StreetPeople\.Num\(\)&&!RollBlocked;\+\+I\)"
+           r"if\(PorterResident\(I\)&&CartGap\(PorterLocal\(\*Stall,PorterResidentAt\(I\)\),RollAt\.X,RollAt\.Y,RollYaw\)<CartRollClear\)RollBlocked=true;"
+           r"if\(RollBlocked\)return;RollDone=RollTo;if\(RollTo<RollLength\)\{PutCart\(RollAt\.X,RollAt\.Y,RollYaw,true\);return;\}"
+           r"CartRolling=false;UE_LOG\(LogTemp,Display,TEXT\(\"MOTHportercartparkedafterrolling\"\)\);\}"
+           r"PutCart\(CartX,CartY,0\.,true\);B->Solid\.Add\(CartBox\(\*Stall\)\);PorterParked=true;")
+PUT_CART_R8 = "Cart->SetRelativeTransform(PorterGround(X,Y,Yaw));Cart->SetVisibility(Show);CartAt=V(X,Y);CartYaw=Yaw;CartShown=Show;"
+PUT_CARTS_R8 = sorted(["PutCart(Morning?FarX-1.25:CartX,Morning?WalkY:CartY,Morning?90.:0.,false)", "PutCart(SeatX-1.25,WalkY,90.,true)",
+                       "PutCart(RollAt.X,RollAt.Y,RollYaw,true)", "PutCart(CartX,CartY,0.,true)", "PutCart(X-1.25,Y,90.,true)"])
+# Where the roll's state is written, anywhere under Source/ (porter_state_writes; a declaration's first name is not listed).
+ROLL_WRITES_R8 = sorted(["CartRolling=false", "CartRolling=false", "CartRolling=true", "RollDone=0.", "RollDone=0.", "RollDone=RollTo",
+                         "RollFrom=CartAt", "RollLast=0.", "RollLast=Now", "RollLast=Now", "RollLength=0.", "RollLength=FMath::Max(2.",
+                         "RollYawFrom=CartYaw"])
+
+
+def cart_roll_r8(code, k, srcs=()):
+    """The round-14 ParkCart and PutCart, read exactly (ROLL_R8, PUT_CART_R8), with the five numbers of the roll and
+    CartRollClear. With the source texts: the cart is put only at the five places read (the roll's pose among them), the
+    roll's state is written only as read, and the solid CartBox is added in one place, ParkCart's last lines."""
+    fb = lambda h: re.sub(r"\s+", "", body(code, h))  # noqa: E731
+    m = req(re.fullmatch(ROLL_R8, fb(r"void ParkCart\(\)")),
+            "ParkCart: the cart rolls only a step CartRollClear clear of the player and every resident, solid only once parked, "
+            "and only when CartClear and CartWay")
+    req(fb(r"void PutCart\(double X,double Y,double Yaw,bool Show\)") == PUT_CART_R8,
+        "PutCart: the cart drawn at (X, Y, Yaw) on the ground, its pose kept for the overlap counter")
+    req("CartRollClear" in k, "CartRollClear")
+    if srcs:
+        flats = [re.sub(r"\s+", "", blank(t)) for t in srcs]
+        puts = sorted(x.group(0) for t in flats for x in re.finditer(r"(?<![\w>.])PutCart\([^;]*\)(?=;)", t))
+        req(puts == PUT_CARTS_R8, f"the cart is put only where read ({sorted(set(puts) ^ set(PUT_CARTS_R8))[:2]})")
+        writes = porter_state_writes(srcs, ROLL_STATE_R8)
+        req(writes == ROLL_WRITES_R8, f"the roll's state written only as read ({sorted(set(writes) ^ set(ROLL_WRITES_R8))[:3]})")
+        solids = sum(len(re.findall(r"Solid\.Add\(CartBox\(", t)) for t in flats)
+        req(solids == 1, f"the cart's solid added only at the end of ParkCart ({solids} places)")
+    near, turn, least, pace, step = (float(x) for x in m.groups())
+    # The longest drawn step: SmoothStep's slope is at most 1.5, so a step of at most 'step' seconds moves the cart at most
+    # 1.5*step*D/RollLength <= 1.5*step*pace along its line (RollLength >= D/pace), and turns it at most 1.5*step*90/least
+    # degrees (from a yaw of 90 or 0: PutCart's other places).
+    return {"clear": k["CartRollClear"], "near": near, "turn": turn, "least": least, "pace": pace, "step": step,
+            "move": 1.5 * step * pace, "turn_step": 1.5 * step * 90. / least}
 
 
 def porter_seat_past(p, hold, env):
@@ -4649,14 +4799,22 @@ def sy09_r6(r, po, code, nocol, srcs):
                    + ((PORTER_LEAVE_R7,) if r7 else ()))
     macros = sorted(macro_names(r) & set(re.findall(r"\b[A-Za-z_]\w*\b", seen)))
     req(not macros, f"no macro named like an identifier the porter code reads ({macros[:3]})")
-    pins = porter_pins_r7(r) if r7 else porter_pins_r6(r)
-    read = "the round-11 tip" if r7 else "the round-10 tip"
+    r8 = r7 and porter_read_r8(code)
+    pins = porter_pins_r8(r) if r8 else porter_pins_r7(r) if r7 else porter_pins_r6(r)
+    read = porter_read_name(code)
     req(not pins, f"porter code as read on {read} ({', '.join(pins)} changed: re-read it)")
     require_geometry_sites(r, "SY-09", memory_only=True)
     model = read_porter_model(r, po)
     req(model.get("shape") == ("r7" if r7 else "r6"), "the round-11 schedule" if r7 else "the round-10 schedule")
     hold = porter_hold_r6(code, model)
     req(hold["radius"] >= .45 and hold["pad_player"] >= .22, f"overlap radius {hold['radius']} m and padding {hold['pad_player']} m at least as set")
+    roll = None
+    if r8:
+        # Gate round 8: the rolling cart. Every pose it is drawn at on its roll was tested with CartGap (the code footprint
+        # DrawCart lies inside, checked above) against the player's place that frame; so for a player who stands still the
+        # drawn cart is at least CartRollClear from them, which must be at least the overlap counter's padding.
+        roll = cart_roll_r8(code, hold["k"], srcs)
+        req(roll["clear"] >= hold["pad_player"], f"CartRollClear {roll['clear']:g} m at least the player padding {hold['pad_player']:g} m")
     req(all(abs(model["env"][n] - hold["k"][n]) < 1e-12 for n in ("CartX", "CartY", "WalkY", "FarX")), "one set of porter constants")
     # The way round's slack: PorterSweeps samples the cart and the ice 0.02 m and 2 degrees apart, so a drawn place lies
     # within half a step of a sample; the ice is the only piece that turns (PorterBodyGap draws the cart at 90 whatever her
@@ -4702,8 +4860,13 @@ def sy09_r6(r, po, code, nocol, srcs):
                 f"further in {hold['sw_step']:g} m and {hold['turn_step']:g} deg samples, comes within PorterPad {hold['pad']:g} m and nearer, "
                 f"the player asked first; every drawn move (her rig, the pulled cart, the carried ice) is the move that hold tried; "
                 f"seated only with the player {hold['seat']:g} m from her seat and PorterPad from the cart and the ice, a taken seat moved "
-                f"along her haul ({taken} still-player places take it; seats used {[round(a, 2) for a in seats]}); the cart shown, parked "
-                f"and solid only {k['PorterClear']:g} m clear (CartClear), parking hold {hold['release']:g} s from the parking; one stage a tick; "
+                f"along her haul ({taken} still-player places take it; seats used {[round(a, 2) for a in seats]}); "
+                + (f"the cart rolled to its place (RollLength at least {roll['least']:g} s at {roll['pace']:g} m/s, a drawn step at most "
+                   f"{roll['move']:.2f} m and {roll['turn_step']:.2f} deg), each roll pose drawn only {roll['clear']:g} m clear of the player and "
+                   f"every resident (CartRollClear, against the {hold['pad_player']:g} m padding), parked and solid only at its place "
+                   f"{k['PorterClear']:g} m clear (CartClear) with CartWay, " if roll else
+                   f"the cart shown, parked and solid only {k['PorterClear']:g} m clear (CartClear), ")
+                + f"parking hold {hold['release']:g} s from the parking; one stage a tick; "
                 f"a still holder walked round after {k.get('PorterRoundAfter', float('nan')):g} s, each step of it tried by the same hold; "
                 f"sweep slack {slack:.3f} m a move against {hold['pad'] - hold['pad_player']:.2f} m (PorterPad less the {hold['pad_player']:g} m padding); Beat "
                 f"{' and '.join(f'{b:g}' for b in model['beats'])} s; paces {[round(v_, 2) for v_ in paces]} m/s; modelled still-player "
@@ -4729,10 +4892,25 @@ def sy09_r6(r, po, code, nocol, srcs):
             "counter is the runtime check), residents and vendors (they only hold her; residents step aside), the landed ice on the "
             "counter (placed at stage 3 without a check), and the poseable copy the exchange attaches to her. Her body is a point with "
             "a 0.45 m reach. ")
+    if roll:
+        gaps += (f"The rolling cart (round 14), by code read: ParkCart returns unless CartClear and CartWay hold, on every call. It draws "
+                 f"a roll pose (PutCart) only after testing that very pose with CartGap, the footprint DrawCart lies inside, against the "
+                 f"player's place that frame and every resident's, and finding both at least CartRollClear {roll['clear']:g} m clear, "
+                 f"more than the {hold['pad_player']:g} m padding; otherwise it returns and the cart stays where it was. So a player "
+                 f"who stands still is never inside a drawn roll pose. The solid CartBox is added, and PorterParked set, only after "
+                 f"the step to the parked pose (or, with no roll, at the parked place itself), which CartClear keeps "
+                 f"{k['PorterClear']:g} m clear; while it rolls, or is held mid-roll, the cart is shown and not solid, so it cannot "
+                 f"trap anyone, and a moving player can walk into it, as into any of the NoCollision cart. The still-player "
+                 f"simulation models the parked pose (A) and the cart left where she let it go (B); the roll poses between them are "
+                 f"covered by the code's own test, not simulated. The test is of each drawn pose, not of the path between two "
+                 f"(at most {roll['move']:.2f} m and {roll['turn_step']:.2f} deg apart). A roll held for good leaves the cart "
+                 f"unparked. Her rig and the cart are drawn at the ground's height under them (PorterGround), which moves them "
+                 f"only up and down: the pitch-local places, yaws and sweeps are unchanged. ")
     src = [at(PORTER, po, "FPorterHold PorterBlocked("), at(PORTER, po, "static bool PorterSweeps("), at(PORTER, po, "static bool StepNears("),
            at(PORTER, po, "double PorterSeatPast("), at(PORTER, po, "bool PorterPlanRound("), at(PORTER, po, "bool CartLeavesWay("),
            at(PORTER, po, "const bool Parking="), at(PORTER, po, "++PorterOverlaps"), at(PORTER_BLOCK, r.text(PORTER_BLOCK), "void BlockReport(")] \
-        + ([at(PORTER, po, "void PorterLeave("), at(PORTER, po, "PorterStillHeld+=Lapse")] if r7 else [])
+        + ([at(PORTER, po, "void PorterLeave("), at(PORTER, po, "PorterStillHeld+=Lapse")] if r7 else []) \
+        + ([at(PORTER, po, "bool RollBlocked="), at(PORTER, po, "B->Solid.Add(CartBox(*Stall));")] if roll else [])
     walked = kinds["walk"] + kinds["ice"] + kinds["cart pass"] + kinds["cart parked"]
     placed_on = kinds["cart midday"] + kinds["seated"]
     miss = []
@@ -4777,7 +4955,7 @@ def sy09_r6(r, po, code, nocol, srcs):
         if not trap_ok:
             miss.append("trapping by test: in a bound block test, the cart parked (parked=1) with the player standing on each "
                         "side of CartBox, and trapped=0 at every point")
-        miss += [TRAP_CODE_R6, AFTER_LEAVE_R6]
+        miss += [TRAP_CODE_R6, AFTER_LEAVE_R8 if roll else AFTER_LEAVE_R6]
     return Result("SY-09", "systems", v, measured, "0 interpenetrations in a scripted block test", src, extra + notes, missing=miss)
 
 
@@ -5373,9 +5551,21 @@ def fp10(r):
     else:
         v, miss = TESTED_ONLY, []
     note = ""
+    # Gate round 8 (10c323a): the release is no longer a fixed lead in film seconds. It aims the set-down BenchPorterAim s
+    # of film after the camera settles, from BenchPorterHaul s of wall time scaled by a running mean of the measured frame
+    # times, so how far before the stop she is released depends on the run's frame times; at the latest at the stop.
+    flat_b = re.sub(r"\s+", "", bcode)
+    aimed = ("constdoubleFilmPerWall=BenchFrameMs>0.?(1000./BenchRate)/BenchFrameMs:1.;"
+             "constdoubleReleaseAt=BenchRoute[IceStop].Start+BenchTravel+BenchPorterAim-BenchPorterHaul*FilmPerWall;"
+             "if(BenchPorterHold==1&&(Index>=IceStop||(T>=ReleaseAt&&(BenchDuckDone||!BenchMeter))))BenchReleasePorter(N,T);") in flat_b
     if bench_hold:
-        note = (" The bench holds her seating (bench only, BenchHoldPorter) until at most BenchPorterLead s of film before the Ice "
-                "cart stop; in play she is seated when the Moth block is built. Whether a delivery timed by that hold counts as "
+        when = ("until the film reaches ReleaseAt = the stop's start + BenchTravel + BenchPorterAim - BenchPorterHaul x the film "
+                "seconds a wall second buys at the frame times measured so far (a running average, BenchFrameMs, each frame weighted 0.1), once the duck "
+                "reading is done or the meter is off, and at the latest when the stop begins: so how long before the stop she is released depends "
+                "on the run's frame times, and she can be released well before it when frames are short"
+                if aimed else "until at most BenchPorterLead s of film before the Ice cart stop")
+        note = (f" The bench holds her seating (bench only, BenchHoldPorter) {when}; in play she is seated when the Moth "
+                "block is built. Whether a delivery timed by that hold counts as "
                 "'the delivery route in action' is the owner's judgement. A bound 'framed 1' line is the bench's own reading: it "
                 "says the ice was set down while the camera held the Ice cart stop, not that she is unoccluded in the frame. "
                 "It belongs to the bench film of its run, which must also be the released film for this obligation.")
