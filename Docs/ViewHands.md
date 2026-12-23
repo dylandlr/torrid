@@ -21,9 +21,9 @@ middle of the picture. Each arm now has its own clip and crosses over in 0.18 s.
 
 | | Dishonored | Here, at rest |
 | --- | --- | --- |
-| Right hand: index knuckle | .51, .81 | .54, .79 |
-| Right hand: middle knuckle | .57, .73 | .57, .73 |
-| Right wrist | .77, .92 | .78, .91 |
+| Right hand: index knuckle | .51, .81 | .53, .79 |
+| Right hand: middle knuckle | .57, .73 | .57, .77 |
+| Right wrist | .77, .92 | .78, .97 |
 | Left index fingertip | .26, .75 | .25, .75 (read off the render) |
 | Windblast: middle fingertip | .19 to .23, .05 to .10 | about .20, .03 |
 
@@ -44,8 +44,10 @@ the street, high on the left as Windblast is. Slip comes up to where the rat swa
 **The closed hand.** The fist is a pose of its own (`ViewHands::Fist`, `FArm::Fist`), used by the right hand at rest and both hands in a
 run. Before, `Curl` only added bend to the clip's fingers. That can't make a fist: the fingers stayed fanned with gaps between them,
 the tips never reached the palm and the thumb hung beside the index. The angles are fitted on the skin by `Tools/fit_fist.py`. On the
-posed mesh, neighbouring fingers are within .06 cm of touching, the tips within .12 cm of the palm, and the thumb presses .24 cm into the
-index. The little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled
+posed mesh, neighbouring fingers are within .06 cm of touching, the thumb presses .16 cm into the index, and the index tip .34 cm into
+the palm, where it can't be seen. The first fit laid the thumb straight across the fingers. In Unreal that read as a stump from the
+player's eye, with a dark hollow behind the index, so the thumb now runs forward under the index and the fingers fold tighter. The bones
+sit a little lower than the targets, because the skin over the knuckles stood too high in that film. The little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled
 20 degrees less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it from
 close up: at the size of a contact sheet the old one passed twice.
 
