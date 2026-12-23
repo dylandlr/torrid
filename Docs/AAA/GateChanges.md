@@ -948,3 +948,123 @@ The fixtures use R10_COMMIT (4c2bcc9). There are 11 new tests in three classes.
 - `Round10Verdicts` (1): the recorded verdicts on the R10_COMMIT files, which are round 9's.
 
 The suite has 364 tests.
+
+## 2026-12-23: round 11, the held roll, the re-read ways and round 14's block test on 0c2b142
+
+Since round 10 (d01293e) three game commits changed Porter.inl: cdaf43d, e19a818 (a comment) and 0c2b142, merged at e54e1a3 and on the fix line at 6a26a0b. The round-14 runs Round14Block (block test, 10 points) and Round14Day (600 s market day) were recorded on that source. Round14/BlockE19 and Round14/Stopped/Round14Day-e19a818 are kept as history of the e19a818 build. On 6a26a0b the round-10 gate read SY-09 as "evidence unparseable" (Porter.inl's print and the constants print moved) and CH-12's code read as False. Round 11 re-reads the change by hand and re-pins it. Round 10's read is kept, so a tree of b56a353's shape (TendCartWay without CartSignRead) is still judged by it.
+
+Summary on d01293e's own tree (round 10): PROVED 15, DISPROVED 10, TESTED_ONLY 10, UNKNOWN 7, 17 failing. On 6a26a0b with the round-10 gate (before): PROVED 15, DISPROVED 10, TESTED_ONLY 12, UNKNOWN 5, 15 failing: CH-02a, CH-04, CH-08, CH-12, CH-14, EN-10, SY-09, FP-02, FP-04, FP-05, FP-07, FP-08, FP-10, FP-21, FP-14. After: the same counts and the same 15 failing. No verdict flips in this round's code.
+
+**Flips since round 10 that came from the evidence, not from this round's code**
+
+- CH-11: UNKNOWN -> TESTED_ONLY. SY-06: UNKNOWN -> TESTED_ONLY. Round14Day (commit 255f869, whose 125 game inputs equal 6a26a0b's blob for blob) is a bound unswitched day: the phase turns at 240 s and 480 s with 'MOTH market' logged, and only (-12,4), (-12,3), (-11,3) retire. The run is contended (a stuck foreign UnrealEditor, about one core). That does not matter here: the turns are on the wall clock, and neither check reads frame times. The round-10 gate already gives both on this tree.
+
+**What changed in the source (read by hand, Porter.inl)**
+
+- CartLeavesWayAt's parameter is now FillRoom, so it no longer hides FRun::Room (round 10's compile error is gone).
+- CartLeavesWayAt's Near list (Porter.inl:533) and CartNearSign (Porter.inl:458) leave out the roll's own solid (IsRollSolid) and any solid equal field for field to the box being tested (SameSolid). Both read only the LOD 1+ blocks whose Site is within 156 m of the box's centre (`<=156*156`), as Allowed() reads those within 156 m of each point (Borough.cpp:1041, `>156*156` skipped).
+- `bool CartSignRead` records that the signature has been read: TendCartWay records the first reading by the flag, not by CartSign != 0. ParkCart sets it at parking, and RetirePorter clears it.
+- TendCartWay (Porter.inl:469), on a change of the signature, first re-reads a held roll's solid: `if(RollSolidOn && !CartLeavesWayAt(RollSolid,false))` drops it and warns. Then come round 10's unparked branch (CartWay=-1) and parked branch.
+- CartRollClear is 0.32 m (Porter.inl:575).
+- In ParkCart a step held by CartRollClear now runs `if(RollBlocked){DropRollSolid();return;}` (Porter.inl:602): the transient solid is dropped before it returns.
+
+**What holds (checked by the new read)**
+
+- **Clearance against the padded corner.** CartRollClear 0.32 >= 0.22*sqrt(2) = 0.311. FObstacle::Contains is strict (read exactly). So a step is taken only with a player who stood still at least 0.32 m from the drawn footprint, and that player is outside the solid the step adds. CORNER_R10 is gone from the missing list, and the corner note is replaced by CORNER_OK_R11. The item still follows the numbers: at 0.31 m it comes back.
+- **The parked re-check is the parking test.** With the copy of the parked CartBox left out, TendCartWay's CartLeavesWayAt(CartBox,false) reads the same solids as the parking test CartClear ran, without the CartRoom pass. Round 10's TRAP_CODE_R10 first half (the cart tested against its own solid, and the -X/-Y edge cells marked by the stall axis's rounding) no longer applies.
+- **The re-check of a held roll excludes the cart's own solid.** CartLeavesWayAt(RollSolid,false) leaves out RollSolid twice (IsRollSolid and SameSolid). So it is the test the step ran after DropRollSolid.
+- **CartSign 0** is no longer ambiguous (CartSignRead). Round 10's item 5 is gone.
+- **The block cut** is the same number in CartNearSign, CartLeavesWayAt and Allowed(). The read requires that. Round 10's cost item 8 is lighter: blocks beyond 156 m are skipped.
+
+**What it does not cover (stated in SY-09)**
+
+1. **A roll held by ParkCart's first gate keeps its solid.** `if(!B || !Stall || !CartClear(*Stall) || !CartWay)return;` (Porter.inl:581) runs before the RollBlocked drop (Porter.inl:602). A roll held there keeps its last step's solid. That happens when the player is within PorterClear 0.45 m of the parked footprint, or CartFreesPlayer is false, or CartWay is 0. So the claim "the held roll never leaves a solid up" holds only for holds by CartRollClear.
+   - For a player who stands still the gate cannot change mid-roll. It passed when the roll began, and Here, CartRoom and CartWay stay as they were unless the signature changes and CartWay is re-read. So in a block test a held roll is passable.
+   - A player who walks to within PorterClear of the parked place mid-roll and stands there holds the roll with its solid up. That is the kind of solid that closed her way round the player at e19a818's point 3 (held there by CartRollClear, which 0c2b142 now drops).
+   - It is safe in the contract's sense. The solid passed CartLeavesWayAt when it was put down, and the player was at least 0.32 m from it.
+   - But it is re-read only when CartNearSign changes, and CartNearSign reads the solids round the parked place, not round the held pose (up to the roll's length away).
+   - This is the remaining code item, TRAP_CODE_R11. It replaces TRAP_CODE_R10.
+2. **The block cut is by the box's centre; Allowed()'s is by each point.** A block whose site is within the grid's reach (5.06 m) of 156 m could be read by one and not the other. That matters only if one of its solids reaches into the grid, at least 145.9 m from its own site. The gate does not bound that; the note says so.
+3. A hash collision (1 in 2^32 a change) and the narrower way a roll step may leave (no CartRoom pass) are unchanged from round 10.
+
+**Round 14's evidence**
+
+- **Round14Block binds.** Built at e54e1a3, game inputs equal 6a26a0b's. It is one whole format-11 run:
+  - 10 points: the 8 Known points, plus (-2.35, 0.1) and (-3.3, -1.85) beside the parked cart.
+  - Overlaps 0 at every point, nearest body 0.570 m, cart 0.320 m. Every point left: 9 at her lane end, point 5 off it. None gave up. Most held was 13.1 s.
+  - Every trap line has trapped=0 with all four exits arrived. The cart parked at points 0, 2, 5, 6, 7 and 9.
+  - It is contended (the stuck foreign UnrealEditor). The block test is not timing evidence, so that changes nothing for SY-09. No timing verdict reads it.
+- **Round14Day binds** (above). It is contended too, so it is never timing evidence.
+- **History that does not bind.** Round14/BlockE19 (50f4851, e19a818's Porter.inl), Round14/Stopped/Round14Day-e19a818 (6fafb10), Round14/Stopped/Round14Day (65e8ffd) and Round14/Block3584 do not bind: "Source/Torrid/Porter.inl differs". They are listed only as unbound folders and counted for nothing. A new test checks this on a sparse clone of 6a26a0b. BlockE19's point 3 is the e19a818 failure: she gave up at stage 4 after 20 s held (0c2b142's comment puts that down to the held roll's solid closing her way round the player).
+
+**SY-09 (decided: still UNKNOWN; it parses again)**
+
+- 6a26a0b, round-10 gate: UNKNOWN ("evidence unparseable"). After: UNKNOWN for stated reasons.
+- Closed by bound evidence:
+  - **The block-test item.** Round14Block binds, is whole and safe, and every point left.
+  - **The after-she-has-gone item** (AFTER_LEAVE_R10). The new `after_leave_seen` reads points from bound live logs where she had left (left=1, stage 1 reached so she had let go), the cart was not parked, it was shown (cart= a distance), and the trap line found the player free (trapped=0, after != 0).
+    - Point 3 (-3.3, 1.85): a held roll. The cart began a 3.31 m roll, and no 'parked after rolling' line followed. She left at 08:14:38.9; the point and its trap line ended 2 s later.
+    - Points 1, 4 and 8: a cart left where she let it go and never rolled.
+    - The note says these are the places run, for 2 s after she left.
+    - If either kind is missing, AFTER_LEAVE_R11 names the missing kind.
+- Closed by code:
+  - CORNER_R10.
+  - The parked half of TRAP_CODE_R10.
+- Still missing, two items:
+  1. **Trapping by test on every side.** The parked points in Round14Block stand west (0, 5, 6, 7), north (0, 2, 5, 6, 7) and south (9) of CartBox (x -3.96..-2.64, y -1.285..1.445), and none east. At (-2.35, 0.1) the cart did not park (parked=0, and no roll began). The missing line now names the sides shown and the side lacking. Needed: a bound block test with a point east of x = -2.64 at which the cart parks and trapped=0.
+  2. **TRAP_CODE_R11.** Code that re-reads a held roll's solid against the solids round the held pose, or drops it at the CartClear/CartWay gate too. For example, `DropRollSolid()` before that gate's return while CartRolling.
+
+**Game-code findings (not fixed here; Source/ is not changed)**
+
+- Porter.inl:581 returns before Porter.inl:602. A roll held by CartClear (a moving player within PorterClear of the parked footprint) or by CartWay 0 keeps its last step's solid. The comment at Porter.inl:599 ("Held, the cart is passable again") is true only for holds by CartRollClear.
+- Porter.inl:458 (CartNearSign) reads round the parked CartBox only. So TendCartWay's new re-check of RollSolid (Porter.inl:478) runs only when solids round the parked place change, not when solids round the held pose change.
+- No other defect found in the re-read pieces.
+
+**Re-pins (old -> new)**
+
+- `PORTER_FILE_PINS_R11`, chosen by `porter_pins` when Porter.inl also declares `bool CartSignRead=false;` (`porter_read_r11`):
+  - "Porter.inl (walk-check loops and constants aside)": f15c65bbe957a744 -> faac8f078470c9fb.
+  - "Porter.inl constants no model reads": 6e024bc57935642a -> 8938cbd871d7080d (CartRollClear .3 -> .32).
+  - "porter state and calls outside ...": a23b12541da15ed8, unchanged. It is now printed with `_PORTER_NAMES_R11`, which adds CartSignRead.
+  - The other pieces are unchanged. `PORTER_FILE_PINS_R10` and older are kept.
+- New exact reads (`cart_roll_r11`):
+  - ROLL_R11 is ROLL_R10 with `if(RollBlocked){DropRollSolid();return;}` and `CartSignRead=true;` at the end.
+  - TEND_WAY_R11 (TendCartWay exact).
+  - CartNearSign and CartLeavesWayAt's Near list are read by pattern with their block cut, which must be one number in both and equal to Allowed()'s.
+  - CartLeavesWayAt is pinned by its flattened print 1352f8600eeccf17 (`LEAVES_WAY_AT_R11`, head with FillRoom).
+  - Allowed()'s outdoor test and FObstacle::Contains are read exactly from Borough.cpp (`ALLOWED_R11`, `CONTAINS_R11`).
+  - RetirePorter must contain `DropRollSolid();CartShown=false;CartWay=-1;CartRoom.Reset();CartSign=0;CartSignRead=false;`.
+  - With the source texts:
+    - `SOLID_WRITES_R11`, which adds CartSignRead=false and CartSignRead=true (twice);
+    - `SOLID_NAMES_R11`, with DropRollSolid 6, CartLeavesWayAt 5, SameSolid 6 and CartSignRead 6, the rest as round 10.
+
+**Per-obligation changes (6a26a0b, round-10 gate -> round-11 gate)**
+
+- SY-09: UNKNOWN ("evidence unparseable: porter code as read on the round-14 solid-cart tip") -> UNKNOWN, for the two stated items above.
+- CH-12: UNKNOWN -> UNKNOWN. The measured text now reads "code as read on the round-14 held-roll tip (0c2b142) True", and the note says the held-roll changes write neither her stage, her clock nor her pose. Its other missing item (a walk check of the stage 1 and 5 positions) is unchanged.
+- No other obligation's verdict, measured text or missing list changed.
+
+**Tests**
+
+The fixtures use R11_COMMIT (6a26a0b), extracted with only the paths the gate reads. There are 17 new tests in four classes.
+
+- `RefuteRound11` (13):
+  - The model reads the held roll: its numbers, the cut and the reach. Rounds 10's and 8's exact reads refuse 0c2b142's ParkCart.
+  - SY-09 states the held roll and its gaps.
+  - CH-12 parses.
+  - 31 breaks: 19 `HELD_BREAKS` plus round 10's 12 `SOLID_BREAKS` whose anchor is still in the text.
+    - Each fails the read without the pins, and none passes SY-09 even with the pins bypassed.
+    - Among them: a held step that keeps its solid or still steps; a re-check against the cart's own solid; the cuts narrowed or LOD 2 only; a held solid never re-read or kept on re-read; CartSignRead not set, not read, or not cleared; the parameter named Room again; the held re-check moved after the parked one.
+  - The corner item follows CartRollClear (0.31 m brings it back).
+  - Allowed()'s cut, LOD or strictness changed is refused.
+  - An outside write of CartSignRead unpins. A second DropRollSolid, re-read or flag read is refused.
+  - A tree without CartSignRead is judged by round 10's read, and round 10's tree is still read as round 10 read it.
+  - Round 14's block log is read: sides W, S, N; held point 3; unrolled points 1, 4, 8. The after-leave reading refuses a parked line after the roll, a trap with no way out, a point left at stage 0, and a log with a point not left.
+- `BindingRound11` (2): round 14's block log bound in a git tree closes the block-test and after-she-has-gone items, leaving exactly the trap-sides item (naming E) and TRAP_CODE_R11. Without the held roll the after-leave item names "held mid-roll".
+- `CommittedRound14Folders` (1): on a sparse shared clone of 6a26a0b:
+  - Round14Block and Round14Day bind.
+  - BlockE19, both stopped days and Block3584 do not ("Porter.inl differs").
+  - Both bound runs are contended and refused for timing.
+- `Round11Verdicts` (1): the recorded verdicts on the R11_COMMIT files (no git tree, nothing bound), which are round 9's, with nothing unparseable.
+
+The suite has 381 tests.

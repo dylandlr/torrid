@@ -50,6 +50,12 @@ BASE_R9 = None
 # Gate round 10: b56a353's solid rolling cart and re-read ways (Porter.inl), at the base of gate/r10.
 R10_COMMIT = "4c2bcc9"
 BASE_R10 = None
+# Gate round 11: cdaf43d, e19a818 and 0c2b142 (the held roll, the re-read ways), round 14's block test and market day, at
+# the base of gate/r11. Only the paths the gate reads (Docs/ is large).
+R11_COMMIT = "6a26a0b6816048b91e2b9eb48fdc44c455e511a1"
+R11_PATHS = ("Source", "Config", "Torrid.uproject", "Docs/Spindle", "Docs/Spindle.md", "Docs/CityProduction.md", "Docs/Owner", "Tools",
+             "Assets.json", ".agents", ".gitignore")
+BASE_R11 = None
 
 
 def _extract(commit, *paths):
@@ -67,8 +73,9 @@ def _extract(commit, *paths):
 
 
 def setUpModule():
-    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6, BASE_R7, BASE_R8, BASE_R9, BASE_R10
+    global BASE, BASE_R3, BASE_R4, BASE_R5, BASE_R6, BASE_R7, BASE_R8, BASE_R9, BASE_R10, BASE_R11
     BASE = _extract(BASE_COMMIT)
+    BASE_R11 = _extract(R11_COMMIT, *R11_PATHS)
     BASE_R10 = _extract(R10_COMMIT, *R5_PATHS)
     BASE_R9 = _extract(R9_COMMIT, *R5_PATHS)
     BASE_R8 = _extract(R8_COMMIT, *R5_PATHS)
@@ -89,6 +96,7 @@ def tearDownModule():
     shutil.rmtree(BASE_R8, ignore_errors=True)
     shutil.rmtree(BASE_R9, ignore_errors=True)
     shutil.rmtree(BASE_R10, ignore_errors=True)
+    shutil.rmtree(BASE_R11, ignore_errors=True)
 sys.path.insert(0, str(HERE))
 import aaa_gate as g  # noqa: E402
 
@@ -3779,5 +3787,379 @@ class Round10Verdicts(unittest.TestCase):
 
     def test_verdicts_match_record(self):
         res = g.run_checks(BASE_R10)
+        self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
+        self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])
+
+
+class R11Fixture(R5Fixture):
+    """A copy of the R11_COMMIT source (Source/, Docs/Spindle/*.json, Docs/Spindle.md)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_r11_"))
+        shutil.copytree(BASE_R11 / g.SRC, self.tmp / g.SRC)
+        (self.tmp / g.D).mkdir(parents=True)
+        for p in (BASE_R11 / g.D).glob("*.json"):
+            shutil.copy(p, self.tmp / g.D / p.name)
+        shutil.copy(BASE_R11 / g.DOC, self.tmp / g.DOC)
+
+    def fresh(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        R11Fixture.setUp(self)
+
+    def read_r11(self, extra=()):
+        r = self.repo()
+        code = g.blank(r.text(g.PORTER))
+        return g.cart_roll_r11(code, g.porter_consts(code), g.source_texts(r) + list(extra), r.text(g.BOROUGH))
+
+    def sy09_unpinned(self):
+        """SY-09 with the porter pins bypassed, so only the exact reads can refuse an edit."""
+        with self.patched("porter_pins_r11", lambda r_: []), self.patched("porter_pins_r10", lambda r_: []):
+            return self.verdict(g.sy09)
+
+
+_R11_SRC = None
+
+
+def r11_porter():
+    global _R11_SRC
+    if _R11_SRC is None:
+        _R11_SRC = (BASE_R11 / g.PORTER).read_text(encoding="utf-8")
+    return _R11_SRC
+
+
+# Edits to 0c2b142's held roll and re-read ways that must never pass: each breaks what SY-09's round-11 note rests on.
+HELD_BREAKS = {
+    # A step held by CartRollClear keeps its solid (e19a818's shape: the solid that closed her way round the player).
+    "held step keeps its solid": ("if(RollBlocked){DropRollSolid();return;}", "if(RollBlocked)return;"),
+    # The held step drops the solid but takes the step anyway.
+    "held step still steps": ("if(RollBlocked){DropRollSolid();return;}", "if(RollBlocked){DropRollSolid();}"),
+    # The parked re-check tests the cart's own solid again (round 10's shape).
+    "re-check against its own solid": ("if(!IsRollSolid(O) && !SameSolid(O,Box) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);",
+                                       "if(!IsRollSolid(O) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);"),
+    # The way check leaves out every solid, not only a copy of the box.
+    "every solid left out": ("if(!IsRollSolid(O) && !SameSolid(O,Box) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);",
+                             "if(!IsRollSolid(O) && SameSolid(O,Box) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);"),
+    # The signature counts the parked solid (so removing it reads as a change).
+    "signature counts the parked solid": ("            if(!IsRollSolid(O) && !SameSolid(O,Box) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+CartMargin*1.5)\n",
+                                          "            if(!IsRollSolid(O) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+CartMargin*1.5)\n"),
+    # The way check reads fewer blocks than Allowed() does.
+    "way check cut narrower": ("if(Pair.Value.LOD>=1)if((Pair.Value.Site-Box.Mid).SizeSquared()<=156*156)",
+                               "if(Pair.Value.LOD>=1)if((Pair.Value.Site-Box.Mid).SizeSquared()<=56*56)"),
+    # The signature reads fewer blocks than the way check.
+    "signature cut narrower": ("if(Pair.Value.LOD>=1 && (Pair.Value.Site-Box.Mid).SizeSquared()<=156*156)",
+                               "if(Pair.Value.LOD>=1 && (Pair.Value.Site-Box.Mid).SizeSquared()<=56*56)"),
+    # The signature drops LOD 1 blocks the way check reads.
+    "signature LOD 2 only": ("if(Pair.Value.LOD>=1 && (Pair.Value.Site-Box.Mid).SizeSquared()<=156*156)",
+                             "if(Pair.Value.LOD>=2 && (Pair.Value.Site-Box.Mid).SizeSquared()<=156*156)"),
+    # A held roll's solid is never read again.
+    "held solid never re-read": ("if(RollSolidOn && !CartLeavesWayAt(RollSolid,false))", "if(false && !CartLeavesWayAt(RollSolid,false))"),
+    # A held roll's solid that would now close a way is kept.
+    "held solid kept on re-read": ("        {\n            DropRollSolid();\n            UE_LOG(LogTemp,Warning,TEXT(\"MOTH porter rolling cart",
+                                   "        {\n            UE_LOG(LogTemp,Warning,TEXT(\"MOTH porter rolling cart"),
+    # The first reading is never recorded: every frame re-reads, and the parked branch runs on a stale flag.
+    "first reading never recorded": ("CartSign=Now;CartSignRead=true;", "CartSign=Now;"),
+    # CartSign 0 taken as 'not read' again.
+    "sign 0 as unread": ("if(CartSignRead && Now==CartSign)return;", "if(Now==CartSign)return;"),
+    # The flag not set at parking: the first change after parking is taken as a first reading.
+    "flag not set at parking": ("CartSign=CartNearSign(*Stall);CartSignRead=true;", "CartSign=CartNearSign(*Stall);"),
+    # A retired porter leaves the flag set: the next seating's first reading re-checks against the old signature.
+    "retire keeps the flag": ("CartSign=0;CartSignRead=false;", "CartSign=0;"),
+    # A roll step fills CartRoom.
+    "roll writes CartRoom": ("        if(FillRoom)CartRoom.Init(0,NX*NY);\n", "        CartRoom.Init(0,NX*NY);\n"),
+    # The roll's own solid counted against itself in the way check.
+    "roll solid tested against": ("if(!IsRollSolid(O) && !SameSolid(O,Box) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);",
+                                  "if(!SameSolid(O,Box) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);"),
+    # A retired porter leaves the transient solid in the block.
+    "retire keeps the solid": ("        DropRollSolid();\n        CartShown=false;CartWay=-1;CartRoom.Reset();CartSign=0;CartSignRead=false;\n",
+                               "        CartShown=false;CartWay=-1;CartRoom.Reset();CartSign=0;CartSignRead=false;\n"),
+    # The parameter named Room again (it hides FRun::Room: a compile error with shadowing warnings as errors).
+    "parameter hides Room": ("bool CartLeavesWayAt(const FObstacle& Box,bool FillRoom)", "bool CartLeavesWayAt(const FObstacle& Box,bool Room)"),
+    # The parked re-check runs before the held roll's, and returns before it for a parked cart that keeps its way.
+    "held re-check after the parked one": (
+        "        if(RollSolidOn && !CartLeavesWayAt(RollSolid,false))\n",
+        "        if(PorterParked && CartWay!=0 && CartLeavesWayAt(CartBox(Stall),false))return;\n        if(RollSolidOn && !CartLeavesWayAt(RollSolid,false))\n"),
+}
+
+
+def held_breaks():
+    """HELD_BREAKS with round 10's SOLID_BREAKS whose anchor 0c2b142 still has, exactly once."""
+    src = r11_porter()
+    out = {"r10 " + k: v for k, v in SOLID_BREAKS.items() if src.count(v[0]) == 1}
+    out.update(HELD_BREAKS)
+    return out
+
+
+class RefuteRound11(R11Fixture):
+    """Gate round 11: cdaf43d, e19a818 and 0c2b142 (the held roll drops its solid, the re-read ways leave the cart's own solid
+    out, CartSignRead, CartRollClear 0.32 m), re-read by hand and re-pinned, with what they do not cover stated."""
+
+    def test_model_reads_the_held_roll(self):
+        model, hold = self.model_and_hold()
+        r = self.repo()
+        code = g.blank(r.text(g.PORTER))
+        self.assertTrue(g.porter_read_r11(code))
+        self.assertEqual(g.porter_read_name(code), "the round-14 held-roll tip (0c2b142)")
+        self.assertEqual(g.porter_pins(r), [])
+        roll = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in hold["roll"].items()}
+        self.assertEqual(roll, {"clear": .32, "near": .02, "turn": .5, "least": 2.0, "pace": .8, "step": .1, "move": .12, "turn_step": 6.75,
+                                "solid": True, "pad": .22, "corner": .311, "grid": (128, 156), "edges_on_grid": True, "held_drops": True,
+                                "cut": 156.0, "reach": 5.063, "cut_less": 145.875, "porter_clear": .45})
+        self.assertTrue(self.read_r11())
+        # The claims the read rests on: the clearance passes the padded corner; the held step drops its solid before it
+        # returns; the way check leaves out the roll's own solid and a copy of the box tested.
+        self.assertGreater(roll["clear"], .22 * 2 ** .5)
+        flat = re.sub(r"\s+", "", code)
+        self.assertIn("if(RollBlocked){DropRollSolid();return;}", flat)
+        self.assertEqual(flat.count("!IsRollSolid(O)&&!SameSolid(O,Box)&&"), 2)
+        # Round 10's exact read does not take 0c2b142's ParkCart, nor round 8's.
+        for old in (g.cart_roll_r10, g.cart_roll_r8):
+            with self.assertRaises(g.Unparsed):
+                old(code, g.porter_consts(code))
+
+    def model_and_hold(self):
+        r = self.repo()
+        po = r.text(g.PORTER)
+        model = g.read_porter_model(r, po)
+        return model, g.porter_hold_r6(g.blank(po), model)
+
+    def test_sy09_states_the_held_roll_and_its_gaps(self):
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("each roll pose drawn only 0.32 m clear of the player", r.measured)
+        self.assertIn("0 by her, 0 by the ice, 0 by the pulled cart, 0 parked onto, 0 drawn onto at midday, 0 on her first frame", r.measured)
+        self.assertIn("Since 0c2b142 a step held by CartRollClear", r.notes)
+        self.assertIn("a player who walks to within PorterClear of the parked place mid-roll holds it with its solid up", r.notes)
+        self.assertIn("CartSignRead says the signature has been read", r.notes)
+        self.assertIn("CartRollClear 0.32 m is at least the solid's corner reach (0.311 m", r.notes)
+        self.assertIn("within the grid's reach, 5.06 m, of 156 m", r.notes)
+        self.assertNotIn("CartSign 0 doubles as 'not yet read'", r.notes)
+        self.assertNotIn("whose corners reach", r.notes)
+        self.assertIn(g.TRAP_CODE_R11, r.missing)
+        self.assertIn(g.AFTER_LEAVE_R11.format(missing="left where she let it go (never solid) and held mid-roll (passable when "
+                                               "CartRollClear holds it)"), r.missing)
+        for old in (g.TRAP_CODE_R10.format(nx=128, ny=156), g.TRAP_CODE_R10B, g.AFTER_LEAVE_R10, g.TRAP_CODE_R6, g.AFTER_LEAVE_R8):
+            self.assertNotIn(old, r.missing)
+        self.assertFalse(any("never puts its solid round a still player" in x for x in r.missing))
+        self.assertTrue(any(x.startswith("a scripted block-test log of this source") for x in r.missing))
+        self.assertTrue(any(x.startswith("trapping by test") for x in r.missing))
+
+    def test_ch12_parses_the_held_roll(self):
+        r = self.verdict(g.ch12)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("code as read on the round-14 held-roll tip (0c2b142) True", r.measured)
+        self.assertIn("Since 0c2b142 a held roll step drops the cart's solid", r.notes)
+
+    def test_held_breaks_cover_round10s(self):
+        # Most of round 10's breaks still apply to 0c2b142's text; the ones that do not are replaced by HELD_BREAKS.
+        reused = [k for k in held_breaks() if k.startswith("r10 ")]
+        self.assertGreaterEqual(len(reused), 11, reused)
+
+    def test_held_breaks_fail_the_read_without_the_pins(self):
+        for why, (old, new) in held_breaks().items():
+            with self.subTest(why):
+                self.fresh()
+                self.edit(g.PORTER, old, new)
+                r = self.repo()
+                code = g.blank(r.text(g.PORTER))
+                with self.assertRaises(g.Unparsed):
+                    model = g.read_porter_model(r, r.text(g.PORTER))
+                    g.porter_hold_r6(code, model)
+                    self.read_r11()
+
+    def test_held_breaks_never_pass_sy09(self):
+        for why, (old, new) in held_breaks().items():
+            with self.subTest(why):
+                self.fresh()
+                self.edit(g.PORTER, old, new)
+                self.assertTrue(g.porter_pins(self.repo()), why)
+                r = self.verdict(g.sy09)
+                self.assertEqual((r.verdict, r.measured), (g.UNKNOWN, "evidence unparseable"), why)
+                r = self.sy09_unpinned()
+                self.assertEqual((r.verdict, r.measured), (g.UNKNOWN, "evidence unparseable"), why)
+
+    def test_corner_item_follows_the_numbers(self):
+        self.edit(g.PORTER, "static constexpr double CartRollClear=.32;", "static constexpr double CartRollClear=.31;")
+        self.assertIn("Porter.inl constants no model reads", g.porter_pins(self.repo()))
+        r = self.sy09_unpinned()
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("whose corners reach 0.311 m", r.notes)
+        self.assertNotIn("is at least the solid's corner reach", r.notes)
+        self.assertTrue(any("CartRollClear (0.31 m) at least the solid's corner reach (0.311 m" in x for x in r.missing))
+        # Below the player padding it is refused outright.
+        self.fresh()
+        self.edit(g.PORTER, "static constexpr double CartRollClear=.32;", "static constexpr double CartRollClear=.2;")
+        self.assertEqual(self.sy09_unpinned().measured, "evidence unparseable")
+
+    def test_allowed_must_match_the_way_check(self):
+        # The way check mirrors Allowed(): the same block cut, and a point refused only strictly inside a solid.
+        for old, new in (("(B.Site-Q).SizeSquared()>156*156", "(B.Site-Q).SizeSquared()>200*200"),
+                         ("return FMath::Abs(Dot(A,X))<Half.X && FMath::Abs(Dot(A,Left(X)))<Half.Y;",
+                          "return FMath::Abs(Dot(A,X))<=Half.X && FMath::Abs(Dot(A,Left(X)))<Half.Y;"),
+                         ("if(B.LOD<1 || (B.Site-Q)", "if(B.LOD<2 || (B.Site-Q)")):
+            with self.subTest(new):
+                self.fresh()
+                self.edit(g.BOROUGH, old, new)
+                with self.assertRaises(g.Unparsed):
+                    self.read_r11()
+                self.assertEqual(self.sy09_unpinned().measured, "evidence unparseable")
+
+    def test_flag_written_elsewhere_unpins(self):
+        # Round 10's names do not see an outside write of CartSignRead; round 11's do, and the read refuses it.
+        before10 = g.porter_outside_r6(self.repo(), g._PORTER_NAMES_R10)
+        before11 = g.porter_outside_r6(self.repo(), g._PORTER_NAMES_R11)
+        self.assertEqual(before10, before11)
+        self.edit(g.BENCHSRC, "    double BenchFrameMs=0.;\n", "    double BenchFrameMs=0.;\n    void BenchSolid(){CartSignRead=false;}\n")
+        self.assertEqual(g.porter_outside_r6(self.repo(), g._PORTER_NAMES_R10), before10)
+        self.assertNotEqual(g.porter_outside_r6(self.repo(), g._PORTER_NAMES_R11), before11)
+        self.assertIn("porter state and calls outside Porter.inl, Exchange.inl and PorterBlock.inl", g.porter_pins(self.repo()))
+        with self.assertRaises(g.Unparsed):
+            self.read_r11()
+        self.assertEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+
+    def test_a_second_drop_or_reread_is_refused(self):
+        for extra in ("void X(){DropRollSolid();}", "void X(){CartLeavesWayAt(RollSolid,false);}", "void X(){bool B=CartSignRead;}",
+                      "void X(){if(auto*B=Blocks.Find({-12,4}))B->Solid.Add(StepBox);}"):
+            with self.subTest(extra):
+                with self.assertRaises(g.Unparsed):
+                    self.read_r11([extra])
+
+    def test_round10_pins_still_judge_the_round10_shape(self):
+        # A Porter.inl without the CartSignRead flag is judged by round 10's read (and fails it).
+        self.edit(g.PORTER, "    bool CartSignRead=false;\n", "")
+        code = g.blank(self.repo().text(g.PORTER))
+        self.assertFalse(g.porter_read_r11(code))
+        self.assertEqual(g.porter_read_name(code), "the round-14 solid-cart tip (b56a353)")
+        self.assertIn("Porter.inl (walk-check loops and constants aside)", g.porter_pins(self.repo()))
+        self.assertEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+        # And round 10's tree is still read as round 10 read it.
+        self.assertEqual(g.porter_pins(g.Repo(BASE_R10)), [])
+        r10 = g.sy09(g.Repo(BASE_R10))
+        self.assertIn(g.TRAP_CODE_R10.format(nx=128, ny=156), r10.missing)
+        self.assertIn(g.AFTER_LEAVE_R10, r10.missing)
+
+    def block(self, log=None):
+        txt = log if log is not None else (BASE_R11 / g.RUNS / "Round14Block" / "PorterBlock.log").read_text(encoding="utf-8")
+        d = g.porter_block_log(txt)
+        known = g.block_known(self.repo())
+        k = g.porter_consts(g.blank(self.repo().text(g.PORTER)))
+        cb = (k["CartX"] - k["CartSide"] - .22, k["CartX"] + k["CartSide"] + .22, k["CartY"] + k["CartHandles"] - .22, k["CartY"] + k["CartTail"] + .22)
+        return [("B.log", d, g.block_judgement(d, d["sha"], known, cb, "round 11"))]
+
+    def test_round14_block_log_read(self):
+        # Round 14's block test on 0c2b142: whole, safe, every point left; parked points on W, S and N of CartBox, none on E
+        # (at (-2.35, 0.1) the cart did not park); the cart left unparked after she had gone at points 1, 3, 4 and 8.
+        blocks = self.block()
+        s_, l_, t_, j = blocks[0][2]
+        self.assertEqual((s_, l_, t_), (True, True, False))
+        self.assertEqual(j["sides"], ["N", "S", "W"])
+        held, unrolled = g.after_leave_seen(blocks)
+        self.assertEqual([x[1] for x in held], [3])
+        self.assertEqual([x[1] for x in unrolled], [1, 4, 8])
+        self.assertIn("a cart held mid-roll at B.log point 3 (-3.3, 1.85; the cart came 0.32 m", g.after_leave_note(held, unrolled))
+        self.assertEqual(g.after_leave_note([], []), "")
+
+    def test_after_leave_needs_a_free_player_after_she_left(self):
+        txt = (BASE_R11 / g.RUNS / "Round14Block" / "PorterBlock.log").read_text(encoding="utf-8")
+        # A 'parked after rolling' after point 3's roll: not held.
+        cut = txt.index("PORTERBLOCK point i=3 ")
+        line = txt.rindex("\n", 0, cut) + 1
+        parked = txt[:line] + "[2026.12.23-08.14.39:000][  1]LogTemp: Display: MOTH porter cart parked after rolling\n" + txt[line:]
+        self.assertEqual(g.after_leave_seen(self.block(parked))[0], [])
+        # A trap line without a way out: not counted (and the log no longer shows every point safe and free).
+        bad = txt.replace("trap i=3 parked=0 before=15 after=15 arrived=4 trapped=0", "trap i=3 parked=0 before=15 after=0 arrived=0 trapped=0")
+        self.assertEqual(g.after_leave_seen(self.block(bad))[0], [])
+        # A point she left while still pulling the cart (stage 0: PorterLeave destroys it) leaves no cart behind.
+        early = txt.replace("stage=5 waits=11 held=9.5 rounds=0 rests=0 leave=end left=1 parked=0",
+                            "stage=0 waits=11 held=9.5 rounds=0 rests=0 leave=end left=1 parked=0")
+        self.assertEqual([x[1] for x in g.after_leave_seen(self.block(early))[1]], [4, 8])
+        # A log where a point did not end left is no evidence at all.
+        stuck = txt.replace("leave=end left=1 parked=0 end=left body=3.219", "leave=none left=0 parked=0 end=stuck body=3.219")
+        self.assertEqual(g.after_leave_seen(self.block(stuck)), ([], []))
+
+
+class R11Bound(R5Bound):
+    """Run folders bound by a committed run.json, in a git work tree made from the R11_COMMIT files."""
+
+    def setUp(self):
+        R11Fixture.setUp(self)
+        shutil.copytree(BASE_R11 / "Config", self.tmp / "Config")
+        for rel in GATE_FILES_R5 + tuple(FILES):
+            if (BASE_R11 / rel).is_file() and not (self.tmp / rel).is_file():
+                (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(BASE_R11 / rel, self.tmp / rel)
+        self.commit = self.git_commit("source")
+
+    def block_log(self):
+        log = (BASE_R11 / g.RUNS / "Round14Block" / "PorterBlock.log").read_text(encoding="utf-8")
+        return log.replace("sha=e54e1a33665103584a0032b1b9a197d25adbb78a", "sha=" + self.commit)
+
+
+class BindingRound11(R11Bound):
+    def test_round14_block_test_bound_closes_after_leave(self):
+        self.make_run("Block", {"PorterBlock.log": self.block_log()})
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertIn("bound block-test logs 1 (whole and safe 1, every point left 1 (by giving up her round at some point 0), trap shown 0)", r.measured)
+        self.assertIn("a cart held mid-roll at Docs/Spindle/Logs/Block/PorterBlock.log point 3 (-3.3, 1.85;", r.notes)
+        self.assertIn("passable if CartRollClear held it", r.notes)
+        self.assertFalse(any("after she has gone" in x for x in r.missing))
+        self.assertFalse(any("a scripted block-test log of this source" in x for x in r.missing))
+        self.assertIn(g.TRAP_CODE_R11, r.missing)
+        trap = [x for x in r.missing if x.startswith("trapping by test")]
+        self.assertEqual(len(trap), 1)
+        self.assertTrue(trap[0].endswith("(bound block tests where every point left show W, S, N; none on E)"), trap[0])
+        self.assertEqual(len(r.missing), 2)
+
+    def test_after_leave_stays_without_a_held_roll(self):
+        log = self.block_log()
+        cut = log.index("PORTERBLOCK point i=3 ")
+        line = log.rindex("\n", 0, cut) + 1
+        log = log[:line] + "[2026.12.23-08.14.39:000][  1]LogTemp: Display: MOTH porter cart parked after rolling\n" + log[line:]
+        self.make_run("Block", {"PorterBlock.log": log})
+        r = self.verdict(g.sy09)
+        self.assertIn(g.AFTER_LEAVE_R11.format(missing="held mid-roll (passable when CartRollClear holds it)"), r.missing)
+
+
+class CommittedRound14Folders(unittest.TestCase):
+    """The committed round-14 run folders, in a sparse clone of R11_COMMIT that shares this repository's objects: the block
+    test and the market day bind; the e19a818 block test and the stopped days are history and do not; every one is
+    contended, so none is timing evidence."""
+
+    @classmethod
+    def setUpClass(cls):
+        import subprocess
+        cls.tmp = Path(tempfile.mkdtemp(prefix="aaa_gate_clone_"))
+        run = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True, check=True)  # noqa: E731
+        run("clone", "-q", "--shared", "--no-checkout", str(REPO), str(cls.tmp))
+        run("-C", str(cls.tmp), "sparse-checkout", "set", "--no-cone", "/Source/", "/Config/", "/Torrid.uproject", "/Assets.json",
+            "/Docs/Spindle/Logs/Round14/", "/Docs/Spindle/Logs/Round14Block/", "/Docs/Spindle/Logs/Round14Day/")
+        run("-C", str(cls.tmp), "-c", "advice.detachedHead=false", "checkout", "-q", R11_COMMIT)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_bound_and_history(self):
+        r = g.Repo(self.tmp)
+        rf = g.run_folders(r)
+        got, why = rf.outputs(g.game_inputs(r), game=True)
+        bound = sorted({d for d, *_ in got})
+        self.assertEqual(bound, [g.RUNS + "Round14Block", g.RUNS + "Round14Day"])
+        for hist in ("Round14/BlockE19", "Round14/Stopped/Round14Day-e19a818", "Round14/Stopped/Round14Day", "Round14/Block3584"):
+            self.assertTrue(any(w.startswith(g.RUNS + hist + ": Source/Torrid/Porter.inl differs") for w in why), hist)
+        for d in bound:
+            self.assertTrue(g.contended_run(d, rf.manifests[d]), d)
+        _, why_t = rf.outputs(g.game_inputs(r), game=True, timing=True)
+        for d in bound:
+            self.assertIn(d + ": contended, never evidence for timing", why_t)
+
+
+class Round11Verdicts(unittest.TestCase):
+    """The gate on the R11_COMMIT files (not a git tree, so no run folder is bound): round 9's verdicts."""
+
+    RECORDED = dict(Round9Verdicts.RECORDED)
+
+    def test_verdicts_match_record(self):
+        res = g.run_checks(BASE_R11)
         self.assertEqual({x.id: x.verdict for x in res}, self.RECORDED)
         self.assertEqual([x.id for x in res if x.measured == "evidence unparseable"], [])
