@@ -29,6 +29,8 @@ foreach ($Mode in @('Main','Region')) {
     if ($Regional) {$Arguments += '-AshStairs'}
     Write-Output "Starting $Mode in $Base"
     $Proc = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru -WindowStyle Hidden -WorkingDirectory $Root
+    # Windows PowerShell 5.1 loses the exit code unless the handle is read while the game runs.
+    $null = $Proc.Handle
     $Proc.WaitForExit()
     $Status = $Proc.ExitCode
     $Images = "$Base\Saved\Screenshots"
