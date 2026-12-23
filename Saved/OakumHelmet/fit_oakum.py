@@ -57,41 +57,83 @@ k=(ohi.z-olo.z)/(nhi.z-nlo.z)
 oc=(olo+ohi)/2;nc=(nlo+nhi)/2
 root.matrix_world=Matrix.Translation(Vector((oc.x,oc.y,ohi.z)))@Matrix.Scale(k,4)@Matrix.Translation(-Vector((nc.x,nc.y,nhi.z)))
 bpy.context.view_layer.update();rep['scale_to_old']=round(k,4)
-# clearance search: smallest scale (with fore/aft and height offsets) that clears 98 % of the head by >= 0.4 cm
-head=[o for o in bpy.data.objects if o.type=='MESH' and 'Seed3D' in o.name]
-shell=[o for o in objs if o.type=='MESH' and (o.name.startswith('Helmet_T1') or o.name.startswith('Shell filler') or o.name.startswith('Mouthpiece'))]
-dgx=bpy.context.evaluated_depsgraph_get();R0=root.matrix_world.copy();Ri=R0.inverted();bm=bmesh.new()
-for o in shell:
-    e=o.evaluated_get(dgx);me=e.to_mesh();me.transform(Ri@o.matrix_world);bm.from_mesh(me);e.to_mesh_clear()
-TL=BVHTree.FromBMesh(bm);VL=np.array([v.co[:] for v in bm.verts]);bm.free()
-llo,lhi=VL.min(0),VL.max(0);ccl=Vector(((llo+lhi)/2).tolist());ccl.z=llo[2]+(lhi[2]-llo[2])*.55     # helmet-local cavity centre
-e=head[0].evaluated_get(dgx);me=e.to_mesh();co=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',co);M=np.array(e.matrix_world);e.to_mesh_clear()
-HW=co.reshape(-1,3)@M[:3,:3].T+M[:3,3]
-k0=R0.to_scale()[0];T0=np.array(R0.translation)
-def clear(s_,ty,tz):
-    T=T0+np.array((0,ty,tz));L=(HW-T)/(k0*s_)                       # head points in helmet-local space (rotation is identity)
-    m=(L>llo).all(1)&(L<lhi).all(1);g=[]
-    for q in L[m][::9]:
-        d=Vector(q.tolist())-ccl
-        if d.length<1e-4:continue
-        h=TL.ray_cast(ccl,d.normalized(),5.)
-        if h[0] is None:continue
-        g.append(((h[0]-ccl).length-d.length)*k0*s_)
-    return np.array(g)
-best=None
-for ty in (-3.,-1.5,0.,1.5,3.,4.5):
-    for tz in (-3.,-1.5,0.,1.5,3.):
-        lo_,hi_=1.,1.6
-        if np.percentile(clear(hi_,ty,tz),2)<.4:continue
-        for _ in range(7):
-            mid=(lo_+hi_)/2
-            if np.percentile(clear(mid,ty,tz),2)>=.4:hi_=mid
-            else:lo_=mid
-        if best is None or hi_<best[0]:best=(hi_,ty,tz)
-s_,ty,tz=best;g=clear(s_,ty,tz)
-root.matrix_world=Matrix.Translation(Vector((0,ty,tz)))@Matrix.Translation(R0.translation)@Matrix.Scale(k0*s_,4)
+# placement: per-axis scale to Codex's helmet box (+6 % height for the chin), crown 0.9 cm over the head top
+head=[o for o in bpy.data.objects if o.type=='MESH' and 'Seed3D' in o.name][0]
+parts=[o for o in objs if o.type in('MESH','CURVE')]
+shell=[o for o in parts if o.type=='MESH' and (o.name.startswith('Helmet_T1') or o.name.startswith('Shell filler') or o.name.startswith('Mouthpiece'))]
+dgx=bpy.context.evaluated_depsgraph_get();R0=root.matrix_world.copy();Ri=R0.inverted()
+VL=np.vstack([np.array([(Ri@o.matrix_world@v.co)[:] for v in o.data.vertices[:]]) for o in shell if o.name.startswith('Helmet_T1')])
+llo,lhi=VL.min(0),VL.max(0)
+e=head.evaluated_get(dgx);me=e.to_mesh();n_=len(me.vertices);co=np.empty(n_*3);me.vertices.foreach_get('co',co);nv=np.empty(n_*3);me.vertex_normals.foreach_get('vector',nv)
+M=np.array(e.matrix_world);e.to_mesh_clear();HW=co.reshape(-1,3)@M[:3,:3].T+M[:3,3];HN=nv.reshape(-1,3)@np.linalg.inv(M[:3,:3]);HN/=np.linalg.norm(HN,axis=1,keepdims=True)+1e-9
+htop=HW[:,2].max();up=HW[HW[:,2]>htop-12]                      # cranium: top 12 cm of the head
+S=np.array([(ohi.x-olo.x)/(lhi[0]-llo[0]),(ohi.y-olo.y)/(lhi[1]-llo[1]),(ohi.z-olo.z)/(lhi[2]-llo[2])*1.06])
+anchor_l=np.array([(llo[0]+lhi[0])/2,(llo[1]+lhi[1])/2,lhi[2]]);target=np.array([up[:,0].mean(),(olo.y+ohi.y)/2,htop+0.9+0.9])
+T=target-S*anchor_l
+root.matrix_world=Matrix.Translation(Vector(T.tolist()))@Matrix.Diagonal((*S.tolist(),1.));bpy.context.view_layer.update()
+rep['scale_per_axis']=[round(x,3) for x in S];rep['scale_vs_codex']=[round(S[0]/((ohi.x-olo.x)/(lhi[0]-llo[0])),3),1.0,1.06]
+# bake transforms into the meshes so a spatial warp can move every part the same way
+for o in parts:
+    o.parent=None
+for o in parts:
+    if o.type=='MESH':
+        o.data.transform(o.matrix_world);o.matrix_world=Matrix()
 bpy.context.view_layer.update()
-rep['fit']=dict(scale_over_old=round(s_,3),offset_y_cm=ty,offset_z_cm=tz,head_samples=int(len(g)),min_cm=round(float(g.min()),2),p2_cm=round(float(np.percentile(g,2)),2),median_cm=round(float(np.median(g)),2),outside=int((g<0).sum()))
+from mathutils.kdtree import KDTree
+def shell_tree():
+    bm=bmesh.new()
+    for o in shell:
+        e=o.evaluated_get(bpy.context.evaluated_depsgraph_get());me=e.to_mesh();me.transform(o.matrix_world);bm.from_mesh(me);e.to_mesh_clear()
+    t_=BVHTree.FromBMesh(bm);bm.free();return t_
+Vs=np.array([v.co[:] for o in shell for v in o.data.vertices[:]])
+slo,shi=Vs.min(0),Vs.max(0)
+sel=np.where((HW>slo).all(1)&(HW<shi).all(1)&(HW[:,2]>slo[2]+2))[0][::4]
+eye_z=np.percentile(HW[:,2],80);face_y=np.percentile(HW[:,1],12)
+def clearance(t_):
+    out=[]
+    for k_ in sel:
+        p=Vector(HW[k_].tolist());n=Vector(HN[k_].tolist())
+        h=t_.ray_cast(p+n*1e-3,n,8.)
+        if h[0] is not None:out.append((k_,(h[0]-p).length,h[0]));continue
+        h=t_.ray_cast(p,-n,8.)
+        if h[0] is not None:out.append((k_,-(h[0]-p).length-1.0,h[0]))     # head pokes through: shell assumed ~1 cm thick
+    return out
+TARGET=1.2;SIG=2.5;G=1.0
+for it in range(4):
+    t_=shell_tree();cl=clearance(t_);hs=np.array([c[1] for c in cl])
+    rep[f'clear_it{it}']=dict(n=int(len(hs)),min=round(float(hs.min()),2),p5=round(float(np.percentile(hs,5)),2),median=round(float(np.median(hs)),2),inside=int((hs<0).sum()))
+    if it==3:break
+    lo_=slo-8;hi_=shi+8;dims=np.ceil((hi_-lo_)/G).astype(int)+1;acc=np.zeros(tuple(dims)+(3,));wsum=np.zeros(tuple(dims))
+    r=int(np.ceil(3*SIG/G));ax=np.arange(-r,r+1)*G;gx,gy,gz=np.meshgrid(ax,ax,ax,indexing='ij')
+    for k_,h,q in cl:
+        crown=HW[k_,2]>eye_z and HW[k_,1]>face_y
+        d=TARGET-h
+        if d<0 and not crown:continue                                   # only tighten over the cranium; the face plate keeps its stand-off
+        d=max(d,-3.)
+        n=HN[k_];c=np.round((np.array(q[:])-lo_)/G).astype(int)
+        if (c<r).any() or (c+r+1>dims).any():continue
+        w=np.exp(-(gx**2+gy**2+gz**2)/(2*SIG**2))
+        sl=tuple(slice(c[a]-r,c[a]+r+1) for a in range(3))
+        acc[sl]+=w[...,None]*(d*n);wsum[sl]+=w
+    field=acc/(wsum[...,None]+0.15)
+    def warp(P):
+        f=(P-lo_)/G;i0=np.clip(np.floor(f).astype(int),0,dims-2);fr=np.clip(f-i0,0,1);out=np.zeros_like(P)
+        for dx in (0,1):
+            for dy in (0,1):
+                for dz in (0,1):
+                    w=(fr[:,0] if dx else 1-fr[:,0])*(fr[:,1] if dy else 1-fr[:,1])*(fr[:,2] if dz else 1-fr[:,2])
+                    out+=w[:,None]*field[i0[:,0]+dx,i0[:,1]+dy,i0[:,2]+dz]
+        return P+out
+    for o in parts:
+        if o.type=='MESH' and o in shell:
+            co=np.empty(len(o.data.vertices)*3);o.data.vertices.foreach_get('co',co);co=warp(co.reshape(-1,3));o.data.vertices.foreach_set('co',co.ravel());o.data.update()
+        else:
+            loc=np.array([o.matrix_world.translation[:]]);o.matrix_world=Matrix.Translation(Vector(warp(loc)[0].tolist())-o.matrix_world.translation)@o.matrix_world
+    bpy.context.view_layer.update()
+rep['fit']=rep['clear_it3']
+# re-root at the head for bone binding
+for o in parts:o.parent=root
+root.matrix_world=Matrix();bpy.context.view_layer.update()
 # Codex's helmet (04) and its inner cushions (08): hidden for good in this copy (drivers removed)
 for c in bpy.data.collections:
     if 'Clockwork helmet' in c.name or 'inner cushions' in c.name:

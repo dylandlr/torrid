@@ -133,7 +133,7 @@ rep['variant']='C'
 HC=np.array([eyex,(F['nose_tip'][1]+F['head_back_y'])/2.,163.])           # head centre for the radial wrap
 eyeMid=np.array([eyex,(eyeL[1]+eyeR[1])/2.,eyez])
 lensL0,lensR0=lensc['L'],lensc['R'];lens_sp=float(lensL0[0]-lensR0[0]);sF=float((eyeL[0]-eyeR[0])/lens_sp)
-TF=np.array([eyex-sF*lens_mid[0],(eyeMid[1]-2.8)-sF*lens_mid[1],eyez-sF*lens_mid[2]])         # lens plane 3.5 cm in front of the lash line (clears the nose)
+TF=np.array([eyex-sF*lens_mid[0],(eyeMid[1]-3.1)-sF*lens_mid[1],eyez-sF*lens_mid[2]])         # lens plane 3.5 cm in front of the lash line (clears the nose)
 spkF=TF+sF*spk;dz_m=float(mouthz-spkF[2]);rep['front_scale_cm_per_unit']=round(sF,2);rep['mouth_shift_down_cm']=round(-dz_m,2)
 sB=30.;TB=np.array([eyex-sB*lens_mid[0],HC[1]-sB*float((OLO[1]+OHI[1])/2),eyez-sB*lens_mid[2]])
 def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
@@ -143,11 +143,13 @@ def w_front(P):                    # Tripo-frame weight of the rigid front group
 def F_front(P):                    # front transform: uniform sF; each lens group shrunk 25 % about its centre; mouth group moved down
     Q=P.copy()
     for c in (lensL0,lensR0):
-        d=Q-c;r=np.hypot(d[:,0],d[:,2]);R1=.0819*1.35;w=1-smooth((r-R1)/.05)
-        Q=Q-(w*.25)[:,None]*d                                     # 3D shrink about the lens centre: stays round
+        d=Q-c;r=np.hypot(d[:,0],d[:,2]);R1=.0819*1.75;w=1-smooth((r-R1)/.05)
+        Q=Q+(w*(LENS_K-1))[:,None]*d                             # uniform 3D scale about the lens centre (with the brow plate): stays round
     W=TF+sF*Q
     wm=smooth((-.10-P[:,2])/.08);W[:,2]+=wm*dz_m                 # below the nose line: mouthpiece group onto the mouth
+    W=W+(wm*(MOUTH_K-1))[:,None]*(W-SPK_W)                       # mouth group scaled uniformly about the speaker
     return W
+LENS_K=1.22;MOUTH_K=1.;SPK_W=TF+sF*spk+np.array([0.,0.,dz_m])
 def base(P):return TB+sB*P
 # radial wrap field from the inner surface (base placement) to the head + 1.5 cm
 AZ=np.radians(np.arange(-180,180,3.));EL=np.radians(np.arange(-84,85,3.))
@@ -179,6 +181,12 @@ def wrap(Pw):
     nA=len(AZ);i0%=nA;i1=(i0+1)%nA
     D=(delta[j0,i0]*(1-ti)*(1-tj)+delta[j0,i1]*ti*(1-tj)+delta[j0+1,i0]*(1-ti)*tj+delta[j0+1,i1]*ti*tj)
     return Pw+u*D[:,None]
+Hl=np.array([v.co[:] for v in H.data.vertices]);Ml=np.array([v.co[:] for v in mouth.data.vertices])
+def band_w(P,z,tol):b=P[np.abs(P[:,2]-z)<tol];return float(b[:,0].max()-b[:,0].min()) if len(b) else np.nan
+zl=float(spk[2]);ratio_ref=(Ml[:,0].max()-Ml[:,0].min())/band_w(Hl,zl,.01)
+def placed(P):w=w_front(P)[:,None];return w*F_front(P)+(1-w)*wrap(base(P))
+Hc=placed(Hl);Mc=placed(Ml);ratio_now=(Mc[:,0].max()-Mc[:,0].min())/band_w(Hc,mouthz,.3)
+MOUTH_K=float(np.clip(ratio_ref/ratio_now,1.,1.6));rep['mouth_scale_up']=round(MOUTH_K,3);rep['mouth_width_ratio_ref_vs_before']=[round(ratio_ref,3),round(ratio_now,3)]
 rep['wrap_delta_cm']=dict(min=round(float(delta.min()),2),median=round(float(np.median(delta)),2),max=round(float(delta.max()),2))
 for o in parts:
     if o is wheel:
