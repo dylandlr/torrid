@@ -32,7 +32,7 @@ subprocess.run(cmd,cwd=R,check=True,timeout=1500,creationflags=getattr(subproces
 text=log.read_text(errors='replace')
 for line in text.splitlines():
     if any(k in line for k in ('TORRID THIRD','VIEW WALK','LACQUER SHOTS','TORRID GUN TEST','Error:','Ensure condition failed')):print(line[-200:])
-pattern,count,done=('Walk%04d.png',840,'VIEW WALK finished') if walk else ('%03d.png',570,'TORRID LACQUER SHOTS clip=')
+pattern,count,done=('Walk%04d.png',840,'VIEW WALK finished') if walk else ('%03d.png',640 if a.kind=='capstan' else 570,'TORRID LACQUER SHOTS clip=')
 frames=sorted(x for x in dest.rglob('*.png') if re.fullmatch(r'Walk\d{4}\.png' if walk else r'\d{3}\.png',x.name))
 assert done in text and len(frames)==count,(done in text,len(frames))
 assert 'TORRID THIRD body fitted' in text or walk,'the body was never fitted, so this is not the third-person view'
