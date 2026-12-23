@@ -232,6 +232,16 @@ namespace ThirdPerson
         At=Swap(Shot.At);
         Angle=FRotator(Shot.Pitch+Shake.Pitch,Shot.Yaw+Shake.Yaw,Shake.Roll);
         Fov+=Shot.Fov;
+#if !UE_BUILD_SHIPPING
+        // Films only: -ThirdOrbit=90 looks at the body from its right side, 180 from the front. Nothing else changes.
+        static const float Orbit=[]{float Round=-1;FParse::Value(FCommandLine::Get(),TEXT("ThirdOrbit="),Round);return Round;}();
+        if(Orbit>=0)
+        {
+            const FVector Middle=P->RiggerOrigin+FVector(0.,0.,122.);
+            Angle=FRotator(-4.,S.Yaw-double(Orbit),0.);
+            At=Middle-Angle.Vector()*265.;
+        }
+#endif
         return true;
     }
     bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov)

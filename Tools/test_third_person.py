@@ -253,7 +253,7 @@ struct FString
     template<class... A>static FString Printf(const char* F,A... a){char B[256];std::snprintf(B,256,F,a...);return FString(B);}
 };
 struct FName{std::string S;explicit FName(const char* s):S(s){}};
-struct FCommandLine{static const char* Get(){return "";}};struct FParse{static bool Param(const char*,const char*){return false;}};
+struct FCommandLine{static const char* Get(){return "";}};struct FParse{static bool Param(const char*,const char*){return false;}static bool Value(const char*,const char*,float&){return false;}};
 struct FReferenceSkeleton
 {
     std::vector<std::string> Names;std::vector<int32> Up;TArray<FTransform> Pose;

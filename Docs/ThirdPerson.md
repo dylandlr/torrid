@@ -49,3 +49,9 @@ Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is th
 - Nobody has seen it in the game yet. It has run only in the tests and in Blender.
 - The body has no crouch, so sneaking lowers the camera and not Oakum.
 - From the shoulder camera Oakum's back hides most of a reload.
+
+## Films
+
+`python Tools/third_film.py walk NAME`, `lacquer NAME` and `capstan NAME` film the real game into Saved/ThirdFilm/NAME.
+`--more=-GunWalk` walks, sidesteps and runs during the gun test. `--more=-ThirdOrbit=90,-BareShots` looks at the body from its
+right side (180 is the front), because a bent arm can hide from the camera behind the shoulder. Both switches are left out of shipping builds.

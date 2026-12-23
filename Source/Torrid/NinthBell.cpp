@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
 #include "UnrealClient.h"
+#include "InputKeyEventArgs.h"
 
 // SteamPistol.cpp: draws the steam gun in hand, slot 0 or 4. False when it is not one of those or its assets are not installed.
 bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVector& Muzzle);
@@ -928,6 +929,17 @@ void ATidePawn::BellTest()
                     Sight=(To+C.Go*(To.Size()/16600+.09)).Rotation();
                 }
                 Sight=FMath::RInterpTo(View,Sight,1.f/60,11.f);
+                // -GunWalk plays the keys as well: a step ahead, a sidestep during the reload, back again while firing, then a run.
+                static const bool Walks=FParse::Param(FCommandLine::Get(),TEXT("GunWalk"));
+                if(auto* Keys=Cast<APlayerController>(GetController());Walks && Keys)
+                {
+                    struct FCue{FKey Key;int Down,Up;};
+                    static const TArray<FCue> Cues={{EKeys::W,20,75},{EKeys::D,120,225},{EKeys::A,265,400},{EKeys::W,400,450},{EKeys::S,470,560},{EKeys::LeftShift,470,560}};
+                    for(const auto& Cue:Cues)
+                        if(Step==Cue.Down || Step==Cue.Up)
+                            Keys->InputKey(FInputKeyEventArgs::CreateSimulated(Cue.Key,Step==Cue.Down?IE_Pressed:IE_Released,Step==Cue.Down?1.f:0.f));
+                    BoroughWalk(Keys,1.f/60);
+                }
                 StreetGuns(1.f/60,&Sight);
             }
             else View=Step?FMath::RInterpTo(View,Want,1.f/60,9.f):FRotator(2,0,0);
