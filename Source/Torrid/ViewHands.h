@@ -42,6 +42,7 @@ namespace ViewHands
         double Walked=0;          // m
         double Ground=0;          // m, height underfoot
         bool Still=false;         // Head movement: Still in the settings
+        double Room[2]={9,9};     // m from the eye to the nearest thing the left and the right hand would go into
     };
     struct FEye{double Right=0,Up=0,Pitch=0,Yaw=0,Roll=0,Fov=0;};
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
@@ -79,6 +80,9 @@ namespace ViewHands
     }
     // The little finger closes first and the thumb last, so that it folds over the others and not through them.
     inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.4,1):Ease(Share,.08*(4-Digit),.56+.08*(4-Digit));}
+    // How far a hand is lowered out of the way of a wall. Drawn at HandScale, a hand reaches some 16 cm from the eye, and trim and
+    // posts stand up to 20 cm out from where the map says the wall begins.
+    inline double Tucked(double Room){return 1-Ease(Room,.08,.26);}
     // The clip under a free arm. A walk keeps the resting one.
     inline int Carried(int Gait){return Gait==Run?Run:Rest;}
     // Which arm an action owns. The other one stays with the walk.
@@ -130,7 +134,7 @@ namespace ViewHands
         FWalk In;
         double Clock=0,Go=0,Rush=0;      // seconds; how far into a walk and into a run, 0 to 1
         double TurnRate=0,NodRate=0,Climb=0;
-        FSpring Pace,Sprinting,Turn,Nod,Lean,Push,Drop,Kick,Roll,Up;
+        FSpring Pace,Sprinting,Turn,Nod,Lean,Push,Drop,Kick,Roll,Up,Tuck[2];
         double Quick=0;                  // the walking speed a moment ago, m/s
         int Action=Rest;double Age=0,End=1;
         FEye Eye;
@@ -163,6 +167,7 @@ namespace ViewHands
             Kick.Step(Action==Toll&&S>.12&&S<.24?1:0,26,.6,Dt);
             Roll.Step(Action==Slip&&S<.4?1:0,13,.75,Dt);
             Up.Step(1,11,.78,Dt); // up from the first moment, and they stay
+            for(int I=0;I<2;++I)Tuck[I].Step(Tucked(Now.Room[I]),13,.95,Dt);
             Eye={};
             if(Now.Still)return Eye;
             // The eye is lowest as the foot lands, on the step sound, and passes over each foot in turn.
@@ -215,7 +220,8 @@ namespace ViewHands
                 const int What=Busy?Action:Running?-3:-1;
                 if(What!=H.What){H.Fade=H.What==-2?1:0;H.From=H.Now;H.What=What;}
                 H.Fade=Snap?1:Clamp(H.Fade+Dt/Cross,0,1);
-                const FArm Goal=Busy?Frame(Action,Age,End):Free(Up.X,Running?1:0,I==1);
+                FArm Goal=Busy?Frame(Action,Age,End):Free(Up.X,Running?1:0,I==1);
+                if(!Busy){const double Low=Clamp(Tuck[I].X,0,1);Goal.X-=5*Low;Goal.Z-=15*Low;}
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
             }
         }

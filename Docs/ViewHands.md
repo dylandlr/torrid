@@ -51,6 +51,11 @@ sit a little lower than the targets, because the skin over the knuckles stood to
 20 degrees less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it from
 close up: at the size of a contact sheet the old one passed twice.
 
+**Walls.** The player is stopped 22 cm from a building's face, and shutters and posts stand up to 20 cm out from it, so the eye can come
+within a few centimetres of one. No scale keeps a hand out of that. Each hand is therefore lowered out of the picture as its own side
+closes in, from 26 cm of clear ground down to 8 (`Tucked`), and comes back when there is room. `BoroughCamera` measures it on the map that
+stops the player. An arm in the middle of an action is not lowered and can still go into a wall. The old square has no such map.
+
 **Two lenses.** The city is seen at 75 degrees by default instead of 86, in steps from 67 to 91.
 The hands always use 70, through Unreal's first-person field of view, so the setting no longer changes their size.
 The settings page used to show `70+6n` while the street used `78+4n`. Both now read `ViewHands::WorldFov`.
