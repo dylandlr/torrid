@@ -10,6 +10,7 @@
 #include "SteamPistol.h"
 #include "ViewHands.h"
 #include <initializer_list>
+#include <memory>
 
 namespace ThirdPerson
 {
@@ -153,6 +154,33 @@ namespace ThirdPerson
     inline double Hips(double Sight,double Travel){return Sight+Clamp(Wrap(Travel-Sight),-Waist,Waist);}
 
     // ---- Holding a gun ----
+    // How the left hand pinches the Black Lacquer's clip here. First person brings that hand up from the lower left with the palm turned
+    // over, which on a whole arm would twist the forearm half way round. This is the fit from before that change, on the same clip.
+    namespace Magazine
+    {
+        static const M PinchHand={{0.262422,0.575593,0.200538,0.748073},{36.751,-19.397,-32.12}};
+        static const M PinchFingers[]={
+            {{0,0,0,1},{0,0,0}},
+            {{0.590167,0.237195,-0.0940403,0.765897},{-9.8796,-6.0202,-77.186}},
+            {{0.735175,0.253963,-0.108011,0.619156},{-17.9,12.808,-93.017}},
+            {{0.885429,0.25892,-0.119754,0.366927},{-27.056,48.684,-98.691}},
+            {{0,0,0,1},{0,0,0}},
+            {{0.701755,-0.0325278,0.0867314,0.70637},{9.6036,2.6114,-76.725}},
+            {{0.821367,-0.00538013,0.101396,0.56129},{10.874,22.773,-88.196}},
+            {{0.966289,0.0474913,0.119091,0.223266},{6.5964,68.678,-85.636}},
+            {{0.0170863,-0.00134353,0,0.999853},{-0.10593,-1.3472,-1.1638}},
+            {{0.498836,-0.0420771,-0.0247955,0.865319},{-4.02,-15.593,-54.211}},
+            {{0.89348,-0.103599,-0.0287708,0.436043},{1.0639,34.716,-95.448}},
+            {{0.97836,-0.121352,-0.0271217,0.165379},{6.0821,67.232,-88.017}},
+            {{0.0338784,-0.00838047,0,0.999391},{-0.65264,-2.6383,-2.1713}},
+            {{0.493198,-0.148254,-0.00088992,0.857191},{-5.0997,-16.661,-50.702}},
+            {{0.793482,-0.240091,-0.00148514,0.559232},{3.3016,11.434,-86.08}},
+            {{0.904815,-0.274376,-0.00171366,0.325613},{11.56,38.667,-90.551}},
+            {{0.251622,-0.0834344,-0.353656,0.897024},{-38.316,-16.114,-23.46}},
+            {{0.348693,-0.0179738,-0.563388,0.748788},{-58.87,-6.1093,-36.163}},
+            {{0.390707,-0.011936,-0.598854,0.698984},{-63.217,-1.4341,-41.296}},
+        };
+    }
     // Shoulder height and the attitude of the gun about it. Only the holds differ from first person: at arm's length there, where a
     // player sees it, and further out here, where the whole arm shows. Timing, kick and reload are the gun's own.
     constexpr double Chest=141;
@@ -160,7 +188,11 @@ namespace ThirdPerson
     {
         SteamGun::FGun G=SteamGun::Kit(Weapon);
         if(Weapon==SteamGun::RotarySlot){G.Hold={{24,61,-3},0,0,2};G.Lean={{7,52.9,-3.2},13,18,12};}
-        else{G.Hold={{25,69.5,4},0,0,2};G.Lean={{6.9,43.6,-3.1},30,22.6,10.7};}
+        else
+        {
+            G.Hold={{25,69.5,4},0,0,2};G.Lean={{6.9,43.6,-3.1},30,22.6,10.7};
+            std::construct_at(&G.Pinch,SteamGun::FHands{Magazine::PinchHand,Magazine::PinchFingers}); // it holds a reference, so it cannot be assigned
+        }
         return G;
     }
     // From the shoulder line to the body: turned to the aim. Pitch and Yaw are the aim's, Yaw against the way the hips face.
@@ -267,16 +299,16 @@ namespace ThirdPerson
     }
     inline M RightHand(const FHeld& H,const M& Grip,const FLimb& L)
     {
-        const auto& G=SteamGun::Kit(H.Weapon);
+        const auto G=Outside(H.Weapon);
         return Grip*SteamGun::Mix(G.Grip.Hand,G.Press.Hand,H.Press)*Match(L,true);
     }
     inline M LeftHand(const FHeld& H,const M& Grip,const FLimb& L)
-    {return SteamGun::LeftHand(SteamGun::Kit(H.Weapon),Grip,H.Rail,H.Load)*Match(L,false);}
+    {return SteamGun::LeftHand(Outside(H.Weapon),Grip,H.Rail,H.Load)*Match(L,false);}
     // How much the left arm belongs to the reload and not to the walk.
-    inline double LeftOwned(const FHeld& H){return H.Load<=0?0:Ease(SteamGun::Holding(SteamGun::Kit(H.Weapon),H.Load),0,.45);}
+    inline double LeftOwned(const FHeld& H){return H.Load<=0?0:Ease(SteamGun::Holding(Outside(H.Weapon),H.Load),0,.45);}
     inline void FingerMoves(const FHeld& H,bool Right,M (&Out)[SteamGun::FingerCount])
     {
-        const auto& G=SteamGun::Kit(H.Weapon);
+        const auto G=Outside(H.Weapon);
         for(int I=0;I<SteamGun::FingerCount;++I)
             Out[I]=Right?SteamGun::Mix(G.Grip.Fingers[I],G.Press.Fingers[I],H.Press):SteamGun::LeftFinger(G,I,H.Load);
     }
@@ -363,7 +395,7 @@ namespace ThirdPerson
             if(!Right)
             {
                 // The left hand may turn about what it pinches. First person hides how it carries the clip away; here it shows.
-                const V Pinch=(SteamGun::LeftHand(SteamGun::Kit(H.Weapon),R.Gun,H.Rail,H.Load)*SteamGun::LeftFinger(SteamGun::Kit(H.Weapon),3,H.Load)).At(Fitted(3,false));
+                const V Pinch=(SteamGun::LeftHand(Outside(H.Weapon),R.Gun,H.Rail,H.Load)*SteamGun::LeftFinger(Outside(H.Weapon),3,H.Load)).At(Fitted(3,false));
                 for(int N=0;N<4&&A.Bent>Wrist;++N)
                 {
                     const V Line=Goal.R.Turn(B.Limb.Wrist-B.Limb.Elbow);

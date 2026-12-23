@@ -194,7 +194,9 @@ int main()
         V Hand[2];bool First=true;
         for(double Load=Kit.LoadSeconds();Load>=0;Load-=1/240.)
         {
-            H.Load=Load;Pose(0,0,0,1,Move);
+            H.Load=Load;
+            // A forearm turned half way round flips from one side to the other, and the sleeve with it.
+            CHECK(std::fabs(Pose(0,0,0,1,Move).Roll[0])<150);
             for(int S=0;S<2;++S)
             {
                 const V Now=Move[R.Side[S].Hand].At(R.Side[S].Limb.Wrist);
