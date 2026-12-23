@@ -51,7 +51,7 @@ The solver shows where that term matters. It adds under 1 m/s to one Starling sh
 
 A 10 mm steam pistol, 288 mm long. It fires a 4.2 g shot at 166 m/s from 60 bar steam, and the barrel slides back 9.0 mm. Six brine ampoules stand beside the barrel, one for each shot. The reeds ring at 180 Hz.
 
-- The clips are Idle, Dry, Fire_1 to Fire_6 and Reload_1 to Reload_6, one FBX each. Fire_n drains ampoule n. Reload_n starts with n of them spent. The barrel travel comes from the solver. The visible reed beat is slowed so that a 60 frame clip can show it.
+- The clips are Idle, Dry, Fire_1 to Fire_6 and Reload_1 to Reload_6, one FBX each. Fire_n drains ampoule n. Reload_n starts with n of them spent. The ampoule clip springs out 14 mm by itself before the left hand takes it, and the latch draws the new one home as the hand lets go. The barrel travel comes from the solver. The visible reed beat is slowed so that a 60 frame clip can show it.
 - Bones: `slide` carries the barrel and reeds, `clip` carries the ampoules, `fill_0` to `fill_5` are the brine levels. `spring`, `striker`, `trigger` and `muzzle` are as named.
 - Material slots are `M_BlackLacquer` (baked maps) and `M_ArmouryGlass` (translucent). The normal map is OpenGL, so the import flips its green channel.
 - The `Fit` test moves every sliding part through recoil and reload and fails if one touches the body.
@@ -66,7 +66,9 @@ The pistol takes the Starling's place as weapon 1 of the clock trial.
 - **Steam** leaves the muzzle through `UTidePhysics`, profile `SK_BlackLacquer` in `Config/TidePhysics.json`.
 - Without the assets, or with `-OldStarling`, the old floating shape is drawn and the rules stay the same.
 - To install: put `bake.py`'s FBX, PNG and JSON files in `Art/Armoury/BlackLacquer` and the sounds in `audio` below it, then run `Tools/ImportLacquer.ps1` and again with `-Verify`.
-- Seen in Unreal on 22 December 2026: the game compiles, the import and its check pass, and the clock trial passes with the pistol in hand. The first import drew the gun at 1/100 size, so `bake.py` now exports in centimetres and the import checks bone scale. Not done yet: the wider steam puff in `SteamPistol.cpp` has not been compiled or seen, a fingertip cuts into the gun body during the reload, and nobody has listened to the sounds.
+- Seen in Unreal on 22 December 2026: the game compiles, the import and its check pass, and the clock trial passes with the pistol in hand at the right size. The first import drew the gun at 1/100 size, so `bake.py` now exports in centimetres and the import checks bone scale.
+- Fixed since then, but not yet compiled or seen in Unreal: both hands sank into the shell, because the fit took it as hollow; the shot's beam was stretched sideways into a slab (`NinthBell.cpp`); and the steam hardly showed, so there is a wider puff ahead of the muzzle.
+- Still open: the barrel looks mottled in sunlight, cause not known, and nobody has listened to the sounds.
 
 ## Starling (look dropped)
 
