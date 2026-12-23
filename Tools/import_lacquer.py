@@ -80,11 +80,12 @@ def surface(name,fn,sides):
     if verify:assert not GRAPH.recompile_material(s),name
     return s
 SKY=read('/Game/Court/qwantani_sunset_puresky_4k',ue.TextureCube)
-def mirror(m,y,orm,gain,wall):
+def mirror(m,y,orm,gain,wall,calm=0.):
     """What the metal would mirror: Tools/GunMirror.ush. Mirror scales it, so a level can turn it down."""
     pins={'Ray':m.node('ReflectionVectorWS',-1400,y),'Orm':orm,'Sky':m.node('TextureObject',-1400,y+140,texture=SKY,sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),
           'Turn':m.node('Constant',-1400,y+280,r=72.),'Tint':m.rgb(-1400,y+380,(1.,.90,.78)),'Floor':m.rgb(-1400,y+520,(.42,.31,.22)),'Wall':m.rgb(-1400,y+780,wall),
-          'Gain':m.node('ScalarParameter',-1400,y+660,parameter_name='Mirror',default_value=gain)}
+          'Gain':m.node('ScalarParameter',-1400,y+660,parameter_name='Mirror',default_value=gain),
+          'Up':m.node('VertexNormalWS',-1400,y+900),'Calm':m.node('Constant',-1400,y+1020,r=calm)}
     shader=m.node('Custom',-1020,y+200,description='Gun mirror',code=(Path(__file__).resolve().parent/'GunMirror.ush').read_text(encoding='utf-8-sig'),
                   inputs=[props(ue.CustomInput(),input_name=k) for k in pins],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
     for pin,n in pins.items():mat.wire(n,shader,pin)
@@ -104,7 +105,7 @@ def lacquer(m):
     base=m.node('Saturate',-120,-420);mat.wire(m.binary('Multiply',-280,-420,d,gain),base);m.outputs[MP.MP_BASE_COLOR]=base
     # The brine's own light. Glow lets a level turn it down without another bake.
     glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value=4. if NAME=='Capstan' else 2.))
-    m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Add',-160,330,glow,m.binary('Multiply',-420,1000,mirror(m,1000,orm,1.2 if NAME=='Capstan' else .8,(.07,.05,.035)),m.binary('Multiply',-700,1000,base,metal)))
+    m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Add',-160,330,glow,m.binary('Multiply',-420,1000,mirror(m,1000,orm,1.2 if NAME=='Capstan' else .8,(.07,.05,.035),1. if NAME=='Capstan' else 0.),m.binary('Multiply',-700,1000,base,metal)))
 def glass(m):
     props(m.asset,blend_mode=ue.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     m.outputs[MP.MP_ROUGHNESS]=m.node('Constant',-320,-80,r=.06)

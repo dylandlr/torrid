@@ -11,6 +11,7 @@
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/Texture2D.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
@@ -112,6 +113,15 @@ namespace SteamPistol
             Part->RegisterComponent();
             Part->SetComponentTickEnabled(false); // posed below, once a frame, so the hand and the clip never part
             Part->PrestreamTextures(30.f,false);
+            // The small mips mix neighbouring parts of the atlas, and brass knobs turn capsule green. Wait for the sharp ones.
+            const double Began=FPlatformTime::Seconds();
+            for(int32 I=0;I<Part->GetNumMaterials();++I)
+            {
+                TArray<UTexture*> Maps;
+                if(auto* Look=Part->GetMaterial(I))Look->GetUsedTextures(Maps);
+                for(UTexture* Map:Maps)if(auto* Flat=Cast<UTexture2D>(Map)){Flat->SetForceMipLevelsToBeResident(30.f);Flat->WaitForStreaming();}
+            }
+            UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL %s surface ready in %.0f ms"),Kind.Name,1000*(FPlatformTime::Seconds()-Began));
             Gun=Part;
             if(P->Physics)Steam=P->Physics->Bind(*Model,Part,Part);
             FQuat Tilt;double Lift;

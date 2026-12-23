@@ -5,7 +5,13 @@ const float Rough=Orm.g;
 const float3 R=normalize(Ray);
 float S,C;sincos(radians(Turn),S,C);
 const float3 Look=float3(R.x*C+R.y*S,R.y*C-R.x*S,R.z); // the same turn as M_Sky
-const float3 Above=min(Sky.SampleLevel(SkySampler,Look,3+6*Rough).rgb,6); // the sun itself comes from the real light
+float3 Above=min(Sky.SampleLevel(SkySampler,Look,3+6*Rough).rgb,6); // the sun itself comes from the real light
+// A flat lid that sees nothing but sky would be white. Where the metal faces up, darken the sky overhead and ease it off past the knee to Most.
+// The sun itself comes from the real light. Calm is 0 on surfaces that do not need this.
+const float3 Dim=Above*lerp(1,.45,smoothstep(.2,.9,R.z));
+const float Bright=max(max(Dim.r,Dim.g),max(Dim.b,1e-4)),Knee=.3,Most=.5;
+const float Eased=Bright>Knee?(Knee+(Most-Knee)*(1-exp((Knee-Bright)/(Most-Knee))))/Bright:1;
+Above=lerp(Above,Dim*Eased,Calm*smoothstep(.6,.9,Up.z));
 const float Soft=.06+.35*Rough;
 const float3 Street=lerp(Floor,Wall,smoothstep(-.22-Soft,-.22+Soft,R.z));
 const float3 Around=lerp(Street,Above*Tint,smoothstep(.24-Soft,.24+Soft,R.z));
