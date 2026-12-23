@@ -30,7 +30,7 @@ namespace SteamPistol
     };
     const FKind Kinds[]={
         {0,TEXT("BlackLacquer"),TEXT("striker"),TEXT("clip"),FVector(18,0,0),FVector(22.55,0,0),0},
-        {SteamGun::RotarySlot,TEXT("Capstan"),TEXT("barrels"),TEXT("hopper"),FVector(7.7,0,-1.74),FVector(7.7,0,-1.74),160}};
+        {SteamGun::RotarySlot,TEXT("Capstan"),TEXT("barrels"),TEXT("hopper"),FVector(7.7,0,-1.74),FVector(7.7,0,-1.74),8000}};
 
     // Eye space here is X right, Y ahead. Unreal's is X ahead, Y right. The flip is its own inverse.
     FVector Flip(const SteamGun::V& A){return FVector(A.Y,A.X,A.Z);}
@@ -116,8 +116,6 @@ namespace SteamPistol
             Part->SetComponentTickEnabled(false); // posed below, once a frame, so the hand and the clip never part
             Part->PrestreamTextures(30.f,false);
             Gun=Part;
-            float Bright=Kind.Fill;
-            FParse::Value(FCommandLine::Get(),TEXT("GunFill="),Bright);
             if(Kind.Fill>0)
             {
                 Part->SetLightingChannels(true,true,false);
@@ -125,11 +123,12 @@ namespace SteamPistol
                 Lamp->SetupAttachment(P->Eye);
                 Lamp->SetRelativeLocation(FVector(12,-24,24));
                 Lamp->SetAttenuationRadius(120.f);
-                Lamp->SetSourceRadius(9.f);
+                Lamp->SetSourceRadius(14.f);
                 Lamp->SetCastShadows(false);
                 Lamp->SetLightingChannels(false,true,false);
                 Lamp->SetLightColor(FLinearColor(1,.86f,.72f));
-                Lamp->SetIntensity(Bright);
+                Lamp->SetDiffuseScale(.06f); // the metal only: the dials and the glass are light enough
+                Lamp->SetIntensity(Kind.Fill);
                 Lamp->SetVisibility(false);
                 Lamp->RegisterComponent();Fill=Lamp;
             }

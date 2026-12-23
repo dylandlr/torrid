@@ -14,9 +14,9 @@ import grip
 
 HOLD = dict(at=(8.2, 30.5, -8.6), pitch=1.0, yaw=2.2, roll=5.0)           # chamber place and attitude in the eye's frame
 LEAN = dict(at=(6.0, 31.0, -7.5), pitch=14.0, yaw=24.0, roll=20.0)          # brought in and turned to show the clip
-ROTARY = dict(at=(9.4, 40.5, -9.4), pitch=1.0, yaw=2.2, roll=4.0), dict(at=(6.5, 39.0, -14.5), pitch=4.0, yaw=16.0, roll=6.0)      # the Capstan's, from the big gear
+ROTARY = dict(at=(10.0, 46.5, -7.2), pitch=2.5, yaw=8.0, roll=3.0), dict(at=(6.5, 39.0, -14.5), pitch=4.0, yaw=16.0, roll=6.0)      # the Capstan's, from the big gear
 
-HOPPER, ROUND = np.array((0, -11.46, 0)), -60.0                             # SteamGun::Rotary has the same two
+HOPPER, ROUND = np.array((0, -11.46, 0)), -45.0                             # SteamGun::Rotary has the same two
 
 
 def mat(r=np.eye(3), t=(0, 0, 0)): m = np.eye(4); m[:3, :3] = r; m[:3, 3] = t; return m
@@ -112,7 +112,7 @@ def stills(folder, gunfile, handfile, out, samples, names, item='lacquer'):
         if a.slots: body.animation_data.action_slot = a.slots[0]
         sc.frame_set(round(when * 60)); b = body.pose.bones['clip' if item == 'lacquer' else 'hopper']; return turned @ np.array(b.matrix @ b.bone.matrix_local.inverted()) @ inv
     shots = {'hold': (HOLD, 0, 'Idle', 0), 'kick': (dict(HOLD, at=(8.2, 29.3, -8.2), pitch=7.0), 1, 'Fire_2', .09), 'take': (LEAN, 0, 'Reload_6', .14), 'out': (LEAN, 0, 'Reload_6', .5), 'swap': (LEAN, 0, 'Reload_6', .95), 'back': (LEAN, 0, 'Reload_6', 1.3)}
-    if item == 'capstan': H, L = ROTARY; shots = {'hold': (H, 0, 'Idle', 0), 'kick': (dict(H, at=(9.4, 40.1, -9.3), pitch=2.6), 1, 'Fire_2', .05), 'take': (L, 0, 'Reload_20', .10), 'out': (L, 0, 'Reload_20', .55), 'swap': (L, 0, 'Reload_20', 1.3), 'back': (L, 0, 'Reload_20', 1.75)}
+    if item == 'capstan': H, L = ROTARY; shots = {'hold': (H, 0, 'Idle', 0), 'kick': (dict(H, at=(10.0, 46.1, -7.1), pitch=4.1), 1, 'Fire_2', .05), 'take': (L, 0, 'Reload_20', .10), 'out': (L, 0, 'Reload_20', .55), 'swap': (L, 0, 'Reload_20', 1.3), 'back': (L, 0, 'Reload_20', 1.75)}
     for name in names.split(','):
         h, trig, play, when = shots[name]; clip = moved(play, when); clip = clip if play.startswith('Reload') else None; G = place(h); gun.matrix_world = Matrix(G @ turned); bones = pose.bones(G, trig, clip)
         for b in rig.data.bones:
