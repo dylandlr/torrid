@@ -107,6 +107,19 @@ int main()
     // The hands stay in the picture, however long nothing happens.
     X.Play(Rest,0,1);for(int I=0;I<60*20;++I){X.Step(N);X.Hands(1/60.);}
     CHECK(X.Up.X>.99&&Far(X.Hold[0].Now,RestL)<.1&&Far(X.Hold[1].Now,RestR)<.1);
+    // A wall on the left lowers the left hand out of the picture and leaves the right one. It comes back, and never jumps.
+    CHECK(Tucked(.07)==1&&Tucked(.27)==0&&Tucked(9)==0);
+    for(int I=0;I<180;++I)
+    {
+        const FArm Was=X.Hold[0].Now,Other=X.Hold[1].Now;N.Room[0]=I<90?.02:9;X.Step(N);X.Hands(1/60.);
+        CHECK(Far(X.Hold[0].Now,Was)<2&&Far(X.Hold[1].Now,Other)<.1);
+        if(I==89)CHECK(X.Hold[0].Now.Z<RestL.Z-14.8&&X.Hold[1].Now.Z>RestR.Z-.1);
+    }
+    CHECK(Far(X.Hold[0].Now,RestL)<.1);
+    // An arm at work isn't lowered.
+    N.Room[0]=N.Room[1]=.02;for(int I=0;I<60;++I){X.Step(N);X.Play(Toll,.25,.55);X.Hands(1/60.);}
+    CHECK(Far(X.Hold[0].Now,Frame(Toll,.25,.55))<1e-9&&X.Hold[1].Now.Z<RestR.Z-14);
+    N.Room[0]=N.Room[1]=9;for(int I=0;I<120;++I){X.Step(N);X.Play(Rest,0,1);X.Hands(1/60.);}
     // Starting and ending a run crosses in the clips' own .18 s, without a jump.
     for(int I=0;I<120;++I)
     {
