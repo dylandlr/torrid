@@ -79,3 +79,9 @@ Import, with the `unreal` claim and after the compile:
 Check in game: hands at rest, walking, F3 reach and the examine clip with the wrist bent; the sleeve against the wrist; pistol and other grips, which were fitted to the thinner Nacre palm.
 
 The merge was made without a normal `git merge`, because git must not write through the `Content` junction. `Content/AudioSource/Orchestra/Credits.txt` is marked skip-worktree for that reason. The same file was already in the main checkout.
+
+## Collar material and test patches (2026-12-23)
+
+- Collar band: `Tools/ImportCollarGrain.ps1` makes `/OakumClockHelmet/Materials/Collar/M_OC_Edge` from Codex's material, which it only reads. It refuses to run if the asset exists. `-LegacyCollar` in the game keeps the original material.
+- `skylight-test.patch` (beside this file) is the sky light test, not applied. Its switch is `-SkyLightTest`.
+- `cuff-bounds.patch` is not applied. Without it the first-person sleeve (`SK_Tessera`, and probably the Thenar sleeve too) is culled during the F3 reach. The sleeve is `SK_Tessera` only with `-Patina`.
