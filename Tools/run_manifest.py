@@ -145,9 +145,38 @@ def toolhelp():
     finally:k.CloseHandle(snap)
     if not rows:raise OSError('empty process table')
     return rows
+# A watched process that used less than IDLE_CPU seconds of CPU while the run watched it is idle, not contention: round 14's
+# block test was marked contended by a stale UnrealEditor (one thread, 84 KB) left over from another folder hours before.
+# Its CPU is read with GetProcessTimes (Windows) or /proc (elsewhere). A process whose CPU cannot be read, or that was
+# seen in only one sample (so no change can be measured), still counts, and so does one first seen after the run began
+# whose whole CPU since its start is IDLE_CPU or more.
+IDLE_CPU=1.
+def cpu_seconds(pid):
+    """User plus kernel CPU seconds of pid so far, or None if it cannot be read."""
+    if os.name=='nt':
+        try:
+            import ctypes
+            from ctypes import wintypes
+            k=ctypes.WinDLL('kernel32',use_last_error=True)
+            k.OpenProcess.restype=wintypes.HANDLE;k.OpenProcess.argtypes=[wintypes.DWORD,wintypes.BOOL,wintypes.DWORD]
+            k.GetProcessTimes.argtypes=[wintypes.HANDLE]+[ctypes.POINTER(wintypes.FILETIME)]*4;k.GetProcessTimes.restype=wintypes.BOOL
+            k.CloseHandle.argtypes=[wintypes.HANDLE]
+            h=k.OpenProcess(0x1000,False,pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h:return None
+            try:
+                t=[wintypes.FILETIME() for _ in range(4)]
+                if not k.GetProcessTimes(h,*[ctypes.byref(x) for x in t]):return None
+                return sum((x.dwHighDateTime<<32|x.dwLowDateTime) for x in t[2:])/1e7
+            finally:k.CloseHandle(h)
+        except (OSError,AttributeError,ValueError):return None
+    try:
+        with open(f'/proc/{pid}/stat') as f:cells=f.read().rsplit(')',1)[1].split()
+        return (int(cells[11])+int(cells[12]))/os.sysconf('SC_CLK_TCK')
+    except (OSError,ValueError,IndexError):return None
 class Watch:
     """Sample the process table every INTERVAL seconds. A watched process (UnrealEditor*, Torrid* packaged games, blender*) counts as contention
-    unless it descends from this Python process (the run's own editor or game, and anything they start)."""
+    unless it descends from this Python process (the run's own editor or game, and anything they start), or it stayed idle
+    (IDLE_CPU) for the whole run."""
     def __init__(self):
         self.me=os.getpid();self.ours={self.me};self.seen={};self.samples=0;self.failed=0;self.methods=set()
         self.stop=threading.Event();self.thread=threading.Thread(target=self.loop,daemon=True)
@@ -165,17 +194,26 @@ class Watch:
         at=utc()
         for pid,_,name in rows:
             if WATCH.match(name or '') and pid not in self.ours:
-                s=self.seen.setdefault(pid,dict(name=name,pid=pid,firstSeen=at,samples=0))
-                s['lastSeen']=at;s['samples']+=1
+                s=self.seen.setdefault(pid,dict(name=name,pid=pid,firstSeen=at,samples=0,atStart=self.samples==1,firstCpu=cpu_seconds(pid),lastCpu=None))
+                s['lastSeen']=at;s['samples']+=1;s['lastCpu']=cpu_seconds(pid)
     def loop(self):
         while not self.stop.wait(INTERVAL):self.sample()
     def __enter__(self):self.sample();self.thread.start();return self
     def __exit__(self,*_):
         self.stop.set();self.thread.join(timeout=60);self.sample()
+    @staticmethod
+    def busy(s):
+        """CPU seconds s used while watched, or None when that cannot be measured (counts as contention)."""
+        if s['lastCpu'] is None or s['samples']<2:return None
+        if not s['atStart']:return s['lastCpu']
+        return None if s['firstCpu'] is None else s['lastCpu']-s['firstCpu']
     def record(self):
         others=[s for pid,s in sorted(self.seen.items()) if pid not in self.ours]
-        return dict(contended=bool(others) if self.samples else None,others=others,samples=self.samples,failedSamples=self.failed,intervalSeconds=INTERVAL,
-                    methods=sorted(self.methods))
+        for s in others:
+            used=self.busy(s);s['cpuSeconds']=used;s['idle']=used is not None and used<IDLE_CPU
+        busy=[s for s in others if not s['idle']]
+        return dict(contended=bool(busy) if self.samples else None,others=others,idleCpuSeconds=IDLE_CPU,samples=self.samples,failedSamples=self.failed,
+                    intervalSeconds=INTERVAL,methods=sorted(self.methods))
 
 # ---------------------------------------------------------------- the run record
 def run_name(argv):return next((a.split('=',1)[1] for a in argv if a.startswith('--run=')),None)
