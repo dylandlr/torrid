@@ -100,7 +100,7 @@ held=1-np.where(t<SOFT[0],rate*t*t/(2*SOFT[0]),np.where(t>1-SOFT[1],1-rate*(1-t)
 palm,arm=group.index('hand.R'),group.index('twist_02.R');share=W[:,palm]+W[:,arm];held=np.minimum(held,share);held[held<1e-4]=0
 bent=np.flatnonzero((dy<FOLD[1])&(share>0));B=W.copy();B[bent,arm]=held[bent];B[bent,palm]=(share-held)[bent]
 cost=np.array([5 if j==arm else 3 if b.startswith('thumb') else 1 for j,b in enumerate(group)])
-for i in bent[(B[bent]>0).sum(1)>4]:                             # a fifth bone: the hand takes over the share that shows least
+for i in bent[(B[bent]>0).sum(1)>4]:                             # a fifth bone: the hand takes over the share that shows least, at times twist_02's (0.026 at most)
     k=[j for j in np.flatnonzero(B[i]) if j!=palm];k=k[(B[i]*cost)[k].argmin()];B[i,palm]+=B[i,k];B[i,k]=0
 shift=np.linalg.norm(fit-v,axis=1);print('FIT max shift cm',shift.max().round(3),flush=True)
 

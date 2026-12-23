@@ -2,6 +2,7 @@
 
 The hand is read from Art/Rill/Nacre, or from Art/Rill/Thenar when TORRID_PALM=Thenar is set. The sleeve follows the
 forearm only, so it no longer matches the Nacre hand, whose skin bends inside the cuff. Fit and ship it with Thenar.
+Nacre writes to Art/Tessera. Thenar writes SK_TesseraThenar.fbx, Tailor.blend and Gauge.json to Art/Tessera/Thenar.
 """
 from pathlib import Path
 from math import sin,cos,pi,tau,radians,atan2
@@ -11,6 +12,7 @@ R=Path(__file__).resolve().parents[1]
 out=R/'Art/Tessera'
 palm=os.environ.get('TORRID_PALM','Nacre')
 assert palm in ('Nacre','Thenar')
+if palm=='Thenar':out=out/'Thenar'
 bpy.ops.wm.open_mainfile(filepath=str(R/'Art/Rill'/palm/'Hands.blend'),load_ui=False,use_scripts=False)
 S=bpy.context.scene
 rig=bpy.data.objects['Armature']
@@ -179,7 +181,8 @@ bpy.context.preferences.filepaths.save_version=0
 bpy.ops.object.select_all(action='DESELECT')
 bpy.context.view_layer.objects.active=rig
 rig.select_set(True);obj.select_set(True)
-f=out/(mesh.name+'.fbx')
+out.mkdir(parents=True,exist_ok=True)
+f=out/(('SK_TesseraThenar' if palm=='Thenar' else mesh.name)+'.fbx')
 bpy.ops.export_scene.fbx(filepath=str(f),check_existing=False,use_selection=True,global_scale=1.,
     apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Y',axis_up='Z',
     object_types={'ARMATURE','MESH'},primary_bone_axis='Y',secondary_bone_axis='X',add_leaf_bones=False,

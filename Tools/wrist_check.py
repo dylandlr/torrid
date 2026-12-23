@@ -6,7 +6,7 @@ forearm is negative. The bind shape is compared with Art/Rill/ThenarBefore, the 
 With --sleeve, the Tessera garment is posed in every frame too. It must hold no hand weight and stay with the forearm.
 Needs numpy. Run with Blender 5.3 or the bpy wheel. The last two numbers are optional and split the frames into parts:
 
-    python3 Tools/wrist_check.py -- Art/Rill/Thenar/Hands.blend [--sleeve Art/Tessera/Tailor.blend] [part parts]
+    python3 Tools/wrist_check.py -- Art/Rill/Thenar/Hands.blend [--sleeve Art/Tessera/Thenar/Tailor.blend] [part parts]
 """
 from pathlib import Path
 import bpy,numpy as np,sys
@@ -117,6 +117,7 @@ def garment():
     mark((W>0).sum(1).max()<=4,'sleeve: more than 4 bones on a vertex');mark(abs(W.sum(1)-1).max()<1e-5,'sleeve: weights not normalized')
     for s in 'RL':
         mine=np.flatnonzero((v[:,0]>0)==(s=='R'));mine=mine[np.argsort(dy[mine])];slices=[[]]
+        if len(mine)<12:mark(False,f'sleeve {s}: {len(mine)} vertices, too few for a slice');continue
         for i in mine:                                   # 5 mm or more and at least 12 vertices, so none is left out
             if len(slices[-1])>=12 and dy[i]-dy[slices[-1][0]]>=.5:slices.append([])
             slices[-1].append(i)
@@ -155,16 +156,17 @@ def main():
             m=np.flatnonzero(wrist&(h>=c)&(h<c+.5))
             if len(m)>=12:slices.append((h[m].mean(),m))
         h0=v0[use,1]-WRIST[1];reach=[c for c in CUTS if (wrist&(h>=c)&(h<c+.5)).sum()>=12]
-        low,high=(reach[0],reach[-1]+.5) if reach else (np.nan,np.nan)
+        if not slices:mark(False,f'slices {s}: none has 12 wrist vertices');continue
+        low,high=reach[0],reach[-1]+.5
         print(f'SLICES {s} {len(slices)} from dy {low:+.2f} to {high:+.2f}, mean heights {slices[0][0]:+.2f} to {slices[-1][0]:+.2f}')
         mark(low<=-7 and high>=.5 and len(reach)==round((high-low)/.5),f'slices {s}: measured dy {low:+.2f} to {high:+.2f}, needs -7 to +0.5 with no gap')
         rings=[(ring(v[use],back[g],h,c+.25),ring(v0[use],back[g],h0,c+.25)) for c in CUTS]
         full=[(area(v[use],a),area(v0[use],b)) for a,b in rings]
         sides[s]=(use,[group[i] for i in cols],W[np.ix_(use,cols)],W0[np.ix_(use,cols)],slices,rings,full)
-    measured=0
+    measured=0;most=0
     for action,frames,every in clips():
         if rig.animation_data is None:rig.animation_data_create()
-        rig.animation_data.action=action;note={s:dict(low=0,half=[],back=0,hand=[],area=(9,),was=9) for s in 'RL'}
+        rig.animation_data.action=action;note={s:dict(low=0,half=[],back=0,hand=[],area=(9,),was=9) for s in sides}
         worn={s:0 for s in cloth};measured+=len(frames)
         for frame in sorted({*frames,*(every if cloth else ())}):
             scene.frame_set(frame)
@@ -175,7 +177,7 @@ def main():
             for s,(use,bones,w,w0,slices,rings,full) in sides.items():
                 p,T,B=posed(rig,s,bones,v[use],w);p0=posed(rig,s,bones,v0[use],w0)[0];note_=note[s];own=swing(B.T@T[bones.index('hand.'+s),:3,:3]@B)
                 at=np.array([c for c,_ in slices]);deg=np.array([swing(B.T@turn(v[use][m],p[m])@B) for _,m in slices])
-                note_['hand'].append(own);note_['low']=max(note_['low'],deg[at<=STILL].max());note_['back']=max(note_['back'],(np.maximum.accumulate(deg)-deg).max())
+                note_['hand'].append(own);most=max(most,own);note_['low']=max(note_['low'],deg[at<=STILL].max(initial=0));note_['back']=max(note_['back'],(np.maximum.accumulate(deg)-deg).max())
                 if own>=15:
                     i=np.argmax(deg>=own/2);note_['half'].append(np.interp(own/2,deg[i-1:i+1],at[i-1:i+1]) if i and deg[i]>=own/2 else np.nan)
                 for c,(a,b),(x,y) in zip(CUTS,rings,full):
@@ -195,6 +197,7 @@ def main():
             mark(q['area'][0]>=limit,who,f"area: {q['area'][0]:.3f} of bind at dy {q['area'][1]:+.2f} frame {q['area'][2]}, needs {limit:.3f}")
     print('FRAMES',measured)
     mark(measured>0,'frames: none measured, the file has no actions')
+    mark(most>=15,f'frames: no clip bends the hand 15 degrees, the most is {most:.1f}')
 
 main()
 for line in faults:print('FAIL',line)

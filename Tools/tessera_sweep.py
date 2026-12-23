@@ -1,7 +1,8 @@
 """Sweep visible garment/skin contact and the mechanical pivot through six player clips, then through the deepest bends.
 
-The hand is the one Tailor.blend was fitted with: SK_Nacre, or SK_Thenar when TORRID_PALM=Thenar is set. The sleeve follows
-the forearm only, so it no longer matches the Nacre hand. The last two numbers are optional and split the frames into parts:
+The hand is the one Tailor.blend was fitted with: SK_Nacre from Art/Tessera, or SK_Thenar from Art/Tessera/Thenar when
+TORRID_PALM=Thenar is set. The sleeve follows the forearm only, so it no longer matches the Nacre hand. The last two numbers
+are optional and split the frames into parts, and a split run removes the combined reports:
 
     python3 Tools/tessera_sweep.py [-- part parts]
 """
@@ -11,7 +12,10 @@ from mathutils.bvhtree import BVHTree
 R=Path(__file__).resolve().parents[1];D=R/'Art/Tessera'
 palm=os.environ.get('TORRID_PALM','Nacre')
 assert palm in ('Nacre','Thenar')
+if palm=='Thenar':D=D/'Thenar'
 part,parts=map(int,sys.argv[sys.argv.index('--')+1:]) if '--' in sys.argv else (0,1)
+if parts>1:                                          # an older combined report would pass for this run's
+    for stem in ('Clearance','ClearanceExtra'):(R/f'Saved/ImportReview/{stem}.json').unlink(missing_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(D/'Tailor.blend'),load_ui=False,use_scripts=False)
 rig=bpy.data.objects['Armature'];S=bpy.context.scene
 obj=bpy.data.objects['SK_Tessera'];skin=bpy.data.objects['SK_'+palm]

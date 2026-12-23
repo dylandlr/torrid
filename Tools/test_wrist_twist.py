@@ -158,7 +158,7 @@ int main(int,char** Argv)
 def build(folder):
     source=Path(folder)/'wrist.cpp';source.write_text(FIXTURE)
     exe=Path(folder)/'wrist'
-    subprocess.run(['g++','-std=c++17','-Wall','-Werror','-I',str(R/'Source'/'Torrid'),str(source),'-o',str(exe)],check=True)
+    subprocess.run(['g++','-std=c++17','-Wall','-Wshadow','-Werror','-I',str(R/'Source'/'Torrid'),str(source),'-o',str(exe)],check=True)
     return exe
 
 def text(values):
@@ -352,6 +352,7 @@ def compare_clips(exe):
             print('%-16s %s    %8.2f   %5d   %8.1f   %11.1f  %8.1f  %10.1f  %8.1f  %4d/%d'%(
                 action.name,s,*worst,max(abs(r[2]) for r in rows),sum(r[0]>3 for r in rows),len(rows)))
     print(f'authored keys differ from .32/.64 of ik_wrist Euler Y by at most {unexplained:.3f} degrees')
+    # This holds for the clips as authored. Re-baking them to the runtime rule would trip it.
     assert unexplained<.1
 
 if __name__=='__main__':
