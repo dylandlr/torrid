@@ -1,6 +1,6 @@
 # The armoury
 
-Steam weapons and field technology for Torrid. [Roster.md](Roster.md) lists all 22 designs and what each one moves. [Armoury.json](Armoury.json) holds the same data for tools.
+Steam weapons and field technology for Torrid. [Roster.md](Roster.md) lists all 22 designs and what each one moves. [Armoury.json](Armoury.json) holds the same data for tools. [Ballistics.md](Ballistics.md) is the reading on shots, leaks and sloshing, with an order of work.
 
 ![Black Lacquer, rendered from its baked game maps](Black_Lacquer.jpg)
 
