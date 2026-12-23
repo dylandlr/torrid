@@ -912,8 +912,8 @@ void ATidePawn::BellTest()
             // In the street there is time for a second burst after the reload.
             const bool Again=Bell.Street && (Drum?Step>290&&Step<390:Step>=270&&Step<345&&(Step-270)%15==0);
             // It ends by putting this gun away and drawing the other.
-            const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?128:110)?10:Bell.Street&&Step==450?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
-            BellStep(1.f/60,Command,Drum?Step==40||(Step>62&&Step<120):Step>=40&&Step<100&&(Step-40)%15==0||Again);
+            const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?134:110)?10:Bell.Street&&Step==450?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
+            BellStep(1.f/60,Command,(Drum?Step==40||(Step>62&&Step<120):Step>=40&&Step<100&&(Step-40)%15==0)||Again);
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
             return;
         }
