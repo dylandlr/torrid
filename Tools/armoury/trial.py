@@ -32,6 +32,7 @@ template<class T>static T Abs(T a){return a<0?-a:a;}static double Sign(double a)
 static FVector VInterpTo(FVector a,FVector b,float d,float s){return a+(b-a)*Clamp(double(d*s),0.,1.);}static FVector Lerp(FVector a,FVector b,double k){return a+(b-a)*k;}};
 struct FAudio{void SetTrial(bool){}};
 #include "SteamPistol.h"
+struct ATidePawn;bool TorridSteamVoice(const ATidePawn*,int){return false;}
 '''
 MAIN = r'''
 struct ATidePawn{FBellRun Bell;FVector Position{-1345,0,167};FRotator View;FVector2D Momentum;FAudio Sounding,*Sound=&Sounding;bool bTest=true;std::map<std::string,int>Heard;

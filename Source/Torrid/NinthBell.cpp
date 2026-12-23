@@ -10,6 +10,8 @@
 
 // SteamPistol.cpp: draws the steam gun in hand, slot 0 or 4. False when it is not one of those or its assets are not installed.
 bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,double Bob,FVector& Muzzle);
+// The same file: true when that gun has a sound installed for each moving part and plays them itself.
+bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 
 namespace Chimes
 {
@@ -155,25 +157,28 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         *Time=FMath::Max(0.f,*Time-Dt);
     if(B.Music==0){BellSound(TEXT("BellDrive"));B.Music=12;}
     B.Flux=FMath::Min(100.f,B.Flux+Dt*(Has(TEXT("ninth"))&&!B.Practice?11.f:7.f));
+    // With a sound for each moving part installed, SteamPistol.cpp plays them on the gun and the single takes below stay silent.
+    auto Parts=[&](){return TorridSteamVoice(this,B.Weapon);};
     auto Hint=[&](const TCHAR* S){B.Hint=S;B.HintTime=1.36f;};
     // Six ampoules or twenty capsules, then a real reload. Changing weapon or drinking takes the left hand away and stops it.
     auto Load=[&](double Seconds)
     {
         B.Load=float(Seconds);
-        if(Seconds>SteamGun::Kit(B.Weapon).LoadSeconds())BellSound(*Cue(B.Weapon?TEXT("CapstanDry"):TEXT("LacquerDry"),TEXT("Chamber")));
+        if(!Parts() && Seconds>SteamGun::Kit(B.Weapon).LoadSeconds())BellSound(*Cue(B.Weapon?TEXT("CapstanDry"):TEXT("LacquerDry"),TEXT("Chamber")));
     };
     if(B.Load>0)
     {
         const auto& Kit=SteamGun::Kit(B.Weapon);
         const float Before=B.Load;
         B.Load=FMath::Max(0.f,B.Load-Dt);
-        if(Before>=Kit.ClipSeconds && B.Load<Kit.ClipSeconds)BellSound(*Cue(B.Weapon?TEXT("CapstanReload"):TEXT("LacquerReload"),TEXT("Chamber")));
+        if(!Parts() && Before>=Kit.ClipSeconds && B.Load<Kit.ClipSeconds)BellSound(*Cue(B.Weapon?TEXT("CapstanReload"):TEXT("LacquerReload"),TEXT("Chamber")));
         if(B.Load==0)(B.Weapon?B.Drum:B.Clip)=Kit.Shots;
     }
     if(const int Next=Picked(Command);Next>=0 && B.Weapon!=Next)
     {
         B.Weapon=Next; B.Swap=.24f;B.Shot=0;B.Load=0;
-        if(SteamGun::Loads(Next))BellSound(*Cue(Next?TEXT("CapstanDraw"):TEXT("LacquerDraw"),TEXT("Chamber")));
+        if(Parts()){}
+        else if(SteamGun::Loads(Next))BellSound(*Cue(Next?TEXT("CapstanDraw"):TEXT("LacquerDraw"),TEXT("Chamber")));
         else BellSound(TEXT("Chamber"));
     }
     const bool Loads=SteamGun::Loads(B.Weapon);
@@ -290,7 +295,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         if(Loads)
         {
             const int Used=Kit.Shots-Ammo--;
-            BellSound(*Cue(B.Weapon?Id(TEXT("CapstanShot"),1+Used%5):Id(TEXT("LacquerShot"),1+Used),Acts[0]));
+            if(!Parts())BellSound(*Cue(B.Weapon?Id(TEXT("CapstanShot"),1+Used%5):Id(TEXT("LacquerShot"),1+Used),Acts[0]));
         }
         else BellSound(Acts[B.Weapon]);
         B.Impact=B.Focus<0?Position+View.Vector()*1030:B.Moths[B.Focus].At;

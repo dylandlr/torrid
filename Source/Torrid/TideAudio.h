@@ -33,6 +33,11 @@ public:
     // A looping voice on a component, spatialised like a cue in the machine or
     // the passing space. The caller keeps the component and stops it.
     UAudioComponent* LoopOn(const FString& Name, USceneComponent* Parent, FVector Offset, float Level, bool bMachine = true);
+    // One part of a gun in the hands, on its bone. Files are 48 kHz 16-bit: mono on the bone, stereo (the street's echo) around
+    // the player. Lead is silence before it, so the mixer times it to the sample. Warm reads the file ahead of the first use.
+    bool GunWarm(const FString& Name);
+    void GunCue(const FString& Name, USceneComponent* Gun, FName Bone, FName Group, float Lead);
+    void GunStop(FName Group, float Fade);
     void StormCall(USceneComponent* Leader);
     void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);
     void SetQuiet(bool bQuiet, bool bConversation = false);
@@ -53,9 +58,9 @@ private:
     float VolumePose(const FString& Node,float Seconds) const;
     USoundWaveProcedural* MakeWave(const FString& Name, bool bRepeat, bool bPointSource = false);
     void PlayCue(const FString& Name, const FVector* Position, USceneComponent* Parent);
-    enum class ESpace : uint8 { Step, Work, Machine, Bell, Swarm, Battle, Voice, Count };
+    enum class ESpace : uint8 { Step, Work, Machine, Bell, Swarm, Battle, Voice, Gun, Count };
     UAudioComponent* Emit(USoundWaveProcedural* Wave, ESpace Space, const FVector& Position,
-                          USceneComponent* Parent, float Level, float Pitch = 1.f);
+                          USceneComponent* Parent, float Level, float Pitch = 1.f, FName Bone = NAME_None);
     UPROPERTY(Transient) TArray<TObjectPtr<USoundAttenuation>> Profiles;
     UPROPERTY(Transient) TArray<TObjectPtr<UReverbEffect>> Rooms;
     UAudioComponent* StartLoop(const FString& Name, float Level, float Duration);
@@ -73,7 +78,7 @@ private:
     void StopCues();
 
     // Each procedural voice has its own playback cursor. Voices share immutable WAV data.
-    TMap<FString, TSharedPtr<const TArray<uint8>, ESPMode::ThreadSafe>> Clips, MonoClips;
+    TMap<FString, TSharedPtr<const TArray<uint8>, ESPMode::ThreadSafe>> Clips, MonoClips, GunClips;
     TWeakObjectPtr<UAudioComponent> Score;
     TWeakObjectPtr<UAudioComponent> Weather;
     TWeakObjectPtr<UAudioComponent> Speech;

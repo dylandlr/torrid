@@ -1,0 +1,96 @@
+{
+ "model": "eleven_text_to_sound_v3",
+ "prompt_influence": 0.6,
+ "loop": false,
+ "licence": "Made on the ElevenLabs free plan: not for commercial use, and upgrading later does not change that. Make every take again on a paid plan before Torrid is sold.",
+ "takes": {
+  "pistol_report_a": {
+   "prompt": "Single gunshot from a high-pressure steam pistol, hard dry crack, deep chest thump, short burst of escaping steam, close-mic, outdoors, no music",
+   "duration_seconds": 1.5
+  },
+  "pistol_report_b": {
+   "prompt": "Single gunshot from a high-pressure steam pistol, hard dry crack, deep chest thump, short burst of escaping steam, close-mic, outdoors, no music",
+   "duration_seconds": 1.5
+  },
+  "pistol_report_c": {
+   "prompt": "Single gunshot from a high-pressure steam pistol, hard dry crack, deep chest thump, short burst of escaping steam, close-mic, outdoors, no music",
+   "duration_seconds": 1.5
+  },
+  "latch_sheet": {
+   "prompt": "Four small brass spring latches snapping open, one after another, one second of silence between each, crisp metallic clicks, close-mic, dry room",
+   "duration_seconds": 5
+  },
+  "slide_home": {
+   "prompt": "Heavy steel pistol slide slamming home against a brass stop, four separate hits half a second apart, solid metallic clack with short ring, close-mic, dry",
+   "duration_seconds": 3
+  },
+  "vials": {
+   "prompt": "Row of small glass vials filled with liquid clinking together, then sloshing gently, delicate bright glass taps, close-mic, dry",
+   "duration_seconds": 3
+  },
+  "capstan_report_a": {
+   "prompt": "Single shot from a heavy steam-powered rotary cannon, short dry pneumatic bang with metallic punch and a clipped blast of steam, close-mic, outdoors",
+   "duration_seconds": 1.2
+  },
+  "barrels_index": {
+   "prompt": "Heavy steel gear indexing, fast ratchet clicks ending in one hard metal clank, repeated four times with half-second gaps, close-mic, dry",
+   "duration_seconds": 3
+  },
+  "relief": {
+   "prompt": "Brass pressure relief valve unscrewing with a small squeak, then a sharp hiss of steam that fades away, close-mic, dry",
+   "duration_seconds": 3
+  },
+  "capsule_jar": {
+   "prompt": "Glass jar full of small hard glass capsules, rattling as it is lifted, tilted and set down, close-mic, dry",
+   "duration_seconds": 3
+  },
+  "medium": {
+   "prompt": "Thick liquid gurgling and frothing inside a small sealed glass tank, quick surge then bubbles settling, close-mic, dry",
+   "duration_seconds": 3
+  },
+  "gloves": {
+   "prompt": "Leather glove creaking and gripping metal, coat sleeve cloth rustle, several short separate movements, close-mic foley, dry",
+   "duration_seconds": 4
+  },
+  "ticks": {
+   "prompt": "Tiny steel striker pin ticks and small spring double-clicks, eight separate clicks, light and precise, extreme close-mic, dry",
+   "duration_seconds": 4
+  },
+  "latch_shut": {
+   "prompt": "Solid steel and brass magazine latch locking shut, firm double clack, three separate times with clear gaps, close-mic, dry",
+   "duration_seconds": 3
+  },
+  "rail": {
+   "prompt": "Smooth steel rail sliding out of a metal groove, then sliding back in, two short separate scrapes, close-mic, dry",
+   "duration_seconds": 2.5
+  },
+  "street_tail": {
+   "prompt": "Echo of a single distant gunshot rolling down a stone city street, soft low rumble and slap echoes off brick walls, fading out",
+   "duration_seconds": 3
+  },
+  "hopper_set": {
+   "prompt": "Heavy glass jar set down into a steel ring, then twisted and locked with a deep catch, solid thunk and clunk, close-mic, dry",
+   "duration_seconds": 3
+  },
+  "energy": {
+   "prompt": "Low warm electric hum with a glassy shimmer, energy pulse swelling up quickly then draining away, no melody, close-mic",
+   "duration_seconds": 3
+  },
+  "capstan_reports": {
+   "prompt": "Heavy steam-powered cannon firing three separate single shots with a full second between them, short dry pneumatic bang, hard metallic punch, clipped blast of steam, close-mic, outdoors, no music",
+   "duration_seconds": 4
+  },
+  "winding": {
+   "prompt": "Hand winding a small steel ratchet lever fast, a run of about fourteen even heavy clicks speeding up, ending in one hard stop clunk, close-mic, dry room",
+   "duration_seconds": 3
+  },
+  "jar_rattle": {
+   "prompt": "Glass jar full of small hard glass capsules carried and tilted, capsules sliding and rattling against the glass the whole time, close-mic, dry room",
+   "duration_seconds": 3
+  },
+  "slide_clacks": {
+   "prompt": "Pistol slide snapping home, five separate single steel clacks with half a second of silence between each, sharp heavy metal impact with a short brass ring, close-mic, dry room",
+   "duration_seconds": 4
+  }
+ }
+}
