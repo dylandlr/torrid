@@ -51,3 +51,7 @@ In `Draw`, as the last change to the pose. It goes after the Atelier layer and a
 ```
 
 `Pose` is the reference to `Body->BoneSpaceTransforms` taken at the top of `Draw`. Any later change to a hand's rotation has to go above this call.
+
+The same call now also limits the wrist bend (see [Thenar.md](../Thenar.md)). It moves the clavicle, upper arm and forearm, never the hand. The five additions are unchanged, and `-LegacyTwist` turns both parts off.
+
+The Atelier layer must not copy the body rig's `hand_L` and `hand_R` rotations onto these arms. Their bind poses differ, so the copy folds the wrist. Replayed in Blender on the rest clip, the right wrist folded by 40 to 53 degrees.
