@@ -592,7 +592,7 @@ void ATideHUD::BellHUD()
         {
             const bool Full=K<SteamGun::Marks(Kit,B.Load,B.Weapon?B.Drum:B.Clip);
             const float X=W-160-Pitch*(Kit.Shots-K);
-            Rect(X,H-67,Pitch-4,6,Full?(B.Weapon?FLinearColor(.25f,1,.30f):Glass):VeyUI::Mute); // a thick Line closes the gaps
+            Rect(X,Full?H-67:H-63,Pitch-4,Full?6:2,Full?(B.Weapon?FLinearColor(.25f,1,.30f):Glass):VeyUI::Mute); // a spent one leaves a thin foot; a thick Line closes the gaps
         }
     }
     Text(P->bPad?(Loads?TEXT("Y   CYCLE     RT   FIRE     RB   RELOAD"):TEXT("Y   CYCLE     RT   ATTACK")):Loads?TEXT("1 - 5   SWITCH      LMB   FIRE      R   RELOAD"):TEXT("1 - 5   SWITCH      LMB   ATTACK"),W-53,H-48,20,Ivory,3,1);
