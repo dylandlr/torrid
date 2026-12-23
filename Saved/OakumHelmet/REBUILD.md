@@ -250,3 +250,12 @@ Run inside the window with the deadline kill: fit3 → shell test → views → 
 (c) Soft lighting in the stills, not hard white square reflections: a large soft-box or HDRI, so the smoky glass and the eyes show.
 (d) The next sheet includes the cushions and the neck support worn: front, side and back.
 Nothing is spent until dyl answers the card.
+
+## dyl, 04:13Z (pinned on the A side view, cheek and behind the jaw): "we can make the mask fit alot closer to the head no?"
+Answer: yes, by a per-axis fit (dyl's ask outranks the uniform-only rule, which was the coordinator's):
+- sx, sy, sz each set to the smallest value that clears his head with the inner carve, with the target outer gap 1–1.5 cm. Expected about 21 × 25 × 29 cm.
+- No local bends of the details.
+- The inner surface goes to 0.8–1.2 cm off the skin, with ear recesses, resting on the cushions.
+- His eyes stay inside the lenses; the lens openings shrink slightly rather than repeating B's bridge tear.
+- Sheet: the per-axis fit beside the reference and beside A, plus the cushions and neck support worn front, side and back, under soft lighting.
+Runs in the next Blender window; no fal spend.
