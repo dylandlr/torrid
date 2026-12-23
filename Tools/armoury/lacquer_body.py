@@ -82,7 +82,9 @@ def heal(v, f):
         i, o = np.nonzero(g)[0], np.nonzero(~g)[0]; lu = sl.splu(B[i][:, i].tocsc()); r = -(B[i][:, o] @ v[o]); v = v.copy(); v[i] = np.stack([lu.solve(r[:, k]) for k in range(3)], 1); return v
     x, y, z = v.T; keep = ((x > 156) & (np.abs(y) < 5) & (z > 17)) | (x > 170.2 + (z < -8) * (z + 8) * .33)       # front sight and muzzle rim
     N = normals(v); h = ((smooth(v, 150) - v) * N).sum(1); g = grow(big((h - smooth(h, 400) > .045) & (h > .03) & ~keep, 60), 7)
-    g |= (((x + 51) / 14) ** 2 + (y / 8.5) ** 2 < 1) & (N[:, 2] > .15) & (z > 5); v = patch(v, g)
+    g |= (((x + 51) / 14) ** 2 + (y / 8.5) ** 2 < 1) & (N[:, 2] > .15) & (z > 5)
+    t = (((x + 53) * 15 + (z - 7.5) * 12) / 369).clip(0, 1); g |= (np.hypot(x + 53 - 15 * t, z - 7.5 - 12 * t) < 2.4) & (y < -2)      # a shallow scratch at the right rear
+    v = patch(v, g)
     N = normals(v); h = ((smooth(v, 60) - v) * N).sum(1); c = big((np.abs(h - smooth(h, 200)) > .03) & (h > .02) & grow(g, 14) & ~keep, 12); v = patch(v, grow(c, 9))
     N = normals(v); p = smooth(v, 6); s = np.abs(((p - v) * N).sum(1)) < .02; v[s] = p[s]; print('healed', int(g.sum()), 'then', int(c.sum()), 'points', flush=True); return v
 
@@ -101,25 +103,30 @@ def reduce(v, f, faces):
 
 
 # Seams that cross the top and the underside: picture x at the left edge, picture x at the right edge.
+# Left view: gold joining the pools of brine, and gold filling three chips. Picture x, y, x, y, width.
+MEND = [(1370, 867, 1355, 895, 6), (1485, 803, 1506, 826, 6), (1873, 829, 1897, 869, 5), (1909, 882, 1938, 864, 5), (655, 606, 740, 612, 14), (204, 741, 240, 738, 12), (400, 672, 432, 692, 13)]
 TOP = [(597, 443), (1133, 996), (1272, None), (None, 282)]; LOW = [(688, 663), (960, 970), (1070, 1068), (1530, 1540), (1640, 1640)]
 
 
 def seams():
-    sdf = lambda m, r=8.: ((edt(m) - edt(~m)) / r * .5 + .5).clip(0, 1); Y, X = np.mgrid[:H, :W]
+    sdf = lambda m, r=8.: (cv2.GaussianBlur((edt(m) - edt(~m)).clip(-3 * r, 3 * r).astype('f'), (0, 0), 1.7) / r * .5 + .5).clip(0, 1); Y, X = np.mgrid[:H, :W]
     for name, pic, flip in (('left', 'shell_left', 0), ('right', 'shell_right_final', 1)):
         im = cv2.imread(os.path.join(VIEW, pic + '.jpg')); hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV); b, g, r = [im[..., k].astype(int) for k in range(3)]; hue = hsv[..., 0]; val = hsv[..., 2]
         warm = (hue > 6) & (hue < 30); core = warm & (r - b > 38) & (val > 85); weak = (warm & (r - b > 16) & (val > 34)).astype('uint8')
         weak = cv2.morphologyEx(weak, cv2.MORPH_CLOSE, np.ones((5, 5), 'uint8')); _, l = cv2.connectedComponents(weak); hit = np.unique(l[core]); gold = np.isin(l, hit[hit > 0])
+        gold = gold.astype('uint8')
+        for x0, y0, x1, y1, w in (() if flip else MEND): cv2.line(gold, (x0, y0), (x1, y1), 1, w)
+        gold = gold > 0
         disc = lambda d: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (d, d)); teal = (g - r > 28) & (val > 70) & (hue > 75) & (hue < 100)
         if flip:                                              # the brine shows through where the right-hand cracks meet
             deep = edt(cv2.morphologyEx(gold.astype('uint8'), cv2.MORPH_CLOSE, disc(7))) > 4.2
             for cx, cy, rad in ((590, 884, 62), (1140, 850, 46), (1035, 720, 40)): teal |= deep & ((X - cx) ** 2 + (Y - cy) ** 2 < rad ** 2)
-        both = cv2.morphologyEx((cv2.dilate(gold.astype('uint8'), disc(3)) | teal), cv2.MORPH_CLOSE, disc(23 if not flip else 13)); both = cv2.GaussianBlur(both.astype('f'), (0, 0), 1.6) > .5
+        both = cv2.morphologyEx((cv2.dilate(gold.astype('uint8'), disc(3)) | teal), cv2.MORPH_CLOSE, disc(23 if not flip else 7)); both = cv2.GaussianBlur(both.astype('f'), (0, 0), 1.6) > .5
         _, l, st, _ = cv2.connectedComponentsWithStats(both.astype('uint8')); gold = both & (st[l, 4] > 150)
-        _, l, st, _ = cv2.connectedComponentsWithStats((~gold).astype('uint8')); gold |= st[l, 4] < 260                  # no pinholes
+        _, l, st, _ = cv2.connectedComponentsWithStats((~gold).astype('uint8')); gold |= st[l, 4] < 120                  # no pinholes
         teal = cv2.GaussianBlur(teal.astype('f'), (0, 0), 2) > .45; glow = cv2.GaussianBlur(teal.astype('f'), (0, 0), 16)
         out = np.stack([glow * 1.4, sdf(teal), sdf(gold & ~teal)], 2).clip(0, 1); out = out[:, ::-1] if flip else out
-        cv2.imwrite(os.path.join(SRC, f'seams_{name}.png'), (out * 255).round().astype('uint8'))
+        cv2.imwrite(os.path.join(SRC, f'seams_{name}.png'), (out * 65535).round().astype('uint16'))
     rng = np.random.default_rng(6); h = 320                   # 320 rows cover 42.8 mm of width
     for name, pairs in (('top', TOP), ('bottom', LOW)):
         m = np.zeros((h * 4, W * 4), 'uint8')
@@ -130,7 +137,7 @@ def seams():
                 if one and ((t[q] > .55) if b is None else (t[q] < .45)): continue
                 s = max(.3, 1 - t[q] / .58) if one and b is None else max(.3, 1 - (1 - t[q]) / .58) if one else 1
                 cv2.line(m, (int(x[q] * 4), int(y[q] * 4)), (int(x[q + 1] * 4), int(y[q + 1] * 4)), 1, max(1, int(w[q] * s * 4)), cv2.LINE_8)
-        m = cv2.resize(m.astype('f'), (W, h), interpolation=cv2.INTER_AREA) > .5; o = np.zeros((h, W, 3)); o[..., 2] = sdf(m); cv2.imwrite(os.path.join(SRC, f'seams_{name}.png'), (o * 255).round().astype('uint8'))
+        m = cv2.resize(m.astype('f'), (W, h), interpolation=cv2.INTER_AREA) > .5; o = np.zeros((h, W, 3)); o[..., 2] = sdf(m); cv2.imwrite(os.path.join(SRC, f'seams_{name}.png'), (o * 65535).round().astype('uint16'))
 
 
 if __name__ == '__main__':
