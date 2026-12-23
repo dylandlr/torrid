@@ -1,15 +1,17 @@
-"""Bake Starling to game maps and export it, rigged, for Unreal.
+"""Bake one item to game maps and export it, rigged, for Unreal.
 
-python Tools/armoury/bake.py --out DIR [--size 4096] [--export-only]
-Writes T_Starling_{D,N,ORM,E}.png, SK_Starling.fbx, SK_Starling.glb.
+python Tools/armoury/bake.py --item starling --out DIR [--size 4096] [--export-only]
+Writes T_<Name>_{D,N,ORM,E}.png, SK_<Name>.fbx and SK_<Name>.glb.
 """
-import os, sys, argparse, json
+import os, sys, argparse, json, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
-import starling as T
 from math import pi
 
+ITEM = sys.argv.pop(sys.argv.index('--item') + 1) if '--item' in sys.argv else 'starling'
+if '--item' in sys.argv: sys.argv.remove('--item')
+T = importlib.import_module(ITEM); N = T.NAME
 SKIP = ('Glass',)          # stays its own translucent slot in the engine
 
 
@@ -60,16 +62,16 @@ def main():
         for m, n in nodes: m.node_tree.nodes.remove(n)
         print('baked', name, flush=True); return im
     def save(im, name): im.filepath_raw = path(name); im.file_format = 'PNG'; im.save()
-    d = bake('D', 'Base Color', data=False); save(d, 'T_Starling_D.png')
-    e = bake('E', 'Emission Color', data=False); save(e, 'T_Starling_E.png')
-    n = bake('N', None, 'NORMAL', samples=6); save(n, 'T_Starling_N.png')      # OpenGL, +Y up
+    d = bake('D', 'Base Color', data=False); save(d, f'T_{N}_D.png')
+    e = bake('E', 'Emission Color', data=False); save(e, f'T_{N}_E.png')
+    n = bake('N', None, 'NORMAL', samples=6); save(n, f'T_{N}_N.png')      # OpenGL, +Y up
     ro, me_, ao = bake('R', 'Roughness'), bake('M', 'Metallic'), bake('AO', None, 'AO', samples=12)
     px = lambda im: np.array(im.pixels[:], 'f').reshape(-1, 4)
     q = px(ro); q[:, 1] = q[:, 0]; q[:, 0] = px(ao)[:, 0]; q[:, 2] = px(me_)[:, 0]; q[:, 3] = 1
-    orm = bpy.data.images.new('ORM', a.size, a.size, alpha=False); orm.colorspace_settings.name = 'Non-Color'; orm.pixels.foreach_set(q.ravel()); save(orm, 'T_Starling_ORM.png')
+    orm = bpy.data.images.new('ORM', a.size, a.size, alpha=False); orm.colorspace_settings.name = 'Non-Color'; orm.pixels.foreach_set(q.ravel()); save(orm, f'T_{N}_ORM.png')
 
     # Two slots only: one baked opaque, one glass.
-    M = bpy.data.materials.new('M_Starling'); M.use_nodes = True; nt = M.node_tree; b = nt.nodes['Principled BSDF']
+    M = bpy.data.materials.new(f'M_{N}'); M.use_nodes = True; nt = M.node_tree; b = nt.nodes['Principled BSDF']
     def tex(im): t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; return t
     nt.links.new(tex(d).outputs[0], b.inputs['Base Color']); sep = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(tex(orm).outputs[0], sep.inputs[0])
     nt.links.new(sep.outputs[1], b.inputs['Roughness']); nt.links.new(sep.outputs[2], b.inputs['Metallic'])
@@ -79,26 +81,26 @@ def main():
     glass = [i for i, m in enumerate(mats) if m.name in SKIP]; new = np.isin(slot, glass).astype('i')
     G = bpy.data.materials['Glass']; G.name = 'M_ArmouryGlass'; me.materials.clear(); me.materials.append(M); me.materials.append(G)
     me.polygons.foreach_set('material_index', new); me.update()
-    bpy.ops.wm.save_as_mainfile(filepath=path('Starling_Baked.blend'))
-    json.dump({'triangles': len(me.loop_triangles), 'px_per_cm': round(float(density)), 'uv_use': round(float(area), 3)}, open(path('Starling.json'), 'w'), indent=1)
+    bpy.ops.wm.save_as_mainfile(filepath=path(f'{N}_Baked.blend'))
+    json.dump({'triangles': len(me.loop_triangles), 'px_per_cm': round(float(density)), 'uv_use': round(float(area), 3)}, open(path(f'{N}.json'), 'w'), indent=1)
 
 
 def export(out):
     """Rebuild the clips on the baked model and write both files. Cheap, so clip edits need no new bake."""
     path = lambda n: os.path.join(out, n)
-    bpy.ops.wm.open_mainfile(filepath=path('Starling_Baked.blend'))
-    r, body = bpy.data.objects['SK_Starling'], bpy.data.objects['SM_Starling']
+    bpy.ops.wm.open_mainfile(filepath=path(f'{N}_Baked.blend'))
+    r, body = bpy.data.objects[f'SK_{N}'], bpy.data.objects[f'SM_{N}']
     r.animation_data_clear()
     for x in list(bpy.data.actions): bpy.data.actions.remove(x)
-    info = T.clips(r); bpy.ops.wm.save_mainfile()
+    info = T.clips(r); bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile()
     for o in bpy.context.selected_objects: o.select_set(False)
     r.select_set(True); body.select_set(True); bpy.context.view_layer.objects.active = r
-    bpy.ops.export_scene.fbx(filepath=path('SK_Starling.fbx'), use_selection=True, object_types={'ARMATURE', 'MESH'}, add_leaf_bones=False, bake_anim=True,
+    bpy.ops.export_scene.fbx(filepath=path(f'SK_{N}.fbx'), use_selection=True, object_types={'ARMATURE', 'MESH'}, add_leaf_bones=False, bake_anim=True,
                              bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False, bake_anim_simplify_factor=0, mesh_smooth_type='FACE', use_tspace=True,
                              apply_scale_options='FBX_SCALE_NONE', path_mode='STRIP')
-    bpy.ops.export_scene.gltf(filepath=path('SK_Starling.glb'), use_selection=True, export_animation_mode='ACTIONS', export_image_format='JPEG', export_jpeg_quality=92)
-    data = json.load(open(path('Starling.json'))); data.update({'bones': len(r.data.bones), 'clips': info['clips'], 'note_hz': info['note_hz'], 'recoil_mm': info['recoil_mm']})
-    json.dump(data, open(path('Starling.json'), 'w'), indent=1)
+    bpy.ops.export_scene.gltf(filepath=path(f'SK_{N}.glb'), use_selection=True, export_animation_mode='ACTIONS', export_image_format='JPEG', export_jpeg_quality=92)
+    data = json.load(open(path(f'{N}.json'))); data.update({'bones': len(r.data.bones), 'clips': info['clips'], 'note_hz': info['note_hz'], 'recoil_mm': info['recoil_mm']})
+    json.dump(data, open(path(f'{N}.json'), 'w'), indent=1)
 
 
 if '--export-only' in sys.argv:

@@ -73,11 +73,11 @@ def starling_steel(nt, b):
     bump(nt, b, noise(nt, 1200, 2, .6, (1, 8, 8)), .07, .00003)
 
 
-def egg(nt, b):
-    """Vitreous enamel, the blue of a starling's egg, crazed and chipped at the rims."""
-    n = noise(nt, 18); c = ramp(nt, n, [(.3, (.070, .270, .290)), (.7, (.150, .400, .400))])
+def egg(nt, b, lo=(.070, .270, .290), hi=(.150, .400, .400), fleck=(.060, .035, .022)):
+    """Vitreous enamel, crazed and chipped at the rims. The default is a starling's egg."""
+    n = noise(nt, 18); c = ramp(nt, n, [(.3, lo), (.7, hi)])
     s = noise(nt, 210, 2, .5); sp = ramp(nt, s, [(.655, g(0)), (.68, g(1))])
-    a = mix(nt, sp, c, (.060, .035, .022)); e = edges(nt, .9); a = mix(nt, e, a, (.23, .12, .06))
+    a = mix(nt, sp, c, fleck); e = edges(nt, .9); a = mix(nt, e, a, (.23, .12, .06))
     nt.links.new(a.outputs[2], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = .16; b.inputs['Coat Weight'].default_value = .6; b.inputs['Coat Roughness'].default_value = .06
     bump(nt, b, noise(nt, 40, 3), .12, .0003)
@@ -124,6 +124,8 @@ def paint(col, rough=.5):
 
 def build():
     material('Plumage', starling_steel); material('Egg', egg); material('Walnut', walnut); material('Glass', glass)
+    material('Sunrise', lambda n, b: egg(n, b, (.42, .045, .012), (.72, .150, .022), (.16, .012, .010)))
+    material('Blackened', metal((.050, .046, .044), (.016, .015, .016), (.42, .36, .28), (.26, .5)))
     material('Brass', metal((.60, .36, .11), (.20, .10, .035), (.86, .62, .27)))
     material('Bronze', metal((.25, .125, .050), (.065, .034, .018), (.58, .34, .14), (.30, .56)))
     material('Copper', metal((.62, .24, .105), (.17, .070, .035), (.90, .45, .24)))

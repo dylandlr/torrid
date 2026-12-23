@@ -13,7 +13,8 @@ from roster import GUNS
 from kit import *
 import surfaces
 
-GUN = GUNS['Starling']
+NAME = 'Starling'
+GUN = GUNS[NAME]
 BORE = GUN.bore * 500; TRAVEL = GUN.barrel * 1000            # radius and length, mm
 TINE = (120.0, 3.0)                                          # free length, thickness, mm
 STEP = 24.0                                                  # degrees between feathers
@@ -188,24 +189,24 @@ def model():
     plate('Trigger', smoothloop([(-17, -24), (-9, -24), (-9, -32), (-13, -40), (-11, -47), (-14, -48), (-18, -41), (-17, -32)], 6), 5.5, 'Steel', bone='trigger', bevel=1.1, seg=3)
 
 
-def rig():
-    arm = bpy.data.armatures.new('Starling'); o = bpy.data.objects.new('SK_Starling', arm); bpy.context.collection.objects.link(o)
+def rig(name=NAME, bones=BONES):
+    arm = bpy.data.armatures.new(name); o = bpy.data.objects.new('SK_' + name, arm); bpy.context.collection.objects.link(o)
     bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode='EDIT')
-    for n, (h, t, p) in BONES.items():
+    for n, (h, t, p) in bones.items():
         b = arm.edit_bones.new(n); b.head = Vector(h) * MM; b.tail = Vector(t) * MM; b.roll = 0
         if p: b.parent = arm.edit_bones[p]
     bpy.ops.object.mode_set(mode='OBJECT')
     return o
 
 
-def bind(rigged, meshes):
+def bind(rigged, meshes, name=NAME):
     """Each part follows exactly one bone. Join them into one skinned mesh."""
     for m in meshes:
         g = m.vertex_groups.new(name=m['bone']); g.add(range(len(m.data.vertices)), 1, 'REPLACE')
     for q in bpy.context.selected_objects: q.select_set(False)
     for m in meshes: m.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]; bpy.ops.object.join()
-    body = bpy.context.view_layer.objects.active; body.name = body.data.name = 'SM_Starling'
+    body = bpy.context.view_layer.objects.active; body.name = body.data.name = 'SM_' + name
     body.parent = rigged; body.modifiers.new('Rig', 'ARMATURE').object = rigged
     return body
 
@@ -277,10 +278,10 @@ def clips(o):
     return {'note_hz': note, 'recoil_mm': kick['travel'] * 1000, 'home_s': kick['home'], 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': COCK}
 
 
-def build():
+def build(shape=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene; sc.render.fps = FPS; sc.unit_settings.system = 'METRIC'
-    surfaces.build(); model()
+    surfaces.build(); (shape or model)()
     parts = [o for o in bpy.data.objects if o.type == 'MESH']
     names = {o.name: o['bone'] for o in parts}
     return parts, names
