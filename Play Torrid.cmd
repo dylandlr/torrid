@@ -1,11 +1,13 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if not defined UE_ROOT set "UE_ROOT=C:\Program Files\Epic Games\UE_5.9"
+if exist "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" if exist "Binaries\Win64\UnrealEditor-Torrid.dll" goto editor
 if exist "Builds\Windows\Torrid.exe" (
     start "" "Builds\Windows\Torrid.exe" -windowed -ResX=1600 -ResY=900
     exit /b
 )
-if not defined UE_ROOT set "UE_ROOT=C:\Program Files\Epic Games\UE_5.9"
+if not exist "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" exit /b 1
 if not exist "Binaries\Win64\UnrealEditor-Torrid.dll" (
     powershell -NoProfile -File "%~dp0Tools\Build.ps1"
     if errorlevel 1 (
@@ -13,4 +15,6 @@ if not exist "Binaries\Win64\UnrealEditor-Torrid.dll" (
         exit /b 1
     )
 )
+if not exist "Binaries\Win64\UnrealEditor-Torrid.dll" exit /b 1
+:editor
 start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Torrid.uproject" -game -windowed -ResX=1600 -ResY=900 -NoSplash -NoLiveCoding

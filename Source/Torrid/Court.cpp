@@ -7,6 +7,10 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureCube.h"
+#if WITH_EDITOR
+#include "StaticMeshCompiler.h"
+#include "TextureCompiler.h"
+#endif
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
@@ -145,12 +149,26 @@ void ATidePawn::InitCourt()
     InitOptics();
     auto* Dome=Court::New<UStaticMeshComponent>(this);
     BoroughSky=Dome;
-    Dome->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+    auto* SphereMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    auto* SkySurface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Court/M_Sky.M_Sky"));
+    auto* Sunset=LoadObject<UTextureCube>(nullptr,TEXT("/Game/Court/qwantani_sunset_puresky_4k.qwantani_sunset_puresky_4k"));
+#if WITH_EDITOR
+    // The sky pass skips the ordinary fallback material. Finish only the dome's
+    // assets before publishing its scene proxy, even on a cold editor launch.
+    UStaticMesh* Meshes[]={SphereMesh};
+    UTexture* Maps[]={Sunset};
+    if(SphereMesh) FStaticMeshCompilingManager::Get().FinishCompilation(Meshes);
+    if(Sunset) FTextureCompilingManager::Get().FinishCompilation(Maps);
+    if(SkySurface) SkySurface->EnsureIsComplete();
+    if(!SphereMesh || !Sunset || !SkySurface || !SkySurface->IsComplete())
+        UE_LOG(LogTemp,Error,TEXT("TORRID SKY Missing dome asset or incomplete M_Sky shader"));
+#endif
+    Dome->SetStaticMesh(SphereMesh);
     Dome->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Dome->SetCastShadow(false);
     Dome->SetReverseCulling(true);
     Dome->SetRelativeScale3D(FVector(2000));
-    Sky=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Court/M_Sky.M_Sky")),this);
+    Sky=UMaterialInstanceDynamic::Create(SkySurface,this);
     Dome->SetMaterial(0,Sky);
     Dome->RegisterComponent();
     Sky->SetScalarParameterValue(TEXT("Yaw"),72);
@@ -167,7 +185,7 @@ void ATidePawn::InitCourt()
     auto* Air=Court::New<USkyLightComponent>(this);
     Ambient=Air;
     Air->SourceType=SLS_SpecifiedCubemap;
-    Air->SetCubemap(LoadObject<UTextureCube>(nullptr,TEXT("/Game/Court/qwantani_sunset_puresky_4k.qwantani_sunset_puresky_4k")));
+    Air->SetCubemap(Sunset);
     Air->SetSourceCubemapAngle(72);
     Air->SetLightColor(FLinearColor(.53f,.72f,1));
     Air->SetIntensity(.48f);

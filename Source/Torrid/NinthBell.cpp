@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "VeyUI.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "SteamPistol.h"
@@ -426,70 +427,194 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
 void ATideHUD::BellHUD()
 {
     using namespace Chimes;
-    auto& B=P->Bell;
-    FLinearColor White(.95f,.9f,.78f),Amber(1,.62f,.23f),Blue(.19f,.95f,1),Dark(.003f,.005f,.009f),Red(1,.18f,.07f);
-    float C=W*.5f,M=H*.5f;
+    const auto& B=P->Bell;
+    const auto Ivory=VeyUI::Paper,Brass=VeyUI::Brass,Glass=VeyUI::Active,Night=VeyUI::Deep;
+    const VeyUI::Instrument Trim{*this,Unit};
+    const float C=.5f*W,M=.5f*H;
+    const FString Trial=B.Workshop==1?TEXT("Counterpoint"):B.Workshop==2?TEXT("The spindle"):
+        B.Workshop==3?TEXT("Lost seconds"):TEXT("The Ninth Bell");
     if(B.Result || B.Paused)
     {
-        Wash(0,0,W,H,Dark,.98f,.56f);
-        Text(B.Paused?(B.Workshop==1?TEXT("Counterpoint"):B.Workshop==2?TEXT("The spindle"):B.Workshop==3?TEXT("Lost seconds"):TEXT("The Ninth Bell")):B.Result<0?TEXT("The clock falls silent"):TEXT("The bell rings true"),122,M-143,60,White,2);
-        Text(FString::Printf(TEXT("%d of 9 clock moths broken"),B.Kills),124,M-42,26,Amber,2);
-        if(B.Result>0&&!B.Practice)Text(B.Workshop?TEXT("Return to the workshop to collect your Ninth Bell bonus."):TEXT("Return to keep the bell seal and prime the basin pump."),124,M+7,25,White,2);
-        Text(B.Paused?(P->bPad?TEXT("Menu   Resume      View   Leave"):TEXT("Esc   Resume        V   Leave")):
-            B.Result<0?(P->bPad?TEXT("A   Retry       View   Leave"):TEXT("Enter   Retry       V   Leave")):
-            P->bPad?TEXT("A   Return"):TEXT("Enter   Return"),124,M+100,23,White);
+        const bool Lost=B.Result<0;
+        const auto Accent=Lost?FLinearColor(1,.21f,.115f):B.Paused?Brass:Glass;
+        const float X=.088f*W;
+        // Leave the arena visible behind the swinging bell.
+        Trim.Art(1,0,0,W,H,.54f);
+        Wash(0,0,W,H,Night,.98f,.15f);
+        Trim.Brush(W*.42f,M-105,W*.78f,230,VeyUI::Fade(Lost?VeyUI::Red:VeyUI::Steel,.83f),-23,1);
+        Trim.Icon(7,W*.832f,M,H*1.07f,.97f,Lost?26.f:-19.f);
+        Trim.Brush(X-87,M-241,555,59,VeyUI::Fade(Accent,.94f),-1);
+        const FString StateText=B.Paused?TEXT("INTERMISSION"):Lost?TEXT("DEFEAT"):TEXT("VICTORY");
+        Text(StateText+TEXT("      /      ")+Trial.ToUpper(),X,M-226,23,Night,3);
+        const FString Heading=B.Paused?Trial:Lost?TEXT("The clock falls silent"):TEXT("The bell rings true");
+        float Size=91;
+        const float Measure=Text(Heading,0,0,Size,Ivory,2,0,true);
+        if(Measure>W*.51f)Size*=W*.51f/Measure;
+        Text(Heading,X-4,M-156,Size,Ivory,2);
+        Line(X,M-28,X+552,M-28,VeyUI::Fade(Brass,.53f));
+        for(int I=0;I<9;++I)
+            Jewel(X+8+I*25+(I/3)*10,M+20,7,I<B.Kills?Accent:VeyUI::Mute,I<B.Kills);
+        Text(FString::Printf(TEXT("%d OF 9 CLOCK MOTHS BROKEN"),B.Kills),X+280,M+5,23,Ivory,3);
+        if(B.Result>0 && !B.Practice)
+            Wrap(B.Workshop?TEXT("Return to the workshop to collect your Ninth Bell bonus."):
+                TEXT("Return to keep the bell seal and prime the basin pump."),X,M+66,664,27,Ivory,2);
+        const FString Action=B.Paused?(P->bPad?TEXT("MENU     RESUME"):TEXT("ESC     RESUME")):
+            Lost?(P->bPad?TEXT("A     RETRY"):TEXT("ENTER     RETRY")):
+            P->bPad?TEXT("A     RETURN"):TEXT("ENTER     RETURN");
+        Trim.Brush(X-56,M+173,338,74,Ivory,-2,1);
+        Text(Action,X+109,M+194,25,Night,3,.5f);
+        if(B.Paused || Lost)Text(P->bPad?TEXT("VIEW     LEAVE"):TEXT("V     LEAVE"),X+304,M+194,25,Ivory,3);
         return;
     }
-    Wash(0,0,W,143,Dark,.85f,0,true);
-    Wash(0,H-202,W,202,Dark,0,.96f,true);
-    if(B.Damage>0) Wash(0,0,W,H,Red,.92f*B.Damage,0,true);
-    if(B.Freeze>0) Wash(0,0,W,H,Blue,.16f,0,true);
-    Text(TEXT("The Ninth Bell"),48,27,32,White,2);
-    Text(FString::Printf(TEXT("Flight %d / 3      %d of 9"),FMath::Max(1,B.Wave),B.Kills),W-50,35,21,White,0,1);
-    if(B.HintTime>0) Text(B.Hint,C,43,23,White,2,.5f);
-    bool Danger=false;
-    for(int i=0;i<4;i++)
+    Wash(0,0,W,161,Night,.69f,0,true);
+    Wash(0,H-180,W,180,Night,0,.94f,true);
+    if(B.Damage>0)Wash(0,0,W,H,FLinearColor(1,.055f,.014f),.96f*B.Damage,0,true);
+    if(B.Freeze>0)Wash(0,0,W,H,Glass,.17f,0,true);
+
+    // Two opposed scales share one pivot. The syringe counts stay beside their respective reserves.
+    const float DX=109,DY=103;
+    constexpr int Rad=67;
+    Trim.Brush(-90,25,557,148,VeyUI::Fade(Night,.94f),-2,1);
+    // A spun brass bezel and a recessed enamel face. Keep marks in logical pixels.
+    const auto InkBlack=FLinearColor(.004f,.008f,.011f),Bronze=FLinearColor(.23f,.10f,.036f);
+    const auto Glint=FLinearColor(.98f,.81f,.45f),Scarlet=FLinearColor(.97f,.085f,.032f);
+    auto Bearing=[](float Degrees)
     {
-        auto& T=B.Moths[i]; if(T.Health<=0)continue;
-        bool Charge=T.Mode==2||T.Mode==3;
-        Danger|=Charge;
+        const float Radians=FMath::DegreesToRadians(Degrees);
+        return FVector2f(FMath::Cos(Radians),FMath::Sin(Radians));
+    };
+    auto Spoke=[&](float Degrees,float Start,float Finish,FLinearColor Tint,float Weight)
+    {
+        const auto A=Bearing(Degrees);
+        Line(DX+A.X*Start,DY+A.Y*Start,DX+A.X*Finish,DY+A.Y*Finish,Tint,Weight);
+    };
+    auto Arc=[&](float Radius,float Start,float Finish,FLinearColor Tint,float Weight)
+    {
+        if(Finish<=Start)return;
+        const int Segments=FMath::Max(2,FMath::CeilToInt((Finish-Start)*Radius/295.f));
+        auto A=Bearing(Start);
+        for(int I=1;I<=Segments;++I)
+        {
+            const auto D=Bearing(Start+(Finish-Start)*I/Segments);
+            Line(DX+A.X*Radius,DY+A.Y*Radius,DX+D.X*Radius,DY+D.Y*Radius,Tint,Weight);
+            A=D;
+        }
+    };
+    // Each horizontal strip is a different shade of enamel under the glass.
+    for(int I=-Rad;I<=Rad;++I)
+    {
+        const float Extent=FMath::Sqrt(float(Rad*Rad-I*I));
+        const float T=(Rad-I)/float(2*Rad);
+        Rect(DX-Extent,DY+I,2*Extent,1.2f,InkBlack+(VeyUI::Steel-InkBlack)*(T*T*.82f));
+    }
+    Arc(Rad,0,360,InkBlack,11);
+    Arc(Rad,0,360,Bronze,7);
+    Arc(Rad+2,178,356,VeyUI::Brass,2);
+    Arc(Rad+2,203,276,Glint,2);
+    Arc(Rad-2,8,145,VeyUI::Brass,2);
+    Arc(Rad-5,0,360,InkBlack,3);
+    Arc(Rad-6,0,360,VeyUI::Fade(Glint,.52f),1);
+    for(float Angle:{47.f,137.f,227.f,317.f})
+    {
+        Spoke(Angle,Rad-3,Rad+3,InkBlack,7);
+        Spoke(Angle,Rad-2,Rad+2,VeyUI::Brass,5);
+        Spoke(Angle,Rad-2,Rad+2,Bronze,1);
+    }
+    const float MaxLife=(P->Has(TEXT("rigger"))&&!B.Practice?120.f:100.f)+
+        (!B.Practice && !B.Workshop && P->Has(TEXT("chime3"))?15.f:0.f);
+    const float Life=FMath::Clamp(B.Life/MaxLife,0.f,1.f);
+    const float Charge=FMath::Clamp(B.Flux*.01f,0.f,1.f);
+    for(int K=0;K<2;++K)
+    {
+        const float Start=K?5.f:185.f;
+        const float Level=K?Charge:Life;
+        const auto Colour=K?Glass:Scarlet;
+        Arc(49,Start,Start+170,InkBlack,15);
+        Arc(49,Start,Start+170*Level,Colour,10);
+        Arc(52,Start,Start+170*Level,VeyUI::Fade(Ivory,.54f),1.7f);
+        for(int I=0;I<=20;++I)Spoke(Start+8.5f*I,I%5?55:52,59,I%5?Brass:Ivory,I%5?1:2);
+        Spoke(Start+170*Level,38,57,Ivory,3);
+    }
+    Trim.Icon(8,DX,DY,79);
+    Line(182,100,365,100,VeyUI::Fade(Brass,.51f));
+    Text(FString::Printf(TEXT("%.0f"),B.Life),188,50,39,Ivory,3);
+    Text(FString::Printf(TEXT("%.0f"),B.Flux),188,103,39,Ivory,3);
+    Text(TEXT("VITALITY"),255,48,20,Ivory,3);
+    Text(TEXT("CHARGE"),255,103,20,Glass,3);
+    Text(FString::Printf(TEXT("%s   Tonic  %d"),P->bPad?TEXT("Down"):TEXT("H"),B.Flasks),255,73,17,Brass);
+    Text(FString::Printf(TEXT("%s   Dew  %d"),P->bPad?TEXT("Up"):TEXT("G"),B.Drops),255,128,17,Brass);
+    Trim.Brush(W-390,18,461,118,VeyUI::Fade(Night,.85f),2,1);
+    Trim.Icon(7,W-76,79,95,1,-14);
+    Text(Trial,W-132,34,34,Ivory,2,1);
+    Text(FString::Printf(TEXT("FLIGHT  %d / 3     %d OF 9"),FMath::Max(1,B.Wave),B.Kills),W-133,82,21,Brass,3,1);
+    if(B.HintTime>0)
+    {
+        Trim.Brush(C-351,20,702,66,VeyUI::Fade(Night,.82f),-1);
+        Text(B.Hint,C,36,24,Ivory,2,.5f);
+    }
+    bool Danger=false;
+    for(const auto& T:B.Moths)
+    {
+        if(T.Health<=0)continue;
+        const bool Rush=T.Mode==2||T.Mode==3;
+        Danger|=Rush;
         FVector2D Pt;
         if(!PlayerOwner->ProjectWorldLocationToScreen(T.At,Pt,true))continue;
         Pt/=Unit;
-        if(Pt.X<41||Pt.X>W-41||Pt.Y<95||Pt.Y>H-124)continue;
-        float Y=Pt.Y-54;
-        Rect(Pt.X-36,Y,72,5,Dark);
-        Rect(Pt.X-36,Y,72*T.Health/T.Max,4,T.Flash>0?White:Charge?Red:Amber);
+        if(Pt.X<49||Pt.X>W-49||Pt.Y<131||Pt.Y>H-119)continue;
+        const float X=Pt.X,Y=Pt.Y-53;
+        Line(X-37,Y,X+37,Y,InkBlack,8);
+        Line(X-35,Y,X-35+70*T.Health/T.Max,Y,T.Flash>0?Ivory:Rush?Scarlet:Brass,4);
+        for(int S:{-1,1})Jewel(X+40*S,Y,3,Rush?Scarlet:Glint,true);
     }
-    if(Danger)Text(P->bPad?TEXT("A   Slip"):TEXT("Space   Slip"),C,M+90,25,Red,0,.5f);
-    FLinearColor Mark=B.Hit?Red:B.Focus>=0?Blue:White;
+    if(Danger)
+    {
+        Trim.Brush(C-128,M+74,256,54,VeyUI::Red,-1);
+        Text(P->bPad?TEXT("A    SLIP"):TEXT("SPACE    SLIP"),C,M+85,25,Ivory,3,.5f);
+    }
+    const auto Mark=B.Hit?Scarlet:B.Focus>=0?Glass:Ivory;
     for(int D:{-1,1})
     {
         Line(C+7*D,M,C+16*D,M,Mark,2);
         Line(C,M+7*D,C,M+16*D,Mark,2);
-        if(B.Hit)for(int E:{-1,1})Line(C+9*D,M+9*E,C+19*D,M+19*E,White,2);
+        if(B.Hit)for(int E:{-1,1})Line(C+9*D,M+9*E,C+19*D,M+19*E,Ivory,2);
     }
-    Text(FString::Printf(TEXT("Vitality  %.0f"),B.Life),49,H-132,21,White);
-    Rect(49,H-98,286,6,Dark);Rect(49,H-98,286*B.Life/(P->Has(TEXT("rigger"))&&!B.Practice?120:100),6,Amber);
-    Text(FString::Printf(TEXT("Charge  %.0f"),B.Flux),49,H-86,20,White);
-    Rect(49,H-53,286,5,Dark);Rect(49,H-53,2.86f*B.Flux,5,Blue);
-    Text(Names[B.Weapon],W-48,H-137,34,White,2,1);
+    Jewel(C,M,2,Mark,true);
+    Text(Names[B.Weapon],W-54,H-123,41,Ivory,2,1);
+    for(int K=0;K<5;++K)Jewel(W-57-(4-K)*19,H-64,5,B.Weapon==K?Glass:Brass,B.Weapon==K);
     const bool Loads=SteamGun::Loads(B.Weapon);
     if(Loads)
     {
         // One mark for each ampoule or capsule.
         const auto& Kit=SteamGun::Kit(B.Weapon);
-        const float Pitch=B.Weapon?10:14;
-        for(int i=0;i<Kit.Shots;i++)
+        const float Pitch=B.Weapon?9:14;
+        for(int K=0;K<Kit.Shots;++K)
         {
-            const bool Full=i<SteamGun::Marks(Kit,B.Load,B.Weapon?B.Drum:B.Clip);
-            Rect(W-48-Pitch*(Kit.Shots-i)+4,H-60,Pitch-4,5,Full?(B.Weapon?FLinearColor(.25f,1,.30f):Blue):Dark);
+            const bool Full=K<SteamGun::Marks(Kit,B.Load,B.Weapon?B.Drum:B.Clip);
+            const float X=W-160-Pitch*(Kit.Shots-K);
+            Line(X,H-64,X+Pitch-4,H-64,Full?(B.Weapon?FLinearColor(.25f,1,.30f):Glass):VeyUI::Mute,5);
         }
     }
-    Text(P->bPad?(Loads?TEXT("Y   Cycle     RT   Fire     RB   Reload"):TEXT("Y   Cycle     RT   Attack")):Loads?TEXT("1 – 5   Switch      LMB   Fire      R   Reload"):TEXT("1 – 5   Switch      LMB   Attack"),W-48,H-85,19,White,0,1);
-    Text(P->bPad?FString::Printf(TEXT("Down   Tonic %d     Up   Dew %d"),B.Flasks,B.Drops):FString::Printf(TEXT("H   Tonic %d      G   Dew %d"),B.Flasks,B.Drops),W-48,H-51,18,Amber,0,1);
-    Text(B.Freeze>0?TEXT("Time held"):P->bPad?TEXT("X   Still 40       LT   Toll 55       A   Slip 16"):TEXT("F   Still 40       RMB   Toll 55       Space   Slip 16"),C,H-88,21,B.Freeze>0?Blue:White,0,.5f);
-    Text(P->bPad?TEXT("Menu   Pause"):TEXT("Esc   Pause"),C,H-49,16,White,0,.5f);
+    Text(P->bPad?(Loads?TEXT("Y   CYCLE     RT   FIRE     RB   RELOAD"):TEXT("Y   CYCLE     RT   ATTACK")):Loads?TEXT("1 - 5   SWITCH      LMB   FIRE      R   RELOAD"):TEXT("1 - 5   SWITCH      LMB   ATTACK"),W-53,H-48,20,Ivory,3,1);
+    if(B.Freeze>0)
+    {
+        Trim.Brush(C-178,H-132,356,67,Night,-2);
+        Text(TEXT("TIME HELD"),C,H-119,28,Glass,3,.5f);
+        Line(C-90,H-77,C-90+60*B.Freeze,H-77,Glass,3);
+    }
+    else
+    {
+        for(int K=0;K<3;++K)
+        {
+            const TCHAR* Keys[]={TEXT("F"),TEXT("RMB"),TEXT("SPACE")};
+            const TCHAR* Pad[]={TEXT("X"),TEXT("LT"),TEXT("A")};
+            const auto Colour=B.Flux>=Cost[K]?Glass:VeyUI::Mute;
+            const float X=C+(K-1)*180;
+            Jewel(X,H-99,5,Colour,B.Flux>=Cost[K]);
+            Text(FString::Printf(TEXT("%s   %s   %.0f"),P->bPad?Pad[K]:Keys[K],Arts[K],Cost[K]).ToUpper(),X,H-83,21,Ivory,3,.5f);
+        }
+    }
+    Text(P->bPad?TEXT("MENU   PAUSE"):TEXT("ESC   PAUSE"),46,H-49,20,Brass,3);
 }
 
 // The captured demo steers the actual pawn, never changes enemy health.

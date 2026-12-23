@@ -1,0 +1,79 @@
+/* Vey for the Net Wharf collection and its embedded reader, recorder and bird test. */
+@media screen and (forced-colors:none) {
+  :root {
+    --paper:var(--vey-paper);--ink:var(--vey-ink);--green:var(--vey-night);
+    --gold:var(--vey-brass);--rust:var(--vey-red);--line:#b9a981;--dim:#505855;
+    --body:var(--vey-body);--sans:var(--vey-label);
+    --rail:linear-gradient(116deg,#203c49,#101f2c 88%);
+    --inset:inset 0 0 0 3px #10222e,inset 0 0 0 4px #dfb97135;
+  }
+  ::selection {background:#21565e;color:white}
+  :is(header,dialog) ::selection {background:var(--vey-active);color:var(--vey-deep)}
+  h1,h2,h3,.logo,#testimonytitle,#filmTitle {font-family:var(--vey-heading)}
+  .navlink,.mini,.eyebrow,.mode,.group,.meter,.indexnum,.down,#trialtitle {
+    font-family:var(--vey-label);font-weight:500;letter-spacing:.1em;
+  }
+  header#start {
+    color:var(--vey-bone);background:linear-gradient(120deg,#1a3341,var(--vey-night) 51%,var(--vey-deep));
+    border-bottom:3px double var(--vey-brass);
+  }
+  .mast {border-color:var(--vey-line)}
+  .logo {letter-spacing:.23em; font-size:1.5rem;font-weight:400;gap:.65rem}
+  .logo svg {display:none}
+  .logo::before {
+    content:"";width:46px;height:46px;flex:none;
+    background:url("mark.svg") center/contain no-repeat;
+  }
+  .intro h1 em {color:var(--vey-brass)}
+  .intro p {color:var(--vey-bone)}
+  .mast .navlink:hover,.testfoot button:hover {color:var(--vey-active)}
+  .cover .mark,.indexnum {background:#0b1a26ed;color:var(--vey-brass);border-color:currentColor}
+  .cta,.presslink,#roll,#punch,.ctrl,.chip,.zoom,.plateTab,#find,select {border-radius:0}
+  .cta:not(.alt),#roll {
+    color:var(--vey-night);background:linear-gradient(120deg,#f1d59a,#d5aa5c);
+    border-color:var(--vey-brass);box-shadow:inset 0 0 0 3px #e3bc72,inset 0 0 0 4px #8e672f;
+  }
+  .cta:not(.alt):hover,#roll:hover {background:#ffe1a8}
+  .cta.alt,.ctrl,.zoombar button,#showFilm {
+    background:var(--vey-panel);color:var(--vey-bone);border-color:var(--vey-hair);
+  }
+  .cta.alt:hover,.ctrl:hover:enabled,.zoombar button:hover,#showFilm:hover {
+    background:var(--vey-steel);border-color:var(--vey-active);color:var(--vey-active);
+  }
+  .ctrl[aria-pressed=true],.ctrl[aria-pressed=true]:hover:enabled {
+    background:var(--vey-paper);border-color:var(--vey-brass);color:var(--vey-ink);
+  }
+  #find,select {background-color:#fff9e9;border-color:#958667;color:var(--vey-ink)}
+  #find::placeholder {color:var(--dim)}
+  .chip:hover {background:#e5d8ba}
+  .chip[aria-pressed=true],#punch,.presslink,#swap {
+    background:var(--vey-panel);color:var(--vey-bone);box-shadow:var(--inset);
+  }
+  .chip[aria-pressed=true],#swap:hover,.presslink:hover,#punch:hover {
+    background:var(--vey-night);color:var(--vey-active);
+  }
+  .card:hover .indexnum,.card:focus-visible .indexnum {background:var(--vey-active);color:var(--vey-deep)}
+  .card:hover .name,.card:focus-visible .name {color:var(--vey-red)}
+  .thumb {background-color:var(--vey-deep)}
+  dialog,.readbar,.zoombar {color:var(--vey-bone)}
+  .readbar,.zoombar {background:var(--rail);border-color:var(--vey-hair)}
+  #inspection,#pan,#images,.imgbox,#plates,#film[open],#loadingFilm,#witness {background:var(--vey-deep)}
+  #legend,#voting {background:linear-gradient(118deg,#faf3df,#ede0c4);color:var(--vey-ink)}
+  .frame figcaption,.studyCaption,#filmGuide,.testimony {background:var(--vey-panel)}
+  .plateTab[aria-pressed=true] {border-color:var(--vey-active)}
+  .plateTab[aria-pressed=true] span {background:var(--vey-active);color:var(--vey-deep)}
+  .seat[aria-pressed=true] {background:var(--vey-panel);border-color:var(--vey-deep);color:var(--vey-active)}
+  .seat[aria-pressed=true] span {color:var(--vey-bone)}
+  #playhead {accent-color:var(--vey-active)}
+  #filmStops button[aria-pressed=true] {color:var(--vey-active);box-shadow:inset 0 -2px currentColor}
+  #witnesscaption {color:var(--vey-bone)}
+  .testfoot {border-color:var(--vey-line)}
+  :is(header,dialog) :focus-visible {outline-color:var(--vey-active)}
+  #voting :focus-visible,#legend :focus-visible,main :focus-visible {outline-color:#1d6266}
+  @media(max-width:650px) {
+    .logo {font-size:1rem;gap:.35rem;letter-spacing:.14em}
+    .logo::before {width:30px;height:30px}
+    .mast,.mastlinks {flex-wrap:wrap}
+    .mast {row-gap:.55rem}
+  }
+}
