@@ -568,7 +568,8 @@
     // Shown where she let go of it, the cart rolls to its place over RollLength seconds (0.8 m/s, at least 2 s),
     // turning from her heading to the row's as it goes. Each step is taken only if the cart's footprint there stays
     // CartRollClear from the player and from every resident; otherwise it holds where it is and tries again next
-    // frame, so it never rolls into anyone. It becomes solid only once it stands in its place.
+    // frame, so it never rolls into anyone. It is solid at each step where that closes no way (RollSolid), and its
+    // parked solid replaces that once it stands in its place.
     // 0.32 m, past the corner of the 0.22 m padded solid each step adds (0.311 m off the footprint), so no one is ever
     // inside the solid it puts down.
     static constexpr double CartRollClear=.32;
