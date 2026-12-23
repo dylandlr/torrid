@@ -65,7 +65,11 @@ def part(m, src, channels, x, y):
 def glass(m, lit):
     """Settings the marched boxes share. What they return already carries its own cover, hence the blend."""
     props(m.asset, blend_mode=BLEND.BLEND_ALPHA_COMPOSITE, disable_depth_test=True, use_translucency_vertex_fog=False)
-    if lit: props(m.asset, translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    if lit:
+        # The box's own normals turn at its edges, so its floor took the sky's blue and its far wall the street's gold, with a hard line between
+        # (first film, 23 Dec 2026). Every pixel faces the eye instead, and only this lighting mode reads a normal.
+        props(m.asset, translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_VOLUMETRIC_DIRECTIONAL, tangent_space_normal=False)
+        m.outputs[MP.MP_NORMAL] = m.node('CameraVectorWS', 160, 560)
 
 
 def liquid(m):
@@ -74,7 +78,8 @@ def liquid(m):
                                           Deep=(.0010, .018, .0030), Mid=(.010, .33, .030), Hot=(.30, 1.05, .16), Thick=1, Back=0, Clock=0))}
     s = shader(m, gunfx.LIQUID, 4, pins)
     m.outputs[MP.MP_EMISSIVE_COLOR] = m.binary('Multiply', 0, 0, part(m, s, 'rgb', -250, 0), m.node('ScalarParameter', -250, 160, parameter_name='Bright', default_value=2.))
-    m.outputs[MP.MP_OPACITY] = part(m, s, 'a', -250, 300)
+    # The rest of the glass's reflection still shows through, or the window looks painted on.
+    m.outputs[MP.MP_OPACITY] = m.binary('Multiply', 0, 300, part(m, s, 'a', -250, 300), m.node('ScalarParameter', -250, 420, parameter_name='Veil', default_value=.82))
 
 
 def fog(m, grey, cover, tint, glow=None):

@@ -96,7 +96,7 @@ def pulse(m,e,base,metal):
     rest=m.node('VertexInterpolator',-1700,1500);mat.wire(m.node('PreSkinnedPosition',-1900,1500),rest)
     pins={'E':e,'Base':base,'Metal':metal,'Rest':rest}
     for j,(pin,name,value) in enumerate((('Ahead','PulseAhead',(1.,0.,0.)),('From','PulseFrom',(74.5,9.4,-2.)),('Front','PulseFront',-1.),('Power','PulsePower',0.),('Slow','PulseRest',-1.),
-                                         ('SlowPower','PulseRestPower',0.),('Swell','PulseSwell',0.),('Charge','PulseCharge',1.),('Clock','PulseClock',0.))):
+                                         ('SlowPower','PulseRestPower',0.),('Swell','PulseSwell',0.),('Charge','PulseCharge',1.),('Clock','PulseClock',0.),('Gain','PulseGain',1.))):
         pins[pin]=(m.node('VectorParameter',-1700,1620+90*j,parameter_name=name,default_value=ue.LinearColor(*value,0.)) if isinstance(value,tuple)
                    else m.node('ScalarParameter',-1700,1620+90*j,parameter_name=name,default_value=value))
     shader=m.node('Custom',-1200,1500,description='Heat in the cracks',code=gunfx.PULSE,inputs=[props(ue.CustomInput(),input_name=k) for k in pins],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)

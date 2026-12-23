@@ -4,8 +4,9 @@
 // that was just used, runs the seams to the drum behind the barrel, and swells with the beat of the reeds. With no charge left there is no light.
 // E: the baked glow. Base, Metal: the baked surface. P: where this point sits on the resting gun, mm, X to the muzzle, Y left, Z up.
 // From: the ampoule being used. Front: how far the pulse has run, 0 at the glass, 1 at the drum. Power: its strength.
+// Gain: how loud the pulse is against the scene, on its teal and never its white, so a bright street gets more colour and not more glare.
 // Rest, RestPower: the same for the slow pulse between shots. Swell: the reeds' beat, 0 to 1. Charge: share of ampoules left.
-float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,float Power,float Rest,float RestPower,float Swell,float Charge,float Clock)
+float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,float Power,float Rest,float RestPower,float Swell,float Charge,float Clock,float Gain)
 {
     float3 Drum=float3(-27.,0.,-3.);
     float a=length(P-From),b=length(P-Drum),Whole=length(From-Drum);
@@ -20,5 +21,5 @@ float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,
     float Gold=saturate(Metal*2.-1.)*smoothstep(.45,.70,(Base.r-Base.b)/max(Base.r,.02))*smoothstep(.10,.30,Base.r);
     float3 Cold=E*(.10+.75*Charge)*(.75+.5*Crawl*.8);
     float3 Hot=float3(.10,1.,.82),White=float3(.75,1.,.92);
-    return Cold+Teal*Crawl*(Hot*Live*2.2+White*Live*Live*.55)+Gold*(Hot*Live*.55+White*Live*Live*.35)*Crawl;
+    return Cold+Teal*Crawl*(Hot*Live*2.2*Gain+White*Live*Live*.55)+Gold*(Hot*Live*.55*Gain+White*Live*Live*.35)*Crawl;
 }

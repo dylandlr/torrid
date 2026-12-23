@@ -105,7 +105,7 @@ namespace GunFX
                 M->SetVectorParameterValue(TEXT("Deep"),G?Param(.0010,.018,.0030):Param(.0006,.020,.024));
                 M->SetVectorParameterValue(TEXT("Mid"),G?Param(.010,.33,.030):Param(.004,.27,.24));
                 M->SetVectorParameterValue(TEXT("Hot"),G?Param(.30,1.05,.16):Param(.18,.95,.85));
-                Pool->Box=Box(P,L.Gun,M,-1); // under the gun's own glass
+                Pool->Box=Box(P,L.Gun,M,1); // over the gun's own glass: under it the street's reflection washed the liquid out to grey. Veil lets some back.
                 Pools.Add(MoveTemp(Pool));
                 return true;
             };
@@ -188,7 +188,7 @@ namespace GunFX
             {
                 const int32 Used=FMath::Clamp(L.Fired-1,0,5),Next=FMath::Clamp(L.Fired,0,5);
                 const bool Hot=Fire<.5;
-                double Front=Hot?FMath::Min(Fire/.145,1.6):-1,Power=Hot?1.5*std::exp(-FMath::Max(0.,Fire-.12)/.10):0,Swell=Fire<3?Ring(Fire):0,Slow=.42*Charge*(L.Shot>=.45?Ease(L.Shot,.45,.8):0);
+                double Front=Hot?FMath::Min(Fire/.145,1.6):-1,Power=Hot?1.5*std::exp(-FMath::Max(0.,Fire-.12)/.10):0,Swell=Fire<3?Ring(Fire):0,Slow=.21*Charge*(L.Shot>=.45?Ease(L.Shot,.45,.8):0);
                 if(Loading)
                 {
                     // seams_light, reeds_wake: the new rail's latch shuts at 1.55 and the light runs back along the cracks.
@@ -196,7 +196,7 @@ namespace GunFX
                 }
                 M->SetVectorParameterValue(TEXT("PulseFrom"),Param(VialX(Loading?0:Hot?Used:Next),VialY,-2));
                 const TPair<const TCHAR*,double> Values[]={{TEXT("PulseFront"),Front},{TEXT("PulsePower"),Power},{TEXT("PulseRest"),FMath::Fmod(L.Clock,1.8)/1.8*1.5-.1},{TEXT("PulseRestPower"),Slow},
-                    {TEXT("PulseSwell"),Swell},{TEXT("PulseCharge"),Charge},{TEXT("PulseClock"),FMath::Fmod(L.Clock,512.)}};
+                    {TEXT("PulseSwell"),Swell},{TEXT("PulseGain"),3.},{TEXT("PulseCharge"),Charge},{TEXT("PulseClock"),FMath::Fmod(L.Clock,512.)}};
                 for(const auto& Item:Values)M->SetScalarParameterValue(Item.Key,float(Item.Value));
             }
         }

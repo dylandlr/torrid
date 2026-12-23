@@ -1,7 +1,7 @@
 # What the guns show when they fire
 
 The moving green fluid in the Capstan, the pulse in the Black Lacquer, the steam at the muzzle, the wake, and the hit.
-Not compiled in Unreal yet. The previews use the same shader files and the same liquid code as the game.
+They compile and run in Unreal (first film 23 Dec 2026). The previews use the same shader files and the same liquid code as the game.
 
 ## What each effect stands for
 
@@ -42,6 +42,14 @@ The model has not been compared with a full flow solver, and waves that break ar
 three-dimensional air flow around it, on 5 mm cells in a box 1.12 m long. A smoke ring runs ahead and the jet breaks up behind it. The game
 keeps 48 moments of the volume, so it can be seen from any side. Left out: the pressure wave. Cells are as wide as the bore's radius, so
 the first 5 cm are coarse; the silver thread is drawn there instead. Air is 10 C and 95 % damp, a wet night street. Drier air clears it faster.
+
+## What the first Unreal film changed
+
+- The muzzle steam's lower half was blue, with a hard straight line. The steam is drawn on the far sides of a box, and each side was lit by its own normal: the floor by the sky, the far wall by the street. Now every pixel is lit as if it faced the eye.
+- The ooze and the ampoules looked grey, because the glass's reflection of the street lay on top. The liquid is now drawn over the glass, and `Veil` lets 18 % of what lies behind it show through.
+- The pulse was lost against the lit street. `PulseGain` makes its teal three times louder and leaves its white alone; the slow pulse at rest comes out half again as strong.
+
+These causes are read from the film, not measured in the editor.
 
 ## Building it
 
