@@ -331,7 +331,7 @@ namespace GunFX
             if(auto* Glow=Lit.Get())
             {
                 // The Capstan fires six times a second, so each of its lights is weaker, or the street would flicker.
-                LitAge=0;LitPeak=(G?2.6:6.)*LitGain;
+                LitAge=0;LitPeak=(G?8.:48.)*LitGain;
                 Glow->SetWorldLocation(From+Way*25);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
             }
             auto& W=Wakes[NextWake++%UE_ARRAY_COUNT(Wakes)];
