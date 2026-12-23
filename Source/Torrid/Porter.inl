@@ -8,6 +8,7 @@
     UProceduralMeshComponent *Cart=nullptr,*IceCarried=nullptr,*IceLanded=nullptr;
     UPrimitiveComponent* PorterStand=nullptr;
     FTransform PorterFrame;
+    V PorterCentre=V::ZeroVector,PorterAxis=V(1.,0.);    // the Moth pitch's centre and axis her frame was made from
     double PorterStart=0.,PorterSpeed=.56,PorterLast=0.,PorterHeld=0.,PorterWaitSince=0.,PorterParkSince=0.;
     int PorterOverlaps=0,PorterBrushes=0,PorterWaits=0;
     uint64 PorterCounted=MAX_uint64;    // the GFrameCounter her overlap frames were last counted in
@@ -15,6 +16,12 @@
     V PorterAt=V::ZeroVector,CartAt=V::ZeroVector;
     double CartYaw=0.;
     int CartWay=-1;
+    // The cart rolling from where she let go of it to its parking place (ParkCart): the pose it left, the seconds of
+    // the roll done and the roll's length, and the wall-clock time of the last step. Until round 14 it jumped 2.4 m
+    // and turned 90 degrees in one frame.
+    bool CartRolling=false;
+    V RollFrom=V::ZeroVector;
+    double RollYawFrom=0.,RollDone=0.,RollLength=0.,RollLast=0.;
     // The cells round the parked cart's place that reach the edge of CartLeavesWay's window by gaps at least twice
     // CartWide across: bit 1 with the cart's block in place, bit 2 without it. Read once a seating, like CartWay.
     TArray<uint8> CartRoom;
@@ -280,19 +287,28 @@
     {
         return FTransform(FRotator(0,Yaw,0),Z(X,Y,H)*100.)*PorterFrame;
     }
+    // What stands on the street (her and the cart) follows the ground under it. Her frame is set at the pitch centre's
+    // height, and the shore undulates by up to about 4 cm a metre, so along her 24 m haul a fixed height left the
+    // pulled cart sunk to its hubs (round 13's Morning film, 104 to 106 s). The plan, the holds and the sweeps are
+    // all in the pitch's plane and are unchanged.
+    FTransform PorterGround(double X,double Y,double Yaw)const
+    {
+        const V Q=PorterCentre+PorterAxis*X+Left(PorterAxis)*Y;
+        return PorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre));
+    }
     void RetirePorter()
     {
         for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
         if(Porter.IsValid())Porter->DestroyComponent();
         StopExchange();ExchangeStart=0.;
-        Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;PorterGone=false;PorterDue=false;
+        Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;CartRolling=false;PorterGone=false;PorterDue=false;
         CartShown=false;CartWay=-1;CartRoom.Reset();
         PorterRound=FPorterRound();PorterResting=false;PorterSeatSince=0.;PorterStillHeld=0.;PorterLeftAs=TEXT("none");
     }
     // Every place the cart is put, shown or hidden, goes through here, so its pose is known to the overlap count.
     void PutCart(double X,double Y,double Yaw,bool Show)
     {
-        Cart->SetRelativeTransform(PorterPlace(X,Y,Yaw));
+        Cart->SetRelativeTransform(PorterGround(X,Y,Yaw));
         Cart->SetVisibility(Show);
         CartAt=V(X,Y);CartYaw=Yaw;CartShown=Show;
     }
@@ -343,6 +359,7 @@
             RetirePorter();
             PorterPhase=GMarketPhase;PorterStand=B->Mesh;
             PorterFrame=FTransform(FRotator(0,Z(Stall->Axis,0).Rotation().Yaw,0),Z(Stall->Centre-B->Site,Height(Stall->Centre))*100.);
+            PorterCentre=Stall->Centre;PorterAxis=Stall->Axis;
             PorterName=PorterRegisterName();
             if(GMarketPhase==MarketEvening)return;
             // The cart: parked at the row end at midday, walked in each morning. It is made hidden where it will first
@@ -380,7 +397,7 @@
         PorterSpeed=1.0028/FMath::Max(.3,double(PorterWalk->GetPlayLength()));
         auto* C=NewObject<USkeletalMeshComponent>(Pawn);
         C->SetupAttachment(B->Mesh);
-        C->SetRelativeTransform(PorterPlace(SeatX,WalkY,-90.));
+        C->SetRelativeTransform(PorterGround(SeatX,WalkY,-90.));
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->SetCanEverAffectNavigation(false);
         C->SetSkeletalMesh(Body);
@@ -493,12 +510,40 @@
     // Never parked onto or beside the player, and never where its solid would close a way: while they stand within
     // PorterClear of its footprint the cart stays where it is, passable, and the parking is tried again each frame
     // (TendPorter), also after she has left. At midday it is first shown here, so it is never drawn onto them either.
+    // Shown where she let go of it, the cart rolls to its place over RollLength seconds (0.8 m/s, at least 2 s),
+    // turning from her heading to the row's as it goes. Each step is taken only if the cart's footprint there stays
+    // CartRollClear from the player and from every resident; otherwise it holds where it is and tries again next
+    // frame, so it never rolls into anyone. It becomes solid only once it stands in its place.
+    static constexpr double CartRollClear=.3;
     void ParkCart()
     {
         if(!Cart || PorterParked)return;
         auto* B=Blocks.Find({-12,4});
         const FSpindle* Stall=MothPitch();
         if(!B || !Stall || !CartClear(*Stall) || !CartWay)return;
+        const double Now=FPlatformTime::Seconds();
+        if(CartShown && !CartRolling && ((CartAt-V(CartX,CartY)).Size()>.02 || FMath::Abs(CartYaw)>.5))
+        {
+            CartRolling=true;RollFrom=CartAt;RollYawFrom=CartYaw;RollDone=0.;RollLast=Now;
+            RollLength=FMath::Max(2.,(CartAt-V(CartX,CartY)).Size()/.8);
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter cart rolls %.2f m to its place over %.1f s"),(CartAt-V(CartX,CartY)).Size(),RollLength);
+        }
+        if(CartRolling)
+        {
+            const double RollStep=FMath::Min(Now-RollLast,.1),RollTo=FMath::Min(RollDone+RollStep,RollLength);
+            RollLast=Now;
+            const double RollEase=FMath::SmoothStep(0.,1.,RollTo/RollLength);
+            const V RollAt=FMath::Lerp(RollFrom,V(CartX,CartY),RollEase);
+            const double RollYaw=FMath::Lerp(RollYawFrom,0.,RollEase);
+            bool RollBlocked=CartGap(PorterLocal(*Stall,Here),RollAt.X,RollAt.Y,RollYaw)<CartRollClear;
+            for(int I=0;I<Pawn->StreetPeople.Num() && !RollBlocked;++I)
+                if(PorterResident(I) && CartGap(PorterLocal(*Stall,PorterResidentAt(I)),RollAt.X,RollAt.Y,RollYaw)<CartRollClear)RollBlocked=true;
+            if(RollBlocked)return;
+            RollDone=RollTo;
+            if(RollTo<RollLength){PutCart(RollAt.X,RollAt.Y,RollYaw,true);return;}
+            CartRolling=false;
+            UE_LOG(LogTemp,Display,TEXT("MOTH porter cart parked after rolling"));
+        }
         PutCart(CartX,CartY,0.,true);
         B->Solid.Add(CartBox(*Stall));
         PorterParked=true;
@@ -925,10 +970,13 @@
             }
             PorterBeat=Stage==3;
             // The rig looks down its local +Y like Brine's: a yaw of zero walks along +X.
-            Porter->SetRelativeTransform(PorterPlace(X,Y,Yaw-90.));
+            Porter->SetRelativeTransform(PorterGround(X,Y,Yaw-90.));
             PorterAt=Next;
             PorterPose=Pose;
-            if(IceCarried)IceCarried->SetVisibility(Carrying);
+            // While she pulls the cart her hands are on its handles, so the block rides in the bed (DrawCart draws it
+            // there) and the one in her hands is shown only once she lets go. The sweeps still reckon it where she would
+            // carry it, as before. Round 13's film showed it floating at her chest while she pulled.
+            if(IceCarried)IceCarried->SetVisibility(Carrying && !Pulling);
             if(Pulling && Cart)PutCart(X-1.25,Y,90.,true);
             if(PorterResting){PorterResting=false;UE_LOG(LogTemp,Display,TEXT("MOTH porter takes the ice up at stage %d"),PorterStage);}
             // Her way round: the step out moves on with her, and once she is back on her own path it is done.
