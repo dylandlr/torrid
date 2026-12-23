@@ -99,7 +99,9 @@ def config_of(module):
     return m.group(1) if m else 'Development'
 
 # ---------------------------------------------------------------- processes
-WATCH=re.compile(r'^(unrealeditor|blender)',re.I)  # UnrealEditor.exe, UnrealEditor-Cmd.exe, blender.exe, blender-launcher.exe
+# blender-mcp.exe is the Blender connector's helper (an idle stdio server), not Blender: round 13's Morning bench was
+# marked contended by two of them alone. Blender itself, when that connector drives it, is blender.exe and still counts.
+WATCH=re.compile(r'^(unrealeditor|blender(?!-mcp))',re.I)  # UnrealEditor.exe, UnrealEditor-Cmd.exe, blender.exe, blender-launcher.exe
 def processes():
     """([(pid, parent pid, image name)] for every process, method), or (None, method) if the table cannot be read."""
     if os.name=='nt':
