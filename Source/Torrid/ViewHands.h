@@ -14,6 +14,7 @@ namespace ViewHands
     constexpr double Pi=3.14159265358979323846;
     constexpr double Stride=1.36;  // m walked for each footstep, the same as the step sound
     constexpr double HandFov=70.;  // degrees across. The hands keep it whatever the player sets for the city
+    constexpr double HandScale=1.; // 1 is off, until values have been compared against a wall in Unreal
     inline double Clamp(double A,double Lo,double Hi){return A<Lo?Lo:A>Hi?Hi:A;}
     inline double Ease(double T,double A,double B){T=Clamp((T-A)/(B-A),0,1);return T*T*(3-2*T);}
     inline double Mix(double A,double B,double K){return A+(B-A)*K;}
