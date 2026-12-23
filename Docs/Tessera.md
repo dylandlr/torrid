@@ -62,6 +62,8 @@ python -B Tools/tessera_review.py
 python -B Tools/tessera_review.py --maps
 ```
 
+For the [Thenar hands](Thenar.md), set `$env:TORRID_PALM='Thenar'` before `Tools/tessera_fit.py` and import with `./Tools/ImportTessera.ps1 -Hand Thenar`. Its files go to `Art/Tessera/Thenar`. A sleeve built today, for either hand, has six weight groups instead of the eight in the weight report above, because it follows the forearm and never the hand. Every rebuild gives the FBX a new hash, so delete `SK_TesseraThenar` in the project before importing a rebuilt one.
+
 The nine shared Patina maps can be recovered from the editor, so the Blender scene works without a copy of the earlier art directory. A checkout with only the nine independent hand and Tessera sources checks those nine and retains the existing 18-map report. Use the importer without `-Verify` only in a project missing the Tessera assets. The importer reuses meshes and textures at occupied paths. Use a fresh destination for a revised mesh.
 
 The following commands create a separate development package and isolated captures in a fresh checkout. They refuse to overwrite existing package and take directories. The two control commands can be skipped if the Nacre captures already exist. Use explicit switches. The comparison rejects mismatched player, route or resolution.
