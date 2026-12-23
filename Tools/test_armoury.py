@@ -98,6 +98,59 @@ class Trial(unittest.TestCase):
             if r['weapon'] in (0, 4): self.assertGreaterEqual(r['reloads'], 3, r); self.assertGreaterEqual(r['low'], 0, r)
 
 
+class Shot(unittest.TestCase):
+    """The game's shots in the air, SteamShot.h, compiled without the engine."""
+    CODE = r"""
+#include <cstdio>
+#include <initializer_list>
+#include "SteamShot.h"
+using namespace SteamShot;
+int main(){for(int K:{0,4}){
+ for(double D:{7.,10.3,30.,60.}){FShot S;S.Slot=K;S.Way={0,Load(K).Speed,0};while(S.At.Y<D)Fly(S,1e-4);printf("t%d_%g %.6f\nv%d_%g %.4f\nz%d_%g %.6f\n",K,D,S.Age,K,D,Size(S.Way),K,D,-S.At.Z);}
+ double Far=0;for(int F:{30,60,144}){FShot A,B;A.Slot=B.Slot=K;A.Way=B.Way={0,Load(K).Speed,0};for(int I=0;I<F;++I)Fly(A,1./F);for(int I=0;I<2000;++I)Fly(B,1/2000.);Far=std::fmax(Far,Size(A.At-B.At));}printf("frames%d %.9f\n",K,Far);
+ double Worst=0;for(double R:{1.,3.,7.,15.,24.})for(double H:{-1.,0.,4.}){const V T{.3,R,H};FShot S;S.Slot=K;S.At=Muzzle(K)*.01;S.Way=Aim(K,S.At,T);double Near=9;for(int I=0;I<4000;++I){Fly(S,5e-5);Near=std::fmin(Near,Size(S.At-T));}Worst=std::fmax(Worst,Near);}printf("aim%d %.6f\n",K,Worst);
+ // A 10 cm target crossing at 10 m/s, met at every frame rate where a fine simulation meets it.
+ for(int F:{30,60,120}){FShot S;S.Slot=K;S.Way={0,Load(K).Speed,0};double T=2,When=0;for(int I=0;I<F&&T>1;++I){const V A=S.At;Fly(S,1./F);const double X=-.4+10.*I/F;T=Meet(A,S.At,{X,7,0},{X+10./F,7,0},.05);When=(I+T)/F;}printf("meet%d_%d %.6f\n",K,F,T<=1?When:-1);}
+ FStrike X;X.Slot=K;X.Serial=9;X.Normal={0,-1,0};X.Way={3,150,-1};FDrop D[32];const int N=Splash(X,D,32);double M=0,E=0,In=1;for(int I=0;I<N;++I){const double G=Load(K).Density*4*Pi/3*std::pow(D[I].Radius,3);M+=G;E+=.5*G*Dot(D[I].Way,D[I].Way);In=std::fmin(In,Dot(D[I].Way,X.Normal));}
+ printf("drops%d %d\nmass%d %.9f\nshare%d %.4f\nout%d %.4f\nsplash%d %d\n",K,N,K,M,K,N?E/(.5*Load(K).Fluid*Dot(X.Way,X.Way)):0,K,In,K,Burst(X).Splash);
+}
+ FShot P;P.Way={0,166,0};Plan(P,[](const V& A,const V& B,V& At,V& Face){const double T=(20-A.Y)/(B.Y-A.Y);if(T<0||T>1)return false;At=A+(B-A)*T;Face={0,-1,0};return true;});FShot G=P;Fly(G,G.End);printf("plan %.6f\n",Size(G.At-P.Stop));
+ printf("shell %.6f\n",(Pi/6*std::pow(1.05,3)-Capsule.Fluid*1e6/Capsule.Density)*7.8+Capsule.Fluid*1e3);
+}"""
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil, subprocess, tempfile
+        cc = shutil.which('g++') or shutil.which('clang++')
+        if not cc: raise unittest.SkipTest('needs a C++ compiler')
+        with tempfile.TemporaryDirectory() as t:
+            Path(t, 's.cpp').write_text(cls.CODE); subprocess.run([cc, '-std=c++17', '-O1', '-Wall', '-Wno-unused', '-I', os.path.join(ROOT, 'Source/Torrid'), t + '/s.cpp', '-o', t + '/s'], check=True)
+            cls.n = {a: float(b) for a, b in (l.split() for l in subprocess.run([t + '/s'], capture_output=True, text=True, check=True).stdout.splitlines())}
+
+    def test_flight_matches_the_notes(self):
+        """Docs/Armoury/Ballistics.md worked these out separately, with a constant drag coefficient of 0.5."""
+        for d, t, v in ((7, .043, 160), (10.3, .064, 157), (30, .197, 140), (60, .430, 119)):
+            self.assertAlmostEqual(self.n[f't0_{d:g}'] / t, 1, delta=.012); self.assertAlmostEqual(self.n[f'v0_{d:g}'] / v, 1, delta=.01)
+
+    def test_frame_rate_does_not_change_the_flight(self):
+        for k in (0, 4): self.assertLess(self.n[f'frames{k}'], 1e-4)
+
+    def test_shots_go_where_the_eye_looks(self):
+        for k in (0, 4): self.assertLess(self.n[f'aim{k}'], .01)
+
+    def test_no_shot_passes_through_a_moving_target(self):
+        for k in (0, 4):
+            r = [self.n[f'meet{k}_{f}'] for f in (30, 60, 120)]; self.assertGreater(min(r), 0); self.assertLess(max(r) - min(r), 2e-4)
+
+    def test_walls_are_met_where_they_were_planned(self): self.assertLess(self.n['plan'], .05)
+
+    def test_capsule_weighs_what_the_solver_says(self): self.assertAlmostEqual(self.n['shell'], 2.6, delta=.02)
+
+    def test_splash_keeps_its_fluid_and_its_energy(self):
+        self.assertEqual((self.n['drops0'], self.n['drops4'], self.n['splash4']), (0, 32, 1)); self.assertAlmostEqual(self.n['mass4'], .00038, places=8)
+        self.assertLess(self.n['share4'], .34); self.assertGreater(self.n['out4'], 0)
+
+
 class Fit(unittest.TestCase):
     """The moving parts of the lacquer pistol must clear its body through recoil and reload."""
     def test_moving_parts_clear_the_body(self):
