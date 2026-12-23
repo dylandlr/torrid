@@ -364,3 +364,29 @@ Local copies of all profiles: `Previews/Studio/GASPTest/*profile*`.
   changed, no Atelier/SK_Rigger pipeline change. The throwaway project
   (`Documents/Unreal Projects/GASPThrowaway`, 7.6 GB plus 0.5 GB of copied
   Oakum assets) is the only artefact outside this branch and can be deleted.
+
+### Step 6 retry (2026-12-23, 00:35Z and 01:05Z): real heads track
+
+Both retries used a *copy* of the Blender master in the worktree's own
+`Saved/GASPTest/`, Blender at below-normal priority, skin faces only, shape
+keys and armature removed, static FBX, imported as a StaticMesh into the
+throwaway project, then `create_identity_from_mesh` (default output location
+beside the mesh), `promote_and_track_camera_frame` with the automatic front
+view, `conform_identity_face`.
+
+| Head | Source object | Vertices kept | Tracker | Conform |
+|---|---|---|---|---|
+| Orso | `Art/Moth/Orso.blend`, `SK_Orso` (materials Head, VeyFace, Brow) | 166,904 | contours on the automatic view, first try | solved |
+| OakumLeather | Codex's `Oakum Leather.blend`, `OC / Seed3D HD` (material OC_Oakum) | 101,197 | contours on the automatic view, first try | solved |
+
+So the earlier failure was the input, not the pipeline: a face plate
+(`SK_Rigger_Face`) has no head silhouette for the tracker; a complete head
+with neck tracks at once. Identities `ID_SM_OrsoHead` and
+`ID_SM_OakumLeatherHead` sit at the `AutoRigged` gate ("ready for rig
+generation"). A Body part was added to each (the autorig button needs a
+Body part and a Body Type preset); the cloud step `Mesh to MetaHuman`
+(`generate_identity_rig`) runs under the owner's Epic account and is left to
+dyl. Two housekeeping notes: `create_identity_from_mesh` refuses an explicit
+output name even when the path is empty, so use the default location; and
+an unfocused editor crawls at 3 fps until `bThrottleCPUWhenNotForeground` is
+switched off on the live settings object.
