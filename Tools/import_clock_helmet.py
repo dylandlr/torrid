@@ -2,7 +2,7 @@
 Run through Tools/ImportClockHelmet.ps1 (UnrealEditor-Cmd -run=pythonscript). Prints CLOCKHELMET_OK at the end.
 Rules: the helmet binds to Oakum's EXISTING skeleton (used by reference); no /Game package is ever saved;
 only new packages under /OakumClockHelmet/ are saved. If the skeleton or bind pose do not match, stop."""
-import hashlib, os, sys
+import hashlib, math, os, sys
 import unreal
 
 ROOT = os.environ.get('TORRID_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,6 +15,7 @@ EXPECT = {  # SHA-256 prefixes given by the coordinator
     'T_HelmetFar_Color.png': '89d71c22a948', 'T_HelmetFar_Normal.png': '20e4708d69d5', 'T_HelmetFar_ORM.png': '9be44457a43a',
     'T_HelmetLOD2_Color.png': '58aa6c3c8c04', 'T_HelmetLOD2_Normal.png': '462153afadd5', 'T_HelmetLOD2_ORM.png': '60a78240be9a'}
 TEXSETS = [('T_Helmet', 'LOD0'), ('T_HelmetFar', 'LOD1'), ('T_HelmetLOD2', 'LOD2')]
+TRIANGLES = [71002, 20391, 4927]
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log
 
@@ -95,16 +96,20 @@ master = new_asset('M_ClockHelmet', DEST + '/Materials', unreal.Material, unreal
 if DEST + '/Materials/M_ClockHelmet' in CREATED:       # build the graph only once
     col = mel.create_material_expression(master, unreal.MaterialExpressionTextureSampleParameter2D, -500, -200)
     col.set_editor_property('parameter_name', 'Color')
+    col.set_editor_property('texture', textures[('LOD0', 'Color')])
     orm = mel.create_material_expression(master, unreal.MaterialExpressionTextureSampleParameter2D, -500, 100)
     orm.set_editor_property('parameter_name', 'ORM')
+    orm.set_editor_property('texture', textures[('LOD0', 'ORM')])
     orm.set_editor_property('sampler_type', unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
     nrm = mel.create_material_expression(master, unreal.MaterialExpressionTextureSampleParameter2D, -500, 400)
     nrm.set_editor_property('parameter_name', 'Normal')
+    nrm.set_editor_property('texture', textures[('LOD0', 'Normal')])
     nrm.set_editor_property('sampler_type', unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
     mel.connect_material_property(col, 'RGB', unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(orm, 'G', unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(orm, 'B', unreal.MaterialProperty.MP_METALLIC)
     mel.connect_material_property(nrm, 'RGB', unreal.MaterialProperty.MP_NORMAL)
+    mel.set_base_material_usage(master, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
     mel.recompile_material(master)
 
 instances = {}
@@ -130,10 +135,12 @@ if fresh_lens:
     mel.connect_material_property(const(0.16, -400, 100), '', unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(const(0.25, -400, 200), '', unreal.MaterialProperty.MP_SPECULAR)
     mel.connect_material_property(const(0.0, -400, 300), '', unreal.MaterialProperty.MP_METALLIC)
+mel.set_base_material_usage(lens, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
 mel.recompile_material(lens)
 
 # 3. skeletal mesh on the existing skeleton; LOD1/LOD2 imported as its LODs
 ui = unreal.FbxImportUI()
+ui.set_editor_property('automated_import_should_detect_type', False)
 ui.set_editor_property('import_mesh', True)
 ui.set_editor_property('import_as_skeletal', True)
 ui.set_editor_property('mesh_type_to_import', unreal.FBXImportType.FBXIT_SKELETAL_MESH)
@@ -144,12 +151,14 @@ ui.set_editor_property('import_animations', False)
 ui.set_editor_property('create_physics_asset', False)
 sk = ui.get_editor_property('skeletal_mesh_import_data')
 sk.set_editor_property('import_morph_targets', False)
+sk.set_editor_property('normal_import_method', unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS)
 sk.set_editor_property('update_skeleton_reference_pose', False)   # never touch the shared skeleton's bind pose
 t = unreal.AssetImportTask()
 t.set_editor_property('filename', os.path.join(SRC, 'SK_Helmet_LOD0.fbx'))
 t.set_editor_property('destination_path', DEST)
 t.set_editor_property('destination_name', 'SK_Helmet')
 t.set_editor_property('options', ui)
+t.set_editor_property('factory', unreal.FbxFactory())
 t.set_editor_property('automated', True)
 t.set_editor_property('replace_existing', True)
 t.set_editor_property('save', False)
@@ -161,36 +170,73 @@ if mesh.get_editor_property('skeleton') != skel:
     fail('imported mesh is not on the existing skeleton')
 sms = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
 for i, f in ((1, 'SK_Helmet_LOD1.fbx'), (2, 'SK_Helmet_LOD2.fbx')):
-    r = sms.import_lod(mesh, i, os.path.join(SRC, f))      # API name to confirm in UE 5.9 at run time
+    r = sms.import_lod(mesh, i, os.path.join(SRC, f))
     if r != i:
         fail(f'LOD{i} import returned {r}')
-log('CLOCKHELMET mesh lods %d' % mesh.get_lod_num())
+log('CLOCKHELMET mesh lods %d' % sms.get_lod_count(mesh))
 
-# 4. material slots: lens slot -> smoky glass; every LOD gets its own helmet slot
-mats = list(mesh.get_editor_property('materials'))
-lens_slots = [i for i, m in enumerate(mats) if any(w in str(m.get_editor_property('material_slot_name')).lower() for w in LENS_WORDS)]
-if not lens_slots:
-    fail('no lens material slot found in the FBX (expected a slot named like lens/glass/smoky)')
-for i in lens_slots:
-    mats[i].set_editor_property('material_interface', lens)
-helmet_slot = {}
-for lod in ('LOD0', 'LOD1', 'LOD2'):
-    m = unreal.SkeletalMaterial()
-    m.set_editor_property('material_interface', instances[lod])
-    m.set_editor_property('material_slot_name', 'Helmet_' + lod)
-    m.set_editor_property('imported_material_slot_name', 'Helmet_' + lod)
-    mats.append(m); helmet_slot[lod] = len(mats) - 1
+# 4. material slots, by FBX material name: M_Helmet / M_HelmetFar / M_HelmetLOD2 per LOD, and the glass
+def is_lens(name):
+    return any(w in name.lower() for w in LENS_WORDS)
+
+
+def wanted(name):
+    if is_lens(name):
+        return lens
+    return instances['LOD1' if 'Far' in name else 'LOD2' if 'LOD2' in name else 'LOD0']
+
+
+mats = []
+for m in mesh.get_editor_property('materials'):
+    c = m.copy()
+    c.set_editor_property('material_interface', wanted(str(c.get_editor_property('material_slot_name'))))
+    mats.append(c)
 mesh.set_editor_property('materials', mats)
-infos = list(mesh.get_editor_property('lod_info'))
+names = [str(m.get_editor_property('material_slot_name')) for m in mats]
+log('CLOCKHELMET slots %s' % names)
+lens_slot = next((n for n in names if is_lens(n)), None)
+if not lens_slot:
+    fail('no lens material slot found in the FBX (expected a slot named like lens/glass/smoky)')
+tri = []
 for li, lod in enumerate(('LOD0', 'LOD1', 'LOD2')):
-    n = sms.get_num_sections(mesh, li) if hasattr(sms, 'get_num_sections') else mesh.get_num_sections(li)
-    mapping = []
-    for s in range(n):
-        orig = sms.get_lod_material_slot(mesh, li, s) if hasattr(sms, 'get_lod_material_slot') else s
-        mapping.append(orig if orig in lens_slots else helmet_slot[lod])
-    infos[li].set_editor_property('lod_material_map', mapping)
-    log(f'CLOCKHELMET {lod} sections {n} map {mapping}')
-mesh.set_editor_property('lod_info', infos)
+    own = next((n for n in names if not is_lens(n) and wanted(n) == instances[lod]), None)
+    if not own:
+        fail(f'no helmet slot for {lod} in {names}')
+    sections = sms.list_sections(mesh, li)
+    if len(sections) != 2:
+        fail(f'{lod} has {len(sections)} sections, expected helmet + glass')
+    counts = [x.get_editor_property('num_triangles') for x in sections]
+    glass = counts.index(min(counts))       # the lenses are 96 / 48 / 24 triangles, the helmet thousands
+    for i, x in enumerate(sections):
+        want = lens_slot if i == glass else own
+        have = str(x.get_editor_property('material_slot_name'))
+        if have != want and not (i == glass and is_lens(have)):
+            sms.set_section_material_slot(mesh, li, x.get_editor_property('index'), want)
+    tri.append(sum(counts))
+    log('CLOCKHELMET %s sections %s' % (lod, [(str(x.get_editor_property('material_slot_name')), x.get_editor_property('num_triangles')) for x in sms.list_sections(mesh, li)]))
+
+# 4b. checks, before anything is saved: triangles, bones, bind pose, size
+log('CLOCKHELMET triangles per LOD %s (expected %s)' % (tri, TRIANGLES))
+if tri != TRIANGLES:
+    fail('triangle counts differ')
+def pose(m):
+    return {str(b.get_editor_property('name')): (str(b.get_editor_property('parent_name')), b.get_editor_property('component_transform')) for b in sms.list_bones(m)}
+ref, got_pose = pose(base), pose(mesh)
+if set(ref) != set(got_pose):
+    fail('bones differ: %s' % sorted(set(ref) ^ set(got_pose)))
+worst = [0.0, 0.0]
+for n, (parent, x) in got_pose.items():
+    if parent != ref[n][0]:
+        fail('parent of %s is %s, expected %s' % (n, parent, ref[n][0]))
+    d = x.translation - ref[n][1].translation
+    q, r = x.rotation, ref[n][1].rotation
+    dot = min(1.0, abs(q.x * r.x + q.y * r.y + q.z * r.z + q.w * r.w))
+    worst = [max(worst[0], d.length()), max(worst[1], math.degrees(2 * math.acos(dot)))]
+log('CLOCKHELMET bind pose %d bones, worst %.4f cm, %.4f deg' % (len(ref), *worst))
+if worst[0] > 0.05 or worst[1] > 0.1:
+    fail('bind pose differs from SK_Rigger_Base')
+e = mesh.get_imported_bounds().box_extent
+log('CLOCKHELMET size %.2f x %.2f x %.2f cm (FBX: 20.14 x 26.01 x 35.43, any axis order)' % (2 * e.x, 2 * e.y, 2 * e.z))
 
 # 5. save only our new packages; never a /Game package (the shared skeleton included)
 dirty = [p.get_name() for p in unreal.EditorLoadingAndSavingUtils.get_dirty_content_packages()]
@@ -201,6 +247,4 @@ if foreign:
 for p in ours:
     eal.save_asset(p, only_if_is_dirty=False)
 log('CLOCKHELMET saved %d packages; skeleton package %s left %s' % (len(ours), skel_pkg, 'DIRTY (not saved)' if skel_pkg in foreign else 'clean'))
-tri = [mesh.get_num_triangles(i) if hasattr(mesh, 'get_num_triangles') else -1 for i in range(mesh.get_lod_num())]
-log('CLOCKHELMET triangles per LOD %s (expected 71002 / 20391 / 4927)' % tri)
 log('CLOCKHELMET_OK')
