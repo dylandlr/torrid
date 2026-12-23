@@ -29,6 +29,7 @@
     bool RollSolidOn=false;
     FObstacle RollSolid{V::ZeroVector,V(1.,0.),V::ZeroVector};
     uint32 CartSign=0;
+    bool CartSignRead=false;
     // The cells round the parked cart's place that reach the edge of CartLeavesWay's window by gaps at least twice
     // CartWide across: bit 1 with the cart's block in place, bit 2 without it. Read once a seating, like CartWay.
     TArray<uint8> CartRoom;
@@ -310,7 +311,7 @@
         StopExchange();ExchangeStart=0.;
         Porter=nullptr;PorterStand=nullptr;PorterStage=-1;PorterBeat=false;PorterWaiting=false;PorterParked=false;CartRolling=false;PorterGone=false;PorterDue=false;
         DropRollSolid();
-        CartShown=false;CartWay=-1;CartRoom.Reset();CartSign=0;
+        CartShown=false;CartWay=-1;CartRoom.Reset();CartSign=0;CartSignRead=false;
         PorterRound=FPorterRound();PorterResting=false;PorterSeatSince=0.;PorterStillHeld=0.;PorterLeftAs=TEXT("none");
     }
     // Every place the cart is put, shown or hidden, goes through here, so its pose is known to the overlap count.
@@ -458,7 +459,7 @@
     {
         const FObstacle Box=CartBox(Stall);
         uint32 Sign=0;
-        for(const auto& Pair:Blocks)if(Pair.Value.LOD>=1)for(const auto& O:Pair.Value.Solid)
+        for(const auto& Pair:Blocks)if(Pair.Value.LOD>=1 && (Pair.Value.Site-Box.Mid).SizeSquared()<=156*156)for(const auto& O:Pair.Value.Solid)
             if(!IsRollSolid(O) && !SameSolid(O,Box) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+CartMargin*1.5)
                 Sign=HashCombine(Sign,HashCombine(GetTypeHash(O.Mid),HashCombine(GetTypeHash(O.X),GetTypeHash(O.Half))));
         return Sign;
@@ -468,10 +469,17 @@
     void TendCartWay(const FSpindle& Stall)
     {
         const uint32 Now=CartNearSign(Stall);
-        if(Now==CartSign)return;
-        const bool Was=CartSign!=0;
-        CartSign=Now;
+        if(CartSignRead && Now==CartSign)return;
+        const bool Was=CartSignRead;
+        CartSign=Now;CartSignRead=true;
         if(!Was)return;
+        // A held roll's solid is read again too: if it would now close a way it is taken away, and the cart there is
+        // passable until its next step.
+        if(RollSolidOn && !CartLeavesWayAt(RollSolid,false))
+        {
+            DropRollSolid();
+            UE_LOG(LogTemp,Warning,TEXT("MOTH porter rolling cart would now close a way (the solids round it changed); its solid is taken away"));
+        }
         if(!PorterParked){CartWay=-1;return;}
         if(CartWay==0 || CartLeavesWayAt(CartBox(Stall),false))return;
         CartWay=0;
@@ -514,14 +522,15 @@
     // a wall, wherever they stand. Read once a seating (the solids change only when the block is rebuilt). The same
     // pass fills CartRoom for CartFreesPlayer.
     bool CartLeavesWay(const FSpindle& Stall){return CartLeavesWayAt(CartBox(Stall),true);}
-    // The same test for the cart's solid Box anywhere (a step of its roll: Room false leaves CartRoom alone). The
-    // roll's own solid is not one of the solids it is tested against.
-    bool CartLeavesWayAt(const FObstacle& Box,bool Room)
+    // The same test for the cart's solid Box anywhere (a step of its roll: FillRoom false leaves CartRoom alone). The
+    // roll's own solid, and a copy of Box itself (the parked cart's solid, when its ways are read again), are not
+    // among the solids it is tested against.
+    bool CartLeavesWayAt(const FObstacle& Box,bool FillRoom)
     {
         const double G=CartCell,M=CartMargin,W=CartWide;
         const int NX=FMath::CeilToInt((Box.Half.X+M)*2./G)+1,NY=FMath::CeilToInt((Box.Half.Y+M)*2./G)+1;
         TArray<const FObstacle*> Near;
-        for(const auto& Pair:Blocks)if(Pair.Value.LOD>=1)for(const auto& O:Pair.Value.Solid)if(!IsRollSolid(O) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);
+        for(const auto& Pair:Blocks)if(Pair.Value.LOD>=1)if((Pair.Value.Site-Box.Mid).SizeSquared()<=156*156)for(const auto& O:Pair.Value.Solid)if(!IsRollSolid(O) && !SameSolid(O,Box) && (O.Mid-Box.Mid).Size()<O.Half.Size()+Box.Half.Size()+M*1.5)Near.Add(&O);
         // Cell: 0 free, 1 solid, 2 the cart's block. Tight: within CartWide of a solid (1) or of the block (2).
         TArray<uint8> Cell,Tight;Cell.SetNumZeroed(NX*NY);Tight.SetNumZeroed(NX*NY);
         for(int I=0;I<NX;++I)for(int J=0;J<NY;++J)
@@ -539,8 +548,8 @@
         auto Around=[&](int K,auto&& Do){const int I=K/NY,J=K%NY;if(I>0)Do(K-NY);if(I+1<NX)Do(K+NY);if(J>0)Do(K-1);if(J+1<NY)Do(K+1);};
         TArray<int32> Rings,Open;
         // CartRoom: flood from the window's edge through cells that are not Tight, with the block (bit 1) and without (bit 2).
-        if(Room)CartRoom.Init(0,NX*NY);
-        if(Room)for(const uint8 Bit:{uint8(1),uint8(2)})
+        if(FillRoom)CartRoom.Init(0,NX*NY);
+        if(FillRoom)for(const uint8 Bit:{uint8(1),uint8(2)})
         {
             auto Wide=[&](int K){return !(Tight[K]==1 || (Bit==1 && Tight[K]==2)) && !(CartRoom[K]&Bit);};
             for(int K=0;K<NX*NY;++K)if((K<NY || K>=(NX-1)*NY || K%NY==0 || K%NY==NY-1) && Wide(K)){CartRoom[K]|=Bit;Open.Add(K);}
@@ -560,7 +569,9 @@
     // turning from her heading to the row's as it goes. Each step is taken only if the cart's footprint there stays
     // CartRollClear from the player and from every resident; otherwise it holds where it is and tries again next
     // frame, so it never rolls into anyone. It becomes solid only once it stands in its place.
-    static constexpr double CartRollClear=.3;
+    // 0.32 m, past the corner of the 0.22 m padded solid each step adds (0.311 m off the footprint), so no one is ever
+    // inside the solid it puts down.
+    static constexpr double CartRollClear=.32;
     void ParkCart()
     {
         if(!Cart || PorterParked)return;
@@ -603,7 +614,7 @@
         PutCart(CartX,CartY,0.,true);
         B->Solid.Add(CartBox(*Stall));
         PorterParked=true;
-        CartSign=CartNearSign(*Stall);
+        CartSign=CartNearSign(*Stall);CartSignRead=true;
     }
     void Walking(bool On)
     {
