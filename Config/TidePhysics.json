@@ -73,6 +73,28 @@
         {"kind": "drip", "at": [-1.51, 0.188, 1.33], "dir": [0, 0, -1], "rate": 0.35, "size": 0.009, "speed": 0.1, "life": 1.2, "spread": 0.1},
         {"kind": "drip", "at": [-1.51, -0.188, 1.33], "dir": [0, 0, -1], "rate": 0.35, "size": 0.009, "speed": 0.1, "life": 1.2, "spread": 0.1}
       ]
+    },
+    {
+      "model": "SK_BlackLacquer",
+      "mount": {"mass": 1.35, "stiffness": 60, "damping": 9, "limit": 1, "bob": 0.001},
+      "boiler": {"firing": 1.2, "idle": 0.3, "leak": 0.25, "load": 0.02, "burstAt": 3.0, "burstTo": 1.6, "burst": 0.2, "ambient": 0.3},
+      "cues": {"hiss": "", "burst": "", "chuff": "", "drip": ""},
+      "ports": [
+        {"kind": "exhaust", "at": [0.183, 0.0, 0.0], "dir": [1, 0, 0], "rate": 22, "size": 0.022, "speed": 9.0, "life": 0.45, "spread": 0.10, "sync": -1, "near": 0.35, "full": 0.6},
+        {"kind": "exhaust", "at": [0.190, 0.0, 0.0], "dir": [1, 0, 0], "rate": 16, "size": 0.026, "speed": 2.2, "life": 0.7, "spread": 0.35, "sync": -1, "near": 0.35, "full": 0.6},
+        {"kind": "burst", "at": [-0.02, 0.0, 0.012], "dir": [-0.2, 0, 1], "rate": 6, "size": 0.02, "speed": 1.5, "life": 0.6, "spread": 0.3}
+      ]
+    },
+    {
+      "model": "SK_Capstan",
+      "mount": {"mass": 2.15, "stiffness": 60, "damping": 9, "limit": 1, "bob": 0.001},
+      "boiler": {"firing": 1.4, "idle": 0.3, "leak": 0.25, "load": 0.02, "burstAt": 3.0, "burstTo": 1.6, "burst": 0.2, "ambient": 0.3},
+      "cues": {"hiss": "", "burst": "", "chuff": "", "drip": ""},
+      "ports": [
+        {"kind": "exhaust", "at": [0.080, 0.0, -0.0174], "dir": [1, 0, 0], "rate": 12, "size": 0.02, "speed": 9.0, "life": 0.35, "spread": 0.10, "sync": -1, "near": 0.35, "full": 0.6},
+        {"kind": "exhaust", "at": [0.086, 0.0, -0.0174], "dir": [1, 0, 0], "rate": 8, "size": 0.024, "speed": 2.2, "life": 0.5, "spread": 0.35, "sync": -1, "near": 0.35, "full": 0.6},
+        {"kind": "burst", "at": [-0.19, 0.0, 0.030], "dir": [-0.2, 0, 1], "rate": 6, "size": 0.02, "speed": 1.5, "life": 0.6, "spread": 0.3}
+      ]
     }
   ]
 }

@@ -282,6 +282,7 @@ void ATideHUD::Compass()
     if(P->bMarket || P->bVault || P->Tip>0 || P->bDeck || P->Echo>.1f) Wash(0,H-205,W,205,Dark,0,.81f,true);
     if(P->bMarket)
     {
+        Trim.Brush(-40,H-146,300,52,VeyUI::Fade(VeyUI::Night,.85f),0,1);
         Trim.Icon(5,53,H-122,58,1,-6);
         Text(FString::Printf(TEXT("%d  COPPER"),P->Funds()),94,H-133,24,Brass,3);
         if(P->Vigil>.02f || P->Alert>0)

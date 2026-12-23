@@ -34,6 +34,7 @@ namespace TideRig
         double Life=1.6;    // seconds in the air
         double Spread=.25;  // cone half angle in radians
         double Sync=-1.;    // exhaust: crank phase 0..1 that fires the stroke. Negative: only on Pulse
+        double Near=.6,Full=2.5; // metres from the eye: hidden nearer than Near, drawn in full from Full. Small jets on a held thing come closer
         double Accum=0.,LastPhase=-1.,LastFire=-10.; // runtime
     };
     struct FProfile
@@ -112,7 +113,7 @@ private:
     struct FPuff
     {
         FVector At=FVector::ZeroVector,Vel=FVector::ZeroVector; // metres, world
-        float Age=0.f,Life=1.f,Size=.1f,Grow=.3f,Heat=1.f,Spin=0.f,Density=.6f;
+        float Age=0.f,Life=1.f,Size=.1f,Grow=.3f,Heat=1.f,Spin=0.f,Density=.6f,Near=.6f,Full=2.5f;
         uint8 Kind=0; // 0 vapour, 1 droplet
     };
     struct FRig

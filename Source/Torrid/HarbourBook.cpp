@@ -66,7 +66,9 @@ void ATideHUD::HarbourBook(float X,float Y)
         Trim.Brush(C.X-115,C.Y-70,230,140,Target?VeyUI::Fade(Gold,.26f):VeyUI::Fade(White,.115f),I%2?1.5f:-1.2f,I%2);
         if(!(I%2))Rect(C.X+94,C.Y-10,46,20,Slate);
         if(I<4)Rect(C.X-10,C.Y+62,20,29,Slate);
-        Line(C.X-94,C.Y,C.X+94,C.Y,Rule,2);Line(C.X,C.Y-61,C.X,C.Y+61,Rule,2);
+        Line(C.X-94,C.Y,C.X+94,C.Y,Rule,2);
+        // The street stops below the island name.
+        Line(C.X,C.Y-29,C.X,C.Y+61,Rule,2);
         Text(ATidePawn::IslandName(I).ToUpper(),C.X,C.Y-54,19,Target?Gold:White,3,.5);
     }
     for(int I=0;I<(Page==1?24:Page==2?22:8);I++)
@@ -282,6 +284,7 @@ void ATideHUD::WheelHUD()
     Line(X,Y,X+Forward.Y*19,Y-Forward.X*19,Ivory,3);
     Jewel(X,Y,10,InkBlack,true);
     Jewel(X,Y,7,Ivory,true);
+    Trim.Brush(C-280,H-120,560,44,VeyUI::Fade(Night,.85f),0,1);
     Text(TEXT("Earn one copper for each new destination."),C,H-109,24,Ivory,2,.5f);
     const FString Hints=P->bPad?TEXT("LS   STEER / THROTTLE      RB   BRAKE      A   ARRIVE      RS   VIEW      Y   MAP"):
         TEXT("W S   THROTTLE / REVERSE      A D   STEER      SPACE   BRAKE      E   ARRIVE      P   VIEW      Q   HORN      J   MAP");

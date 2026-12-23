@@ -156,7 +156,9 @@ bool UTidePhysics::ReadProfile(const TSharedPtr<FJsonObject>& Row,TideRig::FProf
             Ok&=Num(*Item,TEXT("life"),Port.Life,.05,12.);
             Ok&=Num(*Item,TEXT("spread"),Port.Spread,0.,1.6);
             Ok&=Num(*Item,TEXT("sync"),Port.Sync,-1.,1.);
-            if(!Ok)return false;
+            Ok&=Num(*Item,TEXT("near"),Port.Near,.1,10.);
+            Ok&=Num(*Item,TEXT("full"),Port.Full,.1,20.);
+            if(!Ok || Port.Full<=Port.Near)return false;
             P.Ports.Add(Port);
         }
     }
@@ -481,6 +483,7 @@ void UTidePhysics::Emit(FRig& R,const TideRig::FPort& Port,const FTransform* Fra
         }
         FPuff Puff;
         Puff.Kind=Drop?1:0;
+        Puff.Near=float(Port.Near);Puff.Full=float(Port.Full);
         // Position and direction in the world. Frame is in cm; ports in metres.
         FVector WorldAt=Port.At,WorldDir=Port.Dir;
         if(Frame)
@@ -731,8 +734,8 @@ void UTidePhysics::Draw(FRig& R,const FVector& Eye)
         const double Range=FVector::Dist(World,Eye)*.01;
         // A puff at the lens fills the screen with overdraw and reads as fog
         // on the glass: drop it, and fade the ones that are close.
-        if(Range<.6)continue;
-        const float Near=float(FMath::SmoothStep(.6,2.5,Range));
+        if(Range<Puff.Near)continue;
+        const float Near=float(FMath::SmoothStep(double(Puff.Near),double(Puff.Full),Range));
         const FVector Toward=(World-Eye).GetSafeNormal();
         if(Toward.IsNearlyZero())continue;
         const double Radius=FMath::Min(double(Puff.Size),TideRig::MaxPuffMetres)*100.;

@@ -12,6 +12,8 @@ $Base = Join-Path $Root "Saved\TorridQA-$Run"
 $Kit = Join-Path $Root 'Docs\Interface'
 $Manifest = Get-Content -LiteralPath "$Kit\screens.json" -Raw -Encoding utf8 | ConvertFrom-Json
 if (!(Test-Path -LiteralPath $Exe)) {throw "Editor missing at $Exe"}
+# Git ignores the shop row, so a separate worktree lacks it until it is copied from the main checkout.
+if ($Set -ne 'Main' -and !(Test-Path -LiteralPath "$Root\Art\AshRow.study")) {throw 'Region screens need Art\AshRow.study. Copy it from the main checkout.'}
 if (Test-Path -LiteralPath $Base) {throw "Choose a new run identifier. Already present at $Base"}
 New-Item -ItemType Directory -Path $Base | Out-Null
 $Missing = @()
@@ -29,6 +31,8 @@ foreach ($Mode in @('Main','Region')) {
     if ($Regional) {$Arguments += '-AshStairs'}
     Write-Output "Starting $Mode in $Base"
     $Proc = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru -WindowStyle Hidden -WorkingDirectory $Root
+    # Windows PowerShell 5.1 loses the exit code unless the handle is read while the game runs.
+    $null = $Proc.Handle
     $Proc.WaitForExit()
     $Status = $Proc.ExitCode
     $Images = "$Base\Saved\Screenshots"
@@ -60,4 +64,4 @@ if ($Output.Count -gt 0) {
     if ($LASTEXITCODE) {throw 'Inspect the flagged sky captures'}
     Write-Output "$Review\index.html"
 }
-if ($Missing.Count) {throw ("Screens not reached in this run — " + ($Missing -join ', '))}
+if ($Missing.Count) {throw ("Screens not reached in this run: " + ($Missing -join ', '))}

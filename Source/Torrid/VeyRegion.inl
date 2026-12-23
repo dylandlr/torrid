@@ -236,6 +236,8 @@
         for(auto& Meter:R.Meters)Meter.Update(FrameDelta);
         R.TickStorm(FrameDelta);R.UpdateServices(FrameDelta);
         R.TickCopper(FrameDelta);R.TickBells(FrameDelta);
+        // Finish loading textures for the new view before it is photographed.
+        if(Phase==FramesPerPlate-5)IStreamingManager::Get().StreamAllResources(5.f);
         if(Phase==FramesPerPlate-1)
         {
             const FString Target=FPaths::ProjectSavedDir()/TEXT("Screenshots")/Plates[Which];
