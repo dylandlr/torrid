@@ -273,8 +273,12 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
     {
         const Z Side=FRotator(0.,R.Look.Yaw,0.).RotateVector(Z(0.,1.,0.));
         At+=Side*Stride.Right+Z(0.,0.,Stride.Up);
-        Angle.Pitch+=Stride.Pitch;Angle.Yaw+=Stride.Yaw;Angle.Roll+=Stride.Roll;
-        Fov+=Stride.Fov;
+        // With a gun up, the picture must stay on the line of fire.
+        if(!Bell.Active)
+        {
+            Angle.Pitch+=Stride.Pitch;Angle.Yaw+=Stride.Yaw;Angle.Roll+=Stride.Roll;
+            Fov+=Stride.Fov;
+        }
     }
     if(R.Cab && R.Floor<0)
     {
