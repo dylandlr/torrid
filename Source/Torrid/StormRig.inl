@@ -8,6 +8,11 @@ struct FStormRig
         UStaticMeshComponent* Part[3]={};
         FClockDrive Drive;
         bool Shown=false;
+        // Shot down in the gun test (StreetGuns.inl). It lies where it fell, in the block's frame, until the next flight.
+        bool Down=false,Landed=false,Still=false;
+        Z LieAt=Z::ZeroVector,Speed=Z::ZeroVector,Spin=Z::ZeroVector;
+        FQuat LieTurn=FQuat::Identity;
+        double LieSize=1.;
         void Show(bool On,bool Force=false)
         {
             if(Force || On!=Shown)
@@ -21,6 +26,7 @@ struct FStormRig
     Z Centre=Z::ZeroVector;
     double HeightM=0,Travel=0,Clearance=0,Delay=0,Elapsed=-1.;
     int Site=0,Cycle=0;
+    double Grow=1.; // flies this many times its size: 1 in the city, more as a target in the gun test
     bool Ready=false;
 
     void Mount(ATidePawn* Owner,UProceduralMeshComponent* Parent,TArray<UStaticMeshComponent*>& Owned)
@@ -91,7 +97,7 @@ struct FStormRig
         const double Spread=.5-.5*FMath::Cos(T);
         const double Out=FMath::SmoothStep(0.,.13,U)*FMath::SmoothStep(0.,.13,1.-U);
         const double Wobble=U*13.+Site;
-        const double Lane=Lead?0.:((Row%2)?1.:-1.)*(.082+Row*.049)+.052*FMath::Sin(Row*2.54+U*21.);
+        const double Lane=Lead?0.:((Row%2)?1.:-1.)*(.082+Row*.049)*(1.+.4*(FMath::Min(Grow,4.)-1.))+.052*FMath::Sin(Row*2.54+U*21.);
         const double X=-(Travel*(1.-Row*.004)*Spread+Out*(1.46+.19*FMath::Sin(Wobble)));
         const double Y=Clearance*.76*FMath::Sin(T)+Out*(Lane+.19*FMath::Cos(Wobble));
         const double Level=(Lead?1.96:1.96+.19*FMath::Cos(Row*2.4+U*9.))+.27*FMath::Sin(Wobble+.9)+.31*FMath::Cos(T);
@@ -104,28 +110,30 @@ struct FStormRig
         {
             auto& M=Flock[N];
             const bool Lead=N<2;
-            const double Start=(N%2)*.16+(N/2)*.047;
-            const double Span=9.52-(N/2)*.092;
+            // Larger ones need more room in the line. The last still lands before the ten seconds are up.
+            const double Gap=Grow>1.?.33:0.;
+            const double Start=(N%2)*.16+(N/2)*(.047+Gap);
+            const double Span=9.52-(N/2)*(.092+Gap);
             const double U=(Time-Start)/Span;
             const bool Flying=U>0. && U<1.;
-            M.Show(Lead || Flying);
+            M.Show(Lead || Flying || M.Down);
             if(!M.Shown)continue;
             const auto Home=Dock[N%2]->GetRelativeTransform();
             const FQuat Base=Home.GetRotation();
-            const double Size=Lead?Home.GetScale3D().X:(.0166+.00086*(N%4));
             const double Deploy=FMath::SmoothStep(.021,.155,U)*FMath::SmoothStep(.021,.155,1.-U);
-            const double WingUp=FMath::SmoothStep(0.,.07,U)*FMath::SmoothStep(0.,.07,1.-U);
+            const double Size=M.Down?M.LieSize:(Lead?Home.GetScale3D().X:(.0166+.00086*(N%4)))*FMath::Lerp(1.,Grow,Deploy);
+            const double WingUp=M.Down?0.:FMath::SmoothStep(0.,.07,U)*FMath::SmoothStep(0.,.07,1.-U);
             const Z Pivot(0.,0.,93.993);
             const Z StartAt=Lead?Home.TransformPosition(Pivot):Centre+Base.RotateVector(Z(-52.,(N-6)*.93,-17.+(N/2)*1.2));
-            const Z Place=Flying?StartAt+Base.RotateVector(Path(N,U)):StartAt;
+            const Z Place=M.Down?M.LieAt:Flying?StartAt+Base.RotateVector(Path(N,U)):StartAt;
             const Z D=(Path(N,U+.002)-Path(N,U-.002)).GetSafeNormal();
             const double Bank=.43*FMath::Sin(UE_TWO_PI*U+.36)+.087*FMath::Sin(N+U*19.);
             // Local +Z points to the head, local -X is the engraved face.
             const FQuat Cruise=Flying?FRotationMatrix::MakeFromZX(D,Z::UpVector).ToQuat()*FQuat(Z::UpVector,Bank):FQuat::Identity;
-            const FQuat Frame=Base*FQuat::Slerp(FQuat::Identity,Cruise,Deploy).GetNormalized();
+            const FQuat Frame=M.Down?M.LieTurn:Base*FQuat::Slerp(FQuat::Identity,Cruise,Deploy).GetNormalized();
             // Carry the existing sky bounce with the patrol. Keep its power and
             // radius fixed and ease the reflector back to the roof when landing.
-            if(Lead && Reflectors.IsValidIndex(N))
+            if(Lead && !M.Down && Reflectors.IsValidIndex(N))
             {
                 auto& Pair=Reflectors[N];
                 const Z Below=Place+Frame.RotateVector(Z(-201.,83.,51.)*Size);
@@ -152,6 +160,7 @@ struct FStormRig
             Delay-=Dt;
             if(Delay>0.){Pose(0.,Dt);return;}
             ++Cycle;
+            for(auto& M:Flock)M.Down=false;
             Elapsed=0.;
             Sound->StormCall(Flock[0].Part[0]);
             UE_LOG(LogTemp,Display,TEXT("VEY flight depart %d cycle %d"),Site,Cycle);

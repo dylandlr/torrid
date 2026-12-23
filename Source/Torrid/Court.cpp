@@ -324,7 +324,7 @@ void ATidePawn::Animate(float Dt)
     UpdateVault(Dt);
     MarketShift(Dt);
     StreetUpdate(Dt);
-    if(Bell.Active)
+    if(Bell.Active && !Bell.Street)
     {
         Fov=70+6*Prefs[1];
         if(!Prefs[3])
@@ -338,6 +338,13 @@ void ATidePawn::Animate(float Dt)
     if(Airborne) Airborne->SetVisibility(!bCity);
     if(!bCity) UpdateAir(Dt,At,Angle);
     if(Region)BoroughCamera(At,Angle,Fov);
+    if(Bell.Active && Bell.Street)
+    {
+        // The same lens and kick as in the square, on the street's own camera.
+        Fov=70+6*Prefs[1];
+        if(!Prefs[3])Angle.Pitch+=Bell.Shot*2;
+        BellRender(At,Angle);
+    }
     Eye->SetWorldLocationAndRotation(At,Angle);
     Eye->SetFieldOfView(FMath::FInterpTo(Eye->FieldOfView,Fov,Dt,6));
 }

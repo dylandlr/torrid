@@ -82,6 +82,13 @@ namespace SteamShot
         }
         return Unit(Hold-Muzzle)*L.Speed;
     }
+    // Seconds to cover Range metres, to lead a moving target by.
+    inline double Time(int Slot,double Range)
+    {
+        FShot S;S.Slot=Slot;S.Way={0,Load(Slot).Speed,0};
+        while(S.Path<Range && S.Age<2)Fly(S,1/120.);
+        return S.Age-(S.Path-Range)/Size(S.Way);
+    }
     // Where the muzzle is while aiming, in cm from the eye: X right, Y ahead, Z up.
     inline V Muzzle(int Slot){return SteamGun::Gun(SteamGun::Kit(Slot),0,{},0,{}).At(Load(Slot).Muzzle);}
     // Seconds a shot is followed before it is dropped, about 200 m.
@@ -109,7 +116,7 @@ namespace SteamShot
         const double T=(-E-std::sqrt(Q))/F;
         return T<=1?T:2;
     }
-    // Damage is full while the shot keeps eight tenths of its muzzle energy, 11 m for the Capstan and 18 m for the pistol,, and falls with the energy after that.
+    // Damage is full while the shot keeps eight tenths of its muzzle energy, 11 m for the Capstan and 18 m for the pistol, and falls with the energy after that.
     inline double Damage(int Slot,double Speed)
     {
         const FLoad& L=Load(Slot);const double K=L.Energy(Speed)/(.8*L.Energy(L.Speed));

@@ -1603,4 +1603,5 @@ void TorridCheckSites(ATidePawn* P,int N)
 void TorridFrameArcade(ATidePawn* P,int T){if(P->Region)P->Region->FrameArcade(T);}
 #endif
 #include "BoroughVisit.inl"
+#include "StreetGuns.inl"
 #include "BoroughWalkers.inl"

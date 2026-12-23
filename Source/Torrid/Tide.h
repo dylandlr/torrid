@@ -124,6 +124,15 @@ struct FBellMoth
     float Health=0,Max=0,Wind=0,Flash=0;
     int Mode=0;
 };
+// One of the street's cicadas while the guns are tested on them. World centimetres.
+struct FBellMark
+{
+    FVector At=FVector::ZeroVector,Was=FVector::ZeroVector,Go=FVector::ZeroVector; // now, a step ago, cm/s
+    FVector Push=FVector::ZeroVector,Spin=FVector::ZeroVector;                    // what the last shot gave it, cm/s and radians/s
+    double Radius=0;
+    float Health=0;
+    bool Up=false,Fell=false;
+};
 struct FBellRun
 {
     FVector Home=FVector::ZeroVector,Impact=FVector::ZeroVector;
@@ -141,6 +150,12 @@ struct FBellRun
     SteamShot::FShot Shots[12];     // in the air, metres in the same frame as Position
     SteamShot::FStrike Strikes[8];  // the last eight hits, Strikes[(Struck-1)%8] the newest
     int Serial=0,Struck=0;
+    // The gun test in the city streets. No flights of moths, no life to lose: only slots 0 and 4 and the cicadas.
+    bool Street=false,FromTitle=false,Came=false;
+    FVector2D Corner=FVector2D::ZeroVector,Origin=FVector2D::ZeroVector; // where to go back to, and the street's origin, in metres
+    FRotator Outlook=FRotator::ZeroRotator;
+    int Sortie=-1,Site=0;
+    FBellMark Cicadas[12];
 };
 
 UCLASS()
@@ -177,6 +192,11 @@ public:
     UPROPERTY() TObjectPtr<UPointLightComponent> FlashLight;
     int32 WorkshopTrial() const {return Upstairs() && !OnBridge() && Uppers[FloorIndex].Home/3==2?Uppers[FloorIndex].Home-5:0;}
     void StartBell(bool Practice);
+    // StreetGuns.inl. False when the streets are not installed.
+    bool StartGuns();
+    void StopGuns();
+    double StreetGuns(float Dt,const FRotator* Aim=nullptr);
+    void BoroughWalk(APlayerController* PC,float Dt);
     void LeaveBell();
     void BellSound(const TCHAR* Key, const FVector* Impact = nullptr);
     void BellStep(float Dt,int Command,bool Strike);
