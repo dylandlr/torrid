@@ -68,7 +68,7 @@ The pistol takes the Starling's place as weapon 1 of the clock trial.
 - To install: put `bake.py`'s FBX, PNG and JSON files in `Art/Armoury/BlackLacquer` and the sounds in `audio` below it, then run `Tools/ImportLacquer.ps1` and again with `-Verify`.
 - Seen in Unreal on 22 December 2026: the game compiles, the import and its check pass, and the clock trial passes with the pistol in hand at the right size. The first import drew the gun at 1/100 size, so `bake.py` now exports in centimetres and the import checks bone scale.
 - Fixed and seen in Unreal on 23 December 2026: both hands stay outside the shell. The mottled barrel was screen-space reflections dragging the floor across the lacquer (`r.SSR.Quality 0` cleared it, the Lumen switches did not), so `SteamPistol.cpp` rests them while a steam gun is up.
-- Not good enough in that capture: the shot was a flat, solid wedge from the muzzle, and the steam opened in the air ahead of the gun. Both are rewritten (a fine streak that crosses the square, and two jets at the muzzle that may be drawn from 35 cm) and have NOT been compiled or seen in Unreal yet.
+- Seen in Unreal later that day: the shot is a fine streak that crosses the square, and the steam starts at the muzzle and thins out in about a quarter of a second.
 - Both guns' holds are fitted to the Thenar hands (PR 25) with `grip.py --warm`. The deepest contact is 2.1 mm on this pistol and 3.0 mm on the Capstan. `SteamPistol.cpp` wears `SK_Thenar` and its sleeve when they are imported, and the older hands otherwise. Not seen in Unreal yet.
 - The wrist never bends past 40 degrees. The fixed shoulder used to force 83 on the pistol's right wrist and 95 on the left one that lifts the Capstan's hopper. Now the forearm swings into line with the hand and the unseen shoulder follows (`SteamGun::Arm`, the same sums as `view.py`).
 - Still open: nobody has listened to the sounds.
@@ -82,7 +82,8 @@ A rotary steam gun built from the owner's own model and sketch. The name is a wo
 - **Shot pile** (`capstan_pile.py`): each fill level of the hopper is a settled Bullet simulation, so the pile sinks as you fire.
 - **Clips** are Idle, Dry, Fire_1 to Fire_20 and Reload_1 to Reload_20. The left hand lifts the hopper off and brings a full one.
 - **In the game** it is the fifth weapon of the clock trial (key 5): hold fire, 20 shots, 30 damage a shot, 2.3 s reload. `trial.py` wins in 16.4 s with 41 shots and 3 reloads, against 15.2 s for the Black Lacquer.
-- Build with `bake.py --item capstan`, `sound.py --item capstan`, then `Tools/ImportLacquer.ps1 -Gun Capstan`. **Not compiled or imported in Unreal yet.**
+- Build with `bake.py --item capstan`, `sound.py --item capstan`, then `Tools/ImportLacquer.ps1 -Gun Capstan` and again with `-Verify`.
+- Seen in Unreal on 23 December 2026: 43 assets pass the check and the clock trial passes with it in hand. Its bare steel and brass mirrored only the dark blue sky and read as navy, so `SteamPistol.cpp` gives this gun a warm light of its own (`Fill`), nearly all of it highlight, on its own lighting channel. Still open: the fingers pass through the glass for two or three frames as the left hand arrives, and the turning barrels are hard to see because all five look alike.
 
 ## Starling (look dropped)
 
