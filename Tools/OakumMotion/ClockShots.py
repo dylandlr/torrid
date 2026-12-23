@@ -5,15 +5,17 @@ from pathlib import Path
 import Verify
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--off',action='store_true')
+p.add_argument('--set',choices=['all','look'],default='all',help='look: collar, reach and a few standard stills, no clip')
+p.add_argument('--more',default='',help='further game switches, separated by commas')
 a=p.parse_args()
 real=subprocess.run
 def run(cmd,**k):
-    cmd=[x for x in cmd if x not in('-OakumCheck','-OakumGeometry')]+['-ClockShots','-AtelierHands=Sef']+([] if a.off else ['-ClockHelmet'])
+    cmd=[x for x in cmd if x not in('-OakumCheck','-OakumGeometry')]+['-ClockShots','-AtelierHands=Sef']+([] if a.off else ['-ClockHelmet'])+(['-ClockSet='+a.set] if a.set!='all' else [])+[x for x in a.more.split(',') if x]
     return real(cmd,**{**k,'timeout':2400})
 Verify.subprocess.run=run
-tag=datetime.now().strftime('%Y%m%d-%H%M%S')+'-clock-'+('off' if a.off else 'on')
+tag=datetime.now().strftime('%Y%m%d-%H%M%S')+'-clock-'+('off' if a.off else 'on')+('-'+a.set if a.set!='all' else '')
 dest=Verify.run_game(tag,'expressions',60,1920,'cycle')
 s=(dest/'Torrid.log').read_text(errors='replace')
-print('\n'.join(x.split('Display: ')[-1] for x in s.splitlines() if 'CLOCKSHOT' in x or 'CLOCKHELMET' in x or 'Error:' in x)[:9000])
+print('\n'.join(x.split('Display: ')[-1] for x in s.splitlines() if 'CLOCKSHOT' in x or 'COLLAR' in x or 'RILL HANDS' in x or 'twist' in x or 'Sleeve' in x or 'CLOCKHELMET' in x or 'Error:' in x)[:9000])
 print(dest, len(list(dest.rglob('*.png'))),'pngs')
 if 'CLOCKSHOT complete' not in s:raise SystemExit('run did not finish')

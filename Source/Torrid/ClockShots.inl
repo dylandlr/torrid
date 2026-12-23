@@ -12,6 +12,8 @@
         int32 Lod;              // 0 as the game picks it, 1..3 forces LOD0..2; Distance 0 then means that LOD's switch distance
         int32 Hold;             // frames before the still
         int32 Walk;             // 1 walk, 2 run
+        int32 Reach=0;          // presses F3 at the start of the shot; 1 aims at the reaching hand, 2 keeps the shot's camera
+        bool OldCollar=false;   // the collar band's original material
     };
     TArray<FClockShot> ClockList;
     bool ClockClip=true; // the clip comes first, on the open spot where the player starts
@@ -69,6 +71,40 @@
                 {TEXT("50_first_person"),0,0,0,0,0,0,0,L,0,60,0},
                 {TEXT("51_first_person_walk"),0,0,0,0,0,0,0,L,0,40,1},
             };
+            FString Set;
+            if(FParse::Value(FCommandLine::Get(),TEXT("ClockSet="),Set)&&Set==TEXT("look"))
+            {
+                // Collar and reach stills plus a few of the standard shots, without the clip.
+                ClockClip=false;
+                TArray<FClockShot> Look;
+                for(const auto& S:ClockList)
+                {
+                    const FString N(S.Name);
+                    for(const TCHAR* K:{TEXT("01_"),TEXT("02_"),TEXT("06_"),TEXT("09_"),TEXT("16_"),TEXT("40_"),TEXT("50_")})
+                        if(N.StartsWith(K)){Look.Add(S);Look.Last().OldCollar=true;}
+                }
+                Look.Append({
+                    {TEXT("60_collar_front_old"),3,10,6,95,26,0,0,-14,0,40,0,0,true},
+                    {TEXT("61_collar_front_new"),3,10,6,95,26,0,0,-14,0,12,0},
+                    {TEXT("62_collar_front_low_new"),3,20,-14,120,34,0,0,-3,0,40,0},
+                    {TEXT("63_collar_side_old"),3,60,18,95,30,0,0,-12,0,40,0,0,true},
+                    {TEXT("64_collar_side_new"),3,60,18,95,30,0,0,-12,0,12,0},
+                    {TEXT("65_inner_edge_back_up18"),3,165,30,95,24,0,18,-8,0,50,0},
+                    {TEXT("66_inner_edge_back_left"),3,-150,25,95,20,0,18,-8,0,40,0},
+                    {TEXT("67_inner_edge_front"),3,-20,20,95,24,0,18,-9,0,40,0},
+                    {TEXT("70_reach_a"),3,20,6,130,52,0,0,0,0,22,0,1},
+                    {TEXT("71_reach_b"),3,20,6,130,52,0,0,0,0,12,0,-1},
+                    {TEXT("72_reach_c"),3,20,6,130,52,0,0,0,0,12,0,-1},
+                    {TEXT("73_reach_d"),3,20,6,130,52,0,0,0,0,12,0,-1},
+                    {TEXT("74_rest"),3,20,6,130,52,0,0,0,0,150,0},
+                    {TEXT("75_reach_side_a"),3,-60,6,130,52,0,0,0,0,34,0,1},
+                    {TEXT("76_reach_side_b"),3,-60,6,130,52,0,0,0,0,12,0,-1},
+                    {TEXT("77_first_person_rest"),0,0,0,0,0,0,0,0,0,150,0},
+                    {TEXT("78_first_person_reach_a"),0,0,0,0,0,0,0,0,0,22,0,2},
+                    {TEXT("79_first_person_reach_b"),0,0,0,0,0,0,0,0,0,18,0},
+                });
+                ClockList=MoveTemp(Look);
+            }
         }
         const int32 ClipFrames=150;
         if(Frame<0)
@@ -108,7 +144,17 @@
         if((Keys^ClockKeys)&4)ClockKey(PC,EKeys::Backslash,(Keys&4)!=0); // the game's own rear light
         ClockKeys=Keys;
         if(ClockHelmet.IsValid())ClockHelmet->SetForcedLOD(S.Lod);
-        const FVector Joint=Legs->GetBoneLocationByName(TEXT("head"),EBoneSpaces::WorldSpace);
+        CollarGrain(!S.OldCollar);
+        if(S.Reach>0&&ClockTick<2)ClockKey(PC,EKeys::F3,ClockTick==0);
+        FVector Joint=Legs->GetBoneLocationByName(TEXT("head"),EBoneSpaces::WorldSpace);
+        if(FMath::Abs(S.Reach)==1)
+        {
+            // Aim at the raised hand, a little past the wrist, so the forearm's end and all fingers are in frame.
+            const TCHAR* Side=Legs->GetBoneLocationByName(TEXT("hand_L"),EBoneSpaces::WorldSpace).Z>Legs->GetBoneLocationByName(TEXT("hand_R"),EBoneSpaces::WorldSpace).Z?TEXT("L"):TEXT("R");
+            const FVector Wrist=Legs->GetBoneLocationByName(FName(FString(TEXT("hand_"))+Side),EBoneSpaces::WorldSpace);
+            const FVector Elbow=Legs->GetBoneLocationByName(Legs->GetParentBone(FName(FString(TEXT("hand_"))+Side)),EBoneSpaces::WorldSpace);
+            Joint=Wrist+(Wrist-Elbow).GetSafeNormal()*7.;
+        }
         double Range=S.Distance;
         if(S.Lod>1&&!Range)
         {

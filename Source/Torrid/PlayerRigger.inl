@@ -81,6 +81,33 @@ struct FRigger
         }
     }
     bool ClockWorn=false;
+    // The collar band's UVs stretch its leather grain into streaks. The plugin's copy of that material spaces the grain by height.
+    // -LegacyCollar keeps the original.
+    TArray<TPair<TWeakObjectPtr<USkeletalMeshComponent>,int32>> CollarSlots;
+    TStrongObjectPtr<UMaterialInterface> CollarWas,CollarNow;
+    void CollarGrain(bool On)
+    {
+        for(const auto& S:CollarSlots)if(S.Key.IsValid())S.Key->SetMaterial(S.Value,On?CollarNow.Get():CollarWas.Get());
+    }
+    void InitCollar()
+    {
+        const TCHAR* Path=TEXT("/OakumClockHelmet/Materials/Collar/M_OC_Edge");
+        if(!Leather.Live||FParse::Param(FCommandLine::Get(),TEXT("LegacyCollar"))||!FPackageName::DoesPackageExist(Path))return;
+        CollarNow.Reset(LoadObject<UMaterialInterface>(nullptr,*(FString(Path)+TEXT(".M_OC_Edge"))));
+        if(!CollarNow.IsValid())return;
+        for(auto* C:{Layers[5].Get(),Foundation.Get()})
+        {
+            if(!C)continue;
+            const auto Slots=C->GetMaterialSlotNames();
+            for(int32 I=0;I<Slots.Num();++I)if(Slots[I].ToString().StartsWith(TEXT("OC_Edge")))
+            {
+                if(!CollarWas.IsValid())CollarWas.Reset(C->GetMaterial(I));
+                CollarSlots.Emplace(C,I);
+            }
+        }
+        CollarGrain(true);
+        UE_LOG(LogTemp,Display,TEXT("COLLAR grain on %d slots"),CollarSlots.Num());
+    }
     bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
@@ -298,6 +325,7 @@ struct FRigger
             UE_LOG(LogTemp,Display,TEXT("BELL adaptive apron with IK clearance active"));
             if(!Foundation.IsValid()||!Portrait.IsValid())return false;
             if(!Leather.Init(Base,Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get()))return false;
+            InitCollar();
             if(!Loc[3].Read(Mesh,TEXT("BodyReach"),true)||!Loc[4].Read(Mesh,TEXT("BodyExamine"),true))return false;
             const auto& Ref=Mesh->GetRefSkeleton();
             if(!MatchCameraSide(Ref,Loc[3])||!MatchCameraSide(Ref,Loc[4]))return false;
