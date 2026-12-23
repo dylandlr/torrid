@@ -252,10 +252,13 @@ struct FViewer
         // existing skeleton, authored prop sockets or third-person wardrobe.
         if(Rigger.Active && Mesh && !FParse::Param(FCommandLine::Get(),TEXT("OriginalHands")))
         {
-            // Thenar with the sleeve fitted to it, else Nacre, else Ember. -NacreHands and -EmberHands ask for the older pairs.
-            // Temporary, until the default sleeve is refitted: Thenar's forearm cuts through it. -ThenarHands wears it anyway, for tests.
-            const bool Matched=Rigger.Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"))
-                && FPackageName::DoesPackageExist(TEXT("/ThenarHands/Sleeve/SK_TesseraThenar"));
+            // Thenar when the sleeve that will be worn has a copy fitted to it, else Nacre, else Ember: its forearm cuts through
+            // the other sleeves. PaceMeter.inl picks the sleeve by the same rule, so keep the two in step.
+            // -NacreHands and -EmberHands ask for the older pairs. -ThenarHands wears Thenar with any sleeve, for tests.
+            const bool Wanted=Rigger.Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"));
+            const bool Plain=!Wanted&&(PlayerEdition()==TEXT("OakumLeather")||PlayerEdition()==TEXT("OakumClock"));
+            const TCHAR* Fitted=Wanted?TEXT("/ThenarHands/Sleeve/SK_TesseraThenar"):Plain?TEXT("/ThenarHands/Sleeve/SK_CuffsThenar"):nullptr;
+            const bool Matched=Fitted&&FPackageName::DoesPackageExist(Fitted);
             const bool Forced=FParse::Param(FCommandLine::Get(),TEXT("ThenarHands"));
             const bool UseEmber=FParse::Param(FCommandLine::Get(),TEXT("EmberHands"));
             const bool UseThenar=!UseEmber&&!FParse::Param(FCommandLine::Get(),TEXT("NacreHands"))
@@ -282,7 +285,7 @@ struct FViewer
                     }
                 }
                 Mesh=Pair;
-                UE_LOG(LogTemp,Display,TEXT("RILL HANDS pair %s with %s%s"),*Model,Matched?TEXT("the sleeve fitted to Thenar"):TEXT("the default sleeve"),UseThenar&&!Matched?TEXT(", forced by -ThenarHands"):TEXT(""));
+                UE_LOG(LogTemp,Display,TEXT("RILL HANDS pair %s with %s%s"),*Model,UseThenar&&Matched?Fitted:TEXT("the edition's own sleeve"),UseThenar&&!Matched?TEXT(", forced by -ThenarHands"):TEXT(""));
                 UE_LOG(LogTemp,Display,TEXT("RILL HANDS %s paired bind %d / %s"),*Model,Current.GetNum(),*Pair->GetMaterials()[0].MaterialInterface->GetName());
             }
         }

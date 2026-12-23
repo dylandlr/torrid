@@ -311,6 +311,17 @@
                 Shot(TEXT("h39_settle"),0,0,0,0,90,0);
                 Shot(TEXT("h40_examine_a"),0,0,0,0,75,3);
                 Shot(TEXT("h41_examine_b"),0,0,0,0,45,0);
+                Shot(TEXT("h49_settle"),0,0,0,0,150,0);
+                // The dash clip follows the player's own speed, so these run forward.
+                auto Dash=[&](const TCHAR* Name,int32 Arm,double Around,double Up,double Tall,int32 Hold)
+                {
+                    Shot(Name,Arm,Around,Up,Tall,Hold,0);ClockList.Last().Walk=2;
+                };
+                Dash(TEXT("h50_eye_dash_a"),0,0,0,0,45);
+                Dash(TEXT("h51_side_dash_a"),1,90,0,30,5);
+                Dash(TEXT("h52_side_dash_b"),1,90,0,30,8);
+                Dash(TEXT("h53_wrist_dash"),1,90,10,13,5);
+                Dash(TEXT("h54_eye_dash_b"),0,0,0,0,8);
             }
             else if(Set==TEXT("look"))
             {
