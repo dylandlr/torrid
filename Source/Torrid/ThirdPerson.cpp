@@ -209,14 +209,14 @@ namespace ThirdPerson
                     if(!C->LeaderPoseComponent.IsValid()&&!S.People.ContainsByPredicate([C](const FState::FStander& One){return One.Root.Get()==C;}))
                         S.People.Add({C,C});
             }
-            auto Sort=[&](FState::FStander& One,double Least,double Widest)
+            auto Sort=[&](FState::FStander& One,double Least,double Widest,bool Hollow)
             {
                 USceneComponent* Root=One.Root.Get();const UPrimitiveComponent* Shell=One.Shell.Get();
                 if(!Root||!Shell)return;
                 const FBoxSphereBounds& Box=Shell->Bounds;
                 const double Tall=Box.BoxExtent.Z*2.;
                 // Guns and hands are not tall enough to be somebody, and the character's own layers stand where the character does.
-                bool Out=Shell->IsVisible()&&Tall>Least&&Tall<420.&&FVector::Dist2D(Root->GetComponentLocation(),P->RiggerOrigin)>40.;
+                bool Out=(Hollow||Shell->IsVisible())&&Tall>Least&&Tall<420.&&FVector::Dist2D(Root->GetComponentLocation(),P->RiggerOrigin)>40.;
                 if(Out)
                 {
                     const FBody Body{Swap(FVector(Box.Origin.X,Box.Origin.Y,Box.Origin.Z-Box.BoxExtent.Z)),Box.Origin.Z+Box.BoxExtent.Z,
@@ -225,8 +225,8 @@ namespace ThirdPerson
                 }
                 if(Out!=One.Out){Draw(Root,Out);One.Out=Out;}
             };
-            for(auto& One:S.People)Sort(One,120.,28.);
-            for(auto& One:S.Machines)Sort(One,60.,60.);
+            for(auto& One:S.People)Sort(One,120.,28.,false);
+            for(auto& One:S.Machines)Sort(One,60.,60.,true); // near by, a machine hides its shell and shows its moving parts instead
         }
         void Leave(ATidePawn* P,FState& S)
         {

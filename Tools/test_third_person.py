@@ -315,7 +315,7 @@ struct USceneComponent
     void SetWorldTransform(const FTransform& T){World=T;}FVector GetComponentLocation()const{return World.T;}
     void GetChildrenComponents(bool,TArray<USceneComponent*>& Out)const{for(auto* K:Kids){Out.Add(K);K->GetChildrenComponents(true,Out);}}
 };
-struct UPrimitiveComponent:USceneComponent{bool Out=false,Shadow=false;void SetOwnerNoSee(bool B){Out=B;}void SetCastHiddenShadow(bool B){Shadow=B;}bool IsVisible()const{return true;}};
+struct UPrimitiveComponent:USceneComponent{bool Out=false,Shadow=false,Seen=true;void SetOwnerNoSee(bool B){Out=B;}void SetCastHiddenShadow(bool B){Shadow=B;}bool IsVisible()const{return Seen;}};
 struct UProceduralMeshComponent:UPrimitiveComponent{};
 struct USkeletalMeshComponent:UPrimitiveComponent{TWeakObjectPtr<USceneComponent> LeaderPoseComponent;};
 template<class T,class U>T* Cast(U* A){return dynamic_cast<T*>(A);}
@@ -429,7 +429,8 @@ int main()
         P.StreetPeople[1]=FVector(Near.X,Near.Y,162);
         auto Stand=[](USceneComponent& C,double X,double Y,double Tall){C.World.T=FVector(X,Y,0);C.Bounds={FVector(X,Y,Tall/2),FVector(24,24,Tall/2)};};
         USkeletalMeshComponent Man,Coat,Own,Pistol;UPrimitiveComponent Body0;USceneComponent Works;
-        Man.Kids={&Coat};Coat.LeaderPoseComponent=&Man;Works.Kids={&Body0};P.Cast0={&Man,&Coat,&Own,&Pistol};
+        Man.Kids={&Coat};Coat.LeaderPoseComponent=&Man;Works.Kids={&Body0};Body0.Seen=false; // the porter near by: its parts are drawn and its shell is not
+        P.Cast0={&Man,&Coat,&Own,&Pistol};
         Stand(Man,At.X,At.Y,178);Stand(Own,0,0,178);Stand(Pistol,Near.X,Near.Y,30);Stand(Works,Near.X,Near.Y,0);Stand(Body0,Near.X,Near.Y,190);
         auto Turn=[&]{ThirdPerson::Machine(&P,&Works,&Body0);Frame();};
         for(int I=0;I<40;++I)Turn();

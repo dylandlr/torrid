@@ -305,7 +305,8 @@ namespace ThirdPerson
     inline M LeftHand(const FHeld& H,const M& Grip,const FLimb& L)
     {return SteamGun::LeftHand(Outside(H.Weapon),Grip,H.Rail,H.Load)*Match(L,false);}
     // How much the left arm belongs to the reload and not to the walk.
-    inline double LeftOwned(const FHeld& H){return H.Load<=0?0:Ease(SteamGun::Holding(Outside(H.Weapon),H.Load),0,.45);}
+    // It joins and leaves over nearly the whole reach, or a hand that hangs at the hip would snap to the gun.
+    inline double LeftOwned(const FHeld& H){return H.Load<=0?0:Ease(SteamGun::Holding(Outside(H.Weapon),H.Load),0,.85);}
     inline void FingerMoves(const FHeld& H,bool Right,M (&Out)[SteamGun::FingerCount])
     {
         const auto G=Outside(H.Weapon);

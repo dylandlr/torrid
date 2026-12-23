@@ -48,9 +48,10 @@ Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is th
 
 ## Not done
 
-- It was built and filmed on 23 December 2026. Those films showed three faults: people passing through the camera, a flip to first person beside a post, and the sleeve flashing cyan with each shot. The fixes pass the tests but have not been built or filmed.
+- It was built and filmed twice on 23 December 2026, last at cf6dd52. People and posts no longer fill the picture. The street's robot porter still did, a Black Lacquer shot still rimmed the sleeve in cyan, and the left hand came to the Capstan fast. All three are changed since then and have not been built.
+- People in the camera's way go in a single frame, while they are still large. A fade needs a change to their materials.
+- Oakum's left arm may enter a wall when running close along it.
 - Nobody has played it by hand. Feet sliding has not been judged.
-- In a reload the left hand arrives within about four frames, and its fingers seem to pass through the Capstan's hopper.
 - The body has no crouch, so sneaking lowers the camera and not Oakum.
 - From the shoulder camera Oakum's back hides most of a reload.
 

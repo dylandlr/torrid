@@ -332,8 +332,9 @@ namespace GunFX
             {
                 // The Capstan fires six times a second, so each of its lights is weaker, or the street would flicker.
                 LitAge=0;LitPeak=(G?8.:48.)*LitGain;
-                // Seen from behind, a light at the muzzle would paint the sleeve. Well ahead of it, only the street in front is lit.
-                Glow->SetWorldLocation(From+Way*(ThirdPerson::Armed(P)?160:25));Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
+                // Seen from behind, a light at the muzzle would paint the sleeve and rim the helmet. There it goes 4 m ahead and ends at the muzzle.
+                const bool Behind=ThirdPerson::Armed(P);
+                Glow->SetWorldLocation(From+Way*(Behind?400:25));Glow->SetAttenuationRadius(Behind?450.f:1000.f);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
             }
             auto& W=Wakes[NextWake++%UE_ARRAY_COUNT(Wakes)];
             W.From=W.To=From;W.Speed=FMath::Max(1.,SteamShot::Size(S.Way));W.Serial=S.Serial;W.Flying=true;
