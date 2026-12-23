@@ -48,7 +48,8 @@ namespace ViewHands
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
     // Straight is the share of the wrist's bend taken out by swinging the forearm. The hand and what it holds stay where they are.
     // Fist is the share of the closed fist below, which replaces the clip's own fingers instead of adding to them.
-    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Straight=0,Fist=0;};
+    // Finger bends each finger by itself, thumb first, in degrees on top of the rest; below zero opens. Spread fans them.
+    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Straight=0,Fist=0,Spread=0,Finger[5]={};};
 
     enum EAction{Rest,Walk,Run,ListenOpen,ListenWait,ListenRelease,Seed,BellRest,Still,Toll,Slip,Examine,Reach,Actions};
     static constexpr double Root[3]={2,0,-20}; // cm, where the shoulders hang: Sway turns about this point
@@ -61,6 +62,8 @@ namespace ViewHands
         if(Digit==0)return {Thumb[Joint][0],Thumb[Joint][1]};
         return {Joints[Joint]*Digits[Digit],0};
     }
+    // How far a finger turns sideways for one degree of Spread, about the palm's normal and mirrored by hand like Turn.
+    inline double Fan(int Digit){static constexpr double Out[5]={.5,.8,.15,-.45,-1};return Out[Digit];}
     // A closed fist, in degrees from the open bind hand. Fitted on the skin of the Thenar hands by Tools/fit_fist.py: the fingers
     // lie side by side with their tips on the palm, and the thumb forward along the index, its tip turned in towards the middle finger.
     // Flex is about the finger's own width, Lean about the hand's length, Turn about the palm's normal, both mirrored by hand.
@@ -69,7 +72,7 @@ namespace ViewHands
     {
         static constexpr double Pose[5][3][3]=
         {
-            {{-5,-7,-75},{14,7,0},{13,12,0}},
+            {{-9,20,5},{29,7,0},{51,-1,0}},
             {{83,0,-17},{111,0,1},{36,0,0}},
             {{85,0,-11},{115,0,2},{56,0,0}},
             {{84,0,-1},{113,0,4},{50,0,0}},
@@ -107,7 +110,9 @@ namespace ViewHands
     static constexpr FArm Sprint { -1.,  0.,  4.5,   -4.,   4.,  -96.,  62., .65, 1.}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
-        return {Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Straight,B.Straight,K),Mix(A.Fist,B.Fist,K)};
+        FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Straight,B.Straight,K),Mix(A.Fist,B.Fist,K),Mix(A.Spread,B.Spread,K)};
+        for(int D=0;D<5;++D)C.Finger[D]=Mix(A.Finger[D],B.Finger[D],K);
+        return C;
     }
     inline FArm Side(FArm A,bool Right){if(!Right){A.Y=-A.Y;A.Yaw=-A.Yaw;A.Roll=-A.Roll;}return A;}
     inline FArm Free(double Up,double Rush,bool Right){return Blend(Blend(Side(Away,Right),Right?RestR:RestL,Up),Side(Sprint,Right),Rush);}
@@ -129,6 +134,142 @@ namespace ViewHands
         }
     }
 
+    // A repeatable random number from -1 to 1.
+    inline double Chance(int N,int Seed)
+    {
+        unsigned H=unsigned(N)*374761393u+unsigned(Seed)*668265263u;
+        H=(H^(H>>13))*1274126177u;H^=H>>16;
+        return double(H&0xffffffu)/8388607.5-1;
+    }
+    // Smooth noise from -1 to 1 that never comes round again. About one change of mind for each unit of T.
+    inline double Drift(double T,int Seed)
+    {
+        double Sum=0,Size=.68;
+        for(int Octave=0;Octave<2;++Octave)
+        {
+            const double Floor=std::floor(T);const int N=int(Floor);
+            Sum+=Size*Mix(Chance(N,Seed),Chance(N+1,Seed),Ease(T-Floor,0,1));
+            T=T*2.17+37.3;Size=.32;Seed+=101;
+        }
+        return Sum;
+    }
+
+    // What hands do when nobody asks anything of them. Three layers: a slow drift with every finger going its own way, a change of
+    // stance now and then, and once in a while a small deliberate movement. Each hand has its own.
+    struct FIdle
+    {
+        enum EFidget{None,Stretch,Ripple,Rub,Look,Twitch,Regrip,Rock,Tap,Fidgets};
+        double Clock=0,Air=0,Tired=0;      // seconds; breaths drawn; how much of a run is still in the lungs, 0 to 1
+        double Shift=4;int Stance=0;       // seconds to the next change of stance
+        FSpring Lean[2],Sink[2],Cant[2];
+        struct FHand{int Kind=None,Last=None,Count=0;double Age=0,Next=4;bool Free=true;};
+        FHand Hand[2];
+        FSpring Calm;                      // 1 while standing still
+
+        static double Length(int Kind)
+        {
+            static constexpr double Seconds[Fidgets]={0,2.3,1.7,2.2,2.6,.7,1.9,2.2,1.3};
+            return Seconds[Kind];
+        }
+        // In for two fifths, out for a little longer, then a rest. No two are equally deep.
+        double Breath(double Late)const
+        {
+            const double At=Air-Late,N=std::floor(At),U=At-N;
+            return (Ease(U,0,.4)-Ease(U,.42,.92))*(1+.3*Chance(int(N),5))*(1+.9*Tired);
+        }
+        void Step(double Dt,double Go,double Rush)
+        {
+            Clock+=Dt;
+            Tired+=(Rush-Tired)*(1-std::exp(-Dt*(Rush>Tired?.35:.12)));
+            Air+=Dt*(.22+.24*Tired)*(1+.2*Drift(Clock*.13,3));
+            Calm.Step(1-Ease(Go,.05,.4),7,.95,Dt);
+            if((Shift-=Dt)<0){++Stance;Shift=7+3.5*Chance(Stance,11);}
+            for(int I=0;I<2;++I)
+            {
+                // The weight goes from one leg to the other, so both arms lean the same way, by unequal amounts.
+                Lean[I].Step((Stance&1?.42:-.42)*(1+.5*Chance(Stance,20+I)),2.1,.9,Dt);
+                Sink[I].Step(.32*Chance(Stance,30+I),1.8,.9,Dt);
+                Cant[I].Step(3.2*Chance(Stance,40+I),1.6,.9,Dt);
+                FHand& H=Hand[I];
+                if(H.Kind)
+                {
+                    H.Age+=Dt;
+                    if(H.Age>=Length(H.Kind)||!H.Free||Go>.6){H.Last=H.Kind;H.Kind=None;H.Next=12+5.5*Chance(H.Count,50+I);}
+                    continue;
+                }
+                if(!H.Free||Go>.05){H.Next=H.Next<2?2:H.Next;continue;}
+                if((H.Next-=Dt)>0)continue;
+                if(Hand[1-I].Kind){H.Next=.8;continue;} // one hand at a time
+                ++H.Count;
+                static constexpr int Open[5]={Stretch,Ripple,Rub,Look,Twitch},Shut[3]={Regrip,Rock,Tap};
+                const int Many=I?3:5;int Pick=int((Chance(H.Count,60+I)*.5+.5)*Many);Pick=Pick<Many?Pick:Many-1;
+                if((I?Shut[Pick]:Open[Pick])==H.Last)Pick=(Pick+1)%Many;
+                H.Kind=I?Shut[Pick]:Open[Pick];H.Age=0;
+            }
+        }
+        // The fidget alone, for the right side's signs.
+        static void Fidget(FArm& A,int Kind,double T,int Count)
+        {
+            const double L=Length(Kind),All=Ease(T,0,.45)*Ease(L-T,0,.6),Vary=1+.2*Chance(Count,70);
+            // Up and down once, starting at From.
+            auto Pulse=[T](double From,double Up,double Down){return Ease(T,From,From+Up)*(1-Ease(T,From+Up,From+Up+Down));};
+            switch(Kind)
+            {
+            case Stretch: // fingers out one after another, held, then let go
+                for(int D=0;D<5;++D)A.Finger[D]-=(D?25:9)*Vary*Ease(T,.06*D,.6+.06*D)*Ease(L-T,.05*D,.75+.05*D);
+                A.Spread+=9*All;A.Pitch+=4*All;break;
+            case Ripple: // little finger to index, as on a table top
+                for(int D=1;D<5;++D)A.Finger[D]+=22*Vary*Pulse(.12*(4-D),.32,.6);
+                A.Finger[0]+=5*Pulse(.5,.35,.6);A.Roll+=3*All;break;
+            case Rub: // the thumb goes over the first two fingers
+                A.Finger[1]+=10*All;A.Finger[2]+=7*All;A.Finger[0]+=All*(8+9*std::sin(2*Pi*T*1.15));A.Finger[1]+=3*All*std::sin(2*Pi*T*1.15+1.9);break;
+            case Look: // the wrist turns the palm a little towards the eye
+                A.Roll+=17*Vary*All;A.Pitch+=5*All;A.Z+=.8*All;for(int D=1;D<5;++D)A.Finger[D]-=6*All;break;
+            case Twitch:A.Finger[1+Count%4]+=13*Vary*Pulse(0,.16,.45);break;
+            case Regrip: // the thumb lets go first and closes last, or it would go through the fingers
+                A.Finger[0]-=15*Ease(T,0,.35)*(1-Ease(T,1.3,1.8));
+                for(int D=1;D<5;++D)A.Finger[D]-=30*Vary*Ease(T,.14+.07*(4-D),.6+.07*(4-D))*(1-Ease(T,.75+.09*(4-D),1.15+.09*(4-D)));
+                A.Pitch+=2*All;break;
+            case Rock:A.Roll+=11*Vary*All*std::sin(2*Pi*T/L);A.Yaw+=4*All;break;
+            case Tap:A.Finger[0]-=9*(Pulse(0,.2,.18)+Pulse(.45,.2,.2));break;
+            default:break;
+            }
+        }
+        // What to add to a free arm. A fist only ever opens, because it is already shut.
+        FArm Add(bool Right,double Go)const
+        {
+            const int I=Right,S=100+50*I;const double T=Clock,K=1-.45*Go,M=Right?1:-1;
+            FArm A;
+            A.X=K*.45*Drift(T*.31,S);A.Y=K*(.32*Drift(T*.27,S+1)+Lean[I].X);A.Z=K*(.28*Drift(T*.29,S+2)+Sink[I].X);
+            A.Pitch=K*1.4*Drift(T*.33,S+3);A.Yaw=K*1.6*Drift(T*.26,S+4);A.Roll=K*(2.6*Drift(T*.3,S+5)+Cant[I].X);
+            const double Whole=Drift(T*.37,S+6);
+            // Neighbours follow one another a little late.
+            for(int D=1;D<5;++D)
+            {
+                const double Own=.6*Drift(T*.37-.09*(4-D),S+6)+.7*Drift(T*.52,S+10+D);
+                A.Finger[D]=K*(Right?-2.8*(1+Own):8*Own);
+            }
+            A.Finger[0]=K*(Right?-2*(1+Drift(T*.41,S+8)):5*Drift(T*.41,S+8));
+            A.Spread=Right?0:K*2.5*Whole;
+            const FHand& H=Hand[I];
+            if(H.Kind)
+            {
+                FArm F;Fidget(F,H.Kind,H.Age,H.Count);
+                const double W=Clamp(Calm.X,0,1);
+                A.X+=W*F.X;A.Y+=W*M*F.Y;A.Z+=W*F.Z;A.Pitch+=W*F.Pitch;A.Yaw+=W*M*F.Yaw;A.Roll+=W*M*F.Roll;A.Spread+=W*F.Spread;
+                for(int D=0;D<5;++D)A.Finger[D]+=W*F.Finger[D];
+            }
+            if(Right)for(double& F:A.Finger)F=F<0?F:0;
+            else
+            {
+                // The resting thumb lies under the first two fingers. They stop softly before they reach it, as measured on the skin.
+                auto Stop=[](double& F,double End){const double Over=F-(End-6);if(Over>0)F=End-6+6*std::tanh(Over/6);};
+                Stop(A.Finger[1],10+.5*A.Finger[0]);Stop(A.Finger[2],11-.2*A.Finger[0]);
+            }
+            return A;
+        }
+    };
+
     struct FView
     {
         FWalk In;
@@ -139,6 +280,7 @@ namespace ViewHands
         int Action=Rest;double Age=0,End=1;
         FEye Eye;
         bool Woken=false;
+        FIdle Idle;bool Lively=true;
 
         // Once a frame, before the eye is placed.
         const FEye& Step(const FWalk& Now)
@@ -168,6 +310,7 @@ namespace ViewHands
             Roll.Step(Action==Slip&&S<.4?1:0,13,.75,Dt);
             Up.Step(1,11,.78,Dt); // up from the first moment, and they stay
             for(int I=0;I<2;++I)Tuck[I].Step(Tucked(Now.Room[I]),13,.95,Dt);
+            Idle.Step(Dt,Go,Rush);
             Eye={};
             if(Now.Still)return Eye;
             // The eye is lowest as the foot lands, on the step sound, and passes over each foot in turn.
@@ -196,11 +339,14 @@ namespace ViewHands
             if(!In.Still)
             {
                 if(Action==Seed)Right=false;
-                const double Breath=2*Pi*Clock*.24+(Right?.5:0),Foot=2*Pi*In.Walked/Stride;
+                // One arm goes forward as the other goes back, no two steps carry equally far, and the right hand breathes a little late.
+                const double Breath=Idle.Breath(Right?.07:0)-.35,Foot=2*Pi*In.Walked/Stride,Arm=(Right?1:-1)*Go*(1-Rush)*std::sin(Foot*.5-.4);
+                const double Even=1+.3*(1-Rush)*Drift(In.Walked/Stride*.6,Right?8:9),Late=Right?.9:.65;
                 A.Yaw=Turn.X;A.Pitch=Nod.X;A.Roll=.55*Lean.X-.5*Turn.X;
-                A.X=-.35*Push.X-.35*Go-.8*Kick.X+.12*std::sin(Breath-.6);
-                A.Y=-.28*Lean.X+Mix(.7,.8,Rush)*Go*std::sin(Foot*.5-.7);
-                A.Z=.55*Drop.X+Mix(.6,.7,Rush)*Go*std::cos(Foot-.9)+.22*(1-.6*Go)*std::sin(Breath);
+                A.X=-.35*Push.X-.35*Go-.8*Kick.X+.25*Breath+.8*Even*Arm;
+                A.Pitch+=.55*Breath+.9*Even*Arm;A.Roll+=.8*Even*Go*(1-Rush)*std::sin(Foot*.5-.9);
+                A.Y=-.28*Lean.X+Mix(.7,.8,Rush)*Even*Go*std::sin(Foot*.5-.7);
+                A.Z=.55*Drop.X+Mix(.6,.7,Rush)*Even*Go*std::cos(Foot-Late)+.4*(1-.6*Go)*Breath;
             }
             // Looking down at the street or up at the roofs draws the arms in, so that no shoulder shows.
             const double Down=Ease(-In.Pitch,38,80),High=Ease(In.Pitch,35,80);
@@ -209,7 +355,7 @@ namespace ViewHands
         }
         // Where each arm is held, turned about its wrist: 0 left, 1 right. Once a frame, after Play.
         // Running says that the free arms play the dash clip. The pose crosses over with the clip, or the hand would jump.
-        struct FHold{FArm Now,From;int What=-2;double Fade=1;};
+        struct FHold{FArm Now,From;int What=-2;double Fade=1,Grip=1;};
         FHold Hold[2];
         void Hands(double Dt,bool Snap=false,bool Running=false)
         {
@@ -218,11 +364,27 @@ namespace ViewHands
                 FHold& H=Hold[I];
                 const bool Busy=Owns(Action,I==1);
                 const int What=Busy?Action:Running?-3:-1;
-                if(What!=H.What){H.Fade=H.What==-2?1:0;H.From=H.Now;H.What=What;}
+                if(What!=H.What){H.Fade=H.Grip=H.What==-2?1:0;H.From=H.Now;H.What=What;}
                 H.Fade=Snap?1:Clamp(H.Fade+Dt/Cross,0,1);
                 FArm Goal=Busy?Frame(Action,Age,End):Free(Up.X,Running?1:0,I==1);
-                if(!Busy){const double Low=Clamp(Tuck[I].X,0,1);Goal.X-=5*Low;Goal.Z-=15*Low;}
+                Idle.Hand[I].Free=!Busy;
+                if(!Busy&&!Running&&!Snap&&Lively)
+                {
+                    const FArm L=Idle.Add(I==1,Go);
+                    // Head movement: Still holds the arms too, but not the fingers.
+                    if(!In.Still){Goal.X+=L.X;Goal.Y+=L.Y;Goal.Z+=L.Z;Goal.Pitch+=L.Pitch;Goal.Yaw+=L.Yaw;Goal.Roll+=L.Roll;}
+                    Goal.Spread+=L.Spread;for(int D=0;D<5;++D)Goal.Finger[D]+=L.Finger[D];
+                }
+                // Pressing the seed into the palm makes the fingers under it give, index first.
+                if(Busy&&Action==Seed&&I==0)
+                    for(int D=0;D<5;++D){const double S=.68+.025*D;Goal.Finger[D]+=(D?11:4)*Ease(Age,S,S+.14)*(1-Ease(Age,S+.2,S+.6));}
+                // An action gives way to a wall as well, or the wall cuts the hand. Two hands on one seed go down together.
+                const double Low=Clamp(Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,0,1);Goal.X-=5*Low;Goal.Z-=15*Low;
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
+                // Fingers take longer than the arm to close, and longer still to open. The left hand's fast actions don't wait for them.
+                const bool Slow=!Busy||Action==Seed||Action==Reach;
+                H.Grip=Snap?1:Clamp(H.Grip+Dt/(!Slow?Cross:Goal.Fist<H.From.Fist?.38:.26),0,1);
+                H.Now.Fist=Mix(H.From.Fist,Goal.Fist,Ease(H.Grip,0,1));
             }
         }
     };

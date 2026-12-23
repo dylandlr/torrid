@@ -32,7 +32,30 @@ So the two hands are not mirror images. The right forearm crosses the lower righ
 closed fist, because the player carries nothing there. The hands stay up. The first version hid them five seconds after an action.
 Measured by eye from about ten pictures, so take the second decimal as rough.
 
-**Walking.** The hands hold the resting pose and bob with the stride. The stride clip is no longer used in first person: it swung each
+**Standing still.** The old idle was a 3.6 second clip, played the same on both hands, and a closed fist didn't move at all. Now
+the clip only gives the pose and `ViewHands::FIdle` moves it. Nothing in it repeats: over ten minutes no stretch of the motion
+matches any other from 2 to 120 seconds later (highest correlation 0.19), and the two hands don't move alike (0.03).
+
+- Breath: about 13 a minute, each one of its own depth, in faster than out, with a rest after it. After a run it is faster and
+  deeper, and settles over about 10 seconds.
+- Drift: each arm wanders by less than a centimetre and a few degrees, and each finger bends by its own few degrees. Neighbouring
+  fingers follow one another a little late. A closed hand only loosens, because it is already shut.
+- Stance: every 4 to 10 seconds the weight shifts and both arms lean the same way, by unequal amounts.
+- Fidgets: a hand makes one every 7 to 18 seconds, never both at once and never the same one twice running. The open hand
+  stretches, ripples its fingers, rubs the thumb, turns its palm or twitches a finger. The fist re-grips from the little finger,
+  rocks, or taps the thumb. An action takes the arm over in 0.18 s as before and ends the fidget; walking off fades it out.
+
+The two fingers above the resting thumb stop softly before they reach it. On the posed skin the left hand keeps 0.4 cm between
+thumb and index at the worst of the poses checked, and the fist's fingers press at most 0.2 cm into each other. With
+"Head movement: Still" the arms hold still and only the fingers move. Atelier's hand clips weren't used: they are three second
+gestures for the whole body, so they would loop as well.
+
+**Closing and opening.** The fingers take longer than the arm: 0.26 s to close and 0.38 s to open, thumb first. Before, the fist
+opened with the arm's crossfade and most of it happened in 0.1 s. The left hand's fast actions keep 0.18 s. When the right hand presses
+the seed into the left palm, the left fingers give by up to 11 degrees, index first, and come back.
+
+**Walking.** The hands hold the resting pose and bob with the stride. One arm goes forward
+as the other goes back, the hands reach the bottom of a step at slightly different times, and no two steps carry equally far. The stride clip is no longer used in first person: it swung each
 hand through a third of the picture. A run still swings two fists, and the pose crosses over with the clip in the same 0.18 s. With
 separate timing the right hand jumped to the middle as a run began.
 
@@ -44,17 +67,20 @@ the street, high on the left as Windblast is. Slip comes up to where the rat swa
 **The closed hand.** The fist is a pose of its own (`ViewHands::Fist`, `FArm::Fist`), used by the right hand at rest and both hands in a
 run. Before, `Curl` only added bend to the clip's fingers. That can't make a fist: the fingers stayed fanned with gaps between them,
 the tips never reached the palm and the thumb hung beside the index. The angles are fitted on the skin by `Tools/fit_fist.py`. On the
-posed mesh, neighbouring fingers are within .06 cm of touching, the thumb presses .16 cm into the index, and the index tip .34 cm into
-the palm, where it can't be seen. The first fit laid the thumb straight across the fingers. In Unreal that read as a stump from the
-player's eye, with a dark hollow behind the index, so the thumb now runs forward under the index and the fingers fold tighter. The bones
-sit a little lower than the targets, because the skin over the knuckles stood too high in that film. The little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled
+posed mesh, neighbouring fingers press at most .1 cm into each other and the thumb touches the index (.1 cm in a run, .3 cm clear
+at rest). Two earlier fits laid the thumb across the fingers and then under the index. In Unreal both left a dark hollow facing the
+player, inside the curl of the index, and no thumb to be seen. The thumb now lies along the side of the index, over that hollow,
+with its nail showing. The bones sit a little lower than the targets, because the skin over the knuckles stood too high in the first
+film. The little finger closes first and the thumb last, so it folds over the others and not through them. The right
+hand is rolled
 20 degrees less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it from
 close up: at the size of a contact sheet the old one passed twice.
 
 **Walls.** The player is stopped 22 cm from a building's face, and shutters and posts stand up to 20 cm out from it, so the eye can come
 within a few centimetres of one. No scale keeps a hand out of that. Each hand is therefore lowered out of the picture as its own side
 closes in, from 26 cm of clear ground down to 8 (`Tucked`), and comes back when there is room. `BoroughCamera` measures it on the map that
-stops the player. An arm in the middle of an action is not lowered and can still go into a wall. The old square has no such map.
+stops the player. An arm in the middle of an action is lowered too, and both
+hands go down together while they hold the seed: the film of f2c2750 showed a post slicing a palm that wasn't. The old square has no such map.
 
 **Two lenses.** The city is seen at 75 degrees by default instead of 86, in steps from 67 to 91.
 The hands always use 70, through Unreal's first-person field of view, so the setting no longer changes their size.

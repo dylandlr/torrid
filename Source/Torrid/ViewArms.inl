@@ -130,6 +130,11 @@ struct FViewArms
             const double Curl=View.Hold[Joint.Arm].Now.Curl,Shut=ViewHands::Closing(Joint.Digit,View.Hold[Joint.Arm].Now.Fist);
             Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Curl,Joint.Turn*Curl)*Joint.Basis).GetNormalized());
             if(Shut>0.)Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),Joint.Fist,Shut));
+            // The idle's own bend comes after the fist, so that a closed hand can loosen.
+            const auto& Now=View.Hold[Joint.Arm].Now;
+            const double Bent=Now.Finger[Joint.Digit],Fan=Joint.Knuckle==0?(Joint.Arm==1?-1.:1.)*Now.Spread*ViewHands::Fan(Joint.Digit):0.;
+            if(Bent!=0.||Fan!=0.)
+                Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Bent,Joint.Turn*Bent+Fan)*Joint.Basis).GetNormalized());
         }
         const FTransform Eye(Face);
         const FVector Root(ViewHands::Root[0],ViewHands::Root[1],ViewHands::Root[2]);
