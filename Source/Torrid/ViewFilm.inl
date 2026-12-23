@@ -4,8 +4,10 @@
     void RecordWalk(ATidePawn* P,APlayerController* PC)
     {
         struct FCue{FKey Key;double Down,Up;};
+        // The stairs start faces some 27 degrees left of the street, so there the look back is shorter.
+        static const double Back=FParse::Param(FCommandLine::Get(),TEXT("AshStairs"))?1.05:1.35;
         static const TArray<FCue> Cues={
-            {EKeys::Right,.3,.6},{EKeys::Left,.9,1.35},{EKeys::Right,1.6,1.75},
+            {EKeys::Right,.3,.6},{EKeys::Left,.9,Back},{EKeys::Right,1.6,1.75},
             {EKeys::W,2.,9.},{EKeys::LeftShift,4.,6.2},{EKeys::D,6.8,7.3},{EKeys::H,7.5,7.55},
             {EKeys::Right,9.4,9.6},{EKeys::Left,9.9,10.1},
             {EKeys::Eight,10.4,10.45},{EKeys::Nine,11.4,11.45},{EKeys::F3,12.4,12.45}};
