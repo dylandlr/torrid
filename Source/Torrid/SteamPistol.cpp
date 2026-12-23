@@ -197,7 +197,8 @@ namespace SteamPistol
             Pair->SetRelativeLocationAndRotation(FVector::ZeroVector,Facing);
             Pair->RegisterComponent();
             if(Pair->BoneSpaceTransforms.Num()!=Ref.GetNum()){Pair->DestroyComponent();return;}
-            if(Worn)for(int32 I=0;I<Worn->GetNumMaterials();++I)Pair->SetMaterial(I,Worn->GetMaterial(I));
+            // Thenar has its own normal and roughness maps. The older hands' material would put their surface on its shape.
+            if(Worn && Worn->GetSkinnedAsset()==Skin)for(int32 I=0;I<Worn->GetNumMaterials();++I)Pair->SetMaterial(I,Worn->GetMaterial(I));
             Pair->PrestreamTextures(30.f,false);
             Arms=Pair;FromPlayer=Worn!=nullptr;
             auto Sleeve=[&](USkeletalMesh* Mesh,const USkeletalMeshComponent* Source)
