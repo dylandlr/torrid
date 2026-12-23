@@ -1,19 +1,34 @@
 #include "Tide.h"
+#include "VeyUI.h"
 
 void ATideHUD::StreetMap(float X,float Y)
 {
-    const FLinearColor Grey(.49f,.54f,.56f),White(.97f,.91f,.78f),Gold(1,.62f,.21f),Aqua(.26f,.86f,.82f);
-    const FLinearColor PaperBlack(.006f,.008f,.012f),Rule(.48f,.55f,.55f,.3f);
+    const auto Grey=VeyUI::Mute,White=VeyUI::Bone,Gold=VeyUI::Brass,Aqua=VeyUI::Active;
+    const auto PaperBlack=VeyUI::Night,Rule=VeyUI::Fade(Gold,.35f);
     const bool Directory=P->bDirectory;
     constexpr int32 Residents=VeyResidents;
     const int32 SelectedPerson=FMath::Clamp(P->PersonIndex,0,Residents-1);
     const bool Tracking=P->FollowCitizen==SelectedPerson;
     if(P->Islands()){IslandMap(X,Y);return;}
+    const VeyUI::Instrument Trim{*this,Unit};
+    const FLinearColor Soot(.007f,.009f,.009f);
+    Trim.Brush(X-134,Y-42,741,115,VeyUI::Fade(Soot,.82f),-2.f);
+    Trim.Icon(Directory?4:2,X-60,Y+13,138,1,-9);
+    Trim.Brush(X-126,Y+622,1352,68,VeyUI::Fade(Soot,.84f),-.3f,1);
+    Line(X+19,Y+630,X+556,Y+630,Rule);
     if(!Directory && P->OnBridge())
     {
         const auto& Sky=P->Uppers[P->FloorIndex];
         Text(Sky.Name,X+18,Y-16,44,White,2);
-        Text(TEXT("SERVICE BRIDGE"),X+21,Y+58,19,Gold);
+        Text(TEXT("SERVICE BRIDGE"),X+21,Y+58,23,Gold,3);
+        Trim.Brush(X-118,Y+247,1336,149,VeyUI::Fade(Soot,.85f),-1.f,1);
+        Trim.Icon(3,X+540,Y+174,154,.86f,9);
+        for(int I=0;I<=20;++I)
+        {
+            const float CX=X+277+527.f*I/20;
+            const float Tick=I%5==0?23.f:11.f;
+            Line(CX,Y+316-Tick,CX,Y+316+Tick,Rule,2);
+        }
         Text(P->Homes[Sky.Home].Name,X+160,Y+303,22,White,2,.5f);
         Text(P->Homes[Sky.Other].Name,X+936,Y+303,22,White,2,.5f);
         Line(X+277,Y+316,X+804,Y+316,Gold,3);
@@ -31,12 +46,12 @@ void ATideHUD::StreetMap(float X,float Y)
         const double Scale=449./FMath::Max(Size.X,Size.Y);
         const auto Plan=[=](FVector2D Place){const auto D=Place-Middle;return FVector2D(X+842+D.Y*Scale,Y+315-D.X*Scale);};
         const auto TopLeft=Plan(FVector2D(Room.Bounds.Max.X,Room.Bounds.Min.Y));
-        Rect(TopLeft.X,TopLeft.Y,Size.Y*Scale,Size.X*Scale,FLinearColor(.045f,.064f,.071f,.85f));
+        Trim.Chart(TopLeft.X,TopLeft.Y,Size.Y*Scale,Size.X*Scale);
         for(const auto& Wall:Room.Walls)
         {
             const auto Box=Wall.ExpandBy(-23.);
             auto A=Plan(Box.Min),B=Plan(Box.Max);
-            Rect(A.X,B.Y,B.X-A.X,A.Y-B.Y,FLinearColor(.28f,.33f,.33f,.8f));
+            Rect(A.X,B.Y,B.X-A.X,A.Y-B.Y,VeyUI::Fade(Aqua,.31f));
         }
         const auto Dot=Plan(FVector2D(P->Position));
         const auto Tray=Plan(FVector2D(Room.Desk));
@@ -49,7 +64,7 @@ void ATideHUD::StreetMap(float X,float Y)
         Text(P->HarbourRoom()?ATidePawn::IslandName(Room.Other):FString::Printf(TEXT("%s    /    Floor %d"),*P->Homes[Room.Home].Name,Room.Level),X+19,Y+52,22,Gold);
         Line(X+19,Y+99,X+545,Y+99,Rule);
         const bool Found=P->Has(Room.Proof());
-        Text(Found?TEXT("EXAMINED"):TEXT("STILL TO FIND"),X+19,Y+135,16,Grey);
+        Text(Found?TEXT("EXAMINED"):TEXT("STILL TO FIND"),X+19,Y+135,21,Found?Aqua:Gold,3);
         Text(P->Stations.Last().Name,X+19,Y+168,32,White,2);
         if(Found)
         {
@@ -74,19 +89,21 @@ void ATideHUD::StreetMap(float X,float Y)
             Text(Room.Title,X+19,Y+471,30,Gold,2);
             Text(P->Rounds[Room.Resident].Name,X+19,Y+519,19,White);
         }
-        Text(TEXT("N"),X+842,Y+22,17,Grey,0,.5f);
+        Text(TEXT("N"),X+842,TopLeft.Y-28,17,Gold,0,.5f);
+        Trim.Brush(X+598,Y+570,488,45,VeyUI::Fade(Soot,.86f),-.3f,1);
         Jewel(X+649,Y+592,6,Aqua,true);Text(TEXT("You"),X+664,Y+580,18,White);
         Jewel(X+763,Y+592,6,Gold,true);Text(TEXT("Discovery"),X+779,Y+580,18,White);
         Jewel(X+932,Y+592,6,White,true);Text(P->HarbourRoom()?TEXT("Door"):TEXT("House lift"),X+947,Y+580,18,White);
         Text(P->HarbourRoom()?(P->bPad?TEXT("B   Close"):TEXT("J   Close")):P->bPad?TEXT("Y   Residents        X   Inventory        B   Close"):TEXT("Tab   Residents        I   Inventory        J   Close"),X+19,Y+638,18,Gold);
         return;
     }
+    Trim.Chart(X+593,Y+99,499,498);
     const auto Project=[=](FVector Place){return FVector2D(X+848+Place.Y*.053,Y+341-(Place.X-35000)*.053);};
     const FVector2D Pin=Project(P->Position);
     for(const auto& Wall:P->Walls)
     {
         auto A=Project(FVector(Wall.Min,0)),B=Project(FVector(Wall.Max,0));
-        Rect(A.X+1,B.Y+1,FMath::Max(1.,B.X-A.X-2),FMath::Max(1.,A.Y-B.Y-2),FLinearColor(.35f,.39f,.38f,.56f));
+        Rect(A.X+1,B.Y+1,FMath::Max(1.,B.X-A.X-2),FMath::Max(1.,A.Y-B.Y-2),VeyUI::Fade(Grey,.41f));
     }
     // Never present a route to a different resident as the selected person's route.
     if(!Directory || Tracking)
@@ -101,9 +118,9 @@ void ATideHUD::StreetMap(float X,float Y)
     {
         Text(TEXT("Residents of Vey"),X+18,Y-19,52,White,2);
         Text(FString::Printf(TEXT("%02d   /   %d"),SelectedPerson+1,Residents),X+556,Y+12,18,Grey,0,1);
-        Text(TEXT("NAME"),X+40,Y+54,15,Grey);
-        Text(TEXT("TRADE"),X+192,Y+54,15,Grey);
-        Text(TEXT("STATUS"),X+556,Y+54,15,Grey,0,1);
+        Text(TEXT("NAME"),X+40,Y+51,19,Gold,3);
+        Text(TEXT("TRADE"),X+192,Y+51,19,Gold,3);
+        Text(TEXT("STATUS"),X+556,Y+51,19,Gold,3,1);
         Line(X+19,Y+79,X+556,Y+79,Rule);
         FString Chosen;
         int32 Met=0;
@@ -124,16 +141,20 @@ void ATideHUD::StreetMap(float X,float Y)
             if(Active)
             {
                 Chosen=Person;
-                Line(X+20,Row+4,X+20,Row+22,Gold,3);
+                Trim.Selection(X+22,Row-2,550,28);Trim.Plate(X+26,Row+1,541,22,VeyUI::Paper);
             }
-            Text(Person,X+40,Row,22,Active?Gold:White,2);
-            Text(Trade,X+192,Row+2,18,Active?Gold:White);
-            if(P->FollowCitizen==i) Text(TEXT("Tracking"),X+396,Row+2,17,Gold);
+            const bool Tracked=P->FollowCitizen==i;
+            float NameSize=21,TradeSize=18;
+            while(NameSize>14 && Text(Person,0,0,NameSize,White,2,0,true)>146)--NameSize;
+            while(TradeSize>14 && Text(Trade,0,0,TradeSize,White,0,0,true)>(Tracked?193:276))--TradeSize;
+            Text(Person,X+40,Row+(21-NameSize)*.5f,NameSize,Active?Soot:White,2);
+            Text(Trade,X+192,Row+2+(18-TradeSize)*.5f,TradeSize,Active?Soot:White);
+            if(Tracked)Text(TEXT("TRACKING"),X+392,Row+2,17,Active?Soot:Gold,3);
             const bool Solved=P->Has(FString::Printf(TEXT("solved%d"),i));
             const bool Open=P->Has(FString::Printf(TEXT("case%d"),i));
-            Text(Solved?TEXT("Closed"):Open?TEXT("Open"):i>=16?TEXT("Enquiry"):Known?TEXT("Met"):TEXT("Unmet"),X+556,Row+2,17,Open&&!Solved?Gold:Known?Aqua:Grey,0,1);
+            Text(Solved?TEXT("Closed"):Open?TEXT("Open"):i>=16?TEXT("Enquiry"):Known?TEXT("Met"):TEXT("Unmet"),X+556,Row+2,17,Active?Soot:Open&&!Solved?Gold:Known?Aqua:Grey,0,1);
         }
-        Text(FString::Printf(TEXT("%d / %d   MET"),Met,Residents),X+1068,Y+12,19,Gold,0,1);
+        Text(FString::Printf(TEXT("%d / %d   MET"),Met,Residents),X+1068,Y+10,22,Gold,3,1);
         Jewel(X+644,Y+23,5,Aqua,true);
         Text(TEXT("You"),X+658,Y+11,18,White);
         Rect(X+720,Y+20,6,6,White);
@@ -222,14 +243,14 @@ void ATideHUD::StreetMap(float X,float Y)
     else
     {
         Text(TEXT("The Empty Seat"),X+18,Y-19,52,White,2);
-        Text(FString::Printf(TEXT("%d / 6  WARDS        %d / 18  RECORDS"),P->WardCount(),P->Traces()),X+1068,Y+12,19,Gold,0,1);
+        Text(FString::Printf(TEXT("%d / 6  WARDS        %d / 18  RECORDS"),P->WardCount(),P->Traces()),X+1068,Y+10,22,Gold,3,1);
         int32 Solved=0,Examined=0;
         for(const auto& Room:P->Uppers)
         {
             if(P->Has(Room.Proof()))Examined++;
             if(Room.Resident>=0 && P->Has(FString::Printf(TEXT("solved%d"),Room.Resident)))Solved++;
         }
-        Text(FString::Printf(TEXT("%d / 19  UPSTAIRS        %d / 6  ENQUIRIES"),Examined,Solved),X+1068,Y+42,16,Grey,0,1);
+        Text(FString::Printf(TEXT("%d / 19  UPSTAIRS        %d / 6  ENQUIRIES"),Examined,Solved),X+1068,Y+41,19,Grey,3,1);
         if(P->Errand>=0 && P->FollowCitizen<0)Text(P->Task,X+19,Y+50,17,Gold);
         else if(P->FollowCitizen>=0 && P->Stations.IsValidIndex(19+P->FollowCitizen))
         {
@@ -240,7 +261,7 @@ void ATideHUD::StreetMap(float X,float Y)
         for(int i=0;i<6;i++)
         {
             float L=X+19+288*(i%2),Top=Y+87+135*(i/2);
-            Text(P->Wards[i],L,Top,24,White,2);
+            Text(P->Wards[i].ToUpper(),L,Top,23,Gold,3);
             for(int j=0;j<3;j++)
             {
                 int n=i*3+j;
@@ -248,8 +269,9 @@ void ATideHUD::StreetMap(float X,float Y)
                 auto Color=Found?Aqua:Active?Gold:Grey;
                 auto Place=Project(P->Homes[n].At);
                 FString Num=FString::Printf(TEXT("%02d"),n+1);
-                Text(Num,L,Top+39+26*j,16,Color);
-                Text(P->Homes[n].Name,L+34,Top+36+26*j,18,Active?Gold:White);
+                if(Active)Trim.Brush(L-38,Top+32+26*j,331,31,VeyUI::Paper,-.45f,1);
+                Text(Num,L,Top+36+26*j,19,Active?Soot:Color,3);
+                Text(P->Homes[n].Name,L+34,Top+36+26*j,18,Active?Soot:White);
                 Rect(Place.X-12,Place.Y-10,24,22,PaperBlack);
                 Text(Num,Place.X,Place.Y-10,17,Color,0,.5f);
                 auto Door=Project(P->Doorways[n]);
@@ -263,6 +285,6 @@ void ATideHUD::StreetMap(float X,float Y)
     }
     Jewel(Pin.X,Pin.Y,7,Aqua,true);
     Line(Pin.X,Pin.Y,Pin.X+P->View.Vector().Y*16,Pin.Y-P->View.Vector().X*16,Aqua,3);
-    Text(TEXT("N"),X+848,Y+42,17,Gold,0,.5f);
-    Text(TEXT("EXCHANGE"),X+848,Y+610,16,Gold,0,.5f);
+    Text(TEXT("N"),X+848,Y+73,17,Gold,0,.5f);
+    Text(TEXT("EXCHANGE"),X+848,Y+605,20,Gold,3,.5f);
 }

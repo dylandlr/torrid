@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torrid · Sky comparison</title>
+<style>
+@@base
+*{box-sizing:border-box}
+html{background:var(--vey-deep);color:var(--vey-bone)}
+body.vey-shell{margin:0 auto;width:min(94%,1720px);background:transparent;padding:clamp(16px,3vw,46px) 0}
+header,nav,.row,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+header{margin-bottom:24px}header svg{width:62px;height:62px}header a{margin-left:auto}
+h1{margin:0;font:400 clamp(2.3rem,4vw,4.1rem)/1 var(--vey-heading)}
+p{font:400 clamp(1rem,1.3vw,1.32rem)/1.45 var(--vey-heading);color:#ced6d6;margin:15px 0}
+button,a,label,span{font:500 .87rem/1.25 var(--vey-label);letter-spacing:.09em;color:var(--vey-bone);text-transform:uppercase}
+button,a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}
+button{border:1px solid var(--vey-line);background:var(--vey-panel);padding:10px 18px}
+a{color:var(--vey-brass);text-decoration-thickness:1px;text-underline-offset:.3em}
+button[aria-pressed="true"],button:hover,button:focus-visible{background:#224754;border-color:var(--vey-active);color:var(--vey-active)}
+nav{gap:7px} .row{justify-content:space-between}
+#frame{position:relative;aspect-ratio:16 / 9;max-width:100%;width:max(70vw,110vh);margin:auto;box-shadow:0 0 0 1px var(--vey-brass);overflow:hidden;background:#0f1d24;touch-action:pan-y;cursor:ew-resize}
+img{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#handle{position:absolute;left:var(--cut);width:2px;height:100%;background:#f5db9f;filter:drop-shadow(1px 0 3px #000)}
+#handle:after{content:"";position:absolute;display:block;left:-6px;top:50%;width:14px;height:14px;background:var(--vey-active);border:2px solid var(--vey-night);transform:rotate(45deg)}
+label{margin:18px 0 4px;display:flex;align-items:center;gap:22px}input{flex:1;min-width:50px;height:34px;accent-color:var(--vey-active)}
+footer{justify-content:space-between}footer span{font-size:.76rem;color:var(--vey-mute)}
+@media(max-width:640px){header svg{display:none}header a{order:-1;width:100%;justify-content:start}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}button{padding:6px;font-size:.72rem}footer span{order:3;width:100%}body.vey-shell{width:92%}}
+</style></head>
+<body class="vey-shell">
+<header>@@mark<h1>Sky comparison</h1><a href="index.html">All screens</a></header>
+<div class="row"><nav aria-label="Scene"><button data-id="Files" aria-pressed="true">Story files</button><button data-id="Walk" aria-pressed="false">Exchange</button><button data-id="Iona" aria-pressed="false">Iona</button></nav><span>Unreal Engine &ensp; / &ensp; 1600 × 900</span></div>
+<p id="caption" aria-live="polite">The warning repeats above the old menu. This test keeps the same menu on both sides to show the sky fix before the new ferry painting was added.</p>
+<div id="frame" style="--cut:50%"><img id="current" src="Exchange-test.png" alt="Story files after the fix"><img id="old" src="before/Files.png" alt="Story files before the fix"><div id="handle"></div></div>
+<label>Before<input type="range" min="0" max="100" value="50" id="range" aria-label="Percentage of the original capture shown">After</label>
+<footer><a id="beforeLink" href="before/Files.png">Before PNG</a><span>Each side is a separate game capture. Camera and character positions can vary.</span><a id="afterLink" href="Exchange-test.png">After PNG</a></footer>
+<script>
+const el=id=>document.getElementById(id),slider=el('range'),frame=el('frame');
+const info={Files:el('caption').textContent,Walk:"In the old Exchange capture, small fragments of the warning appear on character clothing. Open either PNG to inspect the original pixels.",Iona:"Check the character against the defocused background. The new dialogue layout leaves the actor visible."};
+function update(){frame.style.setProperty('--cut',slider.value+'%')}
+slider.oninput=update;
+function place(e){let r=frame.getBoundingClientRect(); slider.value=(e.clientX-r.left)*100/r.width;update()}
+frame.onpointerdown=e=>{frame.setPointerCapture(e.pointerId);place(e)};
+frame.onpointermove=e=>{if(frame.hasPointerCapture(e.pointerId))place(e)};
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ for (const t of document.querySelectorAll('button'))t.setAttribute('aria-pressed',String(b===t));
+ let f=b.dataset.id;el('caption').textContent=info[f];
+ el('old').src=el('beforeLink').href='before/'+f+'.png';el('current').src=el('afterLink').href=f==='Files'?'Exchange-test.png':'shots/'+f+'.png';
+ el('old').alt=b.innerText+' before the fix';el('current').alt=b.innerText+' after the fix';
+};
+</script></body></html>

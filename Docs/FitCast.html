@@ -1,9 +1,179 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html data-vey-page="FitCast" lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Face registration · Torrid</title>
 <style>
 body{margin:3vw auto;width:94%;max-width:1300px;color:#ece8de;background:#111413;font:16px/1.6 system-ui}h1{font:normal 3rem Georgia;margin:.3em 0}a,output{color:#dfc697}label{display:block;margin:1em 0}section{display:grid;grid-template-columns:1fr 1fr;gap:2vw}canvas{display:block;background:#252721;width:100%;cursor:crosshair}input,button,select,textarea{accent-color:#eeb57a;background:#212622;color:inherit;padding:.6em;font:inherit;border:1px solid #666c62;max-width:100%;box-sizing:border-box}button,select{cursor:pointer}button:hover{border-color:#fff}button:disabled{opacity:.45}input[type=file]{display:block;width:100%}textarea{width:100%;font:14px/1.5 monospace}p{max-width:88ch;color:#babeb6}small{margin-left:1em}output{display:block;margin:1rem 0;font-size:1.15em}div{min-width:0}@media(max-width:700px){section{display:block}}
 </style>
+<!-- vey-studio -->
+<style>
+/* Torrid — Vey. Component styles are scoped so the same file can accompany native exports. */
+:root {
+ --vey-night:#101c26; --vey-deep:#09141e; --vey-panel:#172b37; --vey-steel:#233e4c;
+ --vey-brass:#dfb971; --vey-active:#79d9cf; --vey-bone:#f0e6cf; --vey-paper:#f1e9d6;
+ --vey-ink:#18272c; --vey-red:#88382e; --vey-rust:#bb7252; --vey-mute:#adbec1;
+ --vey-line:#dbbc814f; --vey-hair:#dfb97188; --vey-shadow:#020b1188;
+ --vey-heading:Georgia,'Times New Roman',serif; --vey-body:Constantia,Georgia,serif;
+ --vey-label:'Bahnschrift','Segoe UI',Arial,sans-serif;
+ --vey-notch:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+ --vey-cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
+}
+.vey-mark{width:52px;height:52px;display:block;flex:none;color:var(--vey-brass)}
+.vey-word{display:inline-flex;align-items:center;gap:14px;color:var(--vey-bone);font:normal 1.75rem/1 var(--vey-heading);letter-spacing:.2em;text-transform:uppercase;text-decoration:none}
+.vey-shell{background:var(--vey-night);color:var(--vey-bone);font:1rem/1.5 var(--vey-body);color-scheme:dark}
+.vey-shell ::selection{color:#081720;background:#92e8db}
+.vey-shell :focus-visible,.vey-focus:focus-visible{outline:2px solid #75dcd1;outline-offset:4px;box-shadow:0 0 0 4px #0e2331}
+.vey-title{font:400 clamp(2.5rem,5vw,5rem)/1.03 var(--vey-heading);letter-spacing:-.025em;text-wrap:balance}
+.vey-eyebrow,.vey-button,.vey-key{font:500 .76rem/1.4 var(--vey-label);letter-spacing:.165em;text-transform:uppercase}
+.vey-eyebrow{color:var(--vey-brass)}
+.vey-glyph{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:middle;flex-shrink:0}
+.vey-rule{display:flex;align-items:center;gap:10px;color:var(--vey-brass)}
+.vey-rule:before,.vey-rule:after{content:"";height:1px;background:currentColor;flex:1;opacity:.48}
+.vey-button{display:inline-flex;align-items:center;justify-content:center;gap:.75em;min-height:44px;padding:.78em 1.35em;border:1px solid var(--vey-hair);background:#142b37;color:var(--vey-bone);text-decoration:none;cursor:pointer;position:relative;box-shadow:inset 0 0 0 3px #132431,inset 0 0 0 4px #dbbc8120}
+.vey-button:hover,.vey-button[aria-pressed=true],.vey-button[aria-current]{background:#264650;color:var(--vey-active);border-color:var(--vey-active)}
+.vey-button.primary{background:linear-gradient(120deg,#f1d59a,#d5aa5c);color:var(--vey-night);border-color:#ebd095;box-shadow:inset 0 0 0 3px #e3bc72,inset 0 0 0 4px #8e672f}
+.vey-button.primary:hover{background:#ffe1a8}
+.vey-button:disabled{cursor:default;opacity:.55}
+.vey-key{display:inline-grid;place-items:center;min-width:1.85em;height:1.85em;box-sizing:border-box;padding:0 .35em;border:1px solid #acbcb78c;border-radius:2px;color:#d6e2dc;background:#16232c;box-shadow:0 2px #020b11;font-size:.7rem;letter-spacing:.06em}
+.vey-panel{background:linear-gradient(130deg,#223a45d9,#0e1e2af0);border:1px solid var(--vey-line);box-shadow:inset 0 0 0 4px #0b1b2350,inset 0 0 0 5px #dbbc811c,0 9px 28px #040b1233}
+.vey-paper{color:var(--vey-ink);background:linear-gradient(115deg,#f9f2de,#ece0c6);color-scheme:light;box-shadow:inset 0 0 48px #9a763c25,0 10px 35px #09121966}
+.vey-paper ::selection{background:#21565e;color:white}
+@media(max-width:640px){.vey-word{font-size:1.35rem;gap:9px}.vey-mark{height:40px;width:40px}.vey-button{letter-spacing:.11em}}
+@media(prefers-reduced-motion:reduce){.vey-shell *,.vey-shell *:before,.vey-shell *:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* Torrid production room, review tools and guides. Load after base.css.
+   Leave illustration colours, media frames, comparison wipes and print styles alone. */
+@media screen {
+  :root[data-vey-page] {
+    --seal: url("data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgd2lkdGg9IjUyIiBoZWlnaHQ9IjUyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KIDxnIHN0cm9rZT0iI2RmYjk3MSIgc3Ryb2tlLXdpZHRoPSIxLjYiPgogIDxwYXRoIGQ9Ik00MSAxMUE0MCA0MCAwIDAgMCAxMCA0OU01OSAxMUE0MCA0MCAwIDAgMSA5MCA0OU0xMCA1NUE0MCA0MCAwIDAgMCA0NCA5ME05MCA1NUE0MCA0MCAwIDAgMSA1NiA5MCIvPgogIDxwYXRoIHN0cm9rZS13aWR0aD0iMyIgZD0iTTM2IDE5QTM0IDM0IDAgMCAwIDE3IDQzTTY0IDE5QTM0IDM0IDAgMCAxIDgzIDQzIi8+CiAgPHBhdGggZD0iTTI3IDI0TDIwIDE3TTczIDI0TDgwIDE3TTI0IDczTDE4IDc5TTc2IDczTDgyIDc5TTE2IDUwSDFNODQgNTBIOTlNNTAgNzlWOTkiLz4KICA8cGF0aCBkPSJNNTAgM0w2MyA1MCA1MCA0MCAzNyA1MFoiIGZpbGw9IiNkZmI5NzEiLz48cGF0aCBkPSJNNTAgMTBWMzlMNTkgNDVaIiBmaWxsPSIjMTcyQjM3IiBzdHJva2U9Im5vbmUiLz4KICA8cGF0aCBmaWxsPSIjZGZiOTcxIiBkPSJNNDYgNDlMNTAgNDUgNTQgNDkgNTAgNTNaIi8+CiAgPHBhdGggc3Ryb2tlLXdpZHRoPSIyLjkiIHN0cm9rZT0iIzc5RDlDRiIgZD0iTTE3IDU0UTI4IDUyIDM5IDU3VDYxIDU3VDgzIDU0TTIyIDYzUTI5IDYyIDM5IDY2VDYxIDY2VDc4IDYzTTMyIDc0UTUwIDgyIDY4IDc0Ii8+CiA8L2c+Cjwvc3ZnPgo=");
+    --veneer: linear-gradient(115deg, #203a47, #132733 83%);
+    --fillet: inset 0 0 0 2px #081923, inset 0 0 0 3px #dfb97128;
+    color-scheme: dark;
+    background: var(--vey-night);
+    color: var(--vey-bone);
+    scrollbar-color: #678187 var(--vey-deep);
+  }
+  [data-vey-page] body {
+    color: var(--vey-bone);
+    background: transparent;
+    --gold: var(--vey-brass);
+    --line: var(--vey-line);
+    --rule: var(--vey-line);
+  }
+  [data-vey-page] ::selection {background: var(--vey-active); color: var(--vey-deep)}
+  [data-vey-page] :is(a,button,select,input,summary,textarea,[tabindex]):focus-visible {
+    outline: 2px solid var(--vey-active); outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--vey-deep);
+  }
+  [data-vey-page] :is(header,nav,small,footer,.tools,.bar,.tag,.cap) {font-family:var(--vey-label)}
+  [data-vey-page] :is(h1,h2) {font-family:var(--vey-heading);font-weight:400}
+  [data-vey-page] :is(header,nav,footer,section,hr) {border-color:var(--vey-line)}
+  [data-vey-page] :is(header,footer,nav) a {color:var(--vey-bone);text-decoration-color:var(--vey-hair);text-underline-offset:.28em}
+  [data-vey-page] :is(header,nav,footer,main,aside,section) a:hover, [data-vey-page] summary:hover {
+    color:var(--vey-active);text-decoration-color:currentColor;
+  }
+
+  /* Seat the seal against the existing imprint, including pages with a nav masthead. */
+  :is(header:first-child > :is(strong,b,small,span,.wordmark):first-child,
+      header:first-child > div:first-child > :is(small,.tag):first-child,
+      header:first-child .brand a:first-child,
+      nav:first-child > :is(small,span):nth-child(2),
+      [data-vey-page="Vey"] header a:first-child,
+      [data-vey-page="FitCast"] body > a:first-child, :where(#brand)) {
+    color:var(--vey-brass);font-family:var(--vey-label);
+  }
+  :where(header:first-child > :is(strong,b,small,span,.wordmark):first-child,
+      header:first-child > div:first-child > :is(small,.tag):first-child,
+      header:first-child .brand a:first-child,
+      nav:first-child > :is(small,span):nth-child(2),
+      [data-vey-page="Rill"] header a:first-child,
+      [data-vey-page="Vey"] header a:first-child,
+      [data-vey-page="FitCast"] body > a:first-child, #brand)::before {
+    content:"";display:inline-block;width:2.35em;height:2.35em;margin-right:.75em;
+    background:var(--seal) center/contain no-repeat;vertical-align:middle;flex:none;
+  }
+  [data-vey-page="Atlas"] #brand svg {display:none}
+  [data-vey-page="Atlas"] #brand::before {margin:0;width:38px;height:38px}
+  [data-vey-page="Inlay"] header > span::before, [data-vey-page="Oriel"] header > span::before {
+    content:"";display:inline-block;width:28px;height:28px;margin-right:10px;
+    background:var(--seal) center/contain no-repeat;vertical-align:middle;
+  }
+
+  /* Retain each control's original dimensions, especially the atlas overlays. */
+  [data-vey-page] :is(input,button,select,textarea,progress) {accent-color:var(--vey-active);border-radius:0}
+  [data-vey-page] :is(button,select,textarea,option,input:not([type=range],[type=checkbox],[type=radio])) {
+    font-family:var(--vey-label);background-color:var(--vey-panel);
+    color:var(--vey-bone);border-color:var(--vey-hair);
+  }
+  [data-vey-page] :is(button,select):hover:not(:disabled) {
+    color:var(--vey-active);background:var(--vey-steel);border-color:var(--vey-active);
+  }
+  [data-vey-page] button:disabled {color:var(--vey-mute);cursor:default}
+  [data-vey-page] body button:is([aria-pressed=true],[aria-current=true],.lit),
+  [data-vey-page] :is(#strip,#mode,#directory,#places,#viewer,#local) button:is([aria-pressed=true],[aria-current=true],.lit),
+  [data-vey-page="Atlas"] #labels[aria-pressed=true] {
+    color:var(--vey-ink);background:linear-gradient(110deg,#f8f2df,#e5d5ae);
+    border-color:var(--vey-brass);box-shadow:inset 0 -2px #826737;
+  }
+  [data-vey-page] #places button.lit span, [data-vey-page] #places button.lit::after,
+  [data-vey-page] #directory button[aria-current=true] small,
+  [data-vey-page] #local button[aria-pressed=true] small {color:#36555a}
+  [data-vey-page] :is(#places,#directory,#bank,#list,#links) button {border-color:var(--vey-line)}
+  [data-vey-page] :is(#places,#links) button {padding-inline:.4em}
+  :is([data-vey-page="Folio"],[data-vey-page="Carillon"],[data-vey-page="Moth"],
+      [data-vey-page="Skyline"],[data-vey-page="Spindle"],[data-vey-page="Nacre"],
+      [data-vey-page="Oriel"],[data-vey-page="Rill"],[data-vey-page="Tessera"],
+      [data-vey-page="Velum"],[data-vey-page="Exchange"],[data-vey-page="AshStairs"]) button,
+  [data-vey-page="Inlay"] #mode button, [data-vey-page="Workshop"] .tab,
+  [data-vey-page="Atlas"] #viewer button {padding-inline:.48em}
+  [data-vey-page] input::placeholder {color:var(--vey-mute)}
+  [data-vey-page] :is(#list,#strip,.strip) button[aria-pressed=true] img {outline-color:var(--vey-active)}
+  [data-vey-page] summary {color:var(--vey-brass);cursor:pointer}
+  [data-vey-page] details[open] > summary {color:var(--vey-active)}
+  [data-vey-page="Vey"] header, [data-vey-page="FieldGuide"] nav {background:var(--vey-deep)}
+  [data-vey-page="Vey"] #contents a[aria-current] {color:var(--vey-active);border-color:currentColor}
+  [data-vey-page="Atlas"] #guide {background:var(--veneer)}
+  [data-vey-page="Atlas"] #places button {background-color:transparent}
+  [data-vey-page="Atlas"] #places button:hover:not(.lit) {background-color:var(--vey-steel)}
+
+  /* Production room. Keep the feed's status colours and click targets intact. */
+  [data-vey-page="index"] body {font-family:var(--vey-label)}
+  [data-vey-page="index"] header {display:block}
+  [data-vey-page="index"] header > div:first-child {
+    min-height:62px;padding-left:78px;background:var(--seal) left center/62px no-repeat;
+  }
+  [data-vey-page="index"] header > div:first-child > small::before {content:none}
+  [data-vey-page="index"] #status {margin:12px 0 6px;color:var(--vey-mute)}
+  [data-vey-page="index"] #status.live {color:var(--vey-active)}
+  [data-vey-page="index"] header nav {
+    gap:4px 0;padding:10px 5px;background:var(--veneer);box-shadow:var(--fillet);
+    border:1px solid var(--vey-line);
+  }
+  [data-vey-page="index"] header nav a {
+    font-size:14px;text-decoration:none;padding:.3em .8em;border-right:1px solid var(--vey-line);
+  }
+  [data-vey-page="index"] header nav a:hover {color:var(--vey-active);background:var(--vey-deep);border-bottom:0}
+  [data-vey-page="index"] #jobs {border-color:var(--vey-line);margin:12px 0;padding:12px 0}
+  [data-vey-page="index"] #jobs > * {min-width:0;overflow-wrap:anywhere}
+  [data-vey-page="index"] #jobs progress {-webkit-appearance:none;background:var(--vey-steel);border:0}
+  [data-vey-page="index"] #jobs progress::-webkit-progress-bar {background:var(--vey-steel)}
+  [data-vey-page="index"] #jobs progress::-webkit-progress-value {background:var(--vey-active)}
+  [data-vey-page="index"] nav button {
+    padding:.42em .9em;border:1px solid var(--vey-hair);font-size:14px;letter-spacing:.025em;
+  }
+  [data-vey-page="index"] #sync {color:var(--vey-active);margin-inline:8px}
+  [data-vey-page="index"] #badge {color:var(--vey-brass)}
+  [data-vey-page="index"] figure img {background:var(--vey-deep);outline:1px solid var(--vey-line)}
+  [data-vey-page="index"] #log article {border-color:var(--vey-line)}
+  [data-vey-page="index"] #log button {background:transparent}
+  [data-vey-page="index"] #critic {padding:18px;background:var(--veneer);box-shadow:var(--fillet)}
+  @media (max-width:640px) {
+    [data-vey-page="FieldGuide"] :is(td,th) {overflow-wrap:anywhere}
+    [data-vey-page="index"] header > div:first-child {padding-left:54px;background-size:43px}
+    [data-vey-page="index"] header nav a {padding:.3em .6em}
+    [data-vey-page="index"] #jobs {gap:10px}
+  }
+}
+</style>
+<!-- /vey-studio -->
 <a href="Cast.html">Residents of Vey</a>
 <h1>Face registration</h1>
 <p>Choose the two PNGs below. On each image, mark the same seven points in order. Start at the pupil on your left. Use the center line for the remaining features. Files stay on this computer.</p>
