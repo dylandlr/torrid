@@ -10,6 +10,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -26,7 +27,7 @@ namespace GunFX
 {
     using FluidV=GunFluid::V;
     constexpr int32 Capstan=SteamGun::RotarySlot;
-    constexpr double CloudLife=.45; // cloud.py --life
+    constexpr double CloudLife=.70; // s a shot's steam lasts, as in gunfx.py's MUZZLE
 
     template<class T> T* Asset(const TCHAR* Path)
     {
@@ -206,6 +207,7 @@ namespace GunFX
     struct FPuff{TWeakObjectPtr<UStaticMeshComponent> Box;TStrongObjectPtr<UMaterialInstanceDynamic> Look;double Age=99,Life=0;};
     struct FWake{FPuff Puff;FVector From,To;double Speed=1;int32 Serial=0;bool Flying=false;};
     struct FStain{TWeakObjectPtr<UDecalComponent> Decal;TStrongObjectPtr<UMaterialInstanceDynamic> Look;double Age=99;};
+    struct FCloud{FPuff Puff;FVector From=FVector::ZeroVector,Way=FVector::ForwardVector;FQuat Turn=FQuat::Identity;};
     struct FDrop{FVector At,Way;double Radius,Age;};
 
     struct FAir
@@ -214,12 +216,16 @@ namespace GunFX
         TStrongObjectPtr<UMaterialInterface> Liquid,Muzzle,Wake,Burst,Splat;
         TStrongObjectPtr<UTexture2D> Clouds[2];
         TUniquePtr<FGunSet> Guns[2];
-        FPuff Muzzles[4],Bursts[6];
+        FCloud Muzzles[6]; // the Capstan fires every .17 s, so five clouds hang at once
+        FPuff Bursts[6];
+        TWeakObjectPtr<UPointLightComponent> Lit;
+        double LitAge=9,LitPeak=0,LitGain=1;
         FWake Wakes[6];
         FStain Stains[12];
         TArray<FDrop> Drops;
         TWeakObjectPtr<UInstancedStaticMeshComponent> Wet;
         int32 Serial=0,Struck=0,NextMuzzle=0,NextBurst=0,NextWake=0,NextStain=0;
+        double Warm=0; // s left of the warm-up
         bool Ready=false;
 
         bool Begin(ATidePawn* P)
@@ -243,7 +249,19 @@ namespace GunFX
                 Puff.Look.Reset(Dye(From,P));Puff.Box=Box(P,P->GetRootComponent(),Puff.Look.Get(),Order);
                 Puff.Box->SetUsingAbsoluteLocation(true);Puff.Box->SetUsingAbsoluteRotation(true);Puff.Box->SetUsingAbsoluteScale(true);
             };
-            for(auto& A:Muzzles)Make(A,Muzzle.Get(),6);
+            for(auto& A:Muzzles)Make(A.Puff,Muzzle.Get(),6);
+            // The charge's own light, spread by the steam. A cloud half a metre wide does not get endlessly brighter as you come near it, as a point
+            // would, so this light has a bounded falloff: Intensity is the lux at its middle, and (1-(d/Radius)^2)^4 of that at a distance d.
+            auto* Glow=NewObject<UPointLightComponent>(P);
+            Glow->SetupAttachment(P->GetRootComponent());Glow->SetUsingAbsoluteLocation(true);
+            Glow->SetMobility(EComponentMobility::Movable);
+            Glow->SetIntensityUnits(ELightUnits::Unitless);
+            Glow->bUseInverseSquaredFalloff=false;Glow->LightFalloffExponent=4;
+            Glow->SetAttenuationRadius(1000);Glow->SetSourceRadius(10);
+            Glow->SetCastShadows(false);Glow->SetVolumetricScatteringIntensity(0);
+            Glow->SetIntensity(0);Glow->SetVisibility(false);Glow->RegisterComponent();
+            Lit=Glow;LitAge=9;LitGain=1;
+            FParse::Value(FCommandLine::Get(),TEXT("GunLight="),LitGain); // 0 turns it off, 2 doubles it
             for(auto& A:Bursts)Make(A,Burst.Get(),3);
             for(auto& A:Wakes)Make(A.Puff,Wake.Get(),4);
             for(auto& A:Stains)
@@ -263,7 +281,7 @@ namespace GunFX
             Set->SetVisibility(false);Set->RegisterComponent();
             Wet=Set;
             Serial=P->Bell.Serial;Struck=P->Bell.Struck;
-            Ready=true;
+            Ready=true;Warm=1;
             UE_LOG(LogTemp,Display,TEXT("TORRID GUNFX ready"));
             return true;
         }
@@ -282,14 +300,40 @@ namespace GunFX
             if(Puff.Age>=Puff.Life)Puff.Box->SetVisibility(false);
             return true;
         }
+        // Where a shot's steam hangs. cloud.py's box is 1.12 m long from 4 cm behind the muzzle and .36 m wide. The cloud goes on spreading after
+        // the jet has spent itself, and warm steam rises.
+        static FTransform Hang(const FCloud& C)
+        {
+            const double Late=1-FMath::Exp(-C.Puff.Age/.45),Size=1+.35*Late;
+            return FTransform(C.Turn,C.From+C.Way*(52*Size)+FVector(0,0,5*Late*Late),FVector(1.12,.36,.36)*Size);
+        }
+        void Shine(double Dt)
+        {
+            auto* Glow=Lit.Get();
+            if(!Glow || LitAge>=9)return;
+            // The mean over the frame, so a shot gives the same light at any frame rate. Two frames of a 60 Hz screen carry two thirds of it.
+            constexpr double Fall=.030;
+            const double H=FMath::Max(Dt,1e-4),Now=LitPeak*FMath::Exp(-LitAge/Fall)*(1-FMath::Exp(-H/Fall))*Fall/H;
+            LitAge+=Dt;
+            const bool On=Now>.02;
+            Glow->SetIntensity(float(On?Now:0));
+            if(Glow->IsVisible()!=On)Glow->SetVisibility(On);
+            if(!On)LitAge=9;
+        }
         void Fire(const SteamShot::FShot& S,const FVector& From,const FVector& Way,int32 Slot)
         {
             const bool G=Slot==Capstan;
-            auto& Puff=Muzzles[NextMuzzle++%UE_ARRAY_COUNT(Muzzles)];
-            // cloud.py's box: 1.12 m long from 4 cm behind the muzzle, .36 m wide.
+            auto& Cloud=Muzzles[NextMuzzle++%UE_ARRAY_COUNT(Muzzles)];auto& Puff=Cloud.Puff;
             const FQuat Turn=FRotationMatrix::MakeFromXZ(Way,FVector::UpVector).ToQuat();
             Puff.Look->SetTextureParameterValue(TEXT("Cloud"),Clouds[G].Get());
-            Start(Puff,CloudLife,FTransform(Turn,From+Way*52,FVector(1.12,.36,.36)),S.Serial%64*3.7,G?Param(.16,.80,.14):Param(.10,.85,.72));
+            Cloud.From=From;Cloud.Way=Way;Cloud.Turn=Turn;
+            Start(Puff,CloudLife,Hang(Cloud),S.Serial%64*3.7,G?Param(.16,.80,.14):Param(.10,.85,.72));
+            if(auto* Glow=Lit.Get())
+            {
+                // The Capstan fires six times a second, so each of its lights is weaker, or the street would flicker.
+                LitAge=0;LitPeak=(G?2.6:6.)*LitGain;
+                Glow->SetWorldLocation(From+Way*25);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
+            }
             auto& W=Wakes[NextWake++%UE_ARRAY_COUNT(Wakes)];
             W.From=W.To=From;W.Speed=FMath::Max(1.,SteamShot::Size(S.Way));W.Serial=S.Serial;W.Flying=true;
             Start(W.Puff,2.4,FTransform(Turn,From,FVector(.001)),S.Serial%64*1.9,Param(1,1,1));
@@ -348,7 +392,8 @@ namespace GunFX
                 W.Puff.Look->SetScalarParameterValue(TEXT("Long"),float(Long*.01));W.Puff.Look->SetScalarParameterValue(TEXT("Speed"),float(W.Speed));
                 Grow(W.Puff,Dt);
             }
-            for(auto& A:Muzzles)Grow(A,Dt);
+            for(auto& A:Muzzles)if(Grow(A.Puff,Dt))A.Puff.Box->SetWorldTransform(Hang(A));
+            Shine(Dt);
             for(auto& A:Bursts)Grow(A,Dt);
             for(auto& A:Stains)
             {
@@ -358,6 +403,34 @@ namespace GunFX
                 A.Age+=Dt;if(A.Age>=20)A.Decal->SetVisibility(false);
             }
             Rain(Dt);
+            if(Warm>0)Rehearse(P,Dt);
+        }
+        // Unreal builds what it needs to draw a material the first time it draws it, and leaves the thing out until that is done: the first shot of
+        // a session lost its first four frames of steam. So one of each is drawn before any shot, 1 cm wide in front of the eye and fully faded.
+        void Rehearse(ATidePawn* P,double Dt)
+        {
+            Warm-=Dt;
+            const bool On=Warm>0;
+            const FVector At=P->Eye->GetComponentLocation()+P->Eye->GetForwardVector()*60+P->Eye->GetUpVector()*15;
+            auto Idle=[&](FPuff& Puff)
+            {
+                if(Puff.Age<Puff.Life)return; // a real shot has taken it
+                Puff.Look->SetScalarParameterValue(TEXT("Age"),9.f);
+                Puff.Box->SetWorldTransform(FTransform(FQuat::Identity,At,FVector(.01)));Puff.Box->SetVisibility(On);
+            };
+            Idle(Muzzles[UE_ARRAY_COUNT(Muzzles)-1].Puff);Idle(Bursts[UE_ARRAY_COUNT(Bursts)-1]);Idle(Wakes[UE_ARRAY_COUNT(Wakes)-1].Puff);
+            if(auto* Glow=Lit.Get();Glow && LitAge>=9){Glow->SetWorldLocation(At);Glow->SetIntensity(On?.01f:0.f);Glow->SetVisibility(On);}
+            if(auto& Mark=Stains[UE_ARRAY_COUNT(Stains)-1];Mark.Age>=20)
+            {
+                Mark.Look->SetScalarParameterValue(TEXT("Fade"),0.f);
+                Mark.Decal->SetWorldLocationAndRotation(At,FQuat::Identity);Mark.Decal->SetVisibility(On);
+            }
+            if(auto* Set=Wet.Get();Set && !Drops.Num())
+            {
+                Set->ClearInstances();
+                if(On)Set->AddInstance(FTransform(FQuat::Identity,At,FVector(.0001)),true);
+                Set->SetVisibility(On);
+            }
         }
         void Rain(float Dt)
         {

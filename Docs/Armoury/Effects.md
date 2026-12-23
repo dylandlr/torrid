@@ -49,7 +49,20 @@ the first 5 cm are coarse; the silver thread is drawn there instead. Air is 10 C
 - The ooze and the ampoules looked grey, because the glass's reflection of the street lay on top. The liquid is now drawn over the glass, and `Veil` lets 18 % of what lies behind it show through.
 - The pulse was lost against the lit street. `PulseGain` makes its teal three times louder and leaves its white alone; the slow pulse at rest comes out half again as strong.
 
+- The steam stood there at full size in its first frame. That is true to the solver, which has it two thirds of a metre out after 7 ms, but it reads as a puff from nowhere. It is now shown slowed down, so it leaves the barrel over about five frames (see below).
+- The first shot of a session had no steam for four frames. Unreal prepares a material when it is first drawn, so each effect is now drawn once, too small and faint to see, as soon as a gun is in hand.
+
 These causes are read from the film, not measured in the editor.
+
+## Light and lingering steam
+
+Set against a reference video on 23 Dec 2026. There a shot lights the walls for two frames and leaves a haze for half a second. Ours lit nothing and its steam was gone in a tenth of a second.
+
+- **The charge's light.** Each shot switches on one shadowless light 25 cm ahead of the muzzle, teal for the Black Lacquer and green for the Capstan. It is the charge seen through its own steam, not a flame. Its falloff is bounded, `(1-(d/10 m)^2)^4`, because half a metre of lit steam does not blind the gun beside it as a point would. It starts at 6 lux (Black Lacquer) or 2.6 (Capstan, which fires six times a second and would make the street flicker) and falls by e every 30 ms, averaged over the frame, so the frame rate does not change it. At a wall 5.5 m away that is about 1.1 lux in the first 60 Hz frame. By hand calculation, with a guessed wall colour, that should lift the wall about as much as the reference does. `-GunLight=2` doubles it, `-GunLight=0` turns it off.
+- **Steam for .7 s.** The solver's time is slowed ever more: half a second after the shot the picture is the solver's .13 s. The cloud spreads by up to a third and rises up to 5 cm, and its late haze is drawn thicker than solved. That is a choice for the eye, not the physics.
+- **The target stays readable.** From .12 s on, one shot's steam hides at most 48 % of what is behind it. Preview, 960x540, share hidden round the crosshair after one Black Lacquer shot: 82 % at .03 s, 45 % at .1, 28 % at .2, 21 % at .4, 3 % at .6. Three quick shots reach 70 %; the Capstan held down stays near 25 %. `scene.py --cover` draws this.
+
+Neither has been seen in Unreal yet.
 
 ## Building it
 

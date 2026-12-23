@@ -150,7 +150,9 @@ def press(folder, item='lacquer'):
 
 
 # The left hand takes the ampoule clip by its rails once it has sprung out: thumb below, two fingers over the top.
-PINCH = {'thumb_03': (-1.1, 5.2, -.95), 'index_03': (-1.1, 6.0, .95), 'middle_03': (-1.1, 4.3, .95)}; POP = np.array((-1.4, 0, 0))       # lacquer.POP, cm
+# The index finger is the one nearer the eye. The other way round the hand has to stand straight up and fold over, which looks like a broken wrist.
+PINCH = {'thumb_03': (-1.1, 4.7, -.95), 'index_03': (-1.1, 4.3, .95), 'middle_03': (-1.1, 6.0, .95)}; COMES = np.array((.808, .505, .303))      # the way the hand should point, in the eye's frame: in from the lower left
+POP = np.array((-1.4, 0, 0))       # lacquer.POP, cm
 
 
 # The Capstan's hopper is held like a jar: palm on the glass, fingers round the far side, thumb over the lid. The glass is too
@@ -196,14 +198,15 @@ def pinch(folder, item='lacquer', warm=None):
     from scipy.optimize import least_squares
     g = np.load(os.path.join(folder, 'gun.npz')); hand = Hand(np.load(os.path.join(folder, 'hand.npz')), '.L'); box = dict(lo=(-8, -6, -8), hi=(3, 14, 6), h=.07)
     own = (np.char.startswith(g['bone'], 'fill') | (g['bone'] == 'clip'))[g['f'][:, 0]]; clip, shell = Field(g['v'], g['f'][own], **box), Field(g['v'], g['f'][~own], **box); field = lambda q: np.minimum(clip(q), shell(q + POP) - .05)      # the hand sits in the clip's frame
-    want = np.array([38, 38, 22, 0, 40, 40, 24, 0, 50, 48, 28, 0, 58, 50, 30, 0, 2, 4, 14, 0, 0, 16, 18], float); lo = np.array([-60, 30, -80, -14, -8, -14] + [j[3] for j in JOINTS], float); hi = np.array([60, 170, 80, -2, 12, 3] + [j[4] for j in JOINTS], float)
-    bend = reach(hand, item)
+    want = np.array([38, 38, 22, 0, 40, 40, 24, 0, 50, 48, 28, 0, 58, 50, 30, 0, 2, 4, 14, 0, 0, 16, 18], float); lo = np.array([-100, 20, -120, -16, -14, -16] + [j[3] for j in JOINTS], float); hi = np.array([100, 190, 120, -1, 12, 3] + [j[4] for j in JOINTS], float)
+    import view
+    bend = reach(hand, item); rest = {n: m for n, m in zip(hand.bones, hand.rest)}; along = rest['hand.L'][:3, 3] - rest['lowerarm.L'][:3, 3]; along /= np.linalg.norm(along); lean = view.place(view.LEAN)[:3, :3]; points = lambda x: lean @ hand.wrist(x) @ along
     def cost(x):
         q = hand.pose(x); r = [np.minimum(0, field(q) + GIVE) * 3]
         for name, to in PINCH.items(): r.append(3 * (q[hand.pads[name]].mean(0) - to) * (.8, .7, 1))
-        r.append((x[6:] - want) / 57.3 * np.array([j[6] for j in JOINTS]) * 9); r.append([(x[0] - 12) / 57.3 * .3, (x[1] - 80) / 57.3 * .3, (x[2] + 12) / 57.3 * .3]); r.append([max(0, bend(x) - EASY) / 57.3 * 4]); return np.concatenate([np.ravel(a) for a in r])
+        r.append((x[6:] - want) / 57.3 * np.array([j[6] for j in JOINTS]) * 14); r.append(2.5 * (points(x) - COMES)); r.append([max(0, bend(x) - EASY) / 57.3 * 4]); return np.concatenate([np.ravel(a) for a in r])
     best = None
-    for x in nudged(warm, 'pinch.npz') if warm else [np.r_[a, b, c, -7, -2, -4, want] for a, b, c in ((10, 80, -20), (30, 100, 0), (-10, 110, -40), (20, 60, -40))]:
+    for x in nudged(warm, 'pinch.npz') if warm else [np.r_[a, b, c, -7, -2, -4, want] for a, b, c in ((20, 100, -90), (40, 90, -40), (45, 110, 20))]:
         s = least_squares(cost, np.clip(x, lo + 1e-3, hi - 1e-3), bounds=(lo, hi), diff_step=2e-3, max_nfev=90, x_scale=np.r_[[20] * 3, [1.5] * 3, [25] * len(JOINTS)]); print('pinch', x[:3].round(), round(s.cost, 3), flush=True); best = s if best is None or s.cost < best.cost else best
     q = hand.pose(best.x); print(best.x[:6].round(1), 'wrist bends', round(bend(best.x)), dict(zip([j[0] for j in JOINTS], best.x[6:].round(0))), 'deepest', round(float(-field(q).min() * 10), 2), {n: (q[hand.pads[n]].mean(0) - t).round(2).tolist() for n, t in PINCH.items()}); np.savez(os.path.join(folder, 'pinch.npz'), x=best.x)
 

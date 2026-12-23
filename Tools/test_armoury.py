@@ -3,6 +3,7 @@
 python -B Tools/test_armoury.py [--model DIR]    DIR holds a finished bake
 """
 import math, os, sys, unittest
+import re
 from pathlib import Path
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'Tools', 'armoury'))
@@ -172,6 +173,13 @@ int main(){for(int K:{0,4}){const FBody& B=Body(K);const auto& G=SteamGun::Kit(K
  FCarry C;FLook L;L.Dt=1/60.;double Breath=0,Walk=0;for(int N=0;N<600;++N)Breath=std::fmax(Breath,Size(C.Step(B,L,G.Palm).At(G.Palm)-G.Palm));for(int N=0;N<600;++N){L.Walked+=2.23/60;Walk=std::fmax(Walk,Size(C.Step(B,L,G.Palm).At(G.Palm)-G.Palm));}
  L.Yaw=170;L.Walked=900;const double Cut=Deg(C.Step(B,L,G.Palm));printf("breath%d %.4f\nwalk%d %.4f\ncut%d %.3f\n",K,Breath,K,Walk,K,Cut);
  FCarry S;FLook Q;Q.Still=true;Q.Dt=1/120.;S.Step(B,Q,G.Palm);double Kick=0;for(int N=0;N<240;++N){if(N%26==0)S.Shot(B);Kick=std::fmax(Kick,Deg(S.Step(B,Q,G.Palm)));}printf("twist%d %.3f\n",K,Kick);
+ // The kick as the player sees it: how far the muzzle rises, in parts of a hundred of the picture's height at 76 degrees.
+ const V Tip{0,K?20.:15.,K?0:1.};auto Up=[&](const SteamGun::FKick& R){const V P=SteamGun::Gun(G,0,R).At(Tip);return P.Z/P.Y/(2*.7813*.5625)*100;};
+ SteamGun::FKick One,Many;const double Aim=Up(One);double Top=0,At=0,Set=0,Burst=0;One.Shot(G);
+ for(int N=1;N<=240;++N){One.Step(1/240.);const double U=Up(One)-Aim;if(U>Top){Top=U;At=N/240.;}if(std::fabs(U)>.05*Top)Set=N/240.;}
+ for(int N=0;N<6;++N){Many.Shot(G);for(int J=0;J<int(G.Interval*240);++J){Many.Step(1/240.);Burst=std::fmax(Burst,Up(Many)-Aim);}}
+ for(int N=0;N<480;++N)Many.Step(1/240.);
+ printf("rise%d %.3f\npeak%d %.3f\nsettled%d %.3f\nburst%d %.3f\nback%d %.6f\n",K,Top,K,At,K,Set,K,Burst,K,Deg(SteamGun::Gun(G,0,Many)*SteamGun::Place(G.Hold).Back()));
  }
  printf("away_first %d\nthen_up %d\nplain %d\n",InHand(0,4,Drop(0)+Rise(4)),InHand(0,4,Rise(4)),InHand(0,2,.1));}"""
     setUpClass = Shot.__dict__['setUpClass']
@@ -184,6 +192,14 @@ int main(){for(int K:{0,4}){const FBody& B=Body(K);const auto& G=SteamGun::Kit(K
     def test_the_reload_starts_and_ends_on_the_aim(self):
         for k in (0, 4):
             self.assertLess(self.n[f'start{k}'], .01); self.assertLess(self.n[f'end{k}'], .01); self.assertLess(self.n[f'jump{k}'], .6, 'a jump between frames'); self.assertLess(self.n[f'most{k}'], 9); self.assertLess(self.n[f'shift{k}'], 1.6)
+
+    def test_the_kick_is_seen_and_returns_to_the_aim(self):
+        for k, low, high in ((0, 11, 15), (4, 3, 4)):
+            self.assertGreater(self.n[f'rise{k}'], low); self.assertLess(self.n[f'rise{k}'], high); self.assertLess(self.n[f'peak{k}'], .125); self.assertGreater(self.n[f'settled{k}'], .3); self.assertLess(self.n[f'settled{k}'], .55)
+            self.assertGreater(self.n[f'burst{k}'], 1.1 * self.n[f'rise{k}'], 'quick shots add up'); self.assertLess(self.n[f'burst{k}'], 17); self.assertLess(self.n[f'back{k}'], .01)
+
+    def test_the_pistol_is_held_as_dyl_approved(self):
+        held = re.search(r'BlackLacquer\{.*?\n\s*(\{\{.*?\}.*?\}),', (Path(__file__).parent.parent / 'Source/Torrid/SteamPistol.h').read_text(), re.S).group(1); self.assertEqual(held, '{{8.2,30.5,-8.6},1,2.2,5}')
 
     def test_the_gun_trails_the_head_and_comes_to_rest(self):
         for k in (0, 4):

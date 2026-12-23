@@ -72,6 +72,7 @@ namespace SteamGun
         double ClipSeconds;     // length of the reload clip; the left hand needs Reach to get to the gun first
         double Reach,ClickSeconds,FireLead;
         double KickBack,KickRise; // cm and degrees. Back is the solved frame kick, the rise is a chosen look
+        double RiseW,RiseZ;     // the wrist's own spring for the rise. It is slower than the shove, so quick shots add up
         V Palm;                 // the kick turns the gun about this point
         FHold Hold,Lean;        // gun origin and attitude while aiming, and turned in to show the reload
         double LeanFrom,LeanTo; // s into the clip: when the gun starts back to the aim, and when it is there
@@ -83,12 +84,12 @@ namespace SteamGun
         double LoadSeconds()const{return ClipSeconds+Reach;}
     };
     // Six ampoules. Solver: frame kick 12.7 mm.
-    static const FGun BlackLacquer{6,.215,1.9,.25,.22,.05,1.27,6.,{0,-5,-7},
-        {{8.2,30.5,-8.6},1,2.2,5},{{6.0,31.0,-7.5},14,24,20},1.58,1.9,.13,1.46,1.8,1.4,
+    static const FGun BlackLacquer{6,.215,1.9,.25,.22,.05,1.27,15.,11,.72,{0,-5,-7},
+        {{8.2,30.5,-8.6},1,2.2,5},{{4.0,35.0,-3.0},20,38,14},1.58,1.9,.13,1.46,1.8,1.4,
         {Lacquer::GripHand,Lacquer::GripFingers},{Lacquer::PressHand,Lacquer::PressFingers},{Lacquer::PinchHand,Lacquer::PinchFingers},{-9,-7,-24},{},nullptr};
     // Twenty capsules, five barrels. Solver: kick 3.9 mm, and the wheel takes 44 of every 100 parts of the climb.
-    static const FGun Rotary{20,.17,2.3,.25,.22,.034,.39,1.6,{0,-16,-10},
-        {{10,46.5,-7.2},2.5,8,3},{{6.5,39.0,-14.5},4,16,6},1.9,2.25,.04,1.86,2.15,0,
+    static const FGun Rotary{20,.17,2.3,.25,.22,.034,.39,3.2,9,.85,{0,-16,-10},
+        {{10,46.5,-7.2},2.5,8,3},{{9.0,47.0,-7.0},5,20,6},1.9,2.25,.04,1.86,2.15,0,
         {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers},{-4,-7,-24},{-8,-2,1},Capstan::OpenFingers};
     constexpr int RotarySlot=4; // Bell.Weapon: 0 is the Black Lacquer, 1 to 3 are the older pieces
     inline const FGun& Kit(int Weapon){return Weapon==RotarySlot?Rotary:BlackLacquer;}
@@ -98,15 +99,18 @@ namespace SteamGun
     struct FKick
     {
         double Back=0,BackRate=0,Rise=0,RiseRate=0;
+        double RiseW=11,RiseZ=.72; // the gun's, taken at the shot
         static constexpr double W=19,Z=.7,Gain=.437; // peak of the spring, stepped as below, per unit of launch speed over W
-        void Shot(const FGun& G){BackRate+=G.KickBack*W/Gain;RiseRate+=G.KickRise*W/Gain;}
+        // The same peak for a spring of any damping.
+        static double Peak(double D){const double S=std::sqrt(1-D*D);return std::exp(-D/S*std::atan2(S,D));}
+        void Shot(const FGun& G){BackRate+=G.KickBack*W/Gain;RiseW=G.RiseW;RiseZ=G.RiseZ;RiseRate+=G.KickRise*RiseW/Peak(RiseZ);}
         void Step(double Dt)
         {
             for(Dt=Dt<0?0:Dt>.25?.25:Dt;Dt>1e-9;)
             {
                 const double H=Dt<1/480.?Dt:1/480.;Dt-=H;
                 BackRate+=(-W*W*Back-2*Z*W*BackRate)*H;Back+=BackRate*H;
-                RiseRate+=(-W*W*Rise-2*Z*W*RiseRate)*H;Rise+=RiseRate*H;
+                RiseRate+=(-RiseW*RiseW*Rise-2*RiseZ*RiseW*RiseRate)*H;Rise+=RiseRate*H;
             }
         }
     };

@@ -41,7 +41,7 @@ FRAME = ('Eye', 'Pixel', 'Near', 'Far', 'Side')
 ray = lambda S, O='float3(0.,0.,0.)', none='0.': RAY.format(S=S, O=O, none=none)
 
 LIQUID = wrap(['GunOoze.ush'], ray('Half.xyz*2.') + '''return Fx.OzLook(E,D,Limit,Half.xyz,Kind,Up.xyz,Level,Hump,Froth,Rise,Drift,Film,Glow,Heat,Drop,Deep.xyz,Mid.xyz,Hot.xyz,Thick,Back,normalize(float3(-.4,.5,.75)),Clock);''')
-MUZZLE = wrap(['GunOoze.ush', 'GunSteam.ush'], ray('float3(1.12,.36,.36)', 'float3(.52,0.,0.)') + 'return Fx.GsMuzzle(Cloud,CloudSampler,E,D,Limit,Age,.45,Strength,Seed);', True)
+MUZZLE = wrap(['GunOoze.ush', 'GunSteam.ush'], ray('float3(1.12,.36,.36)', 'float3(.52,0.,0.)') + 'return Fx.GsMuzzle(Cloud,CloudSampler,E,D,Limit,Age,.70,Strength,Seed);', True)
 WAKE = wrap(['GunOoze.ush', 'GunSteam.ush'], ray('float3(Long,.12,.12)', 'float3(Long*.5,0.,0.)') + 'return Fx.GsWake(E,D,Limit,Long,Age,Speed);', True)
 BURST = wrap(['GunOoze.ush', 'GunSteam.ush'], ray('float3(.44,.44,.24)', 'float3(0.,0.,.10)') + 'return Fx.GsBurst(E,D,Limit,Age,.22,Seed);', True)
 SPLAT = wrap(['GunOoze.ush', 'GunSteam.ush'], 'return Fx.GsSplat(Uv*2.-1.,Age,Seed);', True)

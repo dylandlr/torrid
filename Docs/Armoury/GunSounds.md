@@ -1,6 +1,7 @@
 # Gun sounds
 
-What each gun would sound like, worked out from its pressures, sizes, masses and speeds, and how that becomes sound.
+What each gun would sound like, worked out from its pressures, sizes, masses and speeds, and how the sounds in the game are made.
+The first set was calculated from these sums. dyl turned it down as low quality: its shots were over in 40 ms and had no body. The game now uses ElevenLabs recordings that dyl approved. The sums still say which part moves when, and what it is made of.
 `Tools/armoury/gunsound/physics.py` does the sums and prints them. "Computed" means from the formula named, not measured on a real thing.
 
 ## The thought experiment
@@ -56,12 +57,14 @@ In short, the pistol is a snap over a soft, humming machine. The Capstan is a sh
 
 ## How it is made
 
-- `synth.py` makes the shot, the flight and the notes of the parts from `physics.py`. The street echo is the shot itself, sent off the walls of a street ten metres wide.
-- ElevenLabs takes give texture: steam, stone chips, splatter, latches, cloth. `takes.json` has every prompt and setting. They were made on the free plan, so they are not licensed for sale, and upgrading later does not change that. Make them again on a paid plan before Torrid is sold.
-- `build.py bank` layers them. Masters are 48 kHz 24-bit. Game files are 48 kHz 16-bit, mono, and stereo only for the echo.
-- **Loudness.** The real shot is far louder than any game can play. Its range is squeezed by one curve: what is 25 dB down ends up 12 dB down, and the order never changes. No moving part is louder than the shot. The rest of the balance between parts is chosen, not computed.
-- `build.py mix` puts the sounds on a film and prints how far each part stands above the rest. `build.py noises` plays each kind on its own first.
-- `python Tools/test_gunsound.py --bank OUT` measures the finished files: barrel notes, flight notes, reeds, levels, format.
+- ElevenLabs SFX v3 made one finished recording each for the shot, the mechanism, the hit and the reload of each gun, from the detailed prompts in `takes.json` (names starting `v3`). dyl approved those eight. Two fly-bys, one for each shot in the air, were made the same way afterwards.
+- `build.py bank` cuts them at the clip's own times. The files of one reload, played by the game, add up to the approved recording again. The Capstan's recording is quicker than its clip, so it is laid down in four runs. The whole mechanism recording is heard as each gun is drawn; a shot plays its knocks alone.
+- Small movements the recordings leave out (cloth, needles, a sip of steam) are short cuts of single takes, kept quiet.
+- The first take of each file is the recording as approved. The others shift by a few cents and tenths of a dB, so a burst never repeats.
+- Everything was made on the free plan, so it is not licensed for sale, and upgrading later does not change that. Make it again on a paid plan before Torrid is sold.
+- Masters are 48 kHz 24-bit. Game files are 48 kHz 16-bit, mono, and stereo only for the shot's echo.
+- `build.py mix` puts the sounds on a film and prints how far each part stands above the rest.
+- `python Tools/test_gunsound.py --bank OUT` measures the finished files: format, levels, how long a shot lasts, and that each knock lands on its event.
 
 ## In the game
 
@@ -71,7 +74,7 @@ Install: copy `game/*.wav` into `Content/AudioSource`. Audio stays out of git. A
 
 ## Not settled
 
-- The shock tone is known from steady jets. Whether one forms in a jet 2 ms long, and how loud, was not found. It is mixed 15 dB under the snap.
+- The shock tone is known from steady jets. Whether one forms in a jet 2 ms long, and how loud, was not found.
 - The capsule's wobble, 38 turns a second, is a guess. So is the .06 used for the side force on the ball, which was measured on a larger sphere in faster flow.
 - Parts are treated as plain bars, rings and discs, free of what they are bolted to. Real notes would be lower and duller.
 - Walls are always stone. Metal, wood and glass would each need their own hit.
