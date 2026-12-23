@@ -387,7 +387,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             A=B.Burst+V*T-FVector(0,0,290*T*T);
             Z=A+V*B.Shard*.11;
         }
-        Show(Id(TEXT("Trace"),i),On,A,(Z-A).Rotation(),FVector(1.35,(Z-A).Size()*.01,1.35));
+        Show(Id(TEXT("Trace"),i),On,A,(Z-A).Rotation(),FVector((Z-A).Size()*.01,1.35,1.35));
     }
     if(FlashLight)
     {

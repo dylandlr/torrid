@@ -146,6 +146,7 @@ def model():
     o = bpy.data.objects.new('Body', me); bpy.context.collection.objects.link(o); me.materials.append(bpy.data.materials['Lacquer']); me.shade_smooth(); o['bone'] = 'frame'
 
 
+POP = 14.0                                                     # mm the ampoule clip springs out before the hand takes it
 def clips(o):
     shot = S.fire(GUN); kick, path = S.recoil(GUN, shot['impulse'], seconds=.8); FPS = T.FPS
     P = o.pose.bones; turn, shift = T.turn, T.shift; COCK = -4.0
@@ -169,8 +170,10 @@ def clips(o):
         s = t - .05; used = 0 if s <= 0 else min(1, s / (shot['ready'] + .06))
         return dict(slide=slide(s), trig=radians(12) * (ease(t, 0, .035) - ease(t, .16, .24)), strike=COCK * (1 - ease(t, .036, .050) + ease(t, .20, .30)), ring=ringing(s), fill=[0 if i < n else 1 - used if i == n else 1 for i in range(SHOTS)])
     def reload(t, used=SHOTS):
-        out_, in_ = ease(t, .15, .45), ease(t, 1.15, 1.55); gone = t > .95; k = (1 - in_) if gone else out_; d = ease(t, .4, .9) if not gone else 1 - ease(t, 1.0, 1.35)
-        return dict(clip=(-6 * k, 34 * k, -150 * d), roll=radians(-24) * k, fill=(1,) * SHOTS if gone else (0,) * used + (1,) * (SHOTS - used), ring=ringing(t - 1.55) * .7)
+        # Unlatched, the clip springs out until its rails stand clear of the shell, or no finger could reach them. The new one
+        # is set down at the same place and the latch pulls it home as the hand lets go.
+        out_, in_ = ease(t, .15, .45), ease(t, 1.10, 1.44); gone = t > .95; k = (1 - in_) if gone else out_; free = 1 - ease(t, 1.47, 1.55) if gone else ease(t, .04, .10); d = ease(t, .4, .9) if not gone else 1 - ease(t, 1.0, 1.35)
+        return dict(clip=(-6 * k, POP * free + (34 - POP) * k, -150 * d), roll=radians(-24) * k, fill=(1,) * SHOTS if gone else (0,) * used + (1,) * (SHOTS - used), ring=ringing(t - 1.55) * .7)
     out = {}
     def clip(name, seconds, fn, loop=False):
         o.animation_data_create(); a = bpy.data.actions.new(name); o.animation_data.action = a; n = round(seconds * FPS)

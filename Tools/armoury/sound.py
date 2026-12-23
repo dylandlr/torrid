@@ -70,12 +70,12 @@ def dry(note):
 
 
 def reload(note):
-    """Follows the Reload clip: unlatch .15 s, clear of the gun .45, down .90, new clip up 1.0 to 1.35, home 1.55."""
+    """Follows the Reload clip: springs out .08 s, clear of the gun .45, down .90, new clip up 1.0 to 1.35, home 1.55."""
     rng = np.random.default_rng(11); t = np.arange(int(RATE * 1.95)) / RATE; x = np.zeros_like(t)
     def tap(at, level, d=1.0): return level * (ring(t, [(1890 * d, .6, .014), (3240 * d, 1, .012), (5570 * d, .5, .007)], at) + .3 * hiss(rng, t, at, .0004, .004, 2200, 11000))
     def glasses(at, level): return sum(level * rng.uniform(.4, 1) * ring(t, [(f, 1, .055), (f * 1.61, .45, .03), (f * 2.4, .2, .015)], at + rng.uniform(0, .05)) for f in rng.uniform(3300, 5200, 4))
     def rub(a, b, level): e = np.clip((t - a) / (b - a), 0, 1); return level * band(rng.standard_normal(len(t)), 1500, 7000) * np.sin(pi * e) ** 1.5 * (1 + .5 * np.sign(np.sin(tau * 70 * t)))
-    x += tap(.150, .8) + rub(.16, .42, .16) + glasses(.40, .10) + glasses(.88, .06) + glasses(1.02, .10) + glasses(1.16, .12) + rub(1.20, 1.53, .17) + tap(1.545, 1.0, .82) + tap(1.572, .5, 1.2)
+    x += tap(.080, .8) + rub(.16, .42, .16) + glasses(.40, .10) + glasses(.88, .06) + glasses(1.02, .10) + glasses(1.16, .12) + rub(1.20, 1.53, .17) + tap(1.545, 1.0, .82) + tap(1.572, .5, 1.2)
     return x + .30 * ring(t, [(note, 1, .16), (note * 6.27, .35, .05)], 1.55) + .05 * norm(hiss(rng, t, 1.56, .012, .07, 3000, 11000))
 
 

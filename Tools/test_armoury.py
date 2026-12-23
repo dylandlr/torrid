@@ -90,7 +90,7 @@ class Fit(unittest.TestCase):
             for o, b in move:
                 if keep(b): p = r.pose.bones[b]; self.assertFalse(tree(o, p.matrix @ p.bone.matrix_local.inverted()).overlap(body), f'{o.name} hits the body, {label}')
         for x in (0, -4.5, -info['recoil_mm']): check(f'slide {x:.1f}', lambda b: True, slide=x)
-        for k in range(12): t = .15 + k * .04; check(f'reload {t:.2f} s', lambda b: b == 'clip' or b.startswith('fill'), **info['reload'](t))
+        for t in [.02 + k * .04 for k in range(15)] + [1.06 + k * .04 for k in range(14)]: check(f'reload {t:.2f} s', lambda b: b == 'clip' or b.startswith('fill'), **info['reload'](t))
 
 
 class Model(unittest.TestCase):

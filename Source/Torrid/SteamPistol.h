@@ -132,10 +132,13 @@ namespace SteamGun
         auto Rolled=[&](double K){return Pivot(About(Axis,Twist*K),E)*Fore;};
         return {{{},S-S0},Upper,Rolled(0),Rolled(.30),Rolled(.70),Hand};
     }
-    // The left hand rides on the clip. It comes from below and to the left, and leaves the same way.
-    inline M LeftHand(const M& Gun,const M& Clip,double Load)
+    // The left hand rides on the clip. It comes from below and to the left, and leaves the same way. It never goes
+    // nearer the shell than where the clip springs out to: the latch draws the last stretch home by itself.
+    constexpr double Pop=1.4;
+    inline M LeftHand(const M& Gun,M Clip,double Load)
     {
-        const double T=ClipTime(Load),Away=1-Ease(T,-Reach,.13)*(1-Ease(T,1.60,1.9));
+        if(Clip.T.X>-Pop)Clip={{},{-Pop,0,0}};
+        const double T=ClipTime(Load),Away=1-Ease(T,-Reach,.13)*(1-Ease(T,1.46,1.8));
         M H=Gun*Clip*PinchHand;H.T=H.T+V{-9,-7,-24}*Away;return H;
     }
 }

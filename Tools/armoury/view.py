@@ -9,7 +9,7 @@ This is the reference for Source/Torrid/SteamPistol.cpp, which does the same sum
 import argparse, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from grip import Hand, turn
+from grip import Hand, POP, turn
 
 HOLD = dict(at=(8.2, 30.5, -8.6), pitch=1.0, yaw=2.2, roll=5.0)           # chamber place and attitude in the eye's frame
 LEAN = dict(at=(6.0, 31.0, -7.5), pitch=14.0, yaw=24.0, roll=20.0)          # brought in and turned to show the clip
@@ -47,7 +47,9 @@ class Pose:
         wrist, fingers = self.hands[key]; hand = gun @ wrist; out = {k + side: v for k, v in arm(self.rest, hand, side).items()}; out.update({n: hand @ m for n, m in fingers.items()}); return out
     def bones(self, gun, trigger=0, clip=None):
         a = self.side('press' if trigger > .5 else 'grip', gun, '.R')
-        if clip is not None: a.update(self.side('pinch', gun @ clip, '.L'))
+        if clip is not None:
+            if clip[0, 3] > POP[0]: clip = mat(t=POP)                         # the latch draws the clip home out of the fingers
+            a.update(self.side('pinch', gun @ clip, '.L'))
         return a
 
 

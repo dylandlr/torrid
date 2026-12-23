@@ -52,8 +52,11 @@ class Field:
         for n in np.unique(steps):
             s = steps == n; i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1)); k = i + j <= n; u, w = (i[k] / n)[:, None, None], (j[k] / n)[:, None, None]
             p = np.round((a[s] + u * (b[s] - a[s]) + w * (c[s] - a[s]) - self.lo) / h).astype(int).reshape(-1, 3); p = p[((p >= 0) & (p < size)).all(1)]; solid[tuple(p.T)] = True
-        # Close pinholes, then flood from outside, slice by slice across the gun as well as in 3D.
-        shut = nd.binary_closing(solid, iterations=2); air = nd.binary_fill_holes(shut); self.solid = air
+        # Close pinholes, then fill. The ampoule slot opens the shell to the air, so a 3D fill alone leaves it hollow and lets
+        # fingers through its walls. Each slice across the barrel, and across the grip, is a closed outline.
+        shut = nd.binary_closing(solid, iterations=2); air = nd.binary_fill_holes(shut)
+        for axis in (1, 2): air |= np.stack([nd.binary_fill_holes(q) for q in np.moveaxis(shut, axis, 0)], axis)
+        self.solid = air
         self.d = (nd.distance_transform_edt(~air) - nd.distance_transform_edt(air)).astype('f4') * h + h * .5
         self.nd = nd
     def __call__(self, p): return self.nd.map_coordinates(self.d, ((p - self.lo) / self.h).T, order=1, mode='nearest')
@@ -131,13 +134,14 @@ def press(folder, pull=12.0):
     y = x.copy(); y[6:10] = least_squares(cost, x[6:10]).x; print('press', x[6:10].round(1), y[6:10].round(1), 'pad moves', (to - at).round(3)); np.savez(os.path.join(folder, 'press.npz'), x=y)
 
 
-# The left hand takes the ampoule clip by its rails: thumb under the tab, two fingers over the top rail.
-PINCH = {'thumb_03': (-1.45, 5.3, -.95), 'index_03': (-1.45, 6.0, .98), 'middle_03': (-1.45, 4.3, .98)}
+# The left hand takes the ampoule clip by its rails once it has sprung out: thumb below, two fingers over the top.
+PINCH = {'thumb_03': (-1.1, 5.2, -.95), 'index_03': (-1.1, 6.0, .95), 'middle_03': (-1.1, 4.3, .95)}; POP = np.array((-1.4, 0, 0))       # lacquer.POP, cm
 
 
 def pinch(folder):
     from scipy.optimize import least_squares
-    g = np.load(os.path.join(folder, 'gun.npz')); hand = Hand(np.load(os.path.join(folder, 'hand.npz')), '.L'); field = Field(g['v'], g['f'], lo=(-8, -6, -8), hi=(3, 14, 6), h=.07)
+    g = np.load(os.path.join(folder, 'gun.npz')); hand = Hand(np.load(os.path.join(folder, 'hand.npz')), '.L'); box = dict(lo=(-8, -6, -8), hi=(3, 14, 6), h=.07)
+    own = (np.char.startswith(g['bone'], 'fill') | (g['bone'] == 'clip'))[g['f'][:, 0]]; clip, shell = Field(g['v'], g['f'][own], **box), Field(g['v'], g['f'][~own], **box); field = lambda q: np.minimum(clip(q), shell(q + POP) - .05)      # the hand sits in the clip's frame
     want = np.array([38, 38, 22, 0, 40, 40, 24, 0, 50, 48, 28, 0, 58, 50, 30, 0, 2, 4, 14, 0, 0, 16, 18], float); lo = np.array([-60, 30, -80, -14, -8, -14] + [j[3] for j in JOINTS], float); hi = np.array([60, 170, 80, -2, 12, 3] + [j[4] for j in JOINTS], float)
     def cost(x):
         q = hand.pose(x); r = [np.minimum(0, field(q) + GIVE) * 3]
