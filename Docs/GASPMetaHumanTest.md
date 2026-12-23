@@ -429,3 +429,25 @@ switched off on the live settings object.
 - Face comparison: eight shots under `Previews/Studio/GASPTest/FaceCompare/`
   (MetaHuman rigs vs `SK_Orso` and `SK_Rigger_Face`), mis-framed (meshes
   face +Y; camera was at -Y and too far). Redo from +Y at ~60 cm.
+
+### Garment binding fixed; face shots redone (2026-12-23, 09:07Z to 09:50Z slot)
+
+- Binding: the 64-bone layers failed in PIE because the child actor's parts
+  held the Blueprint template as leader and the runtime rebind ran before the
+  new child's components existed. Binding each part to the live base a few
+  frames after the `VisualOverride` swap fixes it: at 500 cm/s the coat's
+  `hand_L` and the legs' `shin_L` equal the base's bone positions in
+  component space over three samples. Check frame
+  `Previews/Studio/GASPTest/GASP_Oakum_rebind_check.png`. First-person hand
+  layers (`SK_Hands_Skeleton`) stay out of `BP_Oakum`.
+- Face shots (`Previews/Studio/GASPTest/FaceCompare/face3_*`, +Y at 60 cm,
+  front and three-quarter): MetaHuman Orso, morph Orso (`SK_Orso`), MetaHuman
+  OakumLeather, and `SK_Rigger_Base` for Oakum. The MetaHuman heads show as
+  white clay (the identity plugin's masked head material rendered invisible;
+  head slots switched to the engine basic material). Oakum has no morph face
+  to photograph outside Torrid: `SK_Rigger_Face` carries no visible geometry
+  until Torrid's morph driver and hood dress it, and the base is headless.
+- Capture gotcha: `HighResShot` fires on the next rendered frame; move the
+  viewport camera, let a full frame render, then shoot (a tick callback
+  spaced 60 frames apart worked; `AutomationLibrary.take_high_res_screenshot`
+  needs a float `delay` and was not used).
