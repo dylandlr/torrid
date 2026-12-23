@@ -155,6 +155,7 @@ struct FBellRun
     int Held=0;                     // the piece being put away while Swap runs
     double Walked=0;                // m, for the stride
     int Streak=0;                   // shots since the trigger last rested
+    float Asked=0;                  // s left to honour a reload asked for while the gun was still busy
     // The gun test in the city streets. No flights of moths, no life to lose: only slots 0 and 4 and the cicadas.
     bool Street=false,FromTitle=false,Came=false;
     FVector2D Corner=FVector2D::ZeroVector,Origin=FVector2D::ZeroVector; // where to go back to, and the street's origin, in metres
