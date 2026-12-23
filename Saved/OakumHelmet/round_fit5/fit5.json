@@ -1,0 +1,114 @@
+{
+ "variant": "C2",
+ "front_scale_cm_per_unit": 21.02,
+ "mouth_shift_down_cm": 3.15,
+ "mouth_scale_up": 1.308,
+ "mouth_width_ratio_ref_vs_before": [
+  0.562,
+  0.43
+ ],
+ "wrap_delta_cm": {
+  "min": -1.75,
+  "median": 0.04,
+  "max": 3.0
+ },
+ "metal_faces": 115778,
+ "metal_groups": 1049,
+ "pieces_lifted": 114,
+ "hole_edges": 32159,
+ "leather_islands_removed_faces": 8834,
+ "leather_boundary_edges_after_fill": 7894,
+ "chin_trim_faces_Helmet_T": 12713,
+ "chin_trim_faces_Shell fi": 0,
+ "pipes_resweept": 0,
+ "pieces_rigid": 114,
+ "piece_roundness_worst": 1.0,
+ "grille_scale_cm_per_unit": 28.46,
+ "grille_height_cm": 10.3,
+ "lens_L_minus_eye_mm": [
+  -0.0,
+  0.1
+ ],
+ "lens_R_minus_eye_mm": [
+  -0.0,
+  -0.0
+ ],
+ "lens_size_cm": [
+  4.13,
+  3.27
+ ],
+ "bridge_clear_between_rims_cm": 2.31,
+ "speaker_minus_mouth_mm": [
+  -0.0,
+  33.5
+ ],
+ "speaker_front_of_lips_cm": 3.16,
+ "wall_trim": "reverted: it thinned walls below 0.1 cm in 60 spots",
+ "cushions_refit": 39,
+ "cushion_contact_head_shell_cm_worst": [
+  0.02,
+  0.05
+ ],
+ "cushion_contact_all_touch": true,
+ "through_where": [
+  [
+   -5.8,
+   -0.6,
+   5.8
+  ],
+  [
+   3.9,
+   6.2,
+   8.0
+  ],
+  [
+   156.3,
+   159.3,
+   162.0
+  ]
+ ],
+ "through_depth_cm_p95": 3.65,
+ "clearance_cm": {
+  "n": 22198,
+  "min": 0.0,
+  "p5": 0.64,
+  "median": 1.03,
+  "under_0_6": 923,
+  "through_outer": 1634
+ },
+ "helmet_size_cm": [
+  20.8,
+  25.9,
+  31.5
+ ],
+ "codex_helmet_size_cm": [
+  19.0,
+  23.8,
+  26.4
+ ],
+ "chin_bottom_z": 146.9,
+ "chin_below_menton_cm": 5.6,
+ "widths_C_cm": {
+  "brow": 18.23,
+  "ear": 16.72,
+  "mouth": 16.65,
+  "jaw": 16.32
+ },
+ "widths_A_cm": {
+  "brow": 26.92,
+  "ear": 23.97,
+  "mouth": 24.03,
+  "jaw": 22.36
+ },
+ "cushions_hidden_outside_shell": 9,
+ "cushions_kept": 30,
+ "LOD2_estimate_tris": 6728,
+ "roundness_ratio_after_over_before": {
+  "Optic R | dark lens": 1.0,
+  "Optic L | dark lens": 1.0,
+  "Hub R | ship wheel (turns on local Z)": 1.0,
+  "Optic L | riveted rim": 1.0,
+  "Optic R | riveted rim": 1.0
+ },
+ "roundness_worst": 1.0
+}
