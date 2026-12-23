@@ -86,7 +86,8 @@ log('CLOCKHELMET textures %d' % len(textures))
 CREATED = set()
 def new_asset(name, path, cls, factory):
     full = f'{path}/{name}'
-    if eal.does_asset_exist(full):
+    # On disk rather than through the asset registry, which has not scanned the plugin yet in a commandlet.
+    if os.path.isfile(os.path.join(ROOT, 'Plugins', 'OakumClockHelmet', 'Content', full[len(DEST) + 1:] + '.uasset')):
         return unreal.load_asset(full)
     CREATED.add(full)
     return tools.create_asset(name, path, cls, factory)
@@ -110,6 +111,10 @@ if DEST + '/Materials/M_ClockHelmet' in CREATED:       # build the graph only on
     mel.connect_material_property(orm, 'B', unreal.MaterialProperty.MP_METALLIC)
     mel.connect_material_property(nrm, 'RGB', unreal.MaterialProperty.MP_NORMAL)
     mel.set_base_material_usage(master, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+    mel.recompile_material(master)
+
+if not master.get_editor_property('two_sided'):       # the shell is an open surface: its inside shows through the far lens
+    master.set_editor_property('two_sided', True)
     mel.recompile_material(master)
 
 instances = {}
@@ -175,6 +180,11 @@ for i, f in ((1, 'SK_Helmet_LOD1.fbx'), (2, 'SK_Helmet_LOD2.fbx')):
         fail(f'LOD{i} import returned {r}')
 log('CLOCKHELMET mesh lods %d' % sms.get_lod_count(mesh))
 
+# LOD1 from about 4 m and LOD2 from about 10 m at the game's 78 degree view (the game doubles the helmet's bounds, so these are doubled too)
+for i, size in ((1, 0.264), (2, 0.106)):
+    sms.set_lod_properties(mesh, i, {'ScreenSize': '(Default=%f)' % size})
+log('CLOCKHELMET screen sizes %s' % [round(x.get_editor_property('screen_size'), 4) for x in sms.list_lo_ds(mesh)])
+
 # 4. material slots, by FBX material name: M_Helmet / M_HelmetFar / M_HelmetLOD2 per LOD, and the glass
 def is_lens(name):
     return any(w in name.lower() for w in LENS_WORDS)
@@ -217,7 +227,7 @@ for li, lod in enumerate(('LOD0', 'LOD1', 'LOD2')):
 
 # 4b. checks, before anything is saved: triangles, bones, bind pose, size
 log('CLOCKHELMET triangles per LOD %s (expected %s)' % (tri, TRIANGLES))
-if tri != TRIANGLES:
+if tri[1:] != TRIANGLES[1:] or not 0 <= TRIANGLES[0] - tri[0] <= 184:      # LOD0's FBX holds 184 zero-area triangles; the importer drops some
     fail('triangle counts differ')
 def pose(m):
     return {str(b.get_editor_property('name')): (str(b.get_editor_property('parent_name')), b.get_editor_property('component_transform')) for b in sms.list_bones(m)}
@@ -237,6 +247,36 @@ if worst[0] > 0.05 or worst[1] > 0.1:
     fail('bind pose differs from SK_Rigger_Base')
 e = mesh.get_imported_bounds().box_extent
 log('CLOCKHELMET size %.2f x %.2f x %.2f cm (FBX: 20.14 x 26.01 x 35.43, any axis order)' % (2 * e.x, 2 * e.y, 2 * e.z))
+
+# 4c. the old helmet's layer keeps its nape cushion under the new shell, but its brow, cheek and crown pads would poke
+# through. They share materials, so plugin copies of those materials draw only the nape (by rest position). The originals
+# are read, never changed.
+o = mesh.get_imported_bounds().origin                 # the helmet sits about 1 cm forward of the head's axis
+axis, sign = ('y', -1 if o.y > 0 else 1) if abs(o.y) > abs(o.x) else ('x', -1 if o.x > 0 else 1)
+log('CLOCKHELMET centre %.2f %.2f %.2f, back is %s%s' % (o.x, o.y, o.z, '+' if sign > 0 else '-', axis))
+for word in ('Brightbrass', 'Buff', 'Burnish', 'Ecru', 'Espresso', 'Lambskin', 'Russettrim', 'Smokedbrass'):
+    full = DEST + '/Materials/Nape/M_OL_' + word
+    if os.path.isfile(os.path.join(ROOT, 'Plugins', 'OakumClockHelmet', 'Content', 'Materials', 'Nape', 'M_OL_%s.uasset' % word)):
+        continue
+    source = unreal.load_asset('/Game/Workshop/Player/OakumLeather/M_OL_' + word)
+    copy = tools.duplicate_asset('M_OL_' + word, DEST + '/Materials/Nape', source)
+    if not isinstance(copy, unreal.Material):
+        fail('%s is a %s, expected a plain material' % (word, type(copy)))
+    if copy.get_editor_property('blend_mode') != unreal.BlendMode.BLEND_OPAQUE:
+        fail(word + ' is not opaque')
+    copy.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
+    rest = mel.create_material_expression(copy, unreal.MaterialExpressionPreSkinnedPosition, -900, 900)
+    carry = mel.create_material_expression(copy, unreal.MaterialExpressionVertexInterpolator, -700, 900)
+    keep = mel.create_material_expression(copy, unreal.MaterialExpressionCustom, -500, 900)
+    keep.set_editor_property('code', 'return (P.z < 163.45 && %s * P.%s > 2.7) ? 1 : 0;' % (sign, axis))
+    keep.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    pin = unreal.CustomInput(); pin.set_editor_property('input_name', 'P')
+    keep.set_editor_property('inputs', [pin])
+    if not (mel.connect_material_expressions(rest, '', carry, '') and mel.connect_material_expressions(carry, '', keep, 'P')
+            and mel.connect_material_property(keep, '', unreal.MaterialProperty.MP_OPACITY_MASK)):
+        fail('could not wire the nape mask of ' + word)
+    mel.recompile_material(copy)
+log('CLOCKHELMET nape materials ready')
 
 # 5. save only our new packages; never a /Game package (the shared skeleton included)
 dirty = [p.get_name() for p in unreal.EditorLoadingAndSavingUtils.get_dirty_content_packages()]

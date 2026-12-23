@@ -58,6 +58,29 @@ struct FRigger
     TWeakObjectPtr<UGroomComponent> Groom;
     // -ClockHelmet (off by default): the rebuilt clockwork helmet from the content-only plugin /OakumClockHelmet/, worn in the helmet fit.
     TWeakObjectPtr<USkeletalMeshComponent> ClockHelmet;
+    // The old helmet's layer also holds the trimmed head and the leather nape cushion. Those stay under the new helmet; its
+    // shell is not drawn, and its pads take the plugin's copies of their materials, which draw only the nape.
+    TArray<TStrongObjectPtr<UMaterialInterface>> ClockNape,ClockPads;
+    void ClockShell(bool Show)
+    {
+        auto* Hood=Layers.IsValidIndex(8)?Layers[8].Get():nullptr;if(!Hood)return;
+        const auto Slots=Hood->GetMaterialSlotNames();
+        const bool First=!ClockNape.Num();
+        for(int32 I=0;I<Slots.Num();++I)
+        {
+            const FString Slot=Slots[I].ToString();
+            if(First)
+            {
+                const FString Path=FString::Printf(TEXT("/OakumClockHelmet/Materials/Nape/M_%s"),*Slot);
+                ClockPads.Emplace(Hood->GetMaterial(I));
+                ClockNape.Emplace(Slot.StartsWith(TEXT("OL_"))&&FPackageName::DoesPackageExist(Path)?LoadObject<UMaterialInterface>(nullptr,*(Path+TEXT(".M_")+Slot)):nullptr);
+            }
+            if(ClockNape[I].IsValid())Hood->SetMaterial(I,Show?ClockPads[I].Get():ClockNape[I].Get());
+            else if(!Slot.StartsWith(TEXT("OC_Oakum")))
+                for(int32 Lod=0;Lod<Hood->GetNumLODs();++Lod)Hood->ShowMaterialSection(I,0,Show,Lod);
+        }
+    }
+    bool ClockWorn=false;
     bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
@@ -70,6 +93,7 @@ struct FRigger
     FOakumLeather Leather;
     FWardenHair Locks;
 #include "OakumTest.inl"
+#include "ClockShots.inl"
     double CurrentSpeed=0.;
     bool Rebase=true;
     int LastGesture=0;
@@ -260,7 +284,14 @@ struct FRigger
             {
                 // Loaded only from the plugin; nothing changes when the switch is off or the asset is absent.
                 if(auto* HelmetMesh=LoadObject<USkeletalMesh>(nullptr,TEXT("/OakumClockHelmet/SK_Helmet.SK_Helmet")))
-                    if(auto* Worn=Garment(P,Base,TEXT("ClockHelmet"),HelmetMesh))ClockHelmet=Worn;
+                    if(auto* Worn=Garment(P,Base,TEXT("ClockHelmet"),HelmetMesh))
+                    {
+                        ClockHelmet=Worn;
+                        Worn->bIgnoreLeaderPoseComponentLOD=true;Worn->bSyncAttachParentLOD=false; // the body has one LOD; the helmet picks its own
+                        // From its own size, not the whole body's; doubled so a leaning head never leaves the bounds.
+                        Worn->bComponentUseFixedSkelBounds=true;Worn->SetBoundsScale(2.f);
+                        Worn->InvalidateCachedBounds();Worn->UpdateBounds();
+                    }
                 UE_LOG(LogTemp,Display,TEXT("CLOCKHELMET %s"),ClockHelmet.IsValid()?TEXT("worn"):TEXT("requested but not loaded (skeleton mismatch or missing)"));
             }
             if(HasFace&&Portrait.IsValid())Expression.Init(Portrait.Get());
@@ -393,15 +424,11 @@ struct FRigger
         }
         if(ClockHelmet.IsValid())
         {
-            // Helmet fit only, third person only: the old helmet (the hood layer) is hidden while it is worn, and the face
+            // Helmet fit only, third person only; the old shell is hidden while it is worn, and the head inside it
             // shows so the eyes read behind the smoky lenses. First person hides it so it never blocks the view.
             const bool Worn=Full&&Dress==0;
             ClockHelmet->SetVisibility(Worn);ClockHelmet->SetCastShadow(Worn);
-            if(Worn)
-            {
-                if(Layers.IsValidIndex(8)){Layers[8]->SetVisibility(false);Layers[8]->SetCastShadow(false);}
-                if(Portrait.IsValid())Portrait->SetVisibility(true);
-            }
+            if(Worn!=ClockWorn){ClockWorn=Worn;ClockShell(!Worn);}
         }
         if(Tailored&&Leather.Live)Locks.Show(Legs.Get(),Full&&Dress!=0);
         if(!World){Located=false;Move=0.;Run=0.;LastGesture=0;GestureWeight=0.;return 0.;}
@@ -551,6 +578,7 @@ struct FRigger
     void Proof(ATidePawn* P,APlayerController* PC,int Action)
     {
         P->bClean=true;
+        if(ClockProof){RecordClock(P,PC);return;}
         if(OakumProof){RecordLeather(P,PC);return;}
         if(FScreenshotRequest::IsScreenshotRequested())return;
         auto Key=[&](int Start,int End,FKey K)

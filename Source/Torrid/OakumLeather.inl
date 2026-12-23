@@ -191,6 +191,7 @@ struct FOakumLeather
     bool Pin=FParse::Param(FCommandLine::Get(),TEXT("OakumPinned"));
     TMap<FName,float> BaseCurves,FaceCurves,HoodCurves,TrimCurves,MantleCurves;
     double Face[ChannelCount]={},Drive[ChannelCount]={};
+    bool ProofPose=false;double ProofTurn=0.,ProofNod=0.; // -ClockShots only: exact head angles past the wearer's limits
     double Turn=0.,Pitch=0.,Yaw=0.,Nod=0.,LastHeading=0.,Rate=0.,DipRate=0.,Accel=0.,DipAccel=0.,SpineAccel=0.;
     double SpeedPrev=0.,Clock=0.,SolverUS=0.,HeadInput=0.,PitchInput=0.;
     FQuat RestHead=FQuat::Identity,RestChest=FQuat::Identity,Prior=FQuat::Identity;
@@ -298,8 +299,9 @@ struct FOakumLeather
         // and facial intention continuous across a step onto a different floor.
         HeadInput=Slew(HeadInput,TurnKeys*30.+Lead*.56+M::Limit(.048*Omega,-8.,8.)+Listen*2.9-Smile*1.7,11.8,Delta);
         PitchInput=Slew(PitchInput,NodKeys*10.7+1.1*Listen-1.8*Effort,10.4,Delta);
-        const double AddedTurn=M::Limit(PreviousAngles.X+HeadInput,-32.,32.)-PreviousAngles.X;
-        const double AddedPitch=M::Limit(PreviousAngles.Y+PitchInput,-11.5,12.5)-PreviousAngles.Y;
+        double AddedTurn=M::Limit(PreviousAngles.X+HeadInput,-32.,32.)-PreviousAngles.X;
+        double AddedPitch=M::Limit(PreviousAngles.Y+PitchInput,-11.5,12.5)-PreviousAngles.Y;
+        if(ProofPose){AddedTurn=ProofTurn-PreviousAngles.X;AddedPitch=ProofNod-PreviousAngles.Y;}
         // Distribute the glance over both joints on a freshly evaluated animation.
         for(int J:{Neck,Head})
         {
