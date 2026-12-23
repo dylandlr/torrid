@@ -182,3 +182,64 @@ Next, when free:
 5. Mouthpiece: per-vertex colour from try 1's texture. Bright filigree becomes polished brass (0.86, 0.64, 0.30, roughness 0.22) displaced 3 mm outward along the normal; dark texels stay near-black holes.
 6. Re-bake: Cycles normal bake, high to LOD0 (cage extrusion 0.5 cm, max ray 1 cm, 2048²). LOD1 and LOD2 reuse it (same UVs).
 7. The PR 23 still issues (Saved/AAA/Queue.md) after the helmet, in the next unreal slot.
+
+## Next Blender window: method 3 (coordinator, 03:40Z; replaces the earlier next-window plan)
+Rule: try 1's OUTER surface never moves except by one uniform scale and placement. Clearance, ear room and every push-out come from the INNER surface. Keep `work/Helmet_fit2.blend` and `work/Helmet_fit2_23cm.blend` for comparison.
+
+**Scale, and the conflict it raises (computed 03:41Z from `work/face.json`):**
+- Eye spacing is 6.60 cm; try 1's lens spacing is 0.3226 units. Sizing by lens spacing gives 20.5 cm/unit, which makes the helmet 13.7 × 16.2 × 20.1 cm on a head that is 18.7 cm wide across the ears. That cannot be worn.
+- So rule 3 applies: use the smallest uniform scale `s_min` that clears the head with the inner carve (shell ≥ 0.4 cm everywhere, ear recesses inside the side hubs).
+- Lower bound from width alone: 29.1 cm/unit. That puts the lens centres 9.4 cm apart, 1.4 cm outboard of each eye. The lens openings are then 4.8 × 3.4 cm (half-width 2.4), so each eye still sits inside its lens, in the inner half.
+- The window finds the true `s_min` by containment search. Placement: centre x on the eye mid-point; lens line z on the eye line; y so the speaker sits over the mouth and the lenses clear the lids by ≥ 1 cm. Report the lens-to-eye offsets in mm, the speaker offset and how far the chin hangs below his menton.
+- No 20 % chin shortening, and no face, lens or mouth warps.
+
+**Inner carve** (`fit3_oakum.py`):
+1. Tag the inner faces (the inward-facing set, as for 'Recess').
+2. For each inner vertex: take the nearest head, hair or cushion distance along its inward normal. Where it is under target, move it outward toward the outer surface. Targets: 1.0–1.5 cm over the cranium and sides, 0.6 cm in the ear zone. The vertex never comes within 0.4 cm of the outer surface along the same normal; record a thickness raycast per vertex.
+3. Ear zone: carve recesses inside both side hubs (left layered hub; right ship's wheel seat), where the hub thickness adds room.
+4. If any head point still can't clear with a 0.4 cm wall, raise `s` in steps of 0.5 and redo. The first passing `s` is `s_min`.
+5. The 4 skin points and 62 brace points are handled by this same inner carve, with 0 left through the shell as the pass mark.
+
+**Jaw patch**: closes the outer shell behind the jaw following try 1's own outer curvature, with no flare. Use the radial interpolation of the OUTER radius only, with no extra outward offset (it matches the rim surface ±1 mm). UVs come from try 1's leather area.
+- `shell_test.py`: true 90° profiles with backface culling; the radial gap count in the jaw region must be 0; a boundary-edge count. Not reported closed unless it passes.
+
+**Lenses and rims**:
+- Smoky, semi-transparent dark glass: transmission 0.6, tint (0.05, 0.05, 0.06), roughness 0.05, so the eyes are faintly visible.
+- Rims: the reference's thick riveted rings, set in the sockets. Built as a ring tube at try 1's socket edge, 0.5 cm tube, with 12 rivet heads, on try 1's own lens positions (no moves).
+
+**Front-outline overlay**: added to the pass test. The reference front silhouette is overlaid on ours at the same scale, with widths measured at the brow, ear, mouth and jaw lines, then the ratio (ours / ref) at each.
+
+**Renders**: worn views at 1024 px or more each (front, side, 3/4, back 3/4), with the eye-line and mouth close-ups. Chin sheet: reference profiles beside ours at uniform scale.
+
+Then, unchanged:
+- Lower pads refitted inside the new inner surface.
+- Fixed cameras: hide 'Sweep' for the back and below views; inside view with only the helmet, cushions and brace visible; section with clip_start at x = 0.
+- Thick copper pipes as separate curve tubes, and the bright pierced mouthpiece (brass, raised 3 mm).
+- LOD2 ≤ 5,000: merge the wheel parts before decimating.
+- Nod up 30° ≥ 0.5 cm: carve the back rim's INNER edge, or lift its inner lip; the outer surface stays.
+Run inside the window with the deadline kill: fit3 → shell test → views → collar check → Pillow sheets.
+
+**One allowed local exception (coordinator, 03:42Z): the eye regions.**
+- After `s_min` is placed, each eye group moves inward as one rigid group by about 1.4 cm (the exact amount is the lens-to-eye x offset): socket, lens, rim and brow plate.
+  - The weight is 1 inside the group's radius (the lens half-width × 1.3) and falls smoothly to 0 at 4.5 cm beyond it, so the nose bridge and cheeks blend.
+  - Only the x and z components move; there is no scaling.
+  - It applies to the outer and inner surfaces alike, so the wall thickness holds.
+- Outline guard: the front-silhouette widths at the brow, ear, mouth and jaw lines must change by < 3 mm between A and B. Measured on the overlay; if any line exceeds 3 mm, shrink the falloff radius and redo.
+- Mouthpiece: no move if the scale and placement already centre the speaker over the mouth (|Δx| and |Δz| ≤ 3 mm). Otherwise shift it the same local, rigid way and report the shift in mm.
+- Deliver A (pure uniform scale, lenses off-centre) and B (eye regions shifted) side by side: front, 3/4 and the eye-line close-up, with the eyes visible through the smoky lenses in both. Add the outline overlay with the four widths for A, B and the reference.
+
+**dyl, pinned on the flared lower-left jaw of the worn front view (03:45Z relay):** "the issue here is likely that some parts of the mask need to be spread along the jaw and neck. there is also a clear issue with the eyes."
+- **Lower section, no flare, no squash**: at uniform scale, try 1's lower shell stays as it is, with no warp. A new lower extension continues it down along the jaw and onto the neck, the way the reference's long jaw slope reaches toward the neck.
+  - The extension is a lofted leather band from the shell's lower rim loop.
+  - Each rim vertex follows try 1's own surface tangent down (the slope continues, no flare), then bends to hug the neck at 0.8–1.0 cm off the skin. It ends 2–3 cm above the shirt collar.
+  - The band's sides and back meet the neck support (Codex's nape brace), welded at the brace's top edge, so the jaw, neck and nape read as one piece.
+- **Spread the lower parts**: separate try 1's metal clusters below the mouth line (connected components of faces with metal channel > 0.45: jaw pipes with collars, the side gears beside the mouthpiece, lower straps and rivets).
+  - Each cluster gets a rigid move: it slides along the jaw line and down the side of the neck onto the extension surface, to where the reference shows them running (traced on the reference left and right views), oriented to the local normal.
+  - The order along the jaw is kept, spacing about 3–4 cm. They don't bunch at the chin.
+- **Inner carve, jaw and neck**: ≥ 0.5 cm in every collar pose (neutral, turn ±60°, nod ±30°), measured on the extension too.
+- **Eyes**: dyl confirms they're clearly wrong. Fix: the socket, rim and lens rebuild (smoky lens, thick riveted rim in the socket) plus the one eye-region shift.
+- **Next sheet order**: the pinned view first (worn front), as before (Helmet_fit2) and after (method 3, A and B). Then the rest.
+- **Next sheet, close-ups (03:45Z)**: eyes and jaw line at ≥ 1024 px each, both front and side, each beside the matching crop of the reference.
+  - Crops come from `reference/0_front.jpeg` and the side views, aligned by the lens centres and the chin point.
+  - On the jaw close-ups, overlay each jaw pipe, gear and plate onto the reference: our cluster outlines in colour over the reference crop, at 50 % opacity.
+  - Confirm with a check list: each part follows the jaw to the chin and back to the neck support, marked per part, with any part that's off called out.
