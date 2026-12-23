@@ -148,6 +148,10 @@ int main()
             // The barrel points where the player aims, unless the gun is being loaded.
             if(!Load){const V Way=F.Gun.R.Turn({0,1,0}),Aimed=Ahead(Pitch,Yaw);CHECK(Dot(Way,Aimed)>std::cos(5*Pi/180));}
             CHECK(F.Short[1]<12&&F.Bent[1]<75);
+            // The arm reads as two straight bones with one elbow: no sharp fold, and no second bend at the wrist.
+            const bool Long=H.Weapon!=SteamGun::RotarySlot;
+            if(!Load)CHECK(F.Fold[1]<(Long?75:115));
+            if(!Load&&Pitch==0&&Yaw==0)CHECK(F.Fold[1]<(Long?40:105)&&F.Bent[1]<25); // the stand-in arm bends the wrist up to 8 degrees more than Oakum's
             // The legs are the walk's.
             for(int I=0;I<2;++I)CHECK(Size(Move[I].T)<1e-9);
         }

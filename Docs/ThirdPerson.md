@@ -38,7 +38,8 @@ Other files call it in one place each: `Animate` in Court.cpp, `BoroughCamera`, 
 | --- | --- |
 | Aiming 46 cm right, 122 cm back, 8° narrower | Four framings were rendered in Blender through this code. Farther back the pistol was lost behind the hand, nearer the coat filled the corner |
 | Walking 34 cm right, 205 cm back | Shows Oakum to below the belt |
-| Pistol 64 cm out, Capstan 43 cm | Hill climbed for the straightest wrists over nine aims and a whole reload. Level aim bends the right wrist 27° and 20°, against 46° and 40° with the first-person holds |
+| Pistol 69.5 cm out, Capstan 61 cm | Hill climbed over twelve aims and a whole reload for an arm that reads as two straight bones with one elbow. Level aim folds the elbow 23° and 94° and the wrist 9° and 14°. The first try was 50° and 132°, with 27° and 20° at the wrist, and dyl saw it at once from the side |
+| Collarbone lifts .22 of what the arm rises past 35°, up to 22°, and comes 11° ahead | A raised arm on a still collarbone folds the coat under the shoulder plate |
 | Hips within 48° of the aim | The walk only goes ahead and back, so the hips follow the feet and the spine turns the rest |
 
 Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is the character's right hand. `Measure` goes by where the hand is.

@@ -133,8 +133,8 @@ namespace ThirdPerson
     inline SteamGun::FGun Outside(int Weapon)
     {
         SteamGun::FGun G=SteamGun::Kit(Weapon);
-        if(Weapon==SteamGun::RotarySlot){G.Hold={{23,43,-3},0,0,2};G.Lean={{6,40.5,-3},14,25,0};}
-        else{G.Hold={{21,64,6},0,0,2};G.Lean={{7.5,40.5,-3},30,22,9};}
+        if(Weapon==SteamGun::RotarySlot){G.Hold={{24,61,-3},0,0,2};G.Lean={{7,52.9,-3.2},13,18,12};}
+        else{G.Hold={{25,69.5,4},0,0,2};G.Lean={{6.9,43.6,-3.1},30,22.6,10.7};}
         return G;
     }
     // From the shoulder line to the body: turned to the aim. Pitch and Yaw are the aim's, Yaw against the way the hips face.
@@ -146,6 +146,7 @@ namespace ThirdPerson
     struct FSpine{double Spine,Chest,Neck,Head;};
     static constexpr FSpine Turn{.34,.48,.09,.09},Tip{.16,.24,.2,.25};
     constexpr double Wrist=32;             // degrees. The most the left wrist bends
+    constexpr double Hung=35,Raise=.22,Highest=22,Protract=11; // degrees the arm lifts before its collarbone does, the share it then adds, its most, and how far it comes ahead
     constexpr double Blade=-14;            // degrees. The gun shoulder comes forward, and the head turns back by as much
 
     // One arm of the body rig at rest, in body space: the arm, then five digits from thumb to little finger.
@@ -185,7 +186,14 @@ namespace ThirdPerson
         }
     }
 
-    struct FReach{Q Upper,Lower,Hand;V Elbow,Wrist;double Bent=0,Short=0;}; // turns away from rest, body space; degrees at the wrist; cm the arm fell short
+    // The collarbone goes along when an arm is raised or reaches ahead, or the shoulder folds under its plate. To is the way from the
+    // shoulder to the wrist, in the chest's own space.
+    inline Q Collarbone(const V& To,bool Right)
+    {
+        const double Raised=std::acos(Clamp(-To.Z,-1,1))*180/Pi,Way=Right?1:-1;
+        return Unit(About({0,0,1},Way*Protract*Clamp(To.Y,0,1))*About({0,1,0},-Way*Clamp((Raised-Hung)*Raise,0,Highest)));
+    }
+    struct FReach{Q Upper,Lower,Hand;V Elbow,Wrist;double Bent=0,Fold=0,Short=0;}; // turns away from rest, body space; degrees at the wrist and at the elbow; cm the arm fell short
     // Shoulder stays where the spine put it. Hand is where the resting hand must go.
     inline FReach Reach(const FLimb& L,const V& Shoulder,const M& Hand,bool Right)
     {
@@ -198,7 +206,7 @@ namespace ThirdPerson
         const double C=(A*A+Long*Long-B*B)/(2*A*Long);
         // The elbow hangs down and out, and swings to keep the forearm in line with the hand.
         const V Line=Unit(Hand.R.Turn(L.Wrist-L.Elbow));
-        V Hang=Unit(V{Right?.62:-.62,-.2,-1});Hang=Hang-D*Dot(Hang,D);
+        V Hang=Unit(V{Right?.3:-.3,-.2,-1});Hang=Hang-D*Dot(Hang,D);
         V Kind=R.Wrist-Line*B-Shoulder;Kind=Kind-D*Dot(Kind,D);
         V Pole=Unit(Unit(Hang)*.55+Kind*(1/(6+Size(Kind))));
         Pole=Unit(Pole-D*Dot(Pole,D));
@@ -206,6 +214,7 @@ namespace ThirdPerson
         const V Along=Unit(R.Wrist-R.Elbow);
         R.Bent=std::atan2(Size(Cross(Along,Line)),Dot(Along,Line))*180/Pi;
         const V Hinge=Cross(R.Elbow-Shoulder,R.Wrist-R.Elbow);
+        R.Fold=std::atan2(Size(Hinge),Dot(R.Elbow-Shoulder,R.Wrist-R.Elbow))*180/Pi;
         // At rest the arm hangs nearly straight and has no hinge of its own. An elbow folds the forearm ahead.
         const V Rest{1,0,0};
         auto Bone=[&](const V& P0,const V& P1,const V& Q0,const V& Q1)
@@ -283,7 +292,7 @@ namespace ThirdPerson
         }
         void Set(int I,const Q& To,double K=1){const Q Now=Move[I].R;Turn(I,Unit(SteamGun::Mix({Now,{}},{To,{}},K).R*Now.Back()));}
     };
-    struct FResult{M Gun;double Bent[2]={},Roll[2]={},Short[2]={};};
+    struct FResult{M Gun;double Bent[2]={},Fold[2]={},Roll[2]={},Short[2]={};};
     // Lays the hold over whatever the legs and the spine are doing. Pitch is the aim's, Yaw the aim against the hips, both degrees,
     // up and to the right. Low is 1 at a run, K how much of the hold is in: it fades in as the gun comes up. Glance is what a later layer
     // will still add to the head's turn.
@@ -310,8 +319,13 @@ namespace ThirdPerson
             const double Own=K*(Right?1:LeftOwned(H));
             if(Own<=0)continue;
             const auto& B=Rig.Side[S];
-            const V Shoulder=P.At(B.Upper);
             M Goal=Right?RightHand(H,R.Gun,B.Limb):LeftHand(H,R.Gun,B.Limb);
+            if(const int Collar=Rig.Parent[B.Upper];Collar>=0&&Collar!=Rig.Chest&&Rig.Within(Collar,Rig.Chest))
+            {
+                const Q Now=Move[Rig.Chest].R;
+                P.Turn(Collar,SteamGun::Mix(M{},{Unit(Now*Collarbone(Unit(Now.Back().Turn(Goal.At(B.Limb.Wrist)-P.At(B.Upper))),Right)*Now.Back()),{}},Own).R);
+            }
+            const V Shoulder=P.At(B.Upper);
             if(Right)
             {
                 // Out of reach, the gun comes to the hand. It never leaves the palm.
@@ -331,7 +345,7 @@ namespace ThirdPerson
                     A=Reach(B.Limb,Shoulder,Goal,false);
                 }
             }
-            R.Bent[S]=A.Bent;if(!Right)R.Short[0]=A.Short;
+            R.Bent[S]=A.Bent;R.Fold[S]=A.Fold;if(!Right)R.Short[0]=A.Short;
             // The forearm takes most of the wrist's roll, as the two bones in it do, and the cuff follows.
             const V Along=Unit(A.Wrist-A.Elbow);
             Q Left=Unit(A.Hand*A.Lower.Back());if(Left.W<0)Left={-Left.X,-Left.Y,-Left.Z,-Left.W};
