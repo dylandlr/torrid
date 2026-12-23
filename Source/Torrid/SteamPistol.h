@@ -1,9 +1,9 @@
 #pragma once
 
-// How the Black Lacquer steam pistol is held: aim, recoil, reload and the arms
-// that reach it. Plain C++ with no engine types, so Tools/test_armoury.py can
+// How the steam guns are held: aim, recoil, reload and the arms that reach them.
+// FGun below has the numbers of each, the Black Lacquer and the Capstan. Plain C++ with no engine types, so Tools/test_armoury.py can
 // compile and check it anywhere. The reference is Tools/armoury/view.py and the
-// numbers for recoil and timing come from Tools/armoury/steam.py.
+// numbers for recoil and timing come from steam.py and capstan_mech.py beside it.
 //
 // Eye space in centimetres: X right, Y ahead, Z up, right handed, the same as
 // the hands rig in Blender. SteamPistol.cpp converts to Unreal axes at the edge.
@@ -51,21 +51,53 @@ namespace SteamGun
     }
     inline double Ease(double T,double A,double B){T=(T-A)/(B-A);T=T<0?0:T>1?1:T;return T*T*(3-2*T);}
 
-    #include "SteamGrip.inl"
+    namespace Lacquer
+    {
+        #include "SteamGrip.inl"
+    }
+    namespace Capstan
+    {
+        #include "CapstanGrip.inl"
+    }
+    using Lacquer::Fingers;using Lacquer::Bind_R;using Lacquer::Bind_L; // one pair of hands, so one bind for every gun
     constexpr int FingerCount=sizeof(Fingers)/sizeof(Fingers[0]);
+    static_assert(sizeof(Capstan::Fingers)==sizeof(Lacquer::Fingers),"both grips must be written for the same fingers");
 
-    // Six ampoules. The reload clip is 1.9 s; the hand needs a moment to reach the gun first.
-    constexpr int Shots=6;
-    constexpr double Interval=.215,ClipSeconds=1.9,Reach=.25,LoadSeconds=ClipSeconds+Reach,ClickSeconds=.22,FireLead=.05;
-    // Solver: frame kick 12.7 mm. The muzzle rise is a chosen look, not solved.
-    constexpr double KickBack=1.27,KickRise=6.;
+    struct FHold{V At;double Pitch,Yaw,Roll;};
+    struct FHands{const M &Hand;const M* Fingers;};
+    struct FGun
+    {
+        int Shots;
+        double Interval;        // s between shots
+        double ClipSeconds;     // length of the reload clip; the left hand needs Reach to get to the gun first
+        double Reach,ClickSeconds,FireLead;
+        double KickBack,KickRise; // cm and degrees. Back is the solved frame kick, the rise is a chosen look
+        V Palm;                 // the kick turns the gun about this point
+        FHold Hold,Lean;        // gun origin and attitude while aiming, and turned in to show the reload
+        double LeanFrom,LeanTo; // s into the clip: when the gun starts back to the aim, and when it is there
+        double Take,Leave,Gone; // s into the clip: left hand on, letting go, and away
+        double Pop;             // cm. The hand goes no nearer the shell than this; the latch does the rest
+        FHands Grip,Press,Pinch;
+        double LoadSeconds()const{return ClipSeconds+Reach;}
+    };
+    // Six ampoules. Solver: frame kick 12.7 mm.
+    static const FGun BlackLacquer{6,.215,1.9,.25,.22,.05,1.27,6.,{0,-5,-7},
+        {{8.2,30.5,-8.6},1,2.2,5},{{6.0,31.0,-7.5},14,24,20},1.58,1.9,.13,1.46,1.8,1.4,
+        {Lacquer::GripHand,Lacquer::GripFingers},{Lacquer::PressHand,Lacquer::PressFingers},{Lacquer::PinchHand,Lacquer::PinchFingers}};
+    // Twenty capsules, five barrels. Solver: kick 3.9 mm, and the wheel takes 44 of every 100 parts of the climb.
+    static const FGun Rotary{20,.17,2.3,.25,.22,.034,.39,1.6,{0,-16,-10},
+        {{9.4,40.5,-9.4},1,2.2,4},{{6.5,39.0,-14.5},4,16,6},1.9,2.25,.04,1.86,2.15,0,
+        {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers}};
+    constexpr int RotarySlot=4; // Bell.Weapon: 0 is the Black Lacquer, 1 to 3 are the older pieces
+    inline const FGun& Kit(int Weapon){return Weapon==RotarySlot?Rotary:BlackLacquer;}
+    inline bool Loads(int Weapon){return Weapon==0 || Weapon==RotarySlot;}
 
     // A damped spring each way for the hand's give after each shot.
     struct FKick
     {
         double Back=0,BackRate=0,Rise=0,RiseRate=0;
         static constexpr double W=19,Z=.7,Gain=.437; // peak of the spring, stepped as below, per unit of launch speed over W
-        void Shot(){BackRate+=KickBack*W/Gain;RiseRate+=KickRise*W/Gain;}
+        void Shot(const FGun& G){BackRate+=G.KickBack*W/Gain;RiseRate+=G.KickRise*W/Gain;}
         void Step(double Dt)
         {
             for(Dt=Dt<0?0:Dt>.25?.25:Dt;Dt>1e-9;)
@@ -76,21 +108,23 @@ namespace SteamGun
             }
         }
     };
-    struct FHold{V At;double Pitch,Yaw,Roll;};
-    constexpr FHold Hold{{8.2,30.5,-8.6},1,2.2,5};      // chamber and attitude while aiming
-    constexpr FHold Lean{{6.0,31.0,-7.5},14,24,20};     // turned in to show the clip
     inline M Place(const FHold& H){return {Unit(About({0,0,1},H.Yaw)*About({1,0,0},H.Pitch)*About({0,1,0},H.Roll)),H.At};}
 
     // Seconds into the reload clip, negative while the left hand is still on its way.
-    inline double ClipTime(double Load){return ClipSeconds-Load;}
-    inline double Leaning(double Load){return Load<=0||Load>LoadSeconds?0:Ease(ClipTime(Load),-Reach,.1)*(1-Ease(ClipTime(Load),1.58,1.9));}
-    // Gun frame in eye space: X right, Y down the barrel, Z up, origin at the chamber.
-    inline M Gun(double Load,const FKick& Kick,double Lowered,const V& Sway)
+    inline double ClipTime(const FGun& G,double Load){return G.ClipSeconds-Load;}
+    inline double Leaning(const FGun& G,double Load)
     {
-        const M Aim=Mix(Place(Hold),Place(Lean),Leaning(Load));
+        const double T=ClipTime(G,Load);
+        return Load<=0||Load>G.LoadSeconds()?0:Ease(T,-G.Reach,.1)*(1-Ease(T,G.LeanFrom,G.LeanTo));
+    }
+    // Gun frame in eye space: X right, Y down the barrel, Z up, origin at the chamber or, for
+    // the Capstan, at the big gear on the barrels' axis.
+    inline M Gun(const FGun& K,double Load,const FKick& Kick,double Lowered,const V& Sway)
+    {
+        const M Aim=Mix(Place(K.Hold),Place(K.Lean),Leaning(K,Load));
         const M Give={{},V{0,-Kick.Back,.3*Kick.Back}};
         const M Draw=Pivot(About({1,0,0},-38*Lowered),{8,10,-30});
-        M G=Draw*Give*Aim*Pivot(About({1,0,0},Kick.Rise),{0,-5,-7});
+        M G=Draw*Give*Aim*Pivot(About({1,0,0},Kick.Rise),K.Palm);
         G.T=G.T+Sway;
         return G;
     }
@@ -132,13 +166,12 @@ namespace SteamGun
         auto Rolled=[&](double K){return Pivot(About(Axis,Twist*K),E)*Fore;};
         return {{{},S-S0},Upper,Rolled(0),Rolled(.30),Rolled(.70),Hand};
     }
-    // The left hand rides on the clip. It comes from below and to the left, and leaves the same way. It never goes
-    // nearer the shell than where the clip springs out to: the latch draws the last stretch home by itself.
-    constexpr double Pop=1.4;
-    inline M LeftHand(const M& Gun,M Clip,double Load)
+    // The left hand rides on the clip or the hopper. It comes from below and to the left, and leaves the same way. On the
+    // Black Lacquer it never goes nearer the shell than where the clip springs out to: the latch draws the last stretch.
+    inline M LeftHand(const FGun& G,const M& Gun,M Clip,double Load)
     {
-        if(Clip.T.X>-Pop)Clip={{},{-Pop,0,0}};
-        const double T=ClipTime(Load),Away=1-Ease(T,-Reach,.13)*(1-Ease(T,1.46,1.8));
-        M H=Gun*Clip*PinchHand;H.T=H.T+V{-9,-7,-24}*Away;return H;
+        if(G.Pop>0 && Clip.T.X>-G.Pop)Clip={{},{-G.Pop,0,0}};
+        const double T=ClipTime(G,Load),Away=1-Ease(T,-G.Reach,G.Take)*(1-Ease(T,G.Leave,G.Gone));
+        M H=Gun*Clip*G.Pinch.Hand;H.T=H.T+V{-9,-7,-24}*Away;return H;
     }
 }

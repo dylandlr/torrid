@@ -7,20 +7,25 @@
 #include "ProceduralMeshComponent.h"
 #include "UnrealClient.h"
 
-// SteamPistol.cpp: draws the Black Lacquer in weapon slot 0. False when its assets are not installed.
+// SteamPistol.cpp: draws the steam gun in hand, slot 0 or 4. False when it is not one of those or its assets are not installed.
 bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,double Bob,FVector& Muzzle);
 
 namespace Chimes
 {
     const TCHAR* Gear[]={TEXT("Starling"),TEXT("Sunbell"),TEXT("Crescent"),TEXT("Mallet")};
-    const TCHAR* Names[]={TEXT("Black Lacquer"),TEXT("Sunbell"),TEXT("Crescent"),TEXT("Vesper")};
-    const TCHAR* Acts[]={TEXT("Starshot"),TEXT("Fanburst"),TEXT("CrescentArc"),TEXT("IronPeal")};
+    const TCHAR* Names[]={TEXT("Black Lacquer"),TEXT("Sunbell"),TEXT("Crescent"),TEXT("Vesper"),TEXT("Capstan")};
+    const TCHAR* Acts[]={TEXT("Starshot"),TEXT("Fanburst"),TEXT("CrescentArc"),TEXT("IronPeal"),TEXT("Starshot")};
     const TCHAR* Arts[]={TEXT("Still"),TEXT("Toll"),TEXT("Slip")};
     const TCHAR* Spells[]={TEXT("StillHour"),TEXT("FullToll"),TEXT("SlipWind")};
-    constexpr float Delay[]={.215f,.64f,.39f,.83f};
+    constexpr float Delay[]={.215f,.64f,.39f,.83f,.17f};
+    constexpr int Kinds=5;
+    // Commands 5 to 10 were taken before the fifth weapon came.
+    constexpr int Pick(int Weapon){return Weapon==SteamGun::RotarySlot?11:Weapon+1;}
+    constexpr int Picked(int Command){return Command>=1&&Command<=4?Command-1:Command==11?SteamGun::RotarySlot:-1;}
+    constexpr bool Blade(int Weapon){return Weapon==2||Weapon==3;}
     constexpr float Cost[]={40,55,16};
     FString Id(const TCHAR* Prefix,int I){return FString(Prefix)+FString::FromInt(I);}
-    // The pistol's own cues are installed with its model. Without them, use the older ones.
+    // The steam guns' own cues are installed with their models. Without them, use the older ones.
     FString Cue(const FString& Name,const TCHAR* Older)
     {
         static TMap<FString,bool> Known;
@@ -126,10 +131,10 @@ void ATidePawn::BellControl(float Dt,APlayerController* PC)
     Position.Y=FMath::Clamp(Position.Y,-245.,245.);
     Focus=INDEX_NONE;
     int Cmd=0;
-    FKey Numbers[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
-    for(int i=0;i<4;i++) if(Key(Numbers[i])) Cmd=i+1;
-    if(Key(EKeys::MouseScrollUp)||Key(EKeys::Gamepad_FaceButton_Top)) Cmd=1+(Bell.Weapon+1)%4;
-    if(Key(EKeys::MouseScrollDown)) Cmd=1+(Bell.Weapon+3)%4;
+    FKey Numbers[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
+    for(int i=0;i<Chimes::Kinds;i++) if(Key(Numbers[i])) Cmd=Chimes::Pick(i);
+    if(Key(EKeys::MouseScrollUp)||Key(EKeys::Gamepad_FaceButton_Top)) Cmd=Chimes::Pick((Bell.Weapon+1)%Chimes::Kinds);
+    if(Key(EKeys::MouseScrollDown)) Cmd=Chimes::Pick((Bell.Weapon+Chimes::Kinds-1)%Chimes::Kinds);
     if(Key(EKeys::F)||Key(EKeys::Gamepad_FaceButton_Left)) Cmd=5;
     if(Key(EKeys::RightMouseButton)||Key(EKeys::Gamepad_LeftTrigger)) Cmd=6;
     if(Key(EKeys::SpaceBar)||Key(EKeys::Gamepad_FaceButton_Bottom)) Cmd=7;
@@ -150,27 +155,32 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     if(B.Music==0){BellSound(TEXT("BellDrive"));B.Music=12;}
     B.Flux=FMath::Min(100.f,B.Flux+Dt*(Has(TEXT("ninth"))&&!B.Practice?11.f:7.f));
     auto Hint=[&](const TCHAR* S){B.Hint=S;B.HintTime=1.36f;};
-    // Six ampoules, then a real reload. Changing weapon or drinking takes the left hand away and stops it.
+    // Six ampoules or twenty capsules, then a real reload. Changing weapon or drinking takes the left hand away and stops it.
     auto Load=[&](double Seconds)
     {
         B.Load=float(Seconds);
-        if(Seconds>SteamGun::LoadSeconds)BellSound(*Cue(TEXT("LacquerDry"),TEXT("Chamber")));
+        if(Seconds>SteamGun::Kit(B.Weapon).LoadSeconds())BellSound(*Cue(B.Weapon?TEXT("CapstanDry"):TEXT("LacquerDry"),TEXT("Chamber")));
     };
     if(B.Load>0)
     {
+        const auto& Kit=SteamGun::Kit(B.Weapon);
         const float Before=B.Load;
         B.Load=FMath::Max(0.f,B.Load-Dt);
-        if(Before>=SteamGun::ClipSeconds && B.Load<SteamGun::ClipSeconds)BellSound(*Cue(TEXT("LacquerReload"),TEXT("Chamber")));
-        if(B.Load==0)B.Clip=SteamGun::Shots;
+        if(Before>=Kit.ClipSeconds && B.Load<Kit.ClipSeconds)BellSound(*Cue(B.Weapon?TEXT("CapstanReload"):TEXT("LacquerReload"),TEXT("Chamber")));
+        if(B.Load==0)(B.Weapon?B.Drum:B.Clip)=Kit.Shots;
     }
-    if(Command>=1 && Command<=4 && B.Weapon!=Command-1)
+    if(const int Next=Picked(Command);Next>=0 && B.Weapon!=Next)
     {
-        B.Weapon=Command-1; B.Swap=.24f;B.Shot=0;B.Load=0;
-        BellSound(B.Weapon?TEXT("Chamber"):*Cue(TEXT("LacquerDraw"),TEXT("Chamber")));
+        B.Weapon=Next; B.Swap=.24f;B.Shot=0;B.Load=0;
+        if(SteamGun::Loads(Next))BellSound(*Cue(Next?TEXT("CapstanDraw"):TEXT("LacquerDraw"),TEXT("Chamber")));
+        else BellSound(TEXT("Chamber"));
     }
+    const bool Loads=SteamGun::Loads(B.Weapon);
+    const auto& Kit=SteamGun::Kit(B.Weapon);
+    int& Rounds=B.Weapon?B.Drum:B.Clip;
     // Between flights a part-used clip is changed without asking.
-    if(B.Weapon==0 && B.Load==0 && B.Clip<SteamGun::Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (Command==10 || B.Next>0))
-        Load(SteamGun::LoadSeconds);
+    if(Loads && B.Load==0 && Rounds<Kit.Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (Command==10 || B.Next>0))
+        Load(Kit.LoadSeconds());
     if(Command==8 || Command==9)
     {
         int& Units=Command==8?B.Flasks:B.Drops;
@@ -269,13 +279,18 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         ++Alive;
     }
     const bool Ready=Strike && B.Lock==0 && B.Swap==0 && B.Drink==0 && B.Load==0;
-    const bool Fire=Ready && (B.Weapon!=0 || B.Clip>0);
+    const bool Fire=Ready && (!Loads || Rounds>0);
     // The striker falls on an empty clip, and the hand goes for a new one.
-    if(Ready && !Fire)Load(SteamGun::LoadSeconds+SteamGun::ClickSeconds);
+    if(Ready && !Fire)Load(Kit.LoadSeconds()+Kit.ClickSeconds);
     if(Fire)
     {
         B.Lock=Delay[B.Weapon]; B.Shot=B.Lock;
-        if(B.Weapon==0)BellSound(*Cue(Id(TEXT("LacquerShot"),1+SteamGun::Shots-B.Clip--),Acts[0]));
+        // One cue for each of the six ampoules, and one for each of the Capstan's five barrels.
+        if(Loads)
+        {
+            const int Used=Kit.Shots-Rounds--;
+            BellSound(*Cue(B.Weapon?Id(TEXT("CapstanShot"),1+Used%5):Id(TEXT("LacquerShot"),1+Used),Acts[0]));
+        }
         else BellSound(Acts[B.Weapon]);
         B.Impact=B.Focus<0?Position+View.Vector()*1030:B.Moths[B.Focus].At;
     }
@@ -286,6 +301,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         if(Fire)
         {
             if(B.Weapon==0 && B.Focus==i)Hit+=56;
+            if(B.Weapon==SteamGun::RotarySlot && B.Focus==i)Hit+=30;
             if(B.Weapon==1 && Miss[i]<68+Dist[i]*.17f) Hit+=Dist[i]<355?96:43;
             if(B.Weapon==2 && Dist[i]<315 && Miss[i]<180) Hit+=124;
             if(B.Weapon==3 && Dist[i]<247) Hit+=183;
@@ -299,7 +315,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         }
         else
         {
-            if(Shock||B.Weapon>=2){M.Mode=1;M.Wind=2.3f;}
+            if(Shock||Blade(B.Weapon)){M.Mode=1;M.Wind=2.3f;}
             BellSound(TEXT("Shard"),&M.At);
         }
     }
@@ -348,7 +364,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     float Progress=B.Shot/Delay[B.Weapon];
     float Swing=FMath::Sin(UE_PI*Progress);
     float Bob=Prefs[3]?0:FMath::Sin(B.Time*5)*.7f+FMath::Sin(Distance*.034)*.9f;
-    bool Hand=B.Weapon>=2;
+    bool Hand=Blade(B.Weapon);
     FVector P(41-6*Progress,21+Bob,-13+Bob-17*FMath::Sin(B.Swap/.24f*UE_PI));
     FRotator Pose(4+11*Progress,-13,-8+Bob);
     if(Hand)
@@ -359,7 +375,7 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     FVector HandAt=At+Angle.RotateVector(P);
     FVector Muzzle=HandAt+Angle.RotateVector({30,-7,4});
     const bool Steam=TorridSteamPistol(this,At,Angle,Bob,Muzzle);
-    for(int i=0;i<4;i++) Show(Gear[i],B.Weapon==i&&!(i==0&&Steam),HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
+    for(int i=0;i<4;i++) Show(Gear[i],!Steam&&i==(B.Weapon==SteamGun::RotarySlot?0:B.Weapon),HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
     for(int i=0;i<2;++i)
     {
         float U=1-B.Drink/.62f;
@@ -448,14 +464,19 @@ void ATideHUD::BellHUD()
     Text(FString::Printf(TEXT("Charge  %.0f"),B.Flux),49,H-86,20,White);
     Rect(49,H-53,286,5,Dark);Rect(49,H-53,2.86f*B.Flux,5,Blue);
     Text(Names[B.Weapon],W-48,H-137,34,White,2,1);
-    if(B.Weapon==0)
-        for(int i=0;i<SteamGun::Shots;i++)
+    const bool Loads=SteamGun::Loads(B.Weapon);
+    if(Loads)
+    {
+        // One mark for each ampoule or capsule. They refill from the left as the new load goes home.
+        const auto& Kit=SteamGun::Kit(B.Weapon);
+        const float Pitch=B.Weapon?10:14;
+        for(int i=0;i<Kit.Shots;i++)
         {
-            // One mark for each ampoule. They refill from the left as the new clip goes home.
-            const bool Full=B.Load>0?i<SteamGun::Shots*(1-B.Load/SteamGun::LoadSeconds):i<B.Clip;
-            Rect(W-48-14*(SteamGun::Shots-i)+4,H-60,10,5,Full?Blue:Dark);
+            const bool Full=B.Load>0?i<Kit.Shots*(1-B.Load/Kit.LoadSeconds()):i<(B.Weapon?B.Drum:B.Clip);
+            Rect(W-48-Pitch*(Kit.Shots-i)+4,H-60,Pitch-4,5,Full?(B.Weapon?FLinearColor(.25f,1,.30f):Blue):Dark);
         }
-    Text(P->bPad?(B.Weapon?TEXT("Y   Cycle     RT   Attack"):TEXT("Y   Cycle     RT   Fire     RB   Reload")):B.Weapon?TEXT("1 – 4   Switch      LMB   Attack"):TEXT("1 – 4   Switch      LMB   Fire      R   Reload"),W-48,H-85,19,White,0,1);
+    }
+    Text(P->bPad?(Loads?TEXT("Y   Cycle     RT   Fire     RB   Reload"):TEXT("Y   Cycle     RT   Attack")):Loads?TEXT("1 – 5   Switch      LMB   Fire      R   Reload"):TEXT("1 – 5   Switch      LMB   Attack"),W-48,H-85,19,White,0,1);
     Text(P->bPad?FString::Printf(TEXT("Down   Tonic %d     Up   Dew %d"),B.Flasks,B.Drops):FString::Printf(TEXT("H   Tonic %d      G   Dew %d"),B.Flasks,B.Drops),W-48,H-51,18,Amber,0,1);
     Text(B.Freeze>0?TEXT("Time held"):P->bPad?TEXT("X   Still 40       LT   Toll 55       A   Slip 16"):TEXT("F   Still 40       RMB   Toll 55       Space   Slip 16"),C,H-88,21,B.Freeze>0?Blue:White,0,.5f);
     Text(P->bPad?TEXT("Menu   Pause"):TEXT("Esc   Pause"),C,H-49,16,White,0,.5f);
@@ -519,10 +540,10 @@ void ATidePawn::BellTest()
         BellStep(.03f,7,false);
         bool Slip=Bell.Flux==84 && Bell.Dodge>0 && FMath::Abs(Position.Y-BeforeSlip)>150;
         bool Gear=true;
-        for(int i=1;i<=4;i++)
+        for(int i=0;i<Chimes::Kinds;i++)
         {
-            BellStep(.03f,i,false);
-            Gear&=Bell.Weapon==i-1;
+            BellStep(.03f,Chimes::Pick(i),false);
+            Gear&=Bell.Weapon==i;
         }
         BellRender(Position,View);
         auto VisibleKit=[this]()
@@ -561,16 +582,19 @@ void ATidePawn::BellTest()
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("LacquerShots")))
     {
-        // The pistol alone, one saved picture a frame at 60 steps a second: hold, two shots, an early reload, hold.
+        // One gun alone, one saved picture a frame at 60 steps a second: hold, two shots, an early reload, hold.
+        // With -Capstan the second pull of the trigger is held for six shots.
+        static const bool Drum=FParse::Param(FCommandLine::Get(),TEXT("Capstan"));
         const int Step=InputStep++-1;
         if(Step<300)
         {
             View={2,0,0};
-            BellStep(1.f/60,Step==110?10:0,Step==40||Step==75);
+            const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?128:110)?10:0;
+            BellStep(1.f/60,Command,Step==40||Step==75||(Drum&&Step>62&&Step<120));
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
             return;
         }
-        UE_LOG(LogTemp,Display,TEXT("TORRID LACQUER SHOTS clip=%d load=%.2f"),Bell.Clip,Bell.Load);
+        UE_LOG(LogTemp,Display,TEXT("TORRID LACQUER SHOTS clip=%d drum=%d load=%.2f"),Bell.Clip,Bell.Drum,Bell.Load);
         bShotDone=true;InputTime=Clock;
         return;
     }

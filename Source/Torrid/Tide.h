@@ -131,7 +131,7 @@ struct FBellRun
     bool Active=false,Practice=false,Paused=false;
     int Wave=0,Weapon=0,Kills=0,Result=0,Flasks=2,Drops=2,Item=0,Focus=-1;
     float Life=100,Flux=100,Time=0,Next=.55f,Lock=0,Shot=0,Hit=0,Cast=0,Freeze=0,Dodge=0,Drink=0,Damage=0,Swap=0,Move=0;
-    int Power=0,Pattern=0,Workshop=0; int Clip=6;float Load=0; // steam pistol: ampoules left, seconds of reload to go
+    int Power=0,Pattern=0,Workshop=0; int Clip=6,Drum=20;float Load=0; // ampoules left in the Black Lacquer, capsules left in the Capstan, seconds of reload to go
     float Music=0,WaveTime=0,Shard=0;
     FVector Burst=FVector::ZeroVector;
     float LastDt=0;

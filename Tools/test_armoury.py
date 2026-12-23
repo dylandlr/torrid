@@ -52,6 +52,29 @@ class Physics(unittest.TestCase):
         self.assertAlmostEqual(S.flow(60e5, 600, 1e5, 1e-5), S.flow(60e5, 600, 20e5, 1e-5)); self.assertEqual(S.flow(1e5, 600, 1e5, 1e-5), 0)
 
 
+class Capstan(unittest.TestCase):
+    """dyl's five-barrel rotary gun: capstan_mech.py."""
+    def test_shot(self):
+        import capstan_mech as M
+        n = M.numbers(); self.assertLess(abs(n['balance']), 1e-9); self.assertLess(n['ready'], M.GAP); self.assertGreater(n['last_speed'], .995 * n['speed'])
+        self.assertLess(abs(S.fire(M.GUN, dt=2.5e-7)['speed'] / n['speed'] - 1), .004)
+
+    def test_barrels_stop_before_the_next_shot(self):
+        import capstan_mech as M
+        self.assertLess(M.INDEX + M.index()['seconds'], M.GAP + M.HIT); self.assertLessEqual(M.SPIN, M.GAP)
+        i = M.index(); self.assertAlmostEqual(.5 * i['inertia'] * i['top'] ** 2, i['torque'] * math.pi / M.BARRELS, places=6)      # the pawl's work is the rotor's speed
+
+    def test_wheel_takes_some_of_the_climb_and_not_too_much(self):
+        import capstan_mech as M
+        w = M.wheel(S.fire(M.GUN)['impulse']); self.assertTrue(.3 < w['share'] < 1, w)
+
+    def test_capsules_never_overlap_and_the_pile_only_falls(self):
+        try: import numpy as np
+        except ImportError: self.skipTest('needs numpy')
+        d = np.load(Path(ROOT, 'Docs/Armoury/Source/capstan_pile.npz')); order = d['order']; self.assertEqual(sorted(order), list(range(20)))
+        top = [max(d['at'][k][i][2] for i in range(20) if i not in order[:k]) for k in range(20)]; self.assertLess(max(b - a for a, b in zip(top, top[1:])), 2.5); self.assertLess(max(top), 92)
+
+
 class Roster(unittest.TestCase):
     def test_documents_are_current(self):
         read = lambda n: Path(roster.DOCS, n).read_text(encoding='utf-8')
@@ -68,11 +91,11 @@ class Trial(unittest.TestCase):
     def test_rules_and_balance(self):
         import shutil, trial
         if not (shutil.which('g++') or shutil.which('clang++')): self.skipTest('needs a C++ compiler')
-        rows, faults, code = trial.play(); self.assertEqual((faults, code), ([], 0)); self.assertEqual(len(rows), 16)
+        rows, faults, code = trial.play(); self.assertEqual((faults, code), ([], 0)); self.assertEqual(len(rows), 20)
         for r in rows:
-            if r['weapon'] > 1: continue                    # the blades need footwork this simple player does not have
+            if r['weapon'] in (2, 3): continue                    # the blades need footwork this simple player does not have
             self.assertEqual((r['result'], r['kills']), (1, 9), r); self.assertLess(r['seconds'], 25, r)
-            if r['weapon'] == 0: self.assertGreaterEqual(r['reloads'], 3, r); self.assertGreaterEqual(r['low'], 0, r)
+            if r['weapon'] in (0, 4): self.assertGreaterEqual(r['reloads'], 3, r); self.assertGreaterEqual(r['low'], 0, r)
 
 
 class Fit(unittest.TestCase):
@@ -94,7 +117,9 @@ class Fit(unittest.TestCase):
 
 
 class Model(unittest.TestCase):
-    ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 7)})}
+    ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 7)}),
+             'Capstan': ('capstan', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 21)})}
+    LONG = {'Capstan': .3}
 
     def test_export(self):
         if not MODEL: self.skipTest('no --model')
@@ -107,11 +132,17 @@ class Model(unittest.TestCase):
             arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); self.assertEqual({b.name for b in arm.data.bones}, set(T.BONES), f)
             if skin:
                 mesh = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices)); xs = [(mesh.matrix_world @ v.co) for v in mesh.data.vertices]
-                size = sorted(max(p[i] for p in xs) - min(p[i] for p in xs) for i in range(3)); self.assertAlmostEqual(size[2], .288, delta=.003, msg=f)
+                size = sorted(max(p[i] for p in xs) - min(p[i] for p in xs) for i in range(3)); self.assertAlmostEqual(size[2], self.LONG.get(name, .288), delta=.01 if name in self.LONG else .003, msg=f)
                 self.assertTrue(all(abs(sum(g.weight for g in v.groups) - 1) < 1e-4 for v in mesh.data.vertices), f); self.assertTrue(mesh.data.uv_layers, f)
             if not glb and skin: continue
             acts = {a.name.split('|')[-1]: a for a in bpy.data.actions}; act = acts[shot] if glb else next(iter(acts.values()))
             if glb: self.assertLessEqual(clips, set(acts), f)
+            if name == 'Capstan':                       # a shot turns the barrels one fifth and leaves them there
+                arm.animation_data_create(); arm.animation_data.action = act
+                if act.slots: arm.animation_data.action_slot = act.slots[0]
+                turn = []
+                for k in map(int, act.frame_range): bpy.context.scene.frame_set(k); turn.append(arm.pose.bones['barrels'].matrix.to_quaternion())
+                self.assertAlmostEqual(math.degrees(turn[0].rotation_difference(turn[1]).angle), 72, delta=.1, msg=f); continue
             # Play a shot and measure how far the barrel really moves.
             arm.animation_data_create(); arm.animation_data.action = act
             if act.slots: arm.animation_data.action_slot = act.slots[0]

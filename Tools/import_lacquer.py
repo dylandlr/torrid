@@ -1,4 +1,4 @@
-"""Import the Black Lacquer steam pistol: SK_BlackLacquer, its clips, 4K surface and sounds.
+"""Import a steam gun: its model, clips, 4K surface and sounds. The Black Lacquer, or the Capstan with -CapstanGun.
 
 Run through Tools/ImportLacquer.ps1. -VerifyLacquer re-reads the saved assets and compiles the materials.
 Sources come from Tools/armoury/bake.py and sound.py, in Art/Armoury/BlackLacquer (audio/ below it). Receipt-guarded
@@ -10,18 +10,20 @@ import sys,json,hashlib,shutil,wave
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
 from materials import ED,GRAPH,MP,TC,TOOLS,props,save
-dest=mat.DEST='/Game/Workshop/Armoury/BlackLacquer'
-NAME='BlackLacquer'
-base=mat.ART/'Armoury'/NAME
-man=json.loads((base/(NAME+'.json')).read_text())
 cmd=ue.SystemLibrary.get_command_line().lower()
 verify='-verifylacquer' in cmd
+NAME='Capstan' if '-capstangun' in cmd else 'BlackLacquer'
+# Overall size and tolerance, muzzle bone, cues.
+SIZE,MUZZLE,CUE,TAKES={'BlackLacquer':(((28.8,.4),(0,6),(0,18)),(18,0,0),'Lacquer',6),'Capstan':(((29.5,1.5),(0,8),(0,28)),(7.7,0,-1.74),'Capstan',5)}[NAME]
+dest=mat.DEST='/Game/Workshop/Armoury/'+NAME
+base=mat.ART/'Armoury'/NAME
+man=json.loads((base/(NAME+'.json')).read_text())
 if not verify and not ED.does_directory_exist(dest):ED.make_directory(dest)
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
     return obj
-CUES=['LacquerShot%d'%i for i in range(1,7)]+['LacquerDry','LacquerReload','LacquerDraw']
+CUES=[CUE+'Shot%d'%i for i in range(1,TAKES+1)]+[CUE+'Dry',CUE+'Reload',CUE+'Draw']
 digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 signature={k:digest(base/(k+'.fbx')) for k in man['assets']}
 for k,v in man['assets'].items():assert signature[k]==v['sha'],k+' does not match '+NAME+'.json: export again'
@@ -94,7 +96,7 @@ def glass(m):
     m.outputs[MP.MP_ROUGHNESS]=m.node('Constant',-320,-80,r=.06)
     m.outputs[MP.MP_SPECULAR]=m.node('Constant',-320,80,r=.5)
     m.outputs[MP.MP_OPACITY]=m.binary('Add',-320,260,m.binary('Multiply',-540,260,m.node('Fresnel',-760,260,exponent=4.,base_reflect_fraction=.04),.55),.06)
-palette={'M_'+NAME:surface('M_'+NAME,lacquer,False),'M_ArmouryGlass':surface('M_ArmouryGlass',glass,False)}
+palette={'M_'+NAME:surface('M_'+NAME,lacquer,False),'M_ArmouryGlass':surface('M_ArmouryGlass',glass,False)}      # each gun keeps its own copy of the glass
 
 mesh=fbx('SK_'+NAME)
 skeleton=mesh.get_editor_property('skeleton')
@@ -119,7 +121,7 @@ points=[edit.get_num_verts(mesh,j) for j in range(LODS)]
 assert all(b<a for a,b in zip(points,points[1:])),points
 if not verify:save(mesh);save(skeleton)
 size=mesh.get_bounds().box_extent*2
-assert abs(size.x-28.8)<.4 and size.y<6 and size.z<18,('Expected 28.8 cm along X',size)
+assert abs(size.x-SIZE[0][0])<SIZE[0][1] and size.y<SIZE[1][1] and size.z<SIZE[2][1],('Expected %.1f cm along X'%SIZE[0][0],size)
 for k,v in man['assets'].items():
     if not k.startswith('A_'):continue
     anim=fbx(k,skeleton)
@@ -130,7 +132,7 @@ for k,v in man['assets'].items():
     pose=look.get_anim_pose_at_time(anim,0.,opt);world=ue.AnimPoseSpaces.WORLD
     for bone in ('root','muzzle'):
         for t in (look.get_bone_pose(pose,bone,world),look.get_ref_bone_pose(pose,bone,world)):
-            assert (t.scale3d-ue.Vector(1,1,1)).length()<.001 and abs(t.translation.x-(18 if bone=='muzzle' else 0))<.05,(k,bone,t)
+            assert (t.scale3d-ue.Vector(1,1,1)).length()<.001 and abs(t.translation.x-(MUZZLE[0] if bone=='muzzle' else 0))<.05 and abs(t.translation.z-(MUZZLE[2] if bone=='muzzle' else 0))<.05,(k,bone,t)
     if not verify:save(anim)
 # TideAudio reads plain stereo 44.1 kHz files beside the content, not sound assets.
 audio=Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_content_dir()))/'AudioSource'

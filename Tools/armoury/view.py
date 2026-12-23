@@ -10,9 +10,11 @@ import argparse, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from grip import Hand, POP, turn
+import grip
 
 HOLD = dict(at=(8.2, 30.5, -8.6), pitch=1.0, yaw=2.2, roll=5.0)           # chamber place and attitude in the eye's frame
 LEAN = dict(at=(6.0, 31.0, -7.5), pitch=14.0, yaw=24.0, roll=20.0)          # brought in and turned to show the clip
+ROTARY = dict(at=(9.4, 40.5, -9.4), pitch=1.0, yaw=2.2, roll=4.0), dict(at=(6.5, 39.0, -14.5), pitch=4.0, yaw=16.0, roll=6.0)      # the Capstan's, from the big gear
 
 
 def mat(r=np.eye(3), t=(0, 0, 0)): m = np.eye(4); m[:3, :3] = r; m[:3, 3] = t; return m
@@ -39,8 +41,8 @@ def arm(rest, hand, side):
 
 
 class Pose:
-    def __init__(self, folder):
-        d = np.load(os.path.join(folder, 'hand.npz')); self.rest = {str(n): m for n, m in zip(d['bones'], d['rest'])}; self.hands = {}
+    def __init__(self, folder, item='lacquer'):
+        self.item = item; d = np.load(os.path.join(folder, 'hand.npz')); self.rest = {str(n): m for n, m in zip(d['bones'], d['rest'])}; self.hands = {}
         for key, side, name in (('grip', '.R', 'fit'), ('press', '.R', 'press'), ('pinch', '.L', 'pinch')):
             h = Hand(d, side, 40); x = np.load(os.path.join(folder, name + '.npz'))['x']; R = h.wrist(x); self.hands[key] = (mat(R, x[3:6] - R @ h.pivot), h.deltas(x[6:]))
     def side(self, key, gun, side):
@@ -48,7 +50,7 @@ class Pose:
     def bones(self, gun, trigger=0, clip=None):
         a = self.side('press' if trigger > .5 else 'grip', gun, '.R')
         if clip is not None:
-            if clip[0, 3] > POP[0]: clip = mat(t=POP)                         # the latch draws the clip home out of the fingers
+            if self.item == 'lacquer' and clip[0, 3] > POP[0]: clip = mat(t=POP)                         # the latch draws the clip home out of the fingers
             a.update(self.side('pinch', gun @ clip, '.L'))
         return a
 
@@ -57,26 +59,26 @@ def quat(R):
     from scipy.spatial.transform import Rotation; q = Rotation.from_matrix(R).as_quat(); return q * (1 if q[3] >= 0 else -1)
 
 
-def table(folder):
+def table(folder, item='lacquer'):
     """The grips as numbers for the game. Same axes and units as above; SteamPistol.h converts."""
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); pose = Pose(folder); row = lambda m: '{{%s},{%s}}' % (','.join(f'{v:.6g}' for v in quat(m[:3, :3])), ','.join(f'{v:.5g}' for v in m[:3, 3]))
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); pose = Pose(folder, item); row = lambda m: '{{%s},{%s}}' % (','.join(f'{v:.6g}' for v in quat(m[:3, :3])), ','.join(f'{v:.5g}' for v in m[:3, 3]))
     fits = {n: [round(float(v), 5) for v in np.load(os.path.join(folder, n + '.npz'))['x']] for n in ('fit', 'press', 'pinch')}
-    json.dump(dict(note='grip.py: wrist turn in degrees (3), wrist place in the gun frame in cm (3), joint angles in degrees', **fits), open(os.path.join(root, 'Docs/Armoury/Source/lacquer_grip.json'), 'w'), indent=1)
+    json.dump(dict(note='grip.py: wrist turn in degrees (3), wrist place in the gun frame in cm (3), joint angles in degrees', **fits), open(os.path.join(root, f'Docs/Armoury/Source/{item}_grip.json'), 'w'), indent=1)
     out = ['// Written by Tools/armoury/view.py table. Do not edit: refit with grip.py and write it again.', '// {turn x,y,z,w},{move x,y,z} in cm. X right, Y ahead, Z up. Hand: bind to gun frame. Fingers: away from bind, in the hand.']
     for side in ('_R', '_L'): out.append('static const V Bind%s[]={%s}; // shoulder, elbow, wrist' % (side, ','.join('{%s}' % ','.join(f'{v:.5g}' for v in pose.rest[b + side.replace('_', '.')][:3, 3]) for b in ('upperarm', 'lowerarm', 'hand'))))
     names = [n for n in pose.hands['grip'][1] if not n.startswith('hand')]; out.append('static const char* const Fingers[]={%s};' % ','.join('"%s"' % n[:-2] for n in names))
     for key, tag in (('grip', 'Grip'), ('press', 'Press'), ('pinch', 'Pinch')):
         wrist, D = pose.hands[key]; side = '.L' if key == 'pinch' else '.R'; out.append(f'static const M {tag}Hand={row(wrist)};'); out.append(f'static const M {tag}Fingers[]={{'); out += ['    %s,' % row(D[n[:-2] + side]) for n in names]; out.append('};')
-    open(os.path.join(root, 'Source/Torrid/SteamGrip.inl'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+    open(os.path.join(root, 'Source/Torrid', 'SteamGrip.inl' if item == 'lacquer' else 'CapstanGrip.inl'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 
 
-def stills(folder, gunfile, handfile, out, samples, names):
+def stills(folder, gunfile, handfile, out, samples, names, item='lacquer'):
     import bpy
     from mathutils import Matrix, Vector
-    pose = Pose(folder); bpy.ops.wm.open_mainfile(filepath=handfile, use_scripts=False, load_ui=False); sc = bpy.context.scene; rig = bpy.data.objects['Armature']; rig.animation_data_clear()
+    pose = Pose(folder, item); bpy.ops.wm.open_mainfile(filepath=handfile, use_scripts=False, load_ui=False); sc = bpy.context.scene; rig = bpy.data.objects['Armature']; rig.animation_data_clear()
     for o in list(bpy.data.objects):
         if o.type in ('LIGHT', 'CAMERA') or o.name.startswith('Prop') or o.name == 'SK_Rigger_Hands': bpy.data.objects.remove(o)
-    with bpy.data.libraries.load(gunfile) as (src, dst): dst.objects = [n for n in src.objects if n.endswith('BlackLacquer')]; dst.actions = list(src.actions)
+    with bpy.data.libraries.load(gunfile) as (src, dst): dst.objects = [n for n in src.objects if n.endswith(('BlackLacquer', 'Capstan'))]; dst.actions = list(src.actions)
     gun = bpy.data.objects.new('gun', None); sc.collection.objects.link(gun); body = None
     for o in dst.objects:
         sc.collection.objects.link(o)
@@ -99,10 +101,11 @@ def stills(folder, gunfile, handfile, out, samples, names):
         """Play the gun's own clip and read where it carries the ampoule rail."""
         a = act[name]; body.animation_data.action = a
         if a.slots: body.animation_data.action_slot = a.slots[0]
-        sc.frame_set(round(when * 60)); b = body.pose.bones['clip']; return turned @ np.array(b.matrix @ b.bone.matrix_local.inverted()) @ inv
+        sc.frame_set(round(when * 60)); b = body.pose.bones['clip' if item == 'lacquer' else 'hopper']; return turned @ np.array(b.matrix @ b.bone.matrix_local.inverted()) @ inv
     shots = {'hold': (HOLD, 0, 'Idle', 0), 'kick': (dict(HOLD, at=(8.2, 29.3, -8.2), pitch=7.0), 1, 'Fire_2', .09), 'take': (LEAN, 0, 'Reload_6', .14), 'out': (LEAN, 0, 'Reload_6', .5), 'swap': (LEAN, 0, 'Reload_6', .95), 'back': (LEAN, 0, 'Reload_6', 1.3)}
+    if item == 'capstan': H, L = ROTARY; shots = {'hold': (H, 0, 'Idle', 0), 'kick': (dict(H, at=(9.4, 40.1, -9.3), pitch=2.6), 1, 'Fire_2', .05), 'take': (L, 0, 'Reload_20', .10), 'out': (L, 0, 'Reload_20', .55), 'swap': (L, 0, 'Reload_20', 1.3), 'back': (L, 0, 'Reload_20', 1.75)}
     for name in names.split(','):
-        h, trig, play, when = shots[name]; clip = moved(play, when); clip = clip if play == 'Reload_6' else None; G = place(h); gun.matrix_world = Matrix(G @ turned); bones = pose.bones(G, trig, clip)
+        h, trig, play, when = shots[name]; clip = moved(play, when); clip = clip if play.startswith('Reload') else None; G = place(h); gun.matrix_world = Matrix(G @ turned); bones = pose.bones(G, trig, clip)
         for b in rig.data.bones:
             side = b.name[-2:]
             if b.name in bones: m = bones[b.name]
@@ -113,5 +116,5 @@ def stills(folder, gunfile, handfile, out, samples, names):
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('what', choices=('stills', 'table')); p.add_argument('--dir', required=True); p.add_argument('--gun'); p.add_argument('--hands'); p.add_argument('--samples', type=int, default=20); p.add_argument('--only', default='hold,kick,take,out,swap,back'); a = p.parse_args()
-    table(a.dir) if a.what == 'table' else stills(a.dir, a.gun, a.hands, a.dir, a.samples, a.only)
+    p = argparse.ArgumentParser(); p.add_argument('what', choices=('stills', 'table')); p.add_argument('--dir', required=True); p.add_argument('--gun'); p.add_argument('--hands'); p.add_argument('--samples', type=int, default=20); p.add_argument('--only', default='hold,kick,take,out,swap,back'); p.add_argument('--item', default='lacquer', choices=tuple(grip.GUNS)); a = p.parse_args()
+    table(a.dir, a.item) if a.what == 'table' else stills(a.dir, a.gun, a.hands, a.dir, a.samples, a.only, a.item)

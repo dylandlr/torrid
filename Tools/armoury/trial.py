@@ -37,16 +37,19 @@ MAIN = r'''
 struct ATidePawn{FBellRun Bell;FVector Position{-1345,0,167};FRotator View;FVector2D Momentum;FAudio Sounding,*Sound=&Sounding;bool bTest=true;std::map<std::string,int>Heard;
 bool Has(const TCHAR*){return false;}void BellSound(const TCHAR*K,const FVector* =nullptr){++Heard[K];}void BellStep(float,int,bool);};
 STEP
-int main(){for(int Workshop=0;Workshop<4;Workshop++)for(int Weapon=0;Weapon<4;Weapon++){ATidePawn P;P.Bell.Active=true;P.Bell.Workshop=Workshop;int Low=9,I=0;
-for(;I<2000&&!P.Bell.Result;I++){for(auto&M:P.Bell.Moths)if(M.Health>0){P.View=(M.At-P.Position).Rotation();break;}P.BellStep(.033f,Weapon+1,true);Low=std::min(Low,P.Bell.Clip);}
-int Shots=0;for(auto&H:P.Heard)if(H.first.rfind("LacquerShot",0)==0)Shots+=H.second;
-printf("{\"workshop\":%d,\"weapon\":%d,\"result\":%d,\"kills\":%d,\"seconds\":%.1f,\"life\":%.0f,\"shots\":%d,\"reloads\":%d,\"low\":%d}\n",Workshop,Weapon,P.Bell.Result,P.Bell.Kills,I*.033,P.Bell.Life,Shots,P.Heard["LacquerReload"],Low);}
+int main(){for(int Workshop=0;Workshop<4;Workshop++)for(int Weapon=0;Weapon<5;Weapon++){ATidePawn P;P.Bell.Active=true;P.Bell.Workshop=Workshop;int Low=9,I=0;
+for(;I<2000&&!P.Bell.Result;I++){for(auto&M:P.Bell.Moths)if(M.Health>0){P.View=(M.At-P.Position).Rotation();break;}P.BellStep(.033f,Chimes::Pick(Weapon),true);Low=std::min(Low,Weapon?P.Bell.Drum:P.Bell.Clip);}
+int Shots=0;for(auto&H:P.Heard)if(H.first.rfind(Weapon?"CapstanShot":"LacquerShot",0)==0)Shots+=H.second;
+printf("{\"workshop\":%d,\"weapon\":%d,\"result\":%d,\"kills\":%d,\"seconds\":%.1f,\"life\":%.0f,\"shots\":%d,\"reloads\":%d,\"low\":%d}\n",Workshop,Weapon,P.Bell.Result,P.Bell.Kills,I*.033,P.Bell.Life,Shots,P.Heard[Weapon?"CapstanReload":"LacquerReload"],Low);}
 ATidePawn P;auto&B=P.Bell;B.Active=true;P.View.Y=3.1;auto Run=[&](int N,int C,bool S){for(int I=0;I<N;I++)P.BellStep(.03f,C,S);};bool Ok=true;auto Check=[&](const char*W,bool V){if(!V){printf("FAIL %s\n",W);Ok=false;}};
 Run(30,0,false);Run(1,0,true);Check("first shot",B.Clip==5&&P.Heard["LacquerShot1"]==1);Run(1,0,true);Check("rate of fire",B.Clip==5);
 Run(9,0,false);Run(1,10,false);Check("reload starts",B.Load>2&&B.Clip==5);Run(10,0,true);Check("no fire while loading",B.Clip==5);Run(1,2,false);Check("changing weapon stops it",B.Load==0&&B.Clip==5&&B.Weapon==1);
 Run(12,1,false);Run(1,10,false);Run(80,0,false);Check("reload fills",B.Clip==6&&B.Load==0&&P.Heard["LacquerReload"]==2);
 for(int I=0;I<200;I++){if(!B.Clip)break;Run(1,0,true);}
 Run(10,0,true);Check("six shots, then the dry click",B.Clip==0&&P.Heard["LacquerShot6"]==1&&P.Heard["LacquerDry"]==1&&B.Load>0);
+Run(1,11,false);Run(12,0,false);Check("the Capstan has its own load",B.Weapon==4&&B.Clip==0&&B.Drum==20);
+for(int I=0;I<400;I++){if(!B.Drum)break;Run(1,0,true);}Check("twenty shots, five barrels in turn",P.Heard["CapstanShot1"]==4&&P.Heard["CapstanShot5"]==4);Run(8,0,true);Check("then its dry click",B.Drum==0&&P.Heard["CapstanDry"]==1&&B.Load>0);
+Run(100,0,false);Check("and a full hopper",B.Drum==20&&B.Load==0&&B.Clip==0);Run(1,1,false);Run(12,0,false);Check("which does not fill the pistol",B.Clip==0||B.Load>0);
 B.Life=50;Run(1,8,false);Check("a drink stops the reload",B.Load==0&&B.Drink>0);B.Paused=true;Run(5,10,true);Check("pause",B.Load==0&&B.Clip==0);return Ok?0:1;}
 '''
 
@@ -54,7 +57,7 @@ B.Life=50;Run(1,8,false);Check("a drink stops the reload",B.Load==0&&B.Drink>0);
 def build(folder):
     read = lambda n: (ROOT / 'Source/Torrid' / n).read_text(encoding='utf-8').replace('\r', '')
     head, bell = read('Tide.h'), read('NinthBell.cpp'); types = head[head.index('struct FBellMoth'):head.index('UCLASS()', head.index('struct FBellMoth'))]
-    chimes = bell[bell.index('namespace Chimes'):]; chimes = chimes[:chimes.index('\n}\n') + 3]; chimes = re.sub(r'    // The pistol.s own cues.*?\n    }\n', '    FString Cue(const FString& Name,const TCHAR*){return Name;}\n', chimes, flags=re.S)
+    chimes = bell[bell.index('namespace Chimes'):]; chimes = chimes[:chimes.index('\n}\n') + 3]; chimes = re.sub(r"    // The steam guns' own cues.*?\n    }\n", '    FString Cue(const FString& Name,const TCHAR*){return Name;}\n', chimes, flags=re.S)
     step = bell[bell.index('void ATidePawn::BellStep'):bell.index('void ATidePawn::BellRender')]
     cpp = Path(folder, 'trial.cpp'); cpp.write_text(SHIM + types + chimes + MAIN.replace('STEP', step), encoding='utf-8')
     exe = Path(folder, 'trial'); subprocess.run([shutil.which('g++') or shutil.which('clang++'), '-std=c++17', '-O1', '-Wall', '-Wno-unused', '-I', str(ROOT / 'Source/Torrid'), str(cpp), '-o', str(exe)], check=True); return exe

@@ -1,7 +1,7 @@
-// The Black Lacquer steam pistol in the player's hands: weapon slot 0 of the clock trial.
+// The steam guns in the player's hands: the Black Lacquer is weapon slot 0 of the clock trial, the Capstan slot 4.
 //
-// The rules (six ampoules, reload, damage) live in ATidePawn::BellStep. This file only draws them, so a build
-// without the pistol's assets keeps the older floating shape and plays the same. The arms are a second pair in
+// The rules (rounds, reload, damage) live in ATidePawn::BellStep. This file only draws them, so a build
+// without a gun's assets keeps the older floating shape and plays the same. The arms are a second pair in
 // their own component. The everyday hands hide themselves during the trial and are only read here, never changed.
 #include "SteamPistol.h"
 #include "Tide.h"
@@ -20,7 +20,15 @@
 
 namespace SteamPistol
 {
-    const TCHAR* const Folder=TEXT("/Game/Workshop/Armoury/BlackLacquer/");
+    struct FKind
+    {
+        int32 Slot;
+        const TCHAR *Name,*Rear,*Carried; // the model, a bone behind the muzzle on the gun's axis, and the bone the left hand takes
+        FVector Muzzle,Along,Puff;        // muzzle from the origin and from the rear bone, X ahead, cm. Puff in metres
+    };
+    const FKind Kinds[]={
+        {0,TEXT("BlackLacquer"),TEXT("striker"),TEXT("clip"),FVector(18,0,0),FVector(22.55,0,0),FVector(.42,0,0)},
+        {SteamGun::RotarySlot,TEXT("Capstan"),TEXT("barrels"),TEXT("hopper"),FVector(7.7,0,-1.74),FVector(7.7,0,-1.74),FVector(.33,0,-.0174)}};
 
     // Eye space here is X right, Y ahead. Unreal's is X ahead, Y right. The flip is its own inverse.
     FVector Flip(const SteamGun::V& A){return FVector(A.Y,A.X,A.Z);}
@@ -43,6 +51,9 @@ namespace SteamPistol
 
     struct FView
     {
+        const FKind& Kind;
+        const SteamGun::FGun& Kit;
+        explicit FView(const FKind& K):Kind(K),Kit(SteamGun::Kit(K.Slot)),Left(Kit.Shots){}
         TWeakObjectPtr<ATidePawn> Owner;
         TWeakObjectPtr<USkeletalMeshComponent> Gun;
         TWeakObjectPtr<UPoseableMeshComponent> Arms;
@@ -55,37 +66,38 @@ namespace SteamPistol
         TArray<int32> Follows;
         SteamGun::FKick Kick;
         float Time=0,Shot=9;
-        int32 Left=SteamGun::Shots;
+        int32 Left;
         bool FromPlayer=false;
         static constexpr int32 ArmParts=6,PerSide=ArmParts+SteamGun::FingerCount;
 
         bool Begin(ATidePawn* P)
         {
-            if(!FPackageName::DoesPackageExist(FString(Folder)+TEXT("SK_BlackLacquer")))return false;
-            auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*(FString(Folder)+TEXT("SK_BlackLacquer.SK_BlackLacquer")));
+            const FString Folder=FString(TEXT("/Game/Workshop/Armoury/"))+Kind.Name+TEXT("/"),Model=FString(TEXT("SK_"))+Kind.Name;
+            if(!FPackageName::DoesPackageExist(Folder+Model))return false;
+            auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*(Folder+Model+TEXT(".")+Model));
             if(!Mesh)return false;
             TArray<FString> Names={TEXT("Idle"),TEXT("Dry")};
-            for(int32 I=1;I<=SteamGun::Shots;++I){Names.Add(FString::Printf(TEXT("Fire_%d"),I));Names.Add(FString::Printf(TEXT("Reload_%d"),I));}
+            for(int32 I=1;I<=Kit.Shots;++I){Names.Add(FString::Printf(TEXT("Fire_%d"),I));Names.Add(FString::Printf(TEXT("Reload_%d"),I));}
             for(const FString& Name:Names)
             {
-                auto* Clip=LoadObject<UAnimSequence>(nullptr,*FString::Printf(TEXT("%sA_BlackLacquer_%s.A_BlackLacquer_%s"),Folder,*Name,*Name));
+                auto* Clip=LoadObject<UAnimSequence>(nullptr,*FString::Printf(TEXT("%sA_%s_%s.A_%s_%s"),*Folder,Kind.Name,*Name,Kind.Name,*Name));
                 if(!Clip || Clip->GetSkeleton()!=Mesh->GetSkeleton())
                 {
-                    UE_LOG(LogTemp,Error,TEXT("TORRID PISTOL clip %s is missing or has another skeleton"),*Name);
+                    UE_LOG(LogTemp,Error,TEXT("TORRID PISTOL %s clip %s is missing or has another skeleton"),Kind.Name,*Name);
                     return false;
                 }
                 Clips.Add(FName(*Name),TStrongObjectPtr<UAnimSequence>(Clip));
             }
             // Read the barrel's direction and length from the bind pose, so a wrong import axis or scale is caught here.
             const auto& Ref=Mesh->GetRefSkeleton();
-            const int32 Front=Ref.FindBoneIndex(TEXT("muzzle")),Rear=Ref.FindBoneIndex(TEXT("striker"));
-            ClipBone=Ref.FindBoneIndex(TEXT("clip"));
+            const int32 Front=Ref.FindBoneIndex(TEXT("muzzle")),Rear=Ref.FindBoneIndex(Kind.Rear);
+            ClipBone=Ref.FindBoneIndex(Kind.Carried);
             if(Front<0 || Rear<0 || ClipBone<0)return false;
             GunBind=BindPose(Mesh);
             const FVector Along=GunBind[Front].GetLocation()-GunBind[Rear].GetLocation();
-            if(FMath::Abs(Along.Size()-22.55)>.2 || FMath::Abs(Along.Z)>.2 || FMath::Abs(GunBind[Front].GetLocation().Size()-18.)>.2)
+            if(FMath::Abs(Along.Size2D()-Kind.Along.X)>.2 || FMath::Abs(Along.Z-Kind.Along.Z)>.2 || FMath::Abs(GunBind[Front].GetLocation().Size()-Kind.Muzzle.Size())>.2)
             {
-                UE_LOG(LogTemp,Error,TEXT("TORRID PISTOL barrel is %s cm from striker to muzzle, expected 22.55 level"),*Along.ToString());
+                UE_LOG(LogTemp,Error,TEXT("TORRID PISTOL %s barrel is %s cm from %s to muzzle, expected %s"),Kind.Name,*Along.ToString(),Kind.Rear,*Kind.Along.ToString());
                 return false;
             }
             GunFix=FQuat(FVector::UpVector,-FMath::Atan2(Along.Y,Along.X));
@@ -101,21 +113,21 @@ namespace SteamPistol
             Part->SetComponentTickEnabled(false); // posed below, once a frame, so the hand and the clip never part
             Part->PrestreamTextures(30.f,false);
             Gun=Part;
-            if(P->Physics)Steam=P->Physics->Bind(TEXT("SK_BlackLacquer"),Part,Part);
+            if(P->Physics)Steam=P->Physics->Bind(*Model,Part,Part);
             if(Steam>=0)
             {
                 // The steam layer hides vapour within 60 cm of the eye and thins it out to 2.5 m, so the jet at the
                 // muzzle hardly shows. This wider puff opens just past that, where the player can see the shot.
                 TideRig::FPort Puff;Puff.Kind=TideRig::FPort::Exhaust;
-                Puff.At=FVector(.42,0,0);Puff.Dir=FVector::ForwardVector;
+                Puff.At=Kind.Puff;Puff.Dir=FVector::ForwardVector;
                 Puff.Rate=16;Puff.Size=.06;Puff.Speed=5.5;Puff.Life=.6;Puff.Spread=.2;
                 P->Physics->AddPort(Steam,Puff);
             }
             FQuat Tilt;double Lift;
             if(Steam>=0)P->Physics->Sway(Steam,Tilt,Lift); // this file places the gun; the steam layer must not
             Reach(P);
-            UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL %d bones %d clips yaw %.1f steam %d arms %d sleeves %d"),
-                Part->GetNumBones(),Clips.Num(),GunFix.Rotator().Yaw,Steam,int(Arms.IsValid()),Sleeves.Num());
+            UE_LOG(LogTemp,Display,TEXT("TORRID PISTOL %s %d bones %d clips yaw %.1f steam %d arms %d sleeves %d"),
+                Kind.Name,Part->GetNumBones(),Clips.Num(),GunFix.Rotator().Yaw,Steam,int(Arms.IsValid()),Sleeves.Num());
             return true;
         }
         static void Dress(USkinnedMeshComponent* Part)
@@ -223,7 +235,7 @@ namespace SteamPistol
             auto* C=Arms.Get();
             if(!C)return;
             FTransform Move[2*PerSide];
-            const M Near=Grip*Mix(GripHand,PressHand,Press),Far=LeftHand(Grip,Rail,Load);
+            const M Near=Grip*Mix(Kit.Grip.Hand,Kit.Press.Hand,Press),Far=LeftHand(Kit,Grip,Rail,Load);
             const FArm Solved[]={Arm(Bind_R,Near,true),Arm(Bind_L,Far,false)};
             for(int32 Side=0;Side<2;++Side)
             {
@@ -231,10 +243,10 @@ namespace SteamPistol
                 const M* const Parts[]={&A.Clavicle,&A.Upper,&A.Lower,&A.Twist1,&A.Twist2,&A.Hand};
                 for(int32 I=0;I<ArmParts;++I)Move[Side*PerSide+I]=Flip(*Parts[I]);
                 for(int32 I=0;I<FingerCount;++I)
-                    Move[Side*PerSide+ArmParts+I]=Flip(A.Hand*(Side?PinchFingers[I]:Mix(GripFingers[I],PressFingers[I],Press)));
+                    Move[Side*PerSide+ArmParts+I]=Flip(A.Hand*(Side?Kit.Pinch.Fingers[I]:Mix(Kit.Grip.Fingers[I],Kit.Press.Fingers[I],Press)));
             }
             // No reload, no left arm: park it behind the eye.
-            if(Load<=0 || Load>LoadSeconds)
+            if(Load<=0 || Load>Kit.LoadSeconds())
                 for(int32 I=0;I<PerSide;++I)Move[PerSide+I]=FTransform(FVector(-120,0,-80));
             const FTransform Out(Facing),In=Out.Inverse();
             const auto& Ref=C->GetSkinnedAsset()->GetRefSkeleton();
@@ -253,46 +265,47 @@ namespace SteamPistol
         {
             using namespace SteamGun;
             const auto& B=P->Bell;
-            const bool On=B.Active && B.Result==0 && B.Weapon==0;
+            const bool On=B.Active && B.Result==0 && B.Weapon==Kind.Slot;
+            const int32 Rounds=Kind.Slot?B.Drum:B.Clip;
             // A new trial starts its own clock.
-            if(B.Time<Time){Time=B.Time;Kick=FKick();Shot=9;Left=B.Clip;if(Arms.IsValid() && !FromPlayer){DropArms();Reach(P);}}
+            if(B.Time<Time){Time=B.Time;Kick=FKick();Shot=9;Left=Rounds;if(Arms.IsValid() && !FromPlayer){DropArms();Reach(P);}}
             const double Dt=FMath::Clamp(double(B.Time-Time),0.,.25);
             Time=B.Time;
             Shot=FMath::Min(9.f,Shot+float(Dt));
             Kick.Step(Dt);
             Show(On);
-            if(B.Clip<Left)
+            if(Rounds<Left)
             {
-                Kick.Shot();Shot=0;
+                Kick.Shot(Kit);Shot=0;
                 if(P->Physics && Steam>=0 && On)P->Physics->Pulse(Steam,1.);
             }
-            Left=B.Clip;
+            Left=Rounds;
             if(!On)return false;
-            const double Load=B.Load,Seconds=ClipTime(Load);
-            const bool Dry=Load>LoadSeconds;
-            const int32 Used=Shots-B.Clip;
+            const double Load=B.Load,Seconds=ClipTime(Kit,Load);
+            const bool Dry=Load>Kit.LoadSeconds();
+            const int32 Used=Kit.Shots-Rounds;
             double Press=0;
             if(Dry)
             {
-                const double T=LoadSeconds+ClickSeconds-Load;
+                const double T=Kit.LoadSeconds()+Kit.ClickSeconds-Load;
                 Play(TEXT("Dry"),T);Press=Ease(T,0,.035)*(1-Ease(T,.12,.2));
             }
-            else if(Load>0)Play(FString::Printf(TEXT("Reload_%d"),FMath::Clamp(Used,1,Shots)),FMath::Max(0.,Seconds));
+            else if(Load>0)Play(FString::Printf(TEXT("Reload_%d"),FMath::Clamp(Used,1,Kit.Shots)),FMath::Max(0.,Seconds));
             else if(Used>0)
             {
                 // The clip pulls the trigger first; the rules fire at once, so start at the shot. It ends holding the spent glass.
-                Play(FString::Printf(TEXT("Fire_%d"),Used),FireLead+Shot);Press=1-Ease(FireLead+Shot,.16,.24);
+                Play(FString::Printf(TEXT("Fire_%d"),Used),Kit.FireLead+Shot);Press=1-Ease(Kit.FireLead+Shot,Kit.Interval*.72,Kit.Interval+.03);
             }
             else Play(TEXT("Idle"),FMath::Fmod(double(B.Time),2.));
-            const M Grip=SteamGun::Gun(Load,Kick,Ease(B.Swap,0,.24),{Bob*.35,0,Bob*.5});
+            const M Grip=SteamGun::Gun(Kit,Load,Kick,Ease(B.Swap,0,.24),{Bob*.35,0,Bob*.5});
             const FTransform Held=Flip(Grip);
             auto* C=Gun.Get();
             C->SetRelativeTransform(FTransform(GunFix)*Held);
             // How far the clip has carried the ampoule rail from its seat, in the gun's own frame.
             const FTransform Fix(GunFix);
-            const FTransform Rail=Fix.Inverse()*GunBind[ClipBone].Inverse()*C->GetSocketTransform(TEXT("clip"),RTS_Component)*Fix;
+            const FTransform Rail=Fix.Inverse()*GunBind[ClipBone].Inverse()*C->GetSocketTransform(Kind.Carried,RTS_Component)*Fix;
             Pose(Grip,Flip(Rail),Press,Load);
-            Muzzle=FTransform(Angle,At).TransformPosition(Held.TransformPosition(FVector(18,0,0)));
+            Muzzle=FTransform(Angle,At).TransformPosition(Held.TransformPosition(Kind.Muzzle));
             if(P->Physics && Steam>=0)
             {
                 TideRig::FDrive Drive;Drive.Work=.6; // steady below the relief valve, see Config/TidePhysics.json
@@ -301,23 +314,30 @@ namespace SteamPistol
             return true;
         }
     };
-    TUniquePtr<FView> View;
-    TWeakObjectPtr<ATidePawn> Refused;
+    constexpr int32 Count=UE_ARRAY_COUNT(Kinds);
+    TUniquePtr<FView> Views[Count];
+    TWeakObjectPtr<ATidePawn> Refused[Count];
 }
 
 bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,double Bob,FVector& Muzzle)
 {
     using namespace SteamPistol;
-    if(View && View->Owner.Get()==P && View->Gun.IsValid())return View->Draw(P,At,Angle,Bob,Muzzle);
-    if(!P->Bell.Active || Refused.Get()==P)return false;
-    static const bool Older=FParse::Param(FCommandLine::Get(),TEXT("OldStarling"));
     // The clips are held strongly, so let go before the engine takes its objects down.
-    [[maybe_unused]] static const FDelegateHandle Closing=FCoreDelegates::OnPreExit.AddLambda([](){View.Reset();});
-    View=MakeUnique<FView>();
-    if(Older || !P->Eye || !View->Begin(P))
+    [[maybe_unused]] static const FDelegateHandle Closing=FCoreDelegates::OnPreExit.AddLambda([](){for(auto& V:Views)V.Reset();});
+    static const bool Older=FParse::Param(FCommandLine::Get(),TEXT("OldStarling"));
+    bool Drawn=false;
+    for(int32 I=0;I<Count;++I)
     {
-        View.Reset();Refused=P;
-        return false;
+        auto& View=Views[I];
+        if(!View || View->Owner.Get()!=P || !View->Gun.IsValid())
+        {
+            // A gun is made when it is first picked up. Both are drawn every frame after that, so the other one hides itself.
+            if(!P->Bell.Active || P->Bell.Weapon!=Kinds[I].Slot || Refused[I].Get()==P)continue;
+            View=MakeUnique<FView>(Kinds[I]);
+            if(Older || !P->Eye || !View->Begin(P)){View.Reset();Refused[I]=P;continue;}
+            View->Time=P->Bell.Time;View->Left=Kinds[I].Slot?P->Bell.Drum:P->Bell.Clip;
+        }
+        Drawn|=View->Draw(P,At,Angle,Bob,Muzzle);
     }
-    return View->Draw(P,At,Angle,Bob,Muzzle);
+    return Drawn;
 }
