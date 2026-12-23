@@ -49,14 +49,14 @@ def drops(d, normal, age, h=1 / 480):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('gun'); p.add_argument('view'); p.add_argument('out'); p.add_argument('--at', type=float, nargs='*'); p.add_argument('--fps', type=int, default=60); p.add_argument('--size', type=int, nargs=2, default=(1280, 720)); p.add_argument('--seconds', type=float, default=4.0); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('gun'); p.add_argument('view'); p.add_argument('out'); p.add_argument('--at', type=float, nargs='*'); p.add_argument('--cover', action='store_true', help='draw only how much the steam hides, white for all'); p.add_argument('--fps', type=int, default=60); p.add_argument('--size', type=int, nargs=2, default=(1280, 720)); p.add_argument('--seconds', type=float, default=4.0); a = p.parse_args()
     ev = {g['name']: g for g in json.load(open(EVENTS))['guns']}['Black Lacquer' if a.gun == 'lacquer' else 'Capstan']; cap = a.gun == 'capstan'
     t = np.arange(int(a.seconds * a.fps)) / a.fps; gap, lead = ev['interval'], ev['lead']
     shots = [.8 + gap * i for i in range(5)] + [2.6] if cap else [.8, 1.6, 1.6 + gap, 1.6 + 2 * gap]
     K = kick(shots, t, .39 if cap else 1.27, 1.6 if cap else 6.0)
     # Idle sway of the hand, then a quick turn to one side and back, to see the liquid answer.
     swing = 16 * (ease(t, 3.0, 3.25) - ease(t, 3.55, 3.85)); roll = 9 * (ease(t, 3.0, 3.25) - ease(t, 3.55, 3.85))
-    base = np.eye(3) if a.view != 'hand' else rot([0, 0, 1], 8 if cap else 2.2) @ rot([0, 1, 0], -2.5 if cap else -1) @ rot([1, 0, 0], 3 if cap else 5)
+    base = np.eye(3) if a.view != 'hand' else rot([0, 0, 1], 8 if cap else 4.5) @ rot([0, 1, 0], -2.5 if cap else -3.2) @ rot([1, 0, 0], 3 if cap else 5)
     axes, origin = [], []
     for i, now in enumerate(t):
         R = rot([0, 0, 1], swing[i] + .5 * np.sin(1.7 * now)) @ rot([0, 1, 0], -K[i, 1] - .4 * np.sin(2.3 * now)) @ rot([1, 0, 0], roll[i]) @ base; axes.append(R.T.ravel())      # rows: the gun's X, Y, Z in the world
@@ -79,8 +79,8 @@ def main():
             add((x, 9.4, -1.85), [2.0, 2.02, 4.1], 2, 'clip', 'vial', dict(stir=1, Level=3.9 - 7.3 * (1 - left), Glow=left, Heat=np.where(t < mine, 0, 1.3 * np.exp(-np.maximum(t - mine, 0) / .05)), Drop=0 * t, off=(t > mine + .5)), colour=TEAL)
     def gl(R, o):      # gun frame (X, Y left, Z up) to glTF (X, Y up, Z right), column order
         C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); M = np.eye(4); M[:3, :3] = C @ R @ C.T; M[:3, 3] = C @ o; return M.T.ravel().tolist()
-    views = {'lacquer': dict(close=((.045, .035, -.175), (.030, -.004, .0)), side=((.02, .02, -.50), (.02, -.01, 0)), muzzle=((.30, .16, -1.25), (.50, .02, 0)), hit=((WALL - .85, .10, -.55), (WALL, .0, 0)), hand=((-.305, .086, -.082), (.70, .086, -.082))),
-             'capstan': dict(close=((-.060, .050, -.125), (-.080, .017, 0)), side=((-.05, .05, -.40), (-.06, 0, 0)), muzzle=((.30, .16, -1.25), (.45, .0, 0)), hit=((WALL - .85, .10, -.55), (WALL, .0, 0)), left=((-.05, .06, -.17), (-.075, .015, 0)), hand=((-.465, .072, -.10), (.6, .072, -.10)))}
+    views = {'lacquer': dict(close=((.045, .035, -.175), (.030, -.004, .0)), side=((.02, .02, -.50), (.02, -.01, 0)), muzzle=((.30, .16, -1.25), (.50, .02, 0)), hit=((WALL - .85, .10, -.55), (WALL, .0, 0)), hand=((-.245, .064, -.080), (.70, .064, -.080))),
+             'capstan': dict(close=((-.060, .050, -.125), (-.080, .017, 0)), side=((-.05, .05, -.40), (-.06, 0, 0)), muzzle=((.30, .16, -1.25), (.45, .0, 0)), hit=((WALL - .85, .10, -.55), (WALL, .0, 0)), left=((-.05, .06, -.17), (-.075, .015, 0)), hand=((-.42, .072, -.095), (.6, .072, -.095)))}
     eye, look = views[a.gun][a.view]; eye = np.array(eye)
     C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); mouth = np.array([.077, 0, -.0174] if cap else [.18, 0, 0]); speed = 168.5 if cap else 166.0
     def put(R, o): M = np.eye(4); M[:3, :3] = C @ R; M[:3, 3] = C @ o; return M.T.ravel().tolist()
@@ -93,7 +93,8 @@ def main():
             age = now - s0
             if age < 0: continue
             age += 1 / a.fps / 2                                  # the middle of the frame's exposure
-            if age < .45: out.append(dict(kind='muzzle', m=put(R, o), age=age, seed=n * 3.7))
+            if age < .70:
+                late = 1 - np.exp(-age / .45); m = np.array(put(R * (1 + .35 * late), o + np.array([0, 0, .05 * late ** 2]))); out.append(dict(kind='muzzle', m=m.tolist(), age=age, seed=n * 3.7))   # GunFX.cpp, Hang
             way = R[:, 0]; far = (WALL - o[0]) / way[0]; flown = min(speed * age, far)
             if age < far / speed + .3: out.append(dict(kind='wake', m=put(R, o), age=age, long=flown, speed=speed))
             hit = age - far / speed
@@ -114,9 +115,12 @@ def main():
             spent = int(count[i]); live = min(spent, 5); used = max(spent - 1, 0); sh = since[i]
             f['pulse'] = dict(**{'from': [VIALS[used] if sh < .5 else VIALS[live], 9.4, -2]}, Front=float(np.clip(sh / .145, 0, 1.6)) if sh < .5 else -1, Power=float(1.5 * np.exp(-max(0, sh - .12) / .10)) if sh < .5 else 0,
                               Rest=float((t[i] % 1.8) / 1.8 * 1.5 - .1), RestPower=float(.42 * (1 - spent / 6) * ease(sh, .45, .8)), Swell=float(np.exp(-sh / .22) * (.5 + .5 * np.cos(2 * np.pi * 9 * sh))), Charge=1 - spent / 6, Clock=float(t[i]))
-        f['fx'] = around(float(t[i]) + 1e-6); frames.append(f)
+        f['fx'] = around(float(t[i]) + 1e-6)
+        if count[i] and since[i] < .15:                           # GunFX.cpp, Shine
+            _, R, o, _ = fired[count[i] - 1]; h = 1 / a.fps; f['glow'] = dict(at=(C @ (o + R[:, 0] * .25)).tolist(), lux=float((2.6 if cap else 6.) * np.exp(-since[i] / .03) * (1 - np.exp(-h / .03)) * .03 / h))
+        frames.append(f)
     hide = ['charge', 'medium'] if cap else [f'fill_{i}' for i in range(6)]
-    json.dump(dict(size=a.size, fov=32 if a.view != 'hand' else 58, tanks=tanks, frames=frames, hide=hide, pulse=not cap, bloom=.22, wall=WALL if a.view == 'hit' else 0), open(a.out, 'w'))
+    json.dump(dict(size=a.size, fov=32 if a.view != 'hand' else 58, tanks=tanks, frames=frames, hide=hide, pulse=not cap, bloom=0 if a.cover else .22, cover=a.cover, wall=WALL if a.view == 'hit' else 0), open(a.out, 'w'))
 
 
 if __name__ == '__main__': main()
