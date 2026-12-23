@@ -451,3 +451,24 @@ switched off on the live settings object.
   viewport camera, let a full frame render, then shoot (a tick callback
   spaced 60 frames apart worked; `AutomationLibrary.take_high_res_screenshot`
   needs a float `delay` and was not used).
+
+### Autorig fit check (2026-12-23, 09:30Z, headless)
+
+Conformed MetaHuman LOD0 head (24,049 vertices) against the source static
+head, nearest-surface distance after aligning box centres (template sits
+~18 cm lower by convention):
+
+| Head | Source w x d x h (cm) | Conformed w x d x h (cm) | mean | median | p95 | max |
+|---|---|---|---|---|---|---|
+| Orso | 20.0 x 22.7 x 31.4 | 16.0 x 11.1 x 18.6 | 1.92 | 1.71 | 3.63 | 4.97 |
+| OakumLeather | 18.8 x 23.1 x 34.1 | 34.5 x 23.7 x 41.1 | 0.67 | 0.45 | 1.83 | 9.22 |
+
+OakumLeather's template fits to under a centimetre over the face (the 9 cm
+max is the template's neck skirt, absent from the source). Orso's template
+came out half the depth and 60 % of the height of its source with a 1.9 cm
+mean error: the solve flattened the head (pinched bridge, dented brow in the
+`face3_MH_Orso_*` shots). Orso needs a re-solve with a second promoted and
+tracked frame (three-quarter view) before `MetaHuman Identity Solve`; only
+the automatic front frame was used. Measurement script:
+Blender, `BVHTree.FromPolygons` in world space (an object-space BVH gives
+~200 cm nonsense; the OBJ export is Y-up).
