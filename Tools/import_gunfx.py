@@ -24,19 +24,14 @@ T = {1: CMOT.CMOT_FLOAT1, 2: CMOT.CMOT_FLOAT2, 3: CMOT.CMOT_FLOAT3, 4: CMOT.CMOT
 
 
 def cloud(gun):
-    name = 'V_GunCloud_' + gun
+    # A flat picture of 16 by 96 tiles, one slice each: 48 moments of 32 slices. gunfx.py reads it. No smaller mips, or neighbouring tiles would mix.
+    name = 'T_GunCloud_' + gun
     if not verify:
-        flat = mat.texture('Armoury/FX/T_GunCloud_%s.png' % gun, TC.TC_VECTOR_DISPLACEMENTMAP)
-        props(flat, srgb=False, mip_gen_settings=ue.TextureMipGenSettings.TMGS_NO_MIPMAPS, max_texture_size=4096, lod_bias=0); save(flat)
-        assert (flat.blueprint_get_size_x(), flat.blueprint_get_size_y()) == (2048, 3072), name
-        path = dest + '/' + name
-        vol = ED.load_asset(path) if ED.does_asset_exist(path) else TOOLS.create_asset(name, dest, ue.VolumeTexture, ue.VolumeTextureFactory())
-        # 16 by 96 tiles, one slice each: 48 moments of 32 slices. No smaller mips, or neighbouring moments would mix.
-        props(vol, source2d_texture=flat, source2d_tile_size_x=128, source2d_tile_size_y=32, srgb=False,
-              compression_settings=TC.TC_BC7, mip_gen_settings=ue.TextureMipGenSettings.TMGS_NO_MIPMAPS, lod_group=ue.TextureGroup.TEXTUREGROUP_EFFECTS_NOT_FILTERED, never_stream=True)
-        save(vol)
-    vol = ED.load_asset(dest + '/' + name); assert isinstance(vol, ue.VolumeTexture), name
-    return vol
+        flat = mat.texture('Armoury/FX/%s.png' % name, TC.TC_VECTOR_DISPLACEMENTMAP)
+        props(flat, srgb=False, mip_gen_settings=ue.TextureMipGenSettings.TMGS_NO_MIPMAPS, max_texture_size=4096, lod_bias=0, never_stream=True); save(flat)
+    flat = ED.load_asset(dest + '/' + name); assert isinstance(flat, ue.Texture2D), name
+    assert (flat.blueprint_get_size_x(), flat.blueprint_get_size_y()) == (2048, 3072), name
+    return flat
 
 
 def shader(m, code, out, pins, x=-500, y=0):

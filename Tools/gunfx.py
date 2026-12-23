@@ -5,14 +5,29 @@ A Custom node is the inside of one function, and HLSL has no functions in functi
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 read = lambda name: (HERE / name).read_text(encoding='utf-8-sig')
-VOLUME = '''#define GS_VOLUME Texture3D Vol,SamplerState VolSampler,
+# The solved cloud lies in a flat picture, 16 tiles across of 128 by 32 cells, one tile a slice. An Unreal volume texture 1536 slices deep
+# came out with its slices mixed (first film, 23 Dec 2026), so this finds the tiles itself and blends the two nearest slices.
+VOLUME = '''#define GS_VOLUME Texture2D Vol,SamplerState VolSampler,
 #define GS_PASS Vol,VolSampler,
-#define GS_READ(u) Vol.SampleLevel(VolSampler,u,0).rgb
+#define GS_READ(u) GsTile(Vol,VolSampler,u)
+'''
+TILES = '''float3 GsSlice(Texture2D Vol,SamplerState VolSampler,float2 Cell,float Slice)
+{
+    float Row=floor(Slice/16.+.001);
+    return Vol.SampleLevel(VolSampler,(float2(Slice-Row*16.,Row)*float2(128.,32.)+Cell)/float2(2048.,3072.),0).rgb;
+}
+float3 GsTile(Texture2D Vol,SamplerState VolSampler,float3 u)
+{
+    // Half a cell in from the edge, or the next tile would bleed in.
+    float2 Cell=clamp(u.xy*float2(128.,32.),.5,float2(127.5,31.5));
+    float z=clamp(u.z*1536.-.5,0.,1535.),Low=floor(z);
+    return lerp(GsSlice(Vol,VolSampler,Cell,Low),GsSlice(Vol,VolSampler,Cell,min(Low+1.,1535.)),z-Low);
+}
 '''
 
 
 def wrap(files, body, volume=False):
-    return (VOLUME if volume else '') + 'struct FGunFX\n{\n' + '\n'.join(read(f) for f in files) + '\n};\nFGunFX Fx;\n' + body
+    return (VOLUME if volume else '') + 'struct FGunFX\n{\n' + (TILES if volume else '') + '\n'.join(read(f) for f in files) + '\n};\nFGunFX Fx;\n' + body
 
 
 # Eye, Pixel: the camera and this pixel in the box's own space, 100 units wide, Y to the right. Near, Far: depth of this pixel and of the scene behind it.

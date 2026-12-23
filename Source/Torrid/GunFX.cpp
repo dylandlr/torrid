@@ -13,7 +13,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/VolumeTexture.h"
+#include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
@@ -211,7 +211,7 @@ namespace GunFX
     {
         TWeakObjectPtr<ATidePawn> Owner;
         TStrongObjectPtr<UMaterialInterface> Liquid,Muzzle,Wake,Burst,Splat;
-        TStrongObjectPtr<UVolumeTexture> Clouds[2];
+        TStrongObjectPtr<UTexture2D> Clouds[2];
         TUniquePtr<FGunSet> Guns[2];
         FPuff Muzzles[4],Bursts[6];
         FWake Wakes[6];
@@ -230,8 +230,8 @@ namespace GunFX
             Liquid.Reset(Mat(TEXT("M_GunLiquid")));Muzzle.Reset(Mat(TEXT("M_GunMuzzle")));Wake.Reset(Mat(TEXT("M_GunWake")));
             Burst.Reset(Mat(TEXT("M_GunBurst")));Splat.Reset(Mat(TEXT("M_GunSplat")));
             auto* Bead=Mat(TEXT("M_GunDrop"));
-            Clouds[0].Reset(Asset<UVolumeTexture>(*(FString(Folder)+TEXT("V_GunCloud_Lacquer"))));
-            Clouds[1].Reset(Asset<UVolumeTexture>(*(FString(Folder)+TEXT("V_GunCloud_Capstan"))));
+            Clouds[0].Reset(Asset<UTexture2D>(*(FString(Folder)+TEXT("T_GunCloud_Lacquer"))));
+            Clouds[1].Reset(Asset<UTexture2D>(*(FString(Folder)+TEXT("T_GunCloud_Capstan"))));
             if(!Liquid || !Muzzle || !Wake || !Burst || !Splat || !Bead || !Clouds[0] || !Clouds[1])
             {
                 UE_LOG(LogTemp,Display,TEXT("TORRID GUNFX off: run Tools/ImportGunFX.ps1"));
