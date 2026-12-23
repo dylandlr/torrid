@@ -310,6 +310,7 @@ def shoot(path, eye, to, lens=85, ortho=None):
 
 
 VIEWS = {'left': ((.10, .62, .16), (.028, 0, -.020)), 'right': ((.16, -.60, .15), (.028, 0, -.020)), 'eye': ((-.30, -.055, .125), (.06, .0, .004))}
+FILM, CLOCK = ((.20, .56, .13), (.105, 0, -.012), 48), (12, 30, .018, 84)
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--samples', type=int, default=48)

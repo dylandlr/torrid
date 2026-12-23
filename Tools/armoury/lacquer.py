@@ -192,7 +192,8 @@ def bind(r, parts): return T.bind(r, parts, NAME)
 
 
 VIEWS = {'left': ((.045, .62, .06), (.036, 0, -.022)), 'right': ((.045, -.62, .06), (.036, 0, -.022)), 'three': ((.40, .46, .17), (.052, 0, -.020)), 'heart': ((.075, .26, .07), (.028, 0, 0))}
-FILM = ((.24, .50, .11), (.098, 0, -.006), 44)                  # eye, target and lens of the slow-motion shot
+FILM = ((.25, .50, .10), (.140, 0, -.006), 41)                  # eye, target and lens of the slow-motion shot
+CLOCK = (40, 30, .040, 108)                                    # how many times slowed, frames a second, first moment, frames
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--samples', type=int, default=24); p.add_argument('--scale', type=float, default=.7); p.add_argument('--views', default='left,heart'); a = p.parse_args()

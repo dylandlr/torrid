@@ -18,7 +18,7 @@ Black Lacquer is the player's steam pistol. The first look, Starling, was droppe
 | 4. Body mesh | `paint.py`, then `lacquer_body.py` | Tripo H3.5 on fal makes one mesh from the four views. The script warps it onto the approved side view, fills stray grooves and cuts seats for the working parts. |
 | 4b. Working parts | `lacquer.py` | Built to solved sizes. Every moving part is a separate solid tied to one bone. |
 | 5. Maps and export | `bake.py` | 4K colour, normal, ORM and emission. FBX for Unreal, GLB for viewers. |
-| 6. Pictures and film | `film.py` | Rendered from the baked model, not from the source materials. |
+| 6. Pictures and film | `plume.py`, `film.py` | Rendered from the baked model. The muzzle steam in the slow-motion clip is a 3D air flow solved from the steam the shot leaves in the barrel. |
 | 7. Checks | `Tools/test_armoury.py` | Physics, documents and, with `--model DIR`, the exported files. |
 
 ```
@@ -28,6 +28,8 @@ python Tools/armoury/lacquer_body.py                      # also needs scipy ope
 python Tools/armoury/bake.py --item lacquer --out OUT
 python Tools/armoury/bake.py --item lacquer --out OUT --export-only
 python Tools/armoury/film.py --item lacquer --dir OUT stills
+python Tools/armoury/plume.py --item lacquer --out OUT/plume      # about 15 minutes on four cores
+python Tools/armoury/film.py --item lacquer --dir OUT frames
 python Tools/test_armoury.py --model OUT
 ```
 
