@@ -153,21 +153,22 @@ PINCH = {'thumb_03': (-1.1, 5.2, -.95), 'index_03': (-1.1, 6.0, .95), 'middle_03
 
 
 # The Capstan's hopper is held like a jar: thumb on the near side, fingers round the far side, index highest.
-JAR = {'thumb_03': (-.6, HOPPER - 2.40, 8.6), 'index_03': (.9, HOPPER + 2.25, 9.0), 'middle_03': (.6, HOPPER + 2.35, 7.7)}; LIFT = np.array((0, 0, 1.2))      # capstan.HOP, cm
+def ring(deg, r, z): a = np.radians(deg); return r * np.sin(a), HOPPER + r * np.cos(a), z                # round the hopper: 0 ahead, 90 right, 180 toward the eye
+JAR = {'thumb_03': ring(195, 2.45, 8.4), 'index_03': ring(50, 2.45, 9.0), 'middle_03': ring(60, 2.40, 7.8), 'ring_03': ring(60, 2.0, 6.8), 'pinky_03': ring(40, 1.3, 6.1)}; LIFT = np.array((0, 0, 1.2))      # capstan.HOP, cm
 
 
 def jar(folder, warm=None):
     from scipy.optimize import least_squares
     g = np.load(os.path.join(folder, 'gun.npz')); hand = Hand(np.load(os.path.join(folder, 'hand.npz')), '.L'); box = dict(lo=(-10, HOPPER - 12, -1), hi=(6, HOPPER + 9, 14), h=.07)
     own = (np.char.startswith(g['bone'], 'cap_') | (g['bone'] == 'hopper'))[g['f'][:, 0]]; cup, shell = Field(g['v'], g['f'][own], **box), Field(g['v'], g['f'][~own], **box); field = lambda q: np.minimum(cup(q), shell(q + LIFT) - .05)      # the hand sits in the hopper's frame
-    want = np.array([28, 40, 22, 0, 32, 42, 24, 0, 38, 44, 26, 0, 44, 46, 28, 0, 2, 4, 24, 0, 0, 14, 14], float); lo = np.array([-50, 40, -95, -15, HOPPER - 15, 0] + [j[3] for j in JOINTS], float); hi = np.array([60, 125, 30, -2, HOPPER + 1, 8.5] + [j[4] for j in JOINTS], float)
+    want = np.array([45, 45, 30, 0, 55, 48, 32, 0, 62, 52, 34, 0, 66, 54, 34, 0, 3, 8, 24, 0, 0, 20, 20], float); lo = np.array([-50, 40, -95, -13, HOPPER - 14, 0] + [j[3] for j in JOINTS], float); hi = np.array([60, 125, 30, -2, HOPPER + 1, 9] + [j[4] for j in JOINTS], float)
     def cost(x):
         q = hand.pose(x); d = field(q); r = [np.minimum(0, d + GIVE) * 3]
-        for name, to in JAR.items(): r.append(3 * (q[hand.pads[name]].mean(0) - to) * (.7, .9, .8))
-        for name in ('ring_03', 'pinky_03', 'middle_02', 'hand'): e = d[hand.pads[name]]; r.append([.8 * np.clip(-np.log(np.mean(np.exp(-e / .3))) * .3, -1, 2)])
-        r.append((x[6:] - want) / 57.3 * np.array([j[6] for j in JOINTS]) * 9); r.append([(x[0] - 10) / 57.3, (x[1] - 85) / 57.3 * 1.5, (x[2] + 35) / 57.3 * .6]); r.append([.25 * (x[5] - 6.5)]); return np.concatenate([np.ravel(a) for a in r])
+        for name, to in JAR.items(): e = hand.pads[name]; r.append((1.4 if name == 'pinky_03' else 2.4) * (q[e].mean(0) - to)); r.append([1.2 * np.mean(np.clip(d[e], -.1, 1.5))])      # the whole pad lies on the glass
+        for name in ('middle_02', 'ring_02', 'hand'): e = d[hand.pads[name]]; r.append([.7 * np.clip(-np.log(np.mean(np.exp(-e / .3))) * .3, -1, 2)])
+        r.append((x[6:] - want) / 57.3 * np.array([j[6] for j in JOINTS]) * 9); r.append((x[:3] - (10, 85, -35)) / 57.3 * .5); return np.concatenate([np.ravel(a) for a in r])
     best = None
-    for x in nudged(warm, 'pinch.npz') if warm else [np.r_[a, b, c, -8, HOPPER - 7, 6, want] for a, b, c in ((10, 90, -30), (25, 100, -50), (0, 80, -60), (20, 110, -10))]:
+    for x in nudged(warm, 'pinch.npz') if warm else [np.r_[a, b, c, -6, HOPPER - 6, 6, want] for a, b, c in ((10, 90, -30), (25, 100, -50), (20, 110, -10), (30, 70, -30))]:
         s = least_squares(cost, np.clip(x, lo + 1e-3, hi - 1e-3), bounds=(lo, hi), diff_step=2e-3, max_nfev=90, x_scale=np.r_[[20] * 3, [1.5] * 3, [25] * len(JOINTS)]); print('jar', x[:3].round(), round(s.cost, 3), flush=True); best = s if best is None or s.cost < best.cost else best
     q = hand.pose(best.x); print(best.x[:6].round(1), dict(zip([j[0] for j in JOINTS], best.x[6:].round(0))), 'deepest', round(float(-field(q).min() * 10), 2), {n: (q[hand.pads[n]].mean(0) - t).round(2).tolist() for n, t in JAR.items()}); np.savez(os.path.join(folder, 'pinch.npz'), x=best.x)
 

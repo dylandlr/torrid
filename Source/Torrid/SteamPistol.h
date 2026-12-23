@@ -86,7 +86,7 @@ namespace SteamGun
         {Lacquer::GripHand,Lacquer::GripFingers},{Lacquer::PressHand,Lacquer::PressFingers},{Lacquer::PinchHand,Lacquer::PinchFingers}};
     // Twenty capsules, five barrels. Solver: kick 3.9 mm, and the wheel takes 44 of every 100 parts of the climb.
     static const FGun Rotary{20,.17,2.3,.25,.22,.034,.39,1.6,{0,-16,-10},
-        {{9.4,40.5,-9.4},1,2.2,4},{{6.5,39.0,-14.5},4,16,6},1.9,2.25,.04,1.86,2.15,0,
+        {{10,46.5,-7.2},2.5,8,3},{{6.5,39.0,-14.5},4,16,6},1.9,2.25,.04,1.86,2.15,0,
         {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers}};
     constexpr int RotarySlot=4; // Bell.Weapon: 0 is the Black Lacquer, 1 to 3 are the older pieces
     inline const FGun& Kit(int Weapon){return Weapon==RotarySlot?Rotary:BlackLacquer;}
