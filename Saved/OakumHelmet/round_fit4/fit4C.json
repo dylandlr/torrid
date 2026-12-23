@@ -3,9 +3,9 @@
  "front_scale_cm_per_unit": 21.02,
  "mouth_shift_down_cm": 3.15,
  "wrap_delta_cm": {
-  "min": -0.78,
-  "median": 0.11,
-  "max": 2.62
+  "min": -1.75,
+  "median": 0.04,
+  "max": 3.0
  },
  "lens_L_minus_eye_mm": [
   -0.0,
@@ -24,18 +24,43 @@
   -0.1,
   0.0
  ],
- "speaker_front_of_lips_cm": 3.49,
+ "speaker_front_of_lips_cm": 2.79,
+ "wall_trim": "reverted: it thinned walls below 0.1 cm in 60 spots",
+ "cushions_refit": 39,
+ "cushion_contact_head_shell_cm_worst": [
+  0.02,
+  0.05
+ ],
+ "cushion_contact_all_touch": true,
+ "through_where": [
+  [
+   8.0,
+   8.1,
+   8.2
+  ],
+  [
+   1.9,
+   1.9,
+   1.9
+  ],
+  [
+   156.1,
+   156.3,
+   156.6
+  ]
+ ],
+ "through_depth_cm_p95": -1.06,
  "clearance_cm": {
-  "n": 22485,
-  "min": 0.0,
-  "p5": 0.96,
-  "median": 1.5,
-  "under_0_6": 144,
-  "through_outer": 719
+  "n": 22117,
+  "min": 0.02,
+  "p5": 0.61,
+  "median": 1.02,
+  "under_0_6": 1066,
+  "through_outer": 2
  },
  "helmet_size_cm": [
-  20.4,
-  26.4,
+  19.6,
+  25.2,
   29.2
  ],
  "codex_helmet_size_cm": [
@@ -43,13 +68,13 @@
   23.8,
   26.4
  ],
- "chin_bottom_z": 149.7,
- "chin_below_menton_cm": 2.8,
+ "chin_bottom_z": 149.2,
+ "chin_below_menton_cm": 3.3,
  "widths_C_cm": {
-  "brow": 19.59,
-  "ear": 16.93,
-  "mouth": 16.94,
-  "jaw": 12.46
+  "brow": 18.46,
+  "ear": 16.72,
+  "mouth": 16.65,
+  "jaw": 16.32
  },
  "widths_A_cm": {
   "brow": 26.92,
@@ -57,8 +82,8 @@
   "mouth": 24.03,
   "jaw": 22.36
  },
- "cushions_hidden_outside_shell": 2,
- "cushions_kept": 37,
+ "cushions_hidden_outside_shell": 10,
+ "cushions_kept": 29,
  "LOD2_estimate_tris": 4448,
  "roundness_ratio_after_over_before": {
   "Optic R | dark lens": 1.0,

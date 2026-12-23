@@ -46,20 +46,22 @@ def cap(name,c,dirs):
                 gap=((ri0-rk0)+(ri1-rk1))/2;cc=(0.,.55+.45*min(1,gap/3.),.9)
                 for l in g.loops:l[cl]=(*cc,1.)
     bm.to_mesh(me);bm.free();ob=bpy.data.objects.new(name,me);s.collection.objects.link(ob)
-    m=bpy.data.materials.new(name+' mat');m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF'];at=nt.nodes.new('ShaderNodeVertexColor');at.layer_name='Col'
-    nt.links.new(at.outputs['Color'],b.inputs['Base Color']);nt.links.new(at.outputs['Color'],b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value=.6;b.inputs['Roughness'].default_value=.9
+    m=bpy.data.materials.new(name+' mat');m.use_nodes=True;nt=m.node_tree;nt.nodes.remove(nt.nodes['Principled BSDF']);at=nt.nodes.new('ShaderNodeVertexColor');at.layer_name='Col'
+    em=nt.nodes.new('ShaderNodeEmission');em.inputs['Strength'].default_value=1.;nt.links.new(at.outputs['Color'],em.inputs['Color']);nt.links.new(em.outputs['Emission'],nt.nodes['Material Output'].inputs['Surface'])     # unlit: matches the legend
     me.materials.append(m);return ob,rows
 # zone stats from inner-surface samples (directions from the head centre)
 C=Vector((cx,cy,eyez+.5))
 def zone_stats():
-    zones={'brow':[],'temples':[],'cheeks':[],'ears':[],'back':[]}
+    zones={'nose':[],'brow':[],'temples':[],'cheeks':[],'ears':[],'back':[]};thin=[];grid={}
     for az in np.arange(-180,180,2.):
         for el in np.arange(-40,61,2.):
             ar,er=math.radians(az),math.radians(el);d=Vector((math.sin(ar)*math.cos(er),-math.cos(ar)*math.cos(er),math.sin(er)))
-            Ro,ri,rk=radial(C,d)
-            if np.isnan(Ro) or np.isnan(ri) or np.isnan(rk):continue
+            Ro,ri,rk=radial(C,d);grid[(az,el)]=not(np.isnan(Ro) or np.isnan(ri) or np.isnan(rk))
+            if not grid[(az,el)]:continue
             p=C+d*ri;w=Ro-ri;g=ri-rk;aa=abs(az)
-            if aa<30 and 1.<p.z-eyez<5.:zones['brow'].append((w,g))
+            if w<.1:thin.append((az,el))
+            if aa<12 and 157.<p.z<eyez-.5:zones['nose'].append((w,g))
+            elif aa<30 and 1.<p.z-eyez<5.:zones['brow'].append((w,g))
             elif 35<aa<75 and abs(p.z-eyez)<3.5:zones['temples'].append((w,g))
             elif aa<55 and 154.<p.z<eyez-2.:zones['cheeks'].append((w,g))
             elif 75<=aa<=110 and 153.<p.z<166.:zones['ears'].append((w,g))
@@ -69,6 +71,8 @@ def zone_stats():
         if not v:r[k]=None;continue
         A=np.array(v);r[k]={'wall_cm':[round(float(A[:,0].min()),2),round(float(np.median(A[:,0])),2),round(float(A[:,0].max()),2)],
                            'gap_to_skin_cm':[round(float(A[:,1].min()),2),round(float(np.median(A[:,1])),2),round(float(A[:,1].max()),2)],'n':len(v)}
+    graze=sum(1 for az,el in thin if any(not grid.get((az+da,el+de),False) for da in (-4,-2,0,2,4) for de in (-4,-2,0,2,4)))
+    r['_thin_under_0_1cm']={'samples':len(thin),'beside_an_opening_edge':graze,'away_from_openings':len(thin)-graze}
     return r
 rep={'zones_min_median_max':zone_stats()}
 # keep originals, then cut

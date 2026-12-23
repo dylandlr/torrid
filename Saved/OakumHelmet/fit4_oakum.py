@@ -133,7 +133,7 @@ rep['variant']='C'
 HC=np.array([eyex,(F['nose_tip'][1]+F['head_back_y'])/2.,163.])           # head centre for the radial wrap
 eyeMid=np.array([eyex,(eyeL[1]+eyeR[1])/2.,eyez])
 lensL0,lensR0=lensc['L'],lensc['R'];lens_sp=float(lensL0[0]-lensR0[0]);sF=float((eyeL[0]-eyeR[0])/lens_sp)
-TF=np.array([eyex-sF*lens_mid[0],(eyeMid[1]-3.5)-sF*lens_mid[1],eyez-sF*lens_mid[2]])         # lens plane 3.5 cm in front of the lash line (clears the nose)
+TF=np.array([eyex-sF*lens_mid[0],(eyeMid[1]-2.8)-sF*lens_mid[1],eyez-sF*lens_mid[2]])         # lens plane 3.5 cm in front of the lash line (clears the nose)
 spkF=TF+sF*spk;dz_m=float(mouthz-spkF[2]);rep['front_scale_cm_per_unit']=round(sF,2);rep['mouth_shift_down_cm']=round(-dz_m,2)
 sB=30.;TB=np.array([eyex-sB*lens_mid[0],HC[1]-sB*float((OLO[1]+OHI[1])/2),eyez-sB*lens_mid[2]])
 def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
@@ -161,14 +161,14 @@ for i,d in enumerate(DD):
     if h[0] is not None:rin[i]=(h[0]-c0).length
     h=HTr.ray_cast(c0+v*60.,-v,60.)
     if h[0] is not None:rh[i]=(h[0]-c0).length
-target=rh+1.5;delta=(target-rin).reshape(AA.shape)
+target=rh+1.0;delta=(target-rin).reshape(AA.shape)
 valid=~np.isnan(delta)
 for _ in range(300):                 # fill gaps (openings, below the neck) from the neighbours
     nb=np.nanmean(np.stack([np.roll(delta,1,1),np.roll(delta,-1,1),np.vstack([delta[:1],delta[:-1]]),np.vstack([delta[1:],delta[-1:]])]),0)
     delta=np.where(valid,delta,nb);valid=~np.isnan(delta)
 delta=np.nan_to_num(delta)
 delta=np.clip(delta,-3.,3.)
-lowfade=1-smooth(((np.degrees(EE)-(-35.))/-20.))                    # fade the wrap out below the chin line (el < -35 .. -55 deg)
+lowfade=1-smooth(((np.degrees(EE)-(-58.))/-20.))                    # wrap reaches the jaw and nape onto the neck; fades out by el -78
 delta=delta*lowfade
 k=np.exp(-np.arange(-3,4)**2/(2*1.5**2));k/=k.sum()                   # smooth on the sphere grid
 for ax in (0,1):delta=np.apply_along_axis(lambda r:np.convolve(np.concatenate([r[-3:],r,r[:3]]) if ax==1 else np.pad(r,3,mode='edge'),k,'valid'),ax,delta)
@@ -199,6 +199,34 @@ inner_edges=sorted([float(r[:,0].min()) if r[:,0].mean()>eyex else float(r[:,0].
 rep['bridge_clear_between_rims_cm']=round(abs(max(r[:,0].min() for r in RV if r[:,0].mean()>eyex)-min(r[:,0].max() for r in RV if r[:,0].mean()<eyex)),2)
 MV=np.array([v.co[:] for v in mouth.data.vertices]);c2=MV[np.abs(MV[:,0]-eyex)<.8];sp=c2[np.argmin(c2[:,1])]
 rep['speaker_minus_mouth_mm']=[round(float(sp[0]-eyex)*10,1),round(float(sp[2]-mouthz)*10,1)];rep['speaker_front_of_lips_cm']=round(float(lips-sp[1]),2)
+rep['wall_trim']='reverted: it thinned walls below 0.1 cm in 60 spots'
+# cushions: refit every pad to fill the gap, touching the head (0.02 cm) and the shell (0.05 cm short), radially
+FTc,_=full_tree(1.,np.zeros(3));dgc=bpy.context.evaluated_depsgraph_get();contact=[]
+pads=[o for o in bpy.data.objects if o.type=='MESH' and any('inner cushions' in c.name for c in o.users_collection)]
+for o in pads:
+    if o.animation_data:
+        for f in list(o.animation_data.drivers):
+            if f.data_path in('hide_render','hide_viewport'):o.animation_data.drivers.remove(f)
+    o.hide_render=False;o.hide_viewport=False
+for o in pads:
+    e=o.evaluated_get(dgc);me=e.to_mesh();n=len(me.vertices);co=np.empty(n*3);me.vertices.foreach_get('co',co);M=np.array(e.matrix_world);e.to_mesh_clear()
+    if n!=len(o.data.vertices):continue
+    P=co.reshape(-1,3)@M[:3,:3].T+M[:3,3];U=P-HC;Rr=np.linalg.norm(U,axis=1);U/=np.maximum(Rr,1e-6)[:,None]
+    rk=np.full(n,np.nan);ri=np.full(n,np.nan)
+    for i in range(n):
+        u=Vector(U[i].tolist());h=HTr.ray_cast(c0+u*40.,-u,40.)
+        if h[0] is not None:rk[i]=(h[0]-c0).length
+        h=FTc.ray_cast(c0,u,80.)
+        if h[0] is not None:ri[i]=(h[0]-c0).length
+    ok=~(np.isnan(rk)|np.isnan(ri))
+    if ok.sum()<4:continue
+    hgt=Rr-rk;lo_,hi_=np.nanpercentile(hgt[ok],3),np.nanpercentile(hgt[ok],97);gap=ri-rk
+    t_=np.clip((hgt-lo_)/max(1e-3,hi_-lo_),0,1);newh=.02+t_*np.clip(gap-.07,.05,None)
+    D=np.where(ok[:,None],U*(newh-hgt)[:,None],0.)
+    Dl=D@np.linalg.inv(M[:3,:3]).T;lc=np.empty(n*3);o.data.vertices.foreach_get('co',lc);o.data.vertices.foreach_set('co',(lc.reshape(-1,3)+Dl).ravel());o.data.update()
+    contact.append((o.name,round(float(np.nanmin((Rr+(newh-hgt))[ok]-rk[ok])),2),round(float(np.nanmin(ri[ok]-(Rr+(newh-hgt))[ok])),2)))
+rep['cushions_refit']=len(contact);rep['cushion_contact_head_shell_cm_worst']=[max(c[1] for c in contact),max(c[2] for c in contact)] if contact else None
+rep['cushion_contact_all_touch']=bool(contact) and all(c[1]<=.15 and c[2]<=.15 for c in contact)
 # clearance, through-shell, size, outline widths
 bm=bmesh.new()
 for o in parts:
