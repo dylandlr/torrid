@@ -9,7 +9,7 @@ The key is read from the env file, sent only to fal, and never printed.
 """
 import argparse, base64, json, mimetypes, os, sys, time, urllib.error, urllib.request
 
-HOLD = {'1K': .08, '2K': .12, '4K': .20, '8K': .50}      # dollars set aside until the real cost is known
+HOLD = {'1K': .12, '2K': .20, '4K': .30, '8K': .60}      # dollars set aside until the real cost is known
 
 
 def call(url, key, body=None):
