@@ -12,9 +12,9 @@ import numpy as np
 from grip import Hand, POP, opened, turn
 import grip
 
-HOLD = dict(at=(8.2, 30.5, -8.6), pitch=1.0, yaw=2.2, roll=5.0)           # chamber place and attitude in the eye's frame
-LEAN = dict(at=(6.0, 31.0, -7.5), pitch=14.0, yaw=24.0, roll=20.0)          # brought in and turned to show the clip
-ROTARY = dict(at=(10.0, 46.5, -7.2), pitch=2.5, yaw=8.0, roll=3.0), dict(at=(6.5, 39.0, -14.5), pitch=4.0, yaw=16.0, roll=6.0)      # the Capstan's, from the big gear
+HOLD = dict(at=(8.0, 24.5, -6.4), pitch=3.2, yaw=4.5, roll=5.0)           # chamber place and attitude in the eye's frame
+LEAN = dict(at=(6.0, 28.0, -7.0), pitch=14.0, yaw=24.0, roll=20.0)          # brought in and turned to show the clip
+ROTARY = dict(at=(9.5, 42.0, -7.2), pitch=2.5, yaw=8.0, roll=3.0), dict(at=(6.5, 39.0, -10.5), pitch=4.0, yaw=16.0, roll=6.0)      # the Capstan's, from the big gear
 
 
 # How the left hand comes to the Capstan's hopper: up from below, then in from the left with the fingers open. SteamGun::Rotary has the same.
@@ -138,8 +138,8 @@ def stills(folder, gunfile, handfile, out, samples, names, item='lacquer'):
         a = act[name]; body.animation_data.action = a
         if a.slots: body.animation_data.action_slot = a.slots[0]
         sc.frame_set(round(when * 60)); b = body.pose.bones['clip' if item == 'lacquer' else 'hopper']; return turned @ np.array(b.matrix @ b.bone.matrix_local.inverted()) @ inv
-    shots = {'hold': (HOLD, 0, 'Idle', 0), 'kick': (dict(HOLD, at=(8.2, 29.3, -8.2), pitch=7.0), 1, 'Fire_2', .09), 'take': (LEAN, 0, 'Reload_6', .14), 'out': (LEAN, 0, 'Reload_6', .5), 'swap': (LEAN, 0, 'Reload_6', .95), 'back': (LEAN, 0, 'Reload_6', 1.3)}
-    if item == 'capstan': H, L = ROTARY; shots = {'hold': (H, 0, 'Idle', 0), 'kick': (dict(H, at=(10.0, 46.1, -7.1), pitch=4.1), 1, 'Fire_2', .05), 'take': (L, 0, 'Reload_20', .10), 'out': (L, 0, 'Reload_20', .55), 'swap': (L, 0, 'Reload_20', 1.3), 'back': (L, 0, 'Reload_20', 1.75)}
+    shots = {'hold': (HOLD, 0, 'Idle', 0), 'kick': (dict(HOLD, at=(8.0, 23.3, -6.0), pitch=9.2), 1, 'Fire_2', .09), 'take': (LEAN, 0, 'Reload_6', .14), 'out': (LEAN, 0, 'Reload_6', .5), 'swap': (LEAN, 0, 'Reload_6', .95), 'back': (LEAN, 0, 'Reload_6', 1.3)}
+    if item == 'capstan': H, L = ROTARY; shots = {'hold': (H, 0, 'Idle', 0), 'kick': (dict(H, at=(9.5, 41.6, -7.1), pitch=4.1), 1, 'Fire_2', .05), 'take': (L, 0, 'Reload_20', .10), 'out': (L, 0, 'Reload_20', .55), 'swap': (L, 0, 'Reload_20', 1.3), 'back': (L, 0, 'Reload_20', 1.75)}
     for name in names.split(','):
         h, trig, play, when = shots[name]; clip = moved(play, when); clip = clip if play.startswith('Reload') else None; G = place(h); gun.matrix_world = Matrix(G @ turned); bones = pose.bones(G, trig, clip)
         for b in rig.data.bones:
