@@ -32,7 +32,26 @@ So the two hands are not mirror images. The right forearm crosses the lower righ
 closed fist, because the player carries nothing there. The hands stay up. The first version hid them five seconds after an action.
 Measured by eye from about ten pictures, so take the second decimal as rough.
 
-**Walking.** The hands hold the resting pose and bob with the stride. The stride clip is no longer used in first person: it swung each
+**Standing still.** The old idle was a 3.6 second clip, played the same on both hands, and a closed fist didn't move at all. Now
+the clip only gives the pose and `ViewHands::FIdle` moves it. Nothing in it repeats: over ten minutes no stretch of the motion
+matches any other from 2 to 120 seconds later (highest correlation 0.19), and the two hands don't move alike (0.03).
+
+- Breath: about 13 a minute, each one of its own depth, in faster than out, with a rest after it. After a run it is faster and
+  deeper, and settles over about 10 seconds.
+- Drift: each arm wanders by less than a centimetre and a few degrees, and each finger bends by its own few degrees. Neighbouring
+  fingers follow one another a little late. A closed hand only loosens, because it is already shut.
+- Stance: every 4 to 10 seconds the weight shifts and both arms lean the same way, by unequal amounts.
+- Fidgets: a hand makes one every 7 to 18 seconds, never both at once and never the same one twice running. The open hand
+  stretches, ripples its fingers, rubs the thumb, turns its palm or twitches a finger. The fist re-grips from the little finger,
+  rocks, or taps the thumb. An action takes the arm over in 0.18 s as before and ends the fidget; walking off fades it out.
+
+The two fingers above the resting thumb stop softly before they reach it. On the posed skin the left hand keeps 0.4 cm between
+thumb and index at the worst of the poses checked, and the fist's fingers press at most 0.2 cm into each other. With
+"Head movement: Still" the arms hold still and only the fingers move. Atelier's hand clips weren't used: they are three second
+gestures for the whole body, so they would loop as well.
+
+**Walking.** The hands hold the resting pose and bob with the stride. One arm goes forward
+as the other goes back, the hands reach the bottom of a step at slightly different times, and no two steps carry equally far. The stride clip is no longer used in first person: it swung each
 hand through a third of the picture. A run still swings two fists, and the pose crosses over with the clip in the same 0.18 s. With
 separate timing the right hand jumped to the middle as a run began.
 
