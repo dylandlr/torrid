@@ -88,21 +88,26 @@ class Model(unittest.TestCase):
         if not MODEL: self.skipTest('no --model')
         import bpy, importlib
         name = next(n for n in self.ITEMS if os.path.exists(os.path.join(MODEL, f'SK_{n}.glb'))); module, shot, clips = self.ITEMS[name]; T = importlib.import_module(module)
-        for f in (f'SK_{name}.glb', f'SK_{name}.fbx'):
-            bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 60
-            (bpy.ops.import_scene.gltf if f.endswith('glb') else bpy.ops.import_scene.fbx)(filepath=os.path.join(MODEL, f))
-            arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); mesh = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
-            self.assertEqual(len(arm.data.bones), len(T.BONES), f); xs = [(mesh.matrix_world @ v.co) for v in mesh.data.vertices]
-            size = sorted(max(p[i] for p in xs) - min(p[i] for p in xs) for i in range(3)); self.assertAlmostEqual(size[2], .288, delta=.003, msg=f)
-            self.assertTrue(all(abs(sum(g.weight for g in v.groups) - 1) < 1e-4 for v in mesh.data.vertices), f); self.assertTrue(mesh.data.uv_layers, f)
-            acts = {a.name.split('|')[-1]: a for a in bpy.data.actions}; self.assertLessEqual(clips, set(acts), f)
+        # The game takes one clip per FBX, so the FBX shot is tested from its own file.
+        for f in (f'SK_{name}.glb', f'SK_{name}.fbx', f'A_{name}_{shot}.fbx'):
+            glb, skin = f.endswith('glb'), f.startswith('SK_'); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 60
+            (bpy.ops.import_scene.gltf if glb else bpy.ops.import_scene.fbx)(filepath=os.path.join(MODEL, f))
+            arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); self.assertEqual({b.name for b in arm.data.bones}, set(T.BONES), f)
+            if skin:
+                mesh = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices)); xs = [(mesh.matrix_world @ v.co) for v in mesh.data.vertices]
+                size = sorted(max(p[i] for p in xs) - min(p[i] for p in xs) for i in range(3)); self.assertAlmostEqual(size[2], .288, delta=.003, msg=f)
+                self.assertTrue(all(abs(sum(g.weight for g in v.groups) - 1) < 1e-4 for v in mesh.data.vertices), f); self.assertTrue(mesh.data.uv_layers, f)
+            if not glb and skin: continue
+            acts = {a.name.split('|')[-1]: a for a in bpy.data.actions}; act = acts[shot] if glb else next(iter(acts.values()))
+            if glb: self.assertLessEqual(clips, set(acts), f)
             # Play a shot and measure how far the barrel really moves.
-            arm.animation_data_create(); arm.animation_data.action = acts[shot]
-            if acts[shot].slots: arm.animation_data.action_slot = acts[shot].slots[0]
-            sc = bpy.context.scene; a, b = acts[shot].frame_range; pos = []
+            arm.animation_data_create(); arm.animation_data.action = act
+            if act.slots: arm.animation_data.action_slot = act.slots[0]
+            sc = bpy.context.scene; a, b = act.frame_range; pos = []
             for k in range(int(a), int(b) + 1): sc.frame_set(k); pos.append((arm.matrix_world @ arm.pose.bones['slide'].matrix).translation.copy())
             far = max((p - pos[0]).length for p in pos) * 1000; want = S.recoil(T.GUN, S.fire(T.GUN)['impulse'])[0]['travel'] * 1000
             self.assertGreater(far, want - .15, f); self.assertLess(far, want + .1, f); self.assertLess((pos[-1] - pos[0]).length, 1e-4, f)
+        for clip in clips: self.assertTrue(os.path.exists(os.path.join(MODEL, f'A_{name}_{clip}.fbx')), clip)
 
 
 if __name__ == '__main__':

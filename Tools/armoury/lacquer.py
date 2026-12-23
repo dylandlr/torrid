@@ -15,6 +15,7 @@ import steam as S, starling as T, surfaces
 from roster import GUNS
 from kit import *
 
+FPS = T.FPS
 NAME = 'BlackLacquer'
 GUN = replace(GUNS['Starling'], name=NAME, boiler=40e-6)        # 11 cm3 in the drum, 29 cm3 in the grip
 BORE = GUN.bore * 500; TRAVEL = GUN.barrel * 1000
@@ -169,7 +170,7 @@ def clips(o):
         return dict(slide=slide(s), trig=radians(12) * (ease(t, 0, .035) - ease(t, .16, .24)), strike=COCK * (1 - ease(t, .036, .050) + ease(t, .20, .30)), ring=ringing(s), fill=[0 if i < n else 1 - used if i == n else 1 for i in range(SHOTS)])
     def reload(t):
         out_, in_ = ease(t, .15, .45), ease(t, 1.15, 1.55); gone = t > .95; k = (1 - in_) if gone else out_; d = ease(t, .4, .9) if not gone else 1 - ease(t, 1.0, 1.35)
-        return dict(clip=(-6 * k, 34 * k, -95 * d), roll=radians(-24) * k, fill=(1,) * SHOTS if gone else (0,) * SHOTS, ring=ringing(t - 1.55) * .7)
+        return dict(clip=(-6 * k, 34 * k, -150 * d), roll=radians(-24) * k, fill=(1,) * SHOTS if gone else (0,) * SHOTS, ring=ringing(t - 1.55) * .7)
     out = {}
     def clip(name, seconds, fn, loop=False):
         o.animation_data_create(); a = bpy.data.actions.new(name); o.animation_data.action = a; n = round(seconds * FPS)

@@ -3,7 +3,7 @@
 python Tools/armoury/bake.py --item starling --out DIR [--size 4096] [--export-only]
 Writes T_<Name>_{D,N,ORM,E}.png, SK_<Name>.fbx and SK_<Name>.glb.
 """
-import os, sys, argparse, json, importlib
+import hashlib, os, sys, argparse, json, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
@@ -95,11 +95,22 @@ def export(out):
     info = T.clips(r); bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile()
     for o in bpy.context.selected_objects: o.select_set(False)
     r.select_set(True); body.select_set(True); bpy.context.view_layer.objects.active = r
-    bpy.ops.export_scene.fbx(filepath=path(f'SK_{N}.fbx'), use_selection=True, object_types={'ARMATURE', 'MESH'}, add_leaf_bones=False, bake_anim=True,
-                             bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False, bake_anim_simplify_factor=0, mesh_smooth_type='FACE', use_tspace=True,
-                             apply_scale_options='FBX_SCALE_NONE', path_mode='STRIP')
+    bpy.context.scene.render.fps = T.FPS
+    def fbx(name, mesh, clip=None):
+        """Same axes and units as Torrid's other rigs. One file per clip, because the game's importer takes one take per file."""
+        body.select_set(mesh); r.animation_data.action = clip
+        if clip: bpy.context.scene.frame_start, bpy.context.scene.frame_end = map(int, clip.frame_range)
+        else:
+            for b in r.pose.bones: b.matrix_basis.identity()
+        bpy.ops.export_scene.fbx(filepath=path(name + '.fbx'), use_selection=True, object_types={'ARMATURE', 'MESH'} if mesh else {'ARMATURE'}, add_leaf_bones=False, armature_nodetype='NULL',
+                                 axis_forward='Y', axis_up='Z', apply_unit_scale=True, apply_scale_options='FBX_SCALE_UNITS', primary_bone_axis='Y', secondary_bone_axis='X', mesh_smooth_type='FACE', use_triangles=True, use_tspace=True,
+                                 bake_anim=clip is not None, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, path_mode='STRIP')
+        return hashlib.sha256(open(path(name + '.fbx'), 'rb').read()).hexdigest()
+    files = {f'SK_{N}': {'sha': fbx(f'SK_{N}', True)}}
+    for n, last in info['clips'].items(): files[f'A_{N}_{n}'] = {'sha': fbx(f'A_{N}_{n}', False, bpy.data.actions[n]), 'frames': last + 1}
+    body.select_set(True); r.animation_data.action = None
     bpy.ops.export_scene.gltf(filepath=path(f'SK_{N}.glb'), use_selection=True, export_animation_mode='ACTIONS', export_image_format='JPEG', export_jpeg_quality=92)
-    data = json.load(open(path(f'{N}.json'))); data.update({'bones': len(r.data.bones), 'clips': info['clips'], 'note_hz': info['note_hz'], 'recoil_mm': info['recoil_mm']})
+    data = json.load(open(path(f'{N}.json'))); data.update({'fps': T.FPS, 'bones': [b.name for b in r.data.bones], 'slots': [m.name for m in body.data.materials], 'assets': files, 'clips': info['clips'], 'note_hz': info['note_hz'], 'recoil_mm': info['recoil_mm']})
     json.dump(data, open(path(f'{N}.json'), 'w'), indent=1)
 
 
