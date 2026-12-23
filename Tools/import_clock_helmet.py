@@ -26,7 +26,7 @@ elif BUILD == 'e11':
     TRIANGLES = [76192, 21415, 4991]
 SIZE = [20.14, 26.01, 35.43]     # cm
 LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.50'))      # agreed range 0.50 to 0.68
-LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.125'))  # the sky light tints the far lens through this
+LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.03'))  # the sky light tints the far lens through this
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log
 

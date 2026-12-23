@@ -1,6 +1,6 @@
 # Clockwork helmet e9 and Thenar hands: import into Unreal (torrid-oakum only)
 
-State on 2026-12-23 18:00Z: helmet e10 and the Thenar hands are imported and checked in game (`Tools/ImportClockHelmet.ps1 -Build e10`; without `-Build` it imports e9). Lens: opacity 0.50, specular 0.125, roughness 0.16. Thenar is worn only with its own sleeve (`-Patina`); the default sleeve gets Nacre, and `-ThenarHands` forces Thenar for tests. The notes below were written before the import.
+State on 2026-12-23 19:05Z: helmet e11, the Thenar hands and both sleeves refitted to them are imported and checked in game (`Tools/ImportClockHelmet.ps1 -Build e11`; without `-Build` it imports e9). Lens: opacity 0.50, specular 0.03, roughness 0.16. Thenar is worn with the plain sleeve and with `-Patina`; other editions get Nacre, and `-ThenarHands` forces Thenar for tests. The notes below were written before the import.
 
 ## Where things are
 - Worktree: `$env:USERPROFILE\Documents\ChatGPT\torrid-oakum`, branch `claude/oakum-pr`. Local commits only; nothing pushed.
