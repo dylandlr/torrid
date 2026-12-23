@@ -5,6 +5,7 @@
 // their own component. The everyday hands hide themselves during the trial and are only read here, never changed.
 #include "SteamPistol.h"
 #include "SteamMove.h"
+#include "GunFX.h"
 #include "SteamSound.h"
 #include "Tide.h"
 #include "TideAudio.h"
@@ -199,13 +200,18 @@ namespace SteamPistol
             };
             // The grips are fitted to the Thenar hands. They share Nacre's bones and bind pose, so the older hands still
             // hold the gun, with their thinner palm a little off it.
-            // Hand and sleeve come together, from their own content plugin, or not at all. Thenar's forearm cuts through the
-            // plain sleeve, so it needs the player to wear the embroidered one (-Patina).
+            // Hand and sleeve come together, from their own content plugin, or not at all: Thenar's forearm cuts through a
+            // sleeve that was not refitted to it.
             TArray<USkeletalMeshComponent*> Pieces;P->GetComponents(Pieces);
             Pieces.RemoveAll([&](const USkeletalMeshComponent* C){return !Worn || C->LeaderPoseComponent.Get()!=Worn || !C->GetSkeletalMeshAsset();});
-            const bool Plain=Pieces.ContainsByPredicate([](const USkeletalMeshComponent* C){return C->GetSkeletalMeshAsset()->GetName()!=TEXT("SK_Tessera");});
-            USkeletalMesh* const Cuff=Plain?nullptr:Load(TEXT("ThenarHands/Sleeve"),TEXT("TesseraThenar"));
-            USkeletalMesh* const Full=Cuff?Load(TEXT("ThenarHands/Hand"),TEXT("Thenar")):nullptr;
+            auto Fitted=[&](const USkeletalMeshComponent* C)->USkeletalMesh*
+            {
+                const FString Name=C?C->GetSkeletalMeshAsset()->GetName():FString(TEXT("SK_Tessera"));
+                if(Name.EndsWith(TEXT("Thenar")))return C->GetSkeletalMeshAsset();
+                return Name==TEXT("SK_Tessera")?Load(TEXT("ThenarHands/Sleeve"),TEXT("TesseraThenar")):Name==TEXT("SK_Rigger_Cuffs")?Load(TEXT("ThenarHands/Sleeve"),TEXT("CuffsThenar")):nullptr;
+            };
+            const bool Fits=Worn?!Pieces.ContainsByPredicate([&](const USkeletalMeshComponent* C){return !Fitted(C);}):Fitted(nullptr)!=nullptr;
+            USkeletalMesh* const Full=Fits?Load(TEXT("ThenarHands/Hand"),TEXT("Thenar")):nullptr;
             if(Full)Skin=Full;
             if(!Skin)Skin=Load(TEXT("Game/Workshop/Rill/Nacre"),TEXT("Nacre"));
             if(!Skin)Skin=Load(TEXT("Game/Workshop/Rill/Ember"),TEXT("Ember"));
@@ -260,8 +266,8 @@ namespace SteamPistol
                 Piece->SetLeaderPoseComponent(Pair);
                 Sleeves.Add(Piece);
             };
-            if(Worn)for(auto* C:Pieces)Sleeve(Full?Cuff:C->GetSkeletalMeshAsset(),C);
-            else Sleeve(Full?Cuff:Load(TEXT("Game/Workshop/Tessera"),TEXT("Tessera")),nullptr);
+            if(Worn)for(auto* C:Pieces)Sleeve(Full?Fitted(C):C->GetSkeletalMeshAsset(),C);
+            else Sleeve(Full?Fitted(nullptr):Load(TEXT("Game/Workshop/Tessera"),TEXT("Tessera")),nullptr);
         }
         void DropArms()
         {
@@ -385,6 +391,10 @@ namespace SteamPistol
                 TideRig::FDrive Drive;Drive.Work=.6; // steady below the relief valve, see Config/TidePhysics.json
                 P->Physics->Drive(Steam,Drive);
             }
+            FGunLook Seen;
+            Seen.Gun=C;Seen.Fix=GunFix;Seen.Slot=Kind.Slot;Seen.Left=Marks(Kit,Load,Rounds);Seen.Fired=Used;
+            Seen.Shot=Shot;Seen.Reload=Load>0&&!Dry?Seconds:-9;Seen.Clock=B.Time;Seen.Dt=float(Dt);
+            TorridGunFX(P,Seen);
             return true;
         }
     };
@@ -454,6 +464,8 @@ bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVec
         }
         Drawn|=View->Draw(P,At,Angle,Muzzle);
     }
+    static float Then=0;
+    TorridGunAir(P,FMath::Clamp(P->Bell.Time-Then,0.f,.1f));Then=P->Bell.Time;
     Mirror.Rest(P,Drawn);
     return Drawn;
 }

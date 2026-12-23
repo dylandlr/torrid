@@ -9,6 +9,7 @@ from pathlib import Path
 import sys,json,hashlib,shutil,wave
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
+import gunfx
 from materials import ED,GRAPH,MP,TC,TOOLS,props,save
 cmd=ue.SystemLibrary.get_command_line().lower()
 verify='-verifylacquer' in cmd
@@ -90,6 +91,17 @@ def mirror(m,y,orm,gain,wall,calm=0.):
                   inputs=[props(ue.CustomInput(),input_name=k) for k in pins],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
     for pin,n in pins.items():mat.wire(n,shader,pin)
     return shader
+def pulse(m,e,base,metal):
+    """The heat of a spent ampoule running through the cracks: Tools/GunPulse.ush, driven by Source/Torrid/GunFX.cpp. Undriven it looks as baked."""
+    rest=m.node('VertexInterpolator',-1700,1500);mat.wire(m.node('PreSkinnedPosition',-1900,1500),rest)
+    pins={'E':e,'Base':base,'Metal':metal,'Rest':rest}
+    for j,(pin,name,value) in enumerate((('Ahead','PulseAhead',(1.,0.,0.)),('From','PulseFrom',(74.5,9.4,-2.)),('Front','PulseFront',-1.),('Power','PulsePower',0.),('Slow','PulseRest',-1.),
+                                         ('SlowPower','PulseRestPower',0.),('Swell','PulseSwell',0.),('Charge','PulseCharge',1.),('Clock','PulseClock',0.))):
+        pins[pin]=(m.node('VectorParameter',-1700,1620+90*j,parameter_name=name,default_value=ue.LinearColor(*value,0.)) if isinstance(value,tuple)
+                   else m.node('ScalarParameter',-1700,1620+90*j,parameter_name=name,default_value=value))
+    shader=m.node('Custom',-1200,1500,description='Heat in the cracks',code=gunfx.PULSE,inputs=[props(ue.CustomInput(),input_name=k) for k in pins],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
+    for pin,n in pins.items():mat.wire(n,shader,pin)
+    return shader
 def lacquer(m):
     def sample(role,y,kind):return m.node('TextureSample',-1020,y,texture=maps[role],sampler_type=kind)
     ST=ue.MaterialSamplerType
@@ -104,6 +116,7 @@ def lacquer(m):
     gain=m.binary('Add',-420,-600,m.binary('Multiply',-560,-600,metal,m.node('ScalarParameter',-760,-600,parameter_name='Lift',default_value=.6 if NAME=='Capstan' else 0.)),1.)
     base=m.node('Saturate',-120,-420);mat.wire(m.binary('Multiply',-280,-420,d,gain),base);m.outputs[MP.MP_BASE_COLOR]=base
     # The brine's own light. Glow lets a level turn it down without another bake.
+    if NAME=='BlackLacquer':e=pulse(m,e,d,metal)
     glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value=4. if NAME=='Capstan' else 2.))
     m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Add',-160,330,glow,m.binary('Multiply',-420,1000,mirror(m,1000,orm,1.2 if NAME=='Capstan' else .8,(.07,.05,.035),1. if NAME=='Capstan' else 0.),m.binary('Multiply',-700,1000,base,metal)))
 def glass(m):
