@@ -139,6 +139,7 @@ struct FTake
 };
 
 #include "PlayerRigger.inl"
+#include "WristTwist.inl"
 struct FViewer
 {
     FRigger Rigger;
@@ -150,6 +151,8 @@ struct FViewer
     float SkyStrength=28.f,LastBounce=0.f;
     TStrongObjectPtr<UTideSlot> Scratch;
     const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
+    FWristTwist Forearm;
+    const bool Twist=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTwist"));
     double StreamTime=0.,Lift=0.,Turn=0.;
     void DressCuffs()
     {
@@ -248,10 +251,14 @@ struct FViewer
         // existing skeleton, authored prop sockets or third-person wardrobe.
         if(Rigger.Active && Mesh && !FParse::Param(FCommandLine::Get(),TEXT("OriginalHands")))
         {
-            const bool UseNacre=!FParse::Param(FCommandLine::Get(),TEXT("EmberHands"))
+            // Thenar when it is imported, else Nacre, else Ember. -NacreHands and -EmberHands ask for the older pairs.
+            const bool UseEmber=FParse::Param(FCommandLine::Get(),TEXT("EmberHands"));
+            const bool UseThenar=!UseEmber&&!FParse::Param(FCommandLine::Get(),TEXT("NacreHands"))
+                && FPackageName::DoesPackageExist(TEXT("/ThenarHands/Hand/SK_Thenar"));
+            const bool UseNacre=!UseEmber&&!UseThenar
                 && FPackageName::DoesPackageExist(TEXT("/Game/Workshop/Rill/Nacre/SK_Nacre"));
-            const FString Model(UseNacre?TEXT("Nacre"):TEXT("Ember"));
-            const FString Root=FString::Printf(TEXT("/Game/Workshop/Rill/%s/SK_%s"),*Model,*Model);
+            const FString Model(UseThenar?TEXT("Thenar"):UseNacre?TEXT("Nacre"):TEXT("Ember"));
+            const FString Root=UseThenar?FString(TEXT("/ThenarHands/Hand/SK_Thenar")):FString::Printf(TEXT("/Game/Workshop/Rill/%s/SK_%s"),*Model,*Model);
             if(FPackageName::DoesPackageExist(Root))
             {
                 const FString Path=Root+TEXT(".SK_")+Model;
@@ -277,6 +284,7 @@ struct FViewer
         const auto& Ref=Mesh->GetRefSkeleton();
         int L=Ref.FindBoneIndex(TEXT("hand_L")),R=Ref.FindBoneIndex(TEXT("hand_R"));
         if(L<0||R<0||Ref.GetNum()!=51)return false;
+        if(Twist&&Mesh->GetName()==TEXT("SK_Thenar")&&!Forearm.Bind(Ref))UE_LOG(LogTemp,Warning,TEXT("TORRID STUDY forearm twist not bound"));
         StudyWrist=L;
         StudyShoulder=Ref.FindBoneIndex(TEXT("clavicle_L"));
         for(int I=0;I<(Rigger.Active?13:11);I++)
@@ -451,6 +459,7 @@ struct FViewer
         const FQuat Raise=FRotator(38.*Lift+22.*Turn,-27.*Turn,0.).Quaternion();
         const FVector Offset=Wrist-Raise.RotateVector(Wrist)+FVector(-12.,2.7,.45)*Lift+FVector(-1.,.4,-.45)*Turn;
         if(Rigger.Active)InspectWrist(Seconds,Raise*Tilt*Facing,Study&&Body->IsVisible());
+        if(Twist)Forearm.Solve(Pose);
         Body->SetRelativeLocationAndRotation(Shift+Offset,Raise*Tilt*Facing);
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();

@@ -1,4 +1,4 @@
-"""Import the clockwork helmet e8 into the content-only plugin /OakumClockHelmet/ (torrid-oakum only).
+"""Import the clockwork helmet e9 into the content-only plugin /OakumClockHelmet/ (torrid-oakum only).
 Run through Tools/ImportClockHelmet.ps1 (UnrealEditor-Cmd -run=pythonscript). Prints CLOCKHELMET_OK at the end.
 Rules: the helmet binds to Oakum's EXISTING skeleton (used by reference); no /Game package is ever saved;
 only new packages under /OakumClockHelmet/ are saved. If the skeleton or bind pose do not match, stop."""
@@ -6,16 +6,17 @@ import hashlib, math, os, sys
 import unreal
 
 ROOT = os.environ.get('TORRID_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_e8')
+SRC = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_e9')
 DEST = '/OakumClockHelmet'
 SKELETON_FROM = '/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_Base.SK_Rigger_Base'
 EXPECT = {  # SHA-256 prefixes given by the coordinator
-    'SK_Helmet_LOD0.fbx': '6c5273f6324a', 'SK_Helmet_LOD1.fbx': '9d2167a5dfc7', 'SK_Helmet_LOD2.fbx': '9f891ce0daf0',
-    'T_Helmet_Color.png': 'abdd43954955', 'T_Helmet_Normal.png': '780cd7efe262', 'T_Helmet_ORM.png': '52d24ee78566',
-    'T_HelmetFar_Color.png': '89d71c22a948', 'T_HelmetFar_Normal.png': '20e4708d69d5', 'T_HelmetFar_ORM.png': '9be44457a43a',
-    'T_HelmetLOD2_Color.png': '58aa6c3c8c04', 'T_HelmetLOD2_Normal.png': '462153afadd5', 'T_HelmetLOD2_ORM.png': '60a78240be9a'}
+    'SK_Helmet_LOD0.fbx': 'b69e81ce3948', 'SK_Helmet_LOD1.fbx': '2d78aeb6b329', 'SK_Helmet_LOD2.fbx': 'ec303cde0340',
+    'T_Helmet_Color.png': '1b1656bd06b7', 'T_Helmet_Normal.png': 'af43941009ac', 'T_Helmet_ORM.png': '9c4cc281a68d',
+    'T_HelmetFar_Color.png': '0ce14ceead2b', 'T_HelmetFar_Normal.png': '21cfc76c4258', 'T_HelmetFar_ORM.png': '12309c93609a',
+    'T_HelmetLOD2_Color.png': 'b8504d2f7cef', 'T_HelmetLOD2_Normal.png': '17f58b8fa058', 'T_HelmetLOD2_ORM.png': '3ba1557fb2a4'}
 TEXSETS = [('T_Helmet', 'LOD0'), ('T_HelmetFar', 'LOD1'), ('T_HelmetLOD2', 'LOD2')]
-TRIANGLES = [71002, 20391, 4927]
+TRIANGLES = [73122, 20775, 4991]
+LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.55'))      # agreed range 0.50 to 0.68
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log
 
@@ -32,6 +33,9 @@ def sha(path):
             h.update(chunk)
     return h.hexdigest()
 
+
+if not 0.5 <= LENS_OPACITY <= 0.68:
+    fail('lens opacity %s is outside 0.50 to 0.68' % LENS_OPACITY)
 
 # 0. inputs present and intact
 for name, prefix in EXPECT.items():
@@ -69,6 +73,9 @@ for prefix, lod in TEXSETS:
         t.set_editor_property('replace_existing', True)
         t.set_editor_property('save', False)
         tex = run(t)[0]
+        source = tex.get_editor_property('asset_import_data').get_first_filename()      # a re-import must have replaced the older source
+        if os.path.normcase(os.path.realpath(source)) != os.path.normcase(os.path.realpath(t.get_editor_property('filename'))):
+            fail('%s still comes from %s' % (tex.get_name(), source))
         if kind == 'Color':
             tex.set_editor_property('srgb', True)
         elif kind == 'ORM':
@@ -126,22 +133,25 @@ for lod in ('LOD0', 'LOD1', 'LOD2'):
     instances[lod] = mi
 
 lens = new_asset('M_SmokyLensGlass', DEST + '/Materials', unreal.Material, unreal.MaterialFactoryNew())
-fresh_lens = DEST + '/Materials/M_SmokyLensGlass' in CREATED
+mel.delete_all_material_expressions(lens)            # rebuilt on every import, so a changed value takes effect
 lens.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
 lens.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
 lens.set_editor_property('two_sided', False)
 def const(v, x, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionConstant, x, y); e.set_editor_property('r', v); return e
-c3 = None if not fresh_lens else mel.create_material_expression(lens, unreal.MaterialExpressionConstant3Vector, -400, -200)
-if fresh_lens:
-    c3.set_editor_property('constant', unreal.LinearColor(0.010, 0.012, 0.011, 1.0))
-    mel.connect_material_property(c3, '', unreal.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(const(0.68, -400, 0), '', unreal.MaterialProperty.MP_OPACITY)
-    mel.connect_material_property(const(0.16, -400, 100), '', unreal.MaterialProperty.MP_ROUGHNESS)
-    mel.connect_material_property(const(0.25, -400, 200), '', unreal.MaterialProperty.MP_SPECULAR)
-    mel.connect_material_property(const(0.0, -400, 300), '', unreal.MaterialProperty.MP_METALLIC)
+c3 = mel.create_material_expression(lens, unreal.MaterialExpressionConstant3Vector, -400, -200)
+c3.set_editor_property('constant', unreal.LinearColor(0.010, 0.012, 0.011, 1.0))
+smoke = mel.create_material_expression(lens, unreal.MaterialExpressionScalarParameter, -400, 0)
+smoke.set_editor_property('parameter_name', 'Opacity')
+smoke.set_editor_property('default_value', LENS_OPACITY)
+for e, target in ((c3, unreal.MaterialProperty.MP_BASE_COLOR), (smoke, unreal.MaterialProperty.MP_OPACITY),
+                  (const(0.16, -400, 100), unreal.MaterialProperty.MP_ROUGHNESS), (const(0.25, -400, 200), unreal.MaterialProperty.MP_SPECULAR),
+                  (const(0.0, -400, 300), unreal.MaterialProperty.MP_METALLIC)):
+    if not mel.connect_material_property(e, '', target):
+        fail('could not wire the lens material')
 mel.set_base_material_usage(lens, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
 mel.recompile_material(lens)
+log('CLOCKHELMET lens opacity %.2f' % mel.get_material_default_scalar_parameter_value(lens, 'Opacity'))
 
 # 3. skeletal mesh on the existing skeleton; LOD1/LOD2 imported as its LODs
 ui = unreal.FbxImportUI()
@@ -227,7 +237,7 @@ for li, lod in enumerate(('LOD0', 'LOD1', 'LOD2')):
 
 # 4b. checks, before anything is saved: triangles, bones, bind pose, size
 log('CLOCKHELMET triangles per LOD %s (expected %s)' % (tri, TRIANGLES))
-if tri[1:] != TRIANGLES[1:] or not 0 <= TRIANGLES[0] - tri[0] <= 184:      # LOD0's FBX holds 184 zero-area triangles; the importer drops some
+if tri != TRIANGLES:
     fail('triangle counts differ')
 def pose(m):
     return {str(b.get_editor_property('name')): (str(b.get_editor_property('parent_name')), b.get_editor_property('component_transform')) for b in sms.list_bones(m)}

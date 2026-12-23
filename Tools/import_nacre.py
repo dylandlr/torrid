@@ -29,6 +29,9 @@ if not verify:
     sweep=json.loads((base.parent/'Saved/Studio/Rill'/(variant+'Full.json')).read_text())
     assert sum(map(len,sweep.values()))==632 and not any(y for x in sweep.values() for y in x.values())
     if not ED.does_directory_exist(dest) and not ED.make_directory(dest) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
+if thenar:
+    # A commandlet may not have scanned these yet, and does_asset_exist then answers no for assets that are there.
+    ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands','/Game/Workshop'],True)
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))

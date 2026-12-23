@@ -32,6 +32,9 @@ if not verify:
     assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
     if build:tiles=json.loads((src/'Tiles.json').read_text())
     if not ED.does_directory_exist(out) and not ED.make_directory(out) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
+if thenar:
+    # A commandlet may not have scanned these yet, and does_asset_exist then answers no for assets that are there.
+    ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands','/Game/Workshop'],True)
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))

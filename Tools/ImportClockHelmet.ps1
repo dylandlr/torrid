@@ -1,5 +1,5 @@
-# Import the clockwork helmet e8 into Plugins/OakumClockHelmet (content-only plugin, /OakumClockHelmet/). .\Tools\ImportClockHelmet.ps1
-# Needs: Saved\OakumHelmet\game_e8\ (12 files), the `unreal` claim on the collab board, no other Unreal of ours running.
+# Import the clockwork helmet e9 into Plugins/OakumClockHelmet (content-only plugin, /OakumClockHelmet/). .\Tools\ImportClockHelmet.ps1
+# Needs: Saved\OakumHelmet\game_e9\ (12 files), the `unreal` claim on the collab board, no other Unreal of ours running.
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $ue=if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:\Program Files\Epic Games\UE_5.9' }
