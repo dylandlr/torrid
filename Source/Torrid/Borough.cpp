@@ -16,6 +16,7 @@
 #include "Components/ChildActorComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "CollisionQueryParams.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"

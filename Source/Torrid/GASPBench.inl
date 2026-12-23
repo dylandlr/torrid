@@ -12,6 +12,7 @@
     int GaspShotFrame=-1;
     bool GaspSkipShot(int Frame) const { return Frame==GaspShotFrame||(GaspNoShots&&Frame%60!=0); }
     TWeakObjectPtr<ACharacter> GaspPawn;
+    TWeakObjectPtr<AStaticMeshActor> GaspTile;  // a hidden 4 m collision tile that follows the figure at height-field level
     int GaspFrames=0,GaspFaceStop=-1,GaspLastIndex=-1;
     bool GaspBound=false,GaspMarked=false,GaspShot=false,GaspSpawnTried=false;
     Z GaspMark=Z::ZeroVector;
@@ -24,6 +25,23 @@
     {
         const V Q=Shift+V(World-Anchor)*.01;
         return Anchor.Z+100.*(Height(Q)+(OnWalk(Q)?.14:0.));
+    }
+    void GaspPlaceTile(const Z& Foot)
+    {
+        if(!GaspTile.IsValid())
+        {
+            FActorSpawnParameters S;S.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* T=Pawn->GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(),Foot,FRotator::ZeroRotator,S);
+            if(!T){UE_LOG(LogTemp,Error,TEXT("GASP tile spawn failed"));return;}
+            auto* M=T->GetStaticMeshComponent();
+            M->SetMobility(EComponentMobility::Movable);
+            M->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
+            M->SetCollisionProfileName(TEXT("BlockAll"));
+            T->SetActorScale3D(Z(4.,4.,.1));        // 400 x 400 x 10 cm
+            T->SetActorHiddenInGame(true);
+            GaspTile=T;
+        }
+        GaspTile->SetActorLocation(Foot-Z(0,0,5.));  // top face at the feet
     }
     Z GaspViewPoint() const
     {
@@ -56,14 +74,11 @@
         FActorSpawnParameters S;S.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
         auto* C=Pawn->GetWorld()->SpawnActor<ACharacter>(PawnClass,At+Z(0,0,GaspHalfHeight),FRotator(0,ReviewAim.Yaw+180.,0),S);
         if(!C){UE_LOG(LogTemp,Error,TEXT("GASP spawn failed"));return;}
-        // No capsule floor on the streets: the movement component flies without gravity so input still produces real velocity
-        // and acceleration for the motion-matching trajectory, and GaspDrive pins Z to the height field every frame.
-        if(auto* Move=C->GetCharacterMovement())
-        {
-            Move->bRunPhysicsWithNoController=true;Move->GravityScale=0.f;
-            Move->DefaultLandMovementMode=MOVE_Flying;Move->SetMovementMode(MOVE_Flying);
-            Move->BrakingDecelerationFlying=Move->BrakingDecelerationWalking;
-        }
+        // No capsule floor on the streets, and the sample's AnimBP reads OnGround/InAir from the movement component, so
+        // the character must really walk: a hidden collision tile rides under it at height-field level (GaspPlaceTile),
+        // ordinary MOVE_Walking with gravity stays, and the motion-matching chooser sees the same state as in the sample.
+        if(auto* Move=C->GetCharacterMovement())Move->bRunPhysicsWithNoController=true;
+        GaspPlaceTile(At);
         if(Visual)
         {
             TInlineComponentArray<UChildActorComponent*> Children(C);
@@ -103,20 +118,22 @@
         if(D>2500.)
         {
             UE_LOG(LogTemp,Display,TEXT("GASP hop to %s"),*Target.ToString());
-            C->SetActorLocationAndRotation(Target+Z(0,0,GaspHalfHeight),FRotator(0,ReviewAim.Yaw+180.,0),false,nullptr,ETeleportType::TeleportPhysics);
-            if(Move)Move->StopMovementImmediately();
+            GaspPlaceTile(Target);
+            C->SetActorLocationAndRotation(Target+Z(0,0,GaspHalfHeight+2.),FRotator(0,ReviewAim.Yaw+180.,0),false,nullptr,ETeleportType::TeleportPhysics);
+            if(Move){Move->StopMovementImmediately();Move->SetMovementMode(MOVE_Walking);}
             return;
         }
-        if(Move)
-        {
-            if(Move->MovementMode!=MOVE_Flying)Move->SetMovementMode(MOVE_Flying);
-            Move->MaxFlySpeed=Move->MaxWalkSpeed;
-        }
         if(D>60.)C->AddMovementInput(To/D,FMath::Clamp(D/400.,.25,1.));
-        // Pin the feet to the height field after the move; the flight has no vertical intent of its own.
-        Z At=C->GetActorLocation();At.Z=GaspGroundZ(At)+GaspHalfHeight;
-        C->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
-        if(Move)Move->Velocity.Z=0.;
+        // The tile keeps up with the feet, so the floor sweep always finds ground where the height field says it is.
+        Z At=C->GetActorLocation();At.Z=GaspGroundZ(At);
+        GaspPlaceTile(At);
+        // Lost the floor anyway (a step the tile could not follow in one frame): set the figure back on it.
+        if(C->GetActorLocation().Z<At.Z+GaspHalfHeight-60.)
+        {
+            C->SetActorLocation(At+Z(0,0,GaspHalfHeight+2.),false,nullptr,ETeleportType::TeleportPhysics);
+            if(Move){Move->Velocity.Z=0.;Move->SetMovementMode(MOVE_Walking);}
+        }
+        GaspClipLog(C);
     }
     // The procedural Rigger: its origin walks toward the view point, so FPlayerJoints strides from the displacement.
     void GaspStand(double Dt)
@@ -137,6 +154,34 @@
         if(!GaspBaseline||!GaspMarked)return;
         Pawn->RiggerGrounded=true;Pawn->RiggerView=2;
         Pawn->RiggerOrigin=GaspMark;Pawn->RiggerYaw=GaspYaw;
+    }
+    // Proof of what motion matching chose: once a second, the AnimBP's CurrentSelectedDatabase and the pose-search
+    // result's SelectedAnim and SelectedTime, read by reflection (no module dependency on PoseSearch), with the pawn's
+    // speed and movement mode. An idle or in-air clip would show here as plainly as a walk.
+    void GaspClipLog(ACharacter* C)
+    {
+        if(GaspFrames%12!=0)return;
+        auto* Mesh=C->GetMesh();UAnimInstance* Anim=Mesh?Mesh->GetAnimInstance():nullptr;
+        if(!Anim)return;
+        FString Database,Clip;float Time=-1.f;
+        for(TFieldIterator<FProperty> It(Anim->GetClass());It;++It)
+        {
+            if(auto* Obj=CastField<FObjectPropertyBase>(*It))
+            {
+                if(It->GetName()==TEXT("CurrentSelectedDatabase")||It->GetName()==TEXT("MMDatabase"))
+                    if(UObject* O=Obj->GetObjectPropertyValue_InContainer(Anim))Database=O->GetName();
+            }
+            else if(auto* St=CastField<FStructProperty>(*It))
+            {
+                if(!St->Struct||St->Struct->GetFName()!=TEXT("PoseSearchBlueprintResult"))continue;
+                const void* Value=St->ContainerPtrToValuePtr<void>(Anim);
+                if(auto* Sel=CastField<FObjectPropertyBase>(St->Struct->FindPropertyByName(TEXT("SelectedAnim"))))
+                    if(UObject* O=Sel->GetObjectPropertyValue_InContainer(Value))Clip=O->GetName();
+                if(auto* T=CastField<FFloatProperty>(St->Struct->FindPropertyByName(TEXT("SelectedTime"))))Time=T->GetPropertyValue_InContainer(Value);
+            }
+        }
+        auto* Move=C->GetCharacterMovement();
+        UE_LOG(LogTemp,Display,TEXT("GASP clip frame %d speed %.0f mode %d database %s anim %s t %.2f"),GaspFrames,C->GetVelocity().Size2D(),Move?int(Move->MovementMode.GetValue()):-1,*Database,*Clip,Time);
     }
     void GaspFace(int Index,double Hold)
     {
