@@ -141,16 +141,17 @@ namespace SteamPistol
             USkeletalMesh* Skin=Worn?Cast<USkeletalMesh>(Worn->GetSkinnedAsset()):nullptr;
             auto Load=[](const TCHAR* Folder,const TCHAR* Name)->USkeletalMesh*
             {
-                const FString Path=FString::Printf(TEXT("/Game/Workshop/%s/SK_%s"),Folder,Name);
+                const FString Path=FString::Printf(TEXT("/%s/SK_%s"),Folder,Name);
                 return FPackageName::DoesPackageExist(Path)?LoadObject<USkeletalMesh>(nullptr,*(Path+TEXT(".SK_")+Name)):nullptr;
             };
             // The grips are fitted to the Thenar hands. They share Nacre's bones and bind pose, so the older hands still
             // hold the gun, with their thinner palm a little off it.
-            USkeletalMesh* const Full=Load(TEXT("Rill/Thenar"),TEXT("Thenar"));
-            USkeletalMesh* const Cuff=Full?Load(TEXT("Tessera"),TEXT("TesseraThenar")):nullptr;
+            // Hand and sleeve come together, from their own content plugin, or not at all.
+            USkeletalMesh* const Cuff=Load(TEXT("ThenarHands/Sleeve"),TEXT("TesseraThenar"));
+            USkeletalMesh* const Full=Cuff?Load(TEXT("ThenarHands/Hand"),TEXT("Thenar")):nullptr;
             if(Full)Skin=Full;
-            if(!Skin)Skin=Load(TEXT("Rill/Nacre"),TEXT("Nacre"));
-            if(!Skin)Skin=Load(TEXT("Rill/Ember"),TEXT("Ember"));
+            if(!Skin)Skin=Load(TEXT("Game/Workshop/Rill/Nacre"),TEXT("Nacre"));
+            if(!Skin)Skin=Load(TEXT("Game/Workshop/Rill/Ember"),TEXT("Ember"));
             if(!Skin)return;
             const auto& Ref=Skin->GetRefSkeleton();
             ArmBind=BindPose(Skin);
@@ -204,9 +205,9 @@ namespace SteamPistol
             if(Worn)
             {
                 TArray<USkeletalMeshComponent*> Pieces;P->GetComponents(Pieces);
-                for(auto* C:Pieces)if(C->LeaderPoseComponent.Get()==Worn)Sleeve(Cuff && C->GetSkeletalMeshAsset() && C->GetSkeletalMeshAsset()->GetName()==TEXT("SK_Tessera")?Cuff:C->GetSkeletalMeshAsset(),C);
+                for(auto* C:Pieces)if(C->LeaderPoseComponent.Get()==Worn)Sleeve(Full && C->GetSkeletalMeshAsset() && C->GetSkeletalMeshAsset()->GetName()==TEXT("SK_Tessera")?Cuff:C->GetSkeletalMeshAsset(),C);
             }
-            else Sleeve(Cuff?Cuff:Load(TEXT("Tessera"),TEXT("Tessera")),nullptr);
+            else Sleeve(Full?Cuff:Load(TEXT("Game/Workshop/Tessera"),TEXT("Tessera")),nullptr);
         }
         void DropArms()
         {
