@@ -20,5 +20,5 @@ float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,
     float Gold=saturate(Metal*2.-1.)*smoothstep(.45,.70,(Base.r-Base.b)/max(Base.r,.02))*smoothstep(.10,.30,Base.r);
     float3 Cold=E*(.10+.75*Charge)*(.75+.5*Crawl*.8);
     float3 Hot=float3(.10,1.,.82),White=float3(.75,1.,.92);
-    return Cold+Teal*Crawl*(Hot*Live*2.2+White*Live*Live*1.1)+Gold*(Hot*Live*.55+White*Live*Live*.35)*Crawl;
+    return Cold+Teal*Crawl*(Hot*Live*2.2+White*Live*Live*.55)+Gold*(Hot*Live*.55+White*Live*Live*.35)*Crawl;
 }

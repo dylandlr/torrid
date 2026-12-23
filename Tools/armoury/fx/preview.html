@@ -37,12 +37,12 @@ for(const m of skins){
 const mix=new T.AnimationMixer(gltf.scene);const acts=Object.fromEntries(gltf.animations.map(a=>[a.name,mix.clipAction(a)]));let on=null;
 const VS='varying vec3 vP,vN;void main(){vP=position*1000.;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const FS=HLSL+ooze+`varying vec3 vP,vN;uniform vec3 Eye,Half,Up,Deep,Mid,Hot,Sun;uniform float Kind,Level,Hump,Froth,Rise,Drift,Film,Glow,Heat,Drop,Thick,Back,Clock;
-void main(){vec4 c=OzMain(vP,vP-Eye,vN,Half,Kind,Up,Level,Hump,Froth,Rise,Drift,Film,Glow,Heat,Drop,Deep,Mid,Hot,Thick,Back,Sun,Clock);gl_FragColor=vec4(c.rgb,c.a);
+void main(){vec4 c=OzLook(Eye,normalize(vP-Eye),1e5,Half,Kind,Up,Level,Hump,Froth,Rise,Drift,Film,Glow,Heat,Drop,Deep,Mid,Hot,Thick,Back,Sun,Clock);gl_FragColor=vec4(c.rgb,c.a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
 const tanks=S.tanks.map(t=>{const [a,b,c]=t.half.map(x=>x/1000);let g;
-  if(t.kind==0){g=new T.CylinderGeometry(b,b,2*a,40,1).rotateZ(-Math.PI/2)}else if(t.kind==1)g=new T.BoxGeometry(2*a,2*b,2*c);else g=new T.CylinderGeometry(b,b,2*c,28,1).rotateX(Math.PI/2);
+  g=new T.BoxGeometry(2*a,2*b,2*c);
   const u={Eye:{value:new T.Vector3()},Sun:{value:new T.Vector3(-.4,.5,.75).normalize()}};
   for(const k of ['Kind','Level','Hump','Froth','Rise','Drift','Film','Glow','Heat','Drop','Thick','Back','Clock'])u[k]={value:0};
   for(const k of ['Half','Up','Deep','Mid','Hot'])u[k]={value:new T.Vector3()};

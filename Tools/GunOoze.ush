@@ -108,3 +108,24 @@ float4 OzMain(float3 P,float3 D,float3 N,float3 Half,float Kind,float3 Up,float 
     Sum+=Clear*Wall*Back;
     return float4(Sum,lerp(1.-Clear,1.,Back));
 }
+// The same from the eye's side, for a plain box drawn round the glass. E: the eye in the tank's frame, D: unit direction, Limit: distance to the
+// first solid thing. Finds the round glass inside the box itself, so it needs no fine mesh and no normals.
+float4 OzLook(float3 E,float3 D,float Limit,float3 Half,float Kind,float3 Up,float Level,float Hump,float Froth,float Rise,float Drift,float Film,
+              float Glow,float Heat,float Drop,float3 Deep,float3 Mid,float3 Hot,float Thick,float Back,float3 Sun,float Clock)
+{
+    float3 d=D+(step(0.,D)*2.-1.)*1e-6,a=(-Half-E)/d,b=(Half-E)/d,n=min(a,b),f=max(a,b);
+    float t=max(n.x,max(n.y,n.z)),o=min(f.x,min(f.y,f.z));
+    float3 N=-sign(d)*float3(step(t,n.x),step(t,n.y),step(t,n.z));
+    if(Kind<.5||Kind>1.5)
+    {
+        float2 e=Kind<.5?E.yz:E.xy,g=Kind<.5?d.yz:d.xy;
+        float A=max(dot(g,g),1e-6),B=dot(e,g),C=dot(e,e)-Half.y*Half.y,Q=B*B-A*C;
+        if(Q<=0.)return float4(0.,0.,0.,0.);
+        float In=(-B-sqrt(Q))/A,Cap=Kind<.5?n.x:n.z;o=min((-B+sqrt(Q))/A,Kind<.5?f.x:f.z);t=max(In,Cap);
+        float2 w=(e+g*In)/Half.y;
+        if(In>Cap)N=Kind<.5?float3(0.,w.x,w.y):float3(w.x,w.y,0.);
+        else N=Kind<.5?float3(-sign(d.x),0.,0.):float3(0.,0.,-sign(d.z));
+    }
+    if(o<=max(t,0.)||t<0.||t>Limit)return float4(0.,0.,0.,0.);
+    return OzMain(E+D*t,D,N,Half,Kind,Up,Level,Hump,Froth,Rise,Drift,Film,Glow,Heat,Drop,Deep,Mid,Hot,Thick,Back,Sun,Clock);
+}
