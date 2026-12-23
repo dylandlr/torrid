@@ -67,14 +67,13 @@ the street, high on the left as Windblast is. Slip comes up to where the rat swa
 **The closed hand.** The fist is a pose of its own (`ViewHands::Fist`, `FArm::Fist`), used by the right hand at rest and both hands in a
 run. Before, `Curl` only added bend to the clip's fingers. That can't make a fist: the fingers stayed fanned with gaps between them,
 the tips never reached the palm and the thumb hung beside the index. The angles are fitted on the skin by `Tools/fit_fist.py`. On the
-posed mesh, neighbouring fingers press at most .1 cm into each other and the thumb touches the index (.1 cm in a run, .3 cm clear
-at rest). Two earlier fits laid the thumb across the fingers and then under the index. In Unreal both left a dark hollow facing the
-player, inside the curl of the index, and no thumb to be seen. The thumb now lies along the side of the index, over that hollow,
-with its nail showing. The bones sit a little lower than the targets, because the skin over the knuckles stood too high in the first
-film. The little finger closes first and the thumb last, so it folds over the others and not through them. The right
-hand is rolled
-20 degrees less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it from
-close up: at the size of a contact sheet the old one passed twice.
+posed mesh, neighbouring fingers press at most .1 cm into each other and the thumb rests on the index (.1 cm in, .2 cm at most while
+idling). Two earlier fits laid the thumb across the fingers and then under the index. In Unreal both left a dark hollow facing the
+player, inside the curl of the index, and no thumb to be seen. The thumb now lies along the side of the index, over most of that
+hollow. The bones sit a little lower than the targets, because the skin over the knuckles stood too high in the first film. The
+little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled 20 degrees
+less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it through the
+game's own lens and close up. A long lens and a contact sheet each passed a fist that was wrong.
 
 **Walls.** The player is stopped 22 cm from a building's face, and shutters and posts stand up to 20 cm out from it, so the eye can come
 within a few centimetres of one. No scale keeps a hand out of that. Each hand is therefore lowered out of the picture as its own side
