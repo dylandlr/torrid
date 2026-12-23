@@ -1,0 +1,295 @@
+// The playable third-person view in the game: the key, the shoulder camera, and the gun in the character's hands.
+//
+// The rules never know about it. A shot still leaves along the player's own eye line, and the camera turns so that the
+// crosshair lies on that line where it meets the target. The body is posed after the frame's guns are drawn, so a gun is
+// drawn where the hand was and moved to where the hand is in Settle, before anything is rendered.
+#include "ThirdPersonView.h"
+#include "Tide.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Components/SkinnedMeshComponent.h"
+#include "Engine/SkinnedAsset.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+
+#if !UE_BUILD_SHIPPING
+bool TorridThroughLoupe(const ATidePawn* P);
+#endif
+
+namespace ThirdPerson
+{
+    namespace
+    {
+        // World and gun: X ahead, Y right in Unreal, X right, Y ahead here. The swap is its own inverse.
+        V Swap(const FVector& A){return {A.Y,A.X,A.Z};}
+        FVector Swap(const V& A){return FVector(A.Y,A.X,A.Z);}
+        FTransform Swap(const M& A){return FTransform(FQuat(-A.R.Y,-A.R.X,-A.R.Z,A.R.W),Swap(A.T));}
+        // The body component faces +Y with the character's right at -X.
+        V Mirror(const FVector& A){return {-A.X,A.Y,A.Z};}
+        FVector Mirror(const V& A){return FVector(-A.X,A.Y,A.Z);}
+        M Mirror(const FTransform& A){const FQuat Q=A.GetRotation();return {{Q.X,-Q.Y,-Q.Z,Q.W},Mirror(A.GetTranslation())};}
+        FTransform Mirror(const M& A){return FTransform(FQuat(A.R.X,-A.R.Y,-A.R.Z,A.R.W),Mirror(A.T));}
+
+        constexpr double Speak=3.5;    // seconds a notice stays
+        constexpr float Recent=1.2f;   // seconds after a shot before a run lowers the gun
+
+        struct FState
+        {
+            TWeakObjectPtr<ATidePawn> Owner;
+            bool Wanted=FParse::Param(FCommandLine::Get(),TEXT("ThirdPerson"));
+            bool Loaded=false;
+            FCamera Eye;
+            double Pitch=0,Yaw=0,Heading=0,Speed=0;
+            FVector Last=FVector::ZeroVector;
+            // The gun
+            FDrawn Gun;TWeakObjectPtr<USceneComponent> Part;
+            uint64 Drawn=0,Seen=0;     // frames
+            float Quiet=99;            // seconds since a shot
+            double Up=0,Low=0;         // how far the hold is in, and how far a run has lowered the gun
+            M InHand,Body;             // the gun against the right hand, and against the body
+            bool Posed=false;
+            // The body
+            TWeakObjectPtr<const USkinnedAsset> Shape;
+            FRig Rig;TArray<FTransform> Rest;bool Fits=false;
+        };
+        FState& State(const ATidePawn* P)
+        {
+            static FState S;
+            if(S.Owner.Get()!=P)
+            {
+                const bool Wanted=S.Wanted;
+                S=FState();S.Wanted=Wanted;S.Owner=const_cast<ATidePawn*>(P);
+            }
+            return S;
+        }
+        bool Trial(const ATidePawn* P){return P->Bell.Active&&P->Bell.Result==0;}
+        // Only where the character is drawn and every weapon in hand has a grip. Elsewhere the player keeps their own eyes.
+        bool Fitting(const ATidePawn* P,const FState& S)
+        {
+            bool On=S.Wanted&&S.Loaded&&P->State==EPage::Walk&&!P->bCamera&&!P->bInventory&&!P->bFilm&&!P->Driving()&&!P->Sailing();
+            On=On&&!P->bMarket&&!P->bVault&&!P->bDeck&&(!Trial(P)||SteamGun::Loads(P->Bell.Weapon));
+#if !UE_BUILD_SHIPPING
+            On=On&&!TorridThroughLoupe(P);
+#endif
+            return On;
+        }
+        // Centimetres along the line of fire to the moth nearest it, or to the wall behind.
+        double Depth(ATidePawn* P,const FVector& From,const FVector& Way)
+        {
+            if(!Trial(P))return Plain;
+            double Best=150,Range=0;
+            for(const FBellMoth& Moth:P->Bell.Moths)
+            {
+                if(Moth.Health<=0)continue;
+                const FVector D=Moth.At-From;const double Along=D.Dot(Way);
+                if(Along<=0)continue;
+                const double Miss=(D-Way*Along).Size();
+                if(Miss<Best){Best=Miss;Range=Along;}
+            }
+            if(Range>0)return Range;
+            FVector Spot,Face;
+            return P->ShotWall(From,From+Way*Far,Spot,Face)?(Spot-From).Dot(Way):Far;
+        }
+        bool Measure(FState& S,const USkinnedAsset* Mesh)
+        {
+            if(S.Shape.Get()==Mesh)return S.Fits;
+            S.Shape=Mesh;S.Fits=false;S.Rig=FRig();
+            const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
+            if(Ref.GetNum()>Most){UE_LOG(LogTemp,Error,TEXT("TORRID THIRD %d bones, room for %d"),Ref.GetNum(),Most);return false;}
+            S.Rest=Ref.GetRefBonePose();
+            S.Rig.Count=S.Rest.Num();
+            for(int32 I=0;I<S.Rest.Num();++I)
+            {
+                const int32 Up=Ref.GetParentIndex(I);
+                S.Rig.Parent[I]=Up;
+                if(Up!=INDEX_NONE)S.Rest[I]=S.Rest[I]*S.Rest[Up];
+                S.Rig.Joint[I]=Mirror(S.Rest[I].GetTranslation());
+            }
+            bool All=true;
+            auto Find=[&](const FString& Name)
+            {
+                const int32 I=Ref.FindBoneIndex(FName(*Name));
+                if(I==INDEX_NONE){All=false;UE_LOG(LogTemp,Error,TEXT("TORRID THIRD the body has no bone %s"),*Name);}
+                return I;
+            };
+            S.Rig.Spine=Find(TEXT("spine"));S.Rig.Chest=Find(TEXT("chest"));S.Rig.Neck=Find(TEXT("neck"));S.Rig.Head=Find(TEXT("head"));
+            // The mesh names its sides as a viewer sees them. Go by where the hand is.
+            const int32 HandL=Find(TEXT("hand_L"));
+            if(!All)return false;
+            const bool Swapped=S.Rig.Joint[HandL].X>0;
+            const TCHAR* const Palms[]={TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky")};
+            for(int32 Side=0;Side<2;++Side)
+            {
+                const TCHAR* const End=(Side==1)==Swapped?TEXT("_L"):TEXT("_R");
+                FRig::FSide& Arm=S.Rig.Side[Side];
+                Arm.Upper=Find(FString(TEXT("upper"))+End);Arm.Lower=Find(FString(TEXT("lower"))+End);Arm.Hand=Find(FString(TEXT("hand"))+End);
+                for(int32 I=0;I<4;++I)Arm.Palm[I]=Find(FString(TEXT("meta_"))+Palms[I]+End);
+                for(int32 D=0;D<5;++D)for(int32 J=0;J<3;++J)Arm.Digit[D][J]=Find(FString::Printf(TEXT("digit%d_%d%s"),D,J,End));
+            }
+            if(!All)return false;
+            S.Rig.Measure();S.Fits=true;
+            UE_LOG(LogTemp,Display,TEXT("TORRID THIRD body fitted, %d bones"),S.Rig.Count);
+            return true;
+        }
+        // Every bone against its parent, back to the component.
+        void Whole(const UPoseableMeshComponent* Body,TArray<FTransform>& Out)
+        {
+            const FReferenceSkeleton& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+            Out=Body->BoneSpaceTransforms;
+            for(int32 I=0;I<Out.Num();++I)
+                if(const int32 Up=Ref.GetParentIndex(I);Up!=INDEX_NONE)Out[I]=Out[I]*Out[Up];
+        }
+        FTransform Standing(const ATidePawn* P,double Heading){return FTransform(FRotator(0.,Heading,0.),P->RiggerOrigin);}
+        void Leave(ATidePawn* P,FState& S)
+        {
+            S.Eye.Woken=false;S.Up=S.Low=0;S.Posed=false;
+            if(P->RiggerView==View)P->RiggerView=0;
+        }
+    }
+
+    bool Input(ATidePawn* P,APlayerController* PC)
+    {
+        FState& S=State(P);
+        const bool Pad=PC->IsInputKeyDown(EKeys::Gamepad_LeftThumbstick)&&PC->WasInputKeyJustPressed(EKeys::Gamepad_RightThumbstick);
+        if((!Pad&&!PC->WasInputKeyJustPressed(EKeys::F2))||P->State!=EPage::Walk||P->bFilm||P->bCamera)return false;
+        if(!S.Loaded)
+        {
+            S.Wanted=false;
+            P->Notification=TEXT("Third person needs the full character, which this launch leaves out.");P->NotifyTime=Speak;
+            return Pad;
+        }
+        // From one of the older test cameras the key comes here first.
+        S.Wanted=!S.Wanted||(P->RiggerView!=View&&P->RiggerView!=0);
+        if(S.Wanted)P->RiggerView=0;
+        else Leave(P,S);
+        return Pad;
+    }
+    void Ready(ATidePawn* P){State(P).Loaded=true;}
+    bool Showing(const ATidePawn* P){return P->RiggerView==View;}
+    bool Armed(const ATidePawn* P){return Showing(P)&&Trial(P)&&SteamGun::Loads(P->Bell.Weapon);}
+
+    bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov,bool Indoors,TFunctionRef<bool(const FVector&)> Free)
+    {
+        FState& S=State(P);
+        const double Dt=P->GetWorld()->GetDeltaSeconds();
+        const double Pace=Dt>0?FVector::Dist2D(At,S.Last)/Dt:0;
+        S.Speed=Pace<2000?Pace:0;S.Last=At;
+        // F6 may have moved on to one of the older test cameras. Leave it there until it comes round again.
+        if(!Fitting(P,S)||(P->RiggerView!=View&&P->RiggerView!=0)){Leave(P,S);return false;}
+        const FRotator Look=P->Region?Angle:P->View;
+        S.Pitch=FRotator::NormalizeAxis(Look.Pitch);S.Yaw=Look.Yaw;
+        FLook L;
+        L.Dt=Dt;L.Eye=Swap(At);L.Pitch=S.Pitch;L.Yaw=S.Yaw;
+        // The street may rise behind the player.
+        const FVector Behind=P->RiggerOrigin-FRotator(0.,S.Yaw,0.).Vector()*170.;
+        L.Floor=FMath::Max(P->RiggerOrigin.Z,P->RiggerFloorZ(Behind));
+        if(Indoors)L.Ceiling=P->RiggerOrigin.Z+(P->Region?330.:285.);
+        L.Gun=Trial(P);
+        L.Rush=FMath::SmoothStep(320.,500.,S.Speed);
+        L.Depth=Depth(P,At,Look.Vector());
+        L.Still=P->Prefs[3]!=0;
+        const FShot Shot=S.Eye.Step(L,[&](const V& From,const V& Step,double Reach)
+        {
+            const FVector A=Swap(From),Way=Swap(Step);
+            constexpr double Stride=12;
+            double Clear=0;
+            while(Clear<Reach)
+            {
+                const double Next=FMath::Min(Reach,Clear+Stride);
+                if(!Free(A+Way*Next))
+                {
+                    double Open=Clear,Wall=Next;
+                    for(int32 I=0;I<4;++I){const double Mid=.5*(Open+Wall);(Free(A+Way*Mid)?Open:Wall)=Mid;}
+                    return Open;
+                }
+                Clear=Next;
+            }
+            return Reach;
+        });
+        // Backed into a corner the head would fill the picture. Look out of the character's own eyes until there is room.
+        if(Shot.Close){P->RiggerView=0;S.Posed=false;return false;}
+        P->RiggerView=View;
+        // Recoil, blows and dodges. The sway of a walking head stays with first person.
+        const FRotator Shake=Trial(P)?(Angle-Look).GetNormalized():FRotator::ZeroRotator;
+        At=Swap(Shot.At);
+        Angle=FRotator(Shot.Pitch+Shake.Pitch,Shot.Yaw+Shake.Yaw,Shake.Roll);
+        Fov+=Shot.Fov;
+        return true;
+    }
+    bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov)
+    {
+        // Crouching lowers the eye, not the ground.
+        const FVector Eye=P->Position;
+        P->RiggerOrigin=FVector(Eye.X,Eye.Y,Eye.Z+P->Quiet*47.-167.);
+        P->RiggerYaw=P->View.Yaw;
+        FVector Seat=Eye;
+        const bool On=Camera(P,Seat,Angle,Fov,P->bCity&&P->Upstairs(),[P](const FVector& Spot)
+        {
+            const FVector2D Flat(Spot);
+            if(P->bCity)return P->StreetMove(Flat,Flat).Equals(Flat,.1);
+            return Flat.X>-1800.&&Flat.X<1010.&&FMath::Abs(Flat.Y)<1250.; // the court is open to its rails
+        });
+        P->RiggerGrounded=On;
+        if(On)At=Seat;
+        return On;
+    }
+
+    bool Carry(ATidePawn* P,const FDrawn& Now,FTransform& World)
+    {
+        FState& S=State(P);
+        S.Quiet=Now.Fired?0:FMath::Min(99.f,S.Quiet+P->GetWorld()->GetDeltaSeconds());
+        if(!Showing(P))return false;
+        S.Gun=Now;S.Part=Now.Part;S.Drawn=GFrameCounter;
+        if(!S.Posed)
+        {
+            // The first frame, before the body has been posed with it.
+            S.Heading=S.Yaw;S.Body=ThirdPerson::Gun(Now.Held,S.Pitch,0,S.Low);
+        }
+        World=Swap(S.Body)*Standing(P,S.Heading);
+        return true;
+    }
+    double Stance(const ATidePawn* P,double Sight,double Travel){return Armed(P)?Hips(Sight,Travel):Travel;}
+
+    void Hold(ATidePawn* P,UPoseableMeshComponent* Body,double Dt,double Heading,bool Glances)
+    {
+        FState& S=State(P);
+        S.Heading=Heading;S.Seen=GFrameCounter;
+        const bool Held=Armed(P)&&S.Drawn==GFrameCounter&&S.Part.IsValid();
+        if(!Held&&S.Up<=0){S.Posed=false;return;}
+        if(!Body||!Body->GetSkinnedAsset()||!Measure(S,Body->GetSkinnedAsset())||Body->BoneSpaceTransforms.Num()!=S.Rig.Count){S.Posed=false;return;}
+        const double Step=FMath::Clamp(Dt,0.,.1);
+        S.Up=FMath::Clamp(S.Up+(Held?1:-1)*Step/.2,0.,1.);
+        // A run lowers the gun slowly and a shot brings it up at once.
+        const bool Down=S.Speed>400&&S.Quiet>Recent;
+        S.Low+=((Down?1:0)-S.Low)*(1-FMath::Exp(-(Down?6.:22.)*Step));
+
+        TArray<FTransform> Now;Whole(Body,Now);
+        M Move[Most];
+        for(int32 I=0;I<S.Rig.Count;++I)Move[I]=Mirror(S.Rest[I].Inverse()*Now[I]);
+        const double Twist=FMath::FindDeltaAngleDegrees(Heading,S.Yaw);
+        const FResult R=ThirdPerson::Hold(S.Rig,Move,S.Gun.Held,S.Pitch,Twist,S.Low,FMath::SmoothStep(0.,1.,S.Up),
+            Glances?.56*FMath::Clamp(Twist,-20.,20.):0.);
+        for(int32 I=0;I<S.Rig.Count;++I)
+        {
+            const FVector Scale=Now[I].GetScale3D();
+            Now[I]=S.Rest[I]*Mirror(Move[I]);
+            Now[I].SetScale3D(Scale);
+            const int32 Up=S.Rig.Parent[I];
+            Body->BoneSpaceTransforms[I]=Up<0?Now[I]:Now[I].GetRelativeTransform(Now[Up]);
+        }
+        S.InHand=Move[S.Rig.Side[1].Hand].Back()*R.Gun;
+        S.Posed=Held;
+    }
+    void Settle(ATidePawn* P,UPoseableMeshComponent* Body)
+    {
+        FState& S=State(P);
+        USceneComponent* Part=S.Part.Get();
+        if(!S.Posed||!Part||!Showing(P)||S.Drawn!=GFrameCounter)return;
+        TArray<FTransform> Now;Whole(Body,Now);
+        const int32 Hand=S.Rig.Side[1].Hand;
+        S.Body=Mirror(S.Rest[Hand].Inverse()*Now[Hand])*S.InHand;
+        Part->SetWorldTransform(FTransform(S.Gun.Fix)*Swap(S.Body)*Standing(P,S.Heading));
+    }
+}

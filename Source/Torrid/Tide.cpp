@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "ThirdPersonView.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "TidePhysics.h"
@@ -735,6 +736,7 @@ void ATidePawn::Tick(float Dt)
     if(!Journey.IsEmpty()){ if(Clock<.85f) return; RunJourney(PC); }
 #endif
     InputDevice(PC);
+    if(ThirdPerson::Input(this,PC))return;
     auto Down=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
     if(bFilm)
     {

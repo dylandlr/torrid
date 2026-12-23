@@ -1,0 +1,369 @@
+"""Check the third-person view outside Unreal: ThirdPerson.h alone, then ThirdPerson.cpp on small stand-ins for the engine."""
+from pathlib import Path
+import subprocess,tempfile
+R=Path(__file__).resolve().parents[1]
+HEAD=r'''
+#include <cstdio>
+#include <cstdlib>
+#include <initializer_list>
+#define CHECK(x) do{if(!(x)){std::printf("FAILED line %d: %s\n",__LINE__,#x);std::exit(1);}}while(0)
+'''
+# A stand-in body, 64 bones like the game's, with the arms hanging a little out from the sides. The hands are the ones the grips were
+# fitted on, turned to hang from these wrists. Bone 0 is the root.
+RIG=r'''
+#include <vector>
+#include <string>
+namespace Stand
+{
+    using namespace ThirdPerson;
+    struct FBone{std::string Name;int Up;V At;};
+    inline std::vector<FBone> Bones()
+    {
+        std::vector<FBone> B{{"root",-1,{0,0,0}},{"pelvis",0,{0,0,96}},{"spine",1,{0,0,107}},{"chest",2,{0,-1,124}},{"neck",3,{0,-1,147}},{"head",4,{0,1,157}}};
+        for(int Side=0;Side<2;++Side)
+        {
+            const bool Right=Side==1;const double X=Right?1:-1;
+            const std::string End=Right?"_L":"_R";     // named as a viewer sees them
+            auto Add=[&](const std::string& Name,int Up,const V& At){B.push_back({Name+End,Up,At});return int(B.size())-1;};
+            const V Wrist{X*30,3,86},Elbow{X*24,-1,112};
+            const auto& Bind=Right?SteamGun::Bind_R:SteamGun::Bind_L;
+            const Q Turned=Between(Bind[2]-Bind[1],Wrist-Elbow);
+            auto Hand=[&](int I){return Wrist+Turned.Turn(Fitted(I,Right)-Bind[2]);};
+            const int Clavicle=Add("clavicle",3,{X*3,0,140}),Upper=Add("upper",Clavicle,{X*17,-1,139}),Lower=Add("lower",Upper,Elbow),Palm=Add("hand",Lower,Wrist);
+            const char* Names[]={"index","middle","ring","pinky"};
+            for(int D=0;D<5;++D)
+            {
+                int Up=Palm;
+                if(D)Up=Add(std::string("meta_")+Names[D-1],Palm,Hand(Row(D,0)-1));
+                for(int J=0;J<3;++J)Up=Add("digit"+std::to_string(D)+"_"+std::to_string(J),Up,Hand(Row(D,J)));
+            }
+            const int Hip=Add("thigh",1,{X*10,0,92}),Knee=Add("shin",Hip,{X*10,1,50}),Foot=Add("foot",Knee,{X*10,0,10});Add("toe",Foot,{X*10,14,2});
+        }
+        return B;
+    }
+}
+'''
+MATHS=HEAD+'#include "ThirdPerson.h"\n'+RIG+r'''
+using namespace ThirdPerson;
+static FRig Body()
+{
+    const auto B=Stand::Bones();FRig R;R.Count=int(B.size());
+    auto Find=[&](const std::string& N){for(int I=0;I<R.Count;++I)if(B[I].Name==N)return I;std::printf("no %s\n",N.c_str());std::exit(1);};
+    for(int I=0;I<R.Count;++I){R.Parent[I]=B[I].Up;R.Joint[I]=B[I].At;}
+    R.Spine=Find("spine");R.Chest=Find("chest");R.Neck=Find("neck");R.Head=Find("head");
+    const char* Names[]={"index","middle","ring","pinky"};
+    for(int S=0;S<2;++S)
+    {
+        const std::string End=S?"_L":"_R";auto& A=R.Side[S];
+        A.Upper=Find("upper"+End);A.Lower=Find("lower"+End);A.Hand=Find("hand"+End);
+        for(int I=0;I<4;++I)A.Palm[I]=Find(std::string("meta_")+Names[I]+End);
+        for(int D=0;D<5;++D)for(int J=0;J<3;++J)A.Digit[D][J]=Find("digit"+std::to_string(D)+"_"+std::to_string(J)+End);
+    }
+    R.Measure();return R;
+}
+static double Angle(const Q& A,const Q& B){return 2*std::acos(std::fmin(1.,std::fabs(A.X*B.X+A.Y*B.Y+A.Z*B.Z+A.W*B.W)))*180/Pi;}
+static double Off(const FShot& S,const V& Target){const V A=Ahead(S.Pitch,S.Yaw),B=Unit(Target-S.At);return std::atan2(Size(Cross(A,B)),Dot(A,B))*180/Pi;}
+static double Open(const V&,const V&,double Reach){return Reach;}
+int main()
+{
+    // Turning right is a positive yaw, looking up a positive pitch.
+    CHECK(Ahead(0,90).X>.999&&Ahead(30,0).Z>.49&&std::fabs(YawOf(Ahead(20,-130))+130)<1e-9&&std::fabs(PitchOf(Ahead(20,-130))-20)<1e-9);
+
+    // The crosshair covers what the line of fire hits, wherever the player looks.
+    for(double Depth:{300.,700.,2500.})for(double Pitch:{-40.,0.,35.})for(double Yaw:{-170.,20.})
+    {
+        FCamera C;FLook L;L.Eye={100,-50,1167};L.Floor=1000;L.Gun=true;L.Depth=Depth;L.Pitch=Pitch;L.Yaw=Yaw;L.Dt=1/60.;
+        FShot S;for(int I=0;I<240;++I)S=C.Step(L,Open);
+        CHECK(Off(S,L.Eye+Ahead(Pitch,Yaw)*Depth)<.01&&!S.Close);
+        CHECK(S.At.Z>=L.Floor+10);
+        // Behind the player and over the right shoulder.
+        const V D=S.At-L.Eye;CHECK(Dot(D,Ahead(0,Yaw))<-60&&Dot(D,Ahead(0,Yaw+90))>35);
+    }
+    // The same walk gives the same picture at 30, 60 and 240 frames a second, and nothing jumps.
+    V Ends[3];int Row0=0;
+    for(int Rate:{30,60,240})
+    {
+        FCamera C;FLook L;L.Dt=1./Rate;L.Eye={0,0,167};V Was;
+        for(int I=0;I<=Rate*3;++I)
+        {
+            const double T=double(I)/Rate;
+            L.Eye.Y=T<2?500*T:1000;L.Eye.Z=167+14*(T>1);L.Yaw=60*Ease(T,.5,1.2);L.Gun=T>.7;L.Depth=T>1.5?400:1500;L.Rush=T<2;
+            const FShot S=C.Step(L,Open);
+            if(I&&Rate==240)CHECK(Size(S.At-Was)<9);
+            Was=S.At;if(I==Rate*9/4)Ends[Row0]=S.At;
+        }
+        ++Row0;
+    }
+    CHECK(Size(Ends[1]-Ends[2])<1.5&&Size(Ends[0]-Ends[2])<3);
+    // Head movement off: the camera keeps its place exactly.
+    {
+        FCamera C;FLook L;L.Dt=1/60.;L.Still=true;V First;
+        for(int I=0;I<90;++I){L.Eye={0,I*8.,167};const V D=C.Step(L,Open).At-L.Eye;if(!I)First=D;CHECK(Size(D-First)<1e-6);}
+    }
+    // Never through a wall, wherever it is, and out of the character's own eyes when there is no room at all.
+    {
+        FCamera C;FLook L;L.Dt=1/60.;L.Eye={0,0,167};bool Shut=false,Back=false;
+        for(int I=0;I<900;++I)
+        {
+            const double T=I/60.,Wall=-400+380*Ease(T,1,3)-380*Ease(T,8,10),Side=300-270*Ease(T,4,6);
+            L.Yaw=25*std::sin(T*2);L.Pitch=30*std::sin(T);
+            const FShot S=C.Step(L,[&](const V& From,const V& Way,double Reach)
+            {
+                double Far0=Reach;
+                if(Way.Y<-1e-9)Far0=std::fmin(Far0,std::fmax(0.,(Wall-From.Y)/Way.Y));
+                if(Way.X>1e-9)Far0=std::fmin(Far0,std::fmax(0.,(Side-From.X)/Way.X));
+                return Far0;
+            });
+            if(!S.Close){CHECK(S.At.Y>Wall+4);CHECK(S.At.X<Side-4);CHECK(S.At.Z>10);}
+            Shut|=S.Close;Back=!S.Close;
+        }
+        CHECK(Shut&&Back);
+    }
+    // A low ceiling holds the camera down when the player looks at the floor.
+    {FCamera C;FLook L;L.Dt=1/60.;L.Eye={0,0,167};L.Ceiling=230;L.Pitch=-70;const FShot S=C.Step(L,Open);CHECK(S.At.Z<=216.1);}
+
+    // The hips follow the feet, no further than a waist turns.
+    CHECK(std::fabs(Wrap(Hips(170,-170)+170))<1e-9);CHECK(Hips(10,100)==10+Waist);CHECK(Hips(10,-80)==10-Waist);
+
+    const FRig R=Body();CHECK(R.Count<=Most);
+    for(int Weapon:{0,int(SteamGun::RotarySlot)})
+    {
+        const auto& Kit=SteamGun::Kit(Weapon);
+        FHeld H;H.Weapon=Weapon;
+        auto Pose=[&](double Pitch,double Yaw,double Low,double K,M* Move){for(int I=0;I<R.Count;++I)Move[I]={};return Hold(R,Move,H,Pitch,Yaw,Low,K);};
+        M Move[Most];
+        // Not holding is not touching.
+        Pose(20,30,0,0,Move);for(int I=0;I<R.Count;++I)CHECK(Size(Move[I].T)<1e-9&&Angle(Move[I].R,{})<1e-4);
+        for(double Load:{0.,Kit.LoadSeconds()*.95,Kit.LoadSeconds()*.7,Kit.LoadSeconds()*.4,Kit.LoadSeconds()*.1})
+        for(double Pitch:{-60.,-20.,0.,30.,60.})for(double Yaw:{-48.,0.,48.})
+        {
+            H.Load=Load;const FResult F=Pose(Pitch,Yaw,0,1,Move);
+            const auto& A=R.Side[1];
+            // The palm is where the grip was fitted, whatever the arm had to do.
+            const M Want=F.Gun*Kit.Grip.Hand*Match(A.Limb,true);
+            CHECK(Size(Move[A.Hand].At(A.Limb.Wrist)-Want.At(A.Limb.Wrist))<.05&&Angle(Move[A.Hand].R,Want.R)<.1);
+            // Bones keep their length.
+            for(int I=1;I<R.Count;++I)CHECK(std::fabs(Size(Move[I].At(R.Joint[I])-Move[R.Parent[I]].At(R.Joint[R.Parent[I]]))-Size(R.Joint[I]-R.Joint[R.Parent[I]]))<.01);
+            // The barrel points where the player aims, unless the gun is being loaded.
+            if(!Load){const V Way=F.Gun.R.Turn({0,1,0}),Aimed=Ahead(Pitch,Yaw);CHECK(Dot(Way,Aimed)>std::cos(5*Pi/180));}
+            CHECK(F.Short[1]<12&&F.Bent[1]<75);
+            // The legs are the walk's.
+            for(int I=0;I<2;++I)CHECK(Size(Move[I].T)<1e-9);
+        }
+        // A whole reload with no jump, at 240 frames a second.
+        V Hand[2];bool First=true;
+        for(double Load=Kit.LoadSeconds();Load>=0;Load-=1/240.)
+        {
+            H.Load=Load;Pose(0,0,0,1,Move);
+            for(int S=0;S<2;++S)
+            {
+                const V Now=Move[R.Side[S].Hand].At(R.Side[S].Limb.Wrist);
+                if(!First)CHECK(Size(Now-Hand[S])<5);
+                Hand[S]=Now;
+            }
+            First=false;
+        }
+        // A run points it at the ground.
+        H.Load=0;CHECK(PitchOf(Pose(0,0,1,1,Move).Gun.R.Turn({0,1,0}))<-20);
+    }
+    std::printf("maths passed\n");
+}
+'''
+ENGINE=r'''
+#pragma once
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <functional>
+#include <string>
+#include <vector>
+// Unreal's conventions: X ahead, Y right, Z up, left handed. A*B on transforms applies A first.
+using int32=int;using uint64=std::uint64_t;using TCHAR=char;
+#define TEXT(s) s
+#define UE_LOG(Category,Verbosity,Format,...) do{}while(0)
+#define UE_BUILD_SHIPPING 0
+constexpr int32 INDEX_NONE=-1;
+inline uint64 GFrameCounter=1;
+constexpr double DegToRad=3.14159265358979323846/180;
+struct FMath
+{
+    template<class A,class B>static auto Min(A a,B b){return a<b?a:b;}
+    template<class A,class B>static auto Max(A a,B b){return a>b?a:b;}
+    static double Clamp(double A,double L,double H){return A<L?L:A>H?H:A;}
+    static double Abs(double A){return std::fabs(A);}static double Exp(double A){return std::exp(A);}
+    static double SmoothStep(double A,double B,double X){const double T=Clamp((X-A)/(B-A),0,1);return T*T*(3-2*T);}
+    static double FindDeltaAngleDegrees(double A,double B){const double D=B-A;return D-360*std::floor((D+180)/360);}
+};
+struct FVector
+{
+    double X,Y,Z;static const FVector ZeroVector;
+    FVector():X(NAN),Y(NAN),Z(NAN){}FVector(double x,double y,double z):X(x),Y(y),Z(z){}
+    FVector operator+(const FVector& B)const{return {X+B.X,Y+B.Y,Z+B.Z};}FVector operator-(const FVector& B)const{return {X-B.X,Y-B.Y,Z-B.Z};}
+    FVector operator*(double S)const{return {X*S,Y*S,Z*S};}double Dot(const FVector& B)const{return X*B.X+Y*B.Y+Z*B.Z;}double Size()const{return std::sqrt(Dot(*this));}
+    static double Dist2D(const FVector& A,const FVector& B){return std::hypot(A.X-B.X,A.Y-B.Y);}
+};
+inline const FVector FVector::ZeroVector{0,0,0};
+struct FVector2D{double X,Y;FVector2D(double x,double y):X(x),Y(y){}explicit FVector2D(const FVector& A):X(A.X),Y(A.Y){}bool Equals(const FVector2D& B,double E)const{return std::fabs(X-B.X)<=E&&std::fabs(Y-B.Y)<=E;}};
+struct FQuat
+{
+    double X,Y,Z,W;static const FQuat Identity;
+    FQuat(double x,double y,double z,double w):X(x),Y(y),Z(z),W(w){}
+    FQuat operator*(const FQuat& B)const{return {W*B.X+X*B.W+Y*B.Z-Z*B.Y,W*B.Y-X*B.Z+Y*B.W+Z*B.X,W*B.Z+X*B.Y-Y*B.X+Z*B.W,W*B.W-X*B.X-Y*B.Y-Z*B.Z};}
+    FQuat Inverse()const{return {-X,-Y,-Z,W};}
+    FVector RotateVector(const FVector& A)const
+    {
+        const FVector T{2*(Y*A.Z-Z*A.Y),2*(Z*A.X-X*A.Z),2*(X*A.Y-Y*A.X)};
+        return {A.X+W*T.X+Y*T.Z-Z*T.Y,A.Y+W*T.Y+Z*T.X-X*T.Z,A.Z+W*T.Z+X*T.Y-Y*T.X};
+    }
+};
+inline const FQuat FQuat::Identity{0,0,0,1};
+struct FRotator
+{
+    double Pitch,Yaw,Roll;static const FRotator ZeroRotator;
+    FRotator(double p,double y,double r):Pitch(p),Yaw(y),Roll(r){}
+    static double NormalizeAxis(double A){return A-360*std::floor((A+180)/360);}
+    FRotator operator-(const FRotator& B)const{return {Pitch-B.Pitch,Yaw-B.Yaw,Roll-B.Roll};}
+    FRotator GetNormalized()const{return {NormalizeAxis(Pitch),NormalizeAxis(Yaw),NormalizeAxis(Roll)};}
+    FVector Vector()const{const double P=Pitch*DegToRad,Q=Yaw*DegToRad;return {std::cos(P)*std::cos(Q),std::cos(P)*std::sin(Q),std::sin(P)};}
+    FQuat Quaternion()const{const double Q=Yaw*DegToRad/2;return {0,0,std::sin(Q),std::cos(Q)};} // only ever flat here
+};
+inline const FRotator FRotator::ZeroRotator{0,0,0};
+struct FTransform
+{
+    FQuat R=FQuat::Identity;FVector T{0,0,0},S{1,1,1};
+    FTransform(){}FTransform(const FQuat& q):R(q){}FTransform(const FQuat& q,const FVector& t):R(q),T(t){}FTransform(const FRotator& r,const FVector& t):R(r.Quaternion()),T(t){}
+    FQuat GetRotation()const{return R;}FVector GetTranslation()const{return T;}FVector GetScale3D()const{return S;}void SetScale3D(const FVector& s){S=s;}
+    FTransform operator*(const FTransform& B)const{return {B.R*R,B.R.RotateVector(T)+B.T};}
+    FTransform Inverse()const{const FQuat I=R.Inverse();return {I,I.RotateVector(T)*-1};}
+    FTransform GetRelativeTransform(const FTransform& B)const{return *this*B.Inverse();}
+    FVector TransformPosition(const FVector& A)const{return R.RotateVector(A)+T;}
+};
+template<class T>struct TArray:std::vector<T>{int32 Num()const{return int32(this->size());}};
+template<class T>struct TWeakObjectPtr{T* P=nullptr;TWeakObjectPtr(){}TWeakObjectPtr(T* p):P(p){}T* Get()const{return P;}bool IsValid()const{return P!=nullptr;}};
+template<class T>using TFunctionRef=std::function<T>;
+struct FString
+{
+    std::string S;FString(){}FString(const char* s):S(s){}FString(const std::string& s):S(s){}
+    const char* operator*()const{return S.c_str();}FString operator+(const FString& B)const{return S+B.S;}
+    template<class... A>static FString Printf(const char* F,A... a){char B[256];std::snprintf(B,256,F,a...);return FString(B);}
+};
+struct FName{std::string S;explicit FName(const char* s):S(s){}};
+struct FCommandLine{static const char* Get(){return "";}};struct FParse{static bool Param(const char*,const char*){return false;}};
+struct FReferenceSkeleton
+{
+    std::vector<std::string> Names;std::vector<int32> Up;TArray<FTransform> Pose;
+    int32 GetNum()const{return Pose.Num();}const TArray<FTransform>& GetRefBonePose()const{return Pose;}int32 GetParentIndex(int32 I)const{return Up[I];}
+    int32 FindBoneIndex(const FName& N)const{for(int32 I=0;I<int32(Names.size());++I)if(Names[I]==N.S)return I;return INDEX_NONE;}
+};
+struct USkinnedAsset{FReferenceSkeleton Ref;const FReferenceSkeleton& GetRefSkeleton()const{return Ref;}};
+struct USceneComponent{FTransform World;void SetWorldTransform(const FTransform& T){World=T;}};
+struct UPoseableMeshComponent:USceneComponent{USkinnedAsset* Asset=nullptr;TArray<FTransform> BoneSpaceTransforms;USkinnedAsset* GetSkinnedAsset()const{return Asset;}};
+struct UWorld{double Dt=1/60.;double GetDeltaSeconds()const{return Dt;}};
+enum class FKey{F2,Left,Right};struct EKeys{static constexpr FKey F2=FKey::F2,Gamepad_LeftThumbstick=FKey::Left,Gamepad_RightThumbstick=FKey::Right;};
+struct APlayerController{bool F2=false,Held=false,Pressed=false;bool IsInputKeyDown(FKey)const{return Held;}bool WasInputKeyJustPressed(FKey K)const{return K==FKey::F2?F2:Pressed;}};
+enum class EPage{Title,Walk};
+struct FBellMoth{FVector At{0,0,0};float Health=0;};
+struct FBellRun{FBellMoth Moths[4];bool Active=false;int Result=0,Weapon=0;};
+struct ATidePawn
+{
+    UWorld World;FBellRun Bell;EPage State=EPage::Walk;FVector Position{0,0,167},RiggerOrigin{0,0,0};FRotator View{0,0,0};void* Region=nullptr;
+    int32 RiggerView=0,Prefs[4]={};double RiggerYaw=0;float Quiet=0,NotifyTime=0;FString Notification;
+    bool RiggerGrounded=false,bCamera=false,bInventory=false,bFilm=false,bMarket=false,bVault=false,bDeck=false,bCity=false;double Wall=-1e9;
+    bool Driving()const{return false;}bool Sailing()const{return false;}bool Upstairs()const{return false;}UWorld* GetWorld(){return &World;}
+    double RiggerFloorZ(const FVector&)const{return RiggerOrigin.Z;}bool ShotWall(const FVector&,const FVector&,FVector&,FVector&){return false;}
+    FVector2D StreetMove(FVector2D,FVector2D To)const{return To.X<Wall?FVector2D(Wall,To.Y):To;}
+};
+'''
+GLUE=HEAD+'#include "ThirdPerson.cpp"\n'+RIG+r'''
+bool TorridThroughLoupe(const ATidePawn*){return false;}
+using ThirdPerson::V;
+static double Gap(const FTransform& A,const FTransform& B){return (A.TransformPosition({10,20,30})-B.TransformPosition({10,20,30})).Size()+(A.T-B.T).Size();}
+int main()
+{
+    // The body as the engine has it: faces +Y, the character's right at -X, each bone against its parent.
+    USkinnedAsset Mesh;std::vector<FTransform> Rest;
+    for(const auto& B:Stand::Bones())
+    {
+        // Bones have axes of their own, which must not matter.
+        const double A=.7*double(Rest.size());const FTransform At(FQuat(std::sin(A)*.6,0,std::sin(A)*.8,std::cos(A)),FVector(-B.At.X,B.At.Y,B.At.Z));
+        Mesh.Ref.Names.push_back(B.Name);Mesh.Ref.Up.push_back(B.Up);Mesh.Ref.Pose.push_back(B.Up<0?At:At.GetRelativeTransform(Rest[B.Up]));Rest.push_back(At);
+    }
+    UPoseableMeshComponent Body;Body.Asset=&Mesh;USceneComponent Gun;ATidePawn P;APlayerController PC;
+    double Heading=0;
+    auto Whole=[&](int I){FTransform T=Body.BoneSpaceTransforms[I];for(int Up=Mesh.Ref.Up[I];Up>=0;Up=Mesh.Ref.Up[Up])T=T*Body.BoneSpaceTransforms[Up];return T;};
+    FVector At{0,0,0};FRotator Angle{0,0,0};bool On=false,Drawn=false;const FQuat Fix(0,0,std::sqrt(.5),std::sqrt(.5));
+    auto Frame=[&](bool Lift=false)
+    {
+        ++GFrameCounter;ThirdPerson::Input(&P,&PC);PC=APlayerController();
+        At=P.Position;Angle=P.View;float Fov=75;On=ThirdPerson::Camera(&P,At,Angle,Fov);
+        FTransform World;ThirdPerson::FDrawn D;D.Held.Weapon=P.Bell.Weapon;D.Part=&Gun;D.Fix=Fix;
+        Drawn=P.Bell.Active&&ThirdPerson::Carry(&P,D,World);
+        if(Drawn)Gun.SetWorldTransform(FTransform(Fix)*World);
+        Heading+=FMath::FindDeltaAngleDegrees(Heading,ThirdPerson::Stance(&P,P.RiggerYaw,P.RiggerYaw+90))*.3;
+        Body.BoneSpaceTransforms=Mesh.Ref.Pose;Body.World=FTransform(FRotator(0,Heading-90,0),P.RiggerOrigin);
+        ThirdPerson::Hold(&P,&Body,1/60.,Heading,false);
+        if(Lift)Body.BoneSpaceTransforms[0].T=FVector(0,0,-6); // a later layer drops the whole body onto a slope
+        ThirdPerson::Settle(&P,&Body);
+    };
+    // No body loaded: the key says so and nothing changes.
+    PC.F2=true;Frame();CHECK(!On&&P.RiggerView==0&&P.NotifyTime>0);
+    ThirdPerson::Ready(&P);Frame();CHECK(!On);
+    PC.F2=true;Frame();CHECK(On&&P.RiggerView==4&&P.RiggerGrounded&&At.X<-100&&At.Y>15);
+    // Straight ahead with no gun, the hold touches nothing.
+    for(int I=0;I<Mesh.Ref.GetNum();++I)CHECK(Gap(Whole(I),Rest[I])<1e-6);
+
+    const int Hand=Mesh.Ref.FindBoneIndex(FName("hand_L"));
+    P.Bell.Active=true;P.Bell.Moths[1].Health=50;P.Bell.Moths[1].At={700,180,260};
+    for(int Weapon:{0,int(SteamGun::RotarySlot)})
+    {
+        P.Bell.Weapon=Weapon;FTransform Held;
+        for(int I=0;I<240;++I)
+        {
+            P.View=FRotator(20*std::sin(I*.05),40*std::sin(I*.03),0);P.Position=FVector(I*1.5,20*std::sin(I*.1),167);
+            Frame(I%50>25);CHECK(On&&Drawn);
+            // The gun never moves in the hand, though it was drawn before the body was posed.
+            const FTransform Grip=Gun.World.GetRelativeTransform(Whole(Hand)*Body.World);
+            if(I>30)CHECK(Gap(Grip,Held)<.01);
+            Held=Grip;
+            if(I<60||I%50>25)continue;
+            // It is out in front, on the character's right, and points along the aim. The mesh points down its own axis, undone by Fix.
+            const FVector Way=(FTransform(Fix).Inverse()*Gun.World).R.RotateVector({1,0,0}),Out=Gun.World.T-P.RiggerOrigin;
+            CHECK(Way.Dot(P.View.Vector())>.99);
+            CHECK(Out.Z>90&&Out.Z<190&&Out.Dot(FRotator(0,P.View.Yaw,0).Vector())>20);
+        }
+        P.View=FRotator(0,0,0);P.Position=FVector(0,0,167);for(int I=0;I<120;++I)Frame();
+        CHECK(Gun.World.T.Y>5&&(Whole(Hand)*Body.World).T.Y>5);
+    }
+    // The crosshair sits on the moth the player's own line of fire passes nearest.
+    P.View=FRotator(std::atan2(93,std::hypot(700,180))/DegToRad,std::atan2(180,700)/DegToRad,0);
+    for(int I=0;I<240;++I)Frame();
+    const FVector To=P.Bell.Moths[1].At-At;CHECK(To.Dot(Angle.Vector())/To.Size()>std::cos(.05*DegToRad));
+    // The older weapons have no grip, so they keep first person and give the view back.
+    P.Bell.Weapon=2;Frame();CHECK(!On&&P.RiggerView==0);P.Bell.Weapon=0;Frame();CHECK(On&&P.RiggerView==4);
+    P.Bell.Active=false;for(int I=0;I<60;++I)Frame();
+    // Back against a wall: first person until there is room, without forgetting the player's choice.
+    P.bCity=true;P.Wall=-20;for(int I=0;I<30;++I)Frame();CHECK(!On&&P.RiggerView==0&&!P.RiggerGrounded);
+    P.Wall=-900;for(int I=0;I<90;++I)Frame();CHECK(On&&P.RiggerView==4);
+    P.bInventory=true;Frame();CHECK(!On);P.bInventory=false;Frame();CHECK(On);
+    // The pad's press is the view's alone. F2 again goes back.
+    PC.Held=PC.Pressed=true;CHECK(ThirdPerson::Input(&P,&PC));PC=APlayerController();Frame();CHECK(!On&&P.RiggerView==0);
+    std::printf("game code passed\n");
+}
+'''
+STUBS=('CoreMinimal.h','Tide.h','Templates/Function.h','Components/PoseableMeshComponent.h','Components/SkinnedMeshComponent.h','Engine/SkinnedAsset.h',
+    'Engine/World.h','GameFramework/PlayerController.h','InputCoreTypes.h','Misc/CommandLine.h','Misc/Parse.h')
+with tempfile.TemporaryDirectory() as T:
+    T=Path(T);jobs=[]
+    (T/'Engine.h').write_text(ENGINE)
+    for s in STUBS:
+        f=T/'stub'/s;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(f'#include "{(T/"Engine.h").as_posix()}"\n')
+    # The real Tide.h sits beside the source, where a quoted include would find it first.
+    src=T/'src';src.mkdir()
+    for n in ('ThirdPerson.h','ThirdPersonView.h','ThirdPerson.cpp','SteamPistol.h','SteamGrip.inl','CapstanGrip.inl','ViewHands.h'):(src/n).write_bytes((R/'Source/Torrid'/n).read_bytes())
+    for name,code in(('maths',MATHS),('game',GLUE)):
+        (T/f'{name}.cpp').write_text(code)
+        jobs.append((name,subprocess.Popen(['g++','-std=c++20','-O1','-Wall','-Wextra','-Wshadow','-Werror','-I',src,'-I',T/'stub',T/f'{name}.cpp','-o',T/name])))
+    for name,j in jobs:
+        if j.wait():raise SystemExit(f'{name} did not compile')
+    for name,_ in jobs:
+        if subprocess.run([T/name]).returncode:raise SystemExit(f'{name} failed')

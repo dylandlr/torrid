@@ -1,5 +1,6 @@
 #include "Tide.h"
 #include "ViewHands.h"
+#include "ThirdPersonView.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -360,8 +361,12 @@ void ATidePawn::Animate(float Dt)
             Angle.Roll+=Bell.Damage*6+Bell.Dodge*9;
             Angle.Pitch+=Bell.Shot*(Bell.Weapon==1?6:2);
         }
-        BellRender(At,Angle);
     }
+    // The region has its own call, in BoroughCamera. The trial is drawn from the player's eye, wherever the camera is.
+    FVector Seat=At;FRotator Gaze=Angle;
+    const bool Over=!Region&&ThirdPerson::Camera(this,Seat,Gaze,Fov);
+    if(Bell.Active)BellRender(At,Angle);
+    if(Over){At=Seat;Angle=Gaze;}
     if(Airborne) Airborne->SetVisibility(!bCity);
     if(!bCity) UpdateAir(Dt,At,Angle);
     if(Region)BoroughCamera(At,Angle,Fov);

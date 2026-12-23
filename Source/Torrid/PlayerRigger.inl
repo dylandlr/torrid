@@ -411,7 +411,8 @@ struct FRigger
     }
     double Travel(ATidePawn* P,double Dt,bool Show)
     {
-        const bool World=Show&&P->Region&&P->RiggerGrounded;
+        ThirdPerson::Ready(P);
+        const bool World=Show&&(P->Region||ThirdPerson::Showing(P))&&P->RiggerGrounded;
         const bool Full=World&&P->RiggerView!=0;
         Cuffs->SetVisibility(Show&&!Full);
         Legs->SetVisibility(World);
@@ -468,7 +469,7 @@ struct FRigger
         double Speed=D.Size()/FMath::Max(.001,Dt);
         Time+=Dt;
         const bool Reverse=D.Dot(FRotator(0,Yaw,0).Vector())<-.18*D.Size();
-        double Target=Speed>9.?D.Rotation().Yaw+(Reverse?180.:0.):Yaw;
+        const double Target=ThirdPerson::Stance(P,Yaw,Speed>9.?D.Rotation().Yaw+(Reverse?180.:0.):Yaw);
         if(Livery)
         {
             const double Ease=1.-FMath::Exp(-9.*Dt);
@@ -592,11 +593,13 @@ struct FRigger
                 };
                 Bank(TEXT("spine"),.68);Bank(TEXT("chest"),.32);Bank(TEXT("neck"),-.52);
             }
+            ThirdPerson::Hold(P,Legs.Get(),Dt,Heading,Leather.Live);
             Expression.Accents(Legs.Get(),Dt);
             Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase);
             Joints.Solve(Legs.Get(),Dt);
             Drape.Solve(P,Legs.Get(),Dt,CurrentSpeed,Heading,Rebase);
             Leather.Animate(P,Legs.Get(),Dt,Rebase,Heading,CurrentSpeed,Run,LastGesture==4?GestureWeight:0.,LastGesture==3?GestureWeight:0.);
+            ThirdPerson::Settle(P,Legs.Get());
         }
         Legs->MarkRefreshTransformDirty();Legs->RefreshBoneTransforms();Legs->MarkRenderDynamicDataDirty();
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);

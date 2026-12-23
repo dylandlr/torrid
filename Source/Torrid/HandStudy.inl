@@ -644,7 +644,7 @@ struct FViewer
         Inspector.Animate(P,Scratch.Get(),Dt);
         auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
         if(Press(EKeys::F8))Enabled=!Enabled;
-        bool Visible=Enabled && !TorridThroughLoupe(P) && P->State==EPage::Walk && !P->bCamera && !P->bInventory && !P->bFilm && !P->Bell.Active && !P->Driving() && !P->Sailing() && !Cab;
+        bool Visible=Enabled && !TorridThroughLoupe(P) && P->State==EPage::Walk && !P->bCamera && !P->bInventory && !P->bFilm && (!P->Bell.Active || ThirdPerson::Showing(P)) && !P->Driving() && !P->Sailing() && !Cab;
         bool Full=false;
         if(Rigger.Active)
         {
@@ -659,7 +659,7 @@ struct FViewer
                 if(Rigger.Expression.Age==0.)Rigger.CueAge=0.;
             }
             const double Feet=Rigger.Travel(P,Dt,Visible);
-            if(P->Region&&P->RiggerGrounded)Speed=Feet;
+            if(P->RiggerGrounded)Speed=Feet;
             Full=Rigger.Located&&P->RiggerView!=0;
         }
         Body->SetVisibility(Visible&&!Full);Fill->SetVisibility(Visible&&!Full);
@@ -669,7 +669,8 @@ struct FViewer
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
         const bool Move=Speed>8. && Speed<900.;
         const int Locomotion=Move?(Speed>399.?2:1):0;
-        if(Rigger.Active&&Press(EKeys::F7)){Play(11);}
+        if(P->Bell.Active)Play(Locomotion); // both hands belong to the gun
+        else if(Rigger.Active&&Press(EKeys::F7)){Play(11);}
         else if(Rigger.Active&&(Press(EKeys::E)||(Rigger.Tailored&&Press(EKeys::F3)))){Play(12);}
         else if(Press(EKeys::H))Play(6);
         else if(Press(EKeys::Seven))Play(8);

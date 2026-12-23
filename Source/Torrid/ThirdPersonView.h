@@ -1,0 +1,41 @@
+#pragma once
+
+// What the rest of the game calls to run the playable third-person view. The maths is in ThirdPerson.h, the state in
+// ThirdPerson.cpp. Switched with F2, or with the right stick pressed while the left one is held in. -ThirdPerson starts in it.
+#include "CoreMinimal.h"
+#include "ThirdPerson.h"
+#include "Templates/Function.h"
+
+class ATidePawn;
+class APlayerController;
+class UPoseableMeshComponent;
+class USceneComponent;
+
+namespace ThirdPerson
+{
+    // The gun being drawn this frame, from whoever plays its clips.
+    struct FDrawn
+    {
+        FHeld Held;                    // Weapon, Load, Lowered, Press, Kick, Rail
+        bool Fired=false;              // a shot left this frame
+        USceneComponent* Part=nullptr; // the gun's component, and the turn from its mesh to X ahead
+        FQuat Fix=FQuat::Identity;
+    };
+
+    // Player input. True when the pad's press was meant for this and nothing else should hear it.
+    bool Input(ATidePawn* P,APlayerController* PC);
+    // Once a frame, with the player's own eye. Replaces it with the shoulder camera and answers true, or leaves it alone.
+    // Free tells whether the camera may be at a point in the world.
+    bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov,bool Indoors,TFunctionRef<bool(const FVector&)> Free);
+    // The same for the court, the bell trial and the older streets, which have no region of their own.
+    bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov);
+    bool Showing(const ATidePawn* P);
+    // Places the gun in the character's hand: X ahead, Y right, as the gun's own frame. False in first person.
+    bool Carry(ATidePawn* P,const FDrawn& Now,FTransform& World);
+    bool Armed(const ATidePawn* P);
+    // The body calls these. Ready once it is loaded, Stance for the way the hips face, Hold over the walk, Settle after every other layer.
+    void Ready(ATidePawn* P);
+    double Stance(const ATidePawn* P,double Sight,double Travel);
+    void Hold(ATidePawn* P,UPoseableMeshComponent* Body,double Dt,double Heading,bool Glances);
+    void Settle(ATidePawn* P,UPoseableMeshComponent* Body);
+}

@@ -181,7 +181,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         RiggerOrigin=At-Z(0.,0.,164.+100.*Bob);
         RiggerYaw=R.Look.Yaw;
         if(RiggerView!=3)PortraitOrbitDegrees=0.;
-        if(RiggerView)
+        if(RiggerView&&!ThirdPerson::Showing(this))
         {
             const Z Front=FRotator(0.,RiggerYaw,0.).Vector();
             const Z Right(-Front.Y,Front.X,0.);
@@ -263,6 +263,14 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
             }
         }
     }
+    if(!R.Cab&&!R.Inspecting&&!R.MapOpen)
+    {
+        const bool Indoors=R.Floor>=0;
+        const V Foot=Indoors?R.In:R.Here;
+        const Z Seat=At;
+        if(ThirdPerson::Camera(this,At,Angle,Fov,Indoors,[&](const FVector& Spot){return R.Allowed(Foot+V(Spot-Seat)*.01,Indoors);}))return;
+    }
+    else if(ThirdPerson::Showing(this))RiggerView=0;
 #endif
     // The stride moves only the player's own eye: not the third-person camera, the tram or a study lens.
     bool Own=!OldView&&!R.Cab&&Fov==ViewHands::WorldFov(Prefs[1]);

@@ -1,0 +1,50 @@
+# Third person
+
+A playable view over Oakum's right shoulder, with the steam gun in their own hands. It is not the F6 test camera: those views film the character, this one is for playing.
+
+## Use
+
+| Control | What it does |
+| --- | --- |
+| F2 | Switch between first and third person |
+| Left stick held in, then right stick pressed | The same on a pad |
+| `-ThirdPerson` | Start in it |
+
+It needs the full character, which today loads only with `-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet`. Without it F2 says so and nothing changes. It works in the streets, indoors, in the court and in the gun test. Menus, the camera, the inventory, vehicles, the market, the vault and the deck keep first person and give the view back afterwards.
+
+## Rules it keeps
+
+- **The rules never see the camera.** A shot leaves along the player's own eye line exactly as in first person. The camera turns so that the crosshair lies on that line where it meets the target: the moth nearest the line, else the wall behind it, else 12 m.
+- **The gun never leaves the hand.** Guns are drawn before the body is posed, so `Settle` moves the gun to the final hand before anything is rendered. The clip, kick, trigger and reload times are the gun's own.
+- **The camera never goes through a wall.** It comes in at once and goes out gently. Beside a wall on the right it moves over the head or to the other shoulder. With under 40 cm of room it shows first person until there is 72 cm.
+- **Head movement: Still** turns the camera's glide off.
+
+The Sunbell, Crescent and Mallet of the trial (slots 1 to 3) have no fitted grip. Choosing one shows first person until a steam gun is chosen again.
+
+## Files
+
+| File | What is in it |
+| --- | --- |
+| [ThirdPerson.h](../Source/Torrid/ThirdPerson.h) | Camera, stance and arm maths, in plain C++ |
+| [ThirdPerson.cpp](../Source/Torrid/ThirdPerson.cpp) | The key, the state and the engine's axes |
+| [ThirdPersonView.h](../Source/Torrid/ThirdPersonView.h) | What other files may call |
+| [test_third_person.py](../Tools/test_third_person.py) | Both of the above outside Unreal: `python -B Tools/test_third_person.py` |
+
+Other files call it in one place each: `Animate` in Court.cpp, `BoroughCamera`, `FView::Draw` in SteamPistol.cpp, and `Travel` and `Pose` in PlayerRigger.inl.
+
+## Numbers and why
+
+| Number | Reason |
+| --- | --- |
+| Aiming 46 cm right, 122 cm back, 8° narrower | Four framings were rendered in Blender through this code. Farther back the pistol was lost behind the hand, nearer the coat filled the corner |
+| Walking 34 cm right, 205 cm back | Shows Oakum to below the belt |
+| Pistol 64 cm out, Capstan 43 cm | Hill climbed for the straightest wrists over nine aims and a whole reload. Level aim bends the right wrist 27° and 20°, against 46° and 40° with the first-person holds |
+| Hips within 48° of the aim | The walk only goes ahead and back, so the hips follow the feet and the spine turns the rest |
+
+Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is the character's right hand. `Measure` goes by where the hand is.
+
+## Not done
+
+- Nobody has seen it in the game yet. It has run only in the tests and in Blender.
+- The body has no crouch, so sneaking lowers the camera and not Oakum.
+- A shot's streak starts at the first-person muzzle, not at this one.

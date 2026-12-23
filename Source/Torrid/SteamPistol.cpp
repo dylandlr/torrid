@@ -4,6 +4,7 @@
 // without a gun's assets keeps the older floating shape and plays the same. The arms are a second pair in
 // their own component. The everyday hands hide themselves during the trial and are only read here, never changed.
 #include "SteamPistol.h"
+#include "ThirdPersonView.h"
 #include "Tide.h"
 #include "TidePhysics.h"
 #include "Animation/AnimSequence.h"
@@ -227,10 +228,13 @@ namespace SteamPistol
             if(Arms.IsValid())Arms->DestroyComponent();
             Arms.Reset();
         }
-        void Show(bool On)
+        // The character has arms of their own in third person.
+        void Show(bool On,bool Bare=false)
         {
-            auto Set=[On](USceneComponent* C){if(C && C->IsVisible()!=On)C->SetVisibility(On);};
-            Set(Gun.Get());Set(Arms.Get());
+            auto Set=[&On](USceneComponent* C){if(C && C->IsVisible()!=On)C->SetVisibility(On);};
+            Set(Gun.Get());
+            On=On&&!Bare;
+            Set(Arms.Get());
             for(auto& C:Sleeves)Set(C.Get());
         }
         void Play(const FString& Name,double Seconds)
@@ -286,8 +290,9 @@ namespace SteamPistol
             Time=B.Time;
             Shot=FMath::Min(9.f,Shot+float(Dt));
             Kick.Step(Dt);
-            Show(On);
-            if(Rounds<Left)
+            const bool Outside=ThirdPerson::Showing(P),Fired=Rounds<Left;
+            Show(On,Outside);
+            if(Fired)
             {
                 Kick.Shot(Kit);Shot=0;
                 if(P->Physics && Steam>=0 && On)P->Physics->Pulse(Steam,1.);
@@ -313,12 +318,23 @@ namespace SteamPistol
             const M Grip=SteamGun::Gun(Kit,Load,Kick,Ease(B.Swap,0,.24),{Bob*.35,0,Bob*.5});
             const FTransform Held=Flip(Grip);
             auto* C=Gun.Get();
-            C->SetRelativeTransform(FTransform(GunFix)*Held);
+            FTransform World=Held*FTransform(Angle,At);
+            if(C->IsUsingAbsoluteLocation()!=Outside){C->SetAbsolute(Outside,Outside,false);C->SetCastShadow(Outside);}
+            if(!Outside)C->SetRelativeTransform(FTransform(GunFix)*Held);
             // How far the clip has carried the ampoule rail from its seat, in the gun's own frame.
             const FTransform Fix(GunFix);
             const FTransform Rail=Fix.Inverse()*GunBind[ClipBone].Inverse()*C->GetSocketTransform(Kind.Carried,RTS_Component)*Fix;
-            Pose(Grip,Flip(Rail),Press,Load);
-            Muzzle=FTransform(Angle,At).TransformPosition(Held.TransformPosition(Kind.Muzzle));
+            if(Outside)
+            {
+                ThirdPerson::FDrawn Now;
+                Now.Held.Weapon=Kind.Slot;Now.Held.Load=Load;Now.Held.Lowered=Ease(B.Swap,0,.24);Now.Held.Press=Press;
+                Now.Held.Kick=Kick;Now.Held.Rail=Flip(Rail);
+                Now.Fired=Fired;Now.Part=C;Now.Fix=GunFix;
+                ThirdPerson::Carry(P,Now,World);
+                C->SetWorldTransform(FTransform(GunFix)*World);
+            }
+            else Pose(Grip,Flip(Rail),Press,Load);
+            Muzzle=World.TransformPosition(Kind.Muzzle);
             if(P->Physics && Steam>=0)
             {
                 TideRig::FDrive Drive;Drive.Work=.6; // steady below the relief valve, see Config/TidePhysics.json
