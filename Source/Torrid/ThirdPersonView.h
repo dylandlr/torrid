@@ -10,6 +10,7 @@ class ATidePawn;
 class APlayerController;
 class UPoseableMeshComponent;
 class USceneComponent;
+class UPrimitiveComponent;
 
 namespace ThirdPerson
 {
@@ -25,10 +26,12 @@ namespace ThirdPerson
     // Player input. True when the pad's press was meant for this and nothing else should hear it.
     bool Input(ATidePawn* P,APlayerController* PC);
     // Once a frame, with the player's own eye. Replaces it with the shoulder camera and answers true, or leaves it alone.
-    // Free tells whether the camera may be at a point in the world.
-    bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov,bool Indoors,TFunctionRef<bool(const FVector&)> Free);
+    // Free tells whether the camera may be at a point in the world, with street posts in the way or without.
+    bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov,bool Indoors,TFunctionRef<bool(const FVector&,bool Posts)> Free);
     // The same for the court, the bell trial and the older streets, which have no region of their own.
     bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov);
+    // Before Camera, each frame: a machine that walks the street. It is not drawn while it stands in the camera's way. People are found here.
+    void Machine(ATidePawn* P,USceneComponent* Root,const UPrimitiveComponent* Shell);
     bool Showing(const ATidePawn* P);
     // After Camera, the player's own eye again, for whatever is drawn or aimed from it. Leaves both alone in first person.
     // Returns the degrees this view takes off the lens.

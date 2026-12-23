@@ -63,7 +63,7 @@ static FRig Body()
 }
 static double Angle(const Q& A,const Q& B){return 2*std::acos(std::fmin(1.,std::fabs(A.X*B.X+A.Y*B.Y+A.Z*B.Z+A.W*B.W)))*180/Pi;}
 static double Off(const FShot& S,const V& Target){const V A=Ahead(S.Pitch,S.Yaw),B=Unit(Target-S.At);return std::atan2(Size(Cross(A,B)),Dot(A,B))*180/Pi;}
-static double Open(const V&,const V&,double Reach){return Reach;}
+static double Open(const V&,const V&,double Reach,bool){return Reach;}
 int main()
 {
     // Turning right is a positive yaw, looking up a positive pitch.
@@ -107,7 +107,7 @@ int main()
         {
             const double T=I/60.,Wall=-400+380*Ease(T,1,3)-380*Ease(T,8,10),Side=300-270*Ease(T,4,6);
             L.Yaw=25*std::sin(T*2);L.Pitch=30*std::sin(T);
-            const FShot S=C.Step(L,[&](const V& From,const V& Way,double Reach)
+            const FShot S=C.Step(L,[&](const V& From,const V& Way,double Reach,bool)
             {
                 double Far0=Reach;
                 if(Way.Y<-1e-9)Far0=std::fmin(Far0,std::fmax(0.,(Wall-From.Y)/Way.Y));
@@ -118,6 +118,41 @@ int main()
             Shut|=S.Close;Back=!S.Close;
         }
         CHECK(Shut&&Back);
+    }
+    // Past a post on the right with a wall on the left, at a walk and at a run: never out of the view, never snapped in, and beside
+    // the post the camera is over the head and not behind the post.
+    for(double Speed:{150.,500.})
+    {
+        FCamera C;FLook L;L.Dt=1/60.;L.Eye={0,-600,167};double Was=0,Least=1e9;
+        for(int I=0;L.Eye.Y<600;++I)
+        {
+            L.Eye.Y+=Speed/60;
+            const FShot S=C.Step(L,[&](const V& From,const V& Way,double Reach,bool Posts)
+            {
+                for(double D=0;D<Reach;D+=2)
+                {
+                    const V At=From+Way*D;
+                    if(At.X<-60||(Posts&&At.X>14&&At.X<92&&std::fabs(At.Y)<39))return D;
+                }
+                return Reach;
+            });
+            CHECK(!S.Close);if(I){CHECK(std::fabs(S.Boom-Was)<20);Least=std::fmin(Least,S.Boom);}Was=S.Boom;
+            if(Speed<200&&std::fabs(L.Eye.Y-110)<30)CHECK(S.At.X<14);
+        }
+        CHECK(Least>150);
+    }
+    // Who is left out of the picture. The camera is 205 cm behind Oakum and 34 cm to the right.
+    {
+        const V Eye{34,-205,175},Chest0{0,0,130},Dir=Ahead(-3,0);
+        auto Out=[&](double X,double Y,bool Was=false,double Top=180){return InTheWay({{X,Y,0},Top,25},Eye,Chest0,Dir,Was);};
+        CHECK(Out(34,-205)&&Out(34,-160)&&Out(60,-240));          // on the camera, and close before and behind it
+        CHECK(Out(15,-90)&&Out(34,-90));                          // over Oakum, and over the crosshair
+        CHECK(!Out(80,-90)&&!Out(-45,-90));                       // to either side of both
+        CHECK(!Out(60,0)&&!Out(-60,0)&&!Out(0,70)&&!Out(30,150)); // beside Oakum and beyond
+        CHECK(!Out(34,-330)&&!Out(120,-205));                     // well behind the camera, and to its side
+        CHECK(!Out(34,-150,false,95)&&!Out(15,-90,false,95));     // too low to matter
+        CHECK(!Out(98,-205)&&Out(98,-205,true));
+        for(double X=-200;X<200;X+=4)for(double Y=-400;Y<200;Y+=4)CHECK(!Out(X,Y)||Out(X,Y,true)); // no flicker
     }
     // A low ceiling holds the camera down when the player looks at the floor.
     {FCamera C;FLook L;L.Dt=1/60.;L.Eye={0,0,167};L.Ceiling=230;L.Pitch=-70;const FShot S=C.Step(L,Open);CHECK(S.At.Z<=216.1);}
@@ -180,6 +215,8 @@ ENGINE=r'''
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <initializer_list>
+#include <map>
 #include <string>
 #include <vector>
 // Unreal's conventions: X ahead, Y right, Z up, left handed. A*B on transforms applies A first.
@@ -243,15 +280,23 @@ struct FTransform
     FTransform GetRelativeTransform(const FTransform& B)const{return *this*B.Inverse();}
     FVector TransformPosition(const FVector& A)const{return R.RotateVector(A)+T;}
 };
-template<class T>struct TArray:std::vector<T>{int32 Num()const{return int32(this->size());}};
+template<class T>struct TArray:std::vector<T>
+{
+    int32 Num()const{return int32(this->size());}void Add(const T& A){this->push_back(A);}void SetNumZeroed(int32 N){this->resize(size_t(N));}
+    template<class F>void RemoveAll(F&& Which){std::erase_if(*this,Which);}
+    template<class F>bool ContainsByPredicate(F&& Which)const{for(const T& A:*this)if(Which(A))return true;return false;}
+};
 template<class T>struct TWeakObjectPtr{T* P=nullptr;TWeakObjectPtr(){}TWeakObjectPtr(T* p):P(p){}T* Get()const{return P;}bool IsValid()const{return P!=nullptr;}};
 template<class T>using TFunctionRef=std::function<T>;
 struct FString
 {
     std::string S;FString(){}FString(const char* s):S(s){}FString(const std::string& s):S(s){}
     const char* operator*()const{return S.c_str();}FString operator+(const FString& B)const{return S+B.S;}
+    static FString FromInt(int32 I){return std::to_string(I);}int32 Len()const{return int32(S.size());}char operator[](int32 I)const{return S[size_t(I)];}
+    bool StartsWith(const FString& B)const{return S.rfind(B.S,0)==0;}
     template<class... A>static FString Printf(const char* F,A... a){char B[256];std::snprintf(B,256,F,a...);return FString(B);}
 };
+struct FChar{static bool IsDigit(char C){return C>='0'&&C<='9';}};
 struct FName{std::string S;explicit FName(const char* s):S(s){}};
 struct FCommandLine{static const char* Get(){return "";}};struct FParse{static bool Param(const char*,const char*){return false;}static bool Value(const char*,const char*,float&){return false;}};
 struct FReferenceSkeleton
@@ -261,7 +306,17 @@ struct FReferenceSkeleton
     int32 FindBoneIndex(const FName& N)const{for(int32 I=0;I<int32(Names.size());++I)if(Names[I]==N.S)return I;return INDEX_NONE;}
 };
 struct USkinnedAsset{FReferenceSkeleton Ref;const FReferenceSkeleton& GetRefSkeleton()const{return Ref;}};
-struct USceneComponent{FTransform World;void SetWorldTransform(const FTransform& T){World=T;}};
+struct FBoxSphereBounds{FVector Origin{0,0,0},BoxExtent{0,0,0};};
+struct USceneComponent
+{
+    FTransform World;std::vector<USceneComponent*> Kids;FBoxSphereBounds Bounds;virtual ~USceneComponent()=default;
+    void SetWorldTransform(const FTransform& T){World=T;}FVector GetComponentLocation()const{return World.T;}
+    void GetChildrenComponents(bool,TArray<USceneComponent*>& Out)const{for(auto* K:Kids){Out.Add(K);K->GetChildrenComponents(true,Out);}}
+};
+struct UPrimitiveComponent:USceneComponent{bool Out=false,Shadow=false;void SetOwnerNoSee(bool B){Out=B;}void SetCastHiddenShadow(bool B){Shadow=B;}bool IsVisible()const{return true;}};
+struct UProceduralMeshComponent:UPrimitiveComponent{};
+struct USkeletalMeshComponent:UPrimitiveComponent{TWeakObjectPtr<USceneComponent> LeaderPoseComponent;};
+template<class T,class U>T* Cast(U* A){return dynamic_cast<T*>(A);}
 struct UPoseableMeshComponent:USceneComponent{USkinnedAsset* Asset=nullptr;TArray<FTransform> BoneSpaceTransforms;USkinnedAsset* GetSkinnedAsset()const{return Asset;}};
 struct UWorld{double Dt=1/60.;double GetDeltaSeconds()const{return Dt;}};
 enum class FKey{F2,Left,Right};struct EKeys{static constexpr FKey F2=FKey::F2,Gamepad_LeftThumbstick=FKey::Left,Gamepad_RightThumbstick=FKey::Right;};
@@ -270,8 +325,12 @@ enum class EPage{Title,Walk};
 struct FBellMoth{FVector At{0,0,0};float Health=0;};
 struct FBellMark{FVector At{0,0,0};bool Up=false;};
 struct FBellRun{FBellMoth Moths[4];FBellMark Cicadas[12];bool Active=false,Street=false;int Result=0,Weapon=0;};
+template<class T>struct TObjectPtr{T* P=nullptr;T* Get()const{return P;}explicit operator bool()const{return P!=nullptr;}};
+struct FShapes{struct FPair{FString Key;TObjectPtr<UProceduralMeshComponent> Value;};std::vector<FPair> All;auto begin(){return All.begin();}auto end(){return All.end();}};
 struct ATidePawn
 {
+    FShapes Shapes;TArray<FVector> StreetPeople;std::vector<USkeletalMeshComponent*> Cast0;
+    void GetComponents(TArray<USkeletalMeshComponent*>& Out)const{for(auto* C:Cast0)Out.Add(C);}
     UWorld World;FBellRun Bell;EPage State=EPage::Walk;FVector Position{0,0,167},RiggerOrigin{0,0,0};FRotator View{0,0,0};void* Region=nullptr;
     int32 RiggerView=0,Prefs[4]={};double RiggerYaw=0;float Quiet=0,NotifyTime=0;FString Notification;
     bool RiggerGrounded=false,bCamera=false,bInventory=false,bFilm=false,bMarket=false,bVault=false,bDeck=false,bCity=false;double Wall=-1e9;
@@ -359,13 +418,36 @@ int main()
     // Back against a wall: first person until there is room, without forgetting the player's choice.
     P.bCity=true;P.Wall=-20;for(int I=0;I<30;++I)Frame();CHECK(!On&&P.RiggerView==0&&!P.RiggerGrounded);
     P.Wall=-900;for(int I=0;I<90;++I)Frame();CHECK(On&&P.RiggerView==4);
+    // Whoever is in the camera's way is not drawn, all of them and nobody else, and they come back whatever takes the camera away.
+    {
+        P.View=FRotator(0,0,0);P.Position=FVector(0,0,167);for(int I=0;I<120;++I)Frame();
+        const FVector Near=(At+P.RiggerOrigin)*.5;
+        UProceduralMeshComponent Parts[4];P.Shapes.All={{"Pil1T",{&Parts[0]}},{"Pil1H",{&Parts[1]}},{"Pil10T",{&Parts[2]}},{"Porch",{&Parts[3]}}};
+        for(int I=0;I<11;++I)P.StreetPeople.Add(FVector(900,0,162));
+        P.StreetPeople[1]=FVector(Near.X,Near.Y,162);
+        auto Stand=[](USceneComponent& C,double X,double Y,double Tall){C.World.T=FVector(X,Y,0);C.Bounds={FVector(X,Y,Tall/2),FVector(24,24,Tall/2)};};
+        USkeletalMeshComponent Man,Coat,Own,Pistol;UPrimitiveComponent Body0;USceneComponent Works;
+        Man.Kids={&Coat};Coat.LeaderPoseComponent=&Man;Works.Kids={&Body0};P.Cast0={&Man,&Coat,&Own,&Pistol};
+        Stand(Man,At.X,At.Y,178);Stand(Own,0,0,178);Stand(Pistol,Near.X,Near.Y,30);Stand(Works,Near.X,Near.Y,0);Stand(Body0,Near.X,Near.Y,190);
+        auto Turn=[&]{ThirdPerson::Machine(&P,&Works,&Body0);Frame();};
+        for(int I=0;I<40;++I)Turn();
+        CHECK(On&&Parts[0].Out&&Parts[1].Out&&Parts[1].Shadow&&!Parts[2].Out&&!Parts[3].Out);
+        CHECK(Man.Out&&Coat.Out&&Body0.Out&&!Own.Out&&!Pistol.Out);
+        P.bInventory=true;Turn();CHECK(!On&&!Parts[0].Out&&!Parts[1].Shadow&&!Man.Out&&!Coat.Out&&!Body0.Out);
+        P.bInventory=false;Turn();CHECK(On&&Parts[0].Out&&Man.Out&&Body0.Out);
+        Stand(Man,-900,0,178);P.StreetPeople[1]=FVector(900,0,162);Turn();CHECK(!Man.Out&&!Coat.Out&&!Parts[0].Out&&Body0.Out);
+        // The tram and the menus never ask for the camera. The key's own check lets everybody back in.
+        ++GFrameCounter;++GFrameCounter;ThirdPerson::Input(&P,&PC);CHECK(!Body0.Out);
+        P.StreetPeople.clear();P.Cast0.clear();P.Shapes.All.clear();Works.Kids.clear();Stand(Works,900,0,0);
+        Stand(Body0,900,0,190);for(int I=0;I<40;++I)Frame();
+    }
     P.bInventory=true;Frame();CHECK(!On);P.bInventory=false;Frame();CHECK(On);
     // The pad's press is the view's alone. F2 again goes back.
     PC.Held=PC.Pressed=true;CHECK(ThirdPerson::Input(&P,&PC));PC=APlayerController();Frame();CHECK(!On&&P.RiggerView==0);
     std::printf("game code passed\n");
 }
 '''
-STUBS=('CoreMinimal.h','Tide.h','Templates/Function.h','Components/PoseableMeshComponent.h','Components/SkinnedMeshComponent.h','Engine/SkinnedAsset.h',
+STUBS=('CoreMinimal.h','Tide.h','Templates/Function.h','Components/PoseableMeshComponent.h','Components/SkinnedMeshComponent.h','Components/SkeletalMeshComponent.h','ProceduralMeshComponent.h','Engine/SkinnedAsset.h',
     'Engine/World.h','GameFramework/PlayerController.h','InputCoreTypes.h','Misc/CommandLine.h','Misc/Parse.h')
 with tempfile.TemporaryDirectory() as T:
     T=Path(T);jobs=[]

@@ -7,6 +7,7 @@
 #include "ThirdPersonView.h"
 #include "Tide.h"
 #include "Components/PoseableMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SkinnedMeshComponent.h"
 #include "Engine/SkinnedAsset.h"
 #include "Engine/World.h"
@@ -14,6 +15,7 @@
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "ProceduralMeshComponent.h"
 
 #if !UE_BUILD_SHIPPING
 bool TorridThroughLoupe(const ATidePawn* P);
@@ -56,6 +58,11 @@ namespace ThirdPerson
             // The body
             TWeakObjectPtr<const USkinnedAsset> Shape;
             FRig Rig;TArray<FTransform> Rest;bool Fits=false;
+            // Who is left out of the picture because they stand in the camera's way
+            struct FStander{TWeakObjectPtr<USceneComponent> Root;TWeakObjectPtr<const UPrimitiveComponent> Shell;bool Out=false;};
+            TArray<FStander> People,Machines;  // characters with a skeleton, and what the street's works send out
+            TArray<bool> Citizens;
+            uint64 Counted=0,Swept=0;          // frames
         };
         FState& State(const ATidePawn* P)
         {
@@ -154,8 +161,76 @@ namespace ThirdPerson
                 if(const int32 Up=Ref.GetParentIndex(I);Up!=INDEX_NONE)Out[I]=Out[I]*Out[Up];
         }
         FTransform Standing(const ATidePawn* P,double Heading){return FTransform(FRotator(0.,Heading,0.),P->RiggerOrigin);}
+        // Not drawn for the player, whatever their own animation says about being visible. The shadow stays.
+        void Draw(UPrimitiveComponent* C,bool Out){C->SetOwnerNoSee(Out);C->SetCastHiddenShadow(Out);}
+        void Draw(USceneComponent* Root,bool Out)
+        {
+            TArray<USceneComponent*> Parts;Root->GetChildrenComponents(true,Parts);Parts.Add(Root);
+            for(USceneComponent* One:Parts)if(auto* C=Cast<UPrimitiveComponent>(One))Draw(C,Out);
+        }
+        void DrawCitizen(ATidePawn* P,int32 I,bool Out)
+        {
+            // Pil1 and Pil10 must never share a prefix. The islands' people are the Bays.
+            for(const TCHAR* const Kind:{TEXT("Pil"),TEXT("Bay")})
+            {
+                const FString Id=FString(Kind)+FString::FromInt(I);
+                for(auto& Pair:P->Shapes)
+                    if(Pair.Value&&Pair.Key.StartsWith(Id)&&Pair.Key.Len()>Id.Len()&&!FChar::IsDigit(Pair.Key[Id.Len()]))Draw(Pair.Value.Get(),Out);
+            }
+        }
+        // Everyone back in the picture.
+        void Return(ATidePawn* P,FState& S)
+        {
+            for(int32 I=0;I<S.Citizens.Num();++I)if(S.Citizens[I]){DrawCitizen(P,I,false);S.Citizens[I]=false;}
+            for(auto* List:{&S.People,&S.Machines})for(auto& One:*List)
+            {
+                if(One.Out&&One.Root.IsValid())Draw(One.Root.Get(),false);
+                One.Out=false;
+            }
+        }
+        // Leaves out whoever stands between the camera and the character, or so near the camera that they fill the picture.
+        void Sweep(ATidePawn* P,FState& S,const FVector& At,const FVector& Way)
+        {
+            S.Swept=GFrameCounter;
+            const V Eye=Swap(At),Dir=Swap(Way),Middle=Swap(P->RiggerOrigin+FVector(0.,0.,130.));
+            S.Citizens.SetNumZeroed(P->StreetPeople.Num());
+            for(int32 I=0;I<S.Citizens.Num();++I)
+            {
+                const FVector Head=P->StreetPeople[I]; // between the eyes
+                const bool Out=InTheWay({Swap(Head-FVector(0.,0.,162.)),Head.Z+18.,25.},Eye,Middle,Dir,S.Citizens[I]);
+                if(Out!=S.Citizens[I]){DrawCitizen(P,I,Out);S.Citizens[I]=Out;}
+            }
+            if(!S.Counted||GFrameCounter>=S.Counted+30)
+            {
+                S.Counted=GFrameCounter;
+                TArray<USkeletalMeshComponent*> All;P->GetComponents(All);
+                S.People.RemoveAll([](const FState::FStander& One){return !One.Root.IsValid();});
+                for(USkeletalMeshComponent* C:All)
+                    if(!C->LeaderPoseComponent.IsValid()&&!S.People.ContainsByPredicate([C](const FState::FStander& One){return One.Root.Get()==C;}))
+                        S.People.Add({C,C});
+            }
+            auto Sort=[&](FState::FStander& One,double Least,double Widest)
+            {
+                USceneComponent* Root=One.Root.Get();const UPrimitiveComponent* Shell=One.Shell.Get();
+                if(!Root||!Shell)return;
+                const FBoxSphereBounds& Box=Shell->Bounds;
+                const double Tall=Box.BoxExtent.Z*2.;
+                // Guns and hands are not tall enough to be somebody, and the character's own layers stand where the character does.
+                bool Out=Shell->IsVisible()&&Tall>Least&&Tall<420.&&FVector::Dist2D(Root->GetComponentLocation(),P->RiggerOrigin)>40.;
+                if(Out)
+                {
+                    const FBody Body{Swap(FVector(Box.Origin.X,Box.Origin.Y,Box.Origin.Z-Box.BoxExtent.Z)),Box.Origin.Z+Box.BoxExtent.Z,
+                        FMath::Clamp(FMath::Min(Box.BoxExtent.X,Box.BoxExtent.Y),18.,Widest)};
+                    Out=InTheWay(Body,Eye,Middle,Dir,One.Out);
+                }
+                if(Out!=One.Out){Draw(Root,Out);One.Out=Out;}
+            };
+            for(auto& One:S.People)Sort(One,120.,28.);
+            for(auto& One:S.Machines)Sort(One,60.,60.);
+        }
         void Leave(ATidePawn* P,FState& S)
         {
+            Return(P,S);
             S.Eye.Woken=false;S.Up=S.Low=0;S.Posed=false;
             if(P->RiggerView==View)P->RiggerView=0;
         }
@@ -164,6 +239,8 @@ namespace ThirdPerson
     bool Input(ATidePawn* P,APlayerController* PC)
     {
         FState& S=State(P);
+        // Whatever took the camera away did not ask. Nobody may stay out of its picture.
+        if(S.Swept&&GFrameCounter>S.Swept+1){S.Swept=0;Return(P,S);}
         const bool Pad=PC->IsInputKeyDown(EKeys::Gamepad_LeftThumbstick)&&PC->WasInputKeyJustPressed(EKeys::Gamepad_RightThumbstick);
         if((!Pad&&!PC->WasInputKeyJustPressed(EKeys::F2))||P->State!=EPage::Walk||P->bFilm||P->bCamera)return false;
         if(!S.Loaded)
@@ -180,6 +257,13 @@ namespace ThirdPerson
     }
     void Ready(ATidePawn* P){State(P).Loaded=true;}
     bool Showing(const ATidePawn* P){return P->RiggerView==View;}
+    void Machine(ATidePawn* P,USceneComponent* Root,const UPrimitiveComponent* Shell)
+    {
+        FState& S=State(P);
+        if(!Root||!Shell)return;
+        S.Machines.RemoveAll([](const FState::FStander& One){return !One.Root.IsValid();});
+        if(!S.Machines.ContainsByPredicate([Root](const FState::FStander& One){return One.Root.Get()==Root;}))S.Machines.Add({Root,Shell});
+    }
     float Sight(const ATidePawn* P,FVector& At,FRotator& Angle)
     {
         if(!Showing(P))return 0;
@@ -188,7 +272,7 @@ namespace ThirdPerson
     }
     bool Armed(const ATidePawn* P){return Showing(P)&&Trial(P)&&SteamGun::Loads(P->Bell.Weapon);}
 
-    bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov,bool Indoors,TFunctionRef<bool(const FVector&)> Free)
+    bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov,bool Indoors,TFunctionRef<bool(const FVector&,bool Posts)> Free)
     {
         FState& S=State(P);
         const double Dt=P->GetWorld()->GetDeltaSeconds();
@@ -208,7 +292,7 @@ namespace ThirdPerson
         L.Rush=FMath::SmoothStep(320.,500.,S.Speed);
         L.Depth=Depth(P,S,At,Look.Vector());
         L.Still=P->Prefs[3]!=0;
-        const FShot Shot=S.Eye.Step(L,[&](const V& From,const V& Step,double Reach)
+        const FShot Shot=S.Eye.Step(L,[&](const V& From,const V& Step,double Reach,bool Posts)
         {
             const FVector A=Swap(From),Way=Swap(Step);
             constexpr double Stride=12;
@@ -216,10 +300,10 @@ namespace ThirdPerson
             while(Clear<Reach)
             {
                 const double Next=FMath::Min(Reach,Clear+Stride);
-                if(!Free(A+Way*Next))
+                if(!Free(A+Way*Next,Posts))
                 {
                     double Open=Clear,Wall=Next;
-                    for(int32 I=0;I<4;++I){const double Mid=.5*(Open+Wall);(Free(A+Way*Mid)?Open:Wall)=Mid;}
+                    for(int32 I=0;I<4;++I){const double Mid=.5*(Open+Wall);(Free(A+Way*Mid,Posts)?Open:Wall)=Mid;}
                     return Open;
                 }
                 Clear=Next;
@@ -227,7 +311,7 @@ namespace ThirdPerson
             return Reach;
         });
         // Backed into a corner the head would fill the picture. Look out of the character's own eyes until there is room.
-        if(Shot.Close){P->RiggerView=0;S.Posed=false;return false;}
+        if(Shot.Close){Return(P,S);P->RiggerView=0;S.Posed=false;return false;}
         P->RiggerView=View;S.Look=Look;S.Lens=float(Shot.Fov);
         // Recoil, blows and dodges. The sway of a walking head stays with first person.
         const FRotator Shake=Trial(P)?(Angle-Look).GetNormalized():FRotator::ZeroRotator;
@@ -244,6 +328,7 @@ namespace ThirdPerson
             At=Middle-Angle.Vector()*265.;
         }
 #endif
+        Sweep(P,S,At,Angle.Vector());
         return true;
     }
     bool Camera(ATidePawn* P,FVector& At,FRotator& Angle,float& Fov)
@@ -253,7 +338,7 @@ namespace ThirdPerson
         P->RiggerOrigin=FVector(Eye.X,Eye.Y,Eye.Z+P->Quiet*47.-167.);
         P->RiggerYaw=P->View.Yaw;
         FVector Seat=Eye;
-        const bool On=Camera(P,Seat,Angle,Fov,P->bCity&&P->Upstairs(),[P](const FVector& Spot)
+        const bool On=Camera(P,Seat,Angle,Fov,P->bCity&&P->Upstairs(),[P](const FVector& Spot,bool)
         {
             const FVector2D Flat(Spot);
             if(P->bCity)return P->StreetMove(Flat,Flat).Equals(Flat,.1);

@@ -280,7 +280,8 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         const bool Indoors=R.Floor>=0;
         const V Foot=Indoors?R.In:R.Here;
         const Z Seat=At;
-        if(ThirdPerson::Camera(this,At,Angle,Fov,Indoors,[&](const FVector& Spot){return R.Allowed(Foot+V(Spot-Seat)*.01,Indoors);}))return;
+        for(auto& Job:R.Jobs)if(Job.Active)ThirdPerson::Machine(this,Job.Root,Job.Body);
+        if(ThirdPerson::Camera(this,At,Angle,Fov,Indoors,[&](const FVector& Spot,bool Posts){return R.Allowed(Foot+V(Spot-Seat)*.01,Indoors,Posts);}))return;
     }
     else if(ThirdPerson::Showing(this))RiggerView=0;
 #endif

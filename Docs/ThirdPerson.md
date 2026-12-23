@@ -16,7 +16,8 @@ It needs the full character, which today loads only with `-HandsStudy -Rigger -W
 
 - **The rules never see the camera.** A shot leaves along the player's own eye line exactly as in first person. The camera turns so that the crosshair lies on that line where it meets the target. Every moth or cicada ahead counts, the nearer the line the more, so the picture does not twitch as a flock crosses. With none, it is the wall behind, or 12 m when no gun is out.
 - **The gun never leaves the hand.** Guns are drawn before the body is posed, so `Settle` moves the gun to the final hand before anything is rendered. The clip, kick, trigger and reload times are the gun's own.
-- **The camera never goes through a wall.** It comes in at once and goes out gently. Beside a wall on the right it moves over the head or to the other shoulder. With under 40 cm of room it shows first person until there is 72 cm.
+- **The camera never goes through a wall.** It comes in at once and goes out gently. Beside a wall on the right it moves over the head or to the other shoulder. With under 40 cm of room it shows first person until there is 72 cm. A street post never pulls it in: the camera moves over the head to see past it.
+- **People and street machines never fill the picture.** Whoever is within 35 cm of the camera, or stands between it and Oakum or the crosshair, is not drawn until they are clear. Their shadow stays, and nothing else in the game notices.
 - **Head movement: Still** turns the camera's glide off.
 
 The Sunbell, Crescent and Mallet of the trial (slots 1 to 3) have no fitted grip. The street test has only the steam guns; in the bell, choosing one of the three shows first person until a steam gun is chosen again.
@@ -46,7 +47,9 @@ Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is th
 
 ## Not done
 
-- Nobody has seen it in the game yet. It has run only in the tests and in Blender.
+- It was built and filmed on 23 December 2026. Those films showed three faults: people passing through the camera, a flip to first person beside a post, and the sleeve flashing cyan with each shot. The fixes pass the tests but have not been built or filmed.
+- Nobody has played it by hand. Feet sliding has not been judged.
+- In a reload the left hand arrives within about four frames, and its fingers seem to pass through the Capstan's hopper.
 - The body has no crouch, so sneaking lowers the camera and not Oakum.
 - From the shoulder camera Oakum's back hides most of a reload.
 

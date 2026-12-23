@@ -54,7 +54,9 @@ namespace ThirdPerson
         FSpring Side,Back,Up,Lens,Trail[2],Height;     // Trail: the camera is left behind by a start and catches up at a stop
         double Meet=1/Plain,Free=1e9,FreeSide=1e9;
         V Last;bool Woken=false,Close=false;
-        // Room(From,Step) tells how far, in cm, a point can go from From along the flat unit vector Step, up to Most.
+        // Room(From,Step,Most,Posts) tells how far, in cm, a point can go from From along the flat unit vector Step, up to Most.
+        // Without Posts, street posts are air. The camera looks for a shoulder clear of them, but one never pulls it in: walking past
+        // a post would otherwise throw the camera into the character's head and out again.
         template<class FRoom> FShot Step(const FLook& L,FRoom&& Room)
         {
             const double Dt=Clamp(L.Dt,0,.1);
@@ -81,32 +83,32 @@ namespace ThirdPerson
             // The glide first, held to where the air is clear, then out to the shoulder, then back along the view.
             V Glide{Trail[0].X,Trail[1].X,0};
             const double Slide=Size(Glide);
-            if(Slide>.01)Neck=Neck+Glide*(Clamp(Room(Neck,Glide*(1/Slide),Slide+Skin)-Skin,0,Slide)/Slide);
+            if(Slide>.01)Neck=Neck+Glide*(Clamp(Room(Neck,Glide*(1/Slide),Slide+Skin,false)-Skin,0,Slide)/Slide);
             const double Level=std::sqrt(Dir.X*Dir.X+Dir.Y*Dir.Y);
             // Behind the head the camera looks over it.
             auto Over=[&](double Across){return Neck+Right*Across+V{0,0,Up.X+Crown*(1-std::fmin(1.,std::fabs(Across)/Side.X))};};
-            auto Clear=[&](const V& From)
+            auto Clear=[&](const V& From,bool Posts)
             {
                 double Span=Back.X;
                 // The picture has width, so a wall met at a slant must clear both edges of it.
                 if(Level>.02)for(double Edge:{0.,-Girth,Girth})
-                    Span=std::fmin(Span,std::fmax(0.,Room(From+Right*Edge,V{-Flat.X,-Flat.Y,0},Span*Level+Skin)-(Edge==0?Skin:0))/Level);
+                    Span=std::fmin(Span,std::fmax(0.,Room(From+Right*Edge,V{-Flat.X,-Flat.Y,0},Span*Level+Skin,Posts)-(Edge==0?Skin:0))/Level);
                 // Looking up lowers the camera to the street, looking down lifts it to the ceiling.
                 if(Dir.Z>.02)Span=std::fmin(Span,std::fmax(0.,From.Z-L.Floor-22)/Dir.Z);
                 if(Dir.Z<-.02)Span=std::fmin(Span,std::fmax(0.,L.Ceiling-14-From.Z)/-Dir.Z);
                 return Span;
             };
-            const double Open=Clamp(Room(Neck,Right,Side.X+Skin)-Skin,0,Side.X);
+            const double Open=Clamp(Room(Neck,Right,Side.X+Skin,false)-Skin,0,Side.X);
             // Walking along a wall on the right leaves no room behind that shoulder. Then over the head, or over the other one.
-            double Want=Open,Best=Clear(Over(Open));
+            double Want=Open,Best=Clear(Over(Open),true);
             if(Best<Roomy&&Best<Back.X-1)
             {
-                const double Left=-Clamp(Room(Neck,Right*-1,Side.X+Skin)-Skin,0,Side.X);
-                for(double Try:{0.,Left})if(const double Span=Clear(Over(Try));Best<Roomy&&Span>Best+15){Best=Span;Want=Try;}
+                const double Left=-Clamp(Room(Neck,Right*-1,Side.X+Skin,false)-Skin,0,Side.X);
+                for(double Try:{0.,Left})if(const double Span=Clear(Over(Try),true);Best<Roomy&&Span>Best+15){Best=Span;Want=Try;}
             }
             FreeSide=std::fmin(Open,FreeSide>1e8?Want:FreeSide+(Want-FreeSide)*(1-std::exp(-6*Dt)));
             const V Shoulder=Over(FreeSide);
-            const double Span=Clear(Shoulder);
+            const double Span=Clear(Shoulder,false);
             // In at once, so a wall is never seen from inside. Out gently.
             Free=Span<Free?Span:Free+(Span-Free)*(1-std::exp(-4*Dt));
             Close=Close?Free<Found:Free<Lost;
@@ -118,6 +120,30 @@ namespace ThirdPerson
             return S;
         }
     };
+
+    // Someone the camera would look through or whose head would fill the picture: an upright cylinder, in world cm.
+    struct FBody{V Foot;double Top=0,Girth=0;};
+    constexpr double Veil=35;                          // cm between the camera and someone's side. Any nearer and they are not drawn
+    // Whether to leave them out. Middle is the character's chest, Dir the way the camera looks. Was: they are out already, so
+    // they come back a little later than they went and do not flicker.
+    inline bool InTheWay(const FBody& B,const V& Camera,const V& Middle,const V& Dir,bool Was)
+    {
+        const double More=Was?14:0;
+        const V Axis{B.Foot.X-Camera.X,B.Foot.Y-Camera.Y,0};
+        if(Camera.Z<B.Top+22+More&&Camera.Z>B.Foot.Z-22-More&&Size(Axis)<B.Girth+Veil+More)return true;
+        // Between the camera and the character, or in front of the crosshair before the character's own distance.
+        const V Body=Middle-Camera;
+        for(const V& Line:{Body,Dir*std::fmax(0.,Dot(Body,Dir))})
+        {
+            const double Long=Line.X*Line.X+Line.Y*Line.Y;
+            if(Long<1)continue;
+            const double T=(Axis.X*Line.X+Axis.Y*Line.Y)/Long;
+            if(T<0||T>(Was?.85:.75))continue;           // beside the character they are company, not in the way
+            const double Miss=Size(V{Axis.X-Line.X*T,Axis.Y-Line.Y*T,0}),High=Camera.Z+Line.Z*T;
+            if(Miss<B.Girth+More&&High<B.Top+8+More&&High>B.Foot.Z-More)return true;
+        }
+        return false;
+    }
     // A shot flies from the first-person muzzle, straight to what the crosshair marks. How much of the way over to this view's
     // muzzle its streak is drawn, after so many cm of flight. A straight fade keeps the streak straight.
     inline double Join(double Flown){return Clamp(1-Flown/Plain,0,1);}

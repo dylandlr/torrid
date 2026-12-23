@@ -586,8 +586,9 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     {
         FlashLight->SetRelativeLocation(B.Shard>.28f?B.Burst:Outside?Muzzle+Angle.Vector()*45:HandAt+Angle.Vector()*65);
         FlashLight->SetLightColor(B.Shard>.28f||B.Weapon%2?FLinearColor(1,.24f,.055f):FLinearColor(.1f,.75f,1));
-        // The steady part lights the gun before the player's own eye. From outside it would only tint the sleeve.
-        FlashLight->SetIntensity(B.Active&&!B.Result?(Outside?0:180)+2000*Progress*Progress+1100*B.Cast+1100*B.Shard:0);
+        // The steady part and the flash of a shot light the gun before the player's own eye. From outside they only paint the sleeve
+        // cyan, and the steam at the muzzle shows the shot.
+        FlashLight->SetIntensity(B.Active&&!B.Result?(Outside?0:180+2000*Progress*Progress)+1100*B.Cast+1100*B.Shard:0);
     }
 }
 

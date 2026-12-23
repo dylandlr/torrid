@@ -972,7 +972,7 @@ struct FRun
         }
         return false;
     }
-    bool Allowed(V Q,bool Indoors)const
+    bool Allowed(V Q,bool Indoors,bool Posts=true)const
     {
         if(!Indoors && !Cab && CoachBlocks(Q))return false;
         if(Indoors)
@@ -986,7 +986,8 @@ struct FRun
         {
             const FBrick& B=Pair.Value;
             if(B.LOD<1 || (B.Site-Q).SizeSquared()>156*156)continue;
-            for(auto& O:B.Solid)if(O.Contains(Q))return false;
+            // A post is no thicker than 48 cm, and 22 cm of room for a walker is added on each side.
+            for(auto& O:B.Solid)if(O.Contains(Q) && (Posts || O.Half.GetMax()>.46))return false;
         }
         return true;
     }
