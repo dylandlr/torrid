@@ -20,14 +20,15 @@ def rot(axis, deg):
     return np.array([[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s], [z * x * C - y * s, z * y * C + x * s, c + z * z * C]])
 
 
-def kick(shots, t, back, rise, W=19, Z=.7, G=.437):
+def kick(shots, t, back, rise, Wr, Zr, W=19, Z=.7, G=.437):
     """SteamGun::FKick, sampled at the frame times."""
+    q = np.sqrt(1 - Zr * Zr); peak = np.exp(-Zr / q * np.arctan2(q, Zr))      # of a spring let go at speed Wr
     b = br = r = rr = 0.0; out = []; k = 0; last = t[0]
     for now in t:
-        while k < len(shots) and shots[k] <= now + 1e-6: br += back * W / G; rr += rise * W / G; k += 1
+        while k < len(shots) and shots[k] <= now + 1e-6: br += back * W / G; rr += rise * Wr / peak; k += 1
         left = now - last; last = now
         while left > 1e-9:
-            h = min(left, 1 / 480); left -= h; br += (-W * W * b - 2 * Z * W * br) * h; b += br * h; rr += (-W * W * r - 2 * Z * W * rr) * h; r += rr * h
+            h = min(left, 1 / 480); left -= h; br += (-W * W * b - 2 * Z * W * br) * h; b += br * h; rr += (-Wr * Wr * r - 2 * Zr * Wr * rr) * h; r += rr * h
         out.append((b, r))
     return np.array(out)
 
@@ -53,10 +54,10 @@ def main():
     ev = {g['name']: g for g in json.load(open(EVENTS))['guns']}['Black Lacquer' if a.gun == 'lacquer' else 'Capstan']; cap = a.gun == 'capstan'
     t = np.arange(int(a.seconds * a.fps)) / a.fps; gap, lead = ev['interval'], ev['lead']
     shots = [.8 + gap * i for i in range(5)] + [2.6] if cap else [.8, 1.6, 1.6 + gap, 1.6 + 2 * gap]
-    K = kick(shots, t, .39 if cap else 1.27, 1.6 if cap else 6.0)
+    K = kick(shots, t, *((.39, 3.2, 9, .85) if cap else (1.27, 15.0, 11, .72)))
     # Idle sway of the hand, then a quick turn to one side and back, to see the liquid answer.
     swing = 16 * (ease(t, 3.0, 3.25) - ease(t, 3.55, 3.85)); roll = 9 * (ease(t, 3.0, 3.25) - ease(t, 3.55, 3.85))
-    base = np.eye(3) if a.view != 'hand' else rot([0, 0, 1], 8 if cap else 4.5) @ rot([0, 1, 0], -2.5 if cap else -3.2) @ rot([1, 0, 0], 3 if cap else 5)
+    base = np.eye(3) if a.view != 'hand' else rot([0, 0, 1], 8 if cap else 2.2) @ rot([0, 1, 0], -2.5 if cap else -1) @ rot([1, 0, 0], 3 if cap else 5)
     axes, origin = [], []
     for i, now in enumerate(t):
         R = rot([0, 0, 1], swing[i] + .5 * np.sin(1.7 * now)) @ rot([0, 1, 0], -K[i, 1] - .4 * np.sin(2.3 * now)) @ rot([1, 0, 0], roll[i]) @ base; axes.append(R.T.ravel())      # rows: the gun's X, Y, Z in the world
@@ -79,14 +80,17 @@ def main():
             add((x, 9.4, -1.85), [2.0, 2.02, 4.1], 2, 'clip', 'vial', dict(stir=1, Level=3.9 - 7.3 * (1 - left), Glow=left, Heat=np.where(t < mine, 0, 1.3 * np.exp(-np.maximum(t - mine, 0) / .05)), Drop=0 * t, off=(t > mine + .5)), colour=TEAL)
     def gl(R, o):      # gun frame (X, Y left, Z up) to glTF (X, Y up, Z right), column order
         C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); M = np.eye(4); M[:3, :3] = C @ R @ C.T; M[:3, 3] = C @ o; return M.T.ravel().tolist()
-    views = {'lacquer': dict(close=((.045, .035, -.175), (.030, -.004, .0)), side=((.02, .02, -.50), (.02, -.01, 0)), muzzle=((.30, .16, -1.25), (.50, .02, 0)), hit=((WALL - .85, .10, -.55), (WALL, .0, 0)), hand=((-.245, .064, -.080), (.70, .064, -.080))),
-             'capstan': dict(close=((-.060, .050, -.125), (-.080, .017, 0)), side=((-.05, .05, -.40), (-.06, 0, 0)), muzzle=((.30, .16, -1.25), (.45, .0, 0)), hit=((WALL - .85, .10, -.55), (WALL, .0, 0)), left=((-.05, .06, -.17), (-.075, .015, 0)), hand=((-.42, .072, -.095), (.6, .072, -.095)))}
+    views = {'lacquer': dict(close=((.045, .035, -.175), (.030, -.004, .0)), side=((.02, .02, -.50), (.02, -.01, 0)), muzzle=((.30, .16, -1.25), (.50, .02, 0)), hit=((WALL - .85, .10, -.55), (WALL, .0, 0)), hand=((-.305, .086, -.082), (.70, .086, -.082))),
+             'capstan': dict(close=((-.060, .050, -.125), (-.080, .017, 0)), side=((-.05, .05, -.40), (-.06, 0, 0)), muzzle=((.30, .16, -1.25), (.45, .0, 0)), hit=((WALL - .85, .10, -.55), (WALL, .0, 0)), left=((-.05, .06, -.17), (-.075, .015, 0)), hand=((-.465, .072, -.10), (.6, .072, -.10)))}
     eye, look = views[a.gun][a.view]; eye = np.array(eye)
     C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); mouth = np.array([.077, 0, -.0174] if cap else [.18, 0, 0]); speed = 168.5 if cap else 166.0
     def put(R, o): M = np.eye(4); M[:3, :3] = C @ R; M[:3, 3] = C @ o; return M.T.ravel().tolist()
     fired = []
     for n, s0 in enumerate(shots):
-        i = min(int(np.ceil(s0 * a.fps - 1e-6)), len(t) - 1); R = axes[max(i - 1, 0)].reshape(3, 3).T; o = origin[max(i - 1, 0)] + R @ mouth; fired.append((s0, R, o, splash(n + 1) if cap else None))
+        i = min(int(np.ceil(s0 * a.fps - 1e-6)), len(t) - 1); R = axes[max(i - 1, 0)].reshape(3, 3).T; o = origin[max(i - 1, 0)] + R @ mouth
+        if a.view == 'hand':                                      # the shot goes where the eye looks, however the gun is held
+            x = C.T @ (eye + [15, 0, 0]) - o; x /= np.linalg.norm(x); y = np.cross([0, 0, 1.0], x); y /= np.linalg.norm(y); R = np.stack([x, y, np.cross(x, y)], 1)
+        fired.append((s0, R, o, splash(n + 1) if cap else None))
     def around(now):
         out = []
         for n, (s0, R, o, d) in enumerate(fired):

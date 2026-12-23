@@ -33,21 +33,21 @@ float4 GsMuzzle(GS_VOLUME float3 E,float3 D,float Limit,float Age,float Life,flo
         const int STEPS=28;
         // Moments lie closer together early on: moment = 47 sqrt(time/.45 s). Real steam is two thirds of a metre out 7 ms after the shot, before a
         // screen has shown one frame of it, and too thin to see after a tenth of a second. So it is shown slowed down: it leaves the barrel over about
-        // five frames, and half a second after the shot it stands where the solver has it after .13 s.
-        float Moment=34.*(1.-exp(-Age/.35)),Step=(h.y-h.x)/float(STEPS),t=h.x+Step*OzHash(D*913.+Seed);
+        // five frames, hangs thick for a quarter of a second near where the solver has it after 15 ms, and only then thins out.
+        float Moment=8.*(1.-exp(-Age/.07))+17.*smoothstep(.20,.80,Age),Step=(h.y-h.x)/float(STEPS),t=h.x+Step*OzHash(D*913.+Seed);
         // Small curls the solver's cells are too big for. They ride outward with the jet and slow down as it does.
-        float Go=.9*(1.-exp(-Age*9.)),Fade=saturate((Life-Age)/(.35*Life))*(1.+3.5*smoothstep(.10,.45,Age));
+        float Go=.9*(1.-exp(-Age*9.))+.30*Age,Fade=saturate((Life-Age)/(.35*Life))*(1.+3.*smoothstep(.05,.25,Age)),Late=smoothstep(.03,.12,Age);
         for(int i=0;i<STEPS;i++)
         {
             float3 p=E+D*t;
             float3 q=GsCloud(GS_PASS p,Moment);
             if(q.x>.02)
             {
-                float3 r=float3(p.x-Go,p.y,p.z)+Seed;
+                float3 r=float3(p.x-Go,p.y,p.z-.22*Age)+Seed;
                 float n=OzNoise(r*34.)*.6+OzNoise(r*83.+7.)*.4;
-                float Fog=q.x*lerp(1.,smoothstep(.22,.74,n)*1.7,saturate(Age*40.)*.85)*Thick*Fade;
+                float Fog=q.x*lerp(1.,smoothstep(lerp(.22,.36,Late),.74,n)*1.7,saturate(Age*40.)*lerp(.85,.97,Late))*Thick*Fade*lerp(1.,.25,Late*smoothstep(.18,.55,p.x));
                 float Take=1.-exp(-Fog*Step);
-                Grey+=Clear*Take*lerp(q.y,1.,.12);Warm+=Clear*Take*q.z;Clear*=1.-Take;
+                Grey+=Clear*Take*lerp(q.y,1.,.12)*lerp(1.,saturate(.30+1.25*n),Late);Warm+=Clear*Take*q.z;Clear*=1.-Take;
             }
             Warm+=Clear*q.z*Step*1.5*saturate(Fade);
             t+=Step;
@@ -67,10 +67,10 @@ float4 GsMuzzle(GS_VOLUME float3 E,float3 D,float Limit,float Age,float Life,flo
         float k2=max(-dot(e2,d2)/dot(d2,d2),0.);float3 o2=e2+d2*k2;float w2=.0062*(1.-.08*f);
         Bone+=(exp(-dot(o,o)/(w*w))*step(k,Limit)+.35*exp(-dot(o2,o2)/(w2*w2))*step(k2,Limit))*(1.-.11*f);
     }
-    // The jet points at whatever is being shot at. Once it has left the barrel it never hides more than half of that, and what is left of it is
-    // drawn thicker than the solver has it, so that a thin haze hangs on for half a second.
+    // The jet points at whatever is being shot at. So its far end, which lies over the target, thins out first, and the thick part hangs by the
+    // barrel. After that a haze, drawn thicker than the solver has it, hangs on until half a second after the shot.
     float Cover=1.-Clear;
-    return float4(Grey/max(Cover,1e-3),Warm,Bone*Push,Cover*lerp(1.,.48,smoothstep(.02,.12,Age)));
+    return float4(Grey/max(Cover,1e-3),Warm,Bone*Push,Cover*lerp(.92,.55,smoothstep(.20,.45,Age)));
 }
 // The thin line of damp air a shot leaves behind it. Frame: X along the flight in metres from the muzzle. Long: how far it has flown.
 float GsWake(float3 E,float3 D,float Limit,float Long,float Age,float Speed)
