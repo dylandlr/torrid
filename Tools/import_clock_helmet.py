@@ -10,12 +10,12 @@ SRC = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_e9')
 DEST = '/OakumClockHelmet'
 SKELETON_FROM = '/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_Base.SK_Rigger_Base'
 EXPECT = {  # SHA-256 prefixes given by the coordinator
-    'SK_Helmet_LOD0.fbx': 'b69e81ce3948', 'SK_Helmet_LOD1.fbx': '2d78aeb6b329', 'SK_Helmet_LOD2.fbx': 'ec303cde0340',
-    'T_Helmet_Color.png': '1b1656bd06b7', 'T_Helmet_Normal.png': 'af43941009ac', 'T_Helmet_ORM.png': '9c4cc281a68d',
-    'T_HelmetFar_Color.png': '0ce14ceead2b', 'T_HelmetFar_Normal.png': '21cfc76c4258', 'T_HelmetFar_ORM.png': '12309c93609a',
-    'T_HelmetLOD2_Color.png': 'b8504d2f7cef', 'T_HelmetLOD2_Normal.png': '17f58b8fa058', 'T_HelmetLOD2_ORM.png': '3ba1557fb2a4'}
+    'SK_Helmet_LOD0.fbx': 'f5a2938675de', 'SK_Helmet_LOD1.fbx': 'c9b1c2b85802', 'SK_Helmet_LOD2.fbx': 'e62265782efa',
+    'T_Helmet_Color.png': '6f260ece608a', 'T_Helmet_Normal.png': 'f187ee60e65e', 'T_Helmet_ORM.png': '6afd9c4ffbe0',
+    'T_HelmetFar_Color.png': '763f78c429fe', 'T_HelmetFar_Normal.png': 'eb9035ab88ee', 'T_HelmetFar_ORM.png': '41fdc2d594a4',
+    'T_HelmetLOD2_Color.png': '2313510e39f7', 'T_HelmetLOD2_Normal.png': '053c7d08edbc', 'T_HelmetLOD2_ORM.png': '753ebfcc9a1a'}
 TEXSETS = [('T_Helmet', 'LOD0'), ('T_HelmetFar', 'LOD1'), ('T_HelmetLOD2', 'LOD2')]
-TRIANGLES = [73122, 20775, 4991]
+TRIANGLES = [75042, 21031, 4991]
 LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.55'))      # agreed range 0.50 to 0.68
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log

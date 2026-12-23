@@ -22,7 +22,7 @@ State on 2026-12-23 ~10:25Z: helmet e8 is imported and checked in game (stills a
 4. Import: `powershell -ExecutionPolicy Bypass -File C:\Users\delar\Documents\ChatGPT\torrid-oakum\Tools\ImportClockHelmet.ps1`.
    - Writes `Saved\Logs\ClockHelmetImport.log`.
    - Success line: `CLOCKHELMET_OK`.
-   - It must report `skeleton package ... clean` and triangles per LOD of exactly 73122 / 20775 / 4991.
+   - It must report `skeleton package ... clean` and triangles per LOD of exactly 75042 / 21031 / 4991.
    - It updates the e8 assets in place: textures, mesh and lens material. It stops before saving if a texture still names its old source file.
    - Lens opacity is the material parameter `Opacity`, 0.55 by default. To try another value from 0.50 to 0.68, set `$env:TORRID_LENS_OPACITY` and import again.
    - If it reports a dirty non-plugin package, nothing of /Game was saved; report which one.
@@ -42,7 +42,7 @@ State on 2026-12-23 ~10:25Z: helmet e8 is imported and checked in game (stills a
 - The shell material is two-sided: the shell is an open surface, so its inside must draw behind the far lens.
 - The helmet picks its own LOD (the body has only one): LOD1 from about 4 m, LOD2 from about 10 m at the game's 78 degree view.
 - The head inside is the old hood layer's head: the full head with its back and sides pushed inwards, not cut. The open face (`Portrait`) has sculpted hair that pokes through the shell.
-- The hard edge behind the far lens in e8 was the outline of the face, seen past the temple. e9 adds leather eyecups for it.
+- The hard edge behind the far lens in e8 was the outline of the face, seen past the temple. e9 adds leather eyecups for it, ending in a padded suede lip.
 - The old hood's nape cushion stays, as it covers the cut edge of the body's neck. Its brow, cheek and crown pads would poke through, so the hood's leather takes masked material copies in `Materials/Nape` that draw only the nape. The originals are untouched.
 - The LOD needs both `bIgnoreLeaderPoseComponentLOD=true` and `bSyncAttachParentLOD=false`; measured LOD0 at 3 m, LOD1 at 8 m, LOD2 at 20 m.
 - Stills and clip: `python -B Tools/OakumMotion/ClockShots.py` (`--off` runs the same shots without `-ClockHelmet`).
