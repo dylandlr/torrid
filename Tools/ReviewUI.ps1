@@ -12,6 +12,8 @@ $Base = Join-Path $Root "Saved\TorridQA-$Run"
 $Kit = Join-Path $Root 'Docs\Interface'
 $Manifest = Get-Content -LiteralPath "$Kit\screens.json" -Raw -Encoding utf8 | ConvertFrom-Json
 if (!(Test-Path -LiteralPath $Exe)) {throw "Editor missing at $Exe"}
+# Git ignores the shop row, so a separate worktree lacks it until it is copied from the main checkout.
+if ($Set -ne 'Main' -and !(Test-Path -LiteralPath "$Root\Art\AshRow.study")) {throw 'Region screens need Art\AshRow.study. Copy it from the main checkout.'}
 if (Test-Path -LiteralPath $Base) {throw "Choose a new run identifier. Already present at $Base"}
 New-Item -ItemType Directory -Path $Base | Out-Null
 $Missing = @()
