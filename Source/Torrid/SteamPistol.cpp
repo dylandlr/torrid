@@ -6,6 +6,7 @@
 #include "SteamPistol.h"
 #include "SteamMove.h"
 #include "GunFX.h"
+#include "ShotSound.h"
 #include "SteamSound.h"
 #include "Tide.h"
 #include "TideAudio.h"
@@ -474,6 +475,7 @@ bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVec
     }
     static float Then=0;
     TorridGunAir(P,FMath::Clamp(P->Bell.Time-Then,0.f,.1f));Then=P->Bell.Time;
+    if(!P->bTest)TorridShotSound(P);
     Mirror.Rest(P,Drawn);
     return Drawn;
 }
