@@ -320,7 +320,7 @@ namespace GunFX
             if(Glow->IsVisible()!=On)Glow->SetVisibility(On);
             if(!On)LitAge=9;
         }
-        void Fire(const SteamShot::FShot& S,const FVector& From,const FVector& Way,int32 Slot)
+        void Fire(const ATidePawn* P,const SteamShot::FShot& S,const FVector& From,const FVector& Way,int32 Slot)
         {
             const bool G=Slot==Capstan;
             auto& Cloud=Muzzles[NextMuzzle++%UE_ARRAY_COUNT(Muzzles)];auto& Puff=Cloud.Puff;
@@ -372,7 +372,7 @@ namespace GunFX
                 // The shot has already flown for part of this frame. Its path is straight enough here to walk it back.
                 const auto& S=B.Shots[Serial%Shots];
                 const FVector Way=FVector(S.Way.X,S.Way.Y,S.Way.Z).GetSafeNormal();
-                Fire(S,Cm(S.At)-Way*S.Path*100+ThirdPerson::Aside(P,0),Way,S.Slot);
+                Fire(P,S,Cm(S.At)-Way*S.Path*100+ThirdPerson::Aside(P,0),Way,S.Slot);
             }
             for(auto& W:Wakes)
             {
