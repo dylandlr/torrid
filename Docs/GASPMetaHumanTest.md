@@ -390,3 +390,25 @@ dyl. Two housekeeping notes: `create_identity_from_mesh` refuses an explicit
 output name even when the path is empty, so use the default location; and
 an unfocused editor crawls at 3 fps until `bThrottleCPUWhenNotForeground` is
 switched off on the live settings object.
+
+### Step 6 closed (2026-12-23, 01:31Z and 01:41Z): both heads autorigged
+
+- `ID_SM_OrsoHead`: dyl pressed the autorig himself at 01:31Z (Epic account
+  portal sign-in, "Autorigging service executed", DNA applied in 4.7 s).
+- `ID_SM_OakumLeatherHead`: pressed by Claude at 01:41Z on dyl's "do this for
+  me"; the Epic session was still valid, so no sign-in or EULA appeared; the
+  service answered within seconds ("Apply DNA To Rig took 5.2 s").
+- Results, saved in the throwaway project under
+  `/Game/Workshop/GASPTest/MetaHuman/`: `SK_ID_SM_OrsoHead` and
+  `SK_ID_SM_OakumLeatherHead` (rigged skeletal meshes with embedded MetaHuman
+  DNA) plus their `_DNA` assets. Both identities read `AutoRigged` satisfied.
+- 5.9 specifics learned: the toolbar button is **Auto-Rig MetaHuman
+  Identity** (not "Mesh to MetaHuman"); it stays disabled until the identity
+  has a Body part with a body-type preset; a Body part added from Python must
+  be saved after `modify()` or it is lost on reload; an unfocused editor
+  throttles to 3 fps until `bThrottleCPUWhenNotForeground` is cleared on the
+  live `EditorPerformanceSettings` object (the ini key alone did not take).
+- Still open: the visual comparison of the two MetaHuman faces against the
+  38-control morph faces, and whether a MetaHuman face would ever ride on
+  Torrid's 64-bone body (it would need the MetaHuman face rig retargeted or
+  attached as a leader-pose child, the way the garments are).
