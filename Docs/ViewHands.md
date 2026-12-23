@@ -48,3 +48,7 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 The guns' arms are a separate pair and are not on this lens. A gun, its glass, its steam and its arms have to change together.
 
 To film the same walk before and after: `python Tools/view_film.py new` and `python Tools/view_film.py old --more=-LegacyView`.
+
+## Walls
+
+The hands are drawn at 0.35 scale from the eye, with the near plane at 3.5 cm instead of 10. They look the same, but stay in front of a wall. Seen in Unreal against a shop front, on the same walk: at full scale the left hand went into the wall, at 0.5 it still did in places, and at 0.35 with the old near plane the sleeves were cut open. With both changes only a post sticking out of the wall still covers a hand, in 2 of 30 frames looked at. No added flicker was found in one still street view; long open views have not been checked.
