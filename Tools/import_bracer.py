@@ -6,7 +6,7 @@ files. -CheckBracer opens the finished assets and checks them without saving.
 """
 import unreal as ue
 from pathlib import Path
-import sys,json,hashlib
+import sys,json,hashlib,re
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
 from materials import ED,GRAPH,MP,TC,TOOLS,props,save as keep
@@ -77,7 +77,10 @@ if not verify:
         mesh=read(target,ue.SkeletalMesh)
         cfg=editor.get_lod_build_settings(mesh,0);props(cfg,**keys);editor.set_lod_build_settings(mesh,0,cfg)
         slots=mesh.get_editor_property('materials')
-        for i,s in enumerate(slots):slots[i]=props(s.copy(),material_interface=read(worn[str(s.get_editor_property('material_slot_name'))],ue.Material))
+        for i,s in enumerate(slots):
+            # Blender numbers a name it already has: OC_Citizen.001 arrives as OC_Citizen_001.
+            tag=re.sub(r'_\d{3}$','',str(s.get_editor_property('material_slot_name')))
+            slots[i]=props(s.copy(),material_slot_name=tag,material_interface=read(worn[tag],ue.Material))
         props(mesh,materials=slots)
         ED.set_metadata_tag(mesh,'TorridSource',digests[name]);save(mesh)
 mesh=read(target,ue.SkeletalMesh)

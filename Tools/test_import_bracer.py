@@ -10,7 +10,7 @@ SLOTS=['OC_Citizen','OC_Edge','OC_Soot','OL_Buff','OL_Espresso','OL_Ecru','OL_Br
 
 def made(path):
     if '/T_' in path:return Texture2D(path)
-    return SkeletalMesh(path,skeleton='bones',materials=[Thing(material_slot_name=s) for s in SLOTS])
+    return SkeletalMesh(path,skeleton='bones',materials=[Thing(material_slot_name=s+'_001'*(s[:2]=='OC')) for s in SLOTS])
 def project():return {'/Game/Workshop/FirstPerson/SK_Hands':SkeletalMesh(skeleton='bones'),**{p:Material(p) for p in OWN}}
 def run(assets,command=''):
     def extend(ue,materials,did):
@@ -35,6 +35,7 @@ if __name__=='__main__':
         assert [p for p,_ in did['imported']]==[*MAPS,MESH] and did['saved']==[*MAPS,CLOTH,MESH] and not did['autosaved'],did
         assert all(p.startswith('/ThenarHands/') for p in did['saved'])
         assert [s.props['material_interface'].path for s in assets[MESH].props['materials']]==[CLOTH,*OWN]
+        assert [str(s.props['material_slot_name']) for s in assets[MESH].props['materials']]==SLOTS
         # Again, and the check: nothing imported or saved.
         for command in ('-Again','-CheckBracer'):
             did,error=run(assets,command);assert not error and not did['imported'] and not did['saved'] and not did['built'],error

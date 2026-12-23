@@ -36,7 +36,7 @@ if NECK:
                    'T_HelmetNeck_Color.png': '2febd6f74be1', 'T_HelmetNeck_Normal.png': 'cd569b203803', 'T_HelmetNeck_ORM.png': '9d18c33c25ca'})
     TEXSETS.append(('T_HelmetNeck', 'Neck'))
     TRIANGLES = [85487, 21906, 4932]
-SIZE = [19.55, 26.01, 37.22] if NECK else [20.14, 26.01, 35.43]     # cm
+SIZE = [19.56, 26.01, 37.10] if NECK else [20.14, 26.01, 35.43]     # cm
 LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.50'))      # agreed range 0.50 to 0.68
 LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.03'))  # the sky light tints the far lens through this
 LENS_WORDS = ('lens', 'glass', 'smoky')
