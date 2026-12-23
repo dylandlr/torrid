@@ -548,10 +548,15 @@ figure and the walk itself is not exercised here. A real locomotion test needs
 either collision on the street blocks or a scripted route that moves the
 character by hand, as the PIE test did.
 
-### Numbers, same flags both runs
+### Numbers, same flags both runs: a stationary, carried figure
 
 Midday, 1280x720 windowed, fixed 12 fps timestep, `-GASPNoShots`, 3,600
-frames, one figure beside the vendors. Wall time per frame reported by the
+frames, one figure beside the vendors. **Read these as the cost of a
+standing figure.** In both runs the figure is set down at each stop and holds
+an idle: the GASP one is carried with physics off (see above), so its
+motion-matching search runs against a near-zero trajectory and the locomotion
+databases are never exercised. The numbers do not show what GASP's motion
+matching costs during actual walking or running in play. Wall time per frame reported by the
 bench at each stop (mean ms; stop 0 includes loading and is left out of the
 average). Stray `UnrealEditor` pid 83312 (another thread's `-game` run from
 01:49Z, idle) was alive during every measurement; nothing else ran.
@@ -568,9 +573,11 @@ average). Stray `UnrealEditor` pid 83312 (another thread's `-game` run from
 | Skyline | 5.96 | 6.22 |
 | **Mean, stops 1 to 8** | **7.52** | **7.62** |
 
-One tenth of a millisecond apart, inside run-to-run noise: in Torrid's own
-frame the retargeted motion-matching figure costs no more than the procedural
-one. CSV profiles of both runs are kept beside the stills; their rows are
+One tenth of a millisecond apart, inside run-to-run noise, **for a stationary,
+teleported figure**: the retargeter, the garment layers and an idling
+motion-matching graph add nothing measurable to Torrid's frame. Whether GASP
+as a whole is affordable in play is still open; it needs a run where the
+figure actually walks and runs the route. CSV profiles of both runs are kept beside the stills; their rows are
 ragged (the profiler writes a varying column set), so the per-stop bench times
 above are the figures to quote.
 
