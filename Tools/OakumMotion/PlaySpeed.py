@@ -1,0 +1,83 @@
+"""Speed of Play Torrid as it starts now against the OakumLeather options with -ClockHelmet.
+
+python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum] [--check]
+Each run walks the same 60 second route (Source/Torrid/PlaySpeed.inl) at 1600x900, without captures or sound.
+Extra runs: "city" is Play Torrid with only -AshStairs -WideCity added, which separates the outfit's cost from the city's.
+Repeat names to average out the order, for example --runs now,oakum,oakum,now. Writes Saved/OakumMotion/<tag>/Speed.json.
+"""
+import argparse,csv,json,math,os,re,shutil,statistics,subprocess
+from datetime import datetime
+from pathlib import Path
+PROJECT=Path(__file__).resolve().parents[2]
+STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
+def options(name):
+    if name=='now':return []
+    if name=='city':return ['-AshStairs','-WideCity']
+    look=re.search(r'set "LOOK=(.*)"',(PROJECT/'Tools/Play OakumLeather.cmd').read_text()).group(1).split()
+    return [x for x in look if not x.lower().startswith(('-resx=','-resy=')) and x!='-windowed']+['-ClockHelmet']
+def command(name,user,log):
+    exe=Path(os.getenv('UE_ROOT','C:/Program Files/Epic Games/UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
+    same=['-PlaySpeed','-windowed','-ResX=1600','-ResY=900','-ForceRes','-RenderOffscreen','-Unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4',
+        '-NoSteam','-NoScreenMessages','-NoGamepad','-NoCrashDialog','-NoAnalytics','-DisablePlugins=ModelContextProtocol,XInputDevice',
+        '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False',
+        '-asynctexturecompilation=0','-asyncskeletalmeshcompilation=0',
+        '-ini:Engine:[SystemSettings]:r.PSOPrecaching=0,[SystemSettings]:r.ShaderCompiler.JobCacheDDC=0,[SystemSettings]:r.Streaming.MaxTempMemoryAllowed=192',
+        '-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)','-LocalDataCachePath='+str(PROJECT/'Saved/HandPreviewCache'),
+        '-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100,r.VSync 0,t.MaxFPS 0','-UserDir='+str(user),'-Abslog='+str(log)]
+    own=options(name)
+    return [str(exe),str(PROJECT/'Torrid.uproject'),'-game',*own,*[x for x in same if x not in own]]
+def cpu(pid):
+    r=subprocess.run(['powershell','-NoProfile','-Command',f'(Get-Process -Id {pid} -ErrorAction SilentlyContinue).TotalProcessorTime.TotalSeconds'],capture_output=True,text=True)
+    return float(r.stdout) if r.stdout.strip() else None
+def rank(v,q):return round(v[max(0,math.ceil(q*len(v))-1)],3)
+def times(rows):
+    out={'frames':len(rows)}
+    for key in ('frame_ms','game_ms','render_ms','gpu_ms'):
+        v=sorted(float(r[key]) for r in rows)
+        out[key]=dict(average=round(statistics.fmean(v),3),median=rank(v,.5),p95=rank(v,.95),p99=rank(v,.99),worst=round(v[-1],3))
+    return out
+def read(name,folder,code,busy):
+    log=(folder/'Torrid.log').read_text(errors='replace')
+    out=dict(run=name,exit=code,complete='PLAYSPEED complete' in log,stuck_editor_cpu_seconds=busy)
+    bad=[x.split(']')[-1].strip()[:220] for x in log.splitlines() if re.search(r'\bError: |Ensure condition failed|Fatal error|Failed to compile Material|missing usage flag',x)]
+    out['errors']=len(bad);out['error_lines']=list(dict.fromkeys(bad))[:20]
+    wait=re.search(r'PLAYSPEED start waited ([\d.]+) shader jobs (\d+)',log)
+    if wait:out['waited'],out['shader_jobs_at_start']=float(wait[1]),int(wait[2])
+    marks=[tuple(map(float,m)) for m in re.findall(r'PLAYSPEED mark (\d+) x (\S+) y (\S+) yaw (\S+) view (\d) used_mb (\d+) peak_mb (\d+)',log)]
+    out['route']=[m[:4] for m in marks]
+    if marks:out['memory_mb']=dict(start=marks[0][5],end=marks[-1][5],highest=max(m[5] for m in marks),peak_with_loading=marks[-1][6])
+    files=list(folder.rglob('PlaySpeed.csv'))
+    if files:
+        rows=list(csv.DictReader(files[0].open()))
+        out['all']=times(rows)
+        out['first_40s']=times([r for r in rows if float(r['seconds'])<40]);out['last_20s']=times([r for r in rows if float(r['seconds'])>=40])
+    return out
+def main():
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--runs',default='now,oakum',help='now, city or oakum, separated by commas')
+    p.add_argument('--check',action='store_true',help='print the commands and start nothing')
+    a=p.parse_args();names=a.runs.split(',')
+    if set(names)-{'now','city','oakum'}:p.error('runs are now, city or oakum')
+    dest=PROJECT/'Saved/OakumMotion'/(datetime.now().strftime('%Y%m%d-%H%M%S')+'-speed')
+    if a.check:
+        for n in names:print(n,subprocess.list2cmdline(command(n,dest/'Game',dest/'Torrid.log')),'\n')
+        return
+    result=dict(resolution='1600x900',note='Editor -game, offscreen, no sound, no frame cap. Not the packaged game.',runs=[])
+    for i,n in enumerate(names,1):
+        if shutil.disk_usage(PROJECT).free<25750*2**20:raise SystemExit('Less than 25,750 MB free: stopped before run %d'%i)
+        folder=dest/f'{i}-{n}';(folder/'Game').mkdir(parents=True)
+        before=cpu(STUCK);print('Running',n,folder,flush=True)
+        try:code=subprocess.run(command(n,folder/'Game',folder/'Torrid.log'),cwd=PROJECT,timeout=900,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode
+        except subprocess.TimeoutExpired:code='timeout'
+        after=cpu(STUCK)
+        r=read(n,folder,code,None if before is None or after is None else round(after-before,1));result['runs'].append(r)
+        (dest/'Speed.json').write_text(json.dumps(result,indent=1))
+        if 'all' in r:print(n,'frame ms',r['all']['frame_ms'],'memory',r.get('memory_mb'),'errors',r['errors'],flush=True)
+    good=[r for r in result['runs'] if r['complete'] and r['route']]
+    if len(good)>1:
+        base=good[0]['route']
+        result['route_gap_m']=[round(max(math.dist(a[1:3],b[1:3]) for a,b in zip(base,r['route'])),2) for r in good]
+        (dest/'Speed.json').write_text(json.dumps(result,indent=1))
+    print('route gap in metres',result.get('route_gap_m'),dest)
+    if len(good)!=len(names):raise SystemExit('A run did not finish')
+if __name__=='__main__':main()
