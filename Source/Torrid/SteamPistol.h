@@ -176,6 +176,12 @@ namespace SteamGun
         auto Rolled=[&](double K){return Pivot(About(Axis,Twist*K),E)*Fore;};
         return {{{},S-S0},Upper,Rolled(0),Rolled(.32),Rolled(.64),Hand};
     }
+    // Shots to show on screen: what is left until the hand takes the clip or the hopper, none while it is off, all once the new one is home.
+    inline int Marks(const FGun& G,double Load,int Left)
+    {
+        const double T=ClipTime(G,Load);
+        return Load<=0||T<G.Take?Left:T<G.Leave?0:G.Shots;
+    }
     // 0 while the left hand is away, 1 while it holds the clip or the hopper.
     inline double Holding(const FGun& G,double Load)
     {

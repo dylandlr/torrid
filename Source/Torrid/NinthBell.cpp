@@ -477,12 +477,12 @@ void ATideHUD::BellHUD()
     const bool Loads=SteamGun::Loads(B.Weapon);
     if(Loads)
     {
-        // One mark for each ampoule or capsule. They refill from the left as the new load goes home.
+        // One mark for each ampoule or capsule.
         const auto& Kit=SteamGun::Kit(B.Weapon);
         const float Pitch=B.Weapon?10:14;
         for(int i=0;i<Kit.Shots;i++)
         {
-            const bool Full=B.Load>0?i<Kit.Shots*(1-B.Load/Kit.LoadSeconds()):i<(B.Weapon?B.Drum:B.Clip);
+            const bool Full=i<SteamGun::Marks(Kit,B.Load,B.Weapon?B.Drum:B.Clip);
             Rect(W-48-Pitch*(Kit.Shots-i)+4,H-60,Pitch-4,5,Full?(B.Weapon?FLinearColor(.25f,1,.30f):Blue):Dark);
         }
     }
