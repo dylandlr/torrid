@@ -52,7 +52,7 @@ struct FViewArms
                 }
             }
         }
-        const int32 Knuckle=Ref.FindBoneIndex(TEXT("middle_01_L")),Tip=Ref.FindBoneIndex(TEXT("tip_middle_L"));
+        const int32 Knuckle=Ref.FindBoneIndex(TEXT("middle_01_L")),Tip=Ref.FindBoneIndex(TEXT("middle_03_L"));
         if(Knuckle==INDEX_NONE||Tip==INDEX_NONE)return false;
         const FVector Along=World[Tip].GetLocation()-World[Knuckle].GetLocation();
         Lifted=Close(Across,30.,0.).RotateVector(Along).Z-Along.Z;
@@ -89,6 +89,24 @@ struct FViewArms
         while((I=Ref.GetParentIndex(I))!=INDEX_NONE)M=M*Local[I];
         return M;
     }
+    // Swings the forearm about the wrist, towards the line of the hand. The shoulder, out of the picture, follows.
+    static void Straighten(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FArmBones& Bones,double Share)
+    {
+        const int32 Upper=Ref.GetParentIndex(Bones.Elbow);
+        if(Share<=0.||Upper==INDEX_NONE||Ref.GetParentIndex(Upper)!=Bones.Shoulder||Ref.GetParentIndex(Bones.Wrist)!=Bones.Elbow)return;
+        auto Wrist=[&]{return (Pose[Bones.Wrist]*Pose[Bones.Elbow]*Pose[Upper]*Pose[Bones.Shoulder]).GetLocation();};
+        const FVector Was=Wrist();
+        const FTransform Rest=Ref.GetRefBonePose()[Bones.Wrist];
+        const FVector Fore=Rest.GetLocation().GetSafeNormal();
+        const FVector Line=(Pose[Bones.Wrist].GetRotation()*Rest.GetRotation().Inverse()).RotateVector(Fore);
+        const FVector Hinge=FVector::CrossProduct(Fore,Line);
+        const double Sine=Hinge.Size();
+        if(!(Sine>1.e-6))return;
+        const FQuat Swing(Hinge*(1./Sine),Share*FMath::Atan2(Sine,FVector::DotProduct(Fore,Line)));
+        Pose[Bones.Elbow].SetRotation((Pose[Bones.Elbow].GetRotation()*Swing).GetNormalized());
+        Pose[Bones.Wrist].SetRotation((Swing.Inverse()*Pose[Bones.Wrist].GetRotation()).GetNormalized());
+        Pose[Bones.Shoulder].AddToTranslation(Was-Wrist());
+    }
     // Returns the left arm's move in view space, which its props share.
     FTransform Place(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const ViewHands::FView& View) const
     {
@@ -110,6 +128,7 @@ struct FViewArms
             const ViewHands::FArm Hold=View.Hold[S].Now,Sway=View.Sway(S==1);
             const FVector Wrist=Face.RotateVector(Whole(Pose,Ref,Bones.Wrist).GetLocation());
             const FVector Along=(Wrist-Face.RotateVector(Whole(Pose,Ref,Bones.Elbow).GetLocation())).GetSafeNormal();
+            Straighten(Pose,Ref,Bones,Hold.Straight); // after the roll axis is taken, so that the hand's framing doesn't depend on it
             // A rotator's roll about X has the opposite sign to a quaternion's. Hold.Roll is a rotator's.
             const FQuat Held=FRotator(Hold.Pitch,Hold.Yaw,0.).Quaternion()*FQuat(Along,-FMath::DegreesToRadians(Hold.Roll));
             const FTransform Move=FTransform(-Wrist)*FTransform(Held,Wrist+FVector(Hold.X,Hold.Y,Hold.Z))

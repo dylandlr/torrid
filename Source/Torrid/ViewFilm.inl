@@ -10,7 +10,7 @@
             {EKeys::Right,9.4,9.6},{EKeys::Left,9.9,10.1},
             {EKeys::Eight,10.4,10.45},{EKeys::Nine,11.4,11.45},{EKeys::F3,12.4,12.45}};
         static constexpr int32 Settle=240,End=14*60;
-        P->bClean=true;
+        P->bClean=true;P->RiggerView=0; // -OakumMotion starts in the portrait view
         int32 Lens=0;
         if(FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),Lens))P->Prefs[1]=FMath::Clamp(Lens,0,6);
         const int32 Index=Step-Settle;

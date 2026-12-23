@@ -44,7 +44,8 @@ namespace ViewHands
     };
     struct FEye{double Right=0,Up=0,Pitch=0,Yaw=0,Roll=0,Fov=0;};
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
-    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0;};
+    // Straight is the share of the wrist's bend taken out by swinging the forearm. The hand and what it holds stay where they are.
+    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Straight=0;};
 
     enum EAction{Rest,Walk,Run,ListenOpen,ListenWait,ListenRelease,Seed,BellRest,Still,Toll,Slip,Examine,Reach,Actions};
     static constexpr double Root[3]={2,0,-20}; // cm, where the shoulders hang: Sway turns about this point
@@ -70,13 +71,13 @@ namespace ViewHands
     }
 
     // Where the arms sit when no action owns them, for the right hand. The left mirrors it.
-    //                              X     Y     Z   Pitch  Yaw  Roll  Curl
-    static constexpr FArm Away {  -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture
-    static constexpr FArm Ready{  -4., -1.,   7.5, -10.,   4., -114.,  68.}; // low in the corner, back of the hand to the eye
-    static constexpr FArm Sprint{ -1.,  0.,   4.5,  -4.,   4.,  -96.,  62.}; // fists, driven by the dash clip
+    //                              X     Y     Z   Pitch  Yaw  Roll  Curl Straight
+    static constexpr FArm Away {  -2.,  4.,  -9.,  -30.,   0.,  -70.,  40., .65}; // under the picture
+    static constexpr FArm Ready{  -4., -1.,   7.5, -10.,   4., -114.,  68., .65}; // low in the corner, back of the hand to the eye
+    static constexpr FArm Sprint{ -1.,  0.,   4.5,  -4.,   4.,  -96.,  62., .65}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
-        return {Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K)};
+        return {Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Straight,B.Straight,K)};
     }
     inline FArm Side(FArm A,bool Right){if(!Right){A.Y=-A.Y;A.Yaw=-A.Yaw;A.Roll=-A.Roll;}return A;}
     // What an action's own clip is moved by, already for the arm that performs it.
@@ -85,6 +86,7 @@ namespace ViewHands
         const double In=Ease(T,0,.13),Out=Ease(End-T,0,.2),Hold=In<Out?In:Out;
         switch(Action)
         {
+        case Seed:return {0,0,0,0,0,0,0,.45*Hold}; // the clip folds the right wrist 40 degrees
         case ListenOpen:case ListenWait:case ListenRelease:return {-3,-3.5,-1,4,5,0,0};
         case Still:return {-4+3*Hold,-3.5,-1,24*Hold,8*Hold,-12*Hold,-6*Hold};
         // Drawn back for a tenth of a second, then thrown out with the palm to the street.

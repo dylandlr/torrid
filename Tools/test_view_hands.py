@@ -125,7 +125,7 @@ ARMS=r'''
 using int32=int;using TCHAR=char;
 #define TEXT(s) s
 constexpr int32 INDEX_NONE=-1;
-struct FMath{static double DegreesToRadians(double D){return D*3.14159265358979323846/180;}static double Min(double A,double B){return A<B?A:B;}};
+struct FMath{static double DegreesToRadians(double D){return D*3.14159265358979323846/180;}static double Min(double A,double B){return A<B?A:B;}static double Atan2(double Y,double X){return std::atan2(Y,X);}};
 struct FVector
 {
     double X,Y,Z;
@@ -138,6 +138,7 @@ struct FVector
     FVector operator*(double S)const{return {X*S,Y*S,Z*S};}
     double Size()const{return std::sqrt(X*X+Y*Y+Z*Z);}
     FVector GetSafeNormal()const{return *this*(1/Size());}
+    static FVector CrossProduct(const FVector& A,const FVector& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
     static double DotProduct(const FVector& A,const FVector& B){return A.X*B.X+A.Y*B.Y+A.Z*B.Z;}
 };
 const FVector FVector::UpVector(0,0,1),FVector::RightVector(0,1,0),FVector::ZeroVector(0,0,0);
@@ -177,7 +178,7 @@ struct FTransform
     FTransform operator*(const FTransform& B)const{return {(B.Q*Q).GetNormalized(),B.Q.RotateVector(T)+B.T};}
     FTransform Inverse()const{const FQuat I=Q.Inverse();return {I,I.RotateVector(-T)};}
     FQuat GetRotation()const{return Q;}FVector GetLocation()const{return T;}
-    void SetRotation(const FQuat& In){Q=In;}
+    void SetRotation(const FQuat& In){Q=In;}void AddToTranslation(const FVector& V){T=T+V;}
     FVector TransformPosition(const FVector& V)const{return Q.RotateVector(V)+T;}
     void Blend(const FTransform& A,const FTransform& B,float K)
     {
@@ -236,11 +237,11 @@ int main()
         const std::string E=S?"_R":"_L";const double M=S?1:-1;
         const int32 C=Add("clavicle"+E,Base,{-8,4*M,-15}),U=Add("upperarm"+E,C,{-6,12*M,-18}),L=Add("lowerarm"+E,U,{5,18*M,-40}),H=Add("hand"+E,L,{32,18*M,-40});
         const int32 A=Add("middle_01"+E,H,{41,18*M,-40}),B=Add("middle_02"+E,A,{45,18*M,-40}),D=Add("middle_03"+E,B,{48,18*M,-40});
-        Wrist[S]=H;Knuckle[S]=A;Tip[S]=Add("tip_middle"+E,D,{50,18*M,-40});
+        Wrist[S]=H;Knuckle[S]=A;Tip[S]=Add("leaf_middle"+E,D,{50,18*M,-40});
         // The index fans out by 15 degrees towards the thumb, as on the real hand.
         auto Fan=[&](double Out){return FVector(41+Out*.966,(20+Out*.259)*M,-40);};
-        Index[S]=Add("index_01"+E,H,Fan(0));IndexTip[S]=Add("tip_index"+E,Add("index_03"+E,Add("index_02"+E,Index[S],Fan(4)),Fan(7)),Fan(9));
-        const int32 T=Add("thumb_01"+E,H,{34,21*M,-40});Thumb[S]=Add("tip_thumb"+E,Add("thumb_03"+E,Add("thumb_02"+E,T,{38,23*M,-40}),{41,24*M,-40}),{43,25*M,-40});
+        Index[S]=Add("index_01"+E,H,Fan(0));IndexTip[S]=Add("leaf_index"+E,Add("index_03"+E,Add("index_02"+E,Index[S],Fan(4)),Fan(7)),Fan(9));
+        const int32 T=Add("thumb_01"+E,H,{34,21*M,-40});Thumb[S]=Add("leaf_thumb"+E,Add("thumb_03"+E,Add("thumb_02"+E,T,{38,23*M,-40}),{41,24*M,-40}),{43,25*M,-40});
     }
     FViewArms Arms;CHECK(Arms.Bind(Ref,Facing));CHECK(Arms.Lifted>1);
     auto Seen=[&](const TArray<FTransform>& Pose,int32 I){return Facing.RotateVector(FViewArms::Whole(Pose,Ref,I).GetLocation());};
@@ -261,6 +262,25 @@ int main()
         // A fanned finger closes along its own length. Bent about the palm's width, the index sticks out of the fist.
         const FVector Reach=Seen(P,IndexTip[S])-Seen(P,Index[S]);CHECK(std::fabs(Reach.X*.259*(S?1:-1)-Reach.Y*.966)<1e-6&&Reach.Z>3);
         CHECK(Seen(P,Thumb[S]).Z>-39.5&&std::fabs(Seen(P,Thumb[S]).Y)<24.9);
+    }
+    // Straight takes its share out of a bent wrist. The hand stays; the forearm swings and stays in one piece.
+    for(int S=0;S<2;++S)for(double Share:{0.,.5,1.})
+    {
+        TArray<FTransform> Bent=Ref.Rest;
+        const int32 Fore=Ref.GetParentIndex(Wrist[S]);
+        Bent[Wrist[S]].SetRotation((FQuat(FVector(.2,.9,-.4).GetSafeNormal(),.5)*Bent[Wrist[S]].GetRotation()).GetNormalized());
+        auto Angle=[&](const TArray<FTransform>& Q)
+        {
+            // The stand-in's hand and forearm are in line in the bind pose.
+            const FVector Arm=(Seen(Q,Wrist[S])-Seen(Q,Fore)).GetSafeNormal();
+            const FVector Hand=(Seen(Q,Tip[S])-Seen(Q,Wrist[S])).GetSafeNormal();
+            return std::acos(std::fmin(1.,FVector::DotProduct(Arm,Hand)));
+        };
+        const double Before=Angle(Bent);CHECK(Before>.1);
+        TArray<FTransform> After=Bent;ViewHands::FView W;W.In.Still=true;W.Hold[S].Now.Straight=Share;Arms.Place(After,Ref,W);
+        CHECK(std::fabs(Angle(After)-Before*(1-Share))<1e-6);
+        CHECK(Apart(Seen(After,Tip[S]),Seen(Bent,Tip[S]))<1e-9&&Apart(Seen(After,Wrist[S]),Seen(Bent,Wrist[S]))<1e-9);
+        CHECK(std::fabs(Apart(Seen(After,Fore),Seen(After,Wrist[S]))-Apart(Seen(Bent,Fore),Seen(Bent,Wrist[S])))<1e-9);
     }
     // The two arms mirror one another.
     auto Fist=Try({0,0,0,0,0,0,70});const FVector F0=Seen(Fist,Thumb[0]),F1=Seen(Fist,Thumb[1]);CHECK(Apart(F0,{F1.X,-F1.Y,F1.Z})<1e-9);
