@@ -1,20 +1,18 @@
-"""Speed of Play Torrid as it starts now against the OakumLeather options with -ClockHelmet.
+"""Speed and stability of Play Torrid as it starts now against the same launch with the new Oakum outfit.
 
-python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum] [--check]
-Each run walks the same 60 second route (Source/Torrid/PlaySpeed.inl) at 1600x900, without captures or sound.
-Extra runs: "city" is Play Torrid with only -AshStairs -WideCity added, which separates the outfit's cost from the city's.
-Repeat names to average out the order, for example --runs now,oakum,oakum,now. Writes Saved/OakumMotion/<tag>/Speed.json.
+python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum,oakum,now] [--check]
+Each run opens on the title page, enters the city with M and walks the same 60 second route (Source/Torrid/PlaySpeed.inl)
+at 1600x900, without captures or sound. Only the outfit's options differ. After the timed part it leaves the city, enters it
+again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
 """
 import argparse,csv,json,math,os,re,shutil,statistics,subprocess
 from datetime import datetime
 from pathlib import Path
 PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
-def options(name):
-    if name=='now':return []
-    if name=='city':return ['-AshStairs','-WideCity']
-    look=re.search(r'set "LOOK=(.*)"',(PROJECT/'Tools/Play OakumLeather.cmd').read_text()).group(1).split()
-    return [x for x in look if not x.lower().startswith(('-resx=','-resy=')) and x!='-windowed']+['-ClockHelmet']
+# Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
+OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
+def options(name):return OUTFIT if name=='oakum' else []
 def command(name,user,log):
     exe=Path(os.getenv('UE_ROOT','C:/Program Files/Epic Games/UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
     same=['-PlaySpeed','-windowed','-ResX=1600','-ResY=900','-ForceRes','-RenderOffscreen','-Unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4',
@@ -25,7 +23,7 @@ def command(name,user,log):
         '-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)','-LocalDataCachePath='+str(PROJECT/'Saved/HandPreviewCache'),
         '-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100,r.VSync 0,t.MaxFPS 0','-UserDir='+str(user),'-Abslog='+str(log)]
     own=options(name)
-    return [str(exe),str(PROJECT/'Torrid.uproject'),'-game',*own,*[x for x in same if x not in own]]
+    return [str(exe),str(PROJECT/'Torrid.uproject'),'-game',*own,*same]
 def cpu(pid):
     r=subprocess.run(['powershell','-NoProfile','-Command',f'(Get-Process -Id {pid} -ErrorAction SilentlyContinue).TotalProcessorTime.TotalSeconds'],capture_output=True,text=True)
     return float(r.stdout) if r.stdout.strip() else None
@@ -46,6 +44,9 @@ def read(name,folder,code,busy):
     marks=[tuple(map(float,m)) for m in re.findall(r'PLAYSPEED mark (\d+) x (\S+) y (\S+) yaw (\S+) view (\d) used_mb (\d+) peak_mb (\d+)',log)]
     out['route']=[m[:4] for m in marks]
     if marks:out['memory_mb']=dict(start=marks[0][5],end=marks[-1][5],highest=max(m[5] for m in marks),peak_with_loading=marks[-1][6])
+    out['checks']={m[0]:dict(ok=m[1]=='1',city=m[2]=='1',title=m[3]=='1',view=int(m[4]),body=int(m[5]),helmet=int(m[6])) for m in
+        re.findall(r'PLAYSPEED check (\w+) ok (\d) city (\d) title (\d) view (\d) body (\d+) helmet (\d+)',log)}
+    out['stable']=out['complete'] and len(out['checks'])==5 and all(c['ok'] for c in out['checks'].values())
     files=list(folder.rglob('PlaySpeed.csv'))
     if files:
         rows=list(csv.DictReader(files[0].open()))
@@ -54,10 +55,10 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum',help='now, city or oakum, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, separated by commas')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
-    if set(names)-{'now','city','oakum'}:p.error('runs are now, city or oakum')
+    if set(names)-{'now','oakum'}:p.error('runs are now or oakum')
     dest=PROJECT/'Saved/OakumMotion'/(datetime.now().strftime('%Y%m%d-%H%M%S')+'-speed')
     if a.check:
         for n in names:print(n,subprocess.list2cmdline(command(n,dest/'Game',dest/'Torrid.log')),'\n')
@@ -72,12 +73,15 @@ def main():
         after=cpu(STUCK)
         r=read(n,folder,code,None if before is None or after is None else round(after-before,1));result['runs'].append(r)
         (dest/'Speed.json').write_text(json.dumps(result,indent=1))
-        if 'all' in r:print(n,'frame ms',r['all']['frame_ms'],'memory',r.get('memory_mb'),'errors',r['errors'],flush=True)
+        if 'all' in r:print(n,'frame ms',r['all']['frame_ms'],'memory',r.get('memory_mb'),'errors',r['errors'],'stable',r['stable'],flush=True)
     good=[r for r in result['runs'] if r['complete'] and r['route']]
     if len(good)>1:
         base=good[0]['route']
         result['route_gap_m']=[round(max(math.dist(a[1:3],b[1:3]) for a,b in zip(base,r['route'])),2) for r in good]
         (dest/'Speed.json').write_text(json.dumps(result,indent=1))
     print('route gap in metres',result.get('route_gap_m'),dest)
+    for n in dict.fromkeys(names):
+        both=[r['all']['frame_ms'] for r in good if r['run']==n and 'all' in r]
+        if both:print(n,{k:round(statistics.fmean(b[k] for b in both),2) for k in ('average','p95','p99')},'mean of',len(both),'runs')
     if len(good)!=len(names):raise SystemExit('A run did not finish')
 if __name__=='__main__':main()
