@@ -19,8 +19,8 @@
         static const TArray<FWardenShot> Shots={
             {TEXT("Stand"),TEXT("A_Idle"),90,0.,-32.,-20.,6.4,5.8,1.15,1.1,46.f},
             {TEXT("Approach"),TEXT("A_Walk"),150,0.,-14.,-6.,6.2,5.6,1.1,1.05,50.f},
-            {TEXT("Beside"),TEXT("A_Walk"),120,0.,-68.,-52.,5.2,4.9,1.2,1.05,56.f},
-            {TEXT("Behind"),TEXT("A_Walk"),90,0.,164.,172.,5.0,5.6,1.75,1.3,52.f},
+            {TEXT("Beside"),TEXT("A_Walk"),120,0.,-58.,-112.,4.5,4.5,1.2,1.1,60.f},
+            {TEXT("Behind"),TEXT("A_Walk"),90,0.,164.,172.,5.0,5.6,1.75,1.15,52.f},
             {TEXT("Knees"),TEXT("A_Walk"),90,0.,-34.,-44.,2.7,2.5,.62,.72,44.f},
             {TEXT("Signal"),TEXT("A_Signal"),150,0.,-18.,-8.,6.,5.6,1.1,1.1,50.f},
             {TEXT("Helmet"),TEXT("A_Idle"),75,1.,-22.,-10.,2.1,1.8,1.95,1.92,36.f}};
