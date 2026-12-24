@@ -87,11 +87,32 @@ All three fists and both grips win. The three open poses are a coin toss, and an
 
 **Not met:** the judge says no fist or grip would pass as a photograph. Pads do not flatten, folds are too shallow, and the main knuckles are too soft.
 
+## The hand worn now
+
+In the game's own eight player's-eye pictures, blind judges put the plain hand ahead of the learned one above. The player's view decides, so a third hand was made from the plain one, and dyl chose it on 24 December.
+
+- **What it is.** Thenar's own joints and weights, up to 1.9 mm of new skin at rest (a fuller thumb base), ten joint shapes and a fist. No helper bones, 51 bones in all.
+- **Its fist sets in late.** Nothing below 45 degrees of mean knuckle bend, whole at 90. A hand with helpers still starts at 0. `FlexHand.inl` and `hand_flex.py` tell them apart by the helpers: all 28 or none, anything else is refused.
+- **Angles.** The plain hand's own. Do not use the learned hand's angles with it.
+- **Its data stays out of the repository**, like the learned shape. Its thumb base comes from that shape, so the licence question above covers it too.
+
+| Check, Blender only | Plain | New |
+| --- | --- | --- |
+| Two blind judges, eight poses, mean of 10 | 6.7 | **7.0** |
+| Finger in finger, judged fist | 1.1 mm | none over 1 mm |
+| Thumb in index, running fist | 2.2 mm | 4.0 mm |
+| Index in palm, fists | 1.1 mm or less | 4.8 to 5.1 mm |
+| 16 clips, `flex_sweep.py`, every fourth frame | none over 1 mm | none over 1 mm |
+| Skin below the heel at rest | | 0 mm |
+
+The judges saw the version before its fingers were flattened against each other; it looks the same. The fists win clearly, most open poses are level, and the relaxed hand lost because the little fingertip showed alone behind the thumb. That was the pose, since changed on the first-person branch. **Not compiled or seen in Unreal.**
+
 ## Build and import
 
 ```powershell
 python Tools/flex_fit.py                       # needs Art/Rill/Thenar/Hands.blend, writes Art/Rill/ThenarFlex
+$env:TORRID_HAND='<rig.npz>'; python Tools/flex_fit.py   # the hand worn now
 python Tools/hand_score.py Art/Rill/ThenarFlex/Hands.blend -v
 ```
 
-Then run `Tools/import_flex.py` in Unreal, the way `import_arm.py` is run. It writes only to `/ThenarHands/Flex`. The lines for `HandStudy.inl` and the new angles for `ViewHands.h` are in [Thenar/FlexHand.patch.md](Thenar/FlexHand.patch.md).
+Then run `Tools/import_flex.py` in Unreal, the way `import_arm.py` is run. It writes to `/ThenarHands/Flex`, and gives the hands' skin material leave for morph targets if it lacks it. The lines for `HandStudy.inl` are in [Thenar/FlexHand.patch.md](Thenar/FlexHand.patch.md).

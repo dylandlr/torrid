@@ -24,6 +24,7 @@ PUSH=(.08,.30,.04)                                # how far a helper moves out o
 # The same for every digit after the photographs, knuckle to end joint. FlexHand.inl holds these numbers too.
 PUSHED=dict(thumb=(0.,0.,-.001),index=(-.037,.241,.032),middle=(.028,.251,.045),ring=(-.037,.247,.041),pinky=(-.094,.280,.024))
 FULL=105.                                         # the bend at which a joint's corrective shape is whole, degrees. The fist's is whole at 90.
+LATE=45.                                          # a hand without helper bones: the bend of the knuckles where the fist's shape sets in
 ROLLS=[(d,j) for d in FINGERS for j in(1,2)]+[('thumb',1),('thumb',2)]
 HEEL=33.                                          # skin below this Y stays: the sleeve is fitted to it
 def unit(a):return a/np.linalg.norm(a)
@@ -54,7 +55,7 @@ def bent(R,along,palm):
     """how far a turn takes a digit towards the palm, degrees. palm is the way out of the palm, both in the frame above the joint."""
     n=unit(palm-along*(palm@along));t=R@along;return np.degrees(np.arctan2(t@n,t@along))
 def share(deg):return max(deg,0.)/FULL
-def closed(knuckles):return float(np.clip(np.mean(knuckles)/90,0,1.15))
+def closed(knuckles,start=0.):return float(np.clip((np.mean(knuckles)-start)/(90-start),0,1.15))
 class Hand:
     """v, f, W (weights), g (their bones), P (the four joints of each digit, tip last), push (helper name to cm),
     extra: corrective shapes, (digit, joint) or 'fist' to what they add to v"""
@@ -62,8 +63,9 @@ class Hand:
     def palm(s):
         """the way out of the palm, by the joints alone, as the game finds it"""
         k=[s.P[d][0] for d in FINGERS];n=unit(np.cross(k[0]-k[3],s.P['middle'][1]-k[1]));return n*np.sign((s.P['thumb'][2]-np.mean(k,0))@n)
+    def late(s):return 0. if s.push else LATE
     def amounts(s,A):
-        n=s.palm();b=lambda d,j:bent(s.turn(d,A[d][j]),s.along(d,j),n);o={(d,j):share(b(d,j)) for d,j in ROLLS};o['fist']=closed([b(d,0) for d in FINGERS]);return o
+        n=s.palm();b=lambda d,j:bent(s.turn(d,A[d][j]),s.along(d,j),n);o={(d,j):share(b(d,j)) for d,j in ROLLS};o['fist']=closed([b(d,0) for d in FINGERS],s.late());return o
     def rest(s,A):
         v=s.v
         if s.extra:

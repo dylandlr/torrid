@@ -23,7 +23,9 @@ The file keeps its CRLF line ends. The check for 51 bones stays: it looks at the
 
 Anything that sets a material on `Body`, or draws it another way, has to do the same to `Flex.Worn`.
 
-## `ViewHands.h`, new angles
+## `ViewHands.h`, angles
+
+**The hand worn now (51 bones, no helpers) uses the plain hand's angles: change nothing.** The angles below are only for the learned hand with 79 bones.
 
 Fitted to photographs (fist) and measured grips (hilt) together with the mesh's corrective shapes. Do not use them with the older ThenarFlex. The handle stays where it is.
 
@@ -44,4 +46,4 @@ Fitted to photographs (fist) and measured grips (hilt) together with the mesh's 
 
 In the grip the thumb now lies across the handle in front of the index and middle finger. The snug fist of the run and the open hand's own thumb (`Lay`) were not refitted.
 
-The mesh now has 22 morph targets that `FFlexWear` drives through `MorphTargetWeights`. The skin material needs **Used with Morph Targets**.
+The mesh now has 22 morph targets that `FFlexWear` drives through `MorphTargetWeights`. The skin material needs **Used with Morph Targets**; `import_flex.py` sets it.

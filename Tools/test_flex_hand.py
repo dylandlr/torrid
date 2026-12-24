@@ -4,7 +4,7 @@ import subprocess,tempfile
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 import test_wrist_twist as wrist
-from hand_flex import helper,unit,bent,share,closed,PUSHED,ROLLS,FINGERS
+from hand_flex import helper,unit,bent,share,closed,LATE,PUSHED,ROLLS,FINGERS
 R=Path(__file__).resolve().parents[1];DIGITS=('thumb','index','middle','ring','pinky')
 def swap(text,*pairs):
     for a,b in pairs:assert text.count(a)==1,a;text=text.replace(a,b)
@@ -95,9 +95,30 @@ if __name__=='__main__':
                     i=at(d,j);u=B[1][i];Q=have[u][1]*B[3][u].inv();a,b=(i,at(d,j+1)) if j<2 else (u,i);return bent((Q.inv()*have[i][1]*B[3][i].inv()).as_matrix(),unit(B[2][b]-B[2][a]),out)
                 want=[share(bend(d,j)) for d,j in ROLLS]+[closed([bend(d,0) for d in FINGERS])];have_=np.array(rows[k*m+n+s].split(),float);assert np.abs(have_-want).max()<1e-5,(k,side,have_,want);many=max(many,max(want))
         assert worst<1e-9 and most>.25 and many>.9,(worst,most,many)
+        # A hand without helpers follows too, and its fist sets in later.
+        n=len(A[0]);bare=[x[:n] for x in B];ok,fewer=ask(exe,A,bare,poses);assert ok,'Bind refused the hand without helpers';m=n+2;old=len(B[0])+2
+        for k in range(len(poses)):
+            for i in range(n):assert np.abs(np.array(fewer[k*m+i].split(),float)-np.array(rows[k*old+i].split(),float)).max()<1e-9,(k,A[0][i])
+            for s in range(2):
+                a,b=(np.array(x.split(),float) for x in (rows[k*old+old-2+s],fewer[k*m+n+s]));assert np.abs(a[:-1]-b[:-1]).max()<1e-6
+                if 0<a[-1]<1.15:assert abs(b[-1]-closed([a[-1]*90],LATE))<1e-5,(k,s,a[-1],b[-1])
+        # Close the four knuckles by a known angle: the fist comes from 0 degrees with helpers, from 45 without.
+        def close(deg):
+            pose=list(rest)
+            for side in 'LR':
+                at=lambda d,j:A[0].index(f'{d}_0{j+1}_{side}');K=[bare[2][at(d,0)] for d in FINGERS];out=unit(np.cross(K[0]-K[3],bare[2][at('middle',1)]-K[1]));out=out*np.sign((bare[2][at('thumb',2)]-np.mean(K,0))@out)
+                for d in FINGERS:
+                    i=at(d,0);p,t=rest[i];axis=unit(np.cross(bare[2][at(d,1)]-bare[2][i],out));pose[i]=(p,Rot.from_rotvec(np.radians(deg)*A[3][A[1][i]].inv().apply(axis))*t)
+            return pose
+        bends=(-20,0,30,45,60,75,90,100,120)
+        for hand,start in((B,0.),(bare,45.)):
+            _,out_=ask(exe,A,hand,[close(x) for x in bends]);size=len(hand[0])+2
+            for k,x in enumerate(bends):
+                for s in(1,2):assert abs(float(out_[(k+1)*size-s].split()[-1])-np.clip((x-start)/(90-start),0,1.15))<1e-5,(start,x)
         # A mesh that isn't this hand's is refused.
-        for change in('gone','far','stray','parent'):
+        for change in('few','gone','far','stray','parent'):
             C=[list(B[0]),list(B[1]),B[2].copy(),list(B[3])]
+            if change=='few':C=[x[:-1] for x in C]
             if change=='gone':C[0][-1]='mid_nobody_R'
             if change=='far':C[2][C[0].index('index_01_R')]+=(1.,0,0)
             if change=='stray':C[0].append('stray');C[1].append(0);C[2]=np.vstack([C[2],(1,1,1)]);C[3].append(C[3][0])

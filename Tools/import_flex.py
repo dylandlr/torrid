@@ -1,17 +1,18 @@
 """Bring the hands with joints that keep their shape into the ThenarHands plugin as SK_ThenarFlex.
 
-The mesh gets a skeleton of its own: its 28 helper bones have no business on the hands' shared one. It wears the material of
-SK_Thenar, which it only reads and which stays as the leader. It saves nothing in /Game, and refuses to stand in for an asset
+The mesh gets a skeleton of its own: it may carry 28 helper bones, which have no business on the hands' shared one. It wears the material of
+SK_Thenar, which stays as the leader. The material may get the usage flag for morph targets, or the corrective shapes would not
+be drawn; nothing else of the plain hand changes. It saves nothing in /Game, and refuses to stand in for an asset
 made from another FBX. -CheckFlex opens the finished asset and checks it without saving.
 """
 import unreal as ue
 from pathlib import Path
 import sys,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from materials import ED,TOOLS,props,save as keep
+from materials import ED,GRAPH,TOOLS,props,save as keep
 src=Path(__file__).resolve().parents[1]/'Art/Rill/ThenarFlex'
 SHAPES={f'{n}_{s}' for s in 'RL' for n in ['fist']+[f'roll_{d}_0{j}' for d in('thumb','index','middle','ring','pinky') for j in(2,3)]}
-out='/ThenarHands/Flex';name='SK_ThenarFlex';target=out+'/'+name;BONES=79
+out='/ThenarHands/Flex';name='SK_ThenarFlex';target=out+'/'+name;BONES=(51,79)   # without and with the helpers
 hand='/ThenarHands/Hand/SK_Thenar'
 verify='-checkflex' in ue.SystemLibrary.get_command_line().lower()
 ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands'],True)
@@ -27,7 +28,7 @@ def worn(mesh):
 if not ED.does_asset_exist(hand):raise RuntimeError('Import this first: '+hand)
 palm=list(worn(read(hand)).values())
 if len(palm)!=1 or not palm[0]:raise RuntimeError((hand,'should wear one material',palm))
-shared=read(hand).get_editor_property('skeleton')
+shared=read(hand).get_editor_property('skeleton');morph=ue.MaterialUsage.MATUSAGE_MORPH_TARGETS
 editor=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 keys=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
 path=src/(name+'.fbx')
@@ -37,6 +38,7 @@ if verify and path.exists() and ED.get_metadata_tag(read(target),'TorridFbx')!=h
 if not verify:
     digest=hashlib.sha256(path.read_bytes()).hexdigest()
     assert digest==json.loads((src/'Fit.json').read_text())['fbx'],'The FBX is not the one the fit reported'
+    if not GRAPH.has_material_usage(palm[0],morph):GRAPH.set_base_material_usage(palm[0],morph,True);save(palm[0])
     if not ED.does_directory_exist(out) and not ED.make_directory(out):raise RuntimeError('The ThenarHands plugin is not mounted')
     if ED.does_asset_exist(target):
         if ED.get_metadata_tag(read(target),'TorridFbx')!=digest:
@@ -60,13 +62,15 @@ if not verify:
         ED.set_metadata_tag(mesh,'TorridFbx',digest)
         save(mesh.get_editor_property('skeleton'));save(mesh)
 mesh=read(target);skeleton=mesh.get_editor_property('skeleton')
-assert skeleton and skeleton!=shared,'The helper bones must stay off the shared skeleton'
+assert skeleton and skeleton!=shared,'This mesh must stay off the shared skeleton'
 assert skeleton.get_path_name().startswith('/ThenarHands/Flex/'),skeleton.get_path_name()
 cfg=editor.get_lod_build_settings(mesh,0)
 for k,v in keys.items():assert cfg.get_editor_property(k)==v,k
 assert list(worn(mesh).values())==palm,worn(mesh)
+assert GRAPH.has_material_usage(palm[0],morph),'The skin must be allowed morph targets'
 part=ue.SkeletalMeshComponent();part.set_skinned_asset_and_update(mesh)
-assert part.get_num_bones()==BONES,part.get_num_bones()
+fit=src/'Fit.json';bones=(json.loads(fit.read_text())['bones'],) if fit.exists() else BONES
+assert set(bones)<=set(BONES) and part.get_num_bones() in bones,(part.get_num_bones(),bones)
 have=[str(n) for n in mesh.get_all_morph_target_names()]
 missing=sorted(q for q in SHAPES if not any(n.endswith(q) for n in have))
 assert not missing,('Corrective shapes did not arrive',missing)

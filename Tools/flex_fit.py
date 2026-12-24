@@ -3,6 +3,8 @@
     TORRID_FLEX=<folder> python flex_fit.py      (Blender 5 or its Python module, about 40 s)
 
 Reads Art/Rill/Thenar/Hands.blend and the learned shape Art/Rill/ThenarPhoto/Photo.npz (or TORRID_PHOTO, or - for none), writes SK_ThenarFlex.fbx, Fit.json and Hands.blend to Art/Rill/ThenarFlex or TORRID_FLEX.
+TORRID_HAND=<rig.npz> builds the hand that is worn now instead: Thenar's own joints and weights with a new skin, ten joint shapes
+and a fist (v, mor and big in that file, which stays out of the repository like Photo.npz). It has no helper bones.
 hand_flex.py holds the shape. The mesh keeps Thenar's vertices, faces, UVs, material and 51 bones; the knuckles sit up to 5 mm
 further out, 28 helper bones and 11 corrective shapes a hand are new. In the game it follows the plain hand by bone name (FlexHand.inl), so no clip changes.
 """
@@ -10,7 +12,7 @@ import bpy,os,sys,json,hashlib,numpy as np
 from pathlib import Path
 from mathutils import Matrix,Vector
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'Tools'))
-from hand_flex import Hand,DIGITS,ROLLS,shape,weights,helper,unit,learn,bent,share,closed,FINGERS
+from hand_flex import Hand,DIGITS,ROLLS,shape,weights,helper,unit,learn,bent,share,closed,FINGERS,HEEL
 JOINTS=('{}_01.R','{}_02.R','{}_03.R','tip_{}.R')
 def read(rig,obj):
     """The right hand of a two-handed mesh: its first half of the vertices."""
@@ -41,16 +43,19 @@ def amounts(rig,H):
         def bend(d,j):
             c=rig.data.bones[f'{d}_0{j+1}.{side}'];q=rig.pose.bones[c.name];up=rig.pose.bones[c.parent.name];R=np.array((up.matrix@c.parent.matrix_local.inverted()).inverted()@q.matrix@c.matrix_local.inverted())[:3,:3]
             return bent(R,H.along(d,j)*flip,n*flip)
-        out.update({(k,side):share(bend(*k)) for k in ROLLS});out['fist',side]=closed([bend(d,0) for d in FINGERS])
+        out.update({(k,side):share(bend(*k)) for k in ROLLS});out['fist',side]=closed([bend(d,0) for d in FINGERS],H.late())
     return out
 def correct(rig,obj,H):
     if obj.data.shape_keys:
         for k,a in amounts(rig,H).items():obj.data.shape_keys.key_blocks[key(*k)].value=a
+def skinned(old,path):
+    """The plain hand with the skin and the corrective shapes of a file. Nothing below the heel moves: the sleeve sits there."""
+    z=np.load(path);q=(old.v[:,1]>HEEL)[:,None];return Hand(np.where(q,z['v'],old.v),old.f,old.W,old.g,old.P,{},{**{k:D*q for k,D in zip(ROLLS,z['mor'])},'fist':z['big']*q})
 def main():
     src=root/'Art/Rill/Thenar/Hands.blend';out=Path(os.environ.get('TORRID_FLEX',root/'Art/Rill/ThenarFlex'));assert not out.exists(),f'{out} already exists. Move it aside, then run this again.'
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False,use_scripts=False);scene=bpy.context.scene;rig=bpy.data.objects['Armature'];obj=bpy.data.objects['SK_Thenar'];mesh=obj.data
-    photo=os.environ.get('TORRID_PHOTO',root/'Art/Rill/ThenarPhoto/Photo.npz');old=read(rig,obj);new=weights(shape(old));new=new if str(photo)=='-' else learn(new,photo);n=len(new.v);moved=np.linalg.norm(new.v-old.v,axis=1);joint=max(np.abs(new.P[d]-old.P[d]).max() for d in DIGITS)
+    photo=os.environ.get('TORRID_PHOTO',root/'Art/Rill/ThenarPhoto/Photo.npz');old=read(rig,obj);hand=os.environ.get('TORRID_HAND');new=skinned(old,hand) if hand else weights(shape(old));new=new if hand or str(photo)=='-' else learn(new,photo);n=len(new.v);moved=np.linalg.norm(new.v-old.v,axis=1);joint=max(np.abs(new.P[d]-old.P[d]).max() for d in DIGITS)
     out.mkdir(parents=True)
     rig.animation_data.action=None;rig.data.pose_position='REST';bpy.context.view_layer.objects.active=rig
     for o in bpy.context.selected_objects:o.select_set(False)

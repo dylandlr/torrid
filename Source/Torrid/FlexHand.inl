@@ -1,6 +1,6 @@
-// The first-person hands with joints that keep their shape. SK_ThenarFlex carries the hands' 51 bones and 28 more, one in each
-// finger joint. Those are not on the hands' own skeleton, so the plain hand stays as the unseen leader: every pose, clip and
-// prop works on it as before, and this mesh follows by bone name. Tools/hand_flex.py is the same rule in Python.
+// The first-person hands with joints that keep their shape. SK_ThenarFlex carries the hands' 51 bones, and may carry
+// 28 more, one in each finger joint. It has a skeleton of its own, so the plain hand stays as the unseen leader: every pose, clip
+// and prop works on it as before, and this mesh follows by bone name. Tools/hand_flex.py is the same rule in Python.
 // Each hand also has 11 corrective shapes, fitted to photographs of real hands: ten joints and the closed fist.
 struct FFlexBones
 {
@@ -14,6 +14,7 @@ struct FFlexBones
     };
     TArray<FPlace> Places;             // every bone of the mesh, in its own order
     int32 Lead=0;
+    double FistFrom=0.;                // the mean bend of the knuckles where the fist's shape sets in, degrees
     bool Ready=false;
 
     // How far a helper moves out of a bend of 90 degrees, in cm: knuckle, middle joint, end joint. PUSHED in hand_flex.py.
@@ -49,17 +50,23 @@ struct FFlexBones
         {
             auto Named=[&](const TCHAR* Kind,int32 Joint){return FName(*FString::Printf(TEXT("%s%s_0%d_%s"),Kind,Digits[D],Joint+1,S?TEXT("R"):TEXT("L")));};
             const int32 Bone=Flex.FindBoneIndex(Named(TEXT("mid_"),J)),Joint=Flex.FindBoneIndex(Named(TEXT(""),J)),End=Flex.FindBoneIndex(Named(TEXT(""),J<2?J+1:J));
-            if(Bone<0||Joint<0||End<0||Places[Bone].Lead!=INDEX_NONE||Flex.GetParentIndex(Bone)!=Flex.GetParentIndex(Joint))return false;
-            FPlace& P=Places[Bone];
-            P.Lead=Places[Joint].Lead;P.Helper=true;P.JointRest=Rest[Joint];P.From=From[P.Lead].GetTranslation();P.Push=Push[D][J];
+            if(Joint<0||End<0||Places[Joint].Lead==INDEX_NONE)return false;
             // The way the digit runs past the joint, in the frame above it. There is no bone at the finger's tip, so the end joint goes by the bone before it.
-            P.Along=(J<2?Rest[Joint].GetRotation().RotateVector(Rest[End].GetTranslation()):Rest[Joint].GetTranslation()).GetSafeNormal();
-            if(P.Along.IsNearlyZero()||!((Rest[Bone].GetTranslation()-Rest[Joint].GetTranslation()).Size()<.01))return false;
+            const FVector Along=(J<2?Rest[Joint].GetRotation().RotateVector(Rest[End].GetTranslation()):Rest[Joint].GetTranslation()).GetSafeNormal();
+            if(Along.IsNearlyZero())return false;
             FBend& B=Bends[S][D?D*3-1+J:J-1];
-            B.Lead=P.Lead;B.Rest=P.JointRest.GetRotation();B.Along=P.Along;
+            B.Lead=Places[Joint].Lead;B.Rest=Rest[Joint].GetRotation();B.Along=Along;
+            if(Bone<0)continue;
+            if(Places[Bone].Lead!=INDEX_NONE||Flex.GetParentIndex(Bone)!=Flex.GetParentIndex(Joint)
+                ||!((Rest[Bone].GetTranslation()-Rest[Joint].GetTranslation()).Size()<.01))return false;
+            FPlace& P=Places[Bone];
+            P.Lead=B.Lead;P.Helper=true;P.JointRest=Rest[Joint];P.From=From[P.Lead].GetTranslation();P.Push=Push[D][J];P.Along=Along;
             ++Helpers;
         }
         for(int32 S=0;S<2;++S)if(!FindPalm(Flex,S))return false;
+        // All the helpers or none. Without them the hand is the plain one's shape, and only a hand that really closes needs the fist.
+        if(Helpers!=0&&Helpers!=2*Joints)return false;
+        FistFrom=Helpers?0.:45.;
         return Ready=Shared+Helpers==Count;
     }
     // The way out of the palm, from the joints alone: square to the knuckles and the fingers, on the side the thumb lies.
@@ -97,7 +104,7 @@ struct FFlexBones
         }
         for(int32 D=1;D<5;++D)for(int32 J=1;J<3;++J)Out[(D-1)*2+J-1]=float(FMath::Max(Deg[D*3-1+J],0.)/105.);
         for(int32 J=0;J<2;++J)Out[8+J]=float(FMath::Max(Deg[J],0.)/105.);
-        Out[10]=float(FMath::Clamp((Deg[2]+Deg[5]+Deg[8]+Deg[11])/360.,0.,1.15));
+        Out[10]=float(FMath::Clamp(((Deg[2]+Deg[5]+Deg[8]+Deg[11])/4.-FistFrom)/(90.-FistFrom),0.,1.15));
     }
     // Led is the hands' finished local pose. Out becomes this mesh's, local too.
     void Follow(const TArray<FTransform>& Led,TArray<FTransform>& Out)const
