@@ -106,6 +106,12 @@
         C->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
         C->RegisterComponent();
         Warden=C;
+        // -WardenEyes=5 tries another strength for the lit eyes without a new import.
+        float Eyes=0.f;
+        if(FParse::Value(FCommandLine::Get(),TEXT("WardenEyes="),Eyes))
+            for(int32 I=0;I<C->GetNumMaterials();++I)
+                if(UMaterialInterface* Paint=C->GetMaterial(I);Paint&&Paint->GetName().Contains(TEXT("Helmet")))
+                    if(auto* Lit=C->CreateDynamicMaterialInstance(I,Paint))Lit->SetScalarParameterValue(TEXT("EyeGlow"),Eyes);
         // It stands about 6 m along the street, turned to the player.
         WardenGround=WardenFloor(WardenFrom+WardenAlong*6.);
         SetWarden(WardenFrom+WardenAlong*6.,WardenAlong*-1.);
