@@ -5,6 +5,7 @@ Push the .webp files and ledger.jsonl to `claude/lorebook-art`, adding to what i
 | Round | File | Cap (running total) | Pictures | State |
 |---|---|---|---|---|
 | 0 | round0.json | 0.90 | 8 | done, $0.4532 |
-| 1 | style1.json | 1.98 | 18, 1K | sent to run |
+| 1 | style1.json | 1.98 | 18, 1K | done, 17 of 18, running total $1.5753 |
+| 2 | style2.json | 2.60 | 12, 1K | sent to run |
 
 For round 2: look up the image-input endpoint of google/nano-banana-3 (fields, image limit, price) without spending. References are only our own pictures, from raw.githubusercontent.com on `claude/lorebook-art`.
