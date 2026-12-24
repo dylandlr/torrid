@@ -130,6 +130,8 @@ struct FBrick
     int LOD=-1;
     V Site=V::ZeroVector;
     UProceduralMeshComponent* Mesh=nullptr;
+    // A block built over several frames is several meshes. The others hang from Mesh.
+    TArray<UProceduralMeshComponent*> Pieces;
     TArray<UStaticMeshComponent*> Exhibits;
     TSharedPtr<FStormRig> Storm;
     TArray<UPointLightComponent*> BounceLights;
@@ -148,6 +150,8 @@ struct FBrick
         Exhibits.Reset();
         for(auto* Fill:BounceLights)Fill->DestroyComponent();
         BounceLights.Reset();
+        for(auto* Piece:Pieces){Piece->ClearAllMeshSections();Piece->DestroyComponent();}
+        Pieces.Reset();
         if(Mesh){Mesh->ClearAllMeshSections();Mesh->DestroyComponent();Mesh=nullptr;}
     }
     TArray<FObstacle> Solid;
@@ -181,7 +185,7 @@ struct FPen
     double Clocked[3]={};
     // How far Finish has got. Only a block built over several frames stops part way.
     UProceduralMeshComponent* Raw=nullptr;
-    int NextSkin=0,SkinCount=0,NextLamp=0,NextExhibit=0;
+    int NextSkin=0,NextIndex=0,NextLamp=0,NextExhibit=0;
     bool Placed=false;
     explicit FPen(FBrick& Bld):BlockData(Bld){}
     void Basis(V A,V U,double H=0,bool Follow=false){Base=A;XAxis=U;Alt=H;Contour=Follow;}
@@ -271,27 +275,59 @@ struct FPen
         Z U=(End-A).GetSafeNormal(),R=Z::CrossProduct(U,FMath::Abs(U.Z)<.95?Z::UpVector:Z::ForwardVector).GetSafeNormal();
         Prism((End+A)*.5,R*(W*.5),Z::CrossProduct(U,R)*(W*.5),(End-A)*.5,RGB,Style,Glow);
     }
+    // Copies whole triangles from index From on, up to Room points, and returns the index after the last one.
+    static int Cut(const FBatch& Whole,int From,int Room,FBatch& Out)
+    {
+        TArray<int32> Moved;
+        Moved.Init(INDEX_NONE,Whole.Points.Num());
+        for(;From<Whole.Indices.Num() && Out.Points.Num()+3<=Room;From+=3)for(int K=0;K<3;K++)
+        {
+            const int32 Old=Whole.Indices[From+K];
+            if(Moved[Old]==INDEX_NONE)
+            {
+                Moved[Old]=Out.Points.Add(Whole.Points[Old]);
+                Out.Normals.Add(Whole.Normals[Old]);Out.UV.Add(Whole.UV[Old]);
+                Out.Surface.Add(Whole.Surface[Old]);Out.Light.Add(Whole.Light[Old]);
+                Out.Colors.Add(Whole.Colors[Old]);Out.Tangents.Add(Whole.Tangents[Old]);
+            }
+            Out.Indices.Add(Moved[Old]);
+        }
+        return From;
+    }
     // Bit by bit, each call does one share of the work and returns false until the block is complete.
     // The shares are counts, not milliseconds, so a film with a fixed time step repeats exactly.
+    // Registering a mesh copies all its points, so each share of points is a mesh of its own.
+    // They stay out of sight behind a one centimetre draw distance until the last one is in.
     bool Finish(ATidePawn* Pawn,V Shift,bool BitByBit=false)
     {
-        if(!Raw)
-        {
-            Raw=NewObject<UProceduralMeshComponent>(Pawn);
-            Raw->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Raw->SetCanEverAffectNavigation(false);
-            Raw->SetCastShadow(BlockData.LOD>=1);
-            Raw->SetupAttachment(Pawn->GetRootComponent());
-        }
+        static constexpr int PiecePoints=40000;
+        auto PassEmpty=[&]{while(NextSkin<UE_ARRAY_COUNT(B) && !B[NextSkin].Indices.Num())NextSkin++;};
+        if(BitByBit)PassEmpty();
         auto* G=Raw;
-        int Spent=0;
+        const bool Building=!Raw || (BitByBit && NextSkin<UE_ARRAY_COUNT(B));
+        if(Building)
+        {
+            G=NewObject<UProceduralMeshComponent>(Pawn);
+            G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            G->SetCanEverAffectNavigation(false);
+            G->SetCastShadow(BlockData.LOD>=1);
+            if(Raw){G->SetupAttachment(Raw);BlockData.Pieces.Add(G);}
+            else
+            {
+                Raw=G;
+                G->SetupAttachment(Pawn->GetRootComponent());
+                G->SetRelativeLocation(Anchor+Z((BlockData.Site-Shift)*100.,0));
+            }
+            if(BitByBit)G->SetCullDistance(1.f);
+        }
+        int Section=0,Spent=0;
         for(;NextSkin<UE_ARRAY_COUNT(B);NextSkin++)if(B[NextSkin].Points.Num())
         {
             const int I=NextSkin;
             auto& Part=B[I];
-            if(BitByBit && Spent && Spent+Part.Points.Num()>40000)return false;
-            Spent+=Part.Points.Num();
-            BlockData.Count+=Part.Indices.Num()/3;
+            // A sliver at the end of a piece is not worth a section of its own.
+            if(BitByBit && Spent>PiecePoints*4/5)break;
+            if(!NextIndex)BlockData.Count+=Part.Indices.Num()/3;
             // Only the cooperative needs the printed glaze. Keep the regional
             // finish table unchanged for the other blocks and shop interiors.
             UMaterialInterface* FinishMaterial=nullptr;
@@ -340,18 +376,34 @@ struct FPen
                 else UE_LOG(LogTemp,Display,TEXT("VEY ceramic %s %d faces"),*FinishMaterial->GetName(),Part.Indices.Num()/3);
             }
             else FinishMaterial=Pawn->BoroughMaterials[I];
-            G->SetMaterial(SkinCount,FinishMaterial);
-            G->CreateMeshSection(SkinCount++,Part.Points,Part.Indices,Part.Normals,Part.UV,Part.Surface,Part.Light,{},Part.Colors,Part.Tangents,false);
+            G->SetMaterial(Section,FinishMaterial);
+            if(BitByBit)
+            {
+                FBatch Bit;
+                NextIndex=Cut(Part,NextIndex,PiecePoints-Spent,Bit);
+                Spent+=Bit.Points.Num();
+                G->CreateMeshSection(Section++,Bit.Points,Bit.Indices,Bit.Normals,Bit.UV,Bit.Surface,Bit.Light,{},Bit.Colors,Bit.Tangents,false);
+                if(NextIndex<Part.Indices.Num())break;
+                NextIndex=0;
+                continue;
+            }
+            G->CreateMeshSection(Section++,Part.Points,Part.Indices,Part.Normals,Part.UV,Part.Surface,Part.Light,{},Part.Colors,Part.Tangents,false);
         }
         // The storm rig reads every exhibit, so a block that has one gets all its parts in one frame.
         const bool Share=BitByBit && !BlockData.Storm;
         if(!Placed)
         {
-            if(BitByBit && Spent)return false;
             Clocked[0]=FPlatformTime::Seconds();
-            G->SetRelativeLocation(Anchor+Z((BlockData.Site-Shift)*100.,0));
-            G->RegisterComponent();
+            if(Building)G->RegisterComponent();
             Clocked[1]=FPlatformTime::Seconds();
+            if(BitByBit)
+            {
+                if(Building)return false;
+                // The world may have been shifted since the first piece. A far limit, not zero: zero could mean never drawn.
+                G->SetRelativeLocation(Anchor+Z((BlockData.Site-Shift)*100.,0));
+                G->SetCullDistance(1.e7f);
+                for(auto* Piece:BlockData.Pieces)Piece->SetCullDistance(1.e7f);
+            }
             BlockData.Mesh=G;
             Placed=true;
             // Everything that walks the blocks expects a copper device to be mounted already.
@@ -877,11 +929,9 @@ struct FHalfBuilt
     int Stage=0,NextLot=0,HeldExhibits=0,HeldCopper=0;
     // The pen and its bricks hold plain pointers, which memory clean-ups between frames do not see.
     TArray<TStrongObjectPtr<UObject>> Held;
-    TStrongObjectPtr<UProceduralMeshComponent> HeldMesh;
     void Hold()
     {
         if(Pen.Placed)return;
-        HeldMesh=TStrongObjectPtr<UProceduralMeshComponent>(Pen.Raw);
         for(;HeldExhibits<Pen.Exhibits.Num();HeldExhibits++)Held.Emplace(Pen.Exhibits[HeldExhibits].Asset);
         for(;HeldCopper<Brick.Copper.Num();HeldCopper++)Held.Emplace(Brick.Copper[HeldCopper].Asset);
     }
@@ -1065,7 +1115,11 @@ struct FRun
     TUniquePtr<FHalfBuilt> HalfBuilt;
     void DropHalfBuilt()
     {
-        if(HalfBuilt->Pen.Raw && !HalfBuilt->Pen.Placed)HalfBuilt->Pen.Raw->DestroyComponent();
+        if(!HalfBuilt->Pen.Placed)
+        {
+            HalfBuilt->Brick.Mesh=HalfBuilt->Pen.Raw;
+            HalfBuilt->Brick.Retire();
+        }
         HalfBuilt.Reset();
     }
     // One share of the block on its way in, or all that is left of it once it is near or AtOnce.

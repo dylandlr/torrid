@@ -60,7 +60,8 @@ def read(name,folder,code,busy):
     parts='retire shape sections register parts'.split()
     out['slow_blocks']=[dict(zip(['lod','away','triangles','ms']+parts+['lights','exhibits'],map(float,m))) for m in re.findall(r'PLAYSPEED block -?\d+ -?\d+ lod (\d) away (\d+) triangles (\d+) ms ([\d.]+) '+' '.join(k+r' ([\d.]+)' for k in parts)+r' lights (\d+) exhibits (\d+)',log) if float(m[3])>5]
     steps=[(int(a),int(b),int(c),float(d)) for a,b,c,d in re.findall(r'PLAYSPEED spread (-?\d+) (-?\d+) step (\d) ms ([\d.]+)',log)]
-    out['spread']={k:dict(steps=len(v),total_ms=round(sum(v),2),worst_ms=max(v)) for i,k in enumerate('ground houses sections register parts'.split()) if (v:=[x[3] for x in steps if x[2]==i])}
+    out['spread']={k:dict(steps=len(v),total_ms=round(sum(v),2),worst_ms=max(v)) for i,k in enumerate('ground houses pieces swap parts'.split()) if (v:=[x[3] for x in steps if x[2]==i])}
+    out['spread_slowest']=[x for x in sorted(steps,key=lambda x:-x[3])[:12]]
     out['spread_blocks']=len({x[:2] for x in steps})
     out['gc_at']=[float(x) for x in re.findall(r'PLAYSPEED gc at ([\d.]+)',log)]
     out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
