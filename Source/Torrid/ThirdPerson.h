@@ -244,6 +244,33 @@ namespace ThirdPerson
         }
     }
 
+    // ---- A blade in the hand that has no gun ----
+    // The first person's own grip (ViewHands::Hilt): the same bend at every joint, in the fitted hand's space. Right hand only.
+    inline void Grasp(M (&Out)[SteamGun::FingerCount])
+    {
+        for(M& One:Out)One={};
+        for(int D=0;D<5;++D)
+        {
+            const V Long=Fitted(Row(D,1),true)-Fitted(Row(D,0),true),Hinge=D?Unit(V{Long.Y,-Long.X,0}):V{1,0,0};
+            M Now;
+            for(int J=0;J<3;++J)
+            {
+                const auto P=ViewHands::Hilt(D,J);
+                Now=Now*SteamGun::Pivot(Unit(About({0,0,1},P.Turn)*About({0,1,0},P.Lean)*About(Hinge,P.Flex)),Fitted(Row(D,J),true));
+                Out[Row(D,J)]=Now;
+            }
+        }
+    }
+    // The model lies along Y with its back up and its origin on the guard, Grip cm in front of the middle of the handle. This lays it in the
+    // body's resting right hand.
+    inline M Hilted(const FLimb& L,double Grip)
+    {
+        auto To=[](const double(&A)[3]){return V{A[1],A[0],A[2]};}; // ahead, right, up
+        const V Along=Unit(To(ViewHands::HiltAlong)),Back=To(ViewHands::HiltBack);
+        const Q Lie=Unit(SteamGun::Basis(Along,Back)*SteamGun::Basis({0,1,0},{0,0,1}).Back());
+        return Match(L,true).Back()*M{Lie,SteamGun::Bind_R[2]+To(ViewHands::HiltAt)+Along*Grip};
+    }
+
     // The collarbone goes along when an arm is raised or reaches ahead, or the shoulder folds under its plate. To is the way from the
     // shoulder to the wrist, in the chest's own space.
     inline Q Collarbone(const V& To,bool Right)
@@ -419,4 +446,49 @@ namespace ThirdPerson
         }
         return R;
     }
+    // The blade is held the other way round and leaves the fist behind the little finger, so a hanging arm points it backwards and a
+    // back swing lifts it at the camera. The elbow and the wrist then bend until the tip hangs, or it would.
+    constexpr double Hangs=22,Soft=9,Crook=30,Cock=16; // degrees the tip hangs at least, how softly that begins, and the most the elbow and the wrist give
+    // Where the hand takes the blade and puts it back: in front of the belt on the left, where the body hides it from the camera behind.
+    constexpr V Belt{-5,21,106};           // the wrist, body space at rest
+    // Shut is how far the hand is closed, Tuck how near it is to the belt, both 0 to 1. Goes over whatever the arm is doing. Returns the blade.
+    inline M Bear(const FRig& Rig,M* Move,double Shut,double Tuck,double Grip)
+    {
+        FPose P{Rig,Move};const auto& B=Rig.Side[1];const FLimb& L=B.Limb;
+        const M Lies=Hilted(L,Grip);
+        const V Points=(Move[B.Hand].R*Lies.R).Turn({0,1,0});
+        // About the character's own right, whatever way the spine is turned.
+        const double Over=std::asin(Clamp(Points.Z,-1,1))*180/Pi+Hangs,Need=Shut*(1-Tuck)*Clamp(.5*(Over+std::sqrt(Over*Over+4*Soft*Soft)),0,Crook+Cock);
+        const double Elbow=Need*Crook/(Crook+Cock);
+        P.Turn(B.Lower,About({1,0,0},Elbow));P.Turn(B.Hand,About({1,0,0},Need-Elbow));
+        if(Tuck>0)
+        {
+            // Palm to the belly with the fingers to the left, so the blade points down.
+            const Q Turned=Unit(SteamGun::Basis({-1,0,0},{0,0,1})*Palm(L.Wrist,L.Joint[1][0],L.Joint[2][0],L.Joint[4][0]).Back());
+            const M Goal=Move[Rig.Spine]*M{Turned,Belt-Turned.Turn(L.Wrist)};
+            const FReach A=Reach(L,P.At(B.Upper),Goal,true);
+            P.Set(B.Upper,A.Upper,Tuck);P.Set(B.Lower,A.Lower,Tuck);P.Set(B.Hand,A.Hand,Tuck);
+        }
+        const Q Held=Move[B.Hand].R;
+        M Bones[SteamGun::FingerCount];Q Curl[5][3];
+        Grasp(Bones);Fingers(L,true,Bones,Curl);
+        for(int I:B.Palm)if(I>=0)P.Set(I,Held,Shut);
+        for(int D=0;D<5;++D)for(int J=0;J<3;++J)P.Set(B.Digit[D][J],Unit(Held*Curl[D][J]),Shut);
+        return Move[B.Hand]*Lies;
+    }
+    // Puts the blade in the hand and takes it away again, out of the camera's sight. Now says at once.
+    struct FSheath
+    {
+        static constexpr double In=.24,Out=.3; // seconds to the belt and back
+        bool Has=false;double Way=0;           // the blade is in the hand; 0 the arm is its own, 1 at the belt
+        void Step(bool Want,double Dt,bool Now)
+        {
+            if(Now){Has=Want;Way=0;return;}
+            if(Want!=Has){Way=std::fmin(1,Way+Dt/In);if(Way>=1)Has=Want;}
+            else Way=std::fmax(0,Way-Dt/Out);
+        }
+        double Tuck()const{return Ease(Way,0,1);}
+        double Shut()const{return Has?1:Ease(Way,.4,1);}
+        bool Idle()const{return !Has&&Way<=0;}
+    };
 }

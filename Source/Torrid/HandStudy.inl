@@ -729,7 +729,7 @@ struct FViewer
         if(!Visible){Seed->SetVisibility(false);Bead->SetVisibility(false);Which=0;Age=0;Blend=1;return;}
         if(Check){Test(P,Dt);return;}
         // Puts the blade away and takes it out again.
-        if(Sword.Part.IsValid()&&!Full&&Press(EKeys::CapsLock))ViewHands::Player().Armed=!ViewHands::Player().Armed;
+        if(Sword.Part.IsValid()&&(!Full||ThirdPerson::Showing(P))&&Press(EKeys::CapsLock))ViewHands::Player().Armed=!ViewHands::Player().Armed;
         // Changes over between the two sets of finger motion.
         if(!Full&&Press(EKeys::Semicolon))ViewHands::Player().Tendons=!ViewHands::Player().Tendons;
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);

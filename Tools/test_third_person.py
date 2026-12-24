@@ -208,6 +208,43 @@ int main()
         // A run points it at the ground.
         H.Load=0;CHECK(PitchOf(Pose(0,0,1,1,Move).Gun.R.Turn({0,1,0}))<-20);
     }
+    // The blade. It lies across the palm behind the little finger, and the fingers close round the handle and leave the arm alone.
+    {
+        M Move[Most];const auto& A=R.Side[1];
+        // The stand-in's palms face ahead. Oakum's hang with the thumb ahead.
+        auto Rest=[&]{for(int I=0;I<R.Count;++I)Move[I]={};FPose{R,Move}.Turn(A.Lower,About({0,0,1},90));};
+        Rest();const M Bladed=Bear(R,Move,1,0,7);
+        const V Tip=Bladed.R.Turn({0,1,0}),Middle=Bladed.At({0,-7,0});
+        CHECK(Tip.Y<-.6&&Tip.Z<-std::sin((Hangs-1)*Pi/180)&&Tip.Z>-.9);
+        for(int D=1;D<5;++D)
+        {
+            // Every fingertip reaches round to the handle: about its half thickness and a finger's from the middle line.
+            const V End=Move[A.Digit[D][2]].At(A.Limb.Tip[D])-Middle;CHECK(Size(End-Tip*Dot(End,Tip))<3.6);
+        }
+        CHECK(Dot(Move[A.Digit[4][0]].At(A.Limb.Joint[4][0])-Move[A.Digit[1][0]].At(A.Limb.Joint[1][0]),Tip)>3);
+        for(int I=1;I<R.Count;++I)CHECK(std::fabs(Size(Move[I].At(R.Joint[I])-Move[R.Parent[I]].At(R.Joint[R.Parent[I]]))-Size(R.Joint[I]-R.Joint[R.Parent[I]]))<.01);
+        CHECK(Size(Move[A.Upper].T)<1e-9&&Size(Move[R.Side[0].Hand].T)<1e-9);
+        // However far the arm swings back, the tip hangs, and nothing jumps on the way.
+        double Was=0;
+        for(int Swing=-60;Swing<=60;++Swing)
+        {
+            Rest();FPose P{R,Move};P.Turn(A.Upper,About({1,0,0},Swing));
+            const double Now=Bear(R,Move,1,0,7).R.Turn({0,1,0}).Z;
+            if(Swing>=-30)CHECK(Now<-.2);
+            if(Swing>-60)CHECK(std::fabs(Now-Was)<.04);
+            Was=Now;
+        }
+        // At the belt the hand is in front of the body on the left, and the blade points down.
+        Rest();const M Put=Bear(R,Move,1,1,7);
+        CHECK(Size(Move[A.Hand].At(A.Limb.Wrist)-Belt)<1&&Put.R.Turn({0,1,0}).Z<-.9);
+        // With the hand open and away from the belt, nothing is touched.
+        for(int I=0;I<R.Count;++I)Move[I]={};
+        Bear(R,Move,0,0,7);for(int I=0;I<R.Count;++I)CHECK(Size(Move[I].T)<1e-9&&Angle(Move[I].R,{})<1e-4);
+        // It changes hands at the belt and nowhere else, even when the player changes their mind on the way.
+        FSheath S;S.Step(true,1/60.,true);CHECK(S.Has&&S.Way==0);
+        for(int I=0;I<400;++I){const bool Had=S.Has;const double Way=S.Way;S.Step(I/23%2==0||I>300,1/60.,false);CHECK(S.Has==Had||S.Way==1);CHECK(std::fabs(S.Way-Way)<.08);}
+        CHECK(S.Has&&S.Way==0);
+    }
     std::printf("maths passed\n");
 }
 '''
@@ -234,7 +271,7 @@ struct FMath
     template<class A,class B>static auto Min(A a,B b){return a<b?a:b;}
     template<class A,class B>static auto Max(A a,B b){return a>b?a:b;}
     static double Clamp(double A,double L,double H){return A<L?L:A>H?H:A;}
-    static double Abs(double A){return std::fabs(A);}static double Exp(double A){return std::exp(A);}
+    static double Sin(double A){return std::sin(A);}static double Cos(double A){return std::cos(A);}static double Abs(double A){return std::fabs(A);}static double Exp(double A){return std::exp(A);}
     static double SmoothStep(double A,double B,double X){const double T=Clamp((X-A)/(B-A),0,1);return T*T*(3-2*T);}
     static double FindDeltaAngleDegrees(double A,double B){const double D=B-A;return D-360*std::floor((D+180)/360);}
 };
@@ -295,7 +332,7 @@ struct FString
     std::string S;FString(){}FString(const char* s):S(s){}FString(const std::string& s):S(s){}
     const char* operator*()const{return S.c_str();}FString operator+(const FString& B)const{return S+B.S;}
     static FString FromInt(int32 I){return std::to_string(I);}int32 Len()const{return int32(S.size());}char operator[](int32 I)const{return S[size_t(I)];}
-    bool StartsWith(const FString& B)const{return S.rfind(B.S,0)==0;}
+    bool operator==(const char* B)const{return S==B;}bool StartsWith(const FString& B)const{return S.rfind(B.S,0)==0;}
     template<class... A>static FString Printf(const char* F,A... a){char B[256];std::snprintf(B,256,F,a...);return FString(B);}
 };
 struct FChar{static bool IsDigit(char C){return C>='0'&&C<='9';}};
@@ -317,7 +354,16 @@ struct USceneComponent
 };
 struct UPrimitiveComponent:USceneComponent{bool Out=false,Shadow=false,Seen=true;void SetOwnerNoSee(bool B){Out=B;}void SetCastHiddenShadow(bool B){Shadow=B;}bool IsVisible()const{return Seen;}};
 struct UProceduralMeshComponent:UPrimitiveComponent{};
-struct USkeletalMeshComponent:UPrimitiveComponent{TWeakObjectPtr<USceneComponent> LeaderPoseComponent;};
+struct FBox{FVector Min{0,0,0},Max{0,0,0};FVector GetSize()const{return Max-Min;}FBox GetBox()const{return *this;}};
+struct USkeletalMesh{FBox Box;FBox GetImportedBounds()const{return Box;}};
+enum class ECollisionEnabled{NoCollision};
+struct USkeletalMeshComponent:UPrimitiveComponent
+{
+    TWeakObjectPtr<USceneComponent> LeaderPoseComponent;USkeletalMesh* Mesh=nullptr;FString Name;
+    FString GetName()const{return Name;}USkeletalMesh* GetSkeletalMeshAsset()const{return Mesh;}void SetSkeletalMesh(USkeletalMesh* M){Mesh=M;}
+    void SetupAttachment(USceneComponent*){}void SetCollisionEnabled(ECollisionEnabled){}void SetGenerateOverlapEvents(bool){}void SetCanEverAffectNavigation(bool){}
+    void SetVisibility(bool B){Seen=B;}void RegisterComponent(){}void SetComponentTickEnabled(bool){}
+};
 template<class T,class U>T* Cast(U* A){return dynamic_cast<T*>(A);}
 struct UPoseableMeshComponent:USceneComponent{USkinnedAsset* Asset=nullptr;TArray<FTransform> BoneSpaceTransforms;USkinnedAsset* GetSkinnedAsset()const{return Asset;}};
 struct UWorld{double Dt=1/60.;double GetDeltaSeconds()const{return Dt;}};
@@ -332,6 +378,7 @@ struct FShapes{struct FPair{FString Key;TObjectPtr<UProceduralMeshComponent> Val
 struct ATidePawn
 {
     FShapes Shapes;TArray<FVector> StreetPeople;std::vector<USkeletalMeshComponent*> Cast0;
+    USceneComponent* GetRootComponent()const{return nullptr;}
     void GetComponents(TArray<USkeletalMeshComponent*>& Out)const{for(auto* C:Cast0)Out.Add(C);}
     UWorld World;FBellRun Bell;EPage State=EPage::Walk;FVector Position{0,0,167},RiggerOrigin{0,0,0};FRotator View{0,0,0};void* Region=nullptr;
     int32 RiggerView=0,Prefs[4]={};double RiggerYaw=0;float Quiet=0,NotifyTime=0;FString Notification;
@@ -340,6 +387,7 @@ struct ATidePawn
     double RiggerFloorZ(const FVector&)const{return RiggerOrigin.Z;}bool ShotWall(const FVector&,const FVector&,FVector&,FVector&){return false;}
     FVector2D StreetMove(FVector2D,FVector2D To)const{return To.X<Wall?FVector2D(Wall,To.Y):To;}
 };
+template<class T>T* NewObject(ATidePawn* P,const char* Name){T* C=new T();C->Name=Name;P->Cast0.push_back(C);return C;}
 '''
 GLUE=HEAD+'#include "ThirdPerson.cpp"\n'+RIG+r'''
 bool TorridThroughLoupe(const ATidePawn*){return false;}
@@ -447,12 +495,43 @@ int main()
         Stand(Body0,900,0,190);for(int I=0;I<40;++I)Frame();
     }
     P.bInventory=true;Frame();CHECK(!On);P.bInventory=false;Frame();CHECK(On);
+    // The blade, with the mesh turned by its import. It stays in the hand and gives way to a gun and to first person.
+    {
+        for(int I=0;I<70;++I)Frame(); // no model, no blade, whatever the first person's hand says
+        ViewHands::Player().Blade=true;for(int I=0;I<70;++I)Frame();CHECK(P.Cast0.empty());
+        for(int I=0;I<Mesh.Ref.GetNum();++I)CHECK(Gap(Whole(I),Rest[I])<1e-6);
+        USkeletalMesh Steel;Steel.Box={FVector(-1.6,-15.5,-2.5),FVector(1.6,36,2)};USkeletalMeshComponent First;First.Name="WorkshopBlade";First.Mesh=&Steel;P.Cast0={&First};
+        for(int I=0;I<120;++I)Frame();
+        CHECK(P.Cast0.size()==2);auto& Edge=*P.Cast0[1];
+        auto Tip=[&]{return Edge.World.TransformPosition(FVector(0,36,0))-Edge.World.TransformPosition(FVector(0,0,0));};
+        // The stand-in's palms face ahead, so there it points to the left.
+        const FVector Left=FRotator(0,Heading-90,0).Vector();
+        CHECK(Edge.Seen&&Tip().Dot(Left)>20);
+        FTransform Kept;
+        for(int I=0;I<120;++I)
+        {
+            P.View=FRotator(0,40*std::sin(I*.03),0);P.Position=FVector(I*1.5,0,167);Frame(I%50>25);
+            const FTransform Grip=Edge.World.GetRelativeTransform(Whole(Hand)*Body.World);if(I)CHECK(Gap(Grip,Kept)<.01);Kept=Grip;
+            CHECK((Edge.World.T-(Whole(Hand)*Body.World).T).Size()<14);
+        }
+        // Put away: it goes at the belt, and the arm comes back to the walk.
+        ViewHands::Player().Blade=false;bool Seen=true;
+        for(int I=0;I<60;++I){Frame();if(Seen&&!Edge.Seen){const FVector At1=(Whole(Hand)*Body.World).T-P.RiggerOrigin;CHECK(At1.Dot(FRotator(0,Heading,0).Vector())>12);}Seen=Edge.Seen;}
+        CHECK(!Seen);for(int I=0;I<Mesh.Ref.GetNum();++I)CHECK(Gap(Whole(I),Rest[I])<1e-6);
+        ViewHands::Player().Blade=true;for(int I=0;I<60;++I)Frame();CHECK(Edge.Seen);
+        // A gun takes the hand at once, and leaves it empty for the blade again.
+        P.Bell.Active=true;for(int I=0;I<30;++I)Frame();CHECK(!Edge.Seen&&Drawn);
+        P.Bell.Active=false;for(int I=0;I<90;++I)Frame();CHECK(Edge.Seen);
+        // Nobody sees it when the view is not the player's.
+        P.bInventory=true;Frame();CHECK(!On&&!Edge.Seen);P.bInventory=false;Frame();CHECK(On&&Edge.Seen);
+        ViewHands::Player().Blade=false;for(int I=0;I<60;++I)Frame();
+    }
     // The pad's press is the view's alone. F2 again goes back.
     PC.Held=PC.Pressed=true;CHECK(ThirdPerson::Input(&P,&PC));PC=APlayerController();Frame();CHECK(!On&&P.RiggerView==0);
     std::printf("game code passed\n");
 }
 '''
-STUBS=('CoreMinimal.h','Tide.h','Templates/Function.h','Components/PoseableMeshComponent.h','Components/SkinnedMeshComponent.h','Components/SkeletalMeshComponent.h','ProceduralMeshComponent.h','Engine/SkinnedAsset.h',
+STUBS=('CoreMinimal.h','Tide.h','Templates/Function.h','Components/PoseableMeshComponent.h','Components/SkinnedMeshComponent.h','Components/SkeletalMeshComponent.h','ProceduralMeshComponent.h','Engine/SkeletalMesh.h','Engine/SkinnedAsset.h',
     'Engine/World.h','GameFramework/PlayerController.h','InputCoreTypes.h','Misc/CommandLine.h','Misc/Parse.h')
 with tempfile.TemporaryDirectory() as T:
     T=Path(T);jobs=[]

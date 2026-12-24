@@ -8,6 +8,7 @@ A playable view over Oakum's right shoulder, with the steam gun in their own han
 | --- | --- |
 | F2 | Switch between first and third person |
 | Left stick held in, then right stick pressed | The same on a pad |
+| Caps Lock | Put the blade away and take it out again, as in first person. A gun always puts it away |
 | `-ThirdPerson` | Start in it |
 
 It needs the full character. `Play Torrid.cmd` loads it when its models are on the PC, with `-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet`. With the plain player F2 says so and nothing changes. It works in the streets, indoors, in the court, and in both gun tests (the street cicadas and the bell). Menus, the camera, the inventory, vehicles, the market, the vault and the deck keep first person and give the view back afterwards.
@@ -42,12 +43,15 @@ Other files call it in one place each: `Animate` in Court.cpp, `BoroughCamera`, 
 | Pistol 69.5 cm out, Capstan 61 cm | Hill climbed over twelve aims and a whole reload for an arm that reads as two straight bones with one elbow. Level aim folds the elbow 23° and 94° and the wrist 9° and 14°. The first try was 50° and 132°, with 27° and 20° at the wrist, and dyl saw it at once from the side |
 | Collarbone lifts .22 of what the arm rises past 35°, up to 22°, and comes 11° ahead | A raised arm on a still collarbone folds the coat under the shoulder plate |
 | The left hand's earlier pinch on the Black Lacquer's clip | First person now brings that hand up palm over. On a whole arm that twists the forearm 180°, and it flipped from one side to the other in mid-reload |
+| Blade tip hangs 22° or more | The grip is first person's, across the palm and out behind the little finger. On a hanging arm it pointed straight back, and a back swing lifted it 28° at the camera. The elbow gives up to 30° and the wrist up to 16°. Over a whole walk and run it then stays clear of the coat and legs |
+| Drawn and put away in front of the belt, .24 s there and .3 s back | From behind, the body hides the hand while the blade comes and goes. There is no scabbard, so from the side or the front it still appears at once |
 | Hips within 48° of the aim | The walk only goes ahead and back, so the hips follow the feet and the spine turns the rest |
 
 Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is the character's right hand. `Measure` goes by where the hand is.
 
 ## Not done
 
+- The blade in Oakum's right hand has been seen only in Blender, through this code. It has not been compiled in Unreal yet.
 - It was last built and filmed on 24 December 2026, at 2b1b1f3. People, posts and the street's robot porter no longer fill the picture, and a Black Lacquer shot no longer rims the sleeve in cyan. The left hand's slower reach for the Capstan was filmed from the side at e417021 and is one continuous movement. The steam of a shot goes straight ahead of the gun in this view; first person's swing to the side looked wrong from behind. People and the porter still vanish at once; a fade needs their materials changed.
 - People in the camera's way go in a single frame, while they are still large. A fade needs a change to their materials.
 - Oakum's left arm may enter a wall when running close along it.

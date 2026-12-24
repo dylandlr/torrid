@@ -9,6 +9,7 @@
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SkinnedMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/SkinnedAsset.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -36,6 +37,7 @@ namespace ThirdPerson
         FTransform Mirror(const M& A){return FTransform(FQuat(A.R.X,-A.R.Y,-A.R.Z,A.R.W),Mirror(A.T));}
 
         constexpr double Speak=3.5;    // seconds a notice stays
+        constexpr double Handle=7;     // cm from the middle of the blade's grip to the model's origin on the guard: FViewBlade::Middle
         constexpr float Recent=1.2f;   // seconds after a shot before a run lowers the gun
 
         struct FState
@@ -55,6 +57,9 @@ namespace ThirdPerson
             M InHand,Body;             // the gun against the right hand, and against the body
             bool Posed=false;
             FVector Off=FVector::ZeroVector; // from the first-person muzzle to the drawn one
+            // The blade
+            TWeakObjectPtr<USkeletalMeshComponent> Knife;FQuat Tip=FQuat::Identity; // the body's own, and the turn from its mesh to X ahead
+            FSheath Sheath;uint64 Worn=0,Asked=0; // frames
             // The body
             TWeakObjectPtr<const USkinnedAsset> Shape;
             FRig Rig;TArray<FTransform> Rest;bool Fits=false;
@@ -161,6 +166,35 @@ namespace ThirdPerson
                 if(const int32 Up=Ref.GetParentIndex(I);Up!=INDEX_NONE)Out[I]=Out[I]*Out[Up];
         }
         FTransform Standing(const ATidePawn* P,double Heading){return FTransform(FRotator(0.,Heading,0.),P->RiggerOrigin);}
+        // The player's blade a second time, for the body's hand: the first one hangs on the first-person arms, in their own lens. ViewBlade.inl
+        // has chosen the model and checked its size. Without that one there is none here either.
+        USkeletalMeshComponent* Knife(ATidePawn* P,FState& S)
+        {
+            if(S.Knife.IsValid()||(S.Asked&&GFrameCounter<S.Asked+60))return S.Knife.Get();
+            S.Asked=GFrameCounter;
+            TArray<USkeletalMeshComponent*> All;P->GetComponents(All);
+            USkeletalMesh* Mesh=nullptr;
+            for(USkeletalMeshComponent* C:All)if(C->GetName()==TEXT("WorkshopBlade"))Mesh=C->GetSkeletalMeshAsset();
+            if(!Mesh)return nullptr;
+            // The import may have turned it. The blade is far longer than the handle, so the box tells which way the tip points.
+            const FBox Box=Mesh->GetImportedBounds().GetBox();
+            const bool Side=Box.GetSize().Y>Box.GetSize().X;
+            const double Way=(Side?90.:0.)+((Side?Box.Max.Y>-Box.Min.Y:Box.Max.X>-Box.Min.X)?0.:180.),Half=-Way*Pi/360.;
+            S.Tip=FQuat(0.,0.,FMath::Sin(Half),FMath::Cos(Half));
+            auto* Made=NewObject<USkeletalMeshComponent>(P,TEXT("BodyBlade"));
+            Made->SetupAttachment(P->GetRootComponent());
+            Made->SetSkeletalMesh(Mesh);
+            Made->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Made->SetGenerateOverlapEvents(false);
+            Made->SetCanEverAffectNavigation(false);
+            Made->SetVisibility(false);
+            Made->RegisterComponent();
+            Made->SetComponentTickEnabled(false); // nothing on it moves. Settle carries it with the hand
+            S.Knife=Made;
+            UE_LOG(LogTemp,Display,TEXT("TORRID THIRD blade fitted, tip %.0f degrees round"),Way);
+            return Made;
+        }
+        void HideKnife(FState& S){if(auto* C=S.Knife.Get();C&&C->IsVisible())C->SetVisibility(false);}
         // Not drawn for the player, whatever their own animation says about being visible. The shadow stays.
         void Draw(UPrimitiveComponent* C,bool Out){C->SetOwnerNoSee(Out);C->SetCastHiddenShadow(Out);}
         void Draw(USceneComponent* Root,bool Out)
@@ -178,9 +212,10 @@ namespace ThirdPerson
                     if(Pair.Value&&Pair.Key.StartsWith(Id)&&Pair.Key.Len()>Id.Len()&&!FChar::IsDigit(Pair.Key[Id.Len()]))Draw(Pair.Value.Get(),Out);
             }
         }
-        // Everyone back in the picture.
+        // Everyone back in the picture, and the body's blade out of it.
         void Return(ATidePawn* P,FState& S)
         {
+            HideKnife(S);
             for(int32 I=0;I<S.Citizens.Num();++I)if(S.Citizens[I]){DrawCitizen(P,I,false);S.Citizens[I]=false;}
             for(auto* List:{&S.People,&S.Machines})for(auto& One:*List)
             {
@@ -372,9 +407,13 @@ namespace ThirdPerson
         FState& S=State(P);
         S.Heading=Heading;
         const bool Held=Armed(P)&&S.Drawn==GFrameCounter&&S.Part.IsValid();
-        if(!Held&&S.Up<=0){S.Posed=false;return;}
-        if(!Body||!Body->GetSkinnedAsset()||!Measure(S,Body->GetSkinnedAsset())||Body->BoneSpaceTransforms.Num()!=S.Rig.Count){S.Posed=false;return;}
         const double Step=FMath::Clamp(Dt,0.,.1);
+        // The blade is out when it is in first person, and never beside a gun. Coming from first person it is simply there.
+        const bool Gunned=Held||S.Up>0||P->Bell.Active,Fresh=!S.Worn||GFrameCounter>S.Worn+1;
+        if(Showing(P))S.Worn=GFrameCounter;
+        S.Sheath.Step(!Gunned&&Showing(P)&&ViewHands::Player().Blade&&Knife(P,S),Step,Gunned||Fresh||!Showing(P));
+        if(!Held&&S.Up<=0&&S.Sheath.Idle()){S.Posed=false;return;}
+        if(!Body||!Body->GetSkinnedAsset()||!Measure(S,Body->GetSkinnedAsset())||Body->BoneSpaceTransforms.Num()!=S.Rig.Count){S.Posed=false;S.Sheath=FSheath();return;}
         S.Up=FMath::Clamp(S.Up+(Held?1:-1)*Step/.2,0.,1.);
         // A run lowers the gun slowly and a shot brings it up at once.
         const bool Down=S.Speed>400&&S.Quiet>Recent;
@@ -384,8 +423,10 @@ namespace ThirdPerson
         M Move[Most];
         for(int32 I=0;I<S.Rig.Count;++I)Move[I]=Mirror(S.Rest[I].Inverse()*Now[I]);
         const double Twist=FMath::FindDeltaAngleDegrees(Heading,S.Yaw);
-        const FResult R=ThirdPerson::Hold(S.Rig,Move,S.Gun.Held,S.Pitch,Twist,S.Low,FMath::SmoothStep(0.,1.,S.Up),
+        FResult R;
+        if(S.Sheath.Idle())R=ThirdPerson::Hold(S.Rig,Move,S.Gun.Held,S.Pitch,Twist,S.Low,FMath::SmoothStep(0.,1.,S.Up),
             Glances?.56*FMath::Clamp(Twist,-20.,20.):0.);
+        else Bear(S.Rig,Move,S.Sheath.Shut(),S.Sheath.Tuck(),Handle);
         for(int32 I=0;I<S.Rig.Count;++I)
         {
             const FVector Scale=Now[I].GetScale3D();
@@ -401,10 +442,17 @@ namespace ThirdPerson
     {
         FState& S=State(P);
         USceneComponent* Part=S.Part.Get();
-        if(!S.Posed||!Part||!Showing(P)||S.Drawn!=GFrameCounter)return;
+        const bool Aimed=S.Posed&&Part&&Showing(P)&&S.Drawn==GFrameCounter;
+        auto* Edge=S.Knife.Get();
+        const bool Bare=Edge&&S.Sheath.Has&&S.Worn==GFrameCounter&&S.Fits&&Showing(P);
+        if(Edge&&Edge->IsVisible()!=Bare)Edge->SetVisibility(Bare);
+        if(!Aimed&&!Bare)return;
         TArray<FTransform> Now;Whole(Body,Now);
-        const int32 Hand=S.Rig.Side[1].Hand;
-        S.Body=Mirror(S.Rest[Hand].Inverse()*Now[Hand])*S.InHand;
+        const auto& Right=S.Rig.Side[1];
+        const M Hand=Mirror(S.Rest[Right.Hand].Inverse()*Now[Right.Hand]);
+        if(Bare)Edge->SetWorldTransform(FTransform(S.Tip)*Swap(Hand*Hilted(Right.Limb,Handle))*Standing(P,S.Heading));
+        if(!Aimed)return;
+        S.Body=Hand*S.InHand;
         Part->SetWorldTransform(FTransform(S.Gun.Fix)*Swap(S.Body)*Standing(P,S.Heading));
     }
 }
