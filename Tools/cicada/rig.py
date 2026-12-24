@@ -261,13 +261,23 @@ def set_pose(bones, axes, clip, t, scale=1):
 
 
 def bake(bones, axes, clip, name, frames, scale=1):
-    """Key every bone on every frame; the last frame repeats the first so the clip loops."""
+    """Key every bone on every frame; the last frame repeats the first so the clip loops. A pair of clips makes the change between them."""
     action = bpy.data.actions.new(name)
     bones.animation_data_create()
     bones.animation_data.action = action
     last = {}
+    ends = []
+    if isinstance(clip, tuple):      # go from the start of one clip to the start of the other
+        for c in clip:
+            set_pose(bones, axes, c, 0, scale)
+            ends.append([(b.rotation_quaternion.copy(), b.location.copy(), b.scale.copy()) for b in bones.pose.bones])
     for f in range(frames + 1):
-        set_pose(bones, axes, clip, (f % frames) / frames, scale)
+        if ends:
+            u = soft(0, 1, f / frames)
+            for b, (q, p, s), (q2, p2, s2) in zip(bones.pose.bones, *ends):
+                b.rotation_quaternion, b.location, b.scale = q.slerp(q2, u), p.lerp(p2, u), s.lerp(s2, u)
+        else:
+            set_pose(bones, axes, clip, (f % frames) / frames, scale)
         for b in bones.pose.bones:
             if b.name in last and last[b.name].dot(b.rotation_quaternion) < 0:
                 b.rotation_quaternion.negate()

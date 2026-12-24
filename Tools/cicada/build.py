@@ -4,7 +4,7 @@ blender -b --factory-startup -P Tools/cicada/build.py -- [out folder] [views]
 Units while building are millimetres on a 46 mm body; +X is forward, +Y is the
 insect's left, +Z is up.
 """
-import math, os, sys
+import json, math, os, sys
 from pathlib import Path
 import bmesh, bpy
 sys.path.insert(0, str(Path(__file__).parent))
@@ -337,8 +337,14 @@ if __name__ == "__main__":
             if o.type == "MESH":
                 count[o.name.split("_")[0]] += sum(len(f.vertices) - 2 for f in o.data.polygons)
         print("triangles", sum(count.values()), count.most_common(12))
+        if "export" in args:      # the city budget reads this
+            note = Path(out) / "levels.json"
+            levels = json.loads(note.read_text()) if note.exists() else [0] * 4
+            levels[LEVEL] = sum(count.values())
+            note.write_text(json.dumps(levels) + "\n")
     bones, body, axes = rig.rig(pivots, size)
-    clips = [rig.bake(bones, axes, rig.fly, "Fly", 24, size), rig.bake(bones, axes, rig.sing, "Sing", 96, size)]
+    clips = [rig.bake(bones, axes, rig.fly, "Fly", 24, size), rig.bake(bones, axes, rig.sing, "Sing", 96, size),
+             rig.bake(bones, axes, (rig.sing, rig.fly), "Spread", 12, size)]
     if "export" in args:
         rig.export(bones, body, clips, out, LEVEL)
         sys.exit()

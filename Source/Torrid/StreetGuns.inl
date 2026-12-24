@@ -154,7 +154,7 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
         auto& M=Rig.Flock[N];auto& C=B.Cicadas[N];
         if(C.Fell && !M.Down)
         {
-            const FTransform Shell=M.Part[0]->GetComponentTransform();
+            const FTransform Shell=M.Body->GetComponentTransform();
             M.Down=true;M.Still=M.Landed=false;
             M.LieAt=Town.InverseTransformPosition(Shell.TransformPosition(CicadaHeart));
             M.LieTurn=Town.InverseTransformRotation(Shell.GetRotation());
@@ -219,7 +219,7 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
     {
         const auto& M=Rig.Flock[N];auto& C=B.Cicadas[N];
         const bool Up=M.Shown && !M.Down && C.Health>0;
-        const FTransform Shell=M.Part[0]->GetComponentTransform();
+        const FTransform Shell=M.Body->GetComponentTransform();
         const FVector At=Shell.TransformPosition(CicadaHeart);
         C.Was=C.Up && Up?C.At:At;
         C.At=At;C.Up=Up;

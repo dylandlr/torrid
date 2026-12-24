@@ -43,8 +43,11 @@ fal makes 16 meshes that become 29 pieces. See the [blueprint and anatomy notes]
 Everything is in `Model`. `cicada_wing_beat.mp4` is the Blender film and `cicada_unreal_flight.mp4` is the flight in Unreal.
 
 - `SK_Cicada.fbx`: 276,076 triangles, 56 bones, 6 materials, one 4096 texture set. It is 200 cm long, which is 50 times life size, as the game expects.
+- `SK_Cicada_LOD1` to `LOD3`: 39,700, 11,832 and 3,166 triangles on the same skeleton, for the street and the swarm.
+- `A_Cicada_Spread.fbx`: unfolds the wings between singing and flying.
 - `A_Cicada_Fly.fbx`: one wing beat, 24 frames. Play it faster for a real beat.
 - `A_Cicada_Sing.fbx`: standing, drinking and singing, 96 frames.
+- `Tools/BuildCicada.ps1` makes all of these again from the fal pieces, and `Tools/ImportCicada.ps1` puts them in the game.
 - `Tools/cicada/build.py` assembles the pieces, `rig.py` adds bones and clips, and `unreal_stage.py` imports it and builds the test flight.
 - The 16 originals from fal are 180 MB, too heavy for git. They are in `Saved/CicadaSource` of the main torrid folder on DylPC.
 

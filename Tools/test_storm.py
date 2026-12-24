@@ -18,11 +18,11 @@ for row in rows:
     assert (root/f'Content/Workshop/Flight/SM_Vey_{code}.uasset').is_file()
 assert 50000<=sum(k['triangles'] for k in rows if k['code']!='Roost')<52000
 assert next(k['triangles'] for k in rows if k['code']=='Roost')==50000
-from city_budget import flight, LEADERS
+from city_budget import flight
 issues=[]
-leader,scout,count=flight(issues)
+each,count=flight(issues)
 assert not issues,issues
-assert count==12 and LEADERS==2 and (count-LEADERS)*(leader-scout)>=380000
+assert count==12 and 0<each<=40000
 wav=root/'Content/AudioSource/StormWings.wav'
 with wave.open(str(wav),'rb') as w:
     assert w.getnchannels()==2 and w.getsampwidth()==2 and w.getframerate()==44100 and w.getnframes()==441000
@@ -36,7 +36,7 @@ start=time.time()
 subprocess.run(args,cwd=stage,check=True,timeout=300,creationflags=subprocess.CREATE_NO_WINDOW)
 s=log.read_text(errors='replace')
 assert log.stat().st_mtime>=start-1 and 'VEY swarm pass '+('0' if film else '4') in s
-assert not any(x in s for x in ['VEY swarm fail','VEY scout fallback','Fatal error','Ensure condition failed','Torrid audio could not load',': Error:'])
+assert not any(x in s for x in ['VEY swarm fail','VEY missing cicada','VEY cicada has','Fatal error','Ensure condition failed','Torrid audio could not load',': Error:'])
 assert 'VEY flight audio 10.00' in s
 assert 'TORRID NATIVE SM_Vey_Roost 50000 triangles M_Vey_Roost' in s
 if not film:
