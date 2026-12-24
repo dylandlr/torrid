@@ -23,6 +23,7 @@ struct FFlexBones
     struct FBend{int32 Lead=INDEX_NONE;FQuat Rest=FQuat::Identity;FVector Along=FVector::ZeroVector,Palm=FVector::ZeroVector;};
     static constexpr int32 Joints=14,Shapes=11;      // a hand: thumb 2 and 3, then knuckle, middle and end joint of each finger
     FBend Bends[2][Joints];
+    FVector Middle[2];                 // between the knuckles of each hand at rest
 
     bool Bind(const FReferenceSkeleton& Hands,const FReferenceSkeleton& Flex)
     {
@@ -79,6 +80,7 @@ struct FFlexBones
         auto Joint=[&](int32 D,int32 J){return Flex.FindBoneIndex(FName(*FString::Printf(TEXT("%s_0%d_%s"),Digits[D],J+1,S?TEXT("R"):TEXT("L"))));};
         FVector Knuckles=FVector::ZeroVector;
         for(int32 D=1;D<5;++D)Knuckles=Knuckles+World[Joint(D,0)].GetTranslation()*.25;
+        Middle[S]=Knuckles;
         FVector Out=FVector::CrossProduct(World[Joint(1,0)].GetTranslation()-World[Joint(4,0)].GetTranslation(),
             World[Joint(2,1)].GetTranslation()-World[Joint(2,0)].GetTranslation()).GetSafeNormal();
         if(FVector::DotProduct(World[Joint(0,2)].GetTranslation()-Knuckles,Out)<0.)Out=Out*-1.;
@@ -109,6 +111,10 @@ struct FFlexBones
         if(FistFrom>0.)Fist*=FMath::Clamp((FMath::Min(FMath::Min(Deg[3],Deg[6]),FMath::Min(Deg[9],Deg[12]))-FistFrom)/(90.-FistFrom),0.,1.);
         Out[10]=float(Fist);
     }
+    // The way from the left hand to the right one at rest. The skin's material tells the hands apart with it, so it needs no axis of the importer's.
+    FVector Across()const{return (Middle[1]-Middle[0]).GetSafeNormal();}
+    // How far the skin folds beside the hollow of a fist show: whole in the game's own fist, whose share is .86, faint in a blade's grip and none in a gun's.
+    static float Folded(float Fist){return float(FMath::Clamp(Fist/.86,0.,1.));}
     // Led is the hands' finished local pose. Out becomes this mesh's, local too.
     void Follow(const TArray<FTransform>& Led,TArray<FTransform>& Out)const
     {
@@ -136,8 +142,10 @@ struct FFlexWear
 {
     FFlexBones Bones;
     TWeakObjectPtr<UPoseableMeshComponent> Worn;
+    TWeakObjectPtr<UMaterialInstanceDynamic> Creased;  // the skin, where it carries the folds of a fist
     int32 Slot[2][FFlexBones::Shapes];                // where each shape's weight lies in the component's list
     bool Shaped=false;
+    float Fold[2]={0.f,0.f};                          // what the material was last told
 
     // After the hands are registered.
     void Begin(AActor* Owner,UPoseableMeshComponent* Hands)
@@ -165,7 +173,13 @@ struct FFlexWear
         Hands->SetRenderInMainPass(false);Hands->SetRenderInDepthPass(false);Hands->SetVisibleInRayTracing(false);
         Worn=Skin;Shaped=Dress(Skin,Mesh);
         if(!Shaped)UE_LOG(LogTemp,Error,TEXT("FLEX the corrective shapes are missing: joints will look hollow"));
-        UE_LOG(LogTemp,Display,TEXT("FLEX hands on %d bones"),Mesh->GetRefSkeleton().GetNum());
+        const auto* Surface=Skin->GetMaterial(0);
+        if(Surface&&Surface->GetName()==TEXT("M_ThenarFolds"))
+        {
+            Creased=Skin->CreateDynamicMaterialInstance(0);
+            if(Creased.IsValid())Creased->SetVectorParameterValue(TEXT("FoldAxis"),Bones.Across());
+        }
+        UE_LOG(LogTemp,Display,TEXT("FLEX hands on %d bones%s"),Mesh->GetRefSkeleton().GetNum(),Creased.IsValid()?TEXT(", with skin folds"):TEXT(""));
     }
     // A poseable mesh has no call for morph targets. It draws the two lists of its base class, so they are filled here.
     bool Dress(UPoseableMeshComponent* Skin,const USkeletalMesh* Mesh)
@@ -200,6 +214,9 @@ struct FFlexWear
         {
             float Share[FFlexBones::Shapes];Bones.Share(Hands->BoneSpaceTransforms,S,Share);
             for(int32 K=0;K<FFlexBones::Shapes;++K)if(Slot[S][K]!=INDEX_NONE)Skin->MorphTargetWeights[Slot[S][K]]=Share[K];
+            const float Now=FFlexBones::Folded(Share[10]);
+            if(Now==Fold[S]||!Creased.IsValid())continue;
+            Fold[S]=Now;Creased->SetScalarParameterValue(S?TEXT("FoldRight"):TEXT("FoldLeft"),Now);
         }
         Skin->MarkRefreshTransformDirty();
         Skin->RefreshBoneTransforms();

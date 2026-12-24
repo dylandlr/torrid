@@ -33,6 +33,11 @@ static FReferenceSkeleton Bones()
 int main()
 {
     const auto Hands=Bones(),Flex=Bones();FFlexBones Hand;const bool Ok=Hand.Bind(Hands,Flex);std::printf("%d\n",int(Ok));
+    if(Ok)
+    {
+        const FVector A=Hand.Across();std::cerr<<A.X<<" "<<A.Y<<" "<<A.Z;
+        for(float F:{-1.f,0.f,.19f,.43f,.86f,1.15f})std::cerr<<" "<<FFlexBones::Folded(F);
+    }
     int32 Count;std::cin>>Count;
     for(int32 K=0;K<Count;++K)
     {
@@ -63,7 +68,10 @@ def ask(exe,A,B,poses):
     feed=[]
     for names,up,at,turn in(A,B):feed+=[str(len(names))]+[f'{n} {u} {row(*x)}' for n,u,x in zip(names,up,local(up,at,turn))]
     feed+=[str(len(poses))]+[row(*x) for pose in poses for x in pose]
-    out=subprocess.run([str(exe)],input='\n'.join(feed),capture_output=True,text=True,check=True).stdout.split('\n')
+    run=subprocess.run([str(exe)],input='\n'.join(feed),capture_output=True,text=True,check=True);out=run.stdout.split('\n')
+    if out[0]=='1':   # the skin folds: every joint on its own side of the plane between the hands, and none of them in a grip
+        fold=np.array(run.stderr.split(),float);assert all((p@fold[:3]>5)==(n[-1]=='R') and abs(p@fold[:3])>5 for n,p in zip(B[0],B[2]) if n!='root'),fold[:3]
+        assert np.abs(fold[3:]-(0,0,.19/.86,.5,1,1)).max()<1e-6,fold[3:]
     return out[0]=='1',[r for r in out[1:] if r]
 def world(up,rows):
     out=[]

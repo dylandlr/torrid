@@ -4,19 +4,24 @@ The mesh gets a skeleton of its own: it may carry 28 helper bones, which have no
 SK_Thenar, which stays as the leader. The material may get the usage flag for morph targets, or the corrective shapes would not
 be drawn; nothing else of the plain hand changes. It saves nothing in /Game, and refuses to stand in for an asset
 made from another FBX. -CheckFlex opens the finished asset and checks it without saving.
+
+With Folds.png beside the FBX, a normal map (OpenGL green) of the skin folds that only a closed fist shows, the mesh wears a copy
+of that material with the folds in it, M_ThenarFolds. FlexHand.inl fades them in, each hand by its own fist. Taking the picture
+away and importing again goes back to the plain material.
 """
 import unreal as ue
 from pathlib import Path
 import sys,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from materials import ED,GRAPH,TOOLS,props,save as keep
+import materials as mat
+from materials import ED,GRAPH,MP,TC,TOOLS,props,wire,save as keep
 src=Path(__file__).resolve().parents[1]/'Art/Rill/ThenarFlex'
 SHAPES={f'{n}_{s}' for s in 'RL' for n in ['fist']+[f'roll_{d}_0{j}' for d in('thumb','index','middle','ring','pinky') for j in(2,3)]}
 # Shapes that move nothing in the hand without helpers, which keeps the plain thumb. Unreal drops them. flex_fit.py lists them as
 # 'empty' in Fit.json; a Fit.json from before that has these four.
 THUMB={f'roll_thumb_0{j}_{s}' for s in 'RL' for j in(2,3)}
 out='/ThenarHands/Flex';name='SK_ThenarFlex';target=out+'/'+name;BONES=(51,79)   # without and with the helpers
-hand='/ThenarHands/Hand/SK_Thenar'
+hand='/ThenarHands/Hand/SK_Thenar';picture=src/'Folds.png';relief=out+'/Folds';creased=out+'/M_ThenarFolds'
 verify='-checkflex' in ue.SystemLibrary.get_command_line().lower()
 ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands'],True)
 def read(path):
@@ -35,6 +40,39 @@ shared=read(hand).get_editor_property('skeleton');morph=ue.MaterialUsage.MATUSAG
 editor=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 keys=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
 path=src/(name+'.fbx')
+def folds(plain):
+    """The plain skin with the folds of a fist over its own normals. Both hands share their texture, so each needs a share of its own."""
+    stamp=hashlib.sha256(picture.read_bytes()).hexdigest()
+    for made in(relief,creased):
+        if ED.does_asset_exist(made) and ED.get_metadata_tag(ED.load_asset(made),'TorridPng')!=stamp:
+            raise RuntimeError(made+' was made from a different picture. Delete '+relief+' and '+creased+' and import again.')
+    if ED.does_asset_exist(creased):return ED.load_asset(creased)
+    mat.ART=src;mat.DEST=out
+    t=mat.texture(picture.name,TC.TC_NORMALMAP);props(t,srgb=False,flip_green_channel=True);ED.set_metadata_tag(t,'TorridPng',stamp);save(t)
+    skin=ED.duplicate_asset(plain.get_path_name().split('.')[0],creased)
+    if not isinstance(skin,ue.Material):raise RuntimeError('Cannot copy the skin to '+creased)
+    under=GRAPH.get_material_property_input_node(skin,MP.MP_NORMAL)
+    if not under:raise RuntimeError('The skin has no normals of its own to lay the folds on')
+    def node(kind,x,y,inputs={},**values):
+        n=GRAPH.create_material_expression(skin,getattr(ue,'MaterialExpression'+kind),x,y)
+        if n is None:raise RuntimeError('Cannot create '+kind)
+        props(n,**values)
+        for pin,source in inputs.items():wire(source,n,pin)
+        return n
+    # Which hand this is: the side of the plane between the hands where the skin lies at rest. FlexHand.inl gives the way across.
+    side=node('Saturate',-1500,1300,{'':node('DotProduct',-1700,1300,{'A':node('PreSkinnedPosition',-1950,1250),'B':node('VectorParameter',-1950,1350,parameter_name='FoldAxis',default_value=ue.LinearColor(1.,0.,0.,0.))})})
+    left,right,depth=(node('ScalarParameter',-1700,1500+90*i,parameter_name=n,default_value=v) for i,(n,v) in enumerate((('FoldLeft',0.),('FoldRight',0.),('FoldDepth',1.))))
+    share=node('Multiply',-1100,1400,{'A':node('LinearInterpolate',-1300,1400,{'A':left,'B':right,'Alpha':side}),'B':depth})
+    share=node('VertexInterpolator',-900,1400,{'':share})
+    # Slopes add up. A slope is a normal's x and y over its z.
+    fold=node('TextureSample',-1500,900,texture=t,sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    slope=node('Divide',-1000,900,{'A':fold,'B':node('ComponentMask',-1200,1000,{'':fold},r=False,g=False,b=True,a=False)})
+    fade=node('Multiply',-750,1200,{'A':node('Constant3Vector',-950,1200,constant=ue.LinearColor(1.,1.,0.,1.)),'B':share})
+    done=node('Normalize',-250,900,{'':node('Add',-400,900,{'A':under,'B':node('Multiply',-600,900,{'A':slope,'B':fade})})})
+    if not GRAPH.connect_material_property(done,'',MP.MP_NORMAL) or GRAPH.get_material_property_input_node(skin,MP.MP_NORMAL)!=done:raise RuntimeError('Cannot wire the folds')
+    props(skin,two_sided=False)                       # the last change after the graph, so that the editor takes in the new parameters
+    ED.set_metadata_tag(skin,'TorridPng',stamp);save(skin)
+    return skin
 # The check can run where the FBX is gone. Where it is there, the asset has to be made from it.
 if verify and path.exists() and ED.get_metadata_tag(read(target),'TorridFbx')!=hashlib.sha256(path.read_bytes()).hexdigest():
     raise RuntimeError(target+' was made from a different FBX.')
@@ -43,7 +81,9 @@ if not verify:
     assert digest==json.loads((src/'Fit.json').read_text())['fbx'],'The FBX is not the one the fit reported'
     if not GRAPH.has_material_usage(palm[0],morph):GRAPH.set_base_material_usage(palm[0],morph,True);save(palm[0])
     if not ED.does_directory_exist(out) and not ED.make_directory(out):raise RuntimeError('The ThenarHands plugin is not mounted')
-    if ED.does_asset_exist(target):
+    fresh=not ED.does_asset_exist(target)
+    if not fresh:
+        mesh=read(target)
         if ED.get_metadata_tag(read(target),'TorridFbx')!=digest:
             raise RuntimeError(target+' was made from a different FBX. Delete that asset and its skeleton and import again.')
     else:
@@ -59,18 +99,29 @@ if not verify:
             factory=ue.FbxFactory(),automated=True,replace_existing=False,save=False,options=opt)])
         mesh=read(target)
         cfg=editor.get_lod_build_settings(mesh,0);props(cfg,**keys);editor.set_lod_build_settings(mesh,0,cfg)
-        made=mesh.get_editor_property('materials')
-        for i,s in enumerate(made):made[i]=props(s.copy(),material_interface=palm[0])
-        props(mesh,materials=made)
         ED.set_metadata_tag(mesh,'TorridFbx',digest)
+    surface=folds(palm[0]) if picture.exists() else palm[0]
+    if fresh or list(worn(mesh).values())!=[surface]:
+        made=mesh.get_editor_property('materials')
+        for i,s in enumerate(made):made[i]=props(s.copy(),material_interface=surface)
+        props(mesh,materials=made)
         save(mesh.get_editor_property('skeleton'));save(mesh)
 mesh=read(target);skeleton=mesh.get_editor_property('skeleton')
 assert skeleton and skeleton!=shared,'This mesh must stay off the shared skeleton'
 assert skeleton.get_path_name().startswith('/ThenarHands/Flex/'),skeleton.get_path_name()
 cfg=editor.get_lod_build_settings(mesh,0)
 for k,v in keys.items():assert cfg.get_editor_property(k)==v,k
-assert list(worn(mesh).values())==palm,worn(mesh)
-assert GRAPH.has_material_usage(palm[0],morph),'The skin must be allowed morph targets'
+skin=list(worn(mesh).values());folded=skin!=palm
+if folded or picture.exists():
+    assert ED.does_asset_exist(creased) and skin==[ED.load_asset(creased)],worn(mesh)
+    # The check can run where the picture is gone, too.
+    if picture.exists():
+        for made in(relief,creased):assert ED.get_metadata_tag(ED.load_asset(made),'TorridPng')==hashlib.sha256(picture.read_bytes()).hexdigest(),made+' was made from a different picture'
+    t=ED.load_asset(relief);assert t.get_editor_property('compression_settings')==TC.TC_NORMALMAP and t.get_editor_property('flip_green_channel') and not t.get_editor_property('srgb')
+    if verify:
+        assert not GRAPH.recompile_material(skin[0]),'The folds do not compile'
+        assert t in list(GRAPH.get_material_used_textures(skin[0])),'The folds are not in the skin'
+assert GRAPH.has_material_usage(skin[0],morph) and GRAPH.has_material_usage(skin[0],ue.MaterialUsage.MATUSAGE_SKELETAL_MESH),'The skin must be allowed on skeletal meshes with morph targets'
 part=ue.SkeletalMeshComponent();part.set_skinned_asset_and_update(mesh)
 fit=src/'Fit.json';fit=json.loads(fit.read_text()) if fit.exists() else {};bones=(fit['bones'],) if fit else BONES
 assert set(bones)<=set(BONES) and part.get_num_bones() in bones,(part.get_num_bones(),bones)
@@ -79,4 +130,4 @@ empty=set(fit.get('empty',THUMB if part.get_num_bones()==51 else ()))
 assert empty<=THUMB,('Only the thumb may go without its shapes: the game needs the rest',sorted(empty))
 missing=sorted(q for q in SHAPES-empty if not any(n.endswith(q) for n in have))
 assert not missing,('Corrective shapes did not arrive',missing)
-ue.log('FLEX_OK %s, %d corrective shapes'%(target,len(have)))
+ue.log('FLEX_OK %s, %d corrective shapes%s'%(target,len(have),', skin folds' if folded else ''))

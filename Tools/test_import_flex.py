@@ -1,7 +1,8 @@
 """Run import_flex.py outside Unreal against small stand-ins and check what it builds, reuses and refuses."""
 from pathlib import Path
 import hashlib,json,shutil,tempfile
-from test_import_tessera import R,Thing,SkeletalMesh,Material,stand_in
+import numpy as np
+from test_import_tessera import R,Thing,SkeletalMesh,Material,Texture2D,stand_in
 OUT='/ThenarHands/Flex/SK_ThenarFlex';BONE=OUT+'_Skeleton';HAND='/ThenarHands/Hand/SK_Thenar'
 SHAPES=[f'{n}_{s}' for s in 'RL' for n in ['fist']+[f'roll_{d}_0{j}' for d in('thumb','index','middle','ring','pinky') for j in(2,3)]]
 class Shaped(SkeletalMesh):
@@ -10,11 +11,47 @@ class Shaped(SkeletalMesh):
 def wear(path,skeleton,surface):return Shaped(path,skeleton=skeleton,materials=[Thing(material_slot_name='M_Thenar',material_interface=surface)])
 SKIN='/ThenarHands/Hand/M_Thenar'
 def project(morphs=True,skin=SKIN):return {HAND:wear(HAND,'bones',Material(skin,morphs=morphs))}
-def run(assets,command='',bones=79,skeleton=None):
+RELIEF,CREASED='/ThenarHands/Flex/Folds','/ThenarHands/Flex/M_ThenarFolds'
+class Node(Thing):
+    def __init__(self,kind):super().__init__(kind);self.pins={}
+PINS=dict(DotProduct='AB',Multiply='AB',Divide='AB',Add='AB',LinearInterpolate=('A','B','Alpha'),PreSkinnedPosition='',VectorParameter='',ScalarParameter='',Constant3Vector='',TextureSample=('Coordinates',))
+def value(n,see,vertex=False):
+    """What a node gives at a point: a small stand-in for the shader, which also refuses what only the other half of it can do."""
+    k=n.path;g=lambda pin:value(n.pins[pin],see,vertex or k=='VertexInterpolator')
+    assert vertex or k!='PreSkinnedPosition','Only the vertex shader knows the place at rest'
+    if k in('Skin','PreSkinnedPosition'):return see[k]
+    if k=='TextureSample':assert not vertex and n.props['sampler_type']=='normal' and n.props['texture'].path==RELIEF;return see[k]
+    if k=='ScalarParameter':return see.get(n.props['parameter_name'],n.props['default_value'])
+    if k in('VectorParameter','Constant3Vector'):return np.array(see.get(n.props.get('parameter_name'),n.props.get('default_value',n.props.get('constant')))[:3],float)
+    if k=='ComponentMask':return g('')[['r','g','b'].index(*[c for c in 'rgba' if n.props[c]])]
+    if k=='VertexInterpolator':return g('')
+    if k=='Saturate':return np.clip(g(''),0,1)
+    if k=='Normalize':x=g('');return x/np.linalg.norm(x)
+    a,b=g('A'),g('B')
+    if k=='LinearInterpolate':return a+(b-a)*g('Alpha')
+    return {'DotProduct':np.dot,'Multiply':np.multiply,'Divide':np.divide,'Add':np.add}[k](a,b)
+def run(assets,command='',bones=79,skeleton=None,faulty=()):
     def more(ue,materials,did):
-        materials.GRAPH.has_material_usage.side_effect=lambda m,u:m.props['morphs']
-        materials.GRAPH.set_base_material_usage.side_effect=lambda m,u,on:m.props.update(morphs=on)
+        ED,GRAPH=materials.ED,materials.GRAPH;ue.LinearColor=lambda *v:v;ue.MaterialSamplerType.SAMPLERTYPE_NORMAL='normal'
+        def texture(name,kind):
+            assert materials.DEST=='/ThenarHands/Flex' and (materials.ART/name).exists();p=materials.DEST+'/'+name[:-4]
+            did['built'].append(p);return assets.setdefault(p,Texture2D(p,compression_settings=kind,srgb=False,flip_green_channel=False))
+        materials.texture=texture
+        def copy(a,b):did['built'].append(b);old=assets[a];assets[b]=Material(b,**{**old.props,'normal':old.props.get('normal') or Node('Skin')});return assets[b]
+        assets.setdefault(SKIN,assets[HAND].props['materials'][0].props['material_interface'] if HAND in assets else None);ED.duplicate_asset.side_effect=copy
+        def create(skin,kind,x,y):assert skin.path==CREASED,'The plain skin must stay as it is';return Node(kind[len('MaterialExpression'):])
+        for k in('PreSkinnedPosition','VectorParameter','ScalarParameter','DotProduct','Saturate','LinearInterpolate','Multiply','VertexInterpolator','TextureSample','ComponentMask','Divide','Constant3Vector','Add','Normalize'):setattr(ue,'MaterialExpression'+k,'MaterialExpression'+k)
+        GRAPH.create_material_expression.side_effect=create
+        def wire(a,b,pin='',output=''):assert pin in PINS.get(b.path,('',)),(b.path,pin);b.pins[pin]=a
+        materials.wire=wire
+        def connect(n,out,prop):did['skin'].props['normal']=n;return True
+        def under(skin,prop):did['skin']=skin;return skin.props['normal']
+        GRAPH.connect_material_property.side_effect=connect;GRAPH.get_material_property_input_node.side_effect=under
+        GRAPH.recompile_material.side_effect=lambda m:list(faulty);GRAPH.get_material_used_textures.side_effect=lambda m:[assets[RELIEF]] if m.path==CREASED else []
+        GRAPH.has_material_usage.side_effect=lambda m,u:m.props['morphs']
+        GRAPH.set_base_material_usage.side_effect=lambda m,u,on:m.props.update(morphs=on)
         ue.SkeletalMeshComponent.return_value.get_num_bones.return_value=bones
+    command=command or ('-Again' if OUT in assets else '')   # a mesh that is there already has its build settings
     return stand_in(SCRIPT,assets,'Thenar',command,made=lambda p:wear(p,skeleton or Thing(BONE),None),extend=more)
 if __name__=='__main__':
     assert __debug__
@@ -52,4 +89,28 @@ if __name__=='__main__':
         source(b'hand',60);did,error=run(project(),bones=60);assert isinstance(error,AssertionError);source(b'hand')
         Shaped.names=SHAPES[:-1];did,error=run(project());assert isinstance(error,AssertionError) and SHAPES[-1] in str(error);Shaped.names=SHAPES
         did,error=run(project(),'-CheckFlex');assert error and not did['saved']
+        # With a picture of the folds the mesh wears a copy of the skin that shows them, a mesh already there too. The plain skin stays as it is.
+        picture=art/'Folds.png';look=lambda a:a[OUT].props['materials'][0].props['material_interface'].path;a=project();did,error=run(a);assert not error and look(a)==SKIN and RELIEF not in a
+        picture.write_bytes(b'folds');did,error=run(a);assert not error and not did['imported'] and did['saved']==[RELIEF,CREASED,BONE,OUT] and look(a)==CREASED,(error,did)
+        assert a[HAND].props['materials'][0].props['material_interface'].path==SKIN and 'normal' not in a[SKIN].props and a[RELIEF].props['flip_green_channel'] and any('skin folds' in str(x) for x in did['log'])
+        # Each hand's folds follow its own fist, whichever way an importer turned the hands, and slopes add up.
+        end=a[CREASED].props['normal'];rng=np.random.default_rng(1)
+        for _ in range(40):
+            way=rng.normal(size=3);way/=np.linalg.norm(way);turn=np.linalg.svd(way[None])[2][1:];right=rng.random()<.5
+            under,fold=[x/np.linalg.norm(x) for x in np.c_[rng.uniform(-.6,.6,(2,2)),(1,1)]];L,Q=rng.random(2);D=rng.uniform(.5,1.5)
+            see=dict(Skin=under,TextureSample=fold,PreSkinnedPosition=way*rng.uniform(5,30)*(1 if right else -1)+rng.uniform(-60,60,2)@turn,FoldAxis=way,FoldLeft=L,FoldRight=Q,FoldDepth=D)
+            want=under+np.array((*(fold[:2]/fold[2]*D*(Q if right else L)),0));assert np.abs(value(end,see)-want/np.linalg.norm(want)).max()<1e-9
+            see.update(FoldLeft=0,FoldRight=0);assert np.abs(value(end,see)-under).max()<1e-12,'An open hand shows no folds'
+        assert np.abs(value(end,dict(Skin=under,TextureSample=fold,PreSkinnedPosition=way*20))-under).max()<1e-12,'Without the game code there are none either'
+        for flag in('','-CheckFlex'):
+            did,error=run(a,flag);assert not error and not did['imported'] and not did['saved'] and not did['built'],(flag,error,did)
+        did,error=run(a,'-CheckFlex',faulty=['bad node']);assert 'compile' in str(error)
+        picture.write_bytes(b'other');did,error=run(a);assert 'different picture' in str(error) and not did['saved'] and not did['built']
+        did,error=run(a,'-CheckFlex');assert 'different picture' in str(error)
+        # The check can run without the art. An import without it goes back to the plain skin and keeps the folds for later.
+        picture.unlink();did,error=run(a,'-CheckFlex');assert not error,error
+        did,error=run(a);assert not error and did['saved']==[BONE,OUT] and look(a)==SKIN and CREASED in a,(error,did)
+        picture.write_bytes(b'folds');did,error=run(a,'-CheckFlex');assert isinstance(error,AssertionError);did,error=run(a);assert not error and look(a)==CREASED and not did['built'],error
+        a=project();did,error=run(a);assert not error and did['imported'] and did['saved']==[RELIEF,CREASED,BONE,OUT] and look(a)==CREASED,(error,did)
+        a=project();a[CREASED]=Material(CREASED);did,error=run(a);assert 'different picture' in str(error) and not did['built']
     print('PASS import_flex.py')
