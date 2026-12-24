@@ -442,6 +442,12 @@
         };
         for(double X=FarX;X<=CartX;X+=.5)Check(X,WalkY);
         for(double X=CartX;X<=-1.35;X+=.25)Check(X,1.95);
+        // Her steps between those two lines: stage 1's turn in from the walk at the cart, and stage 5's slant back out to
+        // it (from the counter to about 4.5 m west), sampled on three lines between them, so every place she stands is
+        // within 0.25 m of a checked one (CH-12; before, those stages were up to 0.49 m off both lines).
+        for(double X=-4.55;X<=CartX;X+=.25)Check(X,2.08);
+        for(double X=-5.8;X<=CartX;X+=.25)Check(X,2.21);
+        for(double X=-7.05;X<=CartX;X+=.25)Check(X,2.34);
         UE_LOG(LogTemp,Display,TEXT("MOTH porter %s speed %.2f path %d samples clear %d"),*PorterName,PorterSpeed,Samples,Clear);
     }
     // The parked cart's whole footprint, handles included, padded like every other solid.
