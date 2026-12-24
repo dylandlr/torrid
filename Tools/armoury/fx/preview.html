@@ -61,12 +61,12 @@ const FXF=HLSL+`precision highp sampler3D;
 #define GS_VOLUME sampler3D Vol,
 #define GS_PASS Vol,
 #define GS_READ(u) texture(Vol,u).rgb
-`+ooze+steam+`varying vec3 vL;uniform sampler3D Cloud;uniform sampler2D Solid;uniform vec3 Eye,Tint,Air;uniform vec2 Wh;uniform float Kind,Age,Life,Seed,Long,Speed,Near,Farr,Show;
+`+ooze+steam+`varying vec3 vL;uniform sampler3D Cloud;uniform sampler2D Solid;uniform vec3 Eye,Tint,Air;uniform vec2 Wh;uniform float Kind,Age,Life,Seed,Long,Speed,Near,Farr,Show,Spent;
 void main(){vec3 D=normalize(vL-Eye);float z=texture(Solid,gl_FragCoord.xy/Wh).r;
 float eyeZ=Near*Farr/(Farr-z*(Farr-Near)),mine=1./gl_FragCoord.w;float Limit=length(vL-Eye)*eyeZ/mine;
 if(z>=1.)Limit=1e4;
 vec3 c;float a;
-if(Kind<.5){vec4 q=GsMuzzle(Cloud,Eye,D,Limit,Age,Life,3.2,Seed);c=Air*q.x*q.w+Tint*q.y*1.1+vec3(.80,.95,.95)*q.z*3.2;a=q.w;}
+if(Kind<.5){vec4 q=GsMuzzle(Cloud,Eye,D,Limit,Age,Life,3.2,Spent,Seed);c=Air*q.x*q.w+Tint*q.y*1.1+vec3(.80,.95,.95)*q.z*3.2;a=q.w;}
 else if(Kind<1.5){a=GsWake(Eye,D,Limit,Long,Age,Speed);c=Air*a*.8;}
 else if(Kind<2.5){vec2 q=GsBurst(Eye,D,Limit,Age,.22,Seed);a=q.y;c=Tint*q.x*a;}
 else{vec2 q=GsSplat(vec2(vL.x,-vL.y)/.14,Age,Seed);a=q.y*.92;c=vec3(.002,.035,.006)*a+vec3(.02,.42,.05)*q.x+vec3(.30,1.,.16)*q.x*q.x*.45;}
@@ -76,13 +76,13 @@ if(Show>.5)c=vec3(a);gl_FragColor=vec4(c,a);
 }`;
 const kinds={muzzle:[0,()=>new T.BoxGeometry(1.12,.36,.36).translate(.52,0,0)],wake:[1,()=>new T.BoxGeometry(1,.12,.12).translate(.5,0,0)],burst:[2,()=>new T.BoxGeometry(.44,.44,.24).translate(0,0,.10)],splat:[3,()=>new T.PlaneGeometry(.28,.28)]};
 const pool=[],wet=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshPhysicalMaterial({color:0x0a5512,roughness:.08,emissive:0x16c020,emissiveIntensity:.75}),640);wet.frustumCulled=false;scene.add(wet);
-const spare=k=>{let p=pool.find(p=>!p.busy&&p.kind==k);if(!p){const [n,g]=kinds[k];const u={Cloud:{value:Vol},Solid:{value:solid.depthTexture},Eye:{value:new T.Vector3()},Tint:{value:new T.Vector3()},Air:{value:new T.Vector3(.50,.53,.56)},Wh:{value:new T.Vector2(W,H)},Kind:{value:n},Show:{value:S.cover?1:0},Near:{value:cam.near},Farr:{value:cam.far}};for(const q of ['Age','Life','Seed','Long','Speed'])u[q]={value:0};
+const spare=k=>{let p=pool.find(p=>!p.busy&&p.kind==k);if(!p){const [n,g]=kinds[k];const u={Cloud:{value:Vol},Solid:{value:solid.depthTexture},Eye:{value:new T.Vector3()},Tint:{value:new T.Vector3()},Air:{value:new T.Vector3(.50,.53,.56)},Wh:{value:new T.Vector2(W,H)},Kind:{value:n},Show:{value:S.cover?1:0},Near:{value:cam.near},Farr:{value:cam.far}};for(const q of ['Age','Life','Seed','Long','Speed','Spent'])u[q]={value:0};
   const m=new T.Mesh(g(),new T.ShaderMaterial({vertexShader:FXV,fragmentShader:FXF,uniforms:u,transparent:true,premultipliedAlpha:true,depthWrite:false,depthTest:k=='splat',side:k=='splat'?T.DoubleSide:T.BackSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}));m.matrixAutoUpdate=false;m.frustumCulled=false;m.renderOrder=k=='splat'?1:8;scene.add(m);p={kind:k,m,u};pool.push(p)}p.busy=1;return p};
 const shoot=f=>{pool.forEach(p=>{p.busy=0;p.m.visible=false});let n=0;const M=new T.Matrix4(),Q=new T.Quaternion(),X=new T.Vector3(1,0,0);
   for(const e of f.fx||[]){if(e.kind=='drops'){for(const d of e.d){const v=new T.Vector3(d[3],d[4],d[5]),s=v.length(),r=d[6]*Math.max(0,1-e.age/.8);Q.setFromUnitVectors(X,v.normalize());wet.setMatrixAt(n++,M.compose(new T.Vector3(d[0],d[1],d[2]),Q,new T.Vector3(Math.max(r,s/120*.5),r,r)))}continue}
     const p=spare(e.kind);p.m.matrix.fromArray(e.m);if(e.kind=='wake')p.m.matrix.multiply(new T.Matrix4().makeScale(1,1,1));p.m.visible=true;
     if(e.kind=='wake'){p.m.geometry.dispose();p.m.geometry=new T.BoxGeometry(Math.max(e.long,.01),.12,.12).translate(e.long/2,0,0)}
-    p.m.matrixWorld.copy(p.m.matrix);p.u.Eye.value.copy(cam.position).applyMatrix4(p.m.matrix.clone().invert());p.u.Age.value=e.age;p.u.Life.value=.70;p.u.Seed.value=e.seed||0;p.u.Long.value=e.long||0;p.u.Speed.value=e.speed||1;
+    p.m.matrixWorld.copy(p.m.matrix);p.u.Eye.value.copy(cam.position).applyMatrix4(p.m.matrix.clone().invert());p.u.Age.value=e.age;p.u.Life.value=.70;p.u.Spent.value=e.spent||0;p.u.Seed.value=e.seed||0;p.u.Long.value=e.long||0;p.u.Speed.value=e.speed||1;
     p.u.Tint.value.fromArray(e.kind=='burst'?(e.green?[.10,.52,.13]:[.42,.39,.34]):S.pulse?[.10,.85,.72]:[.16,.80,.14])}
   wet.count=n;wet.instanceMatrix.needsUpdate=true;
   const hid=[];pool.forEach(p=>{if(p.m.visible){hid.push(p.m);p.m.visible=false}});tanks.forEach(k=>{if(k.m.visible){hid.push(k.m);k.m.visible=false}});R.setRenderTarget(solid);R.render(scene,cam);R.setRenderTarget(null);hid.forEach(m=>m.visible=true)};

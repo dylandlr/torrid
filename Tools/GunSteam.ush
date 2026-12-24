@@ -22,9 +22,10 @@ float2 GsBox(float3 E,float3 D,float3 Lo,float3 Hi)
     return float2(max(max(n.x,n.y),max(n.z,0.)),min(f.x,min(f.y,f.z)));
 }
 // Muzzle steam. E: the eye, D: unit direction, both in the barrel's frame in metres. Limit: distance to the first solid thing.
-// Age: seconds since the shot. Life: when the last of it is gone. Thick: how much stronger than life the fog is drawn.
+// Age: seconds since the shot. Life: when the last of it is gone. Spent: seconds since the shot after it, which
+// blows it apart, 0 if there is none: in quick fire only the newest cloud is thick. Thick: how much stronger than life the fog is drawn.
 // Returns grey of the fog, glow of hot steam, glow of the silver thread, cover.
-float4 GsMuzzle(GS_VOLUME float3 E,float3 D,float Limit,float Age,float Life,float Thick,float Seed)
+float4 GsMuzzle(GS_VOLUME float3 E,float3 D,float Limit,float Age,float Life,float Thick,float Spent,float Seed)
 {
     float2 h=GsBox(E,D,float3(-.04,-.18,-.18),float3(1.08,.18,.18));h.y=min(h.y,Limit);
     float Clear=1.,Grey=0.,Warm=0.;
@@ -36,7 +37,7 @@ float4 GsMuzzle(GS_VOLUME float3 E,float3 D,float Limit,float Age,float Life,flo
         // five frames, hangs thick for a quarter of a second near where the solver has it after 15 ms, and only then thins out.
         float Moment=8.*(1.-exp(-Age/.07))+17.*smoothstep(.20,.80,Age),Step=(h.y-h.x)/float(STEPS),t=h.x+Step*OzHash(D*913.+Seed);
         // Small curls the solver's cells are too big for. They ride outward with the jet and slow down as it does.
-        float Go=.9*(1.-exp(-Age*9.))+.30*Age,Fade=saturate((Life-Age)/(.35*Life))*(1.+3.*smoothstep(.05,.25,Age)),Late=smoothstep(.03,.12,Age);
+        float Go=.9*(1.-exp(-Age*9.))+.30*Age,Fade=saturate((Life-Age)/(.35*Life))*(1.+3.*smoothstep(.05,.25,Age))*exp(-Spent/.08),Late=smoothstep(.03,.12,Age);
         for(int i=0;i<STEPS;i++)
         {
             float3 p=E+D*t;
@@ -44,10 +45,10 @@ float4 GsMuzzle(GS_VOLUME float3 E,float3 D,float Limit,float Age,float Life,flo
             if(q.x>.02)
             {
                 float3 r=float3(p.x-Go,p.y,p.z-.22*Age)+Seed;
-                float n=OzNoise(r*34.)*.6+OzNoise(r*83.+7.)*.4;
-                float Fog=q.x*lerp(1.,smoothstep(lerp(.22,.36,Late),.74,n)*1.7,saturate(Age*40.)*lerp(.85,.97,Late))*Thick*Fade*lerp(1.,.25,Late*smoothstep(.18,.55,p.x));
+                float n=OzNoise(r*34.)*.6+OzNoise(r*83.+7.)*.4,m=OzNoise(r*17.+3.);
+                float Fog=q.x*lerp(1.,smoothstep(lerp(.22,.36,Late),.74,n)*1.7,saturate(.6+Age*20.)*lerp(.85,.97,Late))*Thick*Fade*lerp(1.,.25,Late*smoothstep(.18,.55,p.x));
                 float Take=1.-exp(-Fog*Step);
-                Grey+=Clear*Take*lerp(q.y,1.,.12)*lerp(1.,saturate(.30+1.25*n),Late);Warm+=Clear*Take*q.z;Clear*=1.-Take;
+                Grey+=Clear*Take*lerp(q.y,1.,.12)*saturate(lerp(.10+1.35*m,.30+1.25*n,Late));Warm+=Clear*Take*q.z;Clear*=1.-Take;
             }
             Warm+=Clear*q.z*Step*1.5*saturate(Fade);
             t+=Step;

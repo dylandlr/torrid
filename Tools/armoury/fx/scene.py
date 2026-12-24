@@ -12,6 +12,7 @@ GREEN = dict(deep=[.0010, .018, .0030], mid=[.010, .33, .030], hot=[.30, 1.05, .
 TEAL = dict(deep=[.0006, .020, .024], mid=[.004, .27, .24], hot=[.18, .95, .85], thick=0)
 ease = lambda t, a, b: (lambda x: x * x * (3 - 2 * x))(np.clip((np.asarray(t, float) - a) / (b - a), 0, 1))
 WALL = 3.0
+TURN = 7       # degrees, GunFX.cpp, Hang
 VIALS = [74.5 - 8.5 * i for i in range(6)]
 
 
@@ -53,7 +54,7 @@ def main():
     p = argparse.ArgumentParser(); p.add_argument('gun'); p.add_argument('view'); p.add_argument('out'); p.add_argument('--at', type=float, nargs='*'); p.add_argument('--cover', action='store_true', help='draw only how much the steam hides, white for all'); p.add_argument('--fps', type=int, default=60); p.add_argument('--size', type=int, nargs=2, default=(1280, 720)); p.add_argument('--seconds', type=float, default=4.0); a = p.parse_args()
     ev = {g['name']: g for g in json.load(open(EVENTS))['guns']}['Black Lacquer' if a.gun == 'lacquer' else 'Capstan']; cap = a.gun == 'capstan'
     t = np.arange(int(a.seconds * a.fps)) / a.fps; gap, lead = ev['interval'], ev['lead']
-    shots = [.8 + gap * i for i in range(5)] + [2.6] if cap else [.8, 1.6, 1.6 + gap, 1.6 + 2 * gap]
+    shots = [.8 + gap * i for i in range(5)] + [2.6] if cap else [.8] + [1.6 + gap * i for i in range(5)]
     K = kick(shots, t, *((.39, 3.2, 9, .85) if cap else (1.27, 15.0, 11, .72)))
     # Idle sway of the hand, then a quick turn to one side and back, to see the liquid answer.
     swing = 16 * (ease(t, 3.0, 3.25) - ease(t, 3.55, 3.85)); roll = 9 * (ease(t, 3.0, 3.25) - ease(t, 3.55, 3.85))
@@ -98,7 +99,10 @@ def main():
             if age < 0: continue
             age += 1 / a.fps / 2                                  # the middle of the frame's exposure
             if age < .70:
-                late = 1 - np.exp(-age / .45); m = np.array(put(R * (1 + .35 * late), o + np.array([0, 0, .05 * late ** 2]))); out.append(dict(kind='muzzle', m=m.tolist(), age=age, seed=n * 3.7))   # GunFX.cpp, Hang
+                late = 1 - np.exp(-age / .45); m = R
+                if a.view == 'hand':                              # it swings away from the line of sight
+                    side = o - C.T @ eye; side -= R[:, 0] * (side @ R[:, 0]); side /= np.linalg.norm(side); m = rot(np.cross(R[:, 0], side), TURN * (1 - np.exp(-age / .08))) @ R
+                m = np.array(put(m * (1 + .35 * late), o + np.array([0, 0, .03 * late ** 2]))); out.append(dict(kind='muzzle', m=m.tolist(), age=age, seed=n * 3.7, spent=max(now - shots[n + 1], 0) + .5 / a.fps if n + 1 < len(shots) and now >= shots[n + 1] else 0))   # GunFX.cpp, Hang
             way = R[:, 0]; far = (WALL - o[0]) / way[0]; flown = min(speed * age, far)
             if age < far / speed + .3: out.append(dict(kind='wake', m=put(R, o), age=age, long=flown, speed=speed))
             hit = age - far / speed

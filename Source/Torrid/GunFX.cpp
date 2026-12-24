@@ -15,6 +15,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
@@ -206,7 +207,7 @@ namespace GunFX
     struct FPuff{TWeakObjectPtr<UStaticMeshComponent> Box;TStrongObjectPtr<UMaterialInstanceDynamic> Look;double Age=99,Life=0;};
     struct FWake{FPuff Puff;FVector From,To;double Speed=1;int32 Serial=0;bool Flying=false;};
     struct FStain{TWeakObjectPtr<UDecalComponent> Decal;TStrongObjectPtr<UMaterialInstanceDynamic> Look;double Age=99;};
-    struct FCloud{FPuff Puff;FVector From=FVector::ZeroVector,Way=FVector::ForwardVector;FQuat Turn=FQuat::Identity;};
+    struct FCloud{FPuff Puff;double Spent=0;FVector Off=FVector::ZeroVector;FVector From=FVector::ZeroVector,Way=FVector::ForwardVector;};
     struct FDrop{FVector At,Way;double Radius,Age;};
 
     struct FAir
@@ -250,13 +251,15 @@ namespace GunFX
             };
             for(auto& A:Muzzles)Make(A.Puff,Muzzle.Get(),6);
             // The charge's own light, spread by the steam. A cloud half a metre wide does not get endlessly brighter as you come near it, as a point
-            // would, so this light has a bounded falloff: Intensity is the lux at its middle, and (1-(d/Radius)^2)^4 of that at a distance d.
+            // would, so this light has a bounded falloff: Intensity is the lux at its middle, and (1-(d/Radius)^2)^2 of that at a distance d. It hangs
+            // well ahead of the gun, near enough to the walls: at the muzzle it burned the barrel white and hardly reached them (trial8).
+            // Dark metal shows it as a glare, not as light, so that part is turned down.
             auto* Glow=NewObject<UPointLightComponent>(P);
             Glow->SetupAttachment(P->GetRootComponent());Glow->SetUsingAbsoluteLocation(true);
             Glow->SetMobility(EComponentMobility::Movable);
             Glow->SetIntensityUnits(ELightUnits::Unitless);
-            Glow->bUseInverseSquaredFalloff=false;Glow->LightFalloffExponent=4;
-            Glow->SetAttenuationRadius(1000);Glow->SetSourceRadius(10);
+            Glow->bUseInverseSquaredFalloff=false;Glow->LightFalloffExponent=2;Glow->SpecularScale=.1f;
+            Glow->SetAttenuationRadius(1100);Glow->SetSourceRadius(10);
             Glow->SetCastShadows(false);Glow->SetVolumetricScatteringIntensity(0);
             Glow->SetIntensity(0);Glow->SetVisibility(false);Glow->RegisterComponent();
             Lit=Glow;LitAge=9;LitGain=1;
@@ -300,11 +303,14 @@ namespace GunFX
             return true;
         }
         // Where a shot's steam hangs. cloud.py's box is 1.12 m long from 4 cm behind the muzzle and .36 m wide. The cloud goes on spreading after
-        // the jet has spent itself, and warm steam rises.
+        // the jet has spent itself, and warm steam rises. The shot itself goes where the eye looks, so the steam swings away from that line, to the
+        // gun's side of it, or its far end would hang over the target.
         static FTransform Hang(const FCloud& C)
         {
-            const double Late=1-FMath::Exp(-C.Puff.Age/.45),Size=1+.35*Late;
-            return FTransform(C.Turn,C.From+C.Way*(52*Size)+FVector(0,0,5*Late*Late),FVector(1.12,.36,.36)*Size);
+            constexpr double Swing=7*UE_DOUBLE_PI/180;
+            const double Late=1-FMath::Exp(-C.Puff.Age/.45),Size=1+.35*Late,A=C.Off.IsNearlyZero()?0:Swing*(1-FMath::Exp(-C.Puff.Age/.08));
+            const FVector Ahead=C.Way*FMath::Cos(A)+C.Off*FMath::Sin(A);
+            return FTransform(FRotationMatrix::MakeFromXZ(Ahead,FVector::UpVector).ToQuat(),C.From+Ahead*(52*Size)+FVector(0,0,3*Late*Late),FVector(1.12,.36,.36)*Size);
         }
         void Shine(double Dt)
         {
@@ -325,13 +331,25 @@ namespace GunFX
             auto& Cloud=Muzzles[NextMuzzle++%UE_ARRAY_COUNT(Muzzles)];auto& Puff=Cloud.Puff;
             const FQuat Turn=FRotationMatrix::MakeFromXZ(Way,FVector::UpVector).ToQuat();
             Puff.Look->SetTextureParameterValue(TEXT("Cloud"),Clouds[G].Get());
-            Cloud.From=From;Cloud.Way=Way;Cloud.Turn=Turn;
+            Cloud.From=From;Cloud.Way=Way;Cloud.Spent=0;Cloud.Off=FVector::ZeroVector;
+            if(Owner.IsValid() && Owner->Eye)
+            {
+                const FVector To=From-Owner->Eye->GetComponentLocation();
+                Cloud.Off=(To-Way*FVector::DotProduct(To,Way)).GetSafeNormal();
+            }
+            // A shot blows the older steam apart.
+            for(auto& Older:Muzzles)if(&Older!=&Cloud && Older.Spent<=0)Older.Spent=1e-3;
             Start(Puff,CloudLife,Hang(Cloud),S.Serial%64*3.7,G?Param(.16,.80,.14):Param(.10,.85,.72));
             if(auto* Glow=Lit.Get())
             {
                 // The Capstan fires six times a second, so each of its lights is weaker, or the street would flicker.
-                LitAge=0;LitPeak=(G?8.:48.)*LitGain;
-                Glow->SetWorldLocation(From+Way*25);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
+                // Close to a wall it stays on this side of it, and is dimmer because it is nearer to the gun.
+                double Ahead=350;
+                FHitResult Hit;
+                FCollisionQueryParams Query(SCENE_QUERY_STAT(GunLight),false,Owner.Get());
+                if(auto* World=Glow->GetWorld();World && World->LineTraceSingleByChannel(Hit,From,From+Way*Ahead,ECC_Visibility,Query))Ahead=FMath::Max(25.,Hit.Distance*.5);
+                LitAge=0;LitPeak=(G?4.5:64.)*LitGain*(.4+.6*Ahead/350);
+                Glow->SetWorldLocation(From+Way*Ahead);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
             }
             auto& W=Wakes[NextWake++%UE_ARRAY_COUNT(Wakes)];
             W.From=W.To=From;W.Speed=FMath::Max(1.,SteamShot::Size(S.Way));W.Serial=S.Serial;W.Flying=true;
@@ -391,7 +409,13 @@ namespace GunFX
                 W.Puff.Look->SetScalarParameterValue(TEXT("Long"),float(Long*.01));W.Puff.Look->SetScalarParameterValue(TEXT("Speed"),float(W.Speed));
                 Grow(W.Puff,Dt);
             }
-            for(auto& A:Muzzles)if(Grow(A.Puff,Dt))A.Puff.Box->SetWorldTransform(Hang(A));
+            for(auto& A:Muzzles)
+            {
+                if(!Grow(A.Puff,Dt))continue;
+                A.Puff.Box->SetWorldTransform(Hang(A));
+                A.Puff.Look->SetScalarParameterValue(TEXT("Spent"),float(A.Spent>0?A.Spent+.5*Dt:0));
+                if(A.Spent>0)A.Spent+=Dt;
+            }
             Shine(Dt);
             for(auto& A:Bursts)Grow(A,Dt);
             for(auto& A:Stains)
