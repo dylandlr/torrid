@@ -2,12 +2,52 @@
  "about": "Finish1 look stills. Cameras are the Old Chimes bench route's scripted cameras (Source/Torrid/Benchmark.inl BenchRoute, -SpindleBench), fixed timestep 12 fps, 1280x720, -MarketPhase=<Phase>. Each still is the film frame 3 s before the next stop starts (the frame moth_bench.py keeps), so before/after/wet share the camera by frame index. The game does not log the eye/aim transforms; they are computed in Benchmark.inl from the Moth pitch anchor.",
  "command": "UnrealEditor.exe Torrid.uproject -game -AshStairs -WideCity -SpindleCheck -SpindleBench -GuildAudit -RenderOffscreen -ResX=1280 -ResY=720 -ForceRes -usefixedtimestep -fps=12 -MarketPhase=<Phase> [-WetStreets]",
  "stops": [
-  {"name": "Tram", "route": "Tram 02 approach", "stopStart": 0.0, "stillAt": 6.0, "frame": 72},
-  {"name": "MarketRow", "route": "Market row", "stopStart": 28.0, "stillAt": 55.0, "frame": 660},
-  {"name": "OrsoCounter", "route": "Orso's counter (Moth pitch)", "stopStart": 58.0, "stillAt": 95.0, "frame": 1140},
-  {"name": "IceCart", "route": "Ice cart", "stopStart": 98.0, "stillAt": 119.0, "frame": 1428},
-  {"name": "PearHouse", "route": "Pear house", "stopStart": 122.0, "stillAt": 149.0, "frame": 1788},
-  {"name": "Pottery", "route": "Pottery", "stopStart": 152.0, "stillAt": 179.0, "frame": 2148}
+  {
+   "name": "Tram",
+   "route": "Tram 02 approach",
+   "stopStart": 0.0,
+   "stillAt": 6.0,
+   "frame": 72
+  },
+  {
+   "name": "MarketRow",
+   "route": "Market row",
+   "stopStart": 28.0,
+   "stillAt": 55.0,
+   "frame": 660
+  },
+  {
+   "name": "OrsoCounter",
+   "route": "Orso's counter (Moth pitch)",
+   "stopStart": 58.0,
+   "stillAt": 95.0,
+   "frame": 1140
+  },
+  {
+   "name": "IceCart",
+   "route": "Ice cart",
+   "stopStart": 98.0,
+   "stillAt": 119.0,
+   "frame": 1428
+  },
+  {
+   "name": "PearHouse",
+   "route": "Pear house",
+   "stopStart": 122.0,
+   "stillAt": 149.0,
+   "frame": 1788
+  },
+  {
+   "name": "Pottery",
+   "route": "Pottery",
+   "stopStart": 152.0,
+   "stillAt": 179.0,
+   "frame": 2148
+  }
  ],
- "sets": {"before": "e54e1a3 editor binaries (built 23 Dec 08:06Z) and the Sirocco materials as they were on 24 Dec 00:14Z"}
+ "sets": {
+  "before": "e54e1a3 editor binaries (built 23 Dec 08:06Z) and the Sirocco materials as they were on 24 Dec 00:14Z",
+  "after": "111fe9d editor build + ImportSirocco.ps1 -Finish (M_Dust_*_Worn, M_Dust_*_Wet as new assets); log: 5 of 5 walls weathered, 0 of 2 grounds wet",
+  "wet": "same as after, with -WetStreets; log: 5 of 5 walls weathered, 2 of 2 grounds wet"
+ }
 }
