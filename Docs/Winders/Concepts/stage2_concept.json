@@ -1,0 +1,42 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "DESIGN, keep it identical everywhere: a humanoid clockwork street servant 178 cm tall, built by a city's sanitary potters long before the war. Body shells of thick cream glazed stoneware with fine crackle, iron-stained in the cracks; old breaks closed with small bent iron staples; dark leather gussets and worn brass hinges and ball joints at neck, shoulders, elbows, wrists, hips, knees and ankles. The head is a smooth stoneware shell with a calm, gentle, simple mask: closed brow, small straight nose, two round glass camera-like lenses in thin brass rims under half lowered stoneware lids, a small brass listening drum at each side, one cheek chipped to the dark clay. The MOUTH is only a short, narrow, softly curved horizontal brass slot, closed and calm; no teeth, no vertical bars, no grin, nothing like a skull. Five-fingered brass hands with stoneware knuckle plates. Clothes: a mended, high-collared, sleeveless municipal coat of faded blue-grey wool, knee length, with patches and dull brass buttons, dark breeches buckled under the knee, plain brown boots. In the middle of the upper back a neat ROUND leather-bound opening in the coat, 18 cm wide and always the same size, shows a round brass service plate, and from it stands a large wind-up key: two round rings side by side on one stem. One ring is dark red enamel, the other worn brass. No boiler, no pipes, no steam, no glow except a faint warm light behind the lenses. No loose gears on the outside.\n\nPhotoreal AAA game concept art, believable materials, honest wear, original design not from any existing game, film or toy. No text, no letters, no numbers, no arrows, no logo, no watermark, no border.",
+ "jobs": [
+  {
+   "name": "c1_master",
+   "refs": [
+    "stage1/s3_porcelain.jpg"
+   ],
+   "input": {
+    "aspect_ratio": "3:2"
+   },
+   "prompt": "Turn the attached approved sketch into finished concept art and apply the corrections in the design text. A plain light neutral grey studio background with soft even light. Exactly three full-body views of the same single figure, all the same height, head to foot with margin, standing upright with arms slightly away from the body: strict front view, strict side view facing right, strict back view with the key clearly visible."
+  },
+  {
+   "name": "c2_close",
+   "refs": [
+    "stage2/c1_master.jpg"
+   ],
+   "input": {
+    "aspect_ratio": "3:2"
+   },
+   "prompt": "The attached picture is the approved figure. Paint two large close studies of this same figure on the same plain grey background: at the left, head and shoulders seen three-quarters from the front, showing the calm face, lenses and the narrow brass mouth slot; at the right, head and upper back seen three-quarters from behind, showing the round coat opening, the brass service plate and the two-ring key with one dark red ring. Show glaze crackle, iron staples, leather and brass at close range."
+  },
+  {
+   "name": "c3_street",
+   "refs": [
+    "stage2/c1_master.jpg"
+   ],
+   "input": {
+    "aspect_ratio": "16:9"
+   },
+   "prompt": "The attached picture is the approved figure. Show it at work: a cinematic wide view of a crowded limestone street with worn wet setts in a drowned, thirsty desert harbour city, amber late sun, salt haze, dyed awnings, brass lamps, water urns. In the foreground this same figure stands patiently in a queue at a public water tap, holding a tin pail, seen three-quarters from behind so that the key reads clearly. Beside it an engineer in a leather apron, a human woman, fits a geared hand brace to the key to wind it and leans her ear close to listen to it. Two more of the same kind of clockwork servant walk in the background in other old clothes. Quiet, humane, slightly uneasy mood."
+  }
+ ]
+}
