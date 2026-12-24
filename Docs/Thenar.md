@@ -96,6 +96,12 @@ python Tools/skin_detail.py <hand.npz> <Albedo.png> <Normal.png> <Roughness.png>
 
 `hand.npz` holds the bind pose: `v`, `n`, `t`, `uv` by corner, and `bn`, `bp` for bone names with head and tail. `Albedo.png` is the shared skin colour, `Ember/Albedo`. With `SkinAlbedo`, `SkinNormal` and `SkinRoughness.png` in `Art/Rill/Thenar`, `ImportNacre.ps1 -Hand Thenar` puts them on `M_Thenar` under those names. If `SK_Thenar.fbx` is not in that folder, only the skin of the hand already in the project changes. The plain maps stay in the project. Take the three files away and import again to go back. Seen in Blender only.
 
+## Thumbs
+
+The clips and the old fist bent the thumb about the wrong line. Its two outer joints fold about the width of the nail, which in the bind pose is about (.38, -.35, .86) for the middle joint and (.40, -.23, .89) for the tip. The old line was about 70 degrees away from that, so the thumb bent sideways and looked broken from the side. The mesh and weights were right and did not change.
+
+The angles live in `Source/Torrid/ViewHands.h` on the first-person branch (PR 26, b8cf424), and their reasons are in `Docs/ViewHands.md`. In Blender the thumb sinks at most 0.11 cm into the hand through every fidget, the drift, the run, and into and out of the run. The old angles gave 0.59 cm. The new thumbs have not been seen in Unreal yet.
+
 ## Checks
 
 | Check | Result |

@@ -37,6 +37,14 @@ The 288 bones are on a skeleton of the sleeve's own. The visible sleeve follows 
 
 The mesh has 105,921 triangles, against 63,765 for `SK_CuffsBracer`. The hem and its stitches are 20,800 of them. The upper end is open: there is no shoulder, and the materials are one-sided. Turned towards the camera it looks like torn cloth, with a ragged edge and loose shards, because only the folds that face the eye are drawn. No clip shows it (see the checks). A film or a new pose that lifts the elbow into view must keep the upper arm pointing away from the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in two and costs one more draw call.
 
+### With the fixed shoulders
+
+PR 26 hangs the arms from fixed shoulders and solves the elbow, so the sleeve bends more than in the clips. Checked in Blender at a25c00c:
+
+- 21 of its solved poses show no bare skin, and no hand skin comes through the cloth.
+- Arm skin cuts the cloth at the right elbow in two examine poses, where it folds to 113 degrees. At 105 degrees it is clean. Keep the bend under 105 if a camera ever shows that elbow from outside.
+- In all 12 clips at 16:9, measured on every fourth frame, an elbow 7 cm thick stays at least 1 cm outside the picture and the open upper end at least 9 cm outside. Reach brings the right elbow closest.
+
 ## Build and import
 
 Needs `Bracer.blend` and the three `T_Bracer_*.png` in `Art/Cuffs/Bracer`, and the two source sleeves. The art stays out of git.
