@@ -141,6 +141,22 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 
 **Head movement: Still** turns all of this off, for the eye and for the hands. The framing stays.
 
+## The hand with real sizes
+
+`SK_ThenarFlex` (PR 25, `Docs/HandStudy.md`) has fingers 1 to 2 mm thicker. When it is installed, the arms are bound a second time with the
+`Full` angles of `Fist` and `Hilt`; with `-PlainHands`, or without the mesh, everything stays as it was. The angles are the hands branch's
+fit, except for the thumb, which was fitted again here. Deepest place where the thumb goes into a finger, on the posed skin:
+
+| Pose | Before | Now |
+| --- | --- | --- |
+| Fist at rest, index | 2.7 mm | 1.5 mm |
+| Run, index | 4.1 mm | .7 mm |
+| Blade at rest, middle finger | 2.6 mm | .8 mm |
+| Blade in a run, middle finger | 3.0 mm | 1.2 mm |
+
+The run needed its own `Snug`: the lean alone, made for the thinner hand, pressed the thumb into the index. The open hand's thumb (`Lay`)
+touches nothing and stays. Seen in Blender only, not yet built in Unreal.
+
 ## Switches
 
 - `-LegacyView` brings back the old camera and framing, for a comparison.

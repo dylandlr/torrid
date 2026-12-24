@@ -157,6 +157,10 @@ struct FTake
 
 #include "PlayerRigger.inl"
 #include "WristTwist.inl"
+#if __has_include("FlexHand.inl")
+#include "FlexHand.inl"
+#define TORRID_FLEX 1
+#endif
 #ifdef TORRID_SLEEVE
 #include "SleeveArm.inl"
 #include "SleeveWear.inl"
@@ -175,6 +179,9 @@ struct FViewer
     TStrongObjectPtr<UTideSlot> Scratch;
     const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
     FWristTwist Forearm;
+#ifdef TORRID_FLEX
+    FFlexWear Flex;
+#endif
 #ifdef TORRID_SLEEVE
     FSleeveWear Sleeve;
 #endif
@@ -359,6 +366,11 @@ struct FViewer
         if(Rigger.Active&&Focus){DressCuffs();PrimeFirstPerson();}
 #ifdef TORRID_SLEEVE
         if(Rigger.Active)Sleeve.Begin(P,Rig,Rigger.Cuffs.Get());
+#endif
+#ifdef TORRID_FLEX
+        if(Rigger.Active)Flex.Begin(P,Rig);
+        // The thicker fingers of SK_ThenarFlex close at angles of their own.
+        if(Flex.Worn.IsValid()&&!Arms.Bind(Ref,Facing,true))UE_LOG(LogTemp,Error,TEXT("VIEW HANDS arms not bound for SK_ThenarFlex"));
 #endif
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
@@ -754,6 +766,9 @@ struct FViewer
         {
             StreamTime=10.;
             Body->PrestreamTextures(22.f,false);
+#ifdef TORRID_FLEX
+            if(Flex.Worn.IsValid())Flex.Worn->PrestreamTextures(22.f,false);
+#endif
             if(Rigger.Cuffs.IsValid())Rigger.Cuffs->PrestreamTextures(22.f,false);
         }
         Draw(Which,Age,Dt);
@@ -786,6 +801,11 @@ static void Tick(UWorld* World,ELevelTick Type,float Delta)
             if(Preview->Check||Preview->Rigger.Review)FPlatformMisc::RequestExit(false);
         }
     }
-    if(!Preview->Failed)Preview->Update(P,PC,Delta);
+    if(Preview->Failed)return;
+    Preview->Update(P,PC,Delta);
+#ifdef TORRID_FLEX
+    // Out here, because Update returns early wherever the hands are hidden, and the drawn hand has to go with them.
+    Preview->Flex.Tick(Preview->Body.Get());
+#endif
 }
 }
