@@ -51,6 +51,5 @@ AGENTS.md
 /Docs/Weave.md
 /Docs/Rigger.md
 
-# GASP test plugin: the 2.65 GB sample copy stays local; only the descriptor and the Oakum retarget assets are tracked
-Plugins/GASPTest/Content/*
-!Plugins/GASPTest/Content/Oakum/
+# GASP test plugin: the sample copy and the Oakum retarget assets built from it stay local; only the descriptor is tracked
+Plugins/GASPTest/Content/
