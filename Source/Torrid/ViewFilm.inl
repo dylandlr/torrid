@@ -30,7 +30,9 @@
             const double T=Index/60.,Out=ViewHands::Ease(T,1.,2.8)*(1.-ViewHands::Ease(T,6.4,7.8));
             const double Swing=ViewHands::Ease(T,3.6,3.9)*(1.-ViewHands::Ease(T,5.6,5.9))*FMath::Sin((T-3.6)*9.);
             ViewHands::FArm& Arm=ViewHands::Player().Show;
-            Arm.X=Out*28.;Arm.Z=Out*20.;Arm.Pitch=Out*8.*Swing;Arm.Yaw=Out*(-32.+14.*Swing);
+            // The shoulder is fixed, so the hand itself has to move for the sleeve to swing: 1.4 times a second. A slow turn of the forearm comes before.
+            const double Twist=ViewHands::Ease(T,2.6,2.9)*(1.-ViewHands::Ease(T,3.5,3.8))*FMath::Sin((T-2.6)*5.);
+            Arm.X=Out*(26.+3.*Swing);Arm.Y=Out*7.*Swing;Arm.Z=Out*(19.+3.*Swing);Arm.Yaw=Out*(-32.+10.*Swing);Arm.Roll=Out*45.*Twist;
         }
         for(const auto& Cue:Carried?Ring:Idle?Stand:Cues)
         {

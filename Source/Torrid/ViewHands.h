@@ -387,7 +387,7 @@ namespace ViewHands
         FArm Held(int I)const
         {
             FArm A=Hold[I].Now;
-            if(I==0){A.X+=Show.X;A.Y+=Show.Y;A.Z+=Show.Z;A.Pitch+=Show.Pitch;A.Yaw+=Show.Yaw;}
+            if(I==0){A.X+=Show.X;A.Y+=Show.Y;A.Z+=Show.Z;A.Pitch+=Show.Pitch;A.Yaw+=Show.Yaw;A.Roll+=Show.Roll;}
             return A;
         }
         void Hands(double Dt,bool Snap=false,bool Running=false)
