@@ -60,9 +60,18 @@ hand through a third of the picture. A run still swings two fists, and the pose 
 separate timing the right hand jumped to the middle as a run began.
 
 **Hands.** Each finger bends about its own width. Bent about the palm's width, the index cones out and the fist looks like a claw.
-The clips bend the wrists 30 to 41 degrees. `FArm::Straight` takes out 65 percent at rest and in a run and 45 percent in the seed clip, by
-swinging the forearm. The hand and the seed stay where they are. The Toll is drawn back for a tenth of a second and then thrown, palm to
+The clips bend the wrists 30 to 41 degrees; the arm solver below takes that out by placing the elbow. The Toll is drawn back for a tenth of a second and then thrown, palm to
 the street, high on the left as Windblast is. Slip comes up to where the rat swarm's hand is.
+
+**Shoulders and torso.** Before, each arm was moved as one stiff piece by its wrist, and nothing held the other end. Measured, the
+resting left shoulder was 11 cm to the right of the eye, and in a run the two shoulders changed sides. `ViewTorso.h` now fixes both
+shoulders on a torso that turns with the view: 9.4 cm behind the eye, 19 to each side and 23 below, from Oakum's own joints. The upper
+arm is 28.2 cm and the forearm 27. The clips and `ViewHands.h` still say where a hand goes. The solver then places the elbow, so that the
+forearm runs into the hand as straight as it can. A shoulder gives a few centimetres with a reach, as a collar bone does, and never leaves
+its side. `Solve` lets a bare hand turn slightly to keep the wrist within its limit. `Hang` keeps the hand exactly as it is, which is
+the one for a gun. `FWristTwist` still runs last, and the test checks that it moves no bone's position.
+The forearm bone takes 30 percent of the hand's roll, at most 45 degrees. `-LooseArms` brings the old arms back for a comparison.
+Checked in the test and in Blender. Not compiled in Unreal yet.
 
 **The closed hand.** The fist is a pose of its own (`ViewHands::Fist`, `FArm::Fist`), used by the right hand at rest and both hands in a
 run. Before, `Curl` only added bend to the clip's fingers. That can't make a fist: the fingers stayed fanned with gaps between them,

@@ -6,6 +6,7 @@
 #include "GroomBindingAsset.h"
 #include "TideAudio.h"
 #include "ViewHands.h"
+#include "ViewTorso.h"
 #include "InputKeyEventArgs.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/AudioComponent.h"
@@ -531,7 +532,15 @@ struct FViewer
         const FQuat Raise=FRotator(38.*Lift+22.*Turn,-27.*Turn,0.).Quaternion();
         const FVector Offset=Wrist-Raise.RotateVector(Wrist)+FVector(-12.,2.7,.45)*Lift+FVector(-1.,.4,-.45)*Turn;
         if(Rigger.Active)InspectWrist(Seconds,Raise*Tilt*Facing,Study&&Body->IsVisible());
-        const FTransform LeftMove=OldView?FTransform::Identity:Arms.Place(Pose,Body->GetSkinnedAsset()->GetRefSkeleton(),ViewHands::Player());
+        FTransform LeftMove=FTransform::Identity;
+        if(!OldView)
+        {
+            const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+            LeftMove=Arms.Place(Pose,Ref,ViewHands::Player());
+            // For comparison only: the arms as they were, with nothing at their upper end.
+            static const bool Loose=FParse::Param(FCommandLine::Get(),TEXT("LooseArms"));
+            if(!Loose)LeftMove=LeftMove*Arms.Hang(Pose,Ref,FTransform(Raise*Tilt,Shift+Offset));
+        }
         if(Twist)Forearm.Solve(Pose);
         Body->SetRelativeLocationAndRotation(Shift+Offset,Raise*Tilt*Facing);
         Body->MarkRefreshTransformDirty();
