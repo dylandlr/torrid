@@ -115,4 +115,4 @@ $env:TORRID_HAND='<rig.npz>'; python Tools/flex_fit.py   # the hand worn now
 python Tools/hand_score.py Art/Rill/ThenarFlex/Hands.blend -v
 ```
 
-Then run `Tools/import_flex.py` in Unreal, the way `import_arm.py` is run. It writes to `/ThenarHands/Flex`, and gives the hands' skin material leave for morph targets if it lacks it. The lines for `HandStudy.inl` are in [Thenar/FlexHand.patch.md](Thenar/FlexHand.patch.md).
+Then run `Tools/ImportFlex.ps1`, and again with `-Verify` to check the asset without saving. It writes to `/ThenarHands/Flex`, and gives the hands' skin material leave for morph targets if it lacks it. The lines for `HandStudy.inl` are in [Thenar/FlexHand.patch.md](Thenar/FlexHand.patch.md).
