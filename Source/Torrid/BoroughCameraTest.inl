@@ -366,7 +366,7 @@
         ReviewAim=(Anchor+Z(Q-Shift,Floor0+W.Aim)*100.-ReviewEye).Rotation();
         ReviewFov=W.Fov;
         if(Frame>=8)
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Winder%04d.png"),WinderCut*96+Frame-8),false,false);
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Winder%04d.jpg"),WinderCut*96+Frame-8),false,false);
     }
     // What the walkers cost: one still view of a busy street. Run again with -HumanStreets to compare.
     void WinderBench()
