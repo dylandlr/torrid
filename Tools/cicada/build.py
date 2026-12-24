@@ -22,15 +22,15 @@ HIND_PIVOT = WING_PIVOT + V((-4.4, -.4, -2.0))
 FACES = {"head": 60000, "chest": 45000, "back_plate": 14000, "belly_ring": 26000, "eye_cup": 7000, "tank_cage": 22000,
          "voice_ring": 14000, "forewing": 26000, "hindwing": 20000, "singing_plate": 8000, "beak": 9000,
          "front_thigh": 9000, "belly_flap": 7000, "front_shin": 11000, "thigh": 6000, "shin": 11000}
-if "export" in sys.argv:      # about half as heavy for the game
-    FACES = {k: v // 2 for k, v in FACES.items()}
 LEVEL = int(sys.argv[sys.argv.index("lod") + 1]) if "lod" in sys.argv else 0      # 0 is the full model, 3 the lightest
 SHARE = (1, .155, .053, .0128)[LEVEL]
 INSIDE = ("muscle_up", "muscle_long", "guide", "valve", "trip_rod", "belly_wall", "steam_pipe", "control_rod", "pump_rods", "rocker")
 SMALL = INSIDE + ("gut", "eardrum", "vents", "fold", "iris", "pump", "muscle_sing", "eye_glass", "eye_water", "hind_socket", "tank_glass")
 GONE = ((), INSIDE, SMALL, SMALL + ("hip", "sound_chamber"))[LEVEL]
+if "export" in sys.argv or LEVEL:      # about half as heavy for the game
+    FACES = {k: v // 2 for k, v in FACES.items()}
 if LEVEL:
-    FACES = {k: max(int(v / 2 * SHARE), 40) for k, v in FACES.items()}
+    FACES = {k: max(int(v * SHARE), 40) for k, v in FACES.items()}
 meshes = {}
 pivots = {}       # piece name -> (pivot, axis) in build space
 
