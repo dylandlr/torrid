@@ -160,11 +160,14 @@ void ATidePawn::LightWinder(int32 I,float Glow,const FVector& Front)
         if(auto* Head=Shapes.FindRef(WalkerId(I)+TEXT("H")).Get())
             if(auto* Skin=Cast<UMaterialInstanceDynamic>(Head->GetMaterial(0)))Skin->SetScalarParameterValue(TEXT("Lamp"),Glow);
     }
-    if(W.Spring!=WinderSpring::Running){WinderLit=I;WinderShine=Glow;WinderFront=Front;}
+    // The face keeps its lamp until the light has eased away, or it would drop in one frame as the spring takes hold.
+    if(W.Spring!=WinderSpring::Running){WinderLit=I;WinderWant=Glow;WinderFront=Front;}
+    else if(I==WinderLit){WinderWant=0.f;WinderFront=Front;}
 }
 
-void ATidePawn::ShineWinder()
+void ATidePawn::ShineWinder(float Dt)
 {
+    WinderShine=FMath::FInterpTo(WinderShine,WinderLit==INDEX_NONE?0.f:WinderWant,Dt,2.5f);
     const bool Lit=WinderLit!=INDEX_NONE && WinderShine>.002f;
     if(Lit && !WinderLamp)
     {
@@ -181,7 +184,8 @@ void ATidePawn::ShineWinder()
     if(WinderLamp)
     {
         if(Lit)WinderLamp->SetRelativeLocation(WinderFront);
-        WinderLamp->SetIntensity(Lit?.6f*WinderShine:0.f);
+        WinderLamp->SetIntensity(Lit?.1f*WinderShine:0.f);
     }
-    WinderLit=INDEX_NONE;
+    if(!Lit && WinderWant<=0.f)WinderLit=INDEX_NONE;
+    WinderWant=0.f; // asked for again by every pose, so one that is no longer posed fades out
 }

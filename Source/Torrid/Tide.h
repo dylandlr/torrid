@@ -235,7 +235,7 @@ public:
     FVector WinderFront=FVector::ZeroVector;
     double WinderStopDue=0.,WinderTalkDue=0.;
     int32 WinderTakes[3]={},WinderFrame=INDEX_NONE,WinderLit=INDEX_NONE;
-    float WinderShine=0.f;
+    float WinderShine=0.f,WinderWant=0.f;
     bool bWinderVoice=false,bWinderHold=false;
     void StepWinders(float Dt);
     void StopWinder(int32 I);
@@ -245,7 +245,7 @@ public:
     void WinderSay(int32 I,int32 Kind);
     void WinderSound(int32 I,const FString& Name,float Level,bool Head);
     void LightWinder(int32 I,float Glow,const FVector& Front);
-    void ShineWinder();
+    void ShineWinder(float Dt);
     void LoadWinders();
     void HideWalkers(bool Humans=true);
     FString WalkerId(int32 I) const;

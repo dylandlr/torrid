@@ -678,5 +678,5 @@ void ATidePawn::PoseCitizens(float Dt)
 #endif
         }
     }
-    if(Clockwork)ShineWinder();
+    if(Clockwork)ShineWinder(Dt);
 }

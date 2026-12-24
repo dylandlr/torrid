@@ -94,7 +94,7 @@ void ATidePawn::LeaveRegion()
     Region->Reset();Region.Reset();
     SetHarbourMeshes();
     HideWalkers(!bCity);
-    WinderLit=INDEX_NONE;ShineWinder();
+    WinderLit=INDEX_NONE;WinderShine=WinderWant=0.f;ShineWinder(0.f);
     BoroughSky->SetRelativeLocation(FVector::ZeroVector);
     Sun->SetRelativeRotation(bCity?FRotator(-36,213,0):FRotator(-13,198,0));
     Ambient->SetIntensity(bCity?.69f:.48f);
