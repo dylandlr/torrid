@@ -31,7 +31,7 @@ Send `Dry` or `Reload` for one reload, not both. `Speaking` is true while the st
 
 ## Files
 
-- `VO_Baker_<Group>_<NN>.wav` is take A and `VO_Baker_<Group>_<NN>B.wav` is take B. For the game: 44.1 kHz, 16 bit, both channels the same, for `Content/AudioSource`. Play it with `Cue` in first person. In third person place the mono version at the head.
+- `VO_Baker_<Group>_<NN>.wav` is take A and `VO_Baker_<Group>_<NN>B.wav` is take B. For the game: 44.1 kHz, 16 bit, both channels the same, for `Content/AudioSource`. Play it with `Cue` in first person. `MakeWave` leaves the speaking tube effect off these files. In third person place the mono version at the head.
 - Masters: 48 kHz, 24 bit, mono. ElevenLabs delivered 128 kbit/s MP3, so these hold no more detail than that.
 - Words are at -20 LUFS. "Got you" is a whisper at -23, the sigh with "Alright" is at -24, breath and effort are at -29. True peaks stay below -3 dB.
 - `Tools/baker/master.py RAW OUT` cuts and masters. Five reload recordings that ran past the reload were shortened: in their pauses where there was room, and four of them were also sped up by 1 to 6% at the same pitch. `table.py` then writes the JSON and the table in the header.

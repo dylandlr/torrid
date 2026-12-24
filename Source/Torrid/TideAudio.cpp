@@ -374,7 +374,8 @@ USoundWaveProcedural* UTideAudio::MakeWave(const FString& Name, bool bRepeat, bo
             }
             UE_LOG(LogTemp, Display, TEXT("Torrid audio synthesised %s (%d frames)"), *Name, (Bytes->Num() - TidePcm::HeaderBytes) / TidePcm::FrameBytes);
         }
-        if (Name.StartsWith(TEXT("VO_")))
+        // Baker is the player, here in the street. His lines are mastered already, and the tube would make them 2 to 3 dB louder.
+        if (Name.StartsWith(TEXT("VO_")) && !Name.StartsWith(TEXT("VO_Baker_")))
         {
             TidePcm::SpeakingTube(*Bytes);
         }
@@ -960,7 +961,10 @@ void UTideAudio::GunCue(const FString& Name, USceneComponent* Gun, FName Bone, F
         Offset += FMath::Max(0, Count);
     });
     // The echo gives way to the player's voice by 3 dB. The shot and the metal never do.
-    const float Level = .88f * (Group == TEXT("GunTail") && (bSpeaking || Speech.IsValid()) ? .71f : 1.f);
+    // A shot and its echo are one recording cut in two. The mono half is split between two speakers so that the gains add
+    // up to 1, about half in each, and the stereo half is not: so it takes twice the level to join them again.
+    // Tools/test_gunsound.py --tape measures this and the balance with the voice.
+    const float Level = (Channels == 1 ? 1.245f : .6225f) * (Group == TEXT("GunTail") && (bSpeaking || Speech.IsValid()) ? .71f : 1.f);
     UAudioComponent* Voice = Channels == 1 ? Emit(Wave, bAway ? ESpace::Battle : ESpace::Gun, FVector::ZeroVector, Gun, Level, 1.f, Bone)
                                            : UGameplayStatics::SpawnSound2D(this, Wave, Level);
     if (!Voice) return;
