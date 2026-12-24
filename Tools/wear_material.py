@@ -62,7 +62,7 @@ class Kit:
         return m.channel(t,*self.at(),'r')
 
 
-def wear(m,noise_map,ao,chips=True,strength=1.):
+def wear(m,noise_map,ao,chips=True,strength=1.,grime_amount=.85):
     """Walls and trim. Pass 2 (24 Dec): pass 1 was too faint to read at street distance, so every mask is heavier.
      Changes base colour, roughness and (on metal) metallic."""
     k=Kit(m,noise_map)
@@ -74,8 +74,12 @@ def wear(m,noise_map,ao,chips=True,strength=1.):
     # on wood, which has no plaster under it.
     chip=k.ramp(k.noise(50.,50.),6.,-4.5)
     metal=m.outputs[MP.MP_METALLIC]
-    rust=k.mul(k.sat(k.mul(metal,3.)),k.ramp(k.noise(250.,160.),3.,-1.2))
-    color=k.lerp(m.outputs[MP.MP_BASE_COLOR],m.rgb(*k.at(),GRIME),k.mul(grime,.85*strength))
+    # Finish3 turned the stalls' brass trim (Oxide finish) flat terracotta at every strength: rust covered about half of
+    # every metal face and ignored strength. Now it is sparse, sits mostly in crevices and follows strength, so brass
+    # still reads as brass.
+    rust=k.mul(k.mul(k.sat(k.mul(metal,3.)),k.ramp(k.noise(250.,160.),3.,-2.1)),
+               k.mul(k.add(k.mul(crevice,.6),m.node('Constant',*k.at(),r=.4)),.8*strength))
+    color=k.lerp(m.outputs[MP.MP_BASE_COLOR],m.rgb(*k.at(),GRIME),k.mul(grime,grime_amount*strength))
     if chips:color=k.lerp(color,m.rgb(*k.at(),PLASTER),k.mul(chip,.6*strength))
     m.outputs[MP.MP_BASE_COLOR]=k.lerp(color,m.rgb(*k.at(),RUST),rust)
     rough=k.lerp(m.outputs[MP.MP_ROUGHNESS],.95,k.mul(grime,.5))
@@ -92,7 +96,9 @@ def wet(m,noise_map,ao):
     m.outputs[MP.MP_BASE_COLOR]=k.mul(m.outputs[MP.MP_BASE_COLOR],k.lerp(m.node('Constant',*k.at(),r=1.),.5,damp))
     # .16, not mirror-smooth: at .06 the sky and a bright light past the right edge of the Market row burnt the
     # far paving to flat pale yellow-green at grazing angles (finish pass 1 stills).
-    m.outputs[MP.MP_ROUGHNESS]=k.lerp(m.outputs[MP.MP_ROUGHNESS],.16,damp)
+    # .16 still read as a yellow-green lawn right of the fish stall in Finish2: the wet sheen mirrored the dust sky over
+    # the whole far paving. .26 keeps the puddles glossy up close and lets the far stones keep their own colour.
+    m.outputs[MP.MP_ROUGHNESS]=k.lerp(m.outputs[MP.MP_ROUGHNESS],.26,damp)
     n=k.lerp(m.outputs[MP.MP_NORMAL],m.rgb(*k.at(),(0.,0.,1.)),puddle)
     flat=m.node('Normalize',*k.at());wire(n,flat)
     m.outputs[MP.MP_NORMAL]=flat
