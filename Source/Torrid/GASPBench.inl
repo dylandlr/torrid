@@ -77,8 +77,9 @@
         // No capsule floor on the streets, and the sample's AnimBP reads OnGround/InAir from the movement component, so
         // the character must really walk: a hidden collision tile rides under it at height-field level (GaspPlaceTile),
         // ordinary MOVE_Walking with gravity stays, and the motion-matching chooser sees the same state as in the sample.
-        if(auto* Move=C->GetCharacterMovement())Move->bRunPhysicsWithNoController=true;
         GaspPlaceTile(At);
+        // The sample leaves an unpossessed character in MOVE_None; it must walk from the first frame.
+        if(auto* Move=C->GetCharacterMovement()){Move->bRunPhysicsWithNoController=true;Move->SetMovementMode(MOVE_Walking);}
         if(Visual)
         {
             TInlineComponentArray<UChildActorComponent*> Children(C);
@@ -123,6 +124,8 @@
             if(Move){Move->StopMovementImmediately();Move->SetMovementMode(MOVE_Walking);}
             return;
         }
+        // Walking only: the sample sets None when unpossessed, and a tile step can leave the capsule falling.
+        if(Move&&Move->MovementMode!=MOVE_Walking){Move->SetMovementMode(MOVE_Walking);Move->Velocity.Z=0.;}
         if(D>60.)C->AddMovementInput(To/D,FMath::Clamp(D/400.,.25,1.));
         // The tile keeps up with the feet, so the floor sweep always finds ground where the height field says it is.
         Z At=C->GetActorLocation();At.Z=GaspGroundZ(At);
@@ -155,33 +158,40 @@
         Pawn->RiggerGrounded=true;Pawn->RiggerView=2;
         Pawn->RiggerOrigin=GaspMark;Pawn->RiggerYaw=GaspYaw;
     }
-    // Proof of what motion matching chose: once a second, the AnimBP's CurrentSelectedDatabase and the pose-search
-    // result's SelectedAnim and SelectedTime, read by reflection (no module dependency on PoseSearch), with the pawn's
-    // speed and movement mode. An idle or in-air clip would show here as plainly as a walk.
+    // Proof of what motion matching chose: the sample's AnimBP keeps no plain variables, so this walks the reflected
+    // state of its MotionMatching node (blend-stack players, their sequence or blend space, the database) and logs
+    // every animation asset and pose-search database it finds, once a second, with the pawn's speed and movement mode.
+    static void GaspCollect(const UStruct* Type,const void* Data,const FString& Path,int Depth,TArray<FString>& Out)
+    {
+        if(!Type||!Data||Depth>6||Out.Num()>=8)return;
+        auto Note=[&](const FString& Name,UObject* V){if(V&&(V->IsA<UAnimationAsset>()||V->GetClass()->GetName().Contains(TEXT("PoseSearchDatabase"))))Out.Add(Name+TEXT("=")+V->GetName());};
+        for(TFieldIterator<FProperty> It(Type);It;++It)
+        {
+            const FProperty* P=*It;const FString Name=Path+TEXT(".")+P->GetName();
+            if(auto* O=CastField<FObjectPropertyBase>(P))Note(Name,O->GetObjectPropertyValue_InContainer(Data));
+            else if(auto* S=CastField<FStructProperty>(P))GaspCollect(S->Struct,S->ContainerPtrToValuePtr<void>(Data),Name,Depth+1,Out);
+            else if(auto* A=CastField<FArrayProperty>(P))
+            {
+                FScriptArrayHelper H(A,A->ContainerPtrToValuePtr<void>(Data));
+                for(int i=0;i<FMath::Min(H.Num(),2);i++)
+                {
+                    const FString Item=Name+FString::Printf(TEXT("[%d]"),i);
+                    if(auto* IS=CastField<FStructProperty>(A->Inner))GaspCollect(IS->Struct,H.GetRawPtr(i),Item,Depth+1,Out);
+                    else if(auto* IO=CastField<FObjectPropertyBase>(A->Inner))Note(Item,IO->GetObjectPropertyValue(H.GetRawPtr(i)));
+                }
+            }
+        }
+    }
     void GaspClipLog(ACharacter* C)
     {
         if(GaspFrames%12!=0)return;
         auto* Mesh=C->GetMesh();UAnimInstance* Anim=Mesh?Mesh->GetAnimInstance():nullptr;
         if(!Anim)return;
-        FString Database,Clip;float Time=-1.f;
-        for(TFieldIterator<FProperty> It(Anim->GetClass());It;++It)
-        {
-            if(auto* Obj=CastField<FObjectPropertyBase>(*It))
-            {
-                if(It->GetName()==TEXT("CurrentSelectedDatabase")||It->GetName()==TEXT("MMDatabase"))
-                    if(UObject* O=Obj->GetObjectPropertyValue_InContainer(Anim))Database=O->GetName();
-            }
-            else if(auto* St=CastField<FStructProperty>(*It))
-            {
-                if(!St->Struct||St->Struct->GetFName()!=TEXT("PoseSearchBlueprintResult"))continue;
-                const void* Value=St->ContainerPtrToValuePtr<void>(Anim);
-                if(auto* Sel=CastField<FObjectPropertyBase>(St->Struct->FindPropertyByName(TEXT("SelectedAnim"))))
-                    if(UObject* O=Sel->GetObjectPropertyValue_InContainer(Value))Clip=O->GetName();
-                if(auto* T=CastField<FFloatProperty>(St->Struct->FindPropertyByName(TEXT("SelectedTime"))))Time=T->GetPropertyValue_InContainer(Value);
-            }
-        }
+        TArray<FString> Found;
+        if(auto* Node=CastField<FStructProperty>(Anim->GetClass()->FindPropertyByName(TEXT("AnimGraphNode_MotionMatching"))))
+            GaspCollect(Node->Struct,Node->ContainerPtrToValuePtr<void>(Anim),TEXT("MM"),0,Found);
         auto* Move=C->GetCharacterMovement();
-        UE_LOG(LogTemp,Display,TEXT("GASP clip frame %d speed %.0f mode %d database %s anim %s t %.2f"),GaspFrames,C->GetVelocity().Size2D(),Move?int(Move->MovementMode.GetValue()):-1,*Database,*Clip,Time);
+        UE_LOG(LogTemp,Display,TEXT("GASP clip frame %d speed %.0f mode %d %s"),GaspFrames,C->GetVelocity().Size2D(),Move?int(Move->MovementMode.GetValue()):-1,Found.Num()?*FString::Join(Found,TEXT(" ")):TEXT("(no asset found in the node state)"));
     }
     void GaspFace(int Index,double Hold)
     {

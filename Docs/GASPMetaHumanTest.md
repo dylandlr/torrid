@@ -593,3 +593,72 @@ is a separate piece of work.
 Stills, face shots, profiles and bench lines of the final pair, plus one still
 each from the first (invalid) pair: `Previews/Studio/GASPTest/RealGame/`
 (local, git-ignored). Earlier run folders stay in the session scratch.
+
+## Results, 2026-12-24 02:28Z to 02:38Z: the figure walks
+
+A ten-minute `unreal` turn in `torrid-gasp` (local commit after 200f2a5). The
+carried-figure runs above are superseded for cost; they stay as the record of
+how the stationary pair was reached.
+
+### How it walks without a street floor
+
+The sample's pawn derives its own OnGround/InAir enum from the movement
+component's `IsFalling` and `IsMovingOnGround`, and the AnimBP feeds the
+chooser from that, so flying with gravity off would have put every frame in
+the in-air set. Instead a hidden 4 m by 4 m by 10 cm collision tile (engine
+cube, BlockAll) is spawned once and moved every frame to sit under the
+figure's feet at the height the region's height field gives
+(`Anchor.Z + 100 * (Height(Q) + 0.14 on a walk)`, `Q = Shift + (World -
+Anchor) / 100`, the same arithmetic as `ATidePawn::RiggerFloorZ` and the
+walkers). Ordinary `MOVE_Walking` with gravity stays. Two things had to be
+forced: the sample leaves an unpossessed character in `MOVE_None`, so the mode
+is set to Walking at spawn and whenever it is lost, and a kerb step that
+moves the tile up through the capsule once left it Falling at 177 m/s for a
+frame (recovered by the same reset). Stops further than 25 m away are hops.
+
+### Evidence of locomotion
+
+Once a second the hook logs the pawn's planar speed and movement mode. Of 298
+samples, 130 (44 %) are moving faster than 0.5 m/s: 63 at walking speed
+(below 2.5 m/s), 59 at running speed (2.5 to 4.5 m/s), 8 at the sample's
+sprint (5 m/s). The figure arrives beside the vendor at Market row (0.9 m
+off), Orso's counter, Ice cart (0.4 m), Pottery and Public tap (0.5 m); at
+Pear house, Instruments and Skyline it was still on its way when the camera
+settled. The attempt to log the selected database and clip by name failed
+honestly: the sample's AnimBP keeps no plain variables, and the MotionMatching
+node's reflected state exposes no animation asset or database reference
+(blend-stack players are not reflected), so clip names need the editor's
+pose-search debugger, not a `-game` log. What the run does prove is real
+velocity through the motion-matching trajectory and a walking movement mode;
+the stills show the figure beside Orso after a 15 m approach.
+
+### Numbers, same flags both runs, the figure walking
+
+Midday, 1280x720 windowed, fixed 12 fps timestep, `-GASPNoShots`, 3,600
+frames. Bench wall time per frame at each stop (mean ms; stop 0 includes
+loading and is left out of the average). Stray pid 83312 (another thread's
+idle `-game` run) was alive during both. Another thread hashed 117 MB on disk
+at 02:30:00Z to 02:30:07Z; that fell inside the first walking run, which is
+discarded, and outside this pair (02:35:27Z to 02:37:53Z).
+
+| Stop | Procedural Rigger (`-Rigger -HandsStudy -GASPBaseline`) | GASP Oakum walking (`-GASPTest`) |
+|---|---|---|
+| Market row | 8.76 | 8.80 |
+| Orso's counter | 7.46 | 7.58 |
+| Ice cart | 7.72 | 7.56 |
+| Pear house | 7.67 | 8.38 |
+| Pottery | 7.28 | 7.35 |
+| Instruments | 8.79 | 7.91 |
+| Public tap | 6.45 | 6.87 |
+| Skyline | 5.82 | 5.81 |
+| **Mean, stops 1 to 8** | **7.49** | **7.53** |
+
+Four hundredths of a millisecond apart, inside run-to-run noise, with the GASP
+figure walking and running between stops for 44 % of the samples and
+standing for the rest. Within what this bench can resolve, GASP's retargeted
+motion matching on Oakum costs Torrid's frame no more than the procedural
+Rigger does. The bench is a short route with one figure; a crowd of them, or
+the sample's traversal and interaction databases, were not measured.
+
+Stills, face shots, profiles and bench lines of this pair:
+`Previews/Studio/GASPTest/RealGame/Walking/` (local, git-ignored).
