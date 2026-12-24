@@ -4,7 +4,7 @@ struct FStormRig
 {
     static constexpr int Count=12;
     static constexpr double Fit=.94;    // the model is 200 cm long, the old sculpt was 188
-    static constexpr double Stand=73.*Fit; // from the middle of the body down to the claws
+    double Stand=55.,Spine=35.; // from the middle of the body down to the claws and up to the back; Mount measures both
     // The pose clips. They share one skeleton, and each starts or ends where the next begins.
     enum EAct{Sing,Spread,Fly,Acts};
     struct FMoth
@@ -15,6 +15,8 @@ struct FStormRig
         USkeletalMeshComponent* Bug=nullptr;
         UAnimSequence* Clip=nullptr;
         int Finest=-1;
+        FQuat Turn=FQuat::Identity; // the way it faces, against its bracket
+        bool Turned=false;          // false until it has a direction to turn from
         void Act(UAnimSequence* Next,double At)
         {
             if(Next!=Clip){Bug->SetAnimation(Next);Bug->Stop();Clip=Next;}
@@ -25,7 +27,7 @@ struct FStormRig
         bool Down=false,Landed=false,Still=false;
         Z LieAt=Z::ZeroVector,Speed=Z::ZeroVector,Spin=Z::ZeroVector;
         FQuat LieTurn=FQuat::Identity;
-        double LieSize=1.;
+        double LieSize=1.,LieHigh=0.; // LieHigh is how far its middle stays above what it touches
         void Show(bool On,bool Force=false)
         {
             if(Body && (Force || On!=Shown))
@@ -67,7 +69,10 @@ struct FStormRig
             if(auto* Level=Mesh->GetLODInfo(K))Level->ScreenSize=FPerPlatformFloat(Sizes[K]);
         // The model looks along its own +X with +Z up. Turn that to the old frame: head to +Z, back to +X.
         const FQuat Stance=FRotationMatrix::MakeFromXZ(Z::UpVector,Z::ForwardVector).ToQuat();
-        const double Middle=Mesh->GetBounds().Origin.X;
+        const auto Box=Mesh->GetBounds();
+        const double Middle=Box.Origin.X;
+        Stand=(Box.BoxExtent.Z-Box.Origin.Z)*Fit;
+        Spine=(Box.BoxExtent.Z+Box.Origin.Z)*Fit;
         for(int N=0;N<Count;++N)
         {
             auto& M=Flock[N];
@@ -105,7 +110,7 @@ struct FStormRig
     }
     void Rest()
     {
-        for(auto& M:Flock)M.Show(false,true);
+        for(auto& M:Flock){M.Show(false,true);M.Turned=false;}
         for(auto* C:Dock)C->SetVisibility(false);
         if(Ready)Pose(0.,0.);
         for(auto& Pair:Reflectors)Pair.Key->SetRelativeLocation(Pair.Value);
@@ -142,7 +147,7 @@ struct FStormRig
             const double U=(Time-Start)/Span;
             const bool Flying=U>0. && U<1.;
             M.Show(Lead || Flying || M.Down);
-            if(!M.Shown)continue;
+            if(!M.Shown){M.Turned=false;continue;}
             const auto Home=Dock[N%2]->GetRelativeTransform();
             const FQuat Base=Home.GetRotation();
             const double Deploy=FMath::SmoothStep(.021,.155,U)*FMath::SmoothStep(.021,.155,1.-U);
@@ -158,8 +163,13 @@ struct FStormRig
             const double Bank=.43*FMath::Sin(UE_TWO_PI*U+.36)+.087*FMath::Sin(N+U*19.);
             // Local +Z points to the head, local +X is its back.
             const FQuat Clung(Z::UpVector,UE_PI);
-            const FQuat Cruise=Flying?FRotationMatrix::MakeFromZX(D,Z::UpVector).ToQuat()*FQuat(Z::UpVector,Bank):Clung;
-            const FQuat Frame=M.Down?M.LieTurn:Base*FQuat::Slerp(Clung,Cruise,Deploy).GetNormalized();
+            const FQuat Cruise=FRotationMatrix::MakeFromZX(D,Z::UpVector).ToQuat()*FQuat(Z::UpVector,Bank);
+            // Leaving the bracket is close to a half turn, where a blend between the two attitudes changes sides at random.
+            // Turn toward the one it needs at a limited rate, and start back soon enough to land the right way round.
+            const FQuat Aim=U>.01 && U<.93?Cruise:Clung;
+            M.Turn=M.Turned?FMath::QInterpConstantTo(M.Turn,Aim,float(Dt),6.f).GetNormalized():Aim;
+            M.Turned=!M.Down;
+            const FQuat Frame=M.Down?M.LieTurn:Base*M.Turn;
             // Carry the existing sky bounce with the patrol. Keep its power and
             // radius fixed and ease the reflector back to the roof when landing.
             if(Lead && !M.Down && Reflectors.IsValidIndex(N))

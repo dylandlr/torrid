@@ -159,13 +159,17 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
             M.LieAt=Town.InverseTransformPosition(Shell.TransformPosition(CicadaHeart));
             M.LieTurn=Town.InverseTransformRotation(Shell.GetRotation());
             M.LieSize=Shell.GetScale3D().X;
+            M.LieHigh=M.LieSize*94.;
             M.Speed=C.Go+C.Push;
             M.Spin=C.Spin;
         }
         C.Fell=false;
         if(!M.Down || M.Still)continue;
         // Free fall with drag (12 m/s at the most), a dull bounce, then it lies on its back or its face.
-        const double Half=M.LieSize*94.;
+        // It tumbles as a ball of half its length, then settles down onto its claws or its back.
+        const double Low=M.LieSize*(Town.TransformRotation(M.LieTurn).GetAxisX().Z<0?Rig.Spine:Rig.Stand);
+        if(M.Landed)M.LieHigh=FMath::FInterpConstantTo(M.LieHigh,Low,double(Dt),M.LieSize*250.);
+        const double Half=M.LieHigh;
         Z At=Town.TransformPosition(M.LieAt);
         const Z Pull=Z(0,0,-981.)-M.Speed*(M.Speed.Size()*981./FMath::Square(1200.));
         M.Speed+=Pull*Dt;
@@ -183,7 +187,7 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
             if(Into<0)M.Speed=(M.Speed-Face*Into)*.66-Face*Into*.27;
             M.Spin*=.5;
             if(!M.Landed && Into<-90.)BellSound(TEXT("Shard"),&To);
-            if(Face.Z>.6){M.Landed=true;if(M.Speed.Size()<34.)M.Still=true;}
+            if(Face.Z>.6){M.Landed=true;if(M.Speed.Size()<34. && FMath::IsNearlyEqual(M.LieHigh,Low,.01))M.Still=true;}
         }
         FQuat Turn=Town.TransformRotation(M.LieTurn);
         if(const double Rate=M.Spin.Size();Rate>1.e-3)Turn=FQuat(M.Spin/Rate,Rate*Dt)*Turn;
