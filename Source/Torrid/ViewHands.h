@@ -86,6 +86,12 @@ namespace ViewHands
     // How far a hand is lowered out of the way of a wall. Drawn at HandScale, a hand reaches some 16 cm from the eye, and trim and
     // posts stand up to 20 cm out from where the map says the wall begins.
     inline double Tucked(double Room){return 1-Ease(Room,.08,.26);}
+    // A hand needs a fifth of a second to get out of the way, so a player who moves has to see the wall that much earlier. In metres.
+    inline double Lead(double Ahead){return Clamp(.2*Ahead,0,.6);}
+    // How far down a hand is out of the picture, in cm. Swinging fists and gestures come up higher than a hand at rest.
+    inline double Lower(bool Busy,bool Running){return Busy?34:Running?24:15;}
+    // And how far back. Examine tilts the arm up by 60 degrees, so there it is this that takes the hand down.
+    inline double Withdraw(int Action,bool Busy){return Busy&&Action==Examine?18:5;}
     // The clip under a free arm. A walk keeps the resting one.
     inline int Carried(int Gait){return Gait==Run?Run:Rest;}
     // Which arm an action owns. The other one stays with the walk.
@@ -313,8 +319,8 @@ namespace ViewHands
             // Down at once, up only when the wall has been gone for a while, and slowly. Along a row of posts the hand stays down.
             for(int I=0;I<2;++I)
             {
-                const double Near=Tucked(Now.Room[I]);
-                if(Near>=Wall[I]){Wall[I]=Near;if(Near>0)Keep[I]=Owns(Action,I==1)?.5:1.2;}
+                const double Near=Tucked(Now.Room[I]-Lead(Now.Ahead));
+                if(Near>=Wall[I]){Wall[I]=Near;if(Near>0)Keep[I]=1.2;}
                 else if((Keep[I]-=Dt)<=0)Wall[I]=Near;
                 Tuck[I].Step(Wall[I],Wall[I]>Tuck[I].X?11:4.5,.95,Dt);
             }
@@ -395,7 +401,7 @@ namespace ViewHands
                     for(int D=0;D<5;++D){const double S=.68+.025*D;Goal.Finger[D]+=(D?11:4)*Ease(Age,S,S+.14)*(1-Ease(Age,S+.2,S+.6));}
                 // An action gives way to a wall as well, or the wall cuts the hand. Two hands on one seed go down together.
                 const double Low=Clamp(Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,0,1);
-                Goal.X-=5*Ease(Low,0,.6);Goal.Z-=15*Ease(Low,.1,1); // back first, then down
+                Goal.X-=Withdraw(Action,Busy)*Ease(Low,0,.6);Goal.Z-=Lower(Busy,Running)*Ease(Low,.1,1); // back first, then down
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
                 // Fingers take longer than the arm to close, and longer still to open. The left hand's fast actions don't wait for them.
                 const bool Slow=!Busy||Action==Seed||Action==Reach;

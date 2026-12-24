@@ -70,7 +70,8 @@ the tips never reached the palm and the thumb hung beside the index. The angles 
 posed mesh, neighbouring fingers press at most .1 cm into each other (.2 cm while idling) and the thumb rests on the index. The thumb took
 four fits. Across the fingers and under the index, it left a dark hollow facing the player in Unreal and no thumb to be seen. Straight
 along the index it covered the hollow, but in Unreal it stuck out past the knuckles like a pointer. Now it folds over the front of the
-fist: its knuckle shows below the curled index and the tip lies in front of the fingers. This last fit has been seen in Blender only.
+fist: its knuckle shows below the curled index and the tip lies in front of the fingers. Seen in Unreal, it reads as a fist; the hollow of the curled index stays
+in shadow. Moving the thumb up to cover that makes its tip dangle.
 The bones sit a little lower than the targets, because the skin over the knuckles stood too high in the first film. The
 little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled 20 degrees
 less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it through the
@@ -79,8 +80,10 @@ game's own lens and close up. A long lens and a contact sheet each passed a fist
 **Walls.** The player is stopped 22 cm from a building's face, and shutters and posts stand up to 20 cm out from it, so the eye can come
 within a few centimetres of one. No scale keeps a hand out of that. Each hand is therefore lowered out of the picture as its own side
 closes in, from 26 cm of clear ground down to 8 (`Tucked`): back first, then down, in about a quarter of a second. It comes
-back only when the wall has been gone for 1.2 seconds (.5 in an action), and more slowly. Before, it followed the distance directly, and
-along a row of posts the hands popped in and out within three frames of the film. `BoroughCamera` measures it on the map that
+back only when the wall has been gone for 1.2 seconds, and more slowly. Before, it followed the distance directly, and along a row of posts
+the hands popped in and out within three frames of the film. A hand at rest goes down 15 cm, a running fist 24 and a gesture 34, which is
+what each needs to leave the picture; with 15 for all, gestures poked up over the bottom edge for a few frames. A moving player's wall is
+seen .2 seconds of walking earlier (`Lead`), or a post reaches the hand before it is down. `BoroughCamera` measures it on the map that
 stops the player. An arm in the middle of an action is lowered too, and both
 hands go down together while they hold the seed: the film of f2c2750 showed a post slicing a palm that wasn't. The old square has no such map.
 

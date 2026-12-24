@@ -46,8 +46,8 @@ static void SlowFist()
         Q.Room[0]=.04;double Drop[2]={};
         for(int F=1;F<=70;++F){O.Step(Q);O.Play(Seed,.8,1.6);O.Hands(1/60.);CHECK(std::fabs(O.Hold[0].Now.Z-O.Hold[1].Now.Z)<1e-9||F<14);}
         for(int J:{0,1})Drop[J]=O.Hold[J].Now.Z;
-        CHECK(Drop[0]<-14&&Drop[1]<-14);
-        Q.Room[0]=9;for(int F=1;F<=90;++F){O.Step(Q);O.Play(Seed,1.6,1.6);O.Hands(1/60.);}
+        CHECK(Drop[0]<-33&&Drop[1]<-33);
+        Q.Room[0]=9;for(int F=1;F<=240;++F){O.Step(Q);O.Play(Seed,1.6,1.6);O.Hands(1/60.);}
         CHECK(std::fabs(O.Hold[0].Now.Z)<.05);
         CHECK(Give>9&&std::fabs(O.Hold[0].Now.Finger[2])<1e-9);
     }
@@ -210,8 +210,15 @@ int main()
     }
     // An arm at work is lowered as well.
     N.Room[0]=N.Room[1]=.02;for(int I=0;I<60;++I){X.Step(N);X.Play(Toll,.25,.55);X.Hands(1/60.);}
-    CHECK(X.Hold[0].Now.Z<Frame(Toll,.25,.55).Z-14&&X.Hold[1].Now.Z<RestR.Z-14);
+    CHECK(X.Hold[0].Now.Z<Frame(Toll,.25,.55).Z-33&&X.Hold[1].Now.Z<RestR.Z-14);
     N.Room[0]=N.Room[1]=9;for(int I=0;I<300;++I){X.Step(N);X.Play(Rest,0,1);X.Hands(1/60.);}
+    // Walking up to a wall takes the hands down before it is near, and standing still at the same distance doesn't.
+    CHECK(Lead(0)==0&&Lead(-3)==0&&std::fabs(Lead(2.2)-.44)<1e-9&&Lead(9)==.6);
+    N.Room[0]=N.Room[1]=.5;for(int I=0;I<60;++I){X.Step(N);X.Hands(1/60.);}CHECK(Far(X.Hold[0].Now,RestL)<.1);
+    const double Stood=N.Ahead;N.Ahead=2.2;for(int I=0;I<60;++I){X.Step(N);X.Hands(1/60.);}CHECK(X.Hold[0].Now.Z<RestL.Z-14&&X.Hold[1].Now.Z<RestR.Z-14);
+    // Fists in a run swing higher, so they go lower.
+    for(int I=0;I<60;++I){X.Step(N);X.Hands(1/60.,false,true);}CHECK(X.Hold[1].Now.Z<Sprint.Z-23);
+    N.Ahead=Stood;N.Room[0]=N.Room[1]=9;for(int I=0;I<300;++I){X.Step(N);X.Hands(1/60.);}
     // Starting and ending a run crosses in the clips' own .18 s, without a jump.
     for(int I=0;I<120;++I)
     {
