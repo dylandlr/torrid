@@ -46,7 +46,9 @@
             if(LastTake!=Which||Index%60==0)
                 UE_LOG(LogTemp,Display,TEXT("VIEW WALK frame %d %s travel %.0f fov %.2f"),Index,Name(Which),Travel,P->Eye->FieldOfView);
             LastTake=Which;
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Walk%04d.png"),Index/2),false,false);
+            // The name's ending picks the format. JPG takes about a ninth of the disk space; -PngFrames is for looking at pixels.
+            static const TCHAR* const Kind=FParse::Param(FCommandLine::Get(),TEXT("PngFrames"))?TEXT("png"):TEXT("jpg");
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Walk%04d.%s"),Index/2,Kind),false,false);
         }
         if(Index>=End&&!FScreenshotRequest::IsScreenshotRequested())
         {
