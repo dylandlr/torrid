@@ -59,7 +59,7 @@ def build(target,r,maps,wet,worn):
         if name in GROUND:
             paving.coat(m,name,ao)
             if wet:wear.wet(m,paving.read('Lime_B'),ao)
-        if worn:wear.wear(m,paving.read('Lime_B'),ao)
+        if worn:wear.wear(m,paving.read('Lime_B'),ao,chips=name!='Cedar')
         m.commit()
     used=maps+[paving.read('Lime_B')] if name in GROUND or worn else maps
     check(target,used,[MP.MP_BASE_COLOR,MP.MP_NORMAL,MP.MP_ROUGHNESS,MP.MP_METALLIC,MP.MP_AMBIENT_OCCLUSION,MP.MP_EMISSIVE_COLOR])
