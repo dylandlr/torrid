@@ -1,4 +1,4 @@
-// The first-person sleeve as cloth, over a whole arm. SK_CuffsArm carries the arm's 51 bones and 288 more for the cloth.
+// The first-person sleeve as cloth, over a whole arm. SK_CuffsArm carries the arm's 51 bones and 552 more for the cloth.
 // Those are not on the hands' own skeleton, so an unseen copy of the sleeve leads the visible one: Follow copies the arm's
 // finished pose to it by bone name and SleeveCloth.h places the rest. Needs SleeveCloth.h and WristTwist.inl before it.
 struct FSleeveBones

@@ -1,8 +1,8 @@
 #pragma once
 
-// The sleeve of the first-person arms as cloth. The part between the strapped bracer and the
-// shoulder, and the cuff in front of the bracer, hang on the arm, crease in the elbow and trail
-// behind a quick move. The bracer itself is strapped on and stays firm.
+// The sleeve of the first-person arms as cloth, all of it from the shoulder to the hem. It hangs on the arm,
+// creases in the elbow, gathers at the wrist and trails behind a quick move. The strapped bracer is part of
+// the same cloth: stiffer, and held to the arm by springs, so that it bends, twists and slips a little.
 // Plain C++ with no engine types, so Tools/test_sleeve_cloth.py can compile it anywhere, the
 // asset is built from this same shape, and the Blender previews are driven by this same code.
 //
@@ -91,17 +91,20 @@ namespace SleeveCloth
     // Room between skin and sleeve all round, as cut.
     inline double Ease(double S)
     {
-        const double Arm=.95+.35*Smooth(-3,-10,S)-.15*Smooth(4,8,S);
-        return S<16?Arm:.5+.08*Smooth(22,26,S);
+        return .97+.33*Smooth(-3,-10,S)-.33*Smooth(4,8,S)-.26*Smooth(8,11.5,S)+.19*Smooth(19.6,22.5,S);
     }
     constexpr double Thick=.34;    // cm, from the skin to the middle of the modelled cloth at its closest: half the cloth and its small creases
 
     constexpr int Around=12;
-    constexpr double RingS[]={-12.4,-9.7,-7.2,-5.,-3.1,-1.3,.5,2.4,4.4,6.5,8.7,11., 22.4,24.1,25.8};
+    constexpr double RingS[]={-12.4,-9.7,-7.2,-5.,-3.1,-1.3,.5,2.4,4.4,6.5,8.7, 11.,13.2,15.4,17.6,19.6, 20.9,21.6,22.3,23.,23.7,24.4, 25.1,25.8};
     constexpr int Rings=sizeof(RingS)/sizeof(RingS[0]);
-    constexpr int CuffAt=12;       // the rings from here on are the cuff, not joined to the ones before
+    constexpr int StrapAt=11,CuffAt=16,HemAt=22; // where the leather, the loose cloth in front of it and the hem begin
     constexpr int Num=Rings*Around;
-    inline bool Firm(int Ring){return Ring==0||Ring==CuffAt-1||Ring==CuffAt;} // held by the shoulder or the bracer
+    inline bool Firm(int Ring){return Ring==0;}  // sewn to the shoulder
+    inline bool Leather(int Ring){return Ring>=StrapAt&&Ring<CuffAt;}
+    inline bool Loose(int Ring){return Ring>CuffAt&&Ring<HemAt;}
+    // Where a place lies along the cloth when it is spread out flat. There is more of it than arm at the wrist, so it gathers.
+    inline double Spread(double S,double More){return S+More*Clamp((S-20.9)/(25.1-20.9),0,1);}
     inline double Bent(double S){return Smooth(-4.5,4.5,S);} // how far a place turns with the forearm
 
     // The middle line in the bind pose.
@@ -143,6 +146,9 @@ namespace SleeveCloth
         double Drag=7;             // 1/s, how fast the cloth falls in with the arm under it
         double Grip=.5;            // share of the slide along the skin that a touch takes away, each step
         double Slack=1.04;         // cloth to spare along the arm
+        double Gather=.75;         // cm of cloth at the wrist beyond the length of the arm there
+        double Swell=.15;          // how much wider than cut a gathered fold may stand
+        double Strap=42,Hem=22;    // 1/s, how tightly the straps and the hem are held to the arm
         double Reach=2.4;          // cm, the farthest cloth goes from where a tight sleeve would be
         double Lag=.3;             // how much of the view's own turning and moving the cloth feels
         double Bend=.10,Shear=.35; // share of the fault mended each step
@@ -182,7 +188,7 @@ namespace SleeveCloth
                     G.Skin[A]=Skin(G.S,Angle(A));
                     Home[I]=Line.Place(G.S,Angle(A),R0,Mirror);
                     // The same sleeve laid out along a straight arm gives the lengths of the cloth.
-                    Cut_[I]={R0*std::cos(Angle(A)),R0*std::sin(Angle(A)),G.S};
+                    Cut_[I]={R0*std::cos(Angle(A)),R0*std::sin(Angle(A)),Spread(G.S,Set.Gather)};
                 }
             }
             for(int I=0;I<Num;++I){P[I]=Shown[I]=Goal[I]=Home[I];Turn[I]=Own[I]={};Vel[I]={};}
@@ -203,7 +209,7 @@ namespace SleeveCloth
         // Cloth faces, from its neighbours.
         Q Face(int I)const
         {
-            const int R=I/Around,A=I%Around,Lo=R==0||R==CuffAt?R:R-1,Hi=R==CuffAt-1||R==Rings-1?R:R+1;
+            const int R=I/Around,A=I%Around,Lo=R==0?R:R-1,Hi=R==Rings-1?R:R+1;
             const V Along=Unit(P[Id(Hi,A)]-P[Id(Lo,A)]);V Across=P[Id(R,A+1)]-P[Id(R,A-1)];
             const V Z=Unit(Cross(Along,Across)),Y=Cross(Z,Along);
             // Columns Along, Y, Z as a rotation
@@ -234,7 +240,7 @@ namespace SleeveCloth
             const double N=Dot(L,O.N),B=Dot(L,O.B),Far=std::sqrt(N*N+B*B);
             const double S=O.S+Dot(L,O.T);
             if(S<From)return false;       // the hand is only solid from its joint on
-            const double Need=Flesh(O.S+Clamp(S-O.S,-3,3),std::atan2(B,N))+(R>CuffAt?.56:Thick);
+            const double Need=Flesh(O.S+Clamp(S-O.S,-3,3),std::atan2(B,N))+(O.S>23.4?.55:R>=CuffAt?.4:R<StrapAt?.55:Thick);
             if(Far>=Need)return false;
             Out=G.Turn(Far>1e-6?(O.N*N+O.B*B)*(1/Far):O.N);X=X+Out*(Need-Far);return true;
         }
@@ -244,27 +250,42 @@ namespace SleeveCloth
             const V D=P[B]-P[A];const double L=Size(D);if(L<1e-6||(OnlyPull&&L<=Long))return;
             const V M=D*(Share*(L-Long)/(L*(Wa+Wb)));P[A]=P[A]+M*Wa;P[B]=P[B]-M*Wb;
         }
-        double Between_(int A,int B)const{return Size(Cut_[A]-Cut_[B]);}
+        void TiePush(int A,int B,double Long,double Share){if(Size(P[B]-P[A])<Long)Tie(A,B,Long,Share);}
+        // Cut a little bent, as sleeves are: at rest no part of it is tight round the elbow.
+        double Between_(int A,int B)const
+        {
+            const double L=Size(Cut_[A]-Cut_[B]);
+            return A/Around==B/Around?L:std::fmax(L,.97*Size(Home[A]-Home[B]));
+        }
+        // The folds at the wrist run slantwise round the arm: every other ring stands out, some places more than others.
+        static double Fold(int R,int A)
+        {
+            const double U=2*Pi*A/Around;
+            return Smooth(-.6,.9,std::cos(Pi*R+U+.8*std::sin(2*U+R)))*(.75+.25*std::sin(1.7*R+3*U));
+        }
         void Mend()
         {
             for(int R=0;R<Rings;++R)for(int A=0;A<Around;++A)
             {
-                const int I=Id(R,A);const bool Next=R+1<Rings&&R+1!=CuffAt,Far=Next&&R+2<Rings&&R+2!=CuffAt;
-                Tie(I,Id(R,A+1),Between_(I,Id(R,A+1)),1);
+                const int I=Id(R,A);const bool Next=R+1<Rings,Far=R+2<Rings,Free=Loose(R);
+                const double Round=Between_(I,Id(R,A+1));
+                if(Free){Tie(I,Id(R,A+1),Round*(1+Set.Swell*Fold(R,A)),1,true);TiePush(I,Id(R,A+1),Round*(1+.5*Set.Swell*Fold(R,A)-.02),1);}
+                else Tie(I,Id(R,A+1),Round,1);
                 if(Next)
                 {
                     // Cloth folds rather than shortens, so along the arm it mostly only pulls.
                     const double L=Between_(I,Id(R+1,A))*Set.Slack;
                     Tie(I,Id(R+1,A),L,1,true);
-                    // The cuff is hemmed and lined, so it stands up to a push. The rest gathers.
-                    if(R>=CuffAt)Tie(I,Id(R+1,A),L*.9,1);else Tie(I,Id(R+1,A),L*.5,.35);
+                    // Leather and the hem stand up to a push. The gathered cloth does so too, and that is what throws it into folds.
+                    if(Free)TiePush(I,Id(R+1,A),L*.93,.7);
+                    else TiePush(I,Id(R+1,A),L*(R>=HemAt||Leather(R)?.93:.5),R>=HemAt||Leather(R)?1:.35);
                     Tie(I,Id(R+1,A+1),Between_(I,Id(R+1,A+1))*Set.Slack,Set.Shear,true);
                     Tie(Id(R,A+1),Id(R+1,A),Between_(Id(R,A+1),Id(R+1,A))*Set.Slack,Set.Shear,true);
                 }
                 // Against sharp folds
-                Tie(I,Id(R,A+2),Between_(I,Id(R,A+2)),R>=CuffAt?.5:Set.Bend);
-                if(R==Rings-1)Tie(I,Id(R,A+3),Between_(I,Id(R,A+3)),.3); // the hem keeps its round
-                if(Far)Tie(I,Id(R+2,A),Between_(I,Id(R+2,A)),Set.Bend*.4);
+                Tie(I,Id(R,A+2),Between_(I,Id(R,A+2))*(1+.5*Set.Swell*(Free?Fold(R,A)+Fold(R,A+2):0)),R>=CuffAt||Leather(R)?.5:Set.Bend);
+                if(R>=CuffAt)Tie(I,Id(R,A+3),Between_(I,Id(R,A+3))*(1+.5*Set.Swell*(Free?Fold(R,A)+Fold(R,A+3):0)),.3); // the cuff keeps its round
+                if(Far&&!Free)Tie(I,Id(R+2,A),Between_(I,Id(R+2,A)),Leather(R)?.3:Set.Bend*.4);
             }
         }
 
@@ -328,6 +349,12 @@ namespace SleeveCloth
                     if(Firm(R)){P[I]=Goal[I];continue;}
                     const V Pull=(Goal[I]-From[I])*(1/H);
                     Vel[I]=Pull+(Vel[I]-Pull)*Keep+Down*(Set.Gravity*H);
+                    if(const double Hold=Leather(R)?Set.Strap:R>=HemAt?Set.Hem:R==CuffAt?Set.Strap*.6:0;Hold>0)
+                    {
+                        // A damped spring, taken at the end of the step so that it cannot overshoot.
+                        const double K2=Hold*Hold*H;
+                        Vel[I]=Pull+(Vel[I]-Pull+(Goal[I]-P[I]-Pull*H)*K2)*(1/(1+1.4*Hold*H+K2*H));
+                    }
                     P[I]=P[I]+Vel[I]*H;
                 }
                 Mend();
@@ -337,8 +364,8 @@ namespace SleeveCloth
                     const int R=I/Around;if(Firm(R))continue;
                     const double S=Ring[R].S;
                     V Face_;bool Touch=Off(P[I],R,G[R],E,Line.Elbow,-1e9,Face_);
-                    if(R>CuffAt&&Off(P[I],R,Slerp(G[R],Palm,.45*Smooth(23.8,26.6,S)),A.B[Hand].At,Rest.B[Hand].At,-1e9,Face_))Touch=true;
-                    if(R>CuffAt&&Off(P[I],R,Palm,A.B[Hand].At,Rest.B[Hand].At,Joint,Face_))Touch=true;
+                    if(R>=CuffAt&&Off(P[I],R,Slerp(G[R],Palm,.45*Smooth(23.8,26.6,S)),A.B[Hand].At,Rest.B[Hand].At,-1e9,Face_))Touch=true;
+                    if(R>=CuffAt&&Off(P[I],R,Palm,A.B[Hand].At,Rest.B[Hand].At,Joint,Face_))Touch=true;
                     if(Touch)
                     {
                         // Skin holds the cloth a little.

@@ -17,7 +17,7 @@ void line(void* S,double At,double* O){auto* F=static_cast<FSleeve*>(S);V C,T,N;
 void home(void* S,double* O){auto* F=static_cast<FSleeve*>(S);for(int I=0;I<Num;++I){O[3*I]=F->Home[I].X;O[3*I+1]=F->Home[I].Y;O[3*I+2]=F->Home[I].Z;}}
 void step(void* S,const double* Arm,const double* Down,double Dt,const double* Carry){static_cast<FSleeve*>(S)->Step(In(Arm),{Down[0],Down[1],Down[2]},Dt,Carry?Q{Carry[0],Carry[1],Carry[2],Carry[3]}:Q{},Carry?V{Carry[4],Carry[5],Carry[6]}:V{});}
 void get(void* S,double* O){auto* F=static_cast<FSleeve*>(S);for(int I=0;I<Num;++I){double* B=O+7*I;B[0]=F->Shown[I].X;B[1]=F->Shown[I].Y;B[2]=F->Shown[I].Z;B[3]=F->Turn[I].X;B[4]=F->Turn[I].Y;B[5]=F->Turn[I].Z;B[6]=F->Turn[I].W;}}
-void set(void* S,int K,double X){auto& C=static_cast<FSleeve*>(S)->Set;double* A[]={&C.Gravity,&C.Drag,&C.Grip,&C.Slack,&C.Reach,&C.Lag,&C.Bend,&C.Shear,&C.Rate};*A[K]=X;}
+void set(void* S,int K,double X){auto& C=static_cast<FSleeve*>(S)->Set;double* A[]={&C.Gravity,&C.Drag,&C.Grip,&C.Slack,&C.Reach,&C.Lag,&C.Bend,&C.Shear,&C.Rate,&C.Gather,&C.Swell,&C.Strap,&C.Hem};*A[K]=X;}
 void forget(void* S){static_cast<FSleeve*>(S)->Woken=false;}
 void drop(void* S){delete static_cast<FSleeve*>(S);}
 }
@@ -30,7 +30,7 @@ D=ctypes.c_double;P=ctypes.c_void_p;L=ctypes.CDLL(folder+'/libsleeve.so')
 for f,r,a in(('make',P,[P,ctypes.c_int]),('ring_s',None,[P]),('skin',D,[D,D]),('cloth',D,[D,D]),('flesh',D,[D,D]),('bent',D,[D]),('from_joint',D,[P,D]),('place',None,[P,D,D,D,P]),('line',None,[P,D,P]),('home',None,[P,P]),('step',None,[P,P,P,D,P]),('get',None,[P,P]),('set',None,[P,ctypes.c_int,D]),('forget',None,[P]),('drop',None,[P])):
     x=getattr(L,f);x.restype=r;x.argtypes=a
 RN,AN,CUFF=L.rings(),L.around(),L.cuff();RS=np.zeros(RN);L.ring_s(RS.ctypes.data)
-FIRM=(0,CUFF-1,CUFF);NAMES=('upperarm','lowerarm','twist_01','twist_02','hand')
+FIRM=(0,);NAMES=('upperarm','lowerarm','twist_01','twist_02','hand')
 class Sleeve:
     def __init__(s,arm,right):s.h=L.make(np.ascontiguousarray(arm,float).ctypes.data,right);assert s.h
     def place(s,S,A,R):o=np.zeros(3);L.place(s.h,S,A,R,o.ctypes.data);return o

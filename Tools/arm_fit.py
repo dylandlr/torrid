@@ -65,28 +65,41 @@ W+=[{} for _ in free]
 side=np.where(V[:,0]>0,1,-1);X=V[:,0]*side-18;Z=V[:,2]+40
 s_=V[:,1]-elbowY+arc;ang=np.arctan2(X,Z);r=np.hypot(X,Z)
 smooth=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-SHIFT=2.2;s_=s_+SHIFT*smooth(-8,8.8,s_)   # bracer and cuff move forward so the cuff ends at the wrist joint
+# The bracer was made for a much thicker sleeve. It keeps its place at the elbow end and is drawn in lengthways as much as it is
+# drawn in round the arm, so nothing on it is squashed and there is room for loose cloth in front of it.
+FRONT=20.3;far=s_[layer==4].max();old=s_.copy();s_=np.where(s_>9,9+(s_-9)*(FRONT-9)/(far-9),s_)
 base=np.zeros(len(V));tight=np.zeros(len(V));sk=np.zeros(len(V))
 for i in range(len(V)):
-    if cloth[i]:tight[i]=L.cloth(s_[i],ang[i]);sk[i]=L.skin(s_[i],ang[i])
+    tight[i]=L.cloth(s_[i],ang[i]);sk[i]=L.skin(s_[i],ang[i])
 for q in(1,-1):
-    m=np.flatnonzero((side==q)&(layer==0));P=np.c_[s_[m]/1.3,np.cos(ang[m])/.42,np.sin(ang[m])/.42];t=cKDTree(P)
-    al=np.flatnonzero((side==q)&cloth);A=np.c_[s_[al]/1.3,np.cos(ang[al])/.42,np.sin(ang[al])/.42]
+    m=np.flatnonzero((side==q)&(layer==0));P=np.c_[old[m]/1.3,np.cos(ang[m])/.42,np.sin(ang[m])/.42];t=cKDTree(P)
+    al=np.flatnonzero(side==q);A=np.c_[old[al]/1.3,np.cos(ang[al])/.42,np.sin(ang[al])/.42]
     for k0 in range(0,len(al),400):
         a=A[k0:k0+400];dd,jj=t.query(a,k=500);w=np.exp(-dd**2*1.5);base[al[k0:k0+400]]=(r[m][jj]*w).sum(1)/w.sum(1)
-fit=np.where(s_<16,1-smooth(8.4,11,s_),smooth(22.4,24.2,s_))
-detail=np.clip((r-base)*.85,np.where(s_>18,-.2,-.3),1.3)
-r=r-.27*smooth(13,22,s_)                    # and draw in to the thinner arm there
-rn=np.where(cloth,r*(1-fit)+(tight+detail)*fit,r)
-# Between the straps the bracer's own folds stay, but one stands up in a point 0.8 cm high that shows in every stride of a run.
-# How high the cloth lies there without its peaks: averaged round about, three times, each time with the peaks cut to the last average.
-band=cloth&(layer==0)&(s_>11)&(s_<24.2);low=np.zeros(len(V));LOW=.12
+# How high the bracer's cloth lies without its peaks: averaged round about, three times, each time with the peaks cut to the last average.
+band=cloth&(layer==0)&(old>6)&(old<24.2);low=base.copy()
 for q in(1,-1):
-    m=np.flatnonzero((side==q)&band);P=np.c_[s_[m]/1.6,np.cos(ang[m])/.5,np.sin(ang[m])/.5];G=np.exp(-((P[:,None]-P[None])**2).sum(2)*1.5);G/=G.sum(1,keepdims=True);x=r[m]
-    for _ in range(3):x=np.minimum(r[m],G@x)
-    low[m]=G@x
-peak=np.where(band,np.maximum(r-low-LOW,0),0);cut=(peak-.12*(1-np.exp(-peak/.12)))*(1-fit);rn-=cut
-print('cloth between the straps: points lowered',int((cut>.02).sum()),'most, by S',[(a,float(cut[band&(abs(s_-a)<.5)].max().round(2))) for a in range(12,25)])
+    m=np.flatnonzero((side==q)&band);al=np.flatnonzero((side==q)&(old>6)&(old<24.2));at=lambda k:np.c_[old[k]/1.6,np.cos(ang[k])/.5,np.sin(ang[k])/.5]
+    G=np.exp(-((at(al)[:,None]-at(m)[None])**2).sum(2)*1.5);G/=G.sum(1,keepdims=True);own=np.searchsorted(al,m);x=r[m]
+    for _ in range(3):x=np.minimum(r[m],(G@x)[own])
+    low[al]=G@x
+# Everything is laid on the arm again: the cloth close to it, the leather on the cloth, each as thick as it was.
+detail=np.clip((r-base)*.85,-.3,1.3);strapped=smooth(8.4,11,s_)
+under=np.clip((r-low)*.5,-.12,.10)-.07
+rn=np.where(cloth,tight+detail*(1-strapped)+under*strapped,tight+.05+np.maximum(r-low,-.02)*.8)
+for q in(1,-1):   # the rolled edge in front lies on the cuff all round
+    k=np.flatnonzero((side==q)&(layer==4));d=(ang[k][:,None]-ang[k][None]+np.pi)%(2*np.pi)-np.pi;g=np.exp(-(d/.1)**2);rn[k]=tight[k]+.06+(r[k]-(g@r[k])/g.sum(1))
+print('leather above the skin: least',(rn-sk)[layer>2].min().round(2),'most',(rn-sk)[layer>2].max().round(2),'mean',(rn-sk)[layer>2].mean().round(2))
+# Rivets and thread keep their shape: each piece is set down whole where its middle goes
+import scipy.sparse as sp
+from scipy.sparse.csgraph import connected_components
+e_=np.array([(f[j],f[(j+1)%len(f)]) for f in F for j in range(len(f))]);_,piece=connected_components(sp.coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),shape=(len(V),)*2),directed=False)
+whole=[]
+for l in(5,6):
+    m=np.flatnonzero(layer==l);o=m[np.argsort(piece[m],kind='stable')];whole+=np.split(o,np.flatnonzero(np.diff(piece[o]))+1)
+for k in whole:
+    a0=np.angle(np.exp(1j*ang[k]).mean());da=(ang[k]-a0+np.pi)%(2*np.pi)-np.pi;r0=r[k].mean();R=rn[k].mean();scale=.9 if layer[k[0]]==6 else 1.
+    x,h=r[k]*np.sin(da)*scale,(r[k]*np.cos(da)-r0)*scale;s_[k]=s_[k].mean()+(old[k]-old[k].mean())*scale;rn[k]=np.hypot(R+h,x);ang[k]=(a0+np.arctan2(x,R+h)+np.pi)%(2*np.pi)-np.pi
 # ---- small folds the cloth keeps, raised only, so they never go nearer the arm ----
 # Each is a ridge that runs part of the way round, leans, and fades at both ends. Closest together where the elbow bends.
 folds=np.random.default_rng(5);crease=np.zeros(len(V))
@@ -100,7 +113,9 @@ for q in(1,-1):
     m=(side==q)&cloth;hide=np.flatnonzero((side==q)&(layer>2));flat=lambda k:np.c_[s_[k],2.9*np.cos(ang[k]),2.9*np.sin(ang[k])]
     crease[m]*=smooth(.35,1.5,cKDTree(flat(hide)).query(flat(np.flatnonzero(m)))[0])
 print('folds: tallest',crease.max().round(2),'raised points by S',[(a,int((crease[cloth&(abs(s_-a)<1)]>.1).sum())) for a in range(-6,20,2)])
-rn=np.where(cloth,rn+crease*(1-smooth(20,21,s_)),rn)
+rn=np.where(cloth,rn+crease*(1-smooth(10.5,11.5,s_)),rn)
+# The old cuff goes. A new one, longer and evenly woven, starts under the leather.
+gone=np.array([m<3 and s_[list(f)].max()>FRONT-.9 for f,m in zip(F,FM)]);UV=UV[~np.repeat(gone,[len(f) for f in F])];F=[f for f,g in zip(F,gone) if not g];FM=[m for m,g in zip(FM,gone) if not g]
 nv=np.zeros_like(V);
 for i in range(len(V)):nv[i]=S['R' if side[i]>0 else 'L'].place(s_[i],ang[i],rn[i])
 V=nv
@@ -148,23 +163,28 @@ for loop in shut:
     for j in range(1,len(loop)-1):F.append((loop[0],loop[j],loop[j+1]));FM.append(0);more+=[u[0],u[j],u[j+1]]
 UV=np.r_[UV,np.array(more).reshape(-1,2)];print('pinholes drawn together',drawn,'closed',len(shut),[V[l].mean(0).round(1).tolist() for l in shut]);assert not holes(V,F,FM),'the cloth still has pinholes'
 # ---- the hem: a doubled band rolled over the cuff's cut edge, held by two rows of thread ----
+EDGE=25.95
+folds=np.random.default_rng(11);LINES=[(folds.uniform(20.6,24.6),folds.uniform(-np.pi,np.pi),folds.uniform(.5,1.1),folds.uniform(-1.1,1.1),folds.uniform(.05,.11),folds.uniform(.16,.26)) for _ in range(26)]
+def cuff(s,a):
+    """How far out the new cuff's cloth lies: as the solver has it, with small creases."""
+    c=0.
+    for at,mid,reach,lean,tall,wide in LINES:
+        d=(a-mid+np.pi)%(2*np.pi)-np.pi;x=(s-at-lean*np.sin(d))/wide;c=max(c,tall*np.exp(-x*x-(d/reach)**4))
+    return L.cloth(float(s),float(a))-.05*(1-smooth(20.3,21.,s))+c*smooth(20.6,21.2,s)*(1-smooth(24.3,24.7,s))
 def rim(q):
     """Where the cuff ends, how far out its cloth lies behind the edge, and the skin, all round the wrist."""
-    G=np.linspace(-np.pi,np.pi,180,endpoint=False);m=np.flatnonzero((side==q)&cloth&(layer<3)&(s_>21));E=[];O=[];K_=[];back=np.array([1.35,1.,.7,.4,.1])
-    for a in G:
-        k=m[np.abs((ang[m]-a+np.pi)%(2*np.pi)-np.pi)<.13];e=s_[k].max();E.append(e);K_.append(L.skin(float(e),float(a)))
-        O.append([rn[k][np.abs(e-b-s_[k])<.24].max() for b in back])
-    def even(x,w=5):
-        x=np.array(x);h=np.hanning(2*w+3)[1:-1];h/=h.sum();return sum(c*np.roll(x,j-w,0) for j,c in enumerate(h))
-    E,O,K_=even(E),np.maximum(even(O),np.array(O)-.02),np.array(K_);O=even(O,2)
-    wrap=lambda x:(lambda a:np.interp((a+np.pi)%(2*np.pi),np.r_[G+np.pi,2*np.pi],np.r_[x,x[:1]]))
-    e,k=wrap(E),wrap(K_);o=[wrap(O[:,j]) for j in range(5)]
-    out=lambda a,b:np.interp(-b,-back,[f(a) for f in o]);round_=np.mean(O[:,2])*2*np.pi
-    return e,k,out,round_
+    out=lambda a,b:cuff(EDGE-b,a);G=np.linspace(0,2*np.pi,90,endpoint=False)
+    return (lambda a:EDGE),(lambda a:L.skin(EDGE,float(a))),out,np.mean([out(a,.7) for a in G])*2*np.pi
 add=dict(v=[],s=[],a=[],r=[],q=[],l=[],f=[],m=[],uv=[]);ROWS=(.26,.92);PITCH=.36
 def put(sd,s,a,r,l):add['v'].append(S[sd].place(float(s),float(a),float(r)));add['s'].append(s);add['a'].append((a+np.pi)%(2*np.pi)-np.pi);add['r'].append(r);add['q'].append(1 if sd=='R' else -1);add['l'].append(l);return len(V)+len(add['v'])-1
 thread=np.concatenate([UV[Lo_:Lo_+len(f)] for Lo_,f,m in zip(np.cumsum([0]+[len(f) for f in F]),F,FM) if m==5]).mean(0)
 for q,sd in((1,'R'),(-1,'L')):
+    # The cloth of the cuff. Its picture is a plain stretch of the old one, turned so that the ribs run along the arm.
+    ss=np.arange(FRONT-2.,EDGE-1.0,.14);C=160;grid=[[put(sd,s,2*np.pi*c/C-np.pi,cuff(s,2*np.pi*c/C-np.pi),0) for c in range(C)] for s in ss]
+    def weave(j,c):
+        x=(ss[j]-ss[0]-3.4)*22;y=(abs((c/C*4)%2-1)-.5)*110;return ((142+.73*x+.68*y)/4096,1-(500-.68*x+.73*y)/4096)
+    for j in range(len(ss)-1):
+        for c in range(C):add['f'].append((grid[j][c],grid[j+1][c],grid[j+1][(c+1)%C],grid[j][(c+1)%C]));add['m'].append(0);add['uv']+=[weave(j,c),weave(j+1,c),weave(j+1,c+1),weave(j,c+1)]
     edge,skin,out,length=rim(q);count=int(round(length/PITCH));C=count*4
     # (behind the edge, above the cloth); the last ones turn under, towards the wrist
     front=[(1.24,-.05),(1.22,.045),(1.12,.095),(ROWS[1],.075),(.72,.11),(.50,.115),(ROWS[0],.08),(.12,.105),(-.02,.075),(-.10,-.01)]
@@ -231,20 +251,21 @@ def outward(f,sd):
     c=aV[list(f)].mean(0);n=np.cross(aV[f[1]]-aV[f[0]],aV[f[3]]-aV[f[0]]);s=aS[0]+.3;return n@(c-S[sd].line(float(s))[0])>0
 aF=[f if outward(aF[0],'R') else f[::-1] for f in aF[:half]]+[f if outward(aF[half],'L') else f[::-1] for f in aF[half:]]
 # ---- weights: cloth between the firm rings hangs on its own bones ----
-for i in np.flatnonzero(~cloth):W[i]={n+('.R' if side[i]>0 else '.L'):x for n,x in twist(s_[i]).items() if x>1e-4}
 def rows(s):
-    lo,hi=(0,CUFF-1) if s<16 else (CUFF,RN-1)
-    for R in range(lo,hi):
-        if s<=RS[R+1] or R==hi-1:return R,float(np.clip((s-RS[R])/(RS[R+1]-RS[R]),0,1))
+    for R in range(RN-1):
+        if s<=RS[R+1] or R==RN-2:return R,float(np.clip((s-RS[R])/(RS[R+1]-RS[R]),0,1))
 def name(sd,R,A):return f'cloth_{R:02d}_{A%AN:02d}.{sd}'
-for i in np.flatnonzero(cloth):
-    s=s_[i];sd='R' if side[i]>0 else 'L'
+at_=np.c_[s_,ang]
+for k in whole:at_[k]=s_[k].mean(),np.angle(np.exp(1j*ang[k]).mean())   # a rivet is hard
+m=(layer>2)&(layer!=4)&(s_<FRONT+.5);at_[m,0]=np.minimum(at_[m,0],RS[CUFF-1])   # the leather's front edge moves with its last ring
+for i in range(len(V)):
+    s,a_=at_[i];sd='R' if side[i]>0 else 'L'
     if s<=RS[0]:W[i]={'upperarm.'+sd:1.};continue
-    if RS[CUFF-1]<=s<=RS[CUFF]:W[i]={n+'.'+sd:x for n,x in twist(s).items() if x>1e-4};continue
-    R,k=rows(s);u=(ang[i]/(2*np.pi)*AN)%AN;A=int(u);h=u-A;w={}
+    R,k=rows(s);u=(a_/(2*np.pi)*AN)%AN;A=int(u);h=u-A;w={}
+    k,h=(x*x*(3-2*x) for x in(k,h))   # every bone also turns with the cloth, so this way the folds are round between them
     for RR,kr in((R,1-k),(R+1,k)):
         if RR in FIRM:
-            f={'upperarm.'+sd:1.} if RR==0 else {n+'.'+sd:x for n,x in twist(RS[RR]).items()}
+            f={'upperarm.'+sd:1.}
             for n,x in f.items():w[n]=w.get(n,0)+x*kr
         else:
             for AA,ka in((A,1-h),(A+1,h)):n=name(sd,RR,AA);w[n]=w.get(n,0)+kr*ka

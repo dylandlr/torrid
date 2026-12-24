@@ -44,7 +44,8 @@ def rest(sd):return np.array([[*bind[n+sd][:3,3],*Rotation.from_matrix(bind[n+sd
 elbow=bind['lowerarm.R'][1,3];solver={sd:sc.Sleeve(rest(sd),sd=='.R') for sd in('.R','.L')};shift=sc.L.from_joint(solver['.R'].h,0.)
 along=lambda v:v[:,1]-elbow+shift
 used=np.unique(arm_t);straight=used[(sleeve.v[used][:,1]>elbow+4)];cover_arm=used[np.isin(used,np.unique(arm_t))]
-hs=along(hand.v);cover_hand=np.flatnonzero((hs>21.2)&(hs<24.4));palm_t=hand.t[(hs[hand.t].min(1)>21.2)]
+hs=along(hand.v);cover_hand=np.flatnonzero((hs>21.2)&(hs<23.9))   # the cuff slides, and may ride up the wrist by 2 cm
+palm_t=hand.t[(hs[hand.t].min(1)>21.2)]
 # The sleeve's open shoulder end, which the player never sees: a lid over it, so a ray that leaves that way can be told apart
 # The rim is slanted, so it is taken from the mesh itself: the edges that only one piece of cloth uses, nearest the shoulder
 _,weld=np.unique(s0.round(3),axis=0,return_inverse=True);weld=weld.ravel();uses={}
