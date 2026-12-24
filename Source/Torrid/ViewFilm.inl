@@ -23,8 +23,8 @@
         // -ViewBlade: the blade is put away and taken out, then a walk, a run, and the seed, which needs both hands.
         static const bool Sworn=FParse::Param(FCommandLine::Get(),TEXT("ViewBlade"));
         // From the stairs the run ends at a shopfront without this turn, which is as long as the walk's three together.
-        static const double Turn=FParse::Param(FCommandLine::Get(),TEXT("AshStairs"))?3.7:-10.; // before the take: no turn
-        static const TArray<FCue> Swords={{EKeys::CapsLock,1.5,1.55},{EKeys::CapsLock,2.7,2.75},{EKeys::Right,Turn,Turn+.3},{EKeys::W,4.5,9.},{EKeys::LeftShift,6.,8.2},{EKeys::H,9.8,9.85}};
+        static const double TurnAt=FParse::Param(FCommandLine::Get(),TEXT("AshStairs"))?3.7:-10.; // before the take: no turn
+        static const TArray<FCue> Swords={{EKeys::CapsLock,1.5,1.55},{EKeys::CapsLock,2.7,2.75},{EKeys::Right,TurnAt,TurnAt+.3},{EKeys::W,4.5,9.},{EKeys::LeftShift,6.,8.2},{EKeys::H,9.8,9.85}};
         static constexpr int32 Settle=240;
         static const int32 End=(Sworn?13:WristTake?6:Carried?10:Idle?27:14)*60;
         P->bClean=true;P->RiggerView=0; // -OakumMotion starts in the portrait view
