@@ -103,7 +103,7 @@ def spring_sounds(raw, out):
     for i in range(16): put(x, tooth(cuts, i, .72+.024*i), C['wake'][i], .38+.012*i)
     x += .09*low(lamp(t, curve('waking', n, 'glow')), 4200)*(1-ease(2.7, 3.5, t))
     for a in .42, .68, .92: put(x, ring([(3150, .6, 0), (5270, .4, 1), (7900, .2, 2)], .5, .4), a, .16)
-    for a, p in ((.78, 1.5), (1.22, 1.35), (1.12, .8), (1.42, .75), (1.74, .7)): put(x, tooth(cuts, int(a*20), p, 1.3), a, .5)
+    for a, p in ((.3, 1.6), (.78, 1.5), (1.22, 1.35), (1.12, .8), (1.42, .75), (1.74, .7)): put(x, tooth(cuts, int(a*20), p, 1.3), a, .5)
     gust = band(rng.normal(size=len(x)), 500, 3800)*ease(1.75, 1.95, t)*(1-ease(2.05, 2.3, t)); chord = sum(np.sign(np.sin(2*np.pi*f*t))*.2 for f in REEDS[[1, 3, 6]])
     x += .10*gust+.13*horn(chord*ease(1.92, 1.98, t)*(1-ease(2.08, 2.2, t))); write(out/'DH_Wake.wav', high(x, 120, 2), peak=.66)
     x = np.zeros(int(.2*SR)); put(x, tooth(cuts, 2, 1.7, .5), .0, .8); put(x, tooth(cuts, 4, 1.45, .7), .07, .6); write(out/'DH_Lid.wav', x, peak=.35)

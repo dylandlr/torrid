@@ -95,11 +95,12 @@ namespace WinderSpring
         if(State==Waking)
         {
             L.Rate=Ease(1.35,2.8,T);
-            // It strikes, fails, strikes again and holds, a little too bright at first.
+            // The shutters crack first, so the lamp is seen to strike and fail behind them. It catches as the head
+            // comes up, a little too bright at first.
             const double Strike=.55*exp(-pow((T-.42)/.055,2.))+.8*exp(-pow((T-.68)/.07,2.));
-            const double Lit=Ease(.9,1.35,T);
-            L.Glow=.035*(1.-Lit)+Strike+Lit*(1.+.55*exp(-2.1*(T>1.25?T-1.25:0.)))*(1.+.12*sin(47.*T)*exp(-2.6*(T>.9?T-.9:0.)));
-            const double Open=.45*Click(.78,T)+.55*Click(1.22,T);
+            const double Lit=Ease(1.05,1.6,T);
+            L.Glow=.035*(1.-Lit)+Strike+Lit*(1.+.55*exp(-2.7*(T>1.5?T-1.5:0.)))*(1.+.12*sin(47.*T)*exp(-2.6*(T>.9?T-.9:0.)));
+            const double Open=.6*Click(.3,T)+.12*Click(.78,T)+.28*Click(1.22,T);
             const double Bat=exp(-pow((T-2.34)/.05,2.))+exp(-pow((T-2.56)/.045,2.));
             L.Lid=Clamp(1.-Open+.95*Bat);
             const double Rise=.35*Click(1.12,T)+.3*Click(1.42,T)+.35*Click(1.74,T);
