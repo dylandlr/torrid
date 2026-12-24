@@ -75,13 +75,23 @@ A hook only. Nothing here is built.
 - It has not been asked since. Its roll has never been trimmed.
 - No name yet. A clockmaker's word for a device that rewinds itself is *remontoire*; the street would more likely say **selfwound**.
 
+## Running down and being wound
+
+- About forty seconds into a visit, and every ninety after that, a Dryhand in view that stands at its errand runs down. It says so, the ticking slows, the head drops a tooth at a time, the shutters close and the lamps go out. Then it waits.
+- Stand beside it and press G (X on a pad). Five strokes turn the key once. The lamps catch, it lifts its head, tries its jaw, thanks you in its way and goes on with its errand.
+- The player does the Turnkey's work for now, without the asking. There are no Turnkey characters yet, and the player's own hands are not shown on the key.
+- Close by, one may greet you. It stands until it has finished the sentence.
+- `Source/Torrid/WinderSpring.h` holds the motion, `Winders.inl` decides when, `PoseCitizens` draws it. The sounds are in `Voice.md`.
+- `-WinderLife` with `-usefixedtimestep -fps=24` films all of it and logs each sound with its frame.
+
 ## The model
 
 - Drawn, painted and measured in four stages, each approved by dyl: `Concepts/stage1` to `stage4`. Two FAL meshes, body and head, are in `Source`.
-- `Tools/dryhand.py cut` splits the meshes at the joints the people use, `bake` slims them to 48,614 triangles with one set of 4096 pictures and models the key and its plate, and `pack` writes `Winders.tide`.
+- `Tools/dryhand.py cut` splits the meshes at the joints the people use and saws the jaw out of the face. `bake` makes three 4096 picture sheets, head, coat and limbs, `join` puts the parts together, and `pack` writes `Winders.tide`. The body has 70,129 triangles.
+- Detail on the body: 58 pixels a centimetre on the face, 25 on the coat, 19 to 34 on the limbs. A 4 cm tile of twill and one of fine grain carry on below that.
 - The packet holds one Dryhand (parts `Dry...`) and the 22 things the residents carry (`Win<i>Job`). `Dress()` in `Court.cpp` makes 22 walkers from it, in six coat colours.
-- The walk in `PoseCitizens` is unchanged. Three things are new: `Key` turns a tooth a step, `Skirt` is the coat below the waist and swings with the thighs, and the fingers are one piece with the hand.
-- `Tools/ImportDryhand.ps1` puts the packet and `M_Dryhand` into the game. Without them, or with `-HumanStreets`, the streets stay human.
+- The walk in `PoseCitizens` is unchanged. New are `Key`, which turns a tooth a step and half a tooth a second when standing, `Skirt`, the coat below the waist, which swings with the thighs, `Jaw` and `Lid`. The fingers are one piece with the hand.
+- `Tools/ImportDryhand.ps1` puts the packet and the materials `M_DryhandHead`, `M_DryhandCoat` and `M_DryhandLimbs` into the game. Without them, or with `-HumanStreets`, the streets stay human. `T_Dryhand_B`, `_N` and `_ORM` in `Source` belong to the first version.
 - `Tools/dryhand_view.py` renders the packet in that walk without Unreal. `Tools/test_winders.py` checks it.
 - `Tools/winder_parts.py` and `citizens.py --winders` made the first version, before the concept art. The game no longer loads it; `winder_view.py` still lends its copy of the walk to the viewer.
 - The named people of the story, such as Osric and Tess, stay human. Only the nameless walkers of Greater Vey become winders.

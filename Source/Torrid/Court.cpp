@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "TideAudio.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -47,12 +48,12 @@ namespace Court
     const FLinearColor Dyes[]={{1.5f,1.6f,1.7f},{3.9f,2.2f,.7f},{3.9f,.95f,.7f},{.75f,.6f,.52f},{1.5f,2.3f,1.1f},{3.9f,3.3f,2.8f}};
 
     // One body in the packet, 22 walkers in the street. Weld the corners once and dress everyone in the result.
-    void Dress(ATidePawn* A,const FString& Part,const TArray<float>& Buffer,UMaterialInterface* Cloth)
+    void Dress(ATidePawn* A,const FString& Part,const TArray<float>& Buffer,UMaterialInterface* Skin)
     {
         const int32 N=Buffer.Num()/18;
         TArray<FVector> V,Normals;
         TArray<int32> Index;
-        TArray<FVector2D> UV;
+        TArray<FVector2D> UV,Weave;
         TArray<FProcMeshTangent> Tangents;
         TArray<float> Dye;
         TMultiMap<uint32,int32> Seen;
@@ -71,6 +72,7 @@ namespace Court
                 Normals.Emplace(P[3],P[4],P[5]);
                 Tangents.Emplace(FVector(P[6],P[7],P[8]),false);
                 UV.Emplace(P[9],P[10]);
+                Weave.Emplace(P[11],P[12]);
                 Dye.Add(P[17]);
                 First.Add(I);
                 Seen.Add(Hash,Found);
@@ -89,7 +91,7 @@ namespace Court
         for(int32 Who=0;Who<VeyResidents;++Who)
         {
             // Neighbours on the round never share a coat. Stored at quarter strength,
-            // because a vertex colour stops at one; M_Dryhand multiplies it back.
+            // because a vertex colour stops at one; the Dryhand materials multiply it back.
             const FLinearColor Tint=Dyes[Who%UE_ARRAY_COUNT(Dyes)];
             for(int32 I=0;I<V.Num();++I)Colors[I]=FMath::Lerp(FLinearColor::White,Tint,Dye[I])*.25f;
             auto& C=A->Shapes.FindOrAdd(FString::Printf(TEXT("Win%d%s"),Who,*Part));
@@ -100,8 +102,10 @@ namespace Court
             C->ComponentTags.Add(TEXT("Citizen"));
             C->SetVisibility(false);
             C->RegisterComponent();
-            C->SetMaterial(0,Cloth);
-            C->CreateMeshSection_LinearColor(0,V,Index,Normals,UV,{},{},{},Colors,Tangents,false,false);
+            // Each head has a lamp of its own to dim.
+            if(Part==TEXT("H"))C->SetMaterial(0,UMaterialInstanceDynamic::Create(Skin,C));
+            else C->SetMaterial(0,Skin);
+            C->CreateMeshSection_LinearColor(0,V,Index,Normals,UV,Weave,{},{},Colors,Tangents,false,false);
         }
     }
 
@@ -122,8 +126,13 @@ namespace Court
             if (!M) return false;
             Mats.Add(M);
         }
-        // Style 9 is the Dryhand's own painted skin. Without it that packet is refused and the streets stay human.
-        if(auto* M=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Winders/M_Dryhand.M_Dryhand"),nullptr,LOAD_NoWarn|LOAD_Quiet))Mats.Add(M);
+        // Styles 9 to 11 are the Dryhand's head, coat and limbs. Without all three that packet is refused and the streets stay human.
+        for(const auto* Key:{TEXT("M_DryhandHead"),TEXT("M_DryhandCoat"),TEXT("M_DryhandLimbs")})
+        {
+            auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Winders/%s.%s"),Key,Key),nullptr,LOAD_NoWarn|LOAD_Quiet);
+            if(!M)break;
+            Mats.Add(M);
+        }
         int Total=0;
         for(int k=0;k<Parts;++k)
         {
@@ -138,7 +147,7 @@ namespace Court
             if(!FCompression::UncompressMemory(NAME_Zlib,Buffer.GetData(),Size,Data.GetData()+In.Tell(),Packed)) return false;
             In.Seek(In.Tell()+Packed);
             FString Key(ANSI_TO_TCHAR(Id));
-            if(Style==9)
+            if(Style>=9)
             {
                 if(!Key.RemoveFromStart(TEXT("Dry")))return false;
                 Dress(A,Key,Buffer,Mats[Style]);
@@ -216,8 +225,17 @@ void ATidePawn::LoadWinders()
     const uint64 Before=FPlatformMemory::GetStats().UsedPhysical;
     bWinders=Court::Load(this,false,TEXT("Models/Winders.tide"),true);
     for(int32 I=0;I<VeyResidents && bWinders;++I)
-        bWinders=Shapes.Contains(FString::Printf(TEXT("Win%dT"),I)) && Shapes.Contains(FString::Printf(TEXT("Win%dKey"),I));
+        bWinders=Shapes.Contains(FString::Printf(TEXT("Win%dT"),I)) && Shapes.Contains(FString::Printf(TEXT("Win%dKey"),I)) &&
+            Shapes.Contains(FString::Printf(TEXT("Win%dJaw"),I));
     bWinders=bWinders && !WinderCoat.IsEmpty();
+    // Read the recordings now, so that the first word does not cost a frame. Without them the jaw stays shut.
+    int32 Heard=0;
+    static constexpr struct {const TCHAR* Name;int Takes;} Sounds[]={{TEXT("Hello"),9},{TEXT("Stop"),3},{TEXT("Wake"),4},{TEXT("Wind"),3},
+        {TEXT("Tick"),3},{TEXT("Stop"),0},{TEXT("Wake"),0},{TEXT("Lid"),0}};
+    if(bWinders)for(const auto& Kind:Sounds)for(int K=FMath::Min(1,Kind.Takes);K<=Kind.Takes;++K)
+        Heard+=Sound->ClipLength(FString(TEXT("DH_"))+Kind.Name+(K?FString::FromInt(K):FString()))>0.f;
+    bWinderVoice=Heard>0;
+    UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS %d of 25 recordings"),Heard);
     UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS %s"),bWinders?TEXT("loaded 22"):TEXT("missing, the streets stay human"));
     UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS took %.2f s and %.0f MB"),FPlatformTime::Seconds()-Start,
         (double(FPlatformMemory::GetStats().UsedPhysical)-double(Before))/1048576.);

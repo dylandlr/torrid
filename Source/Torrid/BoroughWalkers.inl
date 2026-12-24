@@ -68,7 +68,8 @@ bool ATidePawn::MetroWalker(int I,FJobLeg& Leg,FRoundPose& Pose,FVector& Relativ
     using namespace VeyMetro;
     if(!Region)return false;
     auto& R=*Region;
-    if(R.ServePerson(I,Leg,Pose,Relative))return true;
+    if(Winders.IsValidIndex(I))Winders[I].Left=0.;
+    if(R.ServePerson(I,Leg,Pose,Relative)){if(Winders.IsValidIndex(I) && Winders[I].Spring)RestWinder(I);return true;}
     if(R.Floor==102)
     {
         if(I>=6)return false;
@@ -95,6 +96,7 @@ bool ATidePawn::MetroWalker(int I,FJobLeg& Leg,FRoundPose& Pose,FVector& Relativ
         double Best=1.e9;
         Walkway.Key=Walkway.Value=V::ZeroVector;
         R.ErrandStops[I]=0.;
+        RestWinder(I);
         if(Paired)R.Paths[Mate]=Walkway;
         for(const auto& Pair:R.Blocks)
         for(const auto& Route:Pair.Value.Pavements)
@@ -170,7 +172,9 @@ bool ATidePawn::MetroWalker(int I,FJobLeg& Leg,FRoundPose& Pose,FVector& Relativ
     // while the recipient moves off. The full cycle remains identical.
     const double Early=(Paired && I==Lead)?.63:0.;
     const double Late=(Paired && I==Lead)?.52:0.;
-    double Time=FMath::Fmod(double(Clock)+Period*Offset+Early,Period);
+    // A Dryhand that ran down, or stood to speak, is late by that much for good.
+    const double Lost=!Paired && Winders.IsValidIndex(I)?Winders[I].Behind+Winders[I].Wait:0.;
+    double Time=FMath::Fmod(FMath::Fmod(double(Clock)-Lost+Period*Offset+Early,Period)+Period,Period);
     const double ForwardHold=AtWork+Early+Late;
     const bool Returning=Time>=Span+ForwardHold;
     if(Returning){Swap(A,B);Time-=Span+ForwardHold;}
@@ -209,7 +213,11 @@ bool ATidePawn::MetroWalker(int I,FJobLeg& Leg,FRoundPose& Pose,FVector& Relativ
             const double Show=FMath::Sin(Shared*1.54+I+Mate)*(I<Mate?1.:-1.);
             Pose.Work=Pose.Chat*FMath::SmoothStep(-.42,.65,Show);
         }
-        else Pose.Work=Still*(Returning?.32:1.);
+        else
+        {
+            Pose.Work=Still*(Returning?.32:1.);
+            if(Winders.IsValidIndex(I) && Arrive>=1.)Winders[I].Left=FMath::Max(0.,Hold-Leg.Ease-Pose.Seconds);
+        }
     }
     Relative=Anchor+Z(R.Here-R.Shift,R.Ground+1.64)*100.-Pose.Base;
     return true;
