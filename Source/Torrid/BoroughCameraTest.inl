@@ -307,12 +307,13 @@
     {
         if(FScreenshotRequest::IsScreenshotRequested())return;
         struct FView{int Stop;double Bearing,Range,Eye,Aim,Fov;};
-        static constexpr FView Views[]={{0,24.,2.7,1.5,1.02,52.},{2,157.,2.4,1.62,1.2,52.},{8,80.,3.1,1.25,.92,52.},
+        static constexpr FView Views[]={{0,24.,3.3,1.35,.93,62.},{2,157.,2.4,1.62,1.2,52.},{8,80.,3.2,1.2,.92,62.},
                                         {3,17.,1.25,1.6,1.52,46.},{5,196.,4.6,1.85,1.05,60.},{0,10.,6.8,1.7,1.,64.}};
-        if(!WinderCut && !WinderTick)
+        // Without the fixed clock a fast PC moves the walkers a centimetre a frame, and they all look idle.
+        if(!FParse::Param(FCommandLine::Get(),TEXT("usefixedtimestep")))
         {
-            FApp::SetFixedDeltaTime(1./24.);
-            FApp::SetUseFixedTimeStep(true);
+            UE_LOG(LogTemp,Error,TEXT("VEY WINDER FILM FAIL add -usefixedtimestep -fps=24"));
+            FPlatformMisc::RequestExit(false);return;
         }
         constexpr int Cuts=UE_ARRAY_COUNT(Views);
         if(WinderCut>=Cuts)
@@ -347,20 +348,34 @@
                 if(Gone.Size2D()<2.4 || Gone.Size2D()>20.){++WinderNo[0];continue;}
                 const double Yaw=Gone.Rotation().Yaw;
                 const V Q=Spot(P),D=V(Gone).GetSafeNormal();
-                if(FMath::Max(Dot(Paths[I].Key-Q,D),Dot(Paths[I].Value-Q,D))<2.6){++WinderNo[1];continue;}
-                // The wanted angle first, then its mirror, then wider and nearer. Nothing solid may stand
-                // at the lens or between it and the walker for the first two metres of the walk.
+                // Room for the whole shot before the walker reaches a counter, a partner or the end of the walk.
+                V A=Paths[I].Key,B=Paths[I].Value;
+                const V Along=(B-A).GetSafeNormal();
+                const double Length=(B-A).Size(),Stop=FMath::Abs(ErrandStops[I]);
+                bool Paired=false;
+                for(const auto& Other:Paths)Paired|=Other.Key==Paths[I].Value && Other.Value==Paths[I].Key;
+                if(Paired)B=(A+B)*.5-Along*.77;
+                else if(Stop>0.){const V Counter=A+Along*Stop;if(Stop<Length*.5)A=B;B=Counter;}
+                const double Need=Gone.Size2D()*.01*106.;
+                if(Length<4. || FMath::Max(Dot(A-Q,D),Dot(B-Q,D))<Need+.2){++WinderNo[1];continue;}
+                // The wanted angle first, then its mirror, then wider and nearer. Follow the lens through the
+                // whole shot: nothing solid may stand at it or between it and either side of the walker.
                 bool Found=false;
-                for(double Near:{1.,.85,.7})
-                for(double Turn:{0.,12.,-12.,25.,-25.})
+                for(double Near:{1.,.92,.85})
+                for(double Turn:{0.,12.,-12.,25.,-25.,40.,-40.})
                 for(double Hand:{1.,-1.})
                 {
                     if(Found)break;
                     const double Side=Hand*(W.Bearing+Turn),Range=W.Range*Near;
                     bool Clear=true;
-                    for(double Ahead=0.;Ahead<2.1 && Clear;Ahead+=.7)
-                        for(double T:{.4,.6,.8,1.})
-                            Clear=Clear && Allowed(FMath::Lerp(Q+D*Ahead,LensAt(Q+D*Ahead,Yaw,Side,Range),T),false);
+                    for(double Ahead=0.;Ahead<=Need && Clear;Ahead+=.3)
+                    {
+                        const V At=Q+D*Ahead,Lens=LensAt(At,Yaw+FMath::SmoothStep(0.,1.,Ahead/Need)*9.-4.5,Side,Range);
+                        const V Wide=Left((Lens-At).GetSafeNormal())*.28;
+                        for(double T=.12;T<1. && Clear;T+=.25/Range)
+                            Clear=Allowed(FMath::Lerp(At+Wide,Lens,T),false) && Allowed(FMath::Lerp(At-Wide,Lens,T),false);
+                        Clear=Clear && Allowed(Lens,false);
+                    }
                     if(!Clear)continue;
                     Found=true;
                     // Somebody new in every cut, so that the film shows different coats.
@@ -371,7 +386,7 @@
             }
             if(WinderWho<0)
             {
-                if(WinderTick>300)
+                if(WinderTick>600)
                 {
                     UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM cut %d try %d found nobody: standing %d, short walk %d, blocked %d"),WinderCut,WinderStop,WinderNo[0],WinderNo[1],WinderNo[2]);
                     if(++WinderStop>=10){WinderStop=0;++WinderCut;}
