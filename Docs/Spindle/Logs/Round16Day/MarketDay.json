@@ -1,0 +1,391 @@
+{
+ "builtSha": "3eab9cce1dfe674624e8f5143ae8c32485d913ca",
+ "seconds": 600.0,
+ "turns": 2,
+ "gap": 1.21,
+ "frames": 17302,
+ "unattended": true,
+ "stand": {
+  "x": -1320.327,
+  "y": 325.565,
+  "yaw": -96.38
+ },
+ "marketLines": [
+  {
+   "phase": "Midday",
+   "line": 1781,
+   "stamp": 1798109011.882
+  },
+  {
+   "phase": "Evening",
+   "line": 2259,
+   "stamp": 1798109251.895
+  },
+  {
+   "phase": "Morning",
+   "line": 2603,
+   "stamp": 1798109491.895
+  }
+ ],
+ "turnSpans": [
+  240,
+  240
+ ],
+ "lags": [
+  1.2,
+  1.23
+ ],
+ "retires": [
+  {
+   "phase": "Midday",
+   "keys": [],
+   "built": [],
+   "rebuilt": null,
+   "evicted": null
+  },
+  {
+   "phase": "Evening",
+   "keys": [
+    [
+     -12,
+     4
+    ],
+    [
+     -12,
+     3
+    ],
+    [
+     -11,
+     3
+    ]
+   ],
+   "built": [
+    true,
+    true,
+    true
+   ],
+   "rebuilt": 3,
+   "evicted": 0
+  },
+  {
+   "phase": "Morning",
+   "keys": [
+    [
+     -12,
+     4
+    ],
+    [
+     -12,
+     3
+    ],
+    [
+     -11,
+     3
+    ]
+   ],
+   "built": [
+    true,
+    true,
+    true
+   ],
+   "rebuilt": 3,
+   "evicted": 0
+  }
+ ],
+ "work": [
+  {
+   "phase": "Midday",
+   "picks": [
+    0,
+    11,
+    11,
+    5,
+    0
+   ],
+   "set": [
+    1,
+    2,
+    3
+   ],
+   "code": [
+    1,
+    2,
+    3
+   ],
+   "greetings": 0,
+   "reseats": 0
+  },
+  {
+   "phase": "Evening",
+   "picks": [
+    0,
+    20,
+    0,
+    0,
+    33
+   ],
+   "set": [
+    1,
+    4
+   ],
+   "code": [
+    1,
+    4
+   ],
+   "greetings": 0,
+   "reseats": 1
+  },
+  {
+   "phase": "Morning",
+   "picks": [
+    10,
+    6,
+    0,
+    0,
+    0
+   ],
+   "set": [
+    0,
+    1
+   ],
+   "code": [
+    0,
+    1
+   ],
+   "greetings": 3,
+   "reseats": 1
+  }
+ ],
+ "cuts": 99,
+ "turnLines": [
+  {
+   "i": 1,
+   "phase": "Evening",
+   "at": 241.2,
+   "marks": 0,
+   "marksafter": 0,
+   "harbour": 0.0,
+   "harbourafter": 0.0,
+   "saves": 0
+  },
+  {
+   "i": 2,
+   "phase": "Morning",
+   "at": 481.23,
+   "marks": 0,
+   "marksafter": 0,
+   "harbour": 0.0,
+   "harbourafter": 0.0,
+   "saves": 0
+  }
+ ],
+ "run": "Round16Day",
+ "edition": null,
+ "gapLimit": 10.0,
+ "started": "2026-12-24T04:43:12",
+ "exitCode": 0,
+ "treeSha": "7b59ae3e3826bcadab0a41e9dd6386c04189150b",
+ "treeDirty": false,
+ "shaMatch": true,
+ "workTable": {
+  "Morning": [
+   0,
+   1
+  ],
+  "Midday": [
+   1,
+   2,
+   3
+  ],
+  "Evening": [
+   1,
+   4
+  ]
+ },
+ "module": "d1648cf5c2a8ef7c52e8aa294b62662e778c3dafaffcd231e4f7633fec174fdb",
+ "log": "MarketDay.log",
+ "logSha": "20ba1cd5fbebb19834bfba7ac89bf5d80e0fa18d98d4be284a624e850e878373",
+ "checks": [
+  {
+   "name": "command line logged",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "no -MarketPhase anywhere in the log",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "no -MarketNight",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "no MARKETDAY fail line",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "one begin, stand and complete line",
+   "passed": true,
+   "detail": "1 1 1"
+  },
+  {
+   "name": "free clock",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "held at least 500 s after the market opened",
+   "passed": true,
+   "detail": "600.01 s"
+  },
+  {
+   "name": "longest gap between frames within 10 s (no pause or menu)",
+   "passed": true,
+   "detail": "1.210 s"
+  },
+  {
+   "name": "the day opens at midday before the stand",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "turns logged Midday, Evening, Morning in order",
+   "passed": true,
+   "detail": "['Midday', 'Evening', 'Morning'] turns 2"
+  },
+  {
+   "name": "every turn line engine-stamped",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "each turn at least MarketDay/3 - 1 s after the last (gate stamps, to the second)",
+   "passed": true,
+   "detail": "[240, 240]"
+  },
+  {
+   "name": "one MARKETDAY turn line a turn",
+   "passed": true,
+   "detail": "['Evening', 'Morning']"
+  },
+  {
+   "name": "turns at 240 s and 480 s from the opening, less than 2 s late",
+   "passed": true,
+   "detail": "[1.2, 1.23]"
+  },
+  {
+   "name": "nothing retired when the day opens",
+   "passed": true,
+   "detail": "0 lines"
+  },
+  {
+   "name": "Evening turn retires only (-12,4), (-12,3), (-11,3), all built",
+   "passed": true,
+   "detail": "[(-12, 4), (-12, 3), (-11, 3)]"
+  },
+  {
+   "name": "Evening turn builds the three again and drops nothing",
+   "passed": true,
+   "detail": "rebuilt 3 evicted 0"
+  },
+  {
+   "name": "Morning turn retires only (-12,4), (-12,3), (-11,3), all built",
+   "passed": true,
+   "detail": "[(-12, 4), (-12, 3), (-11, 3)]"
+  },
+  {
+   "name": "Morning turn builds the three again and drops nothing",
+   "passed": true,
+   "detail": "rebuilt 3 evicted 0"
+  },
+  {
+   "name": "no charter retired before the day opened",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "one phase summary a phase",
+   "passed": true,
+   "detail": "['Midday', 'Evening', 'Morning']"
+  },
+  {
+   "name": "Midday phase 0: work lines agree with its summary",
+   "passed": true,
+   "detail": "[0, 11, 11, 5, 0] vs [0, 11, 11, 5, 0]"
+  },
+  {
+   "name": "Midday phase 0: picks only from TendMoth's Midday set [1, 2, 3]",
+   "passed": true,
+   "detail": "[1, 2, 3]"
+  },
+  {
+   "name": "Evening phase 1: work lines agree with its summary",
+   "passed": true,
+   "detail": "[0, 20, 0, 0, 33] vs [0, 20, 0, 0, 33]"
+  },
+  {
+   "name": "Evening phase 1: picks only from TendMoth's Evening set [1, 4]",
+   "passed": true,
+   "detail": "[1, 4]"
+  },
+  {
+   "name": "Morning phase 2: work lines agree with its summary",
+   "passed": true,
+   "detail": "[10, 6, 0, 0, 0] vs [10, 6, 0, 0, 0]"
+  },
+  {
+   "name": "Morning phase 2: picks only from TendMoth's Morning set [0, 1]",
+   "passed": true,
+   "detail": "[0, 1]"
+  },
+  {
+   "name": "action set changes Midday -> Evening",
+   "passed": true,
+   "detail": "[1, 2, 3] -> [1, 4]"
+  },
+  {
+   "name": "action set changes Evening -> Morning",
+   "passed": true,
+   "detail": "[1, 4] -> [0, 1]"
+  },
+  {
+   "name": "Evening turn leaves the story's marks and harbour clock alone",
+   "passed": true,
+   "detail": "marks 0->0 harbour 0.0->0.0"
+  },
+  {
+   "name": "Morning turn leaves the story's marks and harbour clock alone",
+   "passed": true,
+   "detail": "marks 0->0 harbour 0.0->0.0"
+  },
+  {
+   "name": "no checkpoint written during the day",
+   "passed": true,
+   "detail": "0"
+  },
+  {
+   "name": "no engine errors",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "no .sav file written or changed",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "name": "game exited cleanly",
+   "passed": true,
+   "detail": "exit code 0"
+  },
+  {
+   "name": "the binary was built from HEAD's game inputs",
+   "passed": true,
+   "detail": "built 3eab9cce1dfe674624e8f5143ae8c32485d913ca HEAD 7b59ae3e3826bcadab0a41e9dd6386c04189150b"
+  }
+ ],
+ "passed": true
+}
