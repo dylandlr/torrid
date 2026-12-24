@@ -1,6 +1,6 @@
 # The storm cicada, redesigned
 
-Status: sketch prompts are ready. No picture or mesh has been bought. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
+Status: four sketches are made and dyl is choosing one. dyl approved up to $12 on fal for all four stages on 24 December 2026; $0.45 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
 
 This is the flying cicada of `Source/Torrid/StormRig.inl`: the municipal leak listener that is also the target in the gun test.
 
