@@ -78,7 +78,9 @@ The lore reason for the gold: the charge strikes out of the ampoules into the la
 
 Seen in Unreal in trial12 (46f5786): the bolts start one frame after the shot, are strong for about six frames and meet the cracks. The street and the aim did not change. The gold looked pale, almost cream, in the street light, and the bolt over the back skipped some shots. Since then the bolts are a deeper gold, the gold keeps a faint ember of its own, and that bolt goes with every shot. Seen in trial13 (b5a4f57): every shot has the bolt over the back and it reads as gold.
 
-The cracks themselves still looked cream there. The street's sky light is about three times as strong in blue as in red, so the baked gold came back at a blue to red ratio of .72. The material parameter `Gild` (.95, .58, .20) now deepens the gold leaf alone, on the pistol and on Mended, and the flare is lower so that it no longer burns to white. Not seen in Unreal yet.
+The cracks themselves still looked cream there. The street's sky light is about three times as strong in blue as in red, so the baked gold came back at a blue to red ratio of .72. The material parameter `Gild` (.95, .58, .20) now deepens the gold leaf alone, on the pistol and on Mended, and the flare is lower so that it no longer burns to white.
+
+Seen in trial14 (4c83fc1): the cracks read as a soft gold at rest and deep gold in the reload. Just after a shot a white ring still stood round the barrel. It is no part of the gun: it is the bolt to the crack on the far side, drawn over the teal pulse, and gold on teal adds up to white. The pulse now gives way under a bolt and the bolts have less blue in them. That is seen only in the preview so far.
 
 ## Building it
 

@@ -70,7 +70,9 @@ float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,
     float Struck=Bolt.z*saturate(t/.006)*(exp(-max(t,0.)/.035)+.75*exp(-Again*Again));
     float2 Fork=float2(0.,0.);if(Struck>.004)Fork=GpFork(P,From,Bolt.y)*Struck;
     float Heat=Bolt.z*step(0.,t)*(.8*exp(-max(t,0.)/.05)+.55*exp(-max(t,0.)/.30))*(.45+.9*OzNoise(P*.30+float3(Clock*14.,0.,Bolt.y)));
-    float3 Amber=float3(1.,.40,.03),Core=float3(1.,.62,.15);
+    float3 Amber=float3(1.,.40,.03),Core=float3(1.,.55,.05);
     float3 Bright=(Core*Fork.x*4.5+Amber*Fork.y*.45)*saturate(Black+.5*Gold+.25)+Gold*(Amber*(Heat*1.5+.05)+Core*Heat*Heat*.8);
-    return Cold+Teal*Crawl*(Hot*Live*2.2*Gain+White*Live*Live*.55)+Gold*Hot*Live*.04*Gain*Crawl+Wash+Bright;
+    // Gold on top of teal adds up to white, so the pulse gives way where a bolt runs through it.
+    float Clear=1.-saturate(Fork.x*1.5+Fork.y*.9);
+    return Cold+Teal*Crawl*(Hot*Live*2.2*Gain+White*Live*Live*.55)+(Gold*Hot*Live*.04*Gain*Crawl+Wash)*Clear+Bright;
 }
