@@ -525,6 +525,64 @@
             int(Pawn->bWinders),Seen,Sum[0]/600.,Worst,Sum[1]/600.,Sum[2]/600.,Sum[3]/600.,Memory.UsedPhysical/1048576.);
         FPlatformMisc::RequestExit(false);
     }
+    // -LightBench: three fixed views at Kettle Mile in the game's daylight, then under a low sun made for this test
+    // (the wide city has no night of its own). Times each view, then takes its picture. Compare runs with and
+    // without -SkyShade and -LampShadows. The picture is never part of a timed frame.
+    int LightTick=0,LightCut=0;
+    void LightBench()
+    {
+        static double Prior=0.,Opened=0.,Sum[4]={},Worst=0.;
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        static const TCHAR* Views[]={TEXT("HallIn"),TEXT("HallOut"),TEXT("Street")};
+        constexpr int Cuts=6,Timed=600;
+        if(LightCut>=Cuts){UE_LOG(LogTemp,Display,TEXT("VEY LIGHT BENCH PASS %d views"),Cuts);FPlatformMisc::RequestExit(false);return;}
+        const int View=LightCut%3;
+        const bool Evening=LightCut>=3;
+        const double Now=FPlatformTime::Seconds(),Gone=(Now-Prior)*1000.;
+        Prior=Now;
+        if(!LightTick)
+        {
+            bool Ok=true;
+            if(View<2)Ok=HallView(0,View);else Ride(0);
+            if(!Ok || !Allowed(Here,false))
+            {
+                UE_LOG(LogTemp,Error,TEXT("VEY LIGHT BENCH FAIL no place to stand for %s"),Views[View]);
+                FPlatformMisc::RequestExit(false);return;
+            }
+            if(Evening)
+            {
+                Pawn->Sun->SetRelativeRotation(FRotator(-5.,236.,0.));
+                // The game sets the sun's strength every frame, so the colour carries the dimming.
+                Pawn->Sun->SetLightColor(FLinearColor(.42f,.193f,.092f));
+                Pawn->Ambient->SetIntensity(.34f);
+            }
+            for(double& S:Sum)S=0.;
+            Worst=0.;Opened=Now;LightTick=1;return;
+        }
+        // Let the blocks and textures arrive first.
+        if(LightTick==1){if(Now-Opened>=6.)LightTick=2;return;}
+        if(LightTick<2+Timed)
+        {
+            ++LightTick;
+            Sum[0]+=Gone;Worst=FMath::Max(Worst,Gone);
+            Sum[1]+=FPlatformTime::ToMilliseconds(GGameThreadTime);
+            Sum[2]+=FPlatformTime::ToMilliseconds(GRenderThreadTime);
+            Sum[3]+=FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+            return;
+        }
+        if(LightTick==2+Timed)
+        {
+            int Lamps=0,Shaded=0;
+            for(auto& Pair:Blocks)for(auto* Lamp:Pair.Value.StreetLamps){++Lamps;Shaded+=bool(Lamp->CastShadows);}
+            const FString Name=FString::Printf(TEXT("Light_%s_%s"),Evening?TEXT("evening"):TEXT("day"),Views[View]);
+            UE_LOG(LogTemp,Display,TEXT("VEY LIGHT BENCH %s here %.2f %.2f look %.1f %.1f ao %.0f lamps %d shaded %d frame %.2f worst %.2f game %.2f render %.2f gpu %.2f ms"),
+                *Name,Here.X,Here.Y,Look.Pitch,Look.Yaw,Pawn->Eye->PostProcessSettings.AmbientOcclusionRadius,Lamps,Shaded,
+                Sum[0]/Timed,Worst,Sum[1]/Timed,Sum[2]/Timed,Sum[3]/Timed);
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/(Name+TEXT(".png")),false,false);
+            ++LightTick;return;
+        }
+        ++LightCut;LightTick=0;
+    }
     V GlassStart=V::ZeroVector,GlassAxis=V::ZeroVector;
     double GlassStride=0.;
     void HallCheck()

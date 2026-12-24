@@ -132,6 +132,8 @@ struct FBrick
     TArray<UStaticMeshComponent*> Exhibits;
     TSharedPtr<FStormRig> Storm;
     TArray<UPointLightComponent*> BounceLights;
+    // The lamps among BounceLights; those own and destroy them.
+    TArray<UPointLightComponent*> StreetLamps;
 #if !UE_BUILD_SHIPPING
     TMap<FString,FTransform> Review;
 #endif
@@ -144,7 +146,7 @@ struct FBrick
         if(Storm)for(auto& M:Storm->Flock)M.Drive.Clear();
         Storm.Reset();
         for(auto* Exhibit:Exhibits)Exhibit->DestroyComponent();
-        Exhibits.Reset();
+        Exhibits.Reset();StreetLamps.Reset();
         for(auto* Fill:BounceLights)Fill->DestroyComponent();
         BounceLights.Reset();
         if(Mesh){Mesh->ClearAllMeshSections();Mesh->DestroyComponent();Mesh=nullptr;}
@@ -160,6 +162,13 @@ struct FBrick
     bool Hatch=false;
     V Lid=V::ZeroVector;
 };
+// -LampShadows=N: the N street lamps nearest the player cast shadows. Without it, -1: lamps stay as they were.
+// The light then hangs .31 m lower, clear of its own glass and cap, so N=0 is the control without shadows.
+static int LampShadows()
+{
+    static const int N=[]{int Asked=-1;FParse::Value(FCommandLine::Get(),TEXT("LampShadows="),Asked);return FMath::Clamp(Asked,-1,32);}();
+    return N;
+}
 struct FPen
 {
     FBrick& BlockData;
@@ -333,12 +342,12 @@ struct FPen
         for(const Z& At:BlockData.Lanterns)
         {
             auto* Lamp=NewObject<UPointLightComponent>(Pawn);
-            Lamp->SetupAttachment(G);Lamp->SetRelativeLocation(At*100.);
+            Lamp->SetupAttachment(G);Lamp->SetRelativeLocation((LampShadows()<0?At:At-Z(0,0,.31))*100.);
             Lamp->SetIntensityUnits(ELightUnits::Candelas);
             Lamp->SetIntensity(18.);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
             Lamp->SetCastShadows(false);Lamp->SetSourceRadius(19.);
             Lamp->SetAttenuationRadius(670.);Lamp->SetVolumetricScatteringIntensity(.55);
-            Lamp->RegisterComponent();BlockData.BounceLights.Add(Lamp);
+            Lamp->RegisterComponent();BlockData.BounceLights.Add(Lamp);BlockData.StreetLamps.Add(Lamp);
         }
         // Keep authored UVs and the tangent basis in the static mesh. Parent each
         // display to its streamed block so rebasing and shop visibility agree.
@@ -1036,6 +1045,7 @@ struct FRun
             }
         }
         for(auto& Pair:Blocks){VeyRestock(Pair.Value,Pawn,Here);ServiceBells(Pair.Value);}
+        ShadeLamps();
         if(Total==Requests.Num())Last=Here;
         if(Instant){Ground=Height(Here)+(OnWalk(Here)?.14:0);FocusStock(true);}
     }
@@ -1399,6 +1409,22 @@ struct FRun
         }
         Coach.Settle(Dt,Wheel,Throttle,Brake);
         Ground=Height(Here);Stream(false);
+    }
+    void ShadeLamps()
+    {
+        const int Wanted=LampShadows();
+        if(Wanted<=0)return;
+        TArray<TPair<double,UPointLightComponent*>> Near;
+        const Z Eye=Anchor+Z((Here-Shift)*100.,(Ground+1.7)*100.);
+        for(auto& Pair:Blocks)for(auto* Lamp:Pair.Value.StreetLamps)
+            Near.Emplace((Lamp->GetComponentLocation()-Eye).SizeSquared(),Lamp);
+        Near.Sort([](const auto& A,const auto& B){return A.Key<B.Key;});
+        int Changed=0;
+        for(int N=0;N<Near.Num();N++)if(bool(Near[N].Value->CastShadows)!=(N<Wanted))
+        {
+            Near[N].Value->SetCastShadows(N<Wanted);++Changed;
+        }
+        if(Changed)UE_LOG(LogTemp,Display,TEXT("VEY LAMPS %d of %d cast shadows, %d changed"),FMath::Min(Wanted,Near.Num()),Near.Num(),Changed);
     }
     void Step(V Delta)
     {
