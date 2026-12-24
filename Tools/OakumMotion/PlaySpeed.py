@@ -56,6 +56,9 @@ def read(name,folder,code,busy):
     out['stable']=out['complete'] and len(out['checks'])==5 and all(c['ok'] for c in out['checks'].values())
     built=[tuple(map(float,m)) for m in re.findall(r'PLAYSPEED block (-?\d+) (-?\d+) lod (\d) away (\d+) triangles (\d+) ms ([\d.]+)',log)]
     out['blocks']={f'lod{k}':dict(built=len(v),average_ms=round(statistics.fmean(v),2),worst_ms=max(v)) for k in (0,1,2) if (v:=[b[5] for b in built if b[2]==k])}
+    parts='retire shape sections register parts'.split()
+    out['slow_blocks']=[dict(zip(['lod','away','triangles','ms']+parts+['lights','exhibits'],map(float,m))) for m in re.findall(r'PLAYSPEED block -?\d+ -?\d+ lod (\d) away (\d+) triangles (\d+) ms ([\d.]+) '+' '.join(k+r' ([\d.]+)' for k in parts)+r' lights (\d+) exhibits (\d+)',log) if float(m[3])>5]
+    out['gc_at']=[float(x) for x in re.findall(r'PLAYSPEED gc at ([\d.]+)',log)]
     out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
     files=list(folder.rglob('PlaySpeed.csv'))
     if files:

@@ -176,6 +176,8 @@ struct FPen
     V Base=V::ZeroVector,XAxis=V(1,0);
     double Alt=0;
     bool Contour=false;
+    // Speed runs only: when Finish had its mesh sections, its registered mesh, and everything else.
+    double Clocked[3]={};
     explicit FPen(FBrick& Bld):BlockData(Bld){}
     void Basis(V A,V U,double H=0,bool Follow=false){Base=A;XAxis=U;Alt=H;Contour=Follow;}
     V Map(V A)const{return Base+XAxis*A.X+Left(XAxis)*A.Y;}
@@ -328,7 +330,9 @@ struct FPen
             G->SetMaterial(Section,FinishMaterial);
             G->CreateMeshSection(Section++,Part.Points,Part.Indices,Part.Normals,Part.UV,Part.Surface,Part.Light,{},Part.Colors,Part.Tangents,false);
         }
+        Clocked[0]=FPlatformTime::Seconds();
         G->RegisterComponent();
+        Clocked[1]=FPlatformTime::Seconds();
         BlockData.Mesh=G;
         for(const Z& At:BlockData.Lanterns)
         {
@@ -384,6 +388,7 @@ struct FPen
         }
         for(auto& Device:BlockData.Copper)Device.Mount(Pawn,G);
         if(BlockData.Storm)BlockData.Storm->Mount(Pawn,G,BlockData.Exhibits);
+        Clocked[2]=FPlatformTime::Seconds();
     }
 };
 
@@ -1029,11 +1034,14 @@ struct FRun
             B=FBrick();B.LOD=R.Key<155?2:R.Key<345?1:0;
             B.Site=Survey(R.Value.X,R.Value.Y);
             FPen Pen(B);
+            const double Fresh=Timed?FPlatformTime::Seconds():0.;
             BuildBlock(Pen,R.Value.X,R.Value.Y);
+            const double Drawn=Timed?FPlatformTime::Seconds():0.;
             Pen.Finish(Pawn,Shift);
             ++Generated;++Total;
-            if(Timed && !Instant)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED block %d %d lod %d away %.0f triangles %d ms %.2f"),
-                R.Value.X,R.Value.Y,B.LOD,R.Key,B.Count,(FPlatformTime::Seconds()-Before)*1000.);
+            if(Timed && !Instant)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED block %d %d lod %d away %.0f triangles %d ms %.2f retire %.2f shape %.2f sections %.2f register %.2f parts %.2f lights %d exhibits %d"),
+                R.Value.X,R.Value.Y,B.LOD,R.Key,B.Count,(FPlatformTime::Seconds()-Before)*1000.,(Fresh-Before)*1000.,(Drawn-Fresh)*1000.,
+                (Pen.Clocked[0]-Drawn)*1000.,(Pen.Clocked[1]-Pen.Clocked[0])*1000.,(Pen.Clocked[2]-Pen.Clocked[1])*1000.,B.BounceLights.Num(),B.Exhibits.Num());
         }
         if(Timed && !Instant && Total)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED blocks %d of %d ms %.2f"),Total,Requests.Num(),(FPlatformTime::Seconds()-Began)*1000.);
         for(auto It=Blocks.CreateIterator();It;++It)

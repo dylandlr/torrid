@@ -8,6 +8,7 @@
 #include "HAL/PlatformTime.h"
 #include "Components/SkinnedMeshComponent.h"
 #include "Engine/SkinnedAsset.h"
+#include "UObject/UObjectGlobals.h"
 namespace PlaySpeed
 {
     struct FLeg { double At; FKey Key; bool Down; };
@@ -23,6 +24,8 @@ namespace PlaySpeed
         double Since=0.,Start=0.,Last=0.;
         int32 Next=0,Mark=0,Tap=0;
         bool Ok=true;
+        FDelegateHandle Sweep;
+        ~FRun(){FCoreUObjectDelegates::GetPreGarbageCollectDelegate().Remove(Sweep);}
     };
     static TUniquePtr<FRun> Run;
 
@@ -76,6 +79,11 @@ namespace PlaySpeed
                 {28.,W,false},{28.,R,true},{29.88,R,false},{30.,W,true},{36.,Shift,true},{44.,Shift,false},{48.,L,true},{49.88,L,false},
                 {50.,Shift,true},{56.,Shift,false},{58.,W,false}};
             Run->Rows.Reserve(20000);
+            // Memory clean-ups stall the game too, so say when one happens during the route.
+            Run->Sweep=FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddLambda([]
+            {
+                if(Run&&Run->Stage==EStage::Route)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED gc at %.2f"),FPlatformTime::Seconds()-Run->Start);
+            });
             Run->Rows.Add(TEXT("seconds,frame_ms,game_ms,render_ms,gpu_ms"));
             return;
         }
