@@ -166,7 +166,8 @@ namespace ViewHands
         return Blend(Blend(Side(Away,Right),Blade?RestB:Right?RestR:RestL,Up),Blade?RunB:Side(Sprint,Right),Rush);
     }
     // Drawing the blade or putting it away: the hand dips under the picture and comes back with it or without. In seconds.
-    constexpr double Dipped=.16,Risen=.44;
+    // By choice it goes at Calm of that speed, .27 s down and .73 s in all: at full speed, which an action needs, the blade seems to vanish.
+    constexpr double Dipped=.16,Risen=.44,Calm=.6;
     inline double Dip(double T){return T<0?0:Ease(T,0,Dipped)*(1-Ease(T,Dipped+.02,Risen));}
     // The moment on the way down at which the hand is as low as D, for a player who changes their mind on the way up.
     inline double Undip(double D){return Dipped*(.5-std::sin(std::asin(Clamp(1-2*D,-1,1))/3));}
@@ -428,7 +429,7 @@ namespace ViewHands
             if(Snap){Blade=Want;Swap=-1;return;}
             if(Swap<0){if(Want!=Blade)Swap=0;return;}
             const bool Low=Swap<Dipped;
-            Swap+=Dt;
+            Swap+=Dt*(Owns(Action,true)?1:Calm);
             if(Low){if(Swap>=Dipped){Blade=Want;Hold[1].Grip=1;}} // nobody sees the fingers change down there
             else if(Want!=Blade)Swap=std::fmin(Undip(Dip(Swap)),Dipped-1e-6); // still on the way down, or at the lowest point it would never change hands
             if(Swap>=Risen)Swap=-1;

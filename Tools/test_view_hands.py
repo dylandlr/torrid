@@ -65,14 +65,14 @@ static void Blade()
     const auto Draw=[&](bool Want,int What,double End)
     {
         V.Armed=Want;const bool Was=V.Blade;double Deep=0,Old=V.Hold[1].Now.Z;int At=-1;
-        for(int F=1;F<=40;++F)
+        for(int F=1;F<=50;++F)
         {
             V.Step(W);V.Play(What,What==Rest?0:F/60.,End);V.Hands(1/60.);
-            const FArm& A=V.Hold[1].Now;CHECK(std::fabs(A.Z-Old)<8);Old=A.Z;Deep=std::fmax(Deep,RestR.Z-A.Z);
+            const FArm& A=V.Hold[1].Now;CHECK(std::fabs(A.Z-Old)<4);Old=A.Z;Deep=std::fmax(Deep,RestR.Z-A.Z);
             if(V.Blade!=Was&&At<0){At=F;CHECK(Dip(V.Swap)>.99);}
             if(V.Blade)CHECK(A.Hilt==1&&A.Fist>.999);else CHECK(A.Hilt==0);
         }
-        CHECK(At>=9&&At<=11&&Deep>13&&V.Swap<0);
+        CHECK(At>=16&&At<=18&&Deep>13&&V.Swap<0);
     };
     Draw(true,Rest,1);CHECK(V.Blade);Run(120);CHECK(std::fabs(V.Hold[1].Now.Z-RestB.Z)<2.2);
     // The left hand's actions leave the blade where it is. The seed and the reach need the right hand empty, and it comes back after them.
@@ -80,7 +80,7 @@ static void Blade()
     for(int What:{int(Seed),int(Reach)})
     {
         Run(12,What,1.6);CHECK(!V.Blade);Run(60,What,1.6);CHECK(!V.Blade&&V.Hold[1].Now.Fist<1e-9&&V.Armed);
-        Run(12);CHECK(V.Blade);Run(60);CHECK(V.Blade&&V.Swap<0);
+        Run(20);CHECK(V.Blade);Run(60);CHECK(V.Blade&&V.Swap<0);
     }
     // A change of mind at any moment never moves the hand by a jump, and ends as the player last asked.
     for(int Wait=1;Wait<34;++Wait)
