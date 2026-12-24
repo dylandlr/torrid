@@ -38,14 +38,14 @@ Weights between two rings follow a smooth curve instead of a straight line. Each
 | Check | Result |
 | --- | --- |
 | `test_sleeve_cloth.py`: shape, rest, following, 30 to 240 frames a second, uneven frames, waking, an idle that rolls the arm 35 degrees, 600 frames of abuse, bad numbers (also with fast maths), mirrored space, wrong skeletons refused | pass |
-| `sleeve_sweep.py`: all 16 clips, every third frame (506), both arms, wrist solver on | no bare skin, no hand or arm triangle through the cloth |
-| The same with `look`: 70 degrees up and down, swinging sideways, bobbing, uneven frames | the same, 0 on all 506 |
+| `sleeve_sweep.py`: all 16 clips, every third frame (506), both arms, wrist solver on | no hand or arm triangle through the cloth; 1 or 2 points in the crease of the left elbow in `examine` count as bare, with the cloth 2 cm away |
+| The same with `look`: 70 degrees up and down, swinging sideways, bobbing, uneven frames | no triangle through on all 506; up to 3 points in an elbow crease in 6 clips, and in the third frame of `seed` the hem rides up 0.4 cm past the skin that is checked |
 | Holes in the cloth: `arm_fit.py` draws the pinholes left by joining the upper sleeve on together, and stops if one remains or a patch faces the arm. `sleeve_sweep.py` does not look for holes | 5 closed, 0 left; finds 9 of 9 holes cut on purpose |
-| The same sweep with the cloth shrunk by a fifth, to prove that it can fail | up to 543 bare points |
+| The same sweep with the cloth shrunk by a fifth, to prove that it can fail (measured on the mesh before this one) | up to 543 bare points |
 | `test_import_arm.py` | pass |
 | Solver time, both arms, one frame at 60 a second, cloud CPU | about 0.9 ms |
 | The frame on which the hands appear again | about 2 ms, and about 16 ms the first time |
-| The open upper end, from the player's eye: 11 clips while standing, walking, running, strafing, backing and looking around, every third frame, both arms (2,034 views, Blender, bare hands), then all of it again with a wall 2 cm from each hand | never in the picture; the nearest is 2.2 half-screens outside it, or 2.0 at the walls, both in `examine` at a run |
+| The open upper end, from the player's eye: 11 clips while standing, walking, running, strafing, backing and looking around, every third frame, both arms (2,034 views, Blender, bare hands), then all of it again with a wall 2 cm from each hand (measured on the mesh before this one, whose upper end is the same) | never in the picture; the nearest is 2.2 half-screens outside it, or 2.0 at the walls, both in `examine` at a run |
 | Longest gap between cloth rings with the left arm carried out and swung in front of the camera | 3.34 cm, no tear |
 | Unreal, 24 December: walk, run and seed, and the left arm carried out and swung (mesh `2858f727`) | follows the arm, elbow and upper sleeve whole in about 40 frames, no skin through it, no errors in the log |
 
