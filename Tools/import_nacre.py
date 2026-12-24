@@ -3,6 +3,7 @@
 TORRID_PALM=Thenar writes to the ThenarHands plugin, never to /Game, and refuses to stand in for an SK_Thenar made from
 another FBX. With SkinAlbedo, SkinNormal and SkinRoughness.png (Tools/skin_detail.py) beside the FBX it wears those
 instead of the plain maps, under their own names, so the plain ones stay and taking the three files away goes back to them.
+With those three and no FBX, only the skin of the SK_Thenar already in the project changes.
 """
 import unreal as ue
 from pathlib import Path
@@ -24,31 +25,36 @@ def save(asset):
     if thenar and not asset.get_path_name().startswith('/ThenarHands/'):raise RuntimeError('Refused to save '+asset.get_path_name())
     keep(asset)
 verify='-checknacre' in ue.SystemLibrary.get_command_line().lower()
-if not verify:
+skin_only=thenar and not path.exists()
+if not verify and not skin_only:
     report=json.loads((src/'Fit.json').read_text())
     assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
     sweep=json.loads((base.parent/'Saved/Studio/Rill'/(variant+'Full.json')).read_text())
     assert sum(map(len,sweep.values()))==632 and not any(y for x in sweep.values() for y in x.values())
-    if not ED.does_directory_exist(dest) and not ED.make_directory(dest) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
     return obj
 if thenar:
     # Checked before anything is made.
-    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    digest=None if skin_only else hashlib.sha256(path.read_bytes()).hexdigest()
     made=ED.does_asset_exist(dest+'/'+name)
-    if made and ED.get_metadata_tag(read(dest+'/'+name,ue.SkeletalMesh),'TorridFbx')!=digest:
+    if skin_only and not (made and ED.get_metadata_tag(read(dest+'/'+name,ue.SkeletalMesh),'TorridFbx')):
+        raise RuntimeError('There is no '+path.name+', and no SK_Thenar in the project that this importer made.')
+    if made and not skin_only and ED.get_metadata_tag(read(dest+'/'+name,ue.SkeletalMesh),'TorridFbx')!=digest:
         raise RuntimeError(dest+'/'+name+' was made from a different FBX. Delete that asset and import again.')
 MAPS=('Albedo','Normal','Roughness')
 worn=read(dest+'/M_'+variant,ue.Material) if thenar and verify else None
 detail=thenar and (any(t.get_path_name().split('.')[0].endswith('/SkinAlbedo') for t in GRAPH.get_material_used_textures(worn)) if verify else (src/'SkinAlbedo.png').exists())
+if skin_only and not verify and not detail:raise FileNotFoundError(path)
 stamp={}
 if detail and not verify:
     for tag in MAPS:
         stamp[tag]=hashlib.sha256((src/f'Skin{tag}.png').read_bytes()).hexdigest();old=dest+'/Skin'+tag
         if ED.does_asset_exist(old) and ED.get_metadata_tag(read(old,ue.Texture2D),'TorridPng')!=stamp[tag]:
             raise RuntimeError(old+' was made from a different picture. Delete that asset and import again.')
+if not verify:
+    if not ED.does_directory_exist(dest) and not ED.make_directory(dest) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
 
 def fbx(name,path,bind=None):
     target=dest+'/'+name

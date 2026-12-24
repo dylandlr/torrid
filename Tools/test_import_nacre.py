@@ -86,6 +86,19 @@ if __name__=='__main__':
         for verify in (False,True):
             did,error=run(content,'Thenar',verify)
             assert not error and any('detailed skin' in line for line in did['log']),(error,did)
+        fbx=temp/'Art/Rill/Thenar/SK_Thenar.fbx';fit=fbx.with_name('Fit.json');kept=fbx.read_bytes(),fit.read_text();fbx.unlink();fit.unlink()
+        for verify in (False,True):
+            did,error=run(content,'Thenar',verify)
+            assert not error and not did['imported'] and any('detailed skin' in line for line in did['log']),(error,did)
+        for assets in (project('Thenar'),project('Thenar',True)):  # no hand, and one this importer did not make
+            did,error=run(assets,'Thenar')
+            assert isinstance(error,RuntimeError) and 'no SK_Thenar in the project' in str(error) and not did['saved'] and not did['built'],(error,did)
+        for m in maps:m.rename(m.with_suffix('.off'))
+        did,error=run(content,'Thenar',wears=False)
+        assert isinstance(error,FileNotFoundError) and not did['saved'] and not did['built'],(error,did)
+        for m in maps:m.with_suffix('.off').rename(m)
+        fbx.write_bytes(kept[0]);fit.write_text(kept[1])
+        print('without the FBX only the skin of a hand already there changes')
         maps[1].write_bytes(b'another normal')
         did,error=run(content,'Thenar')
         assert isinstance(error,RuntimeError) and 'different picture' in str(error) and not did['saved'] and not did['built'],(error,did)

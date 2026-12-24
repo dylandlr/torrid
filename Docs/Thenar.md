@@ -94,7 +94,7 @@ The import writes `/ThenarHands/Sleeve/SK_CuffsThenar` and takes its materials f
 python Tools/skin_detail.py <hand.npz> <Albedo.png> <Normal.png> <Roughness.png> Art/Rill/Thenar
 ```
 
-`hand.npz` holds the bind pose: `v`, `n`, `t`, `uv` by corner, and `bn`, `bp` for bone names with head and tail. `Albedo.png` is the shared skin colour, `Ember/Albedo`. With `SkinAlbedo`, `SkinNormal` and `SkinRoughness.png` in `Art/Rill/Thenar`, `ImportNacre.ps1 -Hand Thenar` puts them on `M_Thenar` under those names. The plain maps stay in the project. Take the three files away and import again to go back. Seen in Blender only.
+`hand.npz` holds the bind pose: `v`, `n`, `t`, `uv` by corner, and `bn`, `bp` for bone names with head and tail. `Albedo.png` is the shared skin colour, `Ember/Albedo`. With `SkinAlbedo`, `SkinNormal` and `SkinRoughness.png` in `Art/Rill/Thenar`, `ImportNacre.ps1 -Hand Thenar` puts them on `M_Thenar` under those names. If `SK_Thenar.fbx` is not in that folder, only the skin of the hand already in the project changes. The plain maps stay in the project. Take the three files away and import again to go back. Seen in Blender only.
 
 ## Checks
 
