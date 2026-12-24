@@ -15,7 +15,6 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
-#include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
@@ -345,9 +344,8 @@ namespace GunFX
                 // The Capstan fires six times a second, so each of its lights is weaker, or the street would flicker.
                 // Close to a wall it stays on this side of it, and is dimmer because it is nearer to the gun.
                 double Ahead=350;
-                FHitResult Hit;
-                FCollisionQueryParams Query(SCENE_QUERY_STAT(GunLight),false,Owner.Get());
-                if(auto* World=Glow->GetWorld();World && World->LineTraceSingleByChannel(Hit,From,From+Way*Ahead,ECC_Visibility,Query))Ahead=FMath::Max(25.,Hit.Distance*.5);
+                FVector Spot,Face;
+                if(Owner.IsValid() && Owner->ShotWall(From,From+Way*Ahead,Spot,Face))Ahead=FMath::Max(25.,(Spot-From).Size()*.5);
                 LitAge=0;LitPeak=(G?4.5:64.)*LitGain*(.4+.6*Ahead/350);
                 Glow->SetWorldLocation(From+Way*Ahead);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
             }
