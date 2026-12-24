@@ -96,7 +96,8 @@ class Hand:
         """How much of each joint's shape and of the fist's the rebuilt hand shows in this pose. FlexHand.inl does the same in the game."""
         bend = {}
         for n, (a, p) in self.ways.items(): now = D[self.bones[self.parent[self.at[n + self.side]]]][:3, :3].T @ D[n + self.side][:3, :3] @ a; bend[n] = np.degrees(np.arctan2(now @ p, now @ a))
-        return {**{'roll_' + n: max(v, 0) / 105 for n, v in bend.items() if n[-1] != '1'}, 'fist': float(np.clip((np.mean([bend[f + '_01'] for f in FINGERS]) - 45) / 45, 0, 1.15))}
+        shut = np.clip((min(bend[f + '_02'] for f in FINGERS) - 45) / 45, 0, 1)                         # a grip bends the knuckles too: only four closed fingers make a fist
+        return {**{'roll_' + n: max(v, 0) / 105 for n, v in bend.items() if n[-1] != '1'}, 'fist': float(np.clip((np.mean([bend[f + '_01'] for f in FINGERS]) - 45) / 45, 0, 1.15) * shut)}
     def across(self, bone):
         m = self.rest[self.at[bone + self.side]]; a = np.cross(m[:3, 1], (0, 0, 1)); return a / np.linalg.norm(a)
     def deltas(self, joints):
