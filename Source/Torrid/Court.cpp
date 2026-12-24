@@ -44,7 +44,7 @@ namespace Court
     }
 
     // The Dryhand's cloth, dyed and faded. Linear, over the slate blue it was painted in.
-    const FLinearColor Dyes[]={{1,1,1},{2.3f,1.35f,.5f},{2.2f,.72f,.55f},{.62f,.46f,.38f},{1.05f,1.35f,.72f},{2.4f,2.f,1.65f}};
+    const FLinearColor Dyes[]={{1.5f,1.6f,1.7f},{3.9f,2.2f,.7f},{3.9f,.95f,.7f},{.75f,.6f,.52f},{1.5f,2.3f,1.1f},{3.9f,3.3f,2.8f}};
 
     // One body in the packet, 22 walkers in the street. Weld the corners once and dress everyone in the result.
     void Dress(ATidePawn* A,const FString& Part,const TArray<float>& Buffer,UMaterialInterface* Cloth)
@@ -88,10 +88,10 @@ namespace Court
         Colors.SetNum(V.Num());
         for(int32 Who=0;Who<VeyResidents;++Who)
         {
-            // Neighbours on the round never share a coat. Stored at half strength,
-            // because a vertex colour stops at one; M_Dryhand doubles it.
+            // Neighbours on the round never share a coat. Stored at quarter strength,
+            // because a vertex colour stops at one; M_Dryhand multiplies it back.
             const FLinearColor Tint=Dyes[Who%UE_ARRAY_COUNT(Dyes)];
-            for(int32 I=0;I<V.Num();++I)Colors[I]=FMath::Lerp(FLinearColor::White,Tint,Dye[I])*.5f;
+            for(int32 I=0;I<V.Num();++I)Colors[I]=FMath::Lerp(FLinearColor::White,Tint,Dye[I])*.25f;
             auto& C=A->Shapes.FindOrAdd(FString::Printf(TEXT("Win%d%s"),Who,*Part));
             if(C)continue;
             C=New<UProceduralMeshComponent>(A,FVector::ZeroVector);

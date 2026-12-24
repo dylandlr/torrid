@@ -1,6 +1,6 @@
 """Import the Dryhand's three pictures and build M_Dryhand in /Game/Winders. Touches nothing else.
 
-Vertex colour carries the coat's dye at half strength (white is .5), see Dress() in Court.cpp.
+Vertex colour carries the coat's dye at quarter strength (white is .25), see Dress() in Court.cpp.
 ORM: red = how much the eyes glow, green = roughness, blue = metal. The normal map is already green-down.
 """
 from pathlib import Path
@@ -19,7 +19,7 @@ for k, kind in (('B', TC.TC_BC7), ('N', TC.TC_NORMALMAP), ('ORM', TC.TC_MASKS)):
 m = mat.Material('M_Dryhand')
 B, N, ORM = (m.node('TextureSample', -1300, y, texture=maps[k]) for k, y in (('B', -500), ('N', 0), ('ORM', 400)))
 props(N, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_NORMAL); props(ORM, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_MASKS)
-dye = m.binary('Multiply', -900, -300, m.node('VertexColor', -1300, -250), 2.)
+dye = m.binary('Multiply', -900, -300, m.node('VertexColor', -1300, -250), 4.)
 cloth = m.node('Saturate', -400, -450); wire(m.binary('Multiply', -650, -450, B, dye), cloth)
 warm = m.binary('Multiply', -900, 700, B, m.rgb(-1300, 750, (1., .6, .27)))
 power = m.binary('Multiply', -900, 550, m.channel(ORM, -1050, 550, 'r'), m.node('ScalarParameter', -1300, 900, parameter_name='Glow', default_value=2.2))

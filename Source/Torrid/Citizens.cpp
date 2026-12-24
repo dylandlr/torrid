@@ -615,8 +615,9 @@ void ATidePawn::PoseCitizens(float Dt)
                 if(Bound) PoseHand(Bound->Get(),Rest,Side,Carry?35.+.42*Breath+1.25*Contact:Curl,Carry?0.:Express+.33*Assist);
             }
         }
-        // Every frame beside the player, 15 times a second down the street, and not at all past 45 metres.
-        if(Clockwork && (Metres<9. || (Metres<45. && FMath::FloorToInt(Now*15.)!=FMath::FloorToInt((Now-Dt)*15.))))
+        // Every frame beside the player, less often down the street, and not at all past 30 metres.
+        const double CoatHz=Metres<14.?20.:10.;
+        if(Clockwork && (Metres<5. || (Metres<30. && FMath::FloorToInt(Now*CoatHz)!=FMath::FloorToInt((Now-Dt)*CoatHz))))
             SwingCoat(Shapes.FindRef(Id+TEXT("Skirt")).Get(),WinderCoat,ThighLean[1],ThighLean[0]);
         if((WorkCue || StepCue) && Metres<9. && State==EPage::Walk && (Region || VisibleAcrossStreet(P.Base)))
         {
