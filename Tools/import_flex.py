@@ -10,6 +10,7 @@ import sys,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from materials import ED,TOOLS,props,save as keep
 src=Path(__file__).resolve().parents[1]/'Art/Rill/ThenarFlex'
+SHAPES={f'{n}_{s}' for s in 'RL' for n in ['fist']+[f'roll_{d}_0{j}' for d in('thumb','index','middle','ring','pinky') for j in(2,3)]}
 out='/ThenarHands/Flex';name='SK_ThenarFlex';target=out+'/'+name;BONES=79
 hand='/ThenarHands/Hand/SK_Thenar'
 verify='-checkflex' in ue.SystemLibrary.get_command_line().lower()
@@ -46,7 +47,7 @@ if not verify:
         props(opt,automated_import_should_detect_type=False,import_as_skeletal=True,import_mesh=True,import_animations=False,
             create_physics_asset=False,import_materials=False,import_textures=False,override_full_name=True,
             mesh_type_to_import=ue.FBXImportType.FBXIT_SKELETAL_MESH)
-        props(opt.get_editor_property('skeletal_mesh_import_data'),import_morph_targets=False,
+        props(opt.get_editor_property('skeletal_mesh_import_data'),import_morph_targets=True,
             normal_import_method=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS,
             convert_scene=True,convert_scene_unit=True,use_t0_as_ref_pose=False)
         TOOLS.import_asset_tasks([props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=out,destination_name=name,
@@ -66,4 +67,7 @@ for k,v in keys.items():assert cfg.get_editor_property(k)==v,k
 assert list(worn(mesh).values())==palm,worn(mesh)
 part=ue.SkeletalMeshComponent();part.set_skinned_asset_and_update(mesh)
 assert part.get_num_bones()==BONES,part.get_num_bones()
-ue.log('FLEX_OK '+target)
+have=[str(n) for n in mesh.get_all_morph_target_names()]
+missing=sorted(q for q in SHAPES if not any(n.endswith(q) for n in have))
+assert not missing,('Corrective shapes did not arrive',missing)
+ue.log('FLEX_OK %s, %d corrective shapes'%(target,len(have)))

@@ -3,7 +3,11 @@ from pathlib import Path
 import hashlib,json,shutil,tempfile
 from test_import_tessera import R,Thing,SkeletalMesh,Material,stand_in
 OUT='/ThenarHands/Flex/SK_ThenarFlex';BONE=OUT+'_Skeleton';HAND='/ThenarHands/Hand/SK_Thenar'
-def wear(path,skeleton,surface):return SkeletalMesh(path,skeleton=skeleton,materials=[Thing(material_slot_name='M_Thenar',material_interface=surface)])
+SHAPES=[f'{n}_{s}' for s in 'RL' for n in ['fist']+[f'roll_{d}_0{j}' for d in('thumb','index','middle','ring','pinky') for j in(2,3)]]
+class Shaped(SkeletalMesh):
+    names=SHAPES
+    def get_all_morph_target_names(self):return ['SK_ThenarFlex_'+n for n in self.names]
+def wear(path,skeleton,surface):return Shaped(path,skeleton=skeleton,materials=[Thing(material_slot_name='M_Thenar',material_interface=surface)])
 def project():return {HAND:wear(HAND,'bones',Material('/M/Skin'))}
 def run(assets,command='',bones=79,skeleton=None):
     def more(ue,materials,did):ue.SkeletalMeshComponent.return_value.get_num_bones.return_value=bones
@@ -28,5 +32,6 @@ if __name__=='__main__':
         did,error=run(project(),skeleton=Thing('/Game/Workshop/FirstPerson/Bones'));assert 'Refused' in str(error) and not did['saved']
         a=project();shared=Thing('/ThenarHands/Hand/Bones');a[HAND].props['skeleton']=shared;did,error=run(a,skeleton=shared);assert 'shared skeleton' in str(error)
         did,error=run(project(),bones=51);assert isinstance(error,AssertionError)
+        Shaped.names=SHAPES[:-1];did,error=run(project());assert isinstance(error,AssertionError) and SHAPES[-1] in str(error);Shaped.names=SHAPES
         did,error=run(project(),'-CheckFlex');assert error and not did['saved']
     print('PASS import_flex.py')

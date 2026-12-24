@@ -6,6 +6,8 @@ hand_score.py marks it. Three things change against the Thenar hand it starts fr
            depth at each joint, each finger is centred on its bones. Nothing moves below the heel of the hand.
   weights  every joint of a finger gets a ramp of its own, and the skin beside the index's knuckle no longer hangs on the thumb.
   helpers  a bone in each joint takes half the joint's turn and moves out of the bend. Without it a bent joint caves in.
+Then learn() lays the shape on top that was fitted to photographs of real hands, with a corrective shape for each bent joint and
+one for the closed fist (Docs/HandStudy.md, "Photographs"). That data stays out of the repository.
 """
 import numpy as np
 from scipy.interpolate import PchipInterpolator
@@ -19,6 +21,10 @@ THUMB=22.1                                        # breadth at the thumb's end j
 WIDEN=.155                                        # how much the palm grows sideways at the knuckles
 RAMP=((.9,.7),(.65,.5),(.55,.45))                 # half the length of a joint's bend over the back and over the palm side, cm: knuckle, middle, end
 PUSH=(.08,.30,.04)                                # how far a helper moves out of a bend of 90 degrees, cm. The thumb's do not.
+# The same for every digit after the photographs, knuckle to end joint. FlexHand.inl holds these numbers too.
+PUSHED=dict(thumb=(0.,0.,-.001),index=(-.037,.241,.032),middle=(.028,.251,.045),ring=(-.037,.247,.041),pinky=(-.094,.280,.024))
+FULL=105.                                         # the bend at which a joint's corrective shape is whole, degrees. The fist's is whole at 90.
+ROLLS=[(d,j) for d in FINGERS for j in(1,2)]+[('thumb',1),('thumb',2)]
 HEEL=33.                                          # skin below this Y stays: the sleeve is fitted to it
 def unit(a):return a/np.linalg.norm(a)
 def ease(t):t=np.clip(t,0,1);return t*t*(3-2*t)
@@ -44,9 +50,26 @@ def helper(R,along,push):
     """What a helper bone does when its joint turns by R, in the parent's frame: half the turn, and a step out of the bend.
     along is the bone past the joint. FlexHand.inl does the same in the game."""
     ax,deg=split(R);turned=R@along;t=np.arccos(np.clip(along@turned,-1,1));return rot(ax,deg/2),push*np.sin(t/2)*(along-turned)
+def bent(R,along,palm):
+    """how far a turn takes a digit towards the palm, degrees. palm is the way out of the palm, both in the frame above the joint."""
+    n=unit(palm-along*(palm@along));t=R@along;return np.degrees(np.arctan2(t@n,t@along))
+def share(deg):return max(deg,0.)/FULL
+def closed(knuckles):return float(np.clip(np.mean(knuckles)/90,0,1.15))
 class Hand:
-    """v, f, W (weights), g (their bones), P (the four joints of each digit, tip last), push (helper name to cm)"""
-    def __init__(s,v,f,W,g,P,push=None):s.v,s.f,s.W,s.g,s.P,s.push=v.copy(),f,W.copy(),list(g),{d:np.array(p,float) for d,p in P.items()},dict(push or {})
+    """v, f, W (weights), g (their bones), P (the four joints of each digit, tip last), push (helper name to cm),
+    extra: corrective shapes, (digit, joint) or 'fist' to what they add to v"""
+    def __init__(s,v,f,W,g,P,push=None,extra=None):s.v,s.f,s.W,s.g,s.P,s.push,s.extra=v.copy(),f,W.copy(),list(g),{d:np.array(p,float) for d,p in P.items()},dict(push or {}),dict(extra or {})
+    def palm(s):
+        """the way out of the palm, by the joints alone, as the game finds it"""
+        k=[s.P[d][0] for d in FINGERS];n=unit(np.cross(k[0]-k[3],s.P['middle'][1]-k[1]));return n*np.sign((s.P['thumb'][2]-np.mean(k,0))@n)
+    def amounts(s,A):
+        n=s.palm();b=lambda d,j:bent(s.turn(d,A[d][j]),s.along(d,j),n);o={(d,j):share(b(d,j)) for d,j in ROLLS};o['fist']=closed([b(d,0) for d in FINGERS]);return o
+    def rest(s,A):
+        v=s.v
+        if s.extra:
+            q=s.amounts(A)
+            for k,D in s.extra.items():v=v+q[k]*D
+        return v
     def hinge(s,d):
         if d=='thumb':return np.array([1.,0,0])
         u=s.P[d][1]-s.P[d][0];return np.array([u[1],-u[0],0])/np.hypot(u[0],u[1])
@@ -64,7 +87,7 @@ class Hand:
                 t=R@(p-r@p)+t;R=R@r;out[f'{d}_0{j+1}.R']=(R,t)
         return out
     def pose(s,A,pick=None):
-        v,W=(s.v,s.W) if pick is None else (s.v[pick],s.W[pick]);B=s.bones(A);o=np.zeros_like(v)
+        v=s.rest(A);v,W=(v,s.W) if pick is None else (v[pick],s.W[pick]);B=s.bones(A);o=np.zeros_like(v)
         for k,n in enumerate(s.g):
             q=W[:,k]>0
             if q.any():R,t=B.get(n,(np.eye(3),np.zeros(3)));o[q]+=W[q,k,None]*(v[q]@R.T+t)
@@ -169,3 +192,10 @@ def weights(H):
     # Four bones a vertex. Taking the fifth off all of them first leaves no jump where the choice changes; a plain cut left pits.
     names=list(C);W=np.column_stack([C[n] for n in names]);W=np.maximum(W-np.maximum(np.sort(W,1)[:,-5],.002)[:,None],0)
     return Hand(v,H.f,W/W.sum(1,keepdims=True),names,P,push)
+def learn(H,file):
+    """The hand with what the photographs taught: same vertices, faces and weights."""
+    with np.load(file,allow_pickle=False) as z:
+        assert z['v'].shape==H.v.shape and np.abs(z['start']-H.v).max()<1e-3,'The learned shape belongs to another hand'
+        P={d:z['P_'+d] for d in DIGITS};extra={k:z['roll'][i].astype(float) for i,k in enumerate(ROLLS)};extra['fist']=z['fist'].astype(float);v=z['v'].astype(float)
+    low=H.v[:,1]<=HEEL;assert np.abs(v-H.v)[low].max()<1e-5 and all(np.abs(D[low]).max()<1e-5 for D in extra.values()),'The learned shape moves skin under the sleeve'
+    return Hand(v,H.f,H.W,H.g,P,{n:PUSHED[n[4:-5]][int(n[-3])-1] for n in H.push},extra)

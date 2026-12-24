@@ -1,6 +1,6 @@
 # Wearing SK_ThenarFlex
 
-For the first-person branch (PR 26), read at `3dfaf37`. None of this has been compiled in Unreal.
+For the first-person branch (PR 26), read at `3dfaf37`. The version before the corrective shapes compiled there. This one has not been compiled in Unreal.
 
 ## `HandStudy.inl`, four additions
 
@@ -25,21 +25,23 @@ Anything that sets a material on `Body`, or draws it another way, has to do the 
 
 ## `ViewHands.h`, new angles
 
-Fitted from the present ones, so the shapes stay alike. The handle stays where it is.
+Fitted to photographs (fist) and measured grips (hilt) together with the mesh's corrective shapes. Do not use them with the older ThenarFlex. The handle stays where it is.
 
 ```cpp
 // Fist
-{{-3,9,-31},{25,-1,-7},{12,23,-13}},
-{{81,-2,-15},{109,0,2},{53,0,0}},
-{{84,-1,-10},{118,0,2},{56,0,0}},
-{{84,-1,-3},{114,0,3},{51,0,0}},
-{{75,-2,9},{109,0,-2},{45,0,0}},
+{{-9,16,-52},{28,3,-13},{14,25,-14}},
+{{74,2,-14},{115,0,3},{48,0,0}},
+{{81,3,-7},{116,0,2},{61,0,0}},
+{{98,3,-2},{101,0,3},{57,0,0}},
+{{98,3,5},{95,0,-2},{52,0,0}},
 // Hilt
-{{7,1,-48},{33,-6,-9},{11,24,-12}},
-{{53,2,-14},{66,0,2},{43,0,0}},
-{{67,1,-7},{81,0,3},{40,0,0}},
-{{67,0,-1},{78,0,4},{34,0,0}},
-{{59,0,10},{63,0,-1},{30,0,0}},
+{{-1,-8,-52},{29,-4,-23},{11,26,-16}},
+{{56,8,-11},{60,0,0},{45,0,0}},
+{{68,2,-5},{66,0,0},{43,0,0}},
+{{72,-2,-1},{62,0,0},{49,0,0}},
+{{67,-2,7},{57,0,0},{43,0,0}},
 ```
 
 In the grip the thumb now lies across the handle in front of the index and middle finger. The snug fist of the run and the open hand's own thumb (`Lay`) were not refitted.
+
+The mesh now has 22 morph targets that `FFlexWear` drives through `MorphTargetWeights`. The skin material needs **Used with Morph Targets**.

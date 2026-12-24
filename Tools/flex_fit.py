@@ -2,15 +2,15 @@
 
     TORRID_FLEX=<folder> python flex_fit.py      (Blender 5 or its Python module, about 40 s)
 
-Reads Art/Rill/Thenar/Hands.blend, writes SK_ThenarFlex.fbx, Fit.json and Hands.blend to Art/Rill/ThenarFlex or TORRID_FLEX.
-hand_flex.py holds the shape. The mesh keeps Thenar's vertices, faces, UVs, material and 51 bones; the knuckles sit up to 4 mm
-further out and 28 helper bones are new. In the game it follows the plain hand by bone name (FlexHand.inl), so no clip changes.
+Reads Art/Rill/Thenar/Hands.blend and the learned shape Art/Rill/ThenarPhoto/Photo.npz (or TORRID_PHOTO, or - for none), writes SK_ThenarFlex.fbx, Fit.json and Hands.blend to Art/Rill/ThenarFlex or TORRID_FLEX.
+hand_flex.py holds the shape. The mesh keeps Thenar's vertices, faces, UVs, material and 51 bones; the knuckles sit up to 5 mm
+further out, 28 helper bones and 11 corrective shapes a hand are new. In the game it follows the plain hand by bone name (FlexHand.inl), so no clip changes.
 """
 import bpy,os,sys,json,hashlib,numpy as np
 from pathlib import Path
 from mathutils import Matrix,Vector
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'Tools'))
-from hand_flex import Hand,DIGITS,shape,weights,helper,unit
+from hand_flex import Hand,DIGITS,ROLLS,shape,weights,helper,unit,learn,bent,share,closed,FINGERS
 JOINTS=('{}_01.R','{}_02.R','{}_03.R','tip_{}.R')
 def read(rig,obj):
     """The right hand of a two-handed mesh: its first half of the vertices."""
@@ -18,9 +18,12 @@ def read(rig,obj):
     f=np.array([p.vertices[:] for p in m.polygons]);f=f[(f<n).all(1)];names=[g.name for g in obj.vertex_groups];W=np.zeros((n,len(names)))
     for q in m.vertices[:n]:
         for a in q.groups:W[q.index,a.group]=a.weight
+    K=m.shape_keys;extra={}
+    if K:
+        for k in [*ROLLS,'fist']:q=np.empty(6*n);K.key_blocks[key(k,'R')].data.foreach_get('co',q);extra[k]=q.reshape(-1,3)[:n]-v[:n]
     keep=[i for i,x in enumerate(names) if x.endswith('.R')];assert np.allclose(W[:,keep].sum(1),1,atol=1e-4)
     return Hand(v[:n],f,W[:,keep],[names[i] for i in keep],{d:[rig.data.bones[j.format(d)].head_local[:] for j in JOINTS] for d in DIGITS},
-        {b.name:b['push'] for b in rig.data.bones if b.name.startswith('mid_') and b.name.endswith('.R')})
+        {b.name:b['push'] for b in rig.data.bones if b.name.startswith('mid_') and b.name.endswith('.R')},extra)
 def solve(rig,H):
     """Set the helper bones of both hands from the finger joints as posed now. FlexHand.inl does this in the game."""
     for b in rig.data.bones:
@@ -30,11 +33,24 @@ def solve(rig,H):
         up=rig.pose.bones[c.parent.name];R=np.array((up.matrix@c.parent.matrix_local.inverted()).inverted()@q.matrix@c.matrix_local.inverted())[:3,:3]
         flip=np.array((1. if side=='R' else -1.,1,1));along=H.along(d,j-1)*flip;p=H.P[d][j-1]*flip;h,o=helper(R,along,b['push']);M=np.eye(4);M[:3,:3]=h;M[:3,3]=p+o-h@p
         rig.pose.bones[b.name].matrix_basis=b.matrix_local.inverted()@Matrix(M)@b.matrix_local
+def key(k,side):return f'{k if isinstance(k,str) else "roll_%s_0%d"%(k[0],k[1]+1)}_{side}'
+def amounts(rig,H):
+    """How much of each corrective shape both hands need as posed now. FlexHand.inl does this in the game."""
+    n=H.palm();out={}
+    for side,flip in(('R',np.ones(3)),('L',np.array((-1.,1,1)))):
+        def bend(d,j):
+            c=rig.data.bones[f'{d}_0{j+1}.{side}'];q=rig.pose.bones[c.name];up=rig.pose.bones[c.parent.name];R=np.array((up.matrix@c.parent.matrix_local.inverted()).inverted()@q.matrix@c.matrix_local.inverted())[:3,:3]
+            return bent(R,H.along(d,j)*flip,n*flip)
+        out.update({(k,side):share(bend(*k)) for k in ROLLS});out['fist',side]=closed([bend(d,0) for d in FINGERS])
+    return out
+def correct(rig,obj,H):
+    if obj.data.shape_keys:
+        for k,a in amounts(rig,H).items():obj.data.shape_keys.key_blocks[key(*k)].value=a
 def main():
     src=root/'Art/Rill/Thenar/Hands.blend';out=Path(os.environ.get('TORRID_FLEX',root/'Art/Rill/ThenarFlex'));assert not out.exists(),f'{out} already exists. Move it aside, then run this again.'
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False,use_scripts=False);scene=bpy.context.scene;rig=bpy.data.objects['Armature'];obj=bpy.data.objects['SK_Thenar'];mesh=obj.data
-    old=read(rig,obj);new=weights(shape(old));n=len(new.v);moved=np.linalg.norm(new.v-old.v,axis=1);joint=max(np.abs(new.P[d]-old.P[d]).max() for d in DIGITS)
+    photo=os.environ.get('TORRID_PHOTO',root/'Art/Rill/ThenarPhoto/Photo.npz');old=read(rig,obj);new=weights(shape(old));new=new if str(photo)=='-' else learn(new,photo);n=len(new.v);moved=np.linalg.norm(new.v-old.v,axis=1);joint=max(np.abs(new.P[d]-old.P[d]).max() for d in DIGITS)
     out.mkdir(parents=True)
     rig.animation_data.action=None;rig.data.pose_position='REST';bpy.context.view_layer.objects.active=rig
     for o in bpy.context.selected_objects:o.select_set(False)
@@ -57,6 +73,12 @@ def main():
         for side,first in(('R',0),('L',n)):
             g=obj.vertex_groups.get(name[:-1]+side) or obj.vertex_groups.new(name=name[:-1]+side)
             for i in np.flatnonzero(new.W[:,k]):g.add([int(i)+first],float(new.W[i,k]),'REPLACE')
+    if new.extra:
+        obj.shape_key_add(name='Basis',from_mix=False)
+        for k,D in new.extra.items():
+            D=np.where(np.linalg.norm(D,axis=1)[:,None]<.0005,0,D)
+            for side,q in(('R',np.vstack([new.v+D,new.v*[-1,1,1]])),('L',np.vstack([new.v,(new.v+D)*[-1,1,1]]))):
+                b=obj.shape_key_add(name=key(k,side),from_mix=False);b.slider_max=2.;b.data.foreach_set('co',q.astype('f4').ravel());b.value=0.
     if mesh.has_custom_normals:mesh.attributes.remove(mesh.attributes['custom_normal'])
     mesh.polygons.foreach_set('use_smooth',[True]*len(mesh.polygons));mesh.update();bpy.context.view_layer.update()
     rig.select_set(True);obj.select_set(True);fbx=out/'SK_ThenarFlex.fbx'
@@ -64,7 +86,7 @@ def main():
         axis_forward='Y',axis_up='Z',object_types={'ARMATURE','MESH'},primary_bone_axis='Y',secondary_bone_axis='X',add_leaf_bones=False,use_armature_deform_only=True,
         armature_nodetype='NULL',use_mesh_modifiers=False,mesh_smooth_type='FACE',use_triangles=True,prioritize_active_color=True,use_tspace=True,colors_type='SRGB',embed_textures=False,path_mode='STRIP',bake_anim=False)
     (out/'Fit.json').write_text(json.dumps(dict(source=sha(src),fbx=sha(fbx),vertices=2*n,triangles=len(mesh.polygons),bones=sum(b.use_deform for b in rig.data.bones),max_shift_mm=round(float(moved.max()*10),2),joint_shift_mm=round(float(joint*10),2),
-        joints={d:new.P[d].round(4).tolist() for d in DIGITS},push=new.push),indent=1))
+        joints={d:new.P[d].round(4).tolist() for d in DIGITS},push=new.push,shapes=[key(k,side) for k in new.extra for side in 'RL']),indent=1))
     rig.data.pose_position='POSE';bpy.ops.wm.save_as_mainfile(filepath=str(out/'Hands.blend'),compress=True)
     print('FLEX',sum(b.use_deform for b in rig.data.bones),'bones, skin moved up to %.1f mm, joints %.1f mm'%(moved.max()*10,joint*10),sha(fbx)[:8],flush=True)
 if __name__=='__main__':main()

@@ -8,7 +8,7 @@ import bpy,sys,json,numpy as np
 from pathlib import Path
 from scipy.spatial import cKDTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from flex_fit import read,solve
+from flex_fit import read,solve,amounts
 from hand_flex import DIGITS,normals
 def inside(a,b,n):
     """depth of points a under the skin b, cm"""
@@ -29,8 +29,9 @@ if __name__=='__main__':
             S.frame_set(frame)
             if flex:solve(rig,H);bpy.context.view_layer.update()
             B={b.name:np.array(b.matrix@b.bone.matrix_local.inverted()) for b in rig.pose.bones}
+            more=amounts(rig,H) if H.extra else {}
             for side,flip in(('R',np.ones(3)),('L',np.array((-1.,1,1)))):
-                v=np.zeros_like(H.v);r=H.v*flip
+                v=np.zeros_like(H.v);r=(H.v+sum(more[k,side]*D for k,D in H.extra.items()))*flip
                 for k,g in enumerate(H.g):
                     q=H.W[:,k]>0
                     if q.any():M=B[g[:-1]+side];v[q]+=H.W[q,k,None]*(r[q]@M[:3,:3].T+M[:3,3])

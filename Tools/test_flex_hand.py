@@ -4,7 +4,7 @@ import subprocess,tempfile
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 import test_wrist_twist as wrist
-from hand_flex import helper,unit,PUSH
+from hand_flex import helper,unit,bent,share,closed,PUSHED,ROLLS,FINGERS
 R=Path(__file__).resolve().parents[1];DIGITS=('thumb','index','middle','ring','pinky')
 def swap(text,*pairs):
     for a,b in pairs:assert text.count(a)==1,a;text=text.replace(a,b)
@@ -12,12 +12,14 @@ def swap(text,*pairs):
 def fixture():
     head,_=wrist.FIXTURE.split('#include "WristTwist.inl"')
     head=swap(head,('    FVector()=default;','    FVector()=default;\n    static const FVector ZeroVector;\n    double Size()const{return std::sqrt(X*X+Y*Y+Z*Z);}'),
-        ('    FVector T,S=FVector(1,1,1);','    FVector T,S=FVector(1,1,1);\n    static const FTransform Identity;'),
+        ('    FVector T,S=FVector(1,1,1);','    FVector T,S=FVector(1,1,1);\n    static const FTransform Identity;\n    FTransform operator*(const FTransform& Up)const{return {(Up.Q*Q).GetNormalized(),Up.Q.RotateVector(T)+Up.T};}'),
+        ('    FQuat()=default;','    FQuat()=default;\n    static const FQuat Identity;'),
+        ('struct FMath\n{','constexpr double UE_DOUBLE_PI=3.141592653589793;\nstruct FMath\n{\n    static double Max(double A,double B){return A>B?A:B;}\n    static double Clamp(double V,double A,double B){return V<A?A:V>B?B:V;}'),
         ('    T& operator[](int32 I){return V.at(I);}','    T& operator[](int32 I){return V.at(I);}\n    void SetNum(int32 N){V.resize(N);}\n    auto begin()const{return V.begin();}\n    auto end()const{return V.end();}'),
         ('    int32 GetNum()const{return Pose.Num();}','    int32 GetNum()const{return Pose.Num();}\n    FName GetBoneName(int32 I)const{return FName(Names.at(I).c_str());}'),
         ('struct FName\n','struct FString\n{\n    std::string S;\n    const char* operator*()const{return S.c_str();}\n    template<class... A> static FString Printf(const char* F,A... Rest){char B[200];std::snprintf(B,200,F,Rest...);return {B};}\n};\nconstexpr int32 INDEX_NONE=-1;\nstruct FName\n'))
     body=(R/'Source/Torrid/FlexHand.inl').read_text().split('// Puts SK_ThenarFlex')[0]
-    return head+'const FVector FVector::ZeroVector(0,0,0);\nconst FTransform FTransform::Identity={FQuat(0,0,0,1),FVector(0,0,0)};\n'+body+r'''
+    return head+'const FVector FVector::ZeroVector(0,0,0);\nconst FTransform FTransform::Identity={FQuat(0,0,0,1),FVector(0,0,0)};\nconst FQuat FQuat::Identity(0,0,0,1);\n'+body+r'''
 static FTransform Read()
 {
     FTransform X;std::cin>>X.T.X>>X.T.Y>>X.T.Z>>X.Q.X>>X.Q.Y>>X.Q.Z>>X.Q.W;return X;
@@ -37,6 +39,7 @@ int main()
         TArray<FTransform> Led,Out;for(int32 I=0;I<Hands.GetNum();++I)Led.V.push_back(Read());
         Out.SetNum(Flex.GetNum());Hand.Follow(Led,Out);
         for(const auto& X:Out.V)std::printf("%.17g %.17g %.17g %.17g %.17g %.17g %.17g\n",X.T.X,X.T.Y,X.T.Z,X.Q.X,X.Q.Y,X.Q.Z,X.Q.W);
+        if(Ok)for(int32 S=0;S<2;++S){float W[FFlexBones::Shapes];Hand.Share(Led,S,W);for(float Q:W)std::printf("%.9g ",Q);std::printf("\n");}
     }
 }
 '''
@@ -73,19 +76,25 @@ if __name__=='__main__':
         A,B=skeletons();rest=local(*A[1:]);poses=[rest]
         for size in(20,60,110,150):
             for _ in range(8):poses.append([(p+rng.normal(0,.05,3),Rot.from_rotvec(np.radians(size)*rng.uniform(.2,1)*unit(rng.normal(size=3)))*t) for p,t in rest])
-        ok,rows=ask(exe,A,B,poses);assert ok,'Bind refused a good pair';n=len(B[0]);worst=0;most=0
+        ok,rows=ask(exe,A,B,poses);assert ok,'Bind refused a good pair';n=len(B[0]);worst=0;most=0;many=0
         # the rest pose comes back untouched
         for i,(p,t) in enumerate(local(*B[1:])):x=np.array(rows[i].split(),float);assert np.abs(x[:3]-p).max()<1e-9 and (Rot.from_quat(x[3:])*t.inv()).magnitude()<1e-7,B[0][i]
         for k,pose in enumerate(poses):
-            got=[(x[:3],Rot.from_quat(x[3:])) for x in (np.array(r.split(),float) for r in rows[k*n:k*n+n])];have=world(B[1],got)
+            m=n+2;got=[(x[:3],Rot.from_quat(x[3:])) for x in (np.array(r.split(),float) for r in rows[k*m:k*m+n])];have=world(B[1],got)
             for i,name in enumerate(B[0]):
                 if not name.startswith('mid_'):
                     j=A[0].index(name);want=local(*B[1:])[i][0]-rest[j][0]+pose[j][0];assert np.abs(got[i][0]-want).max()<1e-9 and (got[i][1]*pose[j][1].inv()).magnitude()<1e-7;continue
                 # hand_flex.py works in bind space: carry its answer through the parent's movement
                 j=B[0].index(name[4:]);u=B[1][j];d=name[4:-5];J=int(name[-3])-1;Q=have[u][1]*B[3][u].inv();turn=(Q.inv()*have[j][1]*B[3][j].inv()).as_matrix()
-                a,b=(j,B[0].index(f'{d}_0{J+2}{name[-2:]}')) if J<2 else (u,j);h,o=helper(turn,unit(B[2][b]-B[2][a]),0. if d=='thumb' else PUSH[J])
+                a,b=(j,B[0].index(f'{d}_0{J+2}{name[-2:]}')) if J<2 else (u,j);h,o=helper(turn,unit(B[2][b]-B[2][a]),PUSHED[d][J])
                 worst=max(worst,np.abs(have[j][0]+Q.apply(o)-have[i][0]).max());most=max(most,np.linalg.norm(o));err=(Q*Rot.from_matrix(h)*B[3][i]*have[i][1].inv()).magnitude();assert err<1e-6,(name,err)
-        assert worst<1e-9 and most>.3,(worst,most)
+            # the corrective shapes, from the same joints
+            for s,side in enumerate('LR'):
+                at=lambda d,j:B[0].index(f'{d}_0{j+1}_{side}');K=[B[2][at(d,0)] for d in FINGERS];out=unit(np.cross(K[0]-K[3],B[2][at('middle',1)]-K[1]));out=out*np.sign((B[2][at('thumb',2)]-np.mean(K,0))@out)
+                def bend(d,j):
+                    i=at(d,j);u=B[1][i];Q=have[u][1]*B[3][u].inv();a,b=(i,at(d,j+1)) if j<2 else (u,i);return bent((Q.inv()*have[i][1]*B[3][i].inv()).as_matrix(),unit(B[2][b]-B[2][a]),out)
+                want=[share(bend(d,j)) for d,j in ROLLS]+[closed([bend(d,0) for d in FINGERS])];have_=np.array(rows[k*m+n+s].split(),float);assert np.abs(have_-want).max()<1e-5,(k,side,have_,want);many=max(many,max(want))
+        assert worst<1e-9 and most>.25 and many>.9,(worst,most,many)
         # A mesh that isn't this hand's is refused.
         for change in('gone','far','stray','parent'):
             C=[list(B[0]),list(B[1]),B[2].copy(),list(B[3])]
@@ -94,4 +103,4 @@ if __name__=='__main__':
             if change=='stray':C[0].append('stray');C[1].append(0);C[2]=np.vstack([C[2],(1,1,1)]);C[3].append(C[3][0])
             if change=='parent':C[1][-1]=0
             ok,_=ask(exe,A,C,[rest]);assert not ok,change
-    print('PASS FlexHand.inl: helpers match hand_flex.py on',len(poses),'poses, largest step %.2f cm'%most)
+    print('PASS FlexHand.inl: helpers and corrective shapes match hand_flex.py on',len(poses),'poses, largest step %.2f cm'%most)

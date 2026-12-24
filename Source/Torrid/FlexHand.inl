@@ -1,6 +1,7 @@
 // The first-person hands with joints that keep their shape. SK_ThenarFlex carries the hands' 51 bones and 28 more, one in each
 // finger joint. Those are not on the hands' own skeleton, so the plain hand stays as the unseen leader: every pose, clip and
 // prop works on it as before, and this mesh follows by bone name. Tools/hand_flex.py is the same rule in Python.
+// Each hand also has 11 corrective shapes, fitted to photographs of real hands: ten joints and the closed fist.
 struct FFlexBones
 {
     struct FPlace
@@ -15,8 +16,12 @@ struct FFlexBones
     int32 Lead=0;
     bool Ready=false;
 
-    // How far a helper moves out of a bend of 90 degrees, in cm: knuckle, middle joint, end joint. PUSH in hand_flex.py.
-    static constexpr double Push[3]={.08,.30,.04};
+    // How far a helper moves out of a bend of 90 degrees, in cm: knuckle, middle joint, end joint. PUSHED in hand_flex.py.
+    static constexpr double Push[5][3]={{0.,0.,-.001},{-.037,.241,.032},{.028,.251,.045},{-.037,.247,.041},{-.094,.280,.024}};
+    // One joint whose bend drives a shape: its lead bone, its rest turn, the digit past it and the way out of the palm, in the frame above it.
+    struct FBend{int32 Lead=INDEX_NONE;FQuat Rest=FQuat::Identity;FVector Along=FVector::ZeroVector,Palm=FVector::ZeroVector;};
+    static constexpr int32 Joints=14,Shapes=11;      // a hand: thumb 2 and 3, then knuckle, middle and end joint of each finger
+    FBend Bends[2][Joints];
 
     bool Bind(const FReferenceSkeleton& Hands,const FReferenceSkeleton& Flex)
     {
@@ -34,7 +39,7 @@ struct FFlexBones
             // The knuckles sit a little further out than the plain hand's, everything else where it was.
             Places[I].Lead=Bone;
             Places[I].Shift=Rest[I].GetTranslation()-From[Bone].GetTranslation();
-            if(!(Places[I].Shift.Size()<.6))return false;
+            if(!(Places[I].Shift.Size()<.8))return false;
         }
         int32 Shared=0,Helpers=0;
         for(const FPlace& P:Places)if(P.Lead!=INDEX_NONE)++Shared;
@@ -46,13 +51,53 @@ struct FFlexBones
             const int32 Bone=Flex.FindBoneIndex(Named(TEXT("mid_"),J)),Joint=Flex.FindBoneIndex(Named(TEXT(""),J)),End=Flex.FindBoneIndex(Named(TEXT(""),J<2?J+1:J));
             if(Bone<0||Joint<0||End<0||Places[Bone].Lead!=INDEX_NONE||Flex.GetParentIndex(Bone)!=Flex.GetParentIndex(Joint))return false;
             FPlace& P=Places[Bone];
-            P.Lead=Places[Joint].Lead;P.Helper=true;P.JointRest=Rest[Joint];P.From=From[P.Lead].GetTranslation();P.Push=D?Push[J]:0.;
+            P.Lead=Places[Joint].Lead;P.Helper=true;P.JointRest=Rest[Joint];P.From=From[P.Lead].GetTranslation();P.Push=Push[D][J];
             // The way the digit runs past the joint, in the frame above it. There is no bone at the finger's tip, so the end joint goes by the bone before it.
             P.Along=(J<2?Rest[Joint].GetRotation().RotateVector(Rest[End].GetTranslation()):Rest[Joint].GetTranslation()).GetSafeNormal();
             if(P.Along.IsNearlyZero()||!((Rest[Bone].GetTranslation()-Rest[Joint].GetTranslation()).Size()<.01))return false;
+            FBend& B=Bends[S][D?D*3-1+J:J-1];
+            B.Lead=P.Lead;B.Rest=P.JointRest.GetRotation();B.Along=P.Along;
             ++Helpers;
         }
+        for(int32 S=0;S<2;++S)if(!FindPalm(Flex,S))return false;
         return Ready=Shared+Helpers==Count;
+    }
+    // The way out of the palm, from the joints alone: square to the knuckles and the fingers, on the side the thumb lies.
+    bool FindPalm(const FReferenceSkeleton& Flex,int32 S)
+    {
+        const auto& Rest=Flex.GetRefBonePose();
+        TArray<FTransform> World;World.SetNum(Flex.GetNum());
+        for(int32 I=0;I<Flex.GetNum();++I){const int32 Up=Flex.GetParentIndex(I);World[I]=Up<0?Rest[I]:Rest[I]*World[Up];}
+        const TCHAR* Digits[]={TEXT("thumb"),TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky")};
+        auto Joint=[&](int32 D,int32 J){return Flex.FindBoneIndex(FName(*FString::Printf(TEXT("%s_0%d_%s"),Digits[D],J+1,S?TEXT("R"):TEXT("L"))));};
+        FVector Knuckles=FVector::ZeroVector;
+        for(int32 D=1;D<5;++D)Knuckles=Knuckles+World[Joint(D,0)].GetTranslation()*.25;
+        FVector Out=FVector::CrossProduct(World[Joint(1,0)].GetTranslation()-World[Joint(4,0)].GetTranslation(),
+            World[Joint(2,1)].GetTranslation()-World[Joint(2,0)].GetTranslation()).GetSafeNormal();
+        if(FVector::DotProduct(World[Joint(0,2)].GetTranslation()-Knuckles,Out)<0.)Out=Out*-1.;
+        for(int32 D=0;D<5;++D)for(int32 J=D?0:1;J<3;++J)
+        {
+            FBend& B=Bends[S][D?D*3-1+J:J-1];
+            const FVector Local=World[Flex.GetParentIndex(Joint(D,J))].GetRotation().Inverse().RotateVector(Out);
+            B.Palm=(Local-B.Along*FVector::DotProduct(Local,B.Along)).GetSafeNormal();
+            if(B.Palm.IsNearlyZero())return false;
+        }
+        return true;
+    }
+    // How much of each corrective shape the pose needs. The order of a hand's shapes: middle and end joint of index, middle, ring
+    // and little finger, thumb 2 and 3, fist. A joint's shape is whole at 105 degrees, the fist's when the knuckles bend 90.
+    void Share(const TArray<FTransform>& Led,int32 S,float* Out)const
+    {
+        double Deg[Joints];
+        for(int32 K=0;K<Joints;++K)
+        {
+            const FBend& B=Bends[S][K];
+            const FVector Now=(Led[B.Lead].GetRotation()*B.Rest.Inverse()).GetNormalized().RotateVector(B.Along);
+            Deg[K]=FMath::Atan2(FVector::DotProduct(Now,B.Palm),FVector::DotProduct(Now,B.Along))*(180./UE_DOUBLE_PI);
+        }
+        for(int32 D=1;D<5;++D)for(int32 J=1;J<3;++J)Out[(D-1)*2+J-1]=float(FMath::Max(Deg[D*3-1+J],0.)/105.);
+        for(int32 J=0;J<2;++J)Out[8+J]=float(FMath::Max(Deg[J],0.)/105.);
+        Out[10]=float(FMath::Clamp((Deg[2]+Deg[5]+Deg[8]+Deg[11])/360.,0.,1.15));
     }
     // Led is the hands' finished local pose. Out becomes this mesh's, local too.
     void Follow(const TArray<FTransform>& Led,TArray<FTransform>& Out)const
@@ -81,6 +126,8 @@ struct FFlexWear
 {
     FFlexBones Bones;
     TWeakObjectPtr<UPoseableMeshComponent> Worn;
+    int32 Slot[2][FFlexBones::Shapes];                // where each shape's weight lies in the component's list
+    bool Shaped=false;
 
     // After the hands are registered.
     void Begin(AActor* Owner,UPoseableMeshComponent* Hands)
@@ -105,8 +152,26 @@ struct FFlexWear
         Skin->PrestreamTextures(30.f,false);
         // Not drawn, yet still visible to the code that asks: the sleeve and the props go by the plain hands.
         Hands->SetRenderInMainPass(false);Hands->SetRenderInDepthPass(false);Hands->SetVisibleInRayTracing(false);
-        Worn=Skin;
+        Worn=Skin;Shaped=Dress(Skin,Mesh);
+        if(!Shaped)UE_LOG(LogTemp,Error,TEXT("FLEX the corrective shapes are missing: joints will look hollow"));
         UE_LOG(LogTemp,Display,TEXT("FLEX hands on %d bones"),Mesh->GetRefSkeleton().GetNum());
+    }
+    // A poseable mesh has no call for morph targets. It draws the two lists of its base class, so they are filled here.
+    bool Dress(UPoseableMeshComponent* Skin,const USkeletalMesh* Mesh)
+    {
+        const TCHAR* Names[]={TEXT("roll_index_02"),TEXT("roll_index_03"),TEXT("roll_middle_02"),TEXT("roll_middle_03"),TEXT("roll_ring_02"),TEXT("roll_ring_03"),
+            TEXT("roll_pinky_02"),TEXT("roll_pinky_03"),TEXT("roll_thumb_02"),TEXT("roll_thumb_03"),TEXT("fist")};
+        const auto& All=Mesh->GetMorphTargets();
+        Skin->MorphTargetWeights.SetNumZeroed(All.Num());Skin->ActiveMorphTargets.Reset();
+        for(int32 S=0;S<2;++S)for(int32 K=0;K<FFlexBones::Shapes;++K)
+        {
+            // An importer may put the mesh's name in front.
+            const FString End=FString(Names[K])+(S?TEXT("_R"):TEXT("_L"));
+            Slot[S][K]=All.IndexOfByPredicate([&](const auto& M){return M&&M->GetName().EndsWith(End);});
+            if(Slot[S][K]==INDEX_NONE){Skin->ActiveMorphTargets.Reset();return false;}
+            Skin->ActiveMorphTargets.Add(All[Slot[S][K]],Slot[S][K]);
+        }
+        return true;
     }
     // After the hands' pose and visibility are final for the frame.
     void Tick(UPoseableMeshComponent* Hands)
@@ -118,6 +183,11 @@ struct FFlexWear
         if(!Seen)return;
         if(Skin->FirstPersonPrimitiveType!=Hands->FirstPersonPrimitiveType)Skin->SetFirstPersonPrimitiveType(Hands->FirstPersonPrimitiveType);
         Bones.Follow(Hands->BoneSpaceTransforms,Skin->BoneSpaceTransforms);
+        if(Shaped)for(int32 S=0;S<2;++S)
+        {
+            float Share[FFlexBones::Shapes];Bones.Share(Hands->BoneSpaceTransforms,S,Share);
+            for(int32 K=0;K<FFlexBones::Shapes;++K)Skin->MorphTargetWeights[Slot[S][K]]=Share[K];
+        }
         Skin->MarkRefreshTransformDirty();
         Skin->RefreshBoneTransforms();
     }

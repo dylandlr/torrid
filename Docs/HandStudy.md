@@ -61,11 +61,31 @@ The plain hand stays in the game as an unseen leader, and the new mesh follows i
 | Check | Result |
 | --- | --- |
 | Fingers and thumb through each other or the palm, `flex_sweep.py`, 16 clips, both hands, every sixth frame | none over 1 mm |
-| Skin below the heel of the hand | 0 mm at rest, .03 mm in a fist |
+| The same check with a finger pushed over on purpose, two ways | caught, 6 and 7 mm |
+| Skin below the heel of the hand | 0 mm at rest, .43 mm in a fist |
 | The game code against the Python rule, `test_flex_hand.py`, 33 poses | equal |
 | The importer against stand-ins, `test_import_flex.py` | pass |
 | Compiled in Unreal, seen in the game, frame cost | **not done** |
-| Gun grips | **not done**: fingers are 1 to 2 mm thicker all round and the index knuckle is 4 mm further out, so they need fitting again |
+| Gun grips | **not done**: fingers are 1 to 2 mm thicker all round (more in a grip since the photo round) and the index knuckle is 4 mm further out, so they need fitting again |
+
+## Photographs
+
+The hand above matched measured sizes, yet its fist did not look like a real one. So the shape was then learned from photographs of real hands.
+
+- **Source.** Outlines from InterHand2.6M photographs, several men, many cameras. Its licence is CC BY-NC 4.0, so it was used for study only. No photograph, mask or learned data is in this repository. **Whether a shape averaged from them may ship in a commercial game is an open question.**
+- **Method.** One shape and one set of poses fitted to the outlines of four recordings. Two other recordings were kept aside for scoring.
+- **Corrective shapes.** `fist_R/L` follows how far the hand is closed. `roll_<digit>_<joint>_R/L` follows the bend of one joint: bend divided by 105 degrees, none when it bends backwards. 22 shapes for the pair. `amounts()` in `Tools/flex_fit.py` and `Share` in `FlexHand.inl` set them. Without them the mesh is wrong as soon as it bends.
+- **Grip.** No photographs of a gripped handle were free to use. The angles start from 12 measured hammer grips.
+
+| | Before | Learned |
+| --- | --- | --- |
+| Outline error on the two recordings kept aside, mm | 2.14 | **1.61** |
+| Blind judge against the photographs, eight poses | wins 2 | **wins 6** |
+| Score by the older table above | 96.5 | 66 |
+
+All three fists and both grips win. The open back is a coin toss. The older table wants a finger to keep its volume and its back to stay out when it bends; the photographs do not show that, so the two disagree and the photographs win.
+
+**Not met:** the judge says no fist or grip would pass as a photograph. Pads do not flatten, folds are too shallow, and the main knuckles are too soft.
 
 ## Build and import
 
