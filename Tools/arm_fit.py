@@ -71,7 +71,7 @@ s_=V[:,1]-elbowY+arc;ang=np.arctan2(X,Z);r=np.hypot(X,Z)
 smooth=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 # The bracer was made for a much thicker sleeve. It keeps its place at the elbow end and is drawn in lengthways as much as it is
 # drawn in round the arm, so nothing on it is squashed and there is room for loose cloth in front of it.
-FRONT=20.3;far=s_[layer==4].max();old=s_.copy();s_=np.where(s_>9,9+(s_-9)*(FRONT-9)/(far-9),s_)
+FRONT=20.3;REST=.02;far=s_[layer==4].max();old=s_.copy();s_=np.where(s_>9,9+(s_-9)*(FRONT-9)/(far-9),s_)
 base=np.zeros(len(V));tight=np.zeros(len(V));sk=np.zeros(len(V))
 for i in range(len(V)):
     tight[i]=L.cloth(s_[i],ang[i]);sk[i]=L.skin(s_[i],ang[i])
@@ -92,9 +92,12 @@ detail=np.clip((r-base)*.85,-.3,1.3);strapped=smooth(8.4,11,s_)
 under=np.clip((r-low)*.5,-.12,.10)-.07
 rn=np.where(cloth,tight+detail*(1-strapped)+under*strapped,tight+.05+np.maximum(r-low,-.02)*.8)
 for q in(1,-1):   # straps and plate stood off the thick sleeve in places: they come down onto the cloth, together, so none goes through another
-    k=np.flatnonzero((side==q)&(layer==3));P=np.c_[s_[k],3*np.cos(ang[k]),3*np.sin(ang[k])];by=cKDTree(P).query_ball_point(P,.8);h=(rn-tight)[k];low_=np.array([h[j].min() for j in by])
-    soft=np.array([np.average(low_[j],weights=np.exp(-((P[j]-P[i])**2).sum(1)/.16)) for i,j in enumerate(by)]);rn[k]-=np.maximum(soft-.05,0)
-    m=np.flatnonzero((side==q)&(layer>4)&(s_<FRONT+.5));d,j=cKDTree(P).query(np.c_[s_[m],3*np.cos(ang[m]),3*np.sin(ang[m])],k=4);w=1/(d+.02);rn[m]-=(np.maximum(soft-.05,0)[j]*w).sum(1)/w.sum(1)   # rivets and thread go with them
+    k=np.flatnonzero((side==q)&(layer==3));P=np.c_[s_[k],3*np.cos(ang[k]),3*np.sin(ang[k])];by=cKDTree(P).query_ball_point(P,.8);h=(rn-tight)[k]
+    # The cloth as it really lies there, not as it was cut
+    c=np.flatnonzero((side==q)&(layer==0)&(old>6)&(old<24.2));C_=cKDTree(np.c_[s_[c],3*np.cos(ang[c]),3*np.sin(ang[c])]);d,j=C_.query(P,k=6);w=1/(d+.05);h=h-((rn-tight)[c][j]*w).sum(1)/w.sum(1)
+    low_=np.array([h[j].min() for j in by])
+    soft=np.array([np.average(low_[j],weights=np.exp(-((P[j]-P[i])**2).sum(1)/.16)) for i,j in enumerate(by)]);down=np.maximum(soft-REST,0);rn[k]-=down
+    m=np.flatnonzero((side==q)&(layer>4)&(s_<FRONT+.5));d,j=cKDTree(P).query(np.c_[s_[m],3*np.cos(ang[m]),3*np.sin(ang[m])],k=4);w=1/(d+.02);rn[m]-=(down[j]*w).sum(1)/w.sum(1)   # rivets and thread go with them
 for q in(1,-1):   # the rolled edge in front lies on the cuff all round
     k=np.flatnonzero((side==q)&(layer==4));d=(ang[k][:,None]-ang[k][None]+np.pi)%(2*np.pi)-np.pi;g=np.exp(-(d/.1)**2);rn[k]=tight[k]+.06+(r[k]-(g@r[k])/g.sum(1))
 print('leather above the skin: least',(rn-sk)[layer>2].min().round(2),'most',(rn-sk)[layer>2].max().round(2),'mean',(rn-sk)[layer>2].mean().round(2))

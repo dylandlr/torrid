@@ -59,10 +59,11 @@ namespace SleeveCloth
     constexpr double Pi=3.14159265358979323846;
     constexpr double Fillet=6.5;   // cm, how tightly the middle line rounds the elbow in the bind pose
     // Half width across the arm, half depth from palm side to back, and how far the middle sits toward the thumb and the palm.
-    struct FCut{double S,Wide,Deep,Side,Palm;};
+    // Flat: how much the wrist lacks on an ellipse between the palm side and the thumb.
+    struct FCut{double S,Wide,Deep,Side,Palm,Flat=0;};
     constexpr FCut Cuts[]={
         {-26.,4.7,5.4,0,.1},{-16.,4.5,5.2,0,.15},{-9.,4.1,4.7,0,.15},{-4.5,3.9,4.0,0,-.35},{-1.5,4.05,3.85,0,-.85},{0.,4.1,3.8,0,-1.},{1.5,4.1,3.8,0,-.85},
-        {4.,4.2,3.85,.05,-.35},{7.,4.3,3.9,.1,-.05},{9.6,4.15,3.75,.1,0},{12.6,3.87,3.5,.1,0},{15.6,3.57,3.14,.1,.05},{18.6,3.37,2.82,.15,.1},{20.6,3.25,2.6,.17,.15},{23.,3.06,2.47,.15,.1},{25.1,2.97,2.4,.08,.05},{26.6,2.97,2.33,.02,.02},{27.6,3.09,2.24,-.08,0},{28.6,3.55,2.19,.2,0},{29.6,3.96,2.14,.55,0},{31.1,4.55,2.,1.,.05}};
+        {4.,4.2,3.85,.05,-.35},{7.,4.3,3.9,.1,-.05},{9.6,4.15,3.75,.1,0},{12.6,3.87,3.5,.1,0},{15.6,3.57,3.14,.1,.05},{18.6,3.37,2.82,.15,.1},{20.6,3.26,2.55,.17,.19,.05},{23.,3.13,2.36,.15,.11,.24},{25.1,2.99,2.25,.14,.11,.49},{26.6,3.03,2.21,.1,.06,.58},{27.6,3.15,2.24,.02,.05,.5},{28.6,3.55,2.19,.2,0},{29.6,3.96,2.14,.55,0},{31.1,4.55,2.,1.,.05}};
     constexpr int CutNum=sizeof(Cuts)/sizeof(Cuts[0]);
     inline FCut Cut(double S)
     {
@@ -70,17 +71,18 @@ namespace SleeveCloth
         for(int I=1;I<CutNum;++I)if(S<Cuts[I].S)
         {
             const FCut &A=Cuts[I-1],&B=Cuts[I];const double K=(S-A.S)/(B.S-A.S),T=1-K;
-            return {S,A.Wide*T+B.Wide*K,A.Deep*T+B.Deep*K,A.Side*T+B.Side*K,A.Palm*T+B.Palm*K};
+            return {S,A.Wide*T+B.Wide*K,A.Deep*T+B.Deep*K,A.Side*T+B.Side*K,A.Palm*T+B.Palm*K,A.Flat*T+B.Flat*K};
         }
         return Cuts[CutNum-1];
     }
-    // From the middle line to the skin. The section is an ellipse set a little off the line.
+    // From the middle line to the skin. The section is an ellipse set a little off the line, flatter beside the thumb.
     inline double Skin(double S,double Angle)
     {
         const FCut C=Cut(S);const double N=std::cos(Angle),B=std::sin(Angle);
         const double P=N*N/(C.Deep*C.Deep)+B*B/(C.Wide*C.Wide),H=N*C.Palm/(C.Deep*C.Deep)+B*C.Side/(C.Wide*C.Wide);
         const double K=C.Palm*C.Palm/(C.Deep*C.Deep)+C.Side*C.Side/(C.Wide*C.Wide)-1;
-        return (H+std::sqrt(H*H-P*K))/P;
+        const double Side=std::fmax(0,std::cos(Angle-.93)),Three=Side*Side*Side;
+        return (H+std::sqrt(H*H-P*K))/P-C.Flat*Three*Three;
     }
     // Flesh gives way where the two halves of a bent arm press together, so the palm side is flat near the elbow.
     inline double Flesh(double S,double Angle)
@@ -91,7 +93,7 @@ namespace SleeveCloth
     // Room between skin and sleeve all round, as cut.
     inline double Ease(double S)
     {
-        return .97+.33*Smooth(-3,-10,S)-.33*Smooth(4,8,S)-.26*Smooth(8,11.5,S)+.12*Smooth(19.6,22.5,S);
+        return .97+.33*Smooth(-3,-10,S)-.33*Smooth(4,8,S)-.26*Smooth(8,11.5,S)+.02*Smooth(19.6,22.5,S);
     }
     constexpr double Thick=.34;    // cm, from the skin to the middle of the modelled cloth at its closest: half the cloth and its small creases
 
@@ -137,7 +139,12 @@ namespace SleeveCloth
         V Place(double S,double Angle,double R,double Mirror)const{V C,T,N;At(S,C,T,N);return C+(N*std::cos(Angle)+Side*(Mirror*std::sin(Angle)))*R;}
     };
     // The cut sleeve, in the bind pose.
-    inline double Cloth(double S,double Angle){return Skin(S,Angle)+Ease(S);}
+    // A cuff is rounder than the wrist in it: a little more room beside the narrow thumb edge most of all, so that it has no corner there.
+    inline double Cloth(double S,double Angle)
+    {
+        const double More=.11+.067*(std::sin(Angle)+std::sin(3*Angle))-.088*std::cos(4*Angle);
+        return Skin(S,Angle)+Ease(S)+More*Smooth(19.6,22.5,S);
+    }
 
     // ---- The motion ----
     struct FSettings
@@ -149,7 +156,7 @@ namespace SleeveCloth
         double Gather=.75;         // cm of cloth at the wrist beyond the length of the arm there
         double Swell=.15;          // how much wider than cut a gathered fold may stand
         double Round=.8;           // how far a gathered fold may close: the straight way across it, as a share of its cloth
-        double Strap=42,Hem=22;    // 1/s, how tightly the straps and the hem are held to the arm
+        double Strap=42,Hem=45;    // 1/s, how tightly the straps and the hem are held to the arm
         double Reach=2.4;          // cm, the farthest cloth goes from where a tight sleeve would be
         double Lag=.3;             // how much of the view's own turning and moving the cloth feels
         double Bend=.10,Shear=.35; // share of the fault mended each step
@@ -241,7 +248,7 @@ namespace SleeveCloth
             const double N=Dot(L,O.N),B=Dot(L,O.B),Far=std::sqrt(N*N+B*B);
             const double S=O.S+Dot(L,O.T);
             if(S<From)return false;       // the hand is only solid from its joint on
-            const double Need=Flesh(O.S+Clamp(S-O.S,-3,3),std::atan2(B,N))+(O.S>23.4?.55:R>=CuffAt?.4:R<StrapAt?.55:Thick);
+            const double Need=Flesh(O.S+Clamp(S-O.S,-3,3),std::atan2(B,N))+(R>=CuffAt?.36:R<StrapAt?.55:Thick);
             if(Far>=Need)return false;
             Out=G.Turn(Far>1e-6?(O.N*N+O.B*B)*(1/Far):O.N);X=X+Out*(Need-Far);return true;
         }
@@ -284,8 +291,8 @@ namespace SleeveCloth
                     Tie(Id(R,A+1),Id(R+1,A),Between_(Id(R,A+1),Id(R+1,A))*Set.Slack,Set.Shear,true);
                 }
                 // Against sharp folds
-                Tie(I,Id(R,A+2),Between_(I,Id(R,A+2))*(1+.5*Set.Swell*(Free?Fold(R,A)+Fold(R,A+2):0)),R>=CuffAt||Leather(R)?.5:Set.Bend);
-                if(R>=CuffAt)Tie(I,Id(R,A+3),Between_(I,Id(R,A+3))*(1+.5*Set.Swell*(Free?Fold(R,A)+Fold(R,A+3):0)),.3); // the cuff keeps its round
+                Tie(I,Id(R,A+2),Between_(I,Id(R,A+2))*(1+.5*Set.Swell*(Free?Fold(R,A)+Fold(R,A+2):0)),R>=HemAt?1:R>=CuffAt||Leather(R)?.5:Set.Bend);
+                if(R>=CuffAt)Tie(I,Id(R,A+3),Between_(I,Id(R,A+3))*(1+.5*Set.Swell*(Free?Fold(R,A)+Fold(R,A+3):0)),R>=HemAt?1:.3); // the cuff keeps its round, the doubled hem most of all
                 if(Far&&!Free)Tie(I,Id(R+2,A),Between_(I,Id(R+2,A)),Leather(R)?.3:Set.Bend*.4);
                 // A fold is round: the cloth on its two sides never lies flat together.
                 if(Far&&(Free||Loose(R+1)))TiePush(I,Id(R+2,A),Between_(I,Id(R+2,A))*Set.Round,1);
@@ -345,10 +352,14 @@ namespace SleeveCloth
             {
                 const FArm A=Between(Was,Now,Clamp((K*H-Before)/Dt,0,1));Held=A;const V E=A.B[Lower].At;
                 Q G[Rings];for(int R=0;R<Rings;++R)G[R]=Under(A,R);
+                const Q Palm=A.B[Hand].Turn*Rest.B[Hand].Turn.Back();
+                const auto Wrist=[&](int R){return Slerp(G[R],Palm,.45*Smooth(23.8,26.6,Ring[R].S));};
                 for(int I=0;I<Num;++I)
                 {
                     const int R=I/Around;Own[I]=G[R];
                     From[I]=Goal[I];Goal[I]=E+G[R].Turn(Home[I]-Line.Elbow);Old[I]=P[I];
+                    // The hem goes along with the skin under it when the wrist bends.
+                    if(R>=HemAt)Goal[I]=A.B[Hand].At+Wrist(R).Turn(Home[I]-Rest.B[Hand].At);
                     if(Firm(R)){P[I]=Goal[I];continue;}
                     const V Pull=(Goal[I]-From[I])*(1/H);
                     Vel[I]=Pull+(Vel[I]-Pull)*Keep+Down*(Set.Gravity*H);
@@ -361,13 +372,13 @@ namespace SleeveCloth
                     P[I]=P[I]+Vel[I]*H;
                 }
                 Mend();
-                const V Fore=Unit(A.B[Hand].At-E),Up=Unit(A.B[Upper].At-E),Wall=Unit(Fore-Up);const Q Palm=A.B[Hand].Turn*Rest.B[Hand].Turn.Back();
+                const V Fore=Unit(A.B[Hand].At-E),Up=Unit(A.B[Upper].At-E),Wall=Unit(Fore-Up);
                 for(int I=0;I<Num;++I)
                 {
                     const int R=I/Around;if(Firm(R))continue;
                     const double S=Ring[R].S;
                     V Face_;bool Touch=Off(P[I],R,G[R],E,Line.Elbow,-1e9,Face_);
-                    if(R>=CuffAt&&Off(P[I],R,Slerp(G[R],Palm,.45*Smooth(23.8,26.6,S)),A.B[Hand].At,Rest.B[Hand].At,-1e9,Face_))Touch=true;
+                    if(R>=CuffAt&&Off(P[I],R,Wrist(R),A.B[Hand].At,Rest.B[Hand].At,-1e9,Face_))Touch=true;
                     if(R>=CuffAt&&Off(P[I],R,Palm,A.B[Hand].At,Rest.B[Hand].At,Joint,Face_))Touch=true;
                     if(Touch)
                     {
