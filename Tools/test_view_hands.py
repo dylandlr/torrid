@@ -52,6 +52,110 @@ static void SlowFist()
         CHECK(Give>9&&std::fabs(O.Hold[0].Now.Finger[2])<1e-9);
     }
 }
+// The second set of finger motion: -TendonHands.
+static void Tendons()
+{
+    double Ends[3][2]={};int Row=0;
+    for(int Hz:{30,60,144})
+    {
+        FView V;V.Lively=false;V.Tendons=true;FWalk W;W.Dt=1./Hz;
+        const auto Pass=[&](double Sec,int What,double End){for(int F=1;F<=int(Sec*Hz+.5);++F){V.Step(W);V.Play(What,What==Rest?0:F*W.Dt,End);V.Hands(W.Dt);}};
+        Pass(2,Rest,1);
+        for(int D=0;D<5;++D)for(int J=0;J<3;++J){CHECK(V.Shut(1,D,J)>.999&&V.Shut(1,D,J)<=1);CHECK(std::fabs(V.Bent(1,D,J)-.25)<.02);CHECK(V.Shut(0,D,J)==0);}
+        // Opened for the reach, then closing again. Nothing goes past where it touches, no finger jumps, and all have landed after .45 s.
+        double Out=0;for(int F=1;F<=int(.6*Hz+.5);++F){V.Step(W);V.Play(Reach,F*W.Dt,1.6);V.Hands(W.Dt);Out=std::fmin(Out,V.Bent(1,1,0));}
+        for(int D=0;D<5;++D)CHECK(V.Shut(1,D,1)<.02);
+        CHECK(Out<-3&&Out>-FTendon::Far); // let go, the fingers spring out past where they rest
+        double Old=0,Early=0,Most=0;bool Order=true;
+        for(int F=1;F<=Hz*45/100+1;++F)
+        {
+            V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
+            const double M=V.Shut(1,1,1);CHECK(M<=1&&M-Old<=13.*W.Dt+1e-9);Old=M;
+            if(M>.1&&M<.9)Order=Order&&V.Shut(1,1,0)<=M&&V.Shut(1,1,2)<=M+1e-9;
+            CHECK(V.Shut(1,0,1)==Closing(0,V.Hold[1].Now.Fist)); // the thumb keeps its fitted timing
+            Early=std::fmax(Early,std::fabs(M-Closing(1,V.Hold[1].Now.Fist)));
+            if(F>Hz/6)for(int D=0;D<5;++D)for(int J=0;J<3;++J)Most=std::fmax(Most,V.Bent(1,D,J)); // before that it still lets go of the grasp
+        }
+        CHECK(Order&&Old>.999&&V.Shut(1,4,2)>.999&&Early<.42&&Most<8);
+        // Walking, the open hand's fingertips trail behind it by a little. The closed ones hardly stir.
+        double Low[2]={9,9},High[2]={-9,-9};
+        for(int F=0;F<4*Hz;++F)
+        {
+            W.Ahead=2.23;W.Walked+=2.23*W.Dt;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
+            if(F>Hz)for(int I=0;I<2;++I){Low[I]=std::fmin(Low[I],V.Bent(I,1,2));High[I]=std::fmax(High[I],V.Bent(I,1,2));}
+        }
+        CHECK(High[0]-Low[0]>5&&High[0]-Low[0]<24&&High[1]-Low[1]<.8);
+        Ends[Row][0]=High[0];Ends[Row][1]=Low[0];++Row;
+        // Turned off again, the fingers are where the first set has them.
+        V.Tendons=false;for(int D=0;D<5;++D)CHECK(V.Shut(1,D,0)==Closing(D,V.Hold[1].Now.Fist)&&V.Bent(1,D,0)==V.Hold[1].Now.Finger[D]);
+    }
+    for(int R=1;R<3;++R)for(int K:{0,1})CHECK(std::fabs(Ends[R][K]-Ends[0][K])<.6);
+    CHECK(!FView().Tendons);
+    // Standing, the open hand rolls shut from the little finger to the index. A step ends it, and the closed hand takes no part.
+    {
+        FView V;V.Tendons=true;FWalk W;W.Dt=1/60.;double First[5]={},Peak=0;
+        for(int F=1;F<=60*6;++F)
+        {
+            V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
+            for(int D=1;D<5;++D)if(!First[D]&&V.Cord[0].Curl[D][1].X>15)First[D]=F;
+            Peak=std::fmax(Peak,V.Cord[0].Curl[4][1].X);CHECK(V.Bent(1,4,1)<8);
+        }
+        CHECK(First[4]>60&&First[3]>First[4]&&First[2]>First[3]&&First[1]>First[2]&&Peak>35);
+        for(int D=0;D<5;++D)CHECK(std::fabs(V.Cord[0].Curl[D][1].X)<.5);
+        W.Ahead=2.23;for(int F=0;F<600;++F){W.Walked+=2.23/60;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);if(F>60)CHECK(std::fabs(V.Cord[0].Curl[4][1].X)<.5);}
+    }
+    std::printf("cords: a walk moves the open fingertip %.1f to %.1f degrees\n",Ends[1][1],Ends[1][0]);
+}
+static void Blade()
+{
+    FView V;FWalk W;W.Dt=1/60.;
+    auto Run=[&](int Frames,int What=Rest,double End=1,bool Quick=false)
+    {
+        for(int F=1;F<=Frames;++F){V.Step(W);V.Play(What,What==Rest?0:F/60.,End);V.Hands(1/60.,false,Quick);}
+    };
+    // Nobody asked for a blade: the empty fist stays.
+    Run(120);CHECK(!V.Blade&&V.Hold[1].Now.Hilt==0&&V.Swap<0);
+    // Drawn out of sight. It appears only with the hand at its lowest, already closed round the handle, and nothing jumps.
+    const auto Draw=[&](bool Want,int What,double End)
+    {
+        V.Armed=Want;const bool Was=V.Blade;double Deep=0,Old=V.Hold[1].Now.Z;int At=-1;
+        for(int F=1;F<=50;++F)
+        {
+            V.Step(W);V.Play(What,What==Rest?0:F/60.,End);V.Hands(1/60.);
+            const FArm& A=V.Hold[1].Now;CHECK(std::fabs(A.Z-Old)<4);Old=A.Z;Deep=std::fmax(Deep,RestR.Z-A.Z);
+            if(V.Blade!=Was&&At<0){At=F;CHECK(Dip(V.Swap)>.99);}
+            if(V.Blade)CHECK(A.Hilt==1&&A.Fist>.999);else CHECK(A.Hilt==0);
+        }
+        CHECK(At>=16&&At<=18&&Deep>13&&V.Swap<0);
+    };
+    Draw(true,Rest,1);CHECK(V.Blade);Run(120);CHECK(std::fabs(V.Hold[1].Now.Z-RestB.Z)<2.2);
+    // The left hand's actions leave the blade where it is. The seed and the reach need the right hand empty, and it comes back after them.
+    Run(30,Toll,.55);CHECK(V.Blade&&V.Swap<0);Run(30);
+    for(int What:{int(Seed),int(Reach)})
+    {
+        Run(12,What,1.6);CHECK(!V.Blade);Run(60,What,1.6);CHECK(!V.Blade&&V.Hold[1].Now.Fist<1e-9&&V.Armed);
+        Run(20);CHECK(V.Blade);Run(60);CHECK(V.Blade&&V.Swap<0);
+    }
+    // A change of mind at any moment never moves the hand by a jump, and ends as the player last asked.
+    for(int Wait=1;Wait<34;++Wait)
+    {
+        V.Armed=false;double Old=V.Hold[1].Now.Z;
+        for(int F=0;F<90;++F)
+        {
+            if(F==Wait)V.Armed=true;
+            if(F==Wait+3)V.Armed=false;
+            V.Step(W);V.Play(Rest,0,1);V.Hands(1/60.);CHECK(std::fabs(V.Hold[1].Now.Z-Old)<8);Old=V.Hold[1].Now.Z;
+        }
+        CHECK(!V.Blade&&V.Swap<0);V.Armed=true;Run(60);CHECK(V.Blade);
+    }
+    for(double T=.18;T<Risen;T+=.01)CHECK(std::fabs(Dip(Undip(Dip(T)))-Dip(T))<1e-9);
+    // It reaches further than the fingers, so it goes down for a wall that the empty hand still clears, and all the way.
+    W.Room[1]=.26;Run(60);CHECK(V.Hold[1].Now.Z<RestB.Z-12);W.Room[1]=.16;Run(60);CHECK(V.Hold[1].Now.Z<RestB.Z-21);
+    V.Armed=false;W.Room[1]=.26;Run(300);CHECK(V.Hold[1].Now.Z>RestR.Z-2.5);
+    // Its way in the hand is a proper frame.
+    const auto Dot=[](const double* A,const double* B){return A[0]*B[0]+A[1]*B[1]+A[2]*B[2];};
+    CHECK(std::fabs(Dot(HiltAlong,HiltAlong)-1)<.003&&std::fabs(Dot(HiltBack,HiltBack)-1)<.003&&std::fabs(Dot(HiltAlong,HiltBack))<.003);
+}
 static void LongIdle()
 {
     // Ten minutes of standing still. Nothing jumps, nothing goes far, the fist only opens, and one hand fidgets at a time.
@@ -226,11 +330,22 @@ int main()
         if(I==11)CHECK(Far(X.Hold[1].Now,Sprint)<1e-9);
     }
     CHECK(Far(X.Hold[1].Now,RestR)<.1);
+    // The left thumb swings aside while the fist closes and not while it opens, and a run broken off half way doesn't make it jump.
+    {
+        double Most=0,Opens=0,Leap=0;
+        for(int I=0;I<240;++I)
+        {
+            const double Was=Aside(X.Hold[0].Now);X.Hands(1/60.,false,I<60||(I>=120&&I<126));const FArm& Arm=X.Hold[0].Now;
+            if(I<60)Most=std::fmax(Most,Aside(Arm));else if(I<120)Opens=std::fmax(Opens,Aside(Arm)-Arm.Lay);
+            Leap=std::fmax(Leap,std::fabs(Aside(Arm)-Was));
+        }
+        CHECK(Most>2&&Opens<1e-9&&Leap<.75);
+    }
     // The right hand is shut at rest and in a run, and the left opens again after one. The thumb is last to close.
     CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);
     for(int D=0;D<5;++D){CHECK(Closing(D,0)==0&&Closing(D,1)==1);if(D)CHECK(Closing(0,.5)<Closing(D,.5));}
     LongIdle();
-    SlowFist();
+    Tendons();Blade();SlowFist();
     CHECK(WorldFov(2)==75&&WorldFov(0)==67&&WorldFov(6)==91&&WorldFov(99)==91);
     std::printf("motion passed\n");
 }
@@ -411,6 +526,30 @@ int main()
         double Old=0;
         for(int I=0;I<=20;++I){const double D=Apart(Seen(Try({0,0,0,0,0,0,0,I/20.}),Tip[S]),Seen(Ref.Rest,Tip[S]));CHECK(D-Old<4);Old=D;}
     }
+    // Snug draws the closed thumb in across the fingers, the same on both sides, and leaves the fingers alone. Only the run asks for it.
+    {
+        ViewHands::FArm H;H.Fist=1;const auto P=Try(H);H.Snug=1;const auto Q=Try(H);H.Snug=.5;const auto W=Try(H);
+        for(int S=0;S<2;++S)
+        {
+            CHECK(std::fabs(Seen(Q,Thumb[S]).Y)<std::fabs(Seen(P,Thumb[S]).Y)-1&&Apart(Seen(P,IndexTip[S]),Seen(Q,IndexTip[S]))<1e-9);
+            CHECK(Apart(Seen(W,Thumb[S]),Seen(P,Thumb[S]))<Apart(Seen(Q,Thumb[S]),Seen(P,Thumb[S])));
+        }
+        const FVector A=Seen(Q,Thumb[0]),B=Seen(Q,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
+        CHECK(ViewHands::Sprint.Snug==1&&ViewHands::RestL.Snug==0&&ViewHands::RestR.Snug==0&&ViewHands::Free(1,1,false).Snug==1);
+    }
+    // SK_ThenarFlex has thicker fingers and angles of its own: a little different in every closed pose, and none without asking.
+    {
+        FViewArms Thick;CHECK(Thick.Bind(Ref,Facing,true));
+        auto Full=[&](const ViewHands::FArm& Hold){ViewHands::FView V;V.In.Still=true;V.Hold[0].Now=V.Hold[1].Now=Hold;TArray<FTransform> Pose=Ref.Rest;Thick.Place(Pose,Ref,V);return Pose;};
+        ViewHands::FArm H;for(int S=0;S<2;++S)CHECK(Apart(Seen(Full(H),Thumb[S]),Seen(Try(H),Thumb[S]))<1e-9);
+        H.Fist=1;const auto P=Full(H),Plain=Try(H);H.Snug=1;const auto Q=Full(H);
+        for(int S=0;S<2;++S)
+        {
+            const double D=Apart(Seen(P,Thumb[S]),Seen(Plain,Thumb[S]));CHECK(D>.01&&D<1.);
+            CHECK(std::fabs(Seen(Q,Thumb[S]).Y)<std::fabs(Seen(P,Thumb[S]).Y)-.5&&Apart(Seen(P,IndexTip[S]),Seen(Q,IndexTip[S]))<1e-9);
+        }
+        const FVector A=Seen(Q,Thumb[0]),B=Seen(Q,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
+    }
     // A finger bends by itself, also out of the fist, the same on both sides, and the fan takes the index towards the thumb.
     for(const double Shut:{0.,1.})
     {
@@ -419,6 +558,17 @@ int main()
         const FVector A=Seen(Q,Tip[0]),B=Seen(Q,Tip[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
         if(Shut==0)for(int S=0;S<2;++S)CHECK((S?-1:1)*(Seen(W,IndexTip[S]).Y-Seen(P,IndexTip[S]).Y)>.5);
     }
+    // The thumb bends about the width of its nail: closing takes its tip across towards the index, more than up from the palm.
+    // The open hand's own thumb lies further from the palm's middle, and swings out while the fist closes past it, but not while it opens.
+    for(int S=0;S<2;++S)
+    {
+        const double M=S?1:-1;
+        ViewHands::FArm H;const FVector O=Seen(Try(H),Thumb[S]);H.Finger[0]=30;const FVector C=Seen(Try(H),Thumb[S]);
+        CHECK(M*(O.Y-C.Y)>.8&&M*(O.Y-C.Y)>std::fabs(C.Z-O.Z));
+        H=ViewHands::FArm();H.Lay=1;const FVector L=Seen(Try(H),Thumb[S]);CHECK(M*(L.Y-O.Y)>1);
+        H.Lay=0;H.Fist=.1;const FVector Opens=Seen(Try(H),Thumb[S]);H.Shutting=1;CHECK(M*(Seen(Try(H),Thumb[S]).Y-O.Y)>.6&&Apart(Opens,O)<1e-9);
+    }
+    CHECK(ViewHands::Aside(ViewHands::RestL)==1&&ViewHands::Aside(ViewHands::RestR)==0&&ViewHands::Aside(ViewHands::Sprint)==0);
     {const auto P=Try({0,0,0,0,0,0,0,1});const FVector A=Seen(P,Thumb[0]),B=Seen(P,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);}
     FWristTwist Forearm;CHECK(Forearm.Bind(Ref));
     // Hang: whatever the hand does, the shoulder stays on the torso, the bones keep their lengths, and the wrist bends no more than a wrist can.

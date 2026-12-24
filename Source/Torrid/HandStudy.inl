@@ -157,11 +157,16 @@ struct FTake
 
 #include "PlayerRigger.inl"
 #include "WristTwist.inl"
+#if __has_include("FlexHand.inl")
+#include "FlexHand.inl"
+#define TORRID_FLEX 1
+#endif
 #ifdef TORRID_SLEEVE
 #include "SleeveArm.inl"
 #include "SleeveWear.inl"
 #endif
 #include "ViewArms.inl"
+#include "ViewBlade.inl"
 struct FViewer
 {
     FRigger Rigger;
@@ -174,6 +179,9 @@ struct FViewer
     TStrongObjectPtr<UTideSlot> Scratch;
     const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
     FWristTwist Forearm;
+#ifdef TORRID_FLEX
+    FFlexWear Flex;
+#endif
 #ifdef TORRID_SLEEVE
     FSleeveWear Sleeve;
 #endif
@@ -249,6 +257,7 @@ struct FViewer
     // First-person framing: each arm plays its own clip. See ViewHands.h.
     const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
     FViewArms Arms;
+    FViewBlade Sword;
     int32 Loco=0;
     double LocoAge=0.;
     FVector Last=FVector::ZeroVector;
@@ -275,6 +284,7 @@ struct FViewer
     {
         Check=FParse::Param(FCommandLine::Get(),TEXT("HandsQA"));
         Film=FParse::Param(FCommandLine::Get(),TEXT("HandsFilm"));
+        ViewHands::Player().Tendons=FParse::Param(FCommandLine::Get(),TEXT("TendonHands"));
         Owner=P;
         auto* Mesh=Rigger.Active?FRigger::Asset(TEXT("Hands")):LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/FirstPerson/SK_Hands.SK_Hands"));
         // The archive supplies one mesh for both sleeves. No changes to the
@@ -358,6 +368,11 @@ struct FViewer
 #ifdef TORRID_SLEEVE
         if(Rigger.Active)Sleeve.Begin(P,Rig,Rigger.Cuffs.Get());
 #endif
+#ifdef TORRID_FLEX
+        if(Rigger.Active)Flex.Begin(P,Rig);
+        // The thicker fingers of SK_ThenarFlex close at angles of their own.
+        if(Flex.Worn.IsValid()&&!Arms.Bind(Ref,Facing,true))UE_LOG(LogTemp,Error,TEXT("VIEW HANDS arms not bound for SK_ThenarFlex"));
+#endif
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
             auto* Obj=NewObject<UStaticMeshComponent>(P,FName(Key));
@@ -397,6 +412,7 @@ struct FViewer
             SkylightBounce=Sky;
             UE_LOG(LogTemp,Display,TEXT("FOLIO sky %.3f"),SkyStrength);
         }
+        if(!OldView&&Rigger.Active)Sword.Begin(P,Rig,Ref,Facing);
         // The hands keep one lens whatever the player sets for the city, so they never stretch or shrink.
         if(!OldView&&!FParse::Param(FCommandLine::Get(),TEXT("WorldHandFov")))
         {
@@ -408,7 +424,7 @@ struct FViewer
             P->Eye->SetEnableFirstPersonScale(Scale<1.f);
             P->Eye->SetFirstPersonScale(FMath::Clamp(Scale,.2f,1.f));
             for(UPrimitiveComponent* Piece:{static_cast<UPrimitiveComponent*>(Rig),static_cast<UPrimitiveComponent*>(Rigger.Cuffs.Get()),
-                static_cast<UPrimitiveComponent*>(Seed.Get()),static_cast<UPrimitiveComponent*>(Bead.Get())})
+                static_cast<UPrimitiveComponent*>(Seed.Get()),static_cast<UPrimitiveComponent*>(Bead.Get()),static_cast<UPrimitiveComponent*>(Sword.Part.Get())})
                 if(Piece)Piece->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
         }
         Scratch.Reset(NewObject<UTideSlot>());
@@ -546,6 +562,7 @@ struct FViewer
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
         Body->MarkRenderDynamicDataDirty();
+        Sword.Tick(Body.Get(),Body->IsVisible());
 #ifdef TORRID_SLEEVE
         Sleeve.Tick(Body.Get(),Dt);
 #endif
@@ -707,10 +724,14 @@ struct FViewer
             if(P->RiggerGrounded)Speed=Feet;
             Full=Rigger.Located&&P->RiggerView!=0;
         }
-        Body->SetVisibility(Visible&&!Full);Fill->SetVisibility(Visible&&!Full);
+        Body->SetVisibility(Visible&&!Full);if(!Visible)Sword.Hide();Fill->SetVisibility(Visible&&!Full);
         if(SkylightBounce.IsValid())SkylightBounce->SetVisibility(Visible&&!Full);
         if(!Visible){Seed->SetVisibility(false);Bead->SetVisibility(false);Which=0;Age=0;Blend=1;return;}
         if(Check){Test(P,Dt);return;}
+        // Puts the blade away and takes it out again.
+        if(Sword.Part.IsValid()&&!Full&&Press(EKeys::CapsLock))ViewHands::Player().Armed=!ViewHands::Player().Armed;
+        // Changes over between the two sets of finger motion.
+        if(!Full&&Press(EKeys::Semicolon))ViewHands::Player().Tendons=!ViewHands::Player().Tendons;
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
         const bool Move=Speed>8. && Speed<900.;
         const int Locomotion=Move?(Speed>399.?2:1):0;
@@ -749,6 +770,9 @@ struct FViewer
         {
             StreamTime=10.;
             Body->PrestreamTextures(22.f,false);
+#ifdef TORRID_FLEX
+            if(Flex.Worn.IsValid())Flex.Worn->PrestreamTextures(22.f,false);
+#endif
             if(Rigger.Cuffs.IsValid())Rigger.Cuffs->PrestreamTextures(22.f,false);
         }
         Draw(Which,Age,Dt);
@@ -781,6 +805,11 @@ static void Tick(UWorld* World,ELevelTick Type,float Delta)
             if(Preview->Check||Preview->Rigger.Review)FPlatformMisc::RequestExit(false);
         }
     }
-    if(!Preview->Failed)Preview->Update(P,PC,Delta);
+    if(Preview->Failed)return;
+    Preview->Update(P,PC,Delta);
+#ifdef TORRID_FLEX
+    // Out here, because Update returns early wherever the hands are hidden, and the drawn hand has to go with them.
+    Preview->Flex.Tick(Preview->Body.Get());
+#endif
 }
 }

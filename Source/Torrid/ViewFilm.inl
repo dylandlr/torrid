@@ -11,15 +11,22 @@
             {EKeys::W,2.,9.},{EKeys::LeftShift,4.,6.2},{EKeys::D,6.8,7.3},{EKeys::H,7.5,7.55},
             {EKeys::Right,9.4,9.6},{EKeys::Left,9.9,10.1},
             {EKeys::Eight,10.4,10.45},{EKeys::Nine,11.4,11.45},{EKeys::F3,12.4,12.45}};
-        // -ViewIdle: 22 s of standing still, then five steps and a stop.
+        // -ViewIdle: 22 s of standing still with one reach at 16 s, then five steps and a stop.
         static const bool Idle=FParse::Param(FCommandLine::Get(),TEXT("ViewIdle"));
-        static const TArray<FCue> Stand={{EKeys::W,22.,25.}};
+        static const TArray<FCue> Stand={{EKeys::F3,16.,16.05},{EKeys::W,22.,25.}}; // a reach, then the steps. Not E: in the street that takes a lift
         // -ViewSleeve: standing still, the left arm is carried out to where its elbow and upper sleeve are seen, swung and put back, and then rings once.
         // Play never shows that much of the arm.
         static const bool Carried=FParse::Param(FCommandLine::Get(),TEXT("ViewSleeve"));
         static const TArray<FCue> Ring={{EKeys::H,8.2,8.25}};
+        // -ViewWrist: standing still, the left wrist is brought close to the eye and turned to show its back, its thumb side and its inside.
+        static const bool WristTake=FParse::Param(FCommandLine::Get(),TEXT("ViewWrist"));
+        // -ViewBlade: the blade is put away and taken out, then a walk, a run, and the seed, which needs both hands.
+        static const bool Sworn=FParse::Param(FCommandLine::Get(),TEXT("ViewBlade"));
+        // From the stairs the run ends at a shopfront without this turn, which is as long as the walk's three together.
+        static const double TurnAt=FParse::Param(FCommandLine::Get(),TEXT("AshStairs"))?3.7:-10.; // before the take: no turn
+        static const TArray<FCue> Swords={{EKeys::CapsLock,1.5,1.55},{EKeys::CapsLock,2.7,2.75},{EKeys::Right,TurnAt,TurnAt+.3},{EKeys::W,4.5,9.},{EKeys::LeftShift,6.,8.2},{EKeys::H,9.8,9.85}};
         static constexpr int32 Settle=240;
-        static const int32 End=(Carried?10:Idle?27:14)*60;
+        static const int32 End=(Sworn?13:WristTake?6:Carried?10:Idle?27:14)*60;
         P->bClean=true;
         if(!ThirdPerson::Showing(P))P->RiggerView=0; // -OakumMotion starts in the portrait view. -ThirdPerson films from behind
         int32 Lens=0;
@@ -31,9 +38,19 @@
             const double T=Index/60.,Out=ViewHands::Ease(T,1.,2.8)*(1.-ViewHands::Ease(T,6.4,7.8));
             const double Swing=ViewHands::Ease(T,3.6,3.9)*(1.-ViewHands::Ease(T,5.6,5.9))*FMath::Sin((T-3.6)*9.);
             ViewHands::FArm& Arm=ViewHands::Player().Show;
-            Arm.X=Out*28.;Arm.Z=Out*20.;Arm.Pitch=Out*8.*Swing;Arm.Yaw=Out*(-32.+14.*Swing);
+            // The shoulder is fixed, so the hand itself has to move for the sleeve to swing: 1.4 times a second. A slow turn of the forearm comes before.
+            const double Roll=ViewHands::Ease(T,2.6,2.9)*(1.-ViewHands::Ease(T,3.5,3.8))*FMath::Sin((T-2.6)*5.);
+            Arm.X=Out*(26.+3.*Swing);Arm.Y=Out*7.*Swing;Arm.Z=Out*(19.+3.*Swing);Arm.Yaw=Out*(-32.+10.*Swing);Arm.Roll=Out*45.*Roll;
         }
-        for(const auto& Cue:Carried?Ring:Idle?Stand:Cues)
+        static const TArray<FCue> Stay;
+        if(WristTake)
+        {
+            const double T=Index/60.,In=ViewHands::Ease(T,.5,1.5)*(1.-ViewHands::Ease(T,4.8,5.7));
+            ViewHands::FArm& Arm=ViewHands::Player().Show;
+            Arm.X=-3.*In;Arm.Y=12.*In;Arm.Z=10.*In;Arm.Yaw=-25.*In;
+            Arm.Roll=-150.*In*ViewHands::Ease(T,1.6,3.1)*(1.-ViewHands::Ease(T,3.7,4.8)); // the inside faces the eye at -150
+        }
+        for(const auto& Cue:Sworn?Swords:WristTake?Stay:Carried?Ring:Idle?Stand:Cues)
         {
             const int32 On=FMath::RoundToInt32(Cue.Down*60.),Off=FMath::RoundToInt32(Cue.Up*60.);
             if(Index==On||Index==Off)

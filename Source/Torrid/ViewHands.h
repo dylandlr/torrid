@@ -47,48 +47,99 @@ namespace ViewHands
     struct FEye{double Right=0,Up=0,Pitch=0,Yaw=0,Roll=0,Fov=0;};
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
     // Fist is the share of the closed fist below, which replaces the clip's own fingers instead of adding to them.
+    // Lay is the share of the open hand's own thumb below, for clips that tuck the thumb under the palm.
     // Finger bends each finger by itself, thumb first, in degrees on top of the rest; below zero opens. Spread fans them.
-    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Fist=0,Spread=0,Finger[5]={};};
+    // Shutting is 1 while the fist closes and 0 while it opens. Snug is how far the closed fist's thumb is drawn in across the fingers, 0 to 1.
+    // Hilt is how far the fist is the one round a blade's handle, 0 to 1.
+    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Fist=0,Lay=0,Spread=0,Finger[5]={},Shutting=0,Snug=0,Hilt=0;};
 
     enum EAction{Rest,Walk,Run,ListenOpen,ListenWait,ListenRelease,Seed,BellRest,Still,Toll,Slip,Examine,Reach,Actions};
     static constexpr double Root[3]={2,0,-20}; // cm, where the shoulders hang: Sway turns about this point
     constexpr double Cross=.18; // s, one arm crossing from one clip to the next
-    // How the curl is shared out: about each finger's own width, and for the thumb also about the palm's normal, mirrored by hand.
-    struct FBend{double Flex=0,Turn=0;};
+    // How the curl is shared out: about each finger's own width. The thumb's joints bend about the width of its nail, which is
+    // mostly the palm's normal. Turn and Lean are mirrored by hand.
+    struct FBend{double Flex=0,Turn=0,Lean=0;};
     inline FBend Bend(int Digit,int Joint) // 0 thumb, 1 index to 4 little finger; joint 0 is the knuckle
     {
-        static constexpr double Thumb[3][2]={{.3,.5},{.05,.12},{.5,.35}},Joints[3]={.8,1,.6},Digits[5]={0,1.15,1,.95,.88};
-        if(Digit==0)return {Thumb[Joint][0],Thumb[Joint][1]};
+        static constexpr double Thumb[3][3]={{.12,.27,-.19},{.19,.43,-.17},{.24,.53,-.14}},Joints[3]={.8,1,.6},Digits[5]={0,1.15,1,.95,.88};
+        if(Digit==0)return {Thumb[Joint][0],Thumb[Joint][1],Thumb[Joint][2]};
         return {Joints[Joint]*Digits[Digit],0};
     }
     // How far a finger turns sideways for one degree of Spread, about the palm's normal and mirrored by hand like Turn.
     inline double Fan(int Digit){static constexpr double Out[5]={.5,.8,.15,-.45,-1};return Out[Digit];}
     // A closed fist, in degrees from the open bind hand. Fitted on the skin of the Thenar hands by Tools/fit_fist.py: the fingers
-    // lie side by side with their tips on the palm, and the thumb forward along the index, its tip turned in towards the middle finger.
+    // lie side by side with their tips on the palm, and the thumb over the front of the index and middle fingers, its nail outwards.
     // Flex is about the finger's own width, Lean about the hand's length, Turn about the palm's normal, both mirrored by hand.
     struct FJointPose{double Flex=0,Turn=0,Lean=0;};
-    inline FJointPose Fist(int Digit,int Joint)
+    // Seen from behind, in a run, the thumb of this fist stands out sideways past the index. Snug, its first joint leans further back.
+    // At rest the fist is seen from the thumb's side, and there the thumb has to stay up, or a dark gap opens under the index.
+    // Full is the same fist for SK_ThenarFlex, whose fingers are thicker (Tools/flex_fit.py).
+    inline FJointPose Fist(int Digit,int Joint,bool Snug=false,bool Full=false)
     {
         static constexpr double Pose[5][3][3]=
         {
-            {{-23,14,-47},{11,1,0},{77,1,0}},
-            {{83,0,-17},{111,0,1},{36,0,0}},
+            {{-5,10,-31},{24,0,-7},{12,24,-13}},
+            {{83,0,-17},{111,0,1},{54,0,0}},
             {{85,0,-11},{115,0,2},{56,0,0}},
             {{84,0,-1},{113,0,4},{50,0,0}},
             {{75,0,11},{108,0,-1},{45,0,0}},
         };
-        const double* P=Pose[Digit][Joint];
+        static constexpr double Thick[5][3][3]=
+        {
+            {{-2,8,-31},{25,-1,-7},{12,23,-13}},
+            {{81,-2,-15},{109,0,2},{53,0,0}},
+            {{84,-1,-10},{118,0,2},{56,0,0}},
+            {{84,-1,-3},{114,0,3},{51,0,0}},
+            {{75,-2,9},{109,0,-2},{45,0,0}},
+        };
+        const double* P=(Full?Thick:Pose)[Digit][Joint];
+        if(!Snug||Digit!=0||Joint!=0)return {P[0],P[1],P[2]};
+        // The thicker thumb also has to swing out a little on its way back, or it sinks 4 mm into the index.
+        return Full?FJointPose{P[0]+3,P[1]-6,P[2]-19}:FJointPose{P[0],P[1],P[2]-18};
+    }
+    // The right hand closed round a handle 2.7 cm thick and 3.4 cm deep. Fitted on the same skin by Tools/fit_grip.py, axes as above.
+    inline FJointPose Hilt(int Digit,int Joint,bool Full=false)
+    {
+        static constexpr double Pose[5][3][3]=
+        {
+            {{4,1,-34},{28,-5,-9},{11,26,-13}},
+            {{52,0,-14},{68,0,1},{35,0,0}},
+            {{64,0,-8},{82,0,2},{35,0,0}},
+            {{66,0,-1},{80,0,4},{34,0,0}},
+            {{60,0,9},{69,0,-1},{30,0,0}},
+        };
+        static constexpr double Thick[5][3][3]=
+        {
+            {{9,-1,-47},{32,-6,-9},{11,24,-12}},
+            {{53,2,-14},{66,0,2},{43,0,0}},
+            {{67,1,-7},{81,0,3},{40,0,0}},
+            {{67,0,-1},{78,0,4},{34,0,0}},
+            {{59,0,10},{63,0,-1},{30,0,0}},
+        };
+        const double* P=(Full?Thick:Pose)[Digit][Joint];
         return {P[0],P[1],P[2]};
     }
-    // The little finger closes first and the thumb last, so that it folds over the others and not through them.
-    inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.4,1):Ease(Share,.08*(4-Digit),.56+.08*(4-Digit));}
+    // Where that handle's middle lies from the wrist, with the open hand ahead and its palm up: ahead, right, up in cm. Then the way the
+    // blade leaves the fist, on the little finger's side, and the way its back faces, which is towards the wrist. The edge faces out.
+    static constexpr double HiltAt[3]={7.222,0.000,3.026},HiltAlong[3]={-0.229,-0.972,-0.058},HiltBack[3]={-0.973,0.231,-0.020};
+    // The open hand's thumb beside the index with its nail in sight, on top of the clip and its curl. Same axes as the fist.
+    inline FJointPose Lay(int Joint)
+    {
+        static constexpr double Pose[3][3]={{-2.5,-13.7,3.5},{-7.4,-15,5.5},{4.4,-.9,1.2}};
+        return {Pose[Joint][0],Pose[Joint][1],Pose[Joint][2]};
+    }
+    // The little finger closes first and the thumb last, so that it folds over the others and not through them. The thumb must not be
+    // later than this: the hand turns over while it closes, and a thumb that is still out then hangs under the fist.
+    inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.2,.7):Ease(Share,.03*(4-Digit),.56+.03*(4-Digit));}
     // How far a hand is lowered out of the way of a wall. Drawn at HandScale, a hand reaches some 16 cm from the eye, and trim and
     // posts stand up to 20 cm out from where the map says the wall begins.
     inline double Tucked(double Room){return 1-Ease(Room,.08,.26);}
+    // A blade in the right hand reaches further than its fingers, so there the wall counts as this much nearer. In metres.
+    constexpr double BladeReach=.1;
     // A hand needs a fifth of a second to get out of the way, so a player who moves has to see the wall that much earlier. In metres.
     inline double Lead(double Ahead){return Clamp(.2*Ahead,0,.6);}
     // How far down a hand is out of the picture, in cm. Swinging fists and gestures come up higher than a hand at rest.
-    inline double Lower(bool Busy,bool Running){return Busy?34:Running?24:15;}
+    inline double Lower(bool Busy,bool Running,bool Blade=false){return Busy?34:Running||Blade?24:15;}
     // And how far back. Examine tilts the arm up by 60 degrees, so there it is this that takes the hand down.
     inline double Withdraw(int Action,bool Busy){return Busy&&Action==Examine?18:5;}
     // The clip under a free arm. A walk keeps the resting one.
@@ -108,19 +159,37 @@ namespace ViewHands
     // Where the arms sit when no action owns them. Away and Sprint are for the right hand and the left mirrors them.
     // The two resting hands differ, as in Dishonored: the right forearm lies across the lower right corner with the back of the
     // hand up, the left hand is half open in the lower left. Measured from screenshots; see Docs/ViewHands.md.
-    //                                X     Y     Z   Pitch  Yaw  Roll  Curl  Fist
+    //                                X     Y     Z   Pitch  Yaw  Roll  Curl  Fist Lay
     static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture, only before the hands first come up
-    static constexpr FArm RestR  {-7., -8.,  14., -35.5,-59.5, -130.,  72.,  1.};
-    static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14.};
-    static constexpr FArm Sprint { -1.,  0.,  4.5,   12.,   4.,  -84.,  62.,  1.}; // fists, driven by the dash clip
+    static constexpr FArm RestR  {-5., -5.,  13., -25., -75.,  -145.,  72.,  1.};
+    static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14.,  0., 1.};
+    static constexpr FArm Sprint { -1.,  0.,  4.5,   12.,   4.,  -84.,  62.,  1., 0., 0., {}, 0., 1.}; // fists, driven by the dash clip
+    // The same for a right hand with a blade in it, held reversed as in Dishonored: the pommel towards the middle of the picture, the blade
+    // out of it at the right. In a run the back of the hand turns up, or the pommel swings through the middle.
+    static constexpr FArm RestB  {-5., -5.,  13., -25., -75.,  -145.,  72.,  1., 0., 0., {}, 0., 0., 1.};
+    static constexpr FArm RunB   {-1.,  2.5,  2.,   6.,   4.,   -99.,  62.,  1., 0., 0., {}, 0., 0., 1.};
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
-        FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Fist,B.Fist,K),Mix(A.Spread,B.Spread,K)};
+        FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Fist,B.Fist,K),Mix(A.Lay,B.Lay,K),Mix(A.Spread,B.Spread,K)};
+        C.Snug=Mix(A.Snug,B.Snug,K);C.Hilt=Mix(A.Hilt,B.Hilt,K);
         for(int D=0;D<5;++D)C.Finger[D]=Mix(A.Finger[D],B.Finger[D],K);
         return C;
     }
+    // How far the thumb lies aside. While the fist closes it swings out of the fingers' way, further than it rests. While the fist
+    // opens it leaves first and nothing is in its way: a swing there looks like a thumbs-up.
+    inline double Aside(const FArm& A){return A.Lay+8*A.Fist*(1-A.Fist)*A.Shutting;}
     inline FArm Side(FArm A,bool Right){if(!Right){A.Y=-A.Y;A.Yaw=-A.Yaw;A.Roll=-A.Roll;}return A;}
-    inline FArm Free(double Up,double Rush,bool Right){return Blend(Blend(Side(Away,Right),Right?RestR:RestL,Up),Side(Sprint,Right),Rush);}
+    inline FArm Free(double Up,double Rush,bool Right,bool Blade=false)
+    {
+        Blade=Blade&&Right;
+        return Blend(Blend(Side(Away,Right),Blade?RestB:Right?RestR:RestL,Up),Blade?RunB:Side(Sprint,Right),Rush);
+    }
+    // Drawing the blade or putting it away: the hand dips under the picture and comes back with it or without. In seconds.
+    // By choice it goes at Leisure of that speed, .27 s down and .73 s in all: at full speed, which an action needs, the blade seems to vanish.
+    constexpr double Dipped=.16,Risen=.44,Leisure=.6;
+    inline double Dip(double T){return T<0?0:Ease(T,0,Dipped)*(1-Ease(T,Dipped+.02,Risen));}
+    // The moment on the way down at which the hand is as low as D, for a player who changes their mind on the way up.
+    inline double Undip(double D){return Dipped*(.5-std::sin(std::asin(Clamp(1-2*D,-1,1))/3));}
     // What an action's own clip is moved by, already for the arm that performs it.
     inline FArm Frame(int Action,double T,double End)
     {
@@ -158,6 +227,90 @@ namespace ViewHands
         }
         return Sum;
     }
+    // The second set of finger motion, behind -TendonHands and the semicolon key. Its model is a tendon-driven robot hand, 1X's NEO hand
+    // (www.1x.tech/discover/neos-hands): every joint is pulled by its own cord, gives way when something pushes it, and stops
+    // where it touches. The poses it closes into are still Fist and Hilt, which are where the skin meets the palm or the handle.
+    // Close is how far each joint is along to that pose, 0 to 1. Bent is what comes on top, in degrees like FArm::Finger.
+    struct FTendon
+    {
+        static constexpr double Late=.05,Far=14,Flung=.3; // s that a cord runs behind, degrees that an open finger gives at most, and where in its opening it is let go
+        static constexpr double RollMost[5]={-4,31,44,46,46},GraspMost[5]={-12,8,34,42,42}; // the index would meet the thumb if it went as far as the others
+        double Close[5][3]={},Bent[5][3]={};
+        FSpring Pull[5][3],Give[5][3],Swing[5][3],Curl[5][3],Track[2]; // Give is a finger that holds, Swing one that hangs open, Curl one that moves by itself. Track follows the hand itself, for how hard it is thrown about
+        double Felt=0,Reflex=0;                 // the jolt, and the squeeze that answers it a moment later
+        double Clock=0;
+        bool Awake=false;
+        // The middle joint leads, the tip follows and the knuckle comes last: a knuckle that folds first drives a straight tip into the
+        // palm. The thumb passes closest to the others, so it
+        // keeps the timing it was fitted with and only gives and presses.
+        static double Quick(int Digit,int Joint){static constexpr double Finger[3]={32,38,36},Thumb[3]={34,30,26};return Digit==0?Thumb[Joint]:Finger[Joint];}
+        // Fist is the share of the closed fist and Pulled what it will be Late seconds from now, Finger the bend each finger is asked for, Out and Up where the hand is in cm.
+        // Life is how much each open finger also stirs by itself, 0 to 1, and Seed keeps the two hands from stirring alike. Alone is what
+        // each finger does on its own in degrees, from Rolling or Grasping.
+        void Step(double Dt,double Fist,double Pulled,const double* Finger,double Out,double Up,bool Snap,double Life,int Seed,const double* Alone)
+        {
+            const double Place[2]={Out,Up};
+            if(Snap||!Awake)
+            {
+                Awake=true;Felt=Reflex=0;
+                for(int K=0;K<2;++K){Track[K].X=Place[K];Track[K].Rate=0;}
+                for(int D=0;D<5;++D)for(int J=0;J<3;++J)
+                {
+                    Pull[D][J].X=Close[D][J]=Closing(D,Fist);Give[D][J].X=Bent[D][J]=Finger[D];Pull[D][J].Rate=Give[D][J].Rate=0;Swing[D][J]=Curl[D][J]=FSpring();
+                }
+                return;
+            }
+            const int Parts=int(std::ceil(Clamp(Dt,0,.1)*120-1e-9));
+            for(int N=0;N<Parts;++N)
+            {
+                const double H=Clamp(Dt,0,.1)/Parts;Clock+=H;
+                double Throw[2];
+                for(int K=0;K<2;++K)
+                {
+                    const double Was=Track[K].Rate;Track[K].Step(Place[K],30,.95,H);
+                    Throw[K]=Clamp((Track[K].Rate-Was)/H,-500,500); // cm/s2
+                }
+                const double Hard=Ease(std::sqrt(Throw[0]*Throw[0]+Throw[1]*Throw[1]),80,500);
+                Felt+=(Hard-Felt)*(1-std::exp(-30*H));Reflex+=(Felt-Reflex)*(1-std::exp(-16*H));
+                // The cords pull a little further than the pose, so a finger lands at speed instead of creeping up to it.
+                for(int D=0;D<5;++D)for(int J=0;J<3;++J)
+                {
+                    FSpring& P=Pull[D][J];FSpring& G=Give[D][J];const double Before=P.X;
+                    if(D>0)P.Step(1.15*Closing(D,Pulled),Quick(D,J),.9,H);
+                    else{const double Was=P.X;P.X=Closing(0,Fist);P.Rate=N?0:(P.X-Was)/Dt;}
+                    // It has touched: it stops there, the rest of its speed presses the skin for a moment, and .25 degrees of pull stay on.
+                    if(P.X>=1){if(P.Rate>2)G.Rate+=std::fmin(P.Rate*2.5,12);P.X=1;P.Rate=std::fmin(P.Rate,0);}
+                    if(P.X<0){P.X=0;P.Rate=std::fmax(P.Rate,0);}
+                    // Let go, a finger springs out past where it rests and swings back. The thumb hardly does.
+                    if(Before>Flung&&P.X<=Flung)Swing[D][J].Rate-=D==0?60:780+20*D;
+                    // A closed finger is held, and squeezes harder after a jolt.
+                    G.Step(Finger[D]+(.25+.6*Reflex)*Ease(P.X,.9,1),Quick(D,1+J/2)*(.9-.12*J),.6,H);
+                    const double Most=Finger[D]+Mix(9,.8,P.X);if(G.X>Most){G.X=Most;G.Rate=std::fmin(G.Rate,0);}
+                    // An open one hangs on slack cords: it trails behind the hand, the tip most, and as each has cords of its own, no two stir together.
+                    static constexpr double Loose[3]={.6,1,1.5};
+                    const double Asked=(D==0?.4:1)*Loose[J]*(.06*Throw[1]-.027*Throw[0]+4*Life*Drift(Clock*.6+.07*J,Seed+D));
+                    Swing[D][J].Step(Far*std::tanh(Asked/Far),Quick(D,1+J/2)*(.5-.07*J),.6,H);
+                    static constexpr double Share[3]={.9,1,.6};Curl[D][J].Step(Alone[D]*Share[J],Quick(D,J)*.7,.85,H);
+                }
+            }
+            // The first pull takes up the slack, so nothing swings any more by the time the fingers pass the thumb.
+            const double Slack=1-Ease(std::fmax(Fist,Pulled),0,.35);
+            for(int D=0;D<5;++D)for(int J=0;J<3;++J){Close[D][J]=Pull[D][J].X;Bent[D][J]=Give[D][J].X+Slack*(Far*std::tanh(Swing[D][J].X/Far)+Curl[D][J].X);}
+        }
+        // What the robot hand shows best: every finger goes by itself. Standing, the open hand rolls shut from the little finger to the index
+        // and opens in the same order, 1.2 s after the player stops and then every 7 s. T is the time since the stop.
+        static double Rolling(int Digit,double T)
+        {
+            const double At=std::fmod(T,7.)-1.2,S=Digit?.13*(4-Digit):.1;
+            return RollMost[Digit]*Ease(At,S,S+.3)*(1-Ease(At,S+.8,S+1.2));
+        }
+        // And a reach ends in a grasp, one finger after the other, Age into the action.
+        static double Grasping(int Digit,double Age)
+        {
+            const double S=Digit?.03*(4-Digit):-.06;
+            return GraspMost[Digit]*Ease(Age,.28+S,.42+S)*(1-Ease(Age,.56+S,.76+S));
+        }
+    };
 
     // What hands do when nobody asks anything of them. Three layers: a slow drift with every finger going its own way, a change of
     // stance now and then, and once in a while a small deliberate movement. Each hand has its own.
@@ -318,7 +471,7 @@ namespace ViewHands
             // Down at once, up only when the wall has been gone for a while, and slowly. Along a row of posts the hand stays down.
             for(int I=0;I<2;++I)
             {
-                const double Near=Tucked(Now.Room[I]-Lead(Now.Ahead));
+                const double Near=Tucked(Now.Room[I]-Lead(Now.Ahead)-(I==1&&Armed?BladeReach:0));
                 if(Near>=Wall[I]){Wall[I]=Near;if(Near>0)Keep[I]=1.2;}
                 else if((Keep[I]-=Dt)<=0)Wall[I]=Near;
                 Tuck[I].Step(Wall[I],Wall[I]>Tuck[I].X?11:4.5,.95,Dt);
@@ -368,44 +521,80 @@ namespace ViewHands
         }
         // Where each arm is held, turned about its wrist: 0 left, 1 right. Once a frame, after Play.
         // Running says that the free arms play the dash clip. The pose crosses over with the clip, or the hand would jump.
-        struct FHold{FArm Now,From;int What=-2;double Fade=1,Grip=1;};
+        struct FHold{FArm Now,From;int What=-2;double Fade=1,Grip=1,Shutting=0;};
         FHold Hold[2];
+        // The player wants the blade out, and the right hand has it now. An action that needs an empty right hand puts it away for as long.
+        bool Armed=false,Blade=false;
+        double Swap=-1;                  // seconds into the dip, below zero when there is none
+        void Carry(double Dt,bool Snap)
+        {
+            const bool Want=Armed&&!Owns(Action,true);
+            if(Snap){Blade=Want;Swap=-1;return;}
+            if(Swap<0){if(Want!=Blade)Swap=0;return;}
+            const bool Low=Swap<Dipped;
+            Swap+=Dt*(Owns(Action,true)?1:Leisure);
+            if(Low){if(Swap>=Dipped){Blade=Want;Hold[1].Grip=1;}} // nobody sees the fingers change down there
+            else if(Want!=Blade)Swap=std::fmin(Undip(Dip(Swap)),Dipped-1e-6); // still on the way down, or at the lowest point it would never change hands
+            if(Swap>=Risen)Swap=-1;
+        }
+        // The second set of finger motion. The first stays the one the game starts with.
+        bool Tendons=false;
+        FTendon Cord[2];
+        double Stood=0; // s since the player stopped, for the left hand's roll
+        double Shut(int Arm,int Digit,int Joint)const{return Tendons?Cord[Arm].Close[Digit][Joint]:Closing(Digit,Hold[Arm].Now.Fist);}
+        double Bent(int Arm,int Digit,int Joint)const{return Tendons?Cord[Arm].Bent[Digit][Joint]:Hold[Arm].Now.Finger[Digit];}
         FArm Show; // only for films of the sleeve: carries the left arm out to where its elbow is seen. Never set in play.
         FArm Held(int I)const
         {
             FArm A=Hold[I].Now;
-            if(I==0){A.X+=Show.X;A.Y+=Show.Y;A.Z+=Show.Z;A.Pitch+=Show.Pitch;A.Yaw+=Show.Yaw;}
+            if(I==0){A.X+=Show.X;A.Y+=Show.Y;A.Z+=Show.Z;A.Pitch+=Show.Pitch;A.Yaw+=Show.Yaw;A.Roll+=Show.Roll;}
             return A;
         }
         void Hands(double Dt,bool Snap=false,bool Running=false)
         {
+            Carry(Dt,Snap);
             for(int I=0;I<2;++I)
             {
                 FHold& H=Hold[I];
-                const bool Busy=Owns(Action,I==1);
+                const bool Busy=Owns(Action,I==1),Sword=I==1&&Blade;
                 const int What=Busy?Action:Running?-3:-1;
                 if(What!=H.What){H.Fade=H.Grip=H.What==-2?1:0;H.From=H.Now;H.What=What;}
                 H.Fade=Snap?1:Clamp(H.Fade+Dt/Cross,0,1);
-                FArm Goal=Busy?Frame(Action,Age,End):Free(Up.X,Running?1:0,I==1);
+                FArm Goal=Busy?Frame(Action,Age,End):Free(Up.X,Running?1:0,I==1,Sword);
                 Idle.Hand[I].Free=!Busy;
                 if(!Busy&&!Running&&!Snap&&Lively)
                 {
                     const FArm L=Idle.Add(I==1,Go);
                     // Head movement: Still holds the arms too, but not the fingers.
                     if(!In.Still){Goal.X+=L.X;Goal.Y+=L.Y;Goal.Z+=L.Z;Goal.Pitch+=L.Pitch;Goal.Yaw+=L.Yaw;Goal.Roll+=L.Roll;}
-                    Goal.Spread+=L.Spread;for(int D=0;D<5;++D)Goal.Finger[D]+=L.Finger[D];
+                    Goal.Spread+=L.Spread;for(int D=0;D<5;++D)Goal.Finger[D]+=(Sword?.3:1.)*L.Finger[D]; // round a handle they only ease
                 }
                 // Pressing the seed into the palm makes the fingers under it give, index first.
                 if(Busy&&Action==Seed&&I==0)
                     for(int D=0;D<5;++D){const double S=.68+.025*D;Goal.Finger[D]+=(D?11:4)*Ease(Age,S,S+.14)*(1-Ease(Age,S+.2,S+.6));}
                 // An action gives way to a wall as well, or the wall cuts the hand. Two hands on one seed go down together.
-                const double Low=Clamp(Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,0,1);
-                Goal.X-=Withdraw(Action,Busy)*Ease(Low,0,.6);Goal.Z-=Lower(Busy,Running)*Ease(Low,.1,1); // back first, then down
+                const double Post=Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,Low=Clamp(I==1?std::fmax(Post,Dip(Swap)):Post,0,1);
+                Goal.X-=Withdraw(Action,Busy)*Ease(Low,0,.6);Goal.Z-=Lower(Busy,Running,I==1&&(Blade||Swap>=0))*Ease(Low,.1,1); // back first, then down
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
                 // Fingers take longer than the arm to close, and longer still to open. The left hand's fast actions don't wait for them.
                 const bool Slow=!Busy||Action==Seed||Action==Reach;
-                H.Grip=Snap?1:Clamp(H.Grip+Dt/(!Slow?Cross:Goal.Fist<H.From.Fist?.38:.26),0,1);
-                H.Now.Fist=Mix(H.From.Fist,Goal.Fist,Ease(H.Grip,0,1));
+                const bool Kept=Sword&&Swap>=0&&Swap<Dipped; // the fingers stay round the handle until it is out of sight
+                const double Takes=!Slow?Cross:Goal.Fist<H.From.Fist?.38:.26;
+                if(Kept)H.Grip=0;
+                else H.Grip=Snap?1:Clamp(H.Grip+Dt/Takes,0,1);
+                H.Now.Fist=Kept?1:Mix(H.From.Fist,Goal.Fist,Ease(H.Grip,0,1));
+                // A fist that turns back half way takes the thumb's swing in or out over .08 s, not in one frame.
+                const double Shuts=Goal.Fist>H.From.Fist?1:0;
+                H.Shutting=Snap||H.From.Fist<=0||H.From.Fist>=1?Shuts:H.Shutting+Clamp(Shuts-H.Shutting,-Dt/.08,Dt/.08);
+                H.Now.Shutting=H.Shutting;H.Now.Hilt=Sword?1:0;
+                // Kept up to date in either set, so that changing over never makes a finger jump further than the two sets differ.
+                const FArm Body=Sway(I==1);
+                // A cord is late by about FTendon::Late, so it is pulled that much sooner: the clip underneath changes over at the same time.
+                const double Pull=Kept?1:Mix(H.From.Fist,Goal.Fist,Ease(Clamp(H.Grip+FTendon::Late/Takes,0,1),0,1));
+                double Alone[5]={};
+                if(I==0)Stood=Go<.05&&!Busy&&!Running&&Lively?Stood+Dt:0;
+                for(int D=0;D<5;++D)Alone[D]=Busy?(Action==Reach?FTendon::Grasping(D,Age):0):I==0?FTendon::Rolling(D,Stood):0;
+                Cord[I].Step(Dt,H.Now.Fist,Pull,H.Now.Finger,H.Now.X+Body.X,H.Now.Z+Body.Z+.7*Body.Pitch,Snap||Kept,Lively?1:0,I?220:200,Alone);
             }
         }
     };
