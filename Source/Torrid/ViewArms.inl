@@ -5,7 +5,7 @@
 struct FViewArms
 {
     struct FArmBones{int32 Shoulder=INDEX_NONE,Elbow=INDEX_NONE,Wrist=INDEX_NONE,Shown=-1;double Mixed=1.;};
-    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.,Lean=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;int32 Digit=INDEX_NONE,Knuckle=0;FQuat Fist=FQuat::Identity;ViewHands::FJointPose Lay;}; // Arm: 0 left and the shared root, 1 right
+    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.,Lean=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;int32 Digit=INDEX_NONE,Knuckle=0;FQuat Fist=FQuat::Identity,Snug=FQuat::Identity;ViewHands::FJointPose Lay;}; // Arm: 0 left and the shared root, 1 right
     FArmBones Side[2];
     TArray<FJoint> Joints;
     TArray<FTransform> Before,Clean;
@@ -63,10 +63,13 @@ struct FViewArms
         {
             auto& Joint=Joints[I];
             if(Joint.Digit==INDEX_NONE)continue;
-            const ViewHands::FJointPose Part=ViewHands::Fist(Joint.Digit,Joint.Knuckle);
             const double M=Joint.Arm==1?-1.:1.;
-            const FQuat Shut=Close(Joint.Hinge,Part.Flex,M*Part.Turn,Ahead,M*Part.Lean);
-            Joint.Fist=(Rest[I].GetRotation()*Joint.Basis.Inverse()*Shut*Joint.Basis).GetNormalized();
+            for(const bool Snug:{false,true})
+            {
+                const ViewHands::FJointPose Part=ViewHands::Fist(Joint.Digit,Joint.Knuckle,Snug);
+                const FQuat Shut=Close(Joint.Hinge,Part.Flex,M*Part.Turn,Ahead,M*Part.Lean);
+                (Snug?Joint.Snug:Joint.Fist)=(Rest[I].GetRotation()*Joint.Basis.Inverse()*Shut*Joint.Basis).GetNormalized();
+            }
             if(Joint.Digit==0){Joint.Lay=ViewHands::Lay(Joint.Knuckle);Joint.Lay.Turn*=M;Joint.Lay.Lean*=M;}
         }
         const int32 Knuckle=Ref.FindBoneIndex(TEXT("middle_01_L")),Tip=Ref.FindBoneIndex(TEXT("middle_03_L"));
@@ -167,7 +170,7 @@ struct FViewArms
             Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Curl,Joint.Turn*Curl,Ahead,Joint.Lean*Curl)*Joint.Basis).GetNormalized());
             const double Aside=Joint.Digit==0?ViewHands::Aside(View.Hold[Joint.Arm].Now):0.;
             if(Aside>0.)Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Lay.Flex*Aside,Joint.Lay.Turn*Aside,Ahead,Joint.Lay.Lean*Aside)*Joint.Basis).GetNormalized());
-            if(Shut>0.)Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),Joint.Fist,Shut));
+            if(Shut>0.)Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),FQuat::Slerp(Joint.Fist,Joint.Snug,View.Hold[Joint.Arm].Now.Snug),Shut));
             // The idle's own bend comes after the fist, so that a closed hand can loosen.
             const auto& Now=View.Hold[Joint.Arm].Now;
             const double Bent=Now.Finger[Joint.Digit],Fan=Joint.Knuckle==0?(Joint.Arm==1?-1.:1.)*Now.Spread*ViewHands::Fan(Joint.Digit):0.;

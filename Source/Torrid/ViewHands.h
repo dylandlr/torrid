@@ -49,8 +49,8 @@ namespace ViewHands
     // Fist is the share of the closed fist below, which replaces the clip's own fingers instead of adding to them.
     // Lay is the share of the open hand's own thumb below, for clips that tuck the thumb under the palm.
     // Finger bends each finger by itself, thumb first, in degrees on top of the rest; below zero opens. Spread fans them.
-    // Shutting is 1 while the fist closes and 0 while it opens.
-    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Fist=0,Lay=0,Spread=0,Finger[5]={},Shutting=0;};
+    // Shutting is 1 while the fist closes and 0 while it opens. Snug is how far the closed fist's thumb is drawn in across the fingers, 0 to 1.
+    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Fist=0,Lay=0,Spread=0,Finger[5]={},Shutting=0,Snug=0;};
 
     enum EAction{Rest,Walk,Run,ListenOpen,ListenWait,ListenRelease,Seed,BellRest,Still,Toll,Slip,Examine,Reach,Actions};
     static constexpr double Root[3]={2,0,-20}; // cm, where the shoulders hang: Sway turns about this point
@@ -70,7 +70,9 @@ namespace ViewHands
     // lie side by side with their tips on the palm, and the thumb over the front of the index and middle fingers, its nail outwards.
     // Flex is about the finger's own width, Lean about the hand's length, Turn about the palm's normal, both mirrored by hand.
     struct FJointPose{double Flex=0,Turn=0,Lean=0;};
-    inline FJointPose Fist(int Digit,int Joint)
+    // Seen from behind, in a run, the thumb of this fist stands out sideways past the index. Snug, its first joint leans further back.
+    // At rest the fist is seen from the thumb's side, and there the thumb has to stay up, or a dark gap opens under the index.
+    inline FJointPose Fist(int Digit,int Joint,bool Snug=false)
     {
         static constexpr double Pose[5][3][3]=
         {
@@ -81,7 +83,7 @@ namespace ViewHands
             {{75,0,11},{108,0,-1},{45,0,0}},
         };
         const double* P=Pose[Digit][Joint];
-        return {P[0],P[1],P[2]};
+        return {P[0],P[1],P[2]-(Snug&&Digit==0&&Joint==0?18:0)};
     }
     // The open hand's thumb beside the index with its nail in sight, on top of the clip and its curl. Same axes as the fist.
     inline FJointPose Lay(int Joint)
@@ -122,10 +124,11 @@ namespace ViewHands
     static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture, only before the hands first come up
     static constexpr FArm RestR  {-5., -5.,  13., -25., -75.,  -145.,  72.,  1.};
     static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14.,  0., 1.};
-    static constexpr FArm Sprint { -1.,  0.,  4.5,   12.,   4.,  -84.,  62.,  1.}; // fists, driven by the dash clip
+    static constexpr FArm Sprint { -1.,  0.,  4.5,   12.,   4.,  -84.,  62.,  1., 0., 0., {}, 0., 1.}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
         FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Fist,B.Fist,K),Mix(A.Lay,B.Lay,K),Mix(A.Spread,B.Spread,K)};
+        C.Snug=Mix(A.Snug,B.Snug,K);
         for(int D=0;D<5;++D)C.Finger[D]=Mix(A.Finger[D],B.Finger[D],K);
         return C;
     }

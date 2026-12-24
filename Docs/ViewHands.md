@@ -91,6 +91,9 @@ leaves first and needs no swing; with one it looked like a thumbs-up after every
 over, or it hangs under the fist for a frame or two after the seed and the reach. That is why `Closing` starts it at .2 and why the
 fingers follow each other closely. On the skin, in every fidget, 70 drift samples, the run and both changes, the thumb presses at most .12 cm
 into the fingers; with the first thumb it was .59.
+In a run the fists are seen from behind, and there this thumb stood out sideways past the index, like a hitchhiker's. `Snug` leans its
+first joint 18 degrees further back, which draws the tip 1.5 cm in. Only `Sprint` asks for it: at rest a lowered thumb opens the dark gap
+under the index again. Bending the whole thumb instead pushed its tip .5 cm into the fingers.
 The bones sit a little lower than the targets, because the skin over the knuckles stood too high in the first film. The
 little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled 20 degrees
 less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it through the

@@ -422,6 +422,17 @@ int main()
         double Old=0;
         for(int I=0;I<=20;++I){const double D=Apart(Seen(Try({0,0,0,0,0,0,0,I/20.}),Tip[S]),Seen(Ref.Rest,Tip[S]));CHECK(D-Old<4);Old=D;}
     }
+    // Snug draws the closed thumb in across the fingers, the same on both sides, and leaves the fingers alone. Only the run asks for it.
+    {
+        ViewHands::FArm H;H.Fist=1;const auto P=Try(H);H.Snug=1;const auto Q=Try(H);H.Snug=.5;const auto W=Try(H);
+        for(int S=0;S<2;++S)
+        {
+            CHECK(std::fabs(Seen(Q,Thumb[S]).Y)<std::fabs(Seen(P,Thumb[S]).Y)-1&&Apart(Seen(P,IndexTip[S]),Seen(Q,IndexTip[S]))<1e-9);
+            CHECK(Apart(Seen(W,Thumb[S]),Seen(P,Thumb[S]))<Apart(Seen(Q,Thumb[S]),Seen(P,Thumb[S])));
+        }
+        const FVector A=Seen(Q,Thumb[0]),B=Seen(Q,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
+        CHECK(ViewHands::Sprint.Snug==1&&ViewHands::RestL.Snug==0&&ViewHands::RestR.Snug==0&&ViewHands::Free(1,1,false).Snug==1);
+    }
     // A finger bends by itself, also out of the fist, the same on both sides, and the fan takes the index towards the thumb.
     for(const double Shut:{0.,1.})
     {
