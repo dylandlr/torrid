@@ -11,9 +11,9 @@
             {EKeys::W,2.,9.},{EKeys::LeftShift,4.,6.2},{EKeys::D,6.8,7.3},{EKeys::H,7.5,7.55},
             {EKeys::Right,9.4,9.6},{EKeys::Left,9.9,10.1},
             {EKeys::Eight,10.4,10.45},{EKeys::Nine,11.4,11.45},{EKeys::F3,12.4,12.45}};
-        // -ViewIdle: 22 s of standing still, then five steps and a stop.
+        // -ViewIdle: 22 s of standing still with one reach at 16 s, then five steps and a stop.
         static const bool Idle=FParse::Param(FCommandLine::Get(),TEXT("ViewIdle"));
-        static const TArray<FCue> Stand={{EKeys::W,22.,25.}};
+        static const TArray<FCue> Stand={{EKeys::E,16.,16.05},{EKeys::W,22.,25.}}; // a reach, then the steps
         // -ViewSleeve: standing still, the left arm is carried out to where its elbow and upper sleeve are seen, swung and put back, and then rings once.
         // Play never shows that much of the arm.
         static const bool Carried=FParse::Param(FCommandLine::Get(),TEXT("ViewSleeve"));
