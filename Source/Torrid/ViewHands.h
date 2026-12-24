@@ -46,10 +46,9 @@ namespace ViewHands
     };
     struct FEye{double Right=0,Up=0,Pitch=0,Yaw=0,Roll=0,Fov=0;};
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
-    // Straight is the share of the wrist's bend taken out by swinging the forearm. The hand and what it holds stay where they are.
     // Fist is the share of the closed fist below, which replaces the clip's own fingers instead of adding to them.
     // Finger bends each finger by itself, thumb first, in degrees on top of the rest; below zero opens. Spread fans them.
-    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Straight=0,Fist=0,Spread=0,Finger[5]={};};
+    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Fist=0,Spread=0,Finger[5]={};};
 
     enum EAction{Rest,Walk,Run,ListenOpen,ListenWait,ListenRelease,Seed,BellRest,Still,Toll,Slip,Examine,Reach,Actions};
     static constexpr double Root[3]={2,0,-20}; // cm, where the shoulders hang: Sway turns about this point
@@ -109,14 +108,14 @@ namespace ViewHands
     // Where the arms sit when no action owns them. Away and Sprint are for the right hand and the left mirrors them.
     // The two resting hands differ, as in Dishonored: the right forearm lies across the lower right corner with the back of the
     // hand up, the left hand is half open in the lower left. Measured from screenshots; see Docs/ViewHands.md.
-    //                                X     Y     Z   Pitch  Yaw  Roll  Curl Straight Fist
-    static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40., .65}; // under the picture, only before the hands first come up
-    static constexpr FArm RestR {-12.3,-9.8, 13.5, -35.5,-59.5, -130.,  72., .65, 1.};
-    static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14., .65};
-    static constexpr FArm Sprint { -1.,  0.,  4.5,   -4.,   4.,  -96.,  62., .65, 1.}; // fists, driven by the dash clip
+    //                                X     Y     Z   Pitch  Yaw  Roll  Curl  Fist
+    static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture, only before the hands first come up
+    static constexpr FArm RestR  {-7., -8.,  14., -35.5,-59.5, -130.,  72.,  1.};
+    static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14.};
+    static constexpr FArm Sprint { -1.,  0.,  4.5,   12.,   4.,  -84.,  62.,  1.}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
-        FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Straight,B.Straight,K),Mix(A.Fist,B.Fist,K),Mix(A.Spread,B.Spread,K)};
+        FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Fist,B.Fist,K),Mix(A.Spread,B.Spread,K)};
         for(int D=0;D<5;++D)C.Finger[D]=Mix(A.Finger[D],B.Finger[D],K);
         return C;
     }
@@ -128,7 +127,7 @@ namespace ViewHands
         const double In=Ease(T,0,.13),Out=Ease(End-T,0,.2),Hold=In<Out?In:Out;
         switch(Action)
         {
-        case Seed:return {0,0,0,0,0,0,0,.45*Hold}; // the clip folds the right wrist 40 degrees
+        case Seed:return {};
         case ListenOpen:case ListenWait:case ListenRelease:return {-3,-3.5,-1,4,5,0,0};
         case Still:return {-4+3*Hold,-3.5,-1,24*Hold,8*Hold,-12*Hold,-6*Hold};
         // Drawn back for a tenth of a second, then thrown out with the palm to the street.

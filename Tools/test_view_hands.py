@@ -238,6 +238,7 @@ int main()
 
 ARMS=r'''
 #include "ViewHands.h"
+#include "ViewTorso.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -248,7 +249,7 @@ ARMS=r'''
 using int32=int;using TCHAR=char;
 #define TEXT(s) s
 constexpr int32 INDEX_NONE=-1;
-struct FMath{static double DegreesToRadians(double D){return D*3.14159265358979323846/180;}static double Min(double A,double B){return A<B?A:B;}static double Atan2(double Y,double X){return std::atan2(Y,X);}};
+struct FMath{static double DegreesToRadians(double D){return D*3.14159265358979323846/180;}static double Min(double A,double B){return A<B?A:B;}static double Atan2(double Y,double X){return std::atan2(Y,X);}static double Sqrt(double A){return std::sqrt(A);}static double Cos(double A){return std::cos(A);}static double Sin(double A){return std::sin(A);}};
 struct FVector
 {
     double X,Y,Z;
@@ -260,6 +261,7 @@ struct FVector
     FVector operator-()const{return {-X,-Y,-Z};}
     FVector operator*(double S)const{return {X*S,Y*S,Z*S};}
     double Size()const{return std::sqrt(X*X+Y*Y+Z*Z);}
+    FVector operator*(const FVector& B)const{return {X*B.X,Y*B.Y,Z*B.Z};}bool IsNearlyZero()const{return Size()<1e-4;}
     FVector GetSafeNormal()const{return *this*(1/Size());}
     static FVector CrossProduct(const FVector& A,const FVector& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
     static double DotProduct(const FVector& A,const FVector& B){return A.X*B.X+A.Y*B.Y+A.Z*B.Z;}
@@ -275,6 +277,7 @@ struct FQuat
     FQuat(const FVector& A,double R){const double S=std::sin(R/2);X=A.X*S;Y=A.Y*S;Z=A.Z*S;W=std::cos(R/2);}
     FQuat operator*(const FQuat& B)const{return {W*B.X+X*B.W+Y*B.Z-Z*B.Y,W*B.Y-X*B.Z+Y*B.W+Z*B.X,W*B.Z+X*B.Y-Y*B.X+Z*B.W,W*B.W-X*B.X-Y*B.Y-Z*B.Z};}
     FQuat Inverse()const{return {-X,-Y,-Z,W};}
+    static FQuat FindBetweenNormals(const FVector& A,const FVector& B){const FVector C=::Cross(A,B);return FQuat(C.X,C.Y,C.Z,1+FVector::DotProduct(A,B)).GetNormalized();}
     FQuat GetNormalized()const{const double L=std::sqrt(X*X+Y*Y+Z*Z+W*W);return {X/L,Y/L,Z/L,W/L};}
     static FQuat Slerp(const FQuat& A,const FQuat& B,double K) // the short way round, as in the engine
     {
@@ -307,6 +310,7 @@ struct FTransform
     FTransform operator*(const FTransform& B)const{return {(B.Q*Q).GetNormalized(),B.Q.RotateVector(T)+B.T};}
     FTransform Inverse()const{const FQuat I=Q.Inverse();return {I,I.RotateVector(-T)};}
     FQuat GetRotation()const{return Q;}FVector GetLocation()const{return T;}
+    FVector GetTranslation()const{return T;}FVector GetScale3D()const{return {1,1,1};}
     void SetRotation(const FQuat& In){Q=In;}void AddToTranslation(const FVector& V){T=T+V;}
     FVector TransformPosition(const FVector& V)const{return Q.RotateVector(V)+T;}
     void Blend(const FTransform& A,const FTransform& B,float K)
@@ -332,17 +336,18 @@ struct FString
     bool StartsWith(const char* B)const{return StartsWith(FString(B));}
     bool EndsWith(const char* B)const{const size_t N=std::strlen(B);return S.size()>=N&&S.compare(S.size()-N,N,B)==0;}
 };
-struct FName{std::string S;FString ToString()const{return FString(S);}};
+struct FName{std::string S;FName(const std::string& In):S(In){}FName(const char* In):S(In){}FString ToString()const{return FString(S);}};
 struct FReferenceSkeleton
 {
     std::vector<std::string> Names;std::vector<int32> Parents;TArray<FTransform> Rest;
     int32 GetNum()const{return Rest.Num();}
     int32 GetParentIndex(int32 I)const{return Parents.at(size_t(I));}
-    FName GetBoneName(int32 I)const{return {Names.at(size_t(I))};}
-    int32 FindBoneIndex(const char* N)const{for(size_t I=0;I<Names.size();++I)if(Names[I]==N)return int32(I);return -1;}
+    FName GetBoneName(int32 I)const{return FName(Names.at(size_t(I)));}
+    int32 FindBoneIndex(const FName& N)const{for(size_t I=0;I<Names.size();++I)if(Names[I]==N.S)return int32(I);return -1;}
     const TArray<FTransform>& GetRefBonePose()const{return Rest;}
 };
 #include "ViewArms.inl"
+#include "WristTwist.inl"
 
 static double Apart(const FVector& A,const FVector& B){return (A-B).Size();}
 int main()
@@ -364,7 +369,8 @@ int main()
     for(int S=0;S<2;++S)
     {
         const std::string E=S?"_R":"_L";const double M=S?1:-1;
-        const int32 C=Add("clavicle"+E,Base,{-8,4*M,-15}),U=Add("upperarm"+E,C,{-6,12*M,-18}),L=Add("lowerarm"+E,U,{5,18*M,-40}),H=Add("hand"+E,L,{32,18*M,-40});
+        const int32 C=Add("clavicle"+E,Base,{-8,4*M,-15}),U=Add("upperarm"+E,C,{-8,18*M,-15}),L=Add("lowerarm"+E,U,{5,18*M,-40}),H=Add("hand"+E,L,{32,18*M,-40});
+        Add("twist_01"+E,L,{14,18*M,-40});Add("twist_02"+E,L,{23,18*M,-40});Add("pinky_01"+E,H,{40,14.5*M,-40});
         const int32 A=Add("middle_01"+E,H,{41,18*M,-40}),B=Add("middle_02"+E,A,{45,18*M,-40}),D=Add("middle_03"+E,B,{48,18*M,-40});
         Wrist[S]=H;Knuckle[S]=A;Tip[S]=Add("leaf_middle"+E,D,{50,18*M,-40});
         // The index fans out by 15 degrees towards the thumb, as on the real hand.
@@ -395,7 +401,7 @@ int main()
     // The fist replaces the clip's fingers: whatever the clip or the curl did to them, the closed hand is the same, on both sides.
     for(int S=0;S<2;++S)
     {
-        const auto P=Try({0,0,0,0,0,0,0,0,1}),Q=Try({0,0,0,0,0,0,70,0,1});
+        const auto P=Try({0,0,0,0,0,0,0,1}),Q=Try({0,0,0,0,0,0,70,1});
         for(int32 I:{Tip[S],IndexTip[S],Thumb[S]})CHECK(Apart(Seen(P,I),Seen(Q,I))<1e-9);
         const FVector T=Seen(P,Tip[S]),K=Seen(P,Knuckle[S]),X=Seen(P,IndexTip[S]),B=Seen(P,Thumb[S]);
         CHECK(T.X<K.X-1&&T.Z>-40&&T.Z<-37&&std::fabs(T.Y-K.Y)<.5);       // the fingertip is back over the palm, on it
@@ -403,7 +409,7 @@ int main()
         CHECK(Apart(B,X)<6);                                              // the thumb is folded over the index
         CHECK(Apart(Seen(P,Wrist[S]),Seen(Ref.Rest,Wrist[S]))<1e-9);
         double Old=0;
-        for(int I=0;I<=20;++I){const double D=Apart(Seen(Try({0,0,0,0,0,0,0,0,I/20.}),Tip[S]),Seen(Ref.Rest,Tip[S]));CHECK(D-Old<4);Old=D;}
+        for(int I=0;I<=20;++I){const double D=Apart(Seen(Try({0,0,0,0,0,0,0,I/20.}),Tip[S]),Seen(Ref.Rest,Tip[S]));CHECK(D-Old<4);Old=D;}
     }
     // A finger bends by itself, also out of the fist, the same on both sides, and the fan takes the index towards the thumb.
     for(const double Shut:{0.,1.})
@@ -413,25 +419,43 @@ int main()
         const FVector A=Seen(Q,Tip[0]),B=Seen(Q,Tip[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
         if(Shut==0)for(int S=0;S<2;++S)CHECK((S?-1:1)*(Seen(W,IndexTip[S]).Y-Seen(P,IndexTip[S]).Y)>.5);
     }
-    {const auto P=Try({0,0,0,0,0,0,0,0,1});const FVector A=Seen(P,Thumb[0]),B=Seen(P,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);}
-    // Straight takes its share out of a bent wrist. The hand stays; the forearm swings and stays in one piece.
-    for(int S=0;S<2;++S)for(double Share:{0.,.5,1.})
+    {const auto P=Try({0,0,0,0,0,0,0,1});const FVector A=Seen(P,Thumb[0]),B=Seen(P,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);}
+    FWristTwist Forearm;CHECK(Forearm.Bind(Ref));
+    // Hang: whatever the hand does, the shoulder stays on the torso, the bones keep their lengths, and the wrist bends no more than a wrist can.
     {
-        TArray<FTransform> Bent=Ref.Rest;
-        const int32 Fore=Ref.GetParentIndex(Wrist[S]);
-        Bent[Wrist[S]].SetRotation((FQuat(FVector(.2,.9,-.4).GetSafeNormal(),.5)*Bent[Wrist[S]].GetRotation()).GetNormalized());
-        auto Angle=[&](const TArray<FTransform>& Q)
+        auto Bone=[&](const TArray<FTransform>& P,const FTransform& Mount,int32 I){return FViewArms::Whole(P,Ref,I)*FTransform(Facing)*Mount;};
+        const FTransform Mounts[]={FTransform::Identity,FTransform(FRotator(9,-4,0).Quaternion(),{5,1,3})};
+        for(const auto& Mount:Mounts)for(int N=0;N<400;++N)
         {
-            // The stand-in's hand and forearm are in line in the bind pose.
-            const FVector Arm=(Seen(Q,Wrist[S])-Seen(Q,Fore)).GetSafeNormal();
-            const FVector Hand=(Seen(Q,Tip[S])-Seen(Q,Wrist[S])).GetSafeNormal();
-            return std::acos(std::fmin(1.,FVector::DotProduct(Arm,Hand)));
-        };
-        const double Before=Angle(Bent);CHECK(Before>.1);
-        TArray<FTransform> After=Bent;ViewHands::FView W;W.In.Still=true;W.Hold[S].Now.Straight=Share;Arms.Place(After,Ref,W);
-        CHECK(std::fabs(Angle(After)-Before*(1-Share))<1e-6);
-        CHECK(Apart(Seen(After,Tip[S]),Seen(Bent,Tip[S]))<1e-9&&Apart(Seen(After,Wrist[S]),Seen(Bent,Wrist[S]))<1e-9);
-        CHECK(std::fabs(Apart(Seen(After,Fore),Seen(After,Wrist[S]))-Apart(Seen(Bent,Fore),Seen(Bent,Wrist[S])))<1e-9);
+            auto R=[&](int K,double Size){return Size*ViewHands::Chance(N*7+K,3);};
+            ViewHands::FView V;V.In.Still=true;
+            for(int S=0;S<2;++S)V.Hold[S].Now={R(1,14)-6,(S?1:-1)*R(2,12),24+R(3,16),R(4,35),(S?1:-1)*R(5,35),(S?1:-1)*R(6,80)-(S?1:-1)*80};
+            TArray<FTransform> P=Ref.Rest;Arms.Place(P,Ref,V);const auto Put=P;Arms.Hang(P,Ref,Mount);
+            // The wrist limit that runs last finds nothing to do, so it never slides a shoulder.
+            auto Last=P;Forearm.Solve(Last);
+            for(int I=0;I<Ref.GetNum();++I)CHECK(Apart(Last[I].GetLocation(),P[I].GetLocation())<1e-9);
+            FVector Ends[2][3]={{{0,0,0},{0,0,0},{0,0,0}},{{0,0,0},{0,0,0},{0,0,0}}};
+            for(int S=0;S<2;++S)
+            {
+                const int32 L=Ref.GetParentIndex(Wrist[S]),U=Ref.GetParentIndex(L);
+                const FTransform Top=Bone(P,Mount,U),Elbow=Bone(P,Mount,L),Hand=Bone(P,Mount,Wrist[S]),Was=Bone(Put,Mount,Wrist[S]);
+                const FVector Joint(-ViewTorso::Behind,(S?1:-1)*ViewTorso::Beside,-ViewTorso::Below);
+                CHECK(Apart(Top.GetLocation(),Joint)<ViewTorso::Forward+4);
+                const double Far=Apart(Was.GetLocation(),Joint);
+                if(Far<44){CHECK(Apart(Top.GetLocation(),Joint)<4);CHECK(Apart(Hand.GetLocation(),Was.GetLocation())<1e-6);}
+                CHECK(std::fabs(Apart(Top.GetLocation(),Elbow.GetLocation())-ViewTorso::Upper)<1e-3);
+                CHECK(std::fabs(Apart(Elbow.GetLocation(),Hand.GetLocation())-ViewTorso::Fore)<1e-3);
+                const FVector Fore=(Hand.GetLocation()-Elbow.GetLocation()).GetSafeNormal(),Palm=(Bone(P,Mount,Knuckle[S]).GetLocation()-Hand.GetLocation()).GetSafeNormal();
+                CHECK(std::acos(std::fmin(1.,FVector::DotProduct(Fore,Palm)))*57.2958<40.5);
+                Ends[S][0]=Top.GetLocation();Ends[S][1]=Elbow.GetLocation();Ends[S][2]=Bone(P,Mount,Tip[S]).GetLocation();
+            }
+            if(&Mount==Mounts)for(int K=0;K<3;++K)CHECK(Apart(Ends[0][K],{Ends[1][K].X,-Ends[1][K].Y,Ends[1][K].Z})<1e-6);
+        }
+        // The hand keeps its place, and a prop on the left palm goes with its turn.
+        ViewHands::FView V;V.In.Still=true;V.Hold[0].Now={-3,0,22,0,8,95};V.Hold[1].Now={-3,0,22,0,-8,-95};
+        TArray<FTransform> P=Ref.Rest;Arms.Place(P,Ref,V);const auto Put=P;const FTransform Turn=Arms.Hang(P,Ref,Mounts[1]);
+        for(int S=0;S<2;++S)CHECK(Apart(Seen(P,Wrist[S]),Seen(Put,Wrist[S]))<1e-6);
+        CHECK(Apart(Turn.TransformPosition(Seen(Put,Tip[0])),Seen(P,Tip[0]))<1e-6);
     }
     // The two arms mirror one another.
     auto Fist=Try({0,0,0,0,0,0,70});const FVector F0=Seen(Fist,Thumb[0]),F1=Seen(Fist,Thumb[1]);CHECK(Apart(F0,{F1.X,-F1.Y,F1.Z})<1e-9);

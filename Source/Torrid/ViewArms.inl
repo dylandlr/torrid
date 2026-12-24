@@ -1,6 +1,7 @@
 // Puts the framing of ViewHands.h on the two first-person arms.
-// Play gives each arm its own clip, Place closes the fingers and carries the arm whole from its shoulder.
-// Both start from the clips every frame, so nothing builds up. FWristTwist::Solve still runs last.
+// Play gives each arm its own clip, Place closes the fingers and puts the hand where the picture wants it, and Hang attaches
+// the arm between that hand and the player's own shoulder. All start from the clips every frame, so nothing builds up.
+// FWristTwist::Solve still runs last. Hang leaves its wrist limit nothing to do.
 struct FViewArms
 {
     struct FArmBones{int32 Shoulder=INDEX_NONE,Elbow=INDEX_NONE,Wrist=INDEX_NONE,Shown=-1;double Mixed=1.;};
@@ -100,23 +101,53 @@ struct FViewArms
         while((I=Ref.GetParentIndex(I))!=INDEX_NONE)M=M*Local[I];
         return M;
     }
-    // Swings the forearm about the wrist, towards the line of the hand. The shoulder, out of the picture, follows.
-    static void Straighten(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FArmBones& Bones,double Share)
+    // The turn that takes one pair of directions to another. Each pair is a bone's own direction and one across it.
+    static FQuat Frame(const FVector& Bone,const FVector& Side,const FVector& ToBone,const FVector& ToSide)
     {
-        const int32 Upper=Ref.GetParentIndex(Bones.Elbow);
-        if(Share<=0.||Upper==INDEX_NONE||Ref.GetParentIndex(Upper)!=Bones.Shoulder||Ref.GetParentIndex(Bones.Wrist)!=Bones.Elbow)return;
-        auto Wrist=[&]{return (Pose[Bones.Wrist]*Pose[Bones.Elbow]*Pose[Upper]*Pose[Bones.Shoulder]).GetLocation();};
-        const FVector Was=Wrist();
-        const FTransform Rest=Ref.GetRefBonePose()[Bones.Wrist];
-        const FVector Fore=Rest.GetLocation().GetSafeNormal();
-        const FVector Line=(Pose[Bones.Wrist].GetRotation()*Rest.GetRotation().Inverse()).RotateVector(Fore);
-        const FVector Hinge=FVector::CrossProduct(Fore,Line);
-        const double Sine=Hinge.Size();
-        if(!(Sine>1.e-6))return;
-        const FQuat Swing(Hinge*(1./Sine),Share*FMath::Atan2(Sine,FVector::DotProduct(Fore,Line)));
-        Pose[Bones.Elbow].SetRotation((Pose[Bones.Elbow].GetRotation()*Swing).GetNormalized());
-        Pose[Bones.Wrist].SetRotation((Swing.Inverse()*Pose[Bones.Wrist].GetRotation()).GetNormalized());
-        Pose[Bones.Shoulder].AddToTranslation(Was-Wrist());
+        const FQuat First=FQuat::FindBetweenNormals(Bone,ToBone);
+        const FVector Was=First.RotateVector(Side);
+        return (FQuat(ToBone,FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(Was,ToSide),ToBone),FVector::DotProduct(Was,ToSide)))*First).GetNormalized();
+    }
+    // Hangs both arms from the torso, after Place: the hands stay where they were put, the shoulders are the joints of ViewTorso.h
+    // and the elbows follow. A hand turns only where its wrist could not follow. Mount takes the arms' own view space to the eye's.
+    // Returns the left hand's turn in the arms' view space, for the props it holds.
+    FTransform Hang(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FTransform& Mount) const
+    {
+        FTransform LeftTurn=FTransform::Identity;
+        if(Pose.Num()!=Joints.Num())return LeftTurn;
+        const FTransform Eye=FTransform(Face)*Mount;
+        const auto To=[](const FVector& V){return ViewTorso::FAt{V.X,V.Y,V.Z};};
+        const auto From=[](const ViewTorso::FAt& V){return FVector(V.X,V.Y,V.Z);};
+        for(int32 S=0;S<2;++S)
+        {
+            const auto& Bones=Side[S];
+            const int32 Top=Bones.Elbow==INDEX_NONE?INDEX_NONE:Ref.GetParentIndex(Bones.Elbow);
+            if(Bones.Wrist==INDEX_NONE||Top==INDEX_NONE||Ref.GetParentIndex(Top)!=Bones.Shoulder||Ref.GetParentIndex(Bones.Wrist)!=Bones.Elbow)continue;
+            // The bind pose as the eye would see it: arms ahead, palms up.
+            const auto Bound=[&](int32 I){return Whole(Ref.GetRefBonePose(),Ref,I)*FTransform(Face);};
+            const FTransform Collar=Bound(Bones.Shoulder),Arm=Bound(Top),Fore=Bound(Bones.Elbow),Palm=Bound(Bones.Wrist);
+            const FTransform Hand=Whole(Pose,Ref,Bones.Wrist)*Eye;
+            const FQuat Held=(Hand.GetRotation()*Palm.GetRotation().Inverse()).GetNormalized();
+            const FVector Straight=(Palm.GetLocation()-Fore.GetLocation()).GetSafeNormal();
+            const FVector Out=(FVector::UpVector-Straight*Straight.Z).GetSafeNormal(),Width=FVector::CrossProduct(Out,Straight);
+            const auto Wrist=To(Hand.GetLocation());
+            const auto A=ViewTorso::Solve(S==1,ViewTorso::Carried(S==1,Wrist),Wrist,To(Held.RotateVector(Straight)),To(Held.RotateVector(Out)));
+            const FVector Shoulder=From(A.Shoulder),Elbow=From(A.Elbow),Joint=From(A.Wrist),Hinge=From(A.Hinge);
+            const FVector Upper=(Elbow-Shoulder).GetSafeNormal(),Lower=(Joint-Elbow).GetSafeNormal();
+            // The forearm bone takes part of the hand's roll, so that the wrist's own twist bones never have to take more than they can.
+            const double Rolled=FMath::DegreesToRadians(A.Rolled());
+            const FVector Up=FVector::CrossProduct(Lower,Hinge)*FMath::Cos(Rolled)-Hinge*((S==1?1.:-1.)*FMath::Sin(Rolled));
+            const FQuat Turns[3]={Frame((Fore.GetLocation()-Arm.GetLocation()).GetSafeNormal(),Width,Upper,Hinge),
+                Frame(Straight,Out,Lower,Up),Frame(Straight,Out,From(A.Along),From(A.Palm))};
+            const FTransform Next[4]={FTransform(Collar.GetRotation(),Shoulder+Collar.GetLocation()-Arm.GetLocation()),FTransform((Turns[0]*Arm.GetRotation()).GetNormalized(),Shoulder),
+                FTransform((Turns[1]*Fore.GetRotation()).GetNormalized(),Elbow),FTransform((Turns[2]*Palm.GetRotation()).GetNormalized(),Joint)};
+            const int32 Chain[4]={Bones.Shoulder,Top,Bones.Elbow,Bones.Wrist};
+            const int32 Parent=Ref.GetParentIndex(Bones.Shoulder);
+            FTransform Above=(Parent==INDEX_NONE?FTransform::Identity:Whole(Pose,Ref,Parent))*Eye;
+            for(int32 K=0;K<4;++K){Pose[Chain[K]]=Next[K]*Above.Inverse();Above=Next[K];}
+            if(S==0)LeftTurn=Mount*Hand.Inverse()*Next[3]*Mount.Inverse();
+        }
+        return LeftTurn;
     }
     // Returns the left arm's move in view space, which its props share.
     FTransform Place(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const ViewHands::FView& View) const
@@ -145,7 +176,6 @@ struct FViewArms
             const ViewHands::FArm Hold=View.Held(S),Sway=View.Sway(S==1);
             const FVector Wrist=Face.RotateVector(Whole(Pose,Ref,Bones.Wrist).GetLocation());
             const FVector Along=(Wrist-Face.RotateVector(Whole(Pose,Ref,Bones.Elbow).GetLocation())).GetSafeNormal();
-            Straighten(Pose,Ref,Bones,Hold.Straight); // after the roll axis is taken, so that the hand's framing doesn't depend on it
             // A rotator's roll about X has the opposite sign to a quaternion's. Hold.Roll is a rotator's.
             const FQuat Held=FRotator(Hold.Pitch,Hold.Yaw,0.).Quaternion()*FQuat(Along,-FMath::DegreesToRadians(Hold.Roll));
             const FTransform Move=FTransform(-Wrist)*FTransform(Held,Wrist+FVector(Hold.X,Hold.Y,Hold.Z))
