@@ -10,7 +10,7 @@ A study of measured hands, the scorecard made from it, and the first-person hand
 | Girth at the knuckles | 176 mm | about 195 | 194 |
 | Index, breadth and depth at the middle joint | 17.4 × 16.3 mm | 19.4 × 17.8 | 19.4 × 17.8 |
 | Thumb breadth at its end joint | 17.8 mm | about 22 | 22.1 |
-| Back of the bent middle joint, distance kept from the joint, in a fist | 55 to 61% | about 100% | over 94% |
+| Back of the bent middle joint, distance kept from the joint, in a fist | 55 to 61% | about 100% | 94 to 96% |
 
 The bones were already in proportion. Fingers and palm were too thin, the joints sat 2 to 4 mm off the middle of three fingers, and every bent joint caved in like a rubber tube. Some skin beside the index's knuckle hung on the thumb's outer bones, which made a pit there in every fist.
 
