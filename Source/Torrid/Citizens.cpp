@@ -207,6 +207,23 @@ namespace VeyStreet
     }
 }
 
+FString ATidePawn::WalkerId(int32 I) const
+{
+    const TCHAR* Prefix=Region && bWinders?TEXT("Win"):Islands() && I<6?TEXT("Bay"):TEXT("Pil");
+    return FString(Prefix)+FString::FromInt(I);
+}
+
+void ATidePawn::HideWalkers(bool Humans)
+{
+    for(auto& Pair:Shapes)
+    {
+        const FString& Key=Pair.Key;
+        const bool Winder=Key.StartsWith(TEXT("Win")) && Key.Len()>3 && FChar::IsDigit(Key[3]);
+        if((Winder || (Humans && Key.StartsWith(TEXT("Pil")))) && Pair.Value->IsVisible())
+            Pair.Value->SetVisibility(false);
+    }
+}
+
 void ATidePawn::PoseCitizens(float Dt)
 {
     using namespace VeyStreet;
@@ -221,6 +238,13 @@ void ATidePawn::PoseCitizens(float Dt)
     const int32 Count=Rounds.Num();
     StreetPeople.SetNum(Count);
     StreetHandBind.SetNum(Count*2);
+    const bool Clockwork=Region && bWinders;
+    if(Clockwork)
+    {
+        WinderHandBind.SetNum(Count*2);
+        WinderKey.SetNumZeroed(Count);
+        WinderKeyGoal.SetNumZeroed(Count);
+    }
     if(!Region)
     {
         if(Islands())IslandPeople(Dt);
@@ -241,7 +265,7 @@ void ATidePawn::PoseCitizens(float Dt)
             // A shop has no street population and the underground market
             // uses just six slots. Hide a released rig even if slot zero
             // still has work. Pil1 and Pil10 must never share a prefix.
-            const FString Prefix=FString(TEXT("Pil"))+FString::FromInt(I);
+            const FString Prefix=WalkerId(I);
             auto* ReleasedTorso=Shapes.FindRef(Prefix+TEXT("T")).Get();
             if(ReleasedTorso && ReleasedTorso->IsVisible())for(auto& Part:Shapes)
                 if(Part.Key.StartsWith(Prefix) && Part.Key.Len()>Prefix.Len() &&
@@ -257,7 +281,7 @@ void ATidePawn::PoseCitizens(float Dt)
         const FQuat World=FRotator(0,P.Yaw,0).Quaternion();
         const bool Narrow=I==1 || I==2 || I==5 || I==7 || I==8 || I==11 || I==13 || I==14 || I==16 || I==19 || I==21;
         const double FrameWidth=Narrow?.88+.018*(I%3):.96+.019*(I%5);
-        const FString Id=(Islands() && I<6?FString(TEXT("Bay")):FString(TEXT("Pil")))+FString::FromInt(I);
+        const FString Id=WalkerId(I);
         auto Put=[&](const FString& Part,const FVector& V,const FQuat& Q,FVector Stretch=FVector::OneVector)
         {
             auto* Found=Shapes.Find(Id+Part);
@@ -371,6 +395,18 @@ void ATidePawn::PoseCitizens(float Dt)
                                      6.34*Swing+.93*Sway+1.81*Stand+.83*Breath+5.13*Handling+1.97*Rock,
                                      2.12*WeightShift-.92*Stand-1.73*Contact+1.14*Rock).Quaternion();
         Put(TEXT("T"),Root,Torso,FVector(.97,FrameWidth,1));
+        if(Clockwork)
+        {
+            // One tooth of the great wheel a step or a stroke of work, sixty
+            // teeth to a turn. The key runs down in ticks, never smoothly.
+            float& Key=WinderKey[I];
+            float& Goal=WinderKeyGoal[I];
+            if(StepCue || WorkCue)Goal+=6.f;
+            Key=FMath::FInterpConstantTo(Key,Goal,Dt,62.f);
+            if(Key>=360.f){Key-=360.f;Goal-=360.f;}
+            const double Start=25.2+I*47.;
+            Put(TEXT("Key"),Root+Torso.RotateVector(FVector(0,0,35)),Torso*FRotator(0,0,Start-Key).Quaternion());
+        }
         const double Bearing=FMath::UnwindDegrees(Look.Rotation().Yaw-P.Yaw);
         const double Near=(1-FMath::SmoothStep(153.,475.,Look.Size2D()))*(1-FMath::SmoothStep(68.,116.,FMath::Abs(Bearing)));
         FVector4 Face=Talking?Sound->MouthPose(Node,Age):FVector4(0,0,0,0);
@@ -539,7 +575,7 @@ void ATidePawn::PoseCitizens(float Dt)
             Put(Part,Wrist,Hand,ArmSize);
             if(Carry) Put(TEXT("Job"),Wrist,Hand,ArmSize);
             const int32 SlotIndex=2*I+int32(Side>0);
-            auto& Rest=StreetHandBind[SlotIndex];
+            auto& Rest=(Clockwork?WinderHandBind:StreetHandBind)[SlotIndex];
             const double Hz=Talking?30.:Look.SizeSquared2D()<350*350?21.:9.;
             if(Rest.IsEmpty() || (Look.SizeSquared2D()<740*740 &&
                 FMath::FloorToInt(Now*Hz)!=FMath::FloorToInt((Now-Dt)*Hz)))

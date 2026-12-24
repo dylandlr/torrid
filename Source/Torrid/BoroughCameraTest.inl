@@ -436,7 +436,7 @@
         {
             int Active=0;
             for(const auto& P:Paths)if(P.Key!=P.Value)++Active;
-            if(auto* Body=Pawn->Shapes.FindRef(TEXT("Pil0T")).Get())
+            if(auto* Body=Pawn->Shapes.FindRef(Pawn->WalkerId(0)+TEXT("T")).Get())
             {
                 UE_LOG(LogTemp,Display,TEXT("VEY WALKERS %d active=%d visible=%d delta=%s"),Cut,Active,int(Body->IsVisible()),*(Body->GetComponentLocation()-Anchor-Z(Here-Shift,Ground)*100.).ToString());
             }

@@ -47,9 +47,15 @@ def loop(m,x,y,z,w,d,r=.2):
     trim(m,[(x+w*cos(tau*t/20),y,z+d*sin(tau*t/20)) for t in range(21)],r,5)
 import sys
 dock='--dock' in sys.argv
+# Winders are the same residents rebuilt as automata. See Docs/Winders.md.
+winders='--winders' in sys.argv
+assert not (dock and winders)
+if winders:
+    import winder_parts
+    winder_parts.dyes(dye)
 crew=(6,8,15,9,5,4)
 def section(label,x,y,z):
-    name=('Bay'+str(crew.index(person)) if dock else 'Pil'+str(person))+label
+    name=('Bay'+str(crew.index(person)) if dock else ('Win' if winders else 'Pil')+str(person))+label
     assert len(name)<16
     g.finish(name,(0,0,0))
     obj=bpy.data.objects[name]
@@ -73,6 +79,7 @@ def stroke(m,path,widths,n=7):
         else:g.face(m,*reversed(range(q,q+n)))
     g.face(m,*range(q,q+n))
 def head():
+    if winders:return works.head()
     from ward_faces import build
     build(globals())
 
@@ -99,7 +106,8 @@ def body():
           (40.15,18.14,11.85,0,1.05),(44,18.76,11.29,0,.73),(46,18.51,10.88,0,.43),
           (48.7,16.68,10.13),(50.5,13.73,9.07),(52.15,10.6,8.35),(54.45,7.26,6.89)]
     loft(coat,rows,n=32,fold=.019)
-    loft(skin,[(49,5.85,6.67),(52,5.33,5.73),(56,4.81,5.09),(61,4.83,4.81),(64,4.84,5.52)],n=18)
+    if winders:works.neck()
+    else:loft(skin,[(49,5.85,6.67),(52,5.33,5.73),(56,4.81,5.09),(61,4.83,4.81),(64,4.84,5.52)],n=18)
     loft('Boot',[(5.31,17.77*fitted,12.54),(6.14,17.97*fitted,12.49),
                  (10.85,17.51*fitted,11.93),(11.53,17.38*fitted,11.94)],n=32)
     for h,r in ((5.68,12.61),(10.67,12.05)):
@@ -160,10 +168,12 @@ def body():
         loft(coat,[(18,15.02,4.23,0,-10.26),(31,18.31,4.8,0,-10.72),
                    (43,19.52,6.92,0,-7.3),(50,15.49,7.92,0,-5),(53,8.85,7.04,0,0)],n=26,fold=.064)
         trim(trimcol,[(-14.5,-11,18.4),(-8,-14,18.04),(0,-15,17.63),(8,-14,18.04),(14.5,-11,18.4)],.46)
-        oval('Brass',0,-15.44,34,3.32,1.07,3.78)
+        if not winders:oval('Brass',0,-15.44,34,3.32,1.07,3.78)
     clothes.front(front)
     trade.insignia(front)
+    if winders:works.back()
     section('T',0,0,94)
+    if winders:works.key()
 
 def arm(s,key):
     # Sleeve folds above the elbow, with a rounded shoulder cap and curved upper arm.
@@ -190,6 +200,11 @@ def arm(s,key):
             loft(trimcol,[ (z,5.98,6.76),(z+.75,6.11,6.84) ],n=18)
     clothes.sleeve(s)
     section(key+'B',s*shoulder,0,138.5)
+    if winders:
+        works.forearm(s);section(key+'F',s*20.04,-1.9,109)
+        works.palm(s);section(key+'W',s*21.51,.74,82.5)
+        works.fingers(s);section(key+'D',s*21.51,.74,82.5)
+        return
     # Elbow insert remains tucked beneath the upper sleeve at full flexion.
     loft(coat,[(-27.05,3.2,3.35),(-23,3.72,4.01),(-15,4.16,4.9),(-10,4.95,5.63),
         (-6.73,5.01,5.71),(-3.32,5.02,5.07),(-1,5.17,5.48),(.79,5.03,5.19),
@@ -245,15 +260,17 @@ def leg(s,key):
         (1.21,7.44,8.18)],n=18,fold=.035)
     clothes.panels(s)
     section(key+'U',s*8.21,0,94)
-    loft(pants,[(-22,4.97,5.87),(-19.81,5.71,6.55),(-14.44,6.38,7.27),(-11.5,6.01,7.04),
-        (-9,6.24,7.31),(-4,5.41,6.35),(1,5.72,6.47),(3.52,4.74,5.28),(5.02,2.62,3.96)],n=16,fold=.03)
-    loft('Boot',[(-45,3.78,4.23),(-42,4.26,5.04),(-40,4.58,5.23),(-37.2,4.12,5.43),
-        (-33,4.34,5.57),(-25.63,5.25,6.44),(-17,6.21,7.13),(-14,6.44,7.61)],n=16)
-    loft('Glove',[(-18,6.69,7.72),(-17,6.76,7.84),(-13.42,6.86,7.97)],n=16)
-    for j in range(4):
-        z=-35.83+j*3.75
-        for o in (-1,1):
-            rod('Strap',(-2*o,5.46+j*.44,z),(2*o,5.96+j*.44,z+2.51),.27)
+    if winders:works.shin(s)
+    else:
+        loft(pants,[(-22,4.97,5.87),(-19.81,5.71,6.55),(-14.44,6.38,7.27),(-11.5,6.01,7.04),
+            (-9,6.24,7.31),(-4,5.41,6.35),(1,5.72,6.47),(3.52,4.74,5.28),(5.02,2.62,3.96)],n=16,fold=.03)
+        loft('Boot',[(-45,3.78,4.23),(-42,4.26,5.04),(-40,4.58,5.23),(-37.2,4.12,5.43),
+            (-33,4.34,5.57),(-25.63,5.25,6.44),(-17,6.21,7.13),(-14,6.44,7.61)],n=16)
+        loft('Glove',[(-18,6.69,7.72),(-17,6.76,7.84),(-13.42,6.86,7.97)],n=16)
+        for j in range(4):
+            z=-35.83+j*3.75
+            for o in (-1,1):
+                rod('Strap',(-2*o,5.46+j*.44,z),(2*o,5.96+j*.44,z+2.51),.27)
     section(key+'L',s*8.21,2,50.5)
     last(s,'Shoe',[(-6.64,2.21,-7.7,-5.48),(-5.18,4.11,-7.7,-4.73),(1.48,4.19,-7.7,-4.53),
                    (4.28,4.42,-7.03,-4.61),(10.68,5.37,-7.7,-4.51),(12.04,5.27,-7.7,-4.58)])
@@ -301,11 +318,12 @@ for person in (crew if dock else range(16+len(second_shift))):
     lips='Umber' if skin in ('Cocoa','Walnut','Russet') else 'Rose'
     trade=Trade(globals())
     clothes=Cut(globals())
+    if winders:works=winder_parts.Works(globals())
     body();head()
     for s,key in ((1,'R'),(-1,'L')):arm(s,key);leg(s,key)
     trade.equip()
     section('Job',21.51,.74,82.5)
-packet='Waterfolk.tide' if dock else 'Citizens.tide'
+packet='Waterfolk.tide' if dock else 'Winders.tide' if winders else 'Citizens.tide'
 export(packet)
 # Bake anatomical ambient shading into the tint layer read by the shared UE shaders.
 # This leaves the silk, stone and metal textures and channel layout intact.
@@ -323,7 +341,7 @@ def glaze(file):
             color=v[:,14:17]
             def zone(x,y,rx,ry):
                 return np.exp(-((abs(side)-x)/rx)**2-((up-y)/ry)**2)
-            if name=='H' and style==2:
+            if name=='H' and style==2 and not winders:
                 face=np.clip((fwd-3.)*.25,0,1)
                 warmth=face*(zone(4.55,9.35,2.47,1.66)+.51*zone(0,8.3,1.4,1.3)+.53*zone(0,5.43,3.02,1.21))
                 color[:,0]*=1+.122*warmth
@@ -338,7 +356,7 @@ def glaze(file):
                 color*=np.clip(.993-shade+weave,.55,1.15)[:,None]
             elif name in ('LB','RB','LF','RF','LU','RU','LL','RL'):
                 color*=(.87+.13*np.cos(.17*up)+.044*np.sin(1.81*up+.49*side))[:,None]
-            if name in ('H','E','M','Teeth','U','J') and style==2:
+            if name in ('H','E','M','Teeth','U','J') and style==2 and not winders:
                 source=int(key[3:len(key)-len(name)])
                 finish_face(crew[source] if dock else source,name,v)
             v[:,14:17]=np.clip(color,0,1)
@@ -358,4 +376,4 @@ for obj in bpy.context.scene.objects:
     x,y,z=obj['rest']
     obj.location=((n%8)*1.2+x,(n//8)*2.3+y,z)
     if obj.name.endswith('M'): obj.scale.z=.24
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'Art'/('Waterfolk.blend' if dock else 'Citizens.blend')),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'Art'/('Waterfolk.blend' if dock else 'Winders.blend' if winders else 'Citizens.blend')),compress=True)

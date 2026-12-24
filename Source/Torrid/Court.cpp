@@ -12,8 +12,10 @@
 #include "TextureCompiler.h"
 #endif
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
 #include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "Serialization/MemoryReader.h"
 
@@ -130,6 +132,19 @@ bool ATidePawn::LoadStreets()
     return Court::Load(this,false,TEXT("Models/Streets.tide")) &&
            Court::Load(this,false,TEXT("Models/Citizens.tide"),true) &&
            Court::Load(this,false,TEXT("Models/Waterfolk.tide"),true);
+}
+
+void ATidePawn::LoadWinders()
+{
+    // A million triangles that only Greater Vey needs, so read them on the first visit.
+    // -HumanStreets keeps the old walkers, and so does a build without the packet.
+    if(bWindersTried)return;
+    bWindersTried=true;
+    if(FParse::Param(FCommandLine::Get(),TEXT("HumanStreets")))return;
+    bWinders=Court::Load(this,false,TEXT("Models/Winders.tide"),true);
+    for(int32 I=0;I<VeyResidents && bWinders;++I)
+        bWinders=Shapes.Contains(FString::Printf(TEXT("Win%dT"),I)) && Shapes.Contains(FString::Printf(TEXT("Win%dKey"),I));
+    UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS %s"),bWinders?TEXT("loaded 22"):TEXT("missing, the streets stay human"));
 }
 
 void ATidePawn::InitCourt()

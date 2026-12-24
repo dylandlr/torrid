@@ -91,7 +91,7 @@
         {
             constexpr int Attendants[]={15,18,6,3};
             if(J.Person!=Attendants[K])return TEXT("attendant identity");
-            const auto Id=FString::Printf(TEXT("Pil%dT"),J.Person);
+            const auto Id=Pawn->WalkerId(J.Person)+TEXT("T");
             auto* Body=Pawn->Shapes.FindRef(Id).Get();
             if(!Body || !Body->IsVisible() || Body->GetComponentTransform().ContainsNaN())return TEXT("missing attendant");
             const Z Desk=Anchor+Z(Floor<0?J.Desk-Shift:J.Desk,0.)*100.;
