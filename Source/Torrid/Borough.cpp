@@ -928,6 +928,7 @@ struct FRun
 #include "CastRun.inl"
 #include "ExchangeRun.inl"
 #include "BoroughCameraTest.inl"
+#include "WardenStreet.inl"
 #endif
     void ClearRoom()
     {
@@ -949,6 +950,9 @@ struct FRun
     }
     void Reset()
     {
+#if !UE_BUILD_SHIPPING
+        ClearWarden();
+#endif
         ClearCoach();
         ClearRoom();
         Pawn->Sound->StormCall(nullptr);
