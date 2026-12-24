@@ -352,6 +352,9 @@
                 V A=Paths[I].Key,B=Paths[I].Value;
                 const V Along=(B-A).GetSafeNormal();
                 const double Length=(B-A).Size(),Stop=FMath::Abs(ErrandStops[I]);
+                // Service staff walk a duty route of their own, which may turn or go indoors. Leave them be,
+                // and wait for somebody new in every cut, so that the film shows different coats.
+                if(FMath::Abs(Dot(Q-A,Left(Along)))>.3 || FMath::Abs(Dot(D,Along))<.99 || (WinderStop<5 && ((WinderSeen>>I)&1u))){++WinderNo[3];continue;}
                 bool Paired=false;
                 for(const auto& Other:Paths)Paired|=Other.Key==Paths[I].Value && Other.Value==Paths[I].Key;
                 if(Paired)B=(A+B)*.5-Along*.77;
@@ -378,7 +381,6 @@
                     }
                     if(!Clear)continue;
                     Found=true;
-                    // Somebody new in every cut, so that the film shows different coats.
                     const double Score=(Q-Here).Size()+(1.-Near)*40.+FMath::Abs(Turn)*.4+(((WinderSeen>>I)&1u)?200.:0.);
                     if(Score<Best){Best=Score;WinderWho=I;WinderYaw=Yaw;WinderSide=Side;WinderRange=Range;}
                 }
@@ -388,7 +390,7 @@
             {
                 if(WinderTick>600)
                 {
-                    UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM cut %d try %d found nobody: standing %d, short walk %d, blocked %d"),WinderCut,WinderStop,WinderNo[0],WinderNo[1],WinderNo[2]);
+                    UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM cut %d try %d found nobody: standing %d, short walk %d, blocked %d, on duty or seen %d"),WinderCut,WinderStop,WinderNo[0],WinderNo[1],WinderNo[2],WinderNo[3]);
                     if(++WinderStop>=10){WinderStop=0;++WinderCut;}
                     WinderTick=0;
                 }
