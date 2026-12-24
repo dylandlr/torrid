@@ -70,7 +70,7 @@ In short, the pistol is a snap over a soft, humming machine. The Capstan is a sh
 
 `-TideTest=Bell -LacquerShots [-Capstan] -GunTape`, without `-UseFixedTimeStep` and `-NoSound`, runs the gun film against the wall clock and writes the game's own mix to `Saved/Screenshots/GunTape.wav` instead of pictures. It starts with the film's first picture (`Source/Torrid/GunTape.h`).
 
-`python Tools/test_gunsound.py --bank BANK --tape DIR --voice DIR` checks that mix. The shot joins its echo as in the approved recordings, within 2 dB. It stands against Baker's voice as in the trial7 films, within 1 dB. The reload's clear knocks land with the hands, within 30 ms. The tape folder holds `BlackLacquer_tape.wav` and `Capstan_tape.wav`; the voice folder holds Baker's game files.
+`python Tools/test_gunsound.py --bank BANK --tape DIR --voice DIR` checks that mix. The shot joins its echo as in the approved recordings, within 2 dB. It stands against Baker's voice as in the trial7 films, within 1 dB. The reload's clear knocks land with the hands, within 40 ms: the engine starts sounds in blocks of 21 ms and the game steps every 17 ms. On a tape Baker always says a reload line, so there is a voice to measure against. The tape folder holds `BlackLacquer_tape.wav` and `Capstan_tape.wav`; the voice folder holds Baker's game files.
 
 The first tapes (trial8, 23 December) failed the first two checks. The shot was at the same level for both guns, but 6 dB too weak beside its own echo, and too weak beside Baker by 5.4 dB with the pistol and 4.2 dB with the Capstan. There were two causes, both fixed in `TideAudio.cpp`:
 

@@ -13,7 +13,13 @@ MAIN = r'''
 #include <cstdlib>
 using namespace BakerVoice;
 // A stand-in player: bursts, misses, kills, reloads and hits, for ten minutes with each seed.
-int main(){for(unsigned Seed=1;Seed<=1000;Seed++){
+int main(){
+ // -GunTape orders a reload line: it always comes, once, even right after other words, but not over a shot.
+ for(unsigned Seed=1;Seed<=200;Seed++)for(int R=0;R<2;R++){
+  FVoice V(Seed);V.Say(EEvent::Draw,R,0);int Drew=V.Tick(.02,false,false).Number,Lines=0;double End=0;V.Shot(3.9);V.Order(R,4);V.Say(EEvent::Reload,R,4);V.Say(EEvent::Kill,R,4.1);
+  for(double T=4;T<9;T+=1/60.){auto P=V.Tick(T,false,false);if(P.Number){++Lines;End=T;if(P.Group!=(R?EGroup::CapstanReload:EGroup::LacquerReload))return 1;}}
+  if(!Drew||Lines!=1||End<4.249||End>4.3)return 2;}
+ for(unsigned Seed=1;Seed<=1000;Seed++){
  FVoice V(Seed);std::srand(Seed);auto R=[]{return std::rand()/(RAND_MAX+1.);};
  int Ammo=6;bool Rotary=false;double Load=0,Lock=0,Hurt=0,Pause=1;int Burst=0;const double D=1/60.;V.Say(EEvent::Draw,false,0);
  for(double T=0;T<600;T+=D){
