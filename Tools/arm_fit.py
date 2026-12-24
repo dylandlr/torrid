@@ -333,6 +333,10 @@ for m,n in zip(mats,SLOTS):
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'Arm.blend'),compress=False)
 for o in bpy.data.objects:o.select_set(o in(rig,O))
+# The exporter's own triangles bend normals that were set on quads, here by up to 80 degrees round the cuff. So cut them first.
+bpy.context.view_layer.objects.active=O;cut=O.modifiers.new('Triangles','TRIANGULATE');cut.keep_custom_normals=True
+bpy.ops.object.modifier_move_to_index(modifier=cut.name,index=0);bpy.ops.object.modifier_apply(modifier=cut.name)
+meant=np.array([n.vector[:] for n in M.corner_normals]);at=P[np.array([l.vertex_index for l in M.loops])]
 bpy.context.view_layer.objects.active=rig
 bpy.ops.export_scene.fbx(filepath=str(OUT/'SK_CuffsArm.fbx'),check_existing=False,use_selection=True,global_scale=1.,
     apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='Y',axis_up='Z',object_types={'ARMATURE','MESH'},
@@ -347,5 +351,8 @@ off=max(np.linalg.norm(got[n]-want[n]) for n in want);assert off<.01,off
 v=np.array([p.co[:] for p in mesh.data.vertices]);assert np.abs(np.array([v.min(0),v.max(0)])-size).max()<.01,(v.min(0),v.max(0),size)
 assert len(mesh.data.polygons)==tris and [m.name.split('.')[0] for m in mesh.data.materials]==SLOTS,[m.name for m in mesh.data.materials]
 assert max(len([g for g in p.groups if g.weight>0]) for p in mesh.data.vertices)<=4
+came=np.array([n.vector[:] for n in mesh.data.corner_normals])@np.linalg.inv(np.array(mesh.matrix_world)[:3,:3]);came/=np.linalg.norm(came,axis=1)[:,None]
+near,who=cKDTree(at).query(v[np.array([l.vertex_index for l in mesh.data.loops])],k=12);bent=np.where(near<.001,(meant[who]*came[:,None]).sum(-1),-1).max(1)<np.cos(np.radians(2))
+print('ARM corners with a bent normal',int(bent.sum()),'of',len(bent));assert bent.mean()<.003,'The export bent the normals'
 report=dict(fbx=hashlib.sha256((OUT/'SK_CuffsArm.fbx').read_bytes()).hexdigest(),vertices=len(P),triangles=tris,bones=len(got),slots=SLOTS)
 (OUT/'Arm.json').write_text(json.dumps(report,indent=1)+'\n');print('ARM_OK',report)
