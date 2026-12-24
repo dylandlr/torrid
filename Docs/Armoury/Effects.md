@@ -9,7 +9,8 @@ They compile and run in Unreal (first film 23 Dec 2026). The previews use the sa
 |---|---|
 | Muzzle | Dry steam near 35 bar and no powder, so never a flame. Clear at the mouth, white once the air chills it, and coloured by the charge only while hot |
 | Silver thread | The fishbone of `Docs/Rainbook/Vespers.md`. The jet swells and is squeezed back again and again; each squeeze is a bright rib. First rib about .67 d sqrt(p0/pa), 40 mm for a 10 mm bore at 35 bar |
-| Pulse | The heat of the ampoule just spent runs along the cracks to the steam drum in .145 s. It swells with the two reeds and dies with the charge |
+| Pulse | The heat of the ampoule just spent runs along the cracks to the steam drum in .145 s. It swells with the two reeds and dies with the charge. A shell of teal light spreads from the glass over the lacquer with it |
+| Golden lightning | It leaves the ampoules with the pulse and runs into the gold cracks: they lie where earlier strikes split the lacquer. See below |
 | Green fluid | The Capstan's glass feed tube and the two windows of its tank hold liquid. The hopper holds dry capsules |
 | Hit, Capstan | The steel capsule splits. Drops come from `SteamShot::Splash`; a splat stays on walls and fades in 20 s |
 | Hit, Black Lacquer | A plain steel ball: dust only |
@@ -58,12 +59,24 @@ These causes are read from the film, not measured in the editor.
 
 Set against a reference video on 23 Dec 2026. There a shot lights the walls for two frames and leaves a haze for half a second. Ours lit nothing and its steam was gone in a tenth of a second.
 
-- **The charge's light.** Each shot switches on one shadowless light, teal for the Black Lacquer and green for the Capstan. It is the charge seen through its own steam, not a flame. It falls by e every 30 ms, averaged over the frame, so the frame rate does not change it. In trial8 it hung 25 cm ahead of the muzzle at 48 lux: it burned the barrel's edge and the steam white, and the far left wall only went from 26.3 to 30.4 of 255. It now hangs 3.5 m ahead, where the walls are nearly as near to it as the gun, with a flatter falloff, `(1-(d/11 m)^2)^2`, and a tenth of the glare on metal. Facing a wall nearer than that, it hangs half way to the wall and is dimmer. In trial9 the Black Lacquer had 64 lux and turned the whole street teal: the left wall rose by 75 steps of 255, and by 33 at `-GunLight=0.3`. The reference video has 17, so it is 11 lux now, not filmed yet. The Capstan has 4.5 lux, about the same light on the wall as before, because it fires six times a second and the street would flicker. `-GunLight=2` doubles it, `-GunLight=0` turns it off.
+- **The charge's light.** Each shot switches on one shadowless light, teal for the Black Lacquer and green for the Capstan. It is the charge seen through its own steam, not a flame. It falls by e every 30 ms, averaged over the frame, so the frame rate does not change it. In trial8 it hung 25 cm ahead of the muzzle at 48 lux: it burned the barrel's edge and the steam white, and the far left wall only went from 26.3 to 30.4 of 255. It now hangs 3.5 m ahead, where the walls are nearly as near to it as the gun, with a flatter falloff, `(1-(d/11 m)^2)^2`, and a tenth of the glare on metal. Facing a wall nearer than that, it hangs half way to the wall and is dimmer. In trial9 the Black Lacquer had 64 lux and turned the whole street teal: the left wall rose by 75 steps of 255, and by 33 at `-GunLight=0.3`. The reference video has 17, so it is 11 lux now; trial11 measured 15. The Capstan has 4.5 lux, about the same light on the wall as before, because it fires six times a second and the street would flicker. `-GunLight=2` doubles it, `-GunLight=0` turns it off.
 - **Steam for .7 s.** In the first Unreal film with it (trial7) the steam was thick for a tenth of a second and hard to see against the bright street after that. The solver's time is now slowed further: the picture hangs near the solver's 13 ms until .2 s, and only then thins out. It drifts, curls and is drawn up to four times thicker than solved. The cloud spreads by up to a third and rises up to 5 cm. All of that is a choice for the eye, not the physics.
 - **The target stays readable.** The shot goes where the eye looks, so the far end of the jet would hang over the target. It thins first, and the whole cloud swings 7 degrees away from the line of sight, to the gun's side. In quick fire each new shot blows the older steam apart (`Spent`, a fall by e every 80 ms), so only the newest cloud is thick. Trial8, before this, had 40 % of a 200 pixel box round the crosshair covered in Black Lacquer quick fire and 26 to 30 % with the Capstan. The preview gave 22 and 17 % for that version and gives 7 and 4 % now. It shows the guns smaller than the game does, so read it as about a third of what it was. `scene.py --cover` draws this; its `hand` view uses the holds and kicks of `SteamPistol.h`.
 - **Shape from the first frame.** The cloud's first two frames were a flat white blob in trial8. They now have lobes of light and shade, and the light no longer sits inside the steam.
 
 Seen in Unreal: the .7 s and the steam's thickness. Not yet seen: the light's new place, the swing, the thinning in quick fire and the first frames' shading.
+
+## Golden lightning
+
+The lore reason for the gold: the charge strikes out of the ampoules into the lacquer, and the cracks it left were filled with gold.
+
+- **It ends in real cracks.** `GpFork` has ten bolts, each to a place where the baked gold comes nearest to the glass, measured on the model. An eleventh runs over the back of the gun and finds no gold, because that strike has not split the lacquer yet.
+- **Only some of them strike.** Each shot takes its own few, so the bolts stay a hint and the black stays black. They reach the ends of the gun in about .05 s, strike again at .075 s and are gone by .2 s. The gold flares and cools over about .3 s.
+- **At rest** the slow pulse is about twice as strong as before, every 1.8 s, and a faint strike goes with it. In a reload it strikes once, as the new rail's latch shuts.
+- It lights the gun's own surface only. `GunLight` is unchanged, so the street should not change colour.
+- `PulseBolt` carries it: seconds since the strike, which strike it is, its strength. The pistol's material must be rebuilt for it: `Tools\ImportLacquer.ps1`, then `-Verify`.
+
+Seen only in the preview so far, not in Unreal.
 
 ## Building it
 
@@ -71,5 +84,5 @@ Seen in Unreal: the .7 s and the steam's thickness. Not yet seen: the light's ne
 2. `Tools\ImportGunFX.ps1`, then `Tools\ImportGunFX.ps1 -Verify`, which is the first time the shaders are compiled as HLSL.
 3. `SteamPistol.cpp` calls `TorridGunFX` after posing a gun and `TorridGunAir` once a frame. `-NoGunFX` turns everything off.
 
-Previews: `scene.py` writes a scene from the game's numbers, `shoot.js` renders it with the shader files themselves.
+Previews: `scene.py` writes a scene from the game's numbers, `shoot.js` renders it with the shader files themselves. The view `near` is the first-person eye, zoomed in on the gun; `--back R G B` sets the background.
 Films take about two seconds a frame on a processor alone.
