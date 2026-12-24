@@ -131,66 +131,6 @@ namespace ViewHands
     // The little finger closes first and the thumb last, so that it folds over the others and not through them. The thumb must not be
     // later than this: the hand turns over while it closes, and a thumb that is still out then hangs under the fist.
     inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.2,.7):Ease(Share,.03*(4-Digit),.56+.03*(4-Digit));}
-    // The second set of finger motion, behind -TendonHands and the semicolon key. Its model is a tendon-driven robot hand, 1X's NEO hand
-    // (www.1x.tech/discover/neos-hands): every joint is pulled by its own cord, gives way when something pushes it, and stops
-    // where it touches. The poses it closes into are still Fist and Hilt, which are where the skin meets the palm or the handle.
-    // Close is how far each joint is along to that pose, 0 to 1. Bent is what comes on top, in degrees like FArm::Finger.
-    struct FTendon
-    {
-        static constexpr double Late=.05; // s, how far a cord runs behind
-        double Close[5][3]={},Bent[5][3]={};
-        FSpring Pull[5][3],Give[5][3],Track[2]; // Track follows the hand itself, for how hard it is thrown about
-        double Felt=0,Reflex=0;                 // the jolt, and the squeeze that answers it a moment later
-        bool Awake=false;
-        // The middle joint leads, the tip follows and the knuckle comes last: a knuckle that folds first drives a straight tip into the
-        // palm. The thumb passes closest to the others, so it
-        // keeps the timing it was fitted with and only gives and presses.
-        static double Quick(int Digit,int Joint){static constexpr double Finger[3]={32,38,36},Thumb[3]={34,30,26};return Digit==0?Thumb[Joint]:Finger[Joint];}
-        // Fist is the share of the closed fist and Pulled what it will be Late seconds from now, Finger the bend each finger is asked for, Out and Up where the hand is in cm.
-        void Step(double Dt,double Fist,double Pulled,const double* Finger,double Out,double Up,bool Snap)
-        {
-            const double Place[2]={Out,Up};
-            if(Snap||!Awake)
-            {
-                Awake=true;Felt=Reflex=0;
-                for(int K=0;K<2;++K){Track[K].X=Place[K];Track[K].Rate=0;}
-                for(int D=0;D<5;++D)for(int J=0;J<3;++J)
-                {
-                    Pull[D][J].X=Close[D][J]=Closing(D,Fist);Give[D][J].X=Bent[D][J]=Finger[D];Pull[D][J].Rate=Give[D][J].Rate=0;
-                }
-                return;
-            }
-            const int Parts=int(std::ceil(Clamp(Dt,0,.1)*120-1e-9));
-            for(int N=0;N<Parts;++N)
-            {
-                const double H=Clamp(Dt,0,.1)/Parts;
-                double Throw[2];
-                for(int K=0;K<2;++K)
-                {
-                    const double Was=Track[K].Rate;Track[K].Step(Place[K],30,.95,H);
-                    Throw[K]=Clamp((Track[K].Rate-Was)/H,-500,500); // cm/s2
-                }
-                const double Hard=Ease(std::sqrt(Throw[0]*Throw[0]+Throw[1]*Throw[1]),80,500);
-                Felt+=(Hard-Felt)*(1-std::exp(-30*H));Reflex+=(Felt-Reflex)*(1-std::exp(-16*H));
-                // The cords pull a little further than the pose, so a finger lands at speed instead of creeping up to it.
-                for(int D=0;D<5;++D)for(int J=0;J<3;++J)
-                {
-                    FSpring& P=Pull[D][J];FSpring& G=Give[D][J];
-                    if(D>0)P.Step(1.15*Closing(D,Pulled),Quick(D,J),.9,H);
-                    else{const double Was=P.X;P.X=Closing(0,Fist);P.Rate=N?0:(P.X-Was)/Dt;}
-                    // It has touched: it stops there, the rest of its speed presses the skin for a moment, and .25 degrees of pull stay on.
-                    if(P.X>=1){if(P.Rate>2)G.Rate+=std::fmin(P.Rate*2.5,12);P.X=1;P.Rate=std::fmin(P.Rate,0);}
-                    if(P.X<0){P.X=0;P.Rate=std::fmax(P.Rate,0);}
-                    // An open finger trails behind the hand, the tip most. A closed one is held, and squeezes harder after a jolt.
-                    static constexpr double Loose[3]={.6,1,1.5};
-                    const double Free=(1-.92*P.X)*(1-Ease(Fist,0,.4)),Drag=(D==0?.4:.85+.08*D)*Loose[J]*(.02*Throw[1]-.009*Throw[0])*Free;
-                    G.Step(Finger[D]+Drag+(.25+.6*Reflex)*Ease(P.X,.9,1),Quick(D,1+J/2)*(.9-.12*J),.6,H);
-                    const double Most=Finger[D]+Mix(9,.8,P.X);if(G.X>Most){G.X=Most;G.Rate=std::fmin(G.Rate,0);}
-                }
-            }
-            for(int D=0;D<5;++D)for(int J=0;J<3;++J){Close[D][J]=Pull[D][J].X;Bent[D][J]=Give[D][J].X;}
-        }
-    };
     // How far a hand is lowered out of the way of a wall. Drawn at HandScale, a hand reaches some 16 cm from the eye, and trim and
     // posts stand up to 20 cm out from where the map says the wall begins.
     inline double Tucked(double Room){return 1-Ease(Room,.08,.26);}
@@ -287,6 +227,74 @@ namespace ViewHands
         }
         return Sum;
     }
+    // The second set of finger motion, behind -TendonHands and the semicolon key. Its model is a tendon-driven robot hand, 1X's NEO hand
+    // (www.1x.tech/discover/neos-hands): every joint is pulled by its own cord, gives way when something pushes it, and stops
+    // where it touches. The poses it closes into are still Fist and Hilt, which are where the skin meets the palm or the handle.
+    // Close is how far each joint is along to that pose, 0 to 1. Bent is what comes on top, in degrees like FArm::Finger.
+    struct FTendon
+    {
+        static constexpr double Late=.05,Far=14,Flung=.3; // s that a cord runs behind, degrees that an open finger gives at most, and where in its opening it is let go
+        double Close[5][3]={},Bent[5][3]={};
+        FSpring Pull[5][3],Give[5][3],Swing[5][3],Track[2]; // Give is a finger that holds, Swing one that hangs open. Track follows the hand itself, for how hard it is thrown about
+        double Felt=0,Reflex=0;                 // the jolt, and the squeeze that answers it a moment later
+        double Clock=0;
+        bool Awake=false;
+        // The middle joint leads, the tip follows and the knuckle comes last: a knuckle that folds first drives a straight tip into the
+        // palm. The thumb passes closest to the others, so it
+        // keeps the timing it was fitted with and only gives and presses.
+        static double Quick(int Digit,int Joint){static constexpr double Finger[3]={32,38,36},Thumb[3]={34,30,26};return Digit==0?Thumb[Joint]:Finger[Joint];}
+        // Fist is the share of the closed fist and Pulled what it will be Late seconds from now, Finger the bend each finger is asked for, Out and Up where the hand is in cm.
+        // Life is how much each open finger also stirs by itself, 0 to 1, and Seed keeps the two hands from stirring alike.
+        void Step(double Dt,double Fist,double Pulled,const double* Finger,double Out,double Up,bool Snap,double Life,int Seed)
+        {
+            const double Place[2]={Out,Up};
+            if(Snap||!Awake)
+            {
+                Awake=true;Felt=Reflex=0;
+                for(int K=0;K<2;++K){Track[K].X=Place[K];Track[K].Rate=0;}
+                for(int D=0;D<5;++D)for(int J=0;J<3;++J)
+                {
+                    Pull[D][J].X=Close[D][J]=Closing(D,Fist);Give[D][J].X=Bent[D][J]=Finger[D];Pull[D][J].Rate=Give[D][J].Rate=0;Swing[D][J]=FSpring();
+                }
+                return;
+            }
+            const int Parts=int(std::ceil(Clamp(Dt,0,.1)*120-1e-9));
+            for(int N=0;N<Parts;++N)
+            {
+                const double H=Clamp(Dt,0,.1)/Parts;Clock+=H;
+                double Throw[2];
+                for(int K=0;K<2;++K)
+                {
+                    const double Was=Track[K].Rate;Track[K].Step(Place[K],30,.95,H);
+                    Throw[K]=Clamp((Track[K].Rate-Was)/H,-500,500); // cm/s2
+                }
+                const double Hard=Ease(std::sqrt(Throw[0]*Throw[0]+Throw[1]*Throw[1]),80,500);
+                Felt+=(Hard-Felt)*(1-std::exp(-30*H));Reflex+=(Felt-Reflex)*(1-std::exp(-16*H));
+                // The cords pull a little further than the pose, so a finger lands at speed instead of creeping up to it.
+                for(int D=0;D<5;++D)for(int J=0;J<3;++J)
+                {
+                    FSpring& P=Pull[D][J];FSpring& G=Give[D][J];const double Before=P.X;
+                    if(D>0)P.Step(1.15*Closing(D,Pulled),Quick(D,J),.9,H);
+                    else{const double Was=P.X;P.X=Closing(0,Fist);P.Rate=N?0:(P.X-Was)/Dt;}
+                    // It has touched: it stops there, the rest of its speed presses the skin for a moment, and .25 degrees of pull stay on.
+                    if(P.X>=1){if(P.Rate>2)G.Rate+=std::fmin(P.Rate*2.5,12);P.X=1;P.Rate=std::fmin(P.Rate,0);}
+                    if(P.X<0){P.X=0;P.Rate=std::fmax(P.Rate,0);}
+                    // Let go, a finger springs out past where it rests and swings back. The thumb hardly does.
+                    if(Before>Flung&&P.X<=Flung)Swing[D][J].Rate-=D==0?60:780+20*D;
+                    // A closed finger is held, and squeezes harder after a jolt.
+                    G.Step(Finger[D]+(.25+.6*Reflex)*Ease(P.X,.9,1),Quick(D,1+J/2)*(.9-.12*J),.6,H);
+                    const double Most=Finger[D]+Mix(9,.8,P.X);if(G.X>Most){G.X=Most;G.Rate=std::fmin(G.Rate,0);}
+                    // An open one hangs on slack cords: it trails behind the hand, the tip most, and as each has cords of its own, no two stir together.
+                    static constexpr double Loose[3]={.6,1,1.5};
+                    const double Asked=(D==0?.4:1)*Loose[J]*(.06*Throw[1]-.027*Throw[0]+4*Life*Drift(Clock*.6+.07*J,Seed+D));
+                    Swing[D][J].Step(Far*std::tanh(Asked/Far),Quick(D,1+J/2)*(.5-.07*J),.6,H);
+                }
+            }
+            // The first pull takes up the slack, so nothing swings any more by the time the fingers pass the thumb.
+            const double Slack=1-Ease(std::fmax(Fist,Pulled),0,.35);
+            for(int D=0;D<5;++D)for(int J=0;J<3;++J){Close[D][J]=Pull[D][J].X;Bent[D][J]=Give[D][J].X+Slack*Far*std::tanh(Swing[D][J].X/Far);}
+        }
+    };
 
     // What hands do when nobody asks anything of them. Three layers: a slow drift with every finger going its own way, a change of
     // stance now and then, and once in a while a small deliberate movement. Each hand has its own.
@@ -566,7 +574,7 @@ namespace ViewHands
                 const FArm Body=Sway(I==1);
                 // A cord is late by about FTendon::Late, so it is pulled that much sooner: the clip underneath changes over at the same time.
                 const double Pull=Kept?1:Mix(H.From.Fist,Goal.Fist,Ease(Clamp(H.Grip+FTendon::Late/Takes,0,1),0,1));
-                Cord[I].Step(Dt,H.Now.Fist,Pull,H.Now.Finger,H.Now.X+Body.X,H.Now.Z+Body.Z+.7*Body.Pitch,Snap||Kept);
+                Cord[I].Step(Dt,H.Now.Fist,Pull,H.Now.Finger,H.Now.X+Body.X,H.Now.Z+Body.Z+.7*Body.Pitch,Snap||Kept,Lively?1:0,I?220:200);
             }
         }
     };

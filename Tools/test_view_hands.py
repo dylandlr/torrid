@@ -63,7 +63,9 @@ static void Tendons()
         Pass(2,Rest,1);
         for(int D=0;D<5;++D)for(int J=0;J<3;++J){CHECK(V.Shut(1,D,J)>.999&&V.Shut(1,D,J)<=1);CHECK(std::fabs(V.Bent(1,D,J)-.25)<.02);CHECK(V.Shut(0,D,J)==0);}
         // Opened for the reach, then closing again. Nothing goes past where it touches, no finger jumps, and all have landed after .45 s.
-        Pass(.6,Reach,1.6);for(int D=0;D<5;++D)CHECK(V.Shut(1,D,1)<.02);
+        double Out=0;for(int F=1;F<=int(.6*Hz+.5);++F){V.Step(W);V.Play(Reach,F*W.Dt,1.6);V.Hands(W.Dt);Out=std::fmin(Out,V.Bent(1,1,0));}
+        for(int D=0;D<5;++D)CHECK(V.Shut(1,D,1)<.02);
+        CHECK(Out<-3&&Out>-FTendon::Far); // let go, the fingers spring out past where they rest
         double Old=0,Early=0,Most=0;bool Order=true;
         for(int F=1;F<=Hz*45/100+1;++F)
         {
@@ -82,7 +84,7 @@ static void Tendons()
             W.Ahead=2.23;W.Walked+=2.23*W.Dt;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
             if(F>Hz)for(int I=0;I<2;++I){Low[I]=std::fmin(Low[I],V.Bent(I,1,2));High[I]=std::fmax(High[I],V.Bent(I,1,2));}
         }
-        CHECK(High[0]-Low[0]>2&&High[0]-Low[0]<9&&High[1]-Low[1]<.8);
+        CHECK(High[0]-Low[0]>5&&High[0]-Low[0]<24&&High[1]-Low[1]<.8);
         Ends[Row][0]=High[0];Ends[Row][1]=Low[0];++Row;
         // Turned off again, the fingers are where the first set has them.
         V.Tendons=false;for(int D=0;D<5;++D)CHECK(V.Shut(1,D,0)==Closing(D,V.Hold[1].Now.Fist)&&V.Bent(1,D,0)==V.Hold[1].Now.Finger[D]);
