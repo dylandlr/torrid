@@ -26,16 +26,16 @@ The 288 bones are on a skeleton of the sleeve's own. The visible sleeve follows 
 | `test_sleeve_cloth.py`: shape, rest, following, 30 to 240 frames a second, uneven frames, waking, an idle that rolls the arm 35 degrees, 600 frames of abuse, bad numbers (also with fast maths), mirrored space, wrong skeletons refused | pass |
 | `sleeve_sweep.py`: all 16 clips, every third frame (506), both arms, wrist solver on | no bare skin, no hand or arm triangle through the cloth |
 | The same with `look`: 70 degrees up and down, swinging sideways, bobbing, uneven frames | the same, 0 on all 506 |
-| Holes in the cloth: `arm_fit.py` closes the pinholes left by joining the upper sleeve on, and stops if one remains | 5 closed, 0 left |
+| Holes in the cloth: `arm_fit.py` draws the pinholes left by joining the upper sleeve on together, and stops if one remains or a patch faces the arm. `sleeve_sweep.py` does not look for holes | 5 closed, 0 left; finds 9 of 9 holes cut on purpose |
 | The same sweep with the cloth shrunk by a fifth, to prove that it can fail | up to 543 bare points |
 | `test_import_arm.py` | pass |
 | Solver time, both arms, one frame at 60 a second, cloud CPU | about 0.4 ms |
 | The frame on which the hands appear again | about 2 ms, and about 16 ms the first time |
 | The open upper end, from the player's eye: 11 clips while standing, walking, running, strafing, backing and looking around, every third frame, both arms (2,034 views, Blender, bare hands), then all of it again with a wall 2 cm from each hand | never in the picture; the nearest is 2.2 half-screens outside it, or 2.0 at the walls, both in `examine` at a run |
 | Longest gap between cloth rings with the left arm carried out and swung in front of the camera | 3.34 cm, no tear |
-| Unreal, 24 December: walk, run and seed, new mesh | follows the arm, no skin through it, no errors in the log |
+| Unreal, 24 December: walk, run and seed, and the left arm carried out and swung (mesh `2858f727`) | follows the arm, elbow and upper sleeve whole in about 40 frames, no skin through it, no errors in the log |
 
-The mesh has 105,951 triangles, against 63,765 for `SK_CuffsBracer`. The hem and its stitches are 20,800 of them. The upper end is open: there is no shoulder, and the materials are one-sided. Turned towards the camera it looks like torn cloth, with a ragged edge and loose shards, because only the folds that face the eye are drawn. No clip shows it (see the checks). A film or a new pose that lifts the elbow into view must keep the upper arm pointing away from the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in two and costs one more draw call.
+The mesh has 105,921 triangles, against 63,765 for `SK_CuffsBracer`. The hem and its stitches are 20,800 of them. The upper end is open: there is no shoulder, and the materials are one-sided. Turned towards the camera it looks like torn cloth, with a ragged edge and loose shards, because only the folds that face the eye are drawn. No clip shows it (see the checks). A film or a new pose that lifts the elbow into view must keep the upper arm pointing away from the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in two and costs one more draw call.
 
 ## Build and import
 
@@ -51,7 +51,7 @@ python Tools/sleeve_sweep.py
 
 `SK_Thenar` and `SK_CuffsBracer` must be imported first (`Tools/ImportBracer.ps1` is in PR 32). The result is `/ThenarHands/Arm/SK_CuffsArm` and its skeleton. Nothing in `/Game` is saved. The folds and the hem change only the mesh, so a new one needs no rebuild of the game. Delete the old `SK_CuffsArm` and its skeleton before importing it. Changing the shape or the rings in `SleeveCloth.h` needs a new mesh: the game logs `SLEEVE SK_CuffsArm does not fit this build` and keeps the old sleeve.
 
-At the left elbow one patch over a pinhole lies 0.02 cm above cloth that already overlapped itself, with its back outwards. A Blender render with back faces hidden shows it as a black triangle about 4 mm wide. Unreal should draw the good face behind it; nobody has looked there in the game yet.
+The mesh now in Unreal (`2858f727`) has a black triangle about 4 mm wide outside the left elbow: a patch that lay with its back outwards on cloth already folded over itself. Four smaller patches had the same fault. The builder now draws such corners together, and mesh `c7144972` has none. It has not been imported. No clip shows the elbow.
 
 ## Hooking it into HandStudy.inl
 

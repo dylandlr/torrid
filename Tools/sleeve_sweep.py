@@ -4,7 +4,7 @@
 
 The cloth is stepped on every frame, at 60 a second, and the meshes are checked on every third. With look, the player also
 looks 70 degrees up and down, swings from side to side, bobs as in a run, and the frames are of uneven length.
-Bare: skin that the sleeve should cover with nothing in front of it. Through: hand or arm triangles that cut the cloth.
+Bare: skin that has come level with the cloth or out of it. A hole over skin that lies deeper is not reported: arm_fit.py looks for holes. Through: hand or arm triangles that cut the cloth.
 """
 from pathlib import Path
 import sys,tempfile,bpy,numpy as np
@@ -46,13 +46,19 @@ along=lambda v:v[:,1]-elbow+shift
 used=np.unique(arm_t);straight=used[(sleeve.v[used][:,1]>elbow+4)];cover_arm=used[np.isin(used,np.unique(arm_t))]
 hs=along(hand.v);cover_hand=np.flatnonzero((hs>21.2)&(hs<24.4));palm_t=hand.t[(hs[hand.t].min(1)>21.2)]
 # The sleeve's open shoulder end, which the player never sees: a lid over it, so a ray that leaves that way can be told apart
-lids=[]
-for q in(1,-1):
-    e=np.unique(cloth_t);e=e[sleeve.v[e][:,0]*q>0];e=e[along(sleeve.v[e])<along(sleeve.v[e]).min()+.45];c=sleeve.v[e].mean(0);e=e[np.argsort(np.arctan2(sleeve.v[e][:,0]-c[0],sleeve.v[e][:,2]-c[2]))];lids.append(e)
+# The rim is slanted, so it is taken from the mesh itself: the edges that only one piece of cloth uses, nearest the shoulder
+_,weld=np.unique(s0.round(3),axis=0,return_inverse=True);weld=weld.ravel();uses={}
+for f in cloth_t:
+    for x,y in zip(f,(*f[1:],f[0])):
+        if weld[x]!=weld[y]:uses.setdefault((min(weld[x],weld[y]),max(weld[x],weld[y])),[]).append((x,y))
+rim=np.array([e[0] for e in uses.values() if len(e)==1]);rim=rim[along(s0[rim].mean(1))<4];lids=[rim[s0[rim[:,0]][:,0]*q>0] for q in(1,-1)]
+for e in lids:
+    ends=np.bincount(np.unique(weld[e],return_inverse=True)[1].ravel());assert len(e)>40 and (ends%2==0).all(),'the shoulder rim is not a closed loop'
 def lid(s):
     v=[];f=[]
     for e in lids:
-        o=len(v);c=s[e].mean(0);v+=[c]+[c+(x-c)*1.03 for x in s[e]];f+=[(o,o+1+i,o+1+(i+1)%len(e)) for i in range(len(e))]
+        o=len(v);c=s[e].mean((0,1));v+=[c]
+        for x,y in e:v+=[s[x],s[y]];f.append((o,len(v)-2,len(v)-1))
     return BVHTree.FromPolygons([tuple(x) for x in v],f,all_triangles=True)
 clips=[a for a in bpy.data.actions];jobs=clips[part::parts];total=0;seen_out=dict(inside=0,shoulder=0);worst=[];seen=set()
 for a in jobs:

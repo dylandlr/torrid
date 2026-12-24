@@ -114,15 +114,30 @@ def holes(points,faces,mats,most=8):
         while y in after and y not in seen and len(loop)<=most:seen.add(y);x,real=after[y][0];loop.append(real);y=x
         if y==y0 and 3<=len(loop)<=most:out.append(loop)
     return out
+def facing(f):
+    """How far a small face looks away from the arm: 1 straight out, -1 straight in."""
+    p=V[list(f)];n=sum(np.cross(p[j]-p[0],p[j+1]-p[0]) for j in range(1,len(f)-1));i=f[0];o=S['R' if side[i]>0 else 'L'].place(s_[i],ang[i],rn[i]+.1)-V[i]
+    return float(n@o/max(np.linalg.norm(n)*np.linalg.norm(o),1e-12))
+# Where the cloth already lies folded over itself, a patch would show its back. There the corners are drawn together instead.
+drawn=0
+for again in range(12):
+    back=[l for l in holes(V,F,FM) if any(facing((l[0],l[j],l[j+1]))<.3 for j in range(1,len(l)-1))]
+    if not back:break
+    for l in back:
+        drawn+=1;w=np.unique(V.round(3),axis=0,return_inverse=True)[1].ravel();every=np.flatnonzero(cloth&np.isin(w,w[l]));a0=ang[l[0]]
+        s_[every]=s_[l].mean();rn[every]=rn[l].mean();ang[every]=(a0+((ang[l]-a0+np.pi)%(2*np.pi)-np.pi).mean()+np.pi)%(2*np.pi)-np.pi
+        V[every]=S['R' if side[l[0]]>0 else 'L'].place(s_[l[0]],ang[l[0]],rn[l[0]])
+    w=np.unique(V.round(3),axis=0,return_inverse=True)[1].ravel();ok=[FM[k]>1 or len({w[i] for i in f})==len(f) for k,f in enumerate(F)]
+    UV=UV[np.repeat(ok,[len(f) for f in F])];F=[f for f,k in zip(F,ok) if k];FM=[m for m,k in zip(FM,ok) if k]
 corner={}
 for lo,f,m in zip(np.cumsum([0]+[len(f) for f in F]),F,FM):
     if m<2:
         for j,i in enumerate(f):corner.setdefault(i,UV[lo+j])
-shut=holes(V,F,FM);more=[]
+shut=holes(V,F,FM);more=[];assert all(facing((l[0],l[j],l[j+1]))>=.3 for l in shut for j in range(1,len(l)-1)),'a patch in the cloth faces the arm'
 for loop in shut:
     u=np.array([corner[i] for i in loop]);u=u if np.ptp(u,axis=0).max()<.03 else np.repeat(u[:1],len(u),0)
     for j in range(1,len(loop)-1):F.append((loop[0],loop[j],loop[j+1]));FM.append(0);more+=[u[0],u[j],u[j+1]]
-UV=np.r_[UV,np.array(more).reshape(-1,2)];print('pinholes closed',len(shut),[V[l].mean(0).round(1).tolist() for l in shut]);assert not holes(V,F,FM),'the cloth still has pinholes'
+UV=np.r_[UV,np.array(more).reshape(-1,2)];print('pinholes drawn together',drawn,'closed',len(shut),[V[l].mean(0).round(1).tolist() for l in shut]);assert not holes(V,F,FM),'the cloth still has pinholes'
 # ---- the hem: a doubled band rolled over the cuff's cut edge, held by two rows of thread ----
 def rim(q):
     """Where the cuff ends, how far out its cloth lies behind the edge, and the skin, all round the wrist."""
