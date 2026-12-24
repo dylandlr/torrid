@@ -12,7 +12,7 @@
 namespace ViewHands
 {
     constexpr double Pi=3.14159265358979323846;
-    constexpr double Stride=1.36;  // m walked for each footstep, the same as the step sound
+    constexpr double Stride=1.36;  // m walked for each footstep of a walk. StepLength in ViewFlow.h has the run's
     constexpr double HandFov=70.;  // degrees across. The hands keep it whatever the player sets for the city
     constexpr double HandScale=.35; // drawn smaller and nearer, so that the hands stay out of walls. NearClipPlane in DefaultEngine.ini is 10 cm times this
     inline double Clamp(double A,double Lo,double Hi){return A<Lo?Lo:A>Hi?Hi:A;}
@@ -40,6 +40,7 @@ namespace ViewHands
         double Pitch=0,Yaw=0;     // where the player looks
         double Ahead=0,Right=0;   // m/s, seen from the eye
         double Walked=0;          // m
+        double Step=0;            // m for each footstep, where the step sound sets it. 0: by the speed
         double Ground=0;          // m, height underfoot
         bool Still=false;         // Head movement: Still in the settings
         double Room[2]={9,9};     // m from the eye to the nearest thing the left and the right hand would go into
@@ -147,11 +148,11 @@ namespace ViewHands
     static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture, only before the hands first come up
     static constexpr FArm RestR  {-5., -5.,  13., -25., -75.,  -145.,  72.,  1.};
     static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14.,  0., 1.};
-    static constexpr FArm Sprint { -1.,  0.,  4.5,   12.,   4.,  -84.,  62.,  1., 0., 0., {}, 0., 1.}; // fists, driven by the dash clip
+    static constexpr FArm Sprint {  0.,  0.,   0.,    0.,   0.,    0.,  62.,  1., 0., 0., {}, 0., 1.}; // fists. Running says where they are
     // The same for a right hand with a blade in it, held reversed as in Dishonored: the pommel towards the middle of the picture, the blade
-    // out of it at the right. In a run the back of the hand turns up, or the pommel swings through the middle.
+    // out of it at the right.
     static constexpr FArm RestB  {-5., -5.,  13., -25., -75.,  -145.,  72.,  1., 0., 0., {}, 0., 0., 1.};
-    static constexpr FArm RunB   {-1.,  2.5,  2.,   6.,   4.,   -99.,  62.,  1., 0., 0., {}, 0., 0., 1.};
+    static constexpr FArm RunB   { 0.,  0.,   0.,    0.,   0.,    0.,  62.,  1., 0., 0., {}, 0., 0., 1.};
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
         FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Fist,B.Fist,K),Mix(A.Lay,B.Lay,K),Mix(A.Spread,B.Spread,K)};
@@ -211,6 +212,12 @@ namespace ViewHands
         }
         return Sum;
     }
+}
+#include "ViewFlow.h"
+namespace ViewHands
+{
+    // The time at which an action's clip is read. The seed's gives only the fingers' pose at the touch; FSeed moves them and the hands.
+    inline double ClipTime(int Action,double T){return Action==Seed?FSeed::Key:T;}
     // The second set of finger motion, behind -TendonHands and the semicolon key. Its model is a tendon-driven robot hand, 1X's NEO hand
     // (www.1x.tech/discover/neos-hands): every joint is pulled by its own cord, gives way when something pushes it, and stops
     // where it touches. The poses it closes into are still Fist and Hilt, which are where the skin meets the palm or the handle.
@@ -420,6 +427,7 @@ namespace ViewHands
         FSpring Pace,Sprinting,Turn,Nod,Lean,Push,Drop,Kick,Roll,Up,Tuck[2];
         double Wall[2]={},Keep[2]={};    // how low a wall wants each hand, and for how many seconds more
         double Quick=0;                  // the walking speed a moment ago, m/s
+        double Steps=0;int Heard=0;      // footsteps since the start, whole as a foot lands, and the last one that has sounded
         int Action=Rest;double Age=0,End=1;
         FEye Eye;
         bool Woken=false;
@@ -433,10 +441,12 @@ namespace ViewHands
             const double Tip=Now.Pitch-In.Pitch,Rise=Now.Ground-In.Ground;
             // A door, a tram or a cut moves the eye at once. It is not a turn of the head.
             const bool Cut=!Woken||std::fabs(Swing)>75||std::fabs(Tip)>60||std::fabs(Rise)>1||Now.Dt>.5;
+            const double Speed=std::sqrt(Now.Ahead*Now.Ahead+Now.Right*Now.Right),Gone=Now.Walked-In.Walked;
+            if(Now.Step>0||!Woken){Steps=Now.Walked/(Now.Step>0?Now.Step:Stride);if(!Woken)Heard=int(std::floor(Steps));}
+            else if(Gone>0&&Gone<2)Steps+=Gone/StepLength(Speed);
             In=Now;Woken=true;
             if(Dt<1e-6)return Eye;
             Clock+=Dt;
-            const double Speed=std::sqrt(Now.Ahead*Now.Ahead+Now.Right*Now.Right);
             TurnRate=Cut?0:Clamp(Swing/Dt,-420,420);NodRate=Cut?0:Clamp(Tip/Dt,-300,300);Climb=Cut?0:Clamp(Rise/Dt,-4,4);
             Go=Clamp(Pace.Step(Ease(Speed,.15,1.6),9,.95,Dt),0,1);
             Rush=Clamp(Sprinting.Step(Ease(Speed,3.2,5.2),8,.95,Dt),0,1);
@@ -464,15 +474,20 @@ namespace ViewHands
             Eye={};
             if(Now.Still)return Eye;
             // The eye is lowest as the foot lands, on the step sound, and passes over each foot in turn.
-            const double Foot=2*Pi*Now.Walked/Stride;
-            Eye.Up=-Mix(1.3,2.3,Rush)*Go*std::cos(Foot)-.55*Drop.X;
-            Eye.Right=Mix(.8,1.4,Rush)*Go*std::sin(Foot*.5);
-            Eye.Pitch=-Mix(.10,.28,Rush)*Go*std::cos(Foot-.6)-.28*Push.X+1.5*Kick.X;
+            // A run shows in the hands: the eye itself moves little more than in a walk.
+            const double Foot=2*Pi*Steps;
+            Eye.Up=-Mix(1.3,1.7,Rush)*Go*std::cos(Foot)-.55*Drop.X;
+            Eye.Right=Mix(.8,1.,Rush)*Go*std::sin(Foot*.5);
+            Eye.Pitch=-Mix(.10,.2,Rush)*Go*std::cos(Foot-.6)-.28*Push.X+1.5*Kick.X;
             Eye.Yaw=.12*Go*std::sin(Foot*.5-.5);
             Eye.Roll=Mix(.12,.38,Rush)*Go*std::sin(Foot*.5)+.24*Lean.X+1.6*Roll.X;
             Eye.Fov=4*Rush+3*Kick.X;
+            // The head goes to the seed a little before the finger, and nods as it presses.
+            if(Action==Seed)Eye.Pitch-=1.4*Smooth(Age,.05,.6)*(1-Smooth(Age,FSeed::Free+.05,1.6))+.35*FSeed::Press(Age);
             return Eye;
         }
+        // True once for each footstep: the step sound asks.
+        bool Footfall(){const int N=int(std::floor(Steps));const bool New=N!=Heard;Heard=N;return New;}
         // Told by the hands which clip is playing.
         void Play(int What,double Seconds,double Length)
         {
@@ -485,13 +500,18 @@ namespace ViewHands
         // Right is this arm's own side. An action that needs both hands moves them as one.
         FArm Sway(bool Right)const
         {
+            const FArm A=Swaying(Right);
+            return Both>0&&Right?Blend(A,Swaying(false),Ease(Both,0,1)):A;
+        }
+        double Both=0; // how far the right hand sways as the left one does, 0 to 1
+        FArm Swaying(bool Right)const
+        {
             FArm A;
             if(!In.Still)
             {
-                if(Action==Seed)Right=false;
                 // One arm goes forward as the other goes back, no two steps carry equally far, and the right hand breathes a little late.
-                const double Breath=Idle.Breath(Right?.07:0)-.35,Foot=2*Pi*In.Walked/Stride,Arm=(Right?1:-1)*Go*(1-Rush)*std::sin(Foot*.5-.4);
-                const double Even=1+.3*(1-Rush)*Drift(In.Walked/Stride*.6,Right?8:9),Late=Right?.9:.65;
+                const double Breath=Idle.Breath(Right?.07:0)-.35,Foot=2*Pi*Steps,Arm=(Right?1:-1)*Go*(1-Rush)*std::sin(Foot*.5-.4);
+                const double Even=1+.3*(1-Rush)*Drift(Steps*.6,Right?8:9),Late=Right?.9:.65;
                 A.Yaw=Turn.X;A.Pitch=Nod.X;A.Roll=.55*Lean.X-.5*Turn.X;
                 A.X=-.35*Push.X-.35*Go-.8*Kick.X+.25*Breath+.8*Even*Arm;
                 A.Pitch+=.55*Breath+.9*Even*Arm;A.Roll+=.8*Even*Go*(1-Rush)*std::sin(Foot*.5-.9);
@@ -505,8 +525,17 @@ namespace ViewHands
         }
         // Where each arm is held, turned about its wrist: 0 left, 1 right. Once a frame, after Play.
         // Running says that the free arms play the dash clip. The pose crosses over with the clip, or the hand would jump.
-        struct FHold{FArm Now,From;int What=-2;double Fade=1,Grip=1,Shutting=0;};
+        // Flow says that ViewFlow.h moves this hand, to At. Direct says that Glide carries it over from the last motion or to the next
+        // one, and nothing else does.
+        struct FHold{FArm Now,From;int What=-2;double Fade=1,Grip=1,Shutting=0;bool Flow=false,Direct=false,Change=false;double Takes=0;FPlace At;FGlide Glide;};
         FHold Hold[2];
+        double Tick=0,Strode=0;bool Cutting=false; // the last Hands' seconds, seconds since the run began, and whether everything jumps to its place
+        // Where the hand really goes this frame, when its motion asks for Goal. Both in the eye's space, before Sway. Once a frame, after Hands.
+        FPlace Land(int I,const FPlace& Goal)
+        {
+            FHold& H=Hold[I];const bool New=H.Change;H.Change=false;
+            return H.Glide.Step(Goal,Tick,New,H.Takes,Cutting);
+        }
         // The player wants the blade out, and the right hand has it now. An action that needs an empty right hand puts it away for as long.
         bool Armed=false,Blade=false;
         double Swap=-1;                  // seconds into the dip, below zero when there is none
@@ -537,13 +566,22 @@ namespace ViewHands
         void Hands(double Dt,bool Snap=false,bool Running=false)
         {
             Carry(Dt,Snap);
+            Tick=Dt;Cutting=Snap;Strode=Running?Strode+Dt:0;Both=Snap?Action==Seed:Clamp(Both+(Action==Seed?Dt:-Dt)/.4,0,1);
             for(int I=0;I<2;++I)
             {
                 FHold& H=Hold[I];
                 const bool Busy=Owns(Action,I==1),Sword=I==1&&Blade;
                 const int What=Busy?Action:Running?-3:-1;
-                if(What!=H.What){H.Fade=H.Grip=H.What==-2?1:0;H.From=H.Now;H.What=What;}
-                H.Fade=Snap?1:Clamp(H.Fade+Dt/Cross,0,1);
+                const bool Flow=Busy?Action==Seed:Running;
+                if(What!=H.What)
+                {
+                    H.Direct=H.What!=-2&&(H.Flow||Flow||H.Glide.Age<H.Glide.Length);H.Change=H.Direct;
+                    // Into a run within its first step. A run and a seed take longer to die away than to begin.
+                    H.Takes=!Flow?(Busy?.26:.55):Busy?(I?.42:.46):.34;
+                    H.Fade=H.Grip=H.What==-2?1:0;H.From=H.Now;H.What=What;
+                }
+                H.Flow=Flow;
+                H.Fade=Snap?1:Clamp(H.Fade+Dt/(H.Direct?.7*H.Takes:Cross),0,1);
                 FArm Goal=Busy?Frame(Action,Age,End):Free(Up.X,Running?1:0,I==1,Sword);
                 Idle.Hand[I].Free=!Busy;
                 if(!Busy&&!Running&&!Snap&&Lively)
@@ -553,17 +591,21 @@ namespace ViewHands
                     if(!In.Still){Goal.X+=L.X;Goal.Y+=L.Y;Goal.Z+=L.Z;Goal.Pitch+=L.Pitch;Goal.Yaw+=L.Yaw;Goal.Roll+=L.Roll;}
                     Goal.Spread+=L.Spread;for(int D=0;D<5;++D)Goal.Finger[D]+=(Sword?.3:1.)*L.Finger[D]; // round a handle they only ease
                 }
-                // Pressing the seed into the palm makes the fingers under it give, index first.
-                if(Busy&&Action==Seed&&I==0)
-                    for(int D=0;D<5;++D){const double S=.68+.025*D;Goal.Finger[D]+=(D?11:4)*Ease(Age,S,S+.14)*(1-Ease(Age,S+.2,S+.6));}
+                if(Flow)
+                {
+                    H.At=Busy?(I?FSeed::Right(Age):FSeed::Left(Age)):ViewHands::Running(Steps,I==1,Sword,Smooth(Strode,-.12,.5),Rush);
+                    for(int D=0;D<5;++D)Goal.Finger[D]+=Busy?FSeed::Finger(I==1,D,Age):(Sword?.3:1.)*Gripping(Steps,I==1,D);
+                }
                 // An action gives way to a wall as well, or the wall cuts the hand. Two hands on one seed go down together.
                 const double Post=Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,Low=Clamp(I==1?std::fmax(Post,Dip(Swap)):Post,0,1);
-                Goal.X-=Withdraw(Action,Busy)*Ease(Low,0,.6);Goal.Z-=Lower(Busy,Running,I==1&&(Blade||Swap>=0))*Ease(Low,.1,1); // back first, then down
+                const double Back=Withdraw(Action,Busy)*Ease(Low,0,.6),Down=Lower(Busy,Running,I==1&&(Blade||Swap>=0))*Ease(Low,.1,1); // back first, then down
+                if(Flow){H.At.P[0]-=Back;H.At.P[2]-=Down;}else{Goal.X-=Back;Goal.Z-=Down;}
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
+                if(H.Direct){H.Now.X=Goal.X;H.Now.Y=Goal.Y;H.Now.Z=Goal.Z;H.Now.Pitch=Goal.Pitch;H.Now.Yaw=Goal.Yaw;H.Now.Roll=Goal.Roll;}
                 // Fingers take longer than the arm to close, and longer still to open. The left hand's fast actions don't wait for them.
                 const bool Slow=!Busy||Action==Seed||Action==Reach;
                 const bool Kept=Sword&&Swap>=0&&Swap<Dipped; // the fingers stay round the handle until it is out of sight
-                const double Takes=!Slow?Cross:Goal.Fist<H.From.Fist?.38:.26;
+                const double Takes=!Slow?Cross:Goal.Fist<H.From.Fist||(H.Direct&&!Flow)?.38:.26;
                 if(Kept)H.Grip=0;
                 else H.Grip=Snap?1:Clamp(H.Grip+Dt/Takes,0,1);
                 H.Now.Fist=Kept?1:Mix(H.From.Fist,Goal.Fist,Ease(H.Grip,0,1));
@@ -578,7 +620,7 @@ namespace ViewHands
                 double Alone[5]={};
                 if(I==0)Stood=Go<.05&&!Busy&&!Running&&Lively?Stood+Dt:0;
                 for(int D=0;D<5;++D)Alone[D]=Busy?(Action==Reach?FTendon::Grasping(D,Age):0):I==0?FTendon::Rolling(D,Stood):0;
-                Cord[I].Step(Dt,H.Now.Fist,Pull,H.Now.Finger,H.Now.X+Body.X,H.Now.Z+Body.Z+.7*Body.Pitch,Snap||Kept,Lively?1:0,I?220:200,Alone);
+                Cord[I].Step(Dt,H.Now.Fist,Pull,H.Now.Finger,(H.Glide.Awake?H.Glide.Was.P[0]:H.Now.X)+Body.X,(H.Glide.Awake?H.Glide.Was.P[2]:H.Now.Z)+Body.Z+.7*Body.Pitch,Snap||Kept,Lively?1:0,I?220:200,Alone);
             }
         }
     };

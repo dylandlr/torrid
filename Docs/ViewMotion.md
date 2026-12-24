@@ -1,0 +1,68 @@
+# The run and the seed: a study of fluid motion
+
+dyl, 24 December 2026: "running and seed touch animation both need major overhaul and a study on animation fluidity".
+The motion is in `Source/Torrid/ViewFlow.h`; `ViewArms.inl` puts it on the arms and `Tools/test_view_hands.py` checks it.
+
+## What was wrong
+
+Measured on the first-person arms at 60 frames a second, with the clips the game played until now.
+
+- **Run.** 263 steps a minute. The step was 1.36 m at every speed, so a run was a walk played fast. Both fists went up and down one
+  straight line in the picture, exact mirror images, every stride the same, with wrist and fingers rigid. The eye rose and fell 2.3 cm.
+- **Stop.** The fists were dropped within 0.18 s from up to 150 cm/s, and then crept to rest.
+- **Seed.** The left hand shot up in 0.13 s at some 140 cm/s and then stood still for most of a second. The right came in at one
+  speed with an open hand, and went back the way it came. The finger pressed the palm beside the seed, 2.4 cm off. The eye took no part.
+
+## What the sources say
+
+- **Steps.** Strides a minute = 75.01 + 3.006 v for 256 runners between 1.6 and 4.7 m/s (van Oeveren and others, 2019). At the game's 5.96 m/s
+  that gives 186 steps a minute, 1.92 m each. This is beyond the measured speeds, so it is an extension.
+- **Arms in a run.** Shoulder and elbow don't work in step: the elbow opens as the arm goes one way and has two bends in each cycle
+  (Hinrichs 1982; Yegian and others 2019). Upper and lower arm run almost half a cycle apart (van Wegen 1998). The hands come in towards the midline in front.
+- **Reaching.** The hand's speed is a bell, and its path the one with the least jerk (Flash and Hogan 1985). At a small target it brakes for
+  longer than it speeds up (Milner and Ijaz 1990).
+- **Changing over.** A cross-fade averages two motions and forgets the hand's speed. "Inertialization" carries the difference and the speed
+  over and lets them die away (Bollo, "High Performance Animation in Gears of War 4", SIGGRAPH 2017).
+- **First person.** Talks on Mirror's Edge Catalyst, Destiny and Overwatch agree on this much: the camera stays calm and the hands carry the
+  rhythm; motion runs in arcs, overshoots and settles; pauses stand against quick moves; no two steps are the same.
+
+## What it does now
+
+**One step for eye, arms and ear.** `FView::Steps` counts footfalls and is whole as a foot lands. `StepLength` gives a walk 1.36 m and
+the run 1.92 m. The step sound asks `Footfall`. The Court's step is fixed at 152 cm by its own sound, so there `FWalk::Step` says so.
+
+**The run** (`Running`). Each fist goes round a loop: up on the outside, across at the top, down on the inside. It lingers at the ends. The
+wrist trails the forearm and falls over at the top; the hand rolls; the fingers ease on the way down and squeeze at the footfall, which also
+jolts both arms. The left swings a little further than the right, and strides differ by up to 13 %. A fist with a blade
+swings three quarters as far and is jolted harder. The run builds up over half a second. The eye moves 1.7 cm.
+
+**The seed** (`FSeed`). 1.6 s as before:
+
+| s | left hand | right hand | eye |
+|---|---|---|---|
+| 0 to .1 | dips and draws in | starts to open | |
+| .1 to .5 | rises and turns; opens from the little finger to the index; comes up a little too far | comes in, wrist first, index still bent | goes to the seed |
+| .5 to .8 | leans to meet the finger | over the edge of the palm, index out, waits 4 cm above the seed | |
+| .88 to 1.08 | gives, palm and fingers | presses and turns a little about the fingertip | nods |
+| 1.08 to 1.6 | springs up, closes round the seed, draws it in | lets go upwards, hand loose | returns |
+
+The clip now gives only the fingers' pose at the touch (`FSeed::Key`). The right hand's place is worked out from the left palm, so the
+finger stays on the seed whatever the palm does. The seed appears and disappears inside the closed hand.
+
+**Between motions** (`FGlide`). Into and out of a run and a seed nothing is cross-faded: the hand keeps the speed it had, less the new
+motion's own, and both the distance and the speed die away on the least-jerk curve in 0.34 to 0.55 s. Other actions still cross over in
+0.18 s. Walls lower the hands as before, and "Head movement: Still" stills the eye and the sway but not the run and the seed themselves.
+
+## Numbers
+
+Preview in Blender, same input for both, wrists at 60 frames a second. "Change" is the largest difference in speed between two frames.
+
+| | before | now |
+|---|---|---|
+| Steps a minute in a run | 263 | 186 |
+| Stop: change, left / right (cm/s) | 33 / 44 | 7 / 11 |
+| Seed: peak speed, left / right (cm/s) | 143 / 119 | 65 / 67 |
+| Seed: change, left / right (cm/s) | 51 / 36 | 14 / 24 |
+| Fingertip to seed at the press | 2.4 cm beside it | on it |
+
+These numbers show smoothness, not looks. Looks were judged from frames and films.

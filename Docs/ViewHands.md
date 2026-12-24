@@ -51,13 +51,14 @@ thumb and index at the worst of the poses checked, and the fist's fingers press 
 gestures for the whole body, so they would loop as well.
 
 **Closing and opening.** The fingers take longer than the arm: 0.26 s to close and 0.38 s to open, thumb first. Before, the fist
-opened with the arm's crossfade and most of it happened in 0.1 s. The left hand's fast actions keep 0.18 s. When the right hand presses
-the seed into the left palm, the left fingers give by up to 11 degrees, index first, and come back.
+opened with the arm's crossfade and most of it happened in 0.1 s. The left hand's fast actions keep 0.18 s.
 
 **Walking.** The hands hold the resting pose and bob with the stride. One arm goes forward
 as the other goes back, the hands reach the bottom of a step at slightly different times, and no two steps carry equally far. The stride clip is no longer used in first person: it swung each
-hand through a third of the picture. A run still swings two fists, and the pose crosses over with the clip in the same 0.18 s. With
-separate timing the right hand jumped to the middle as a run began.
+hand through a third of the picture.
+
+**Run and seed.** Both are choreographed in `ViewFlow.h` since 24 December 2026, with a study behind them: [ViewMotion.md](ViewMotion.md).
+What this page says about the shape of the fist, walls and the blade still holds for them.
 
 **Hands.** Each finger bends about its own width. Bent about the palm's width, the index cones out and the fist looks like a claw.
 The clips bend the wrists 30 to 41 degrees; the arm solver below takes that out by placing the elbow. The Toll is drawn back for a tenth of a second and then thrown, palm to
@@ -141,7 +142,7 @@ The hands always use 70, through Unreal's first-person field of view, so the set
 The settings page used to show `70+6n` while the street used `78+4n`. Both now read `ViewHands::WorldFov`.
 The bell trial keeps its own camera.
 
-**The eye.** It is lowest on the step sound, passes over each foot, leans into a strafe, dips on kerbs and stops, and
+**The eye.** It is lowest on the step sound, also in a run with its longer steps, passes over each foot, leans into a strafe, dips on kerbs and stops, and
 opens 4 degrees in a run. It settles level when the player stops; the old bob froze wherever the last step left it.
 
 **The hands lag the head.** They trail a turn by up to about 5 degrees, on springs that are solved exactly, so that
