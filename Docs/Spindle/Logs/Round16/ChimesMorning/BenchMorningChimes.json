@@ -1,0 +1,395 @@
+{
+ "phase": "Morning",
+ "night": false,
+ "frames": 3600,
+ "receipts": 4,
+ "seconds": 300,
+ "rate": 12,
+ "stops": [
+  {
+   "index": 0,
+   "name": "Tram 02 approach",
+   "frame": 336,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 0,
+   "mapsResident": 6,
+   "maps": 6,
+   "vendorResident": 0,
+   "vendorMaps": 9,
+   "fallback": 0,
+   "meanMs": 105.25,
+   "p95Ms": 98.71,
+   "notice": "",
+   "still": "BenchMorningTramChimes.webp",
+   "audio": "HelperDrum 15.9m on 0.58; StillHour 16.9m on 0.31; WardCoin 10.2m on 0.41; WardWood 5.5m on 0.41; WardChime 12.9m on 0.41; SlipWind 16.6m on 0.14; WorksSweep 15.6m on 0.22; WorksDew 92.1m on 0.20; room Old Chimes 5.1 m inside",
+   "mixer": {
+    "buffers": 1454,
+    "rmsLeft": 0.01501,
+    "rmsRight": 0.00365
+   }
+  },
+  {
+   "index": 1,
+   "name": "Market row",
+   "frame": 696,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 0,
+   "mapsResident": 18,
+   "maps": 18,
+   "vendorResident": 3,
+   "vendorMaps": 9,
+   "fallback": 0,
+   "meanMs": 95.85,
+   "p95Ms": 100.28,
+   "notice": "",
+   "still": "BenchMorningRowChimes.webp",
+   "audio": "HelperDrum 2.8m on 0.00; StillHour 2.4m on 0.31; WardCoin 7.3m on 0.41; WardWood 14.2m on 0.41; WardChime 28.1m on 0.41; SlipWind 1.8m on 0.14; WorksSweep 4.4m on 0.22; WorksDew 93.4m on 0.20; room Old Chimes 8.0 m inside",
+   "mixer": {
+    "buffers": 1617,
+    "rmsLeft": 0.01976,
+    "rmsRight": 0.01743
+   }
+  },
+  {
+   "index": 2,
+   "name": "Orso's counter",
+   "frame": 1176,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 1,
+   "mapsResident": 47,
+   "maps": 47,
+   "vendorResident": 3,
+   "vendorMaps": 9,
+   "fallback": 0,
+   "meanMs": 96.6,
+   "p95Ms": 100.76,
+   "notice": "1 / 4     No ice delivered. The meltwater cart went up to th",
+   "still": "BenchMorningOrsoChimes.webp",
+   "audio": "HelperDrum 3.0m on 0.58; WorksPorter 20.4m on 0.50; StillHour 2.6m on 0.31; WardCoin 7.3m on 0.41; WardWood 14.2m on 0.41; WardChime 28.1m on 0.41; SlipWind 2.0m on 0.14; WorksSweep 4.6m on 0.22; WorksDew 93.6m on 0.20; room Old Chimes 7.8 m inside",
+   "mixer": {
+    "buffers": 1047,
+    "rmsLeft": 0.03006,
+    "rmsRight": 0.02536
+   }
+  },
+  {
+   "index": 3,
+   "name": "Ice cart",
+   "frame": 1464,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 1,
+   "mapsResident": 15,
+   "maps": 15,
+   "vendorResident": 0,
+   "vendorMaps": 0,
+   "fallback": 0,
+   "meanMs": 96.49,
+   "p95Ms": 99.52,
+   "notice": "1 / 4     No ice delivered. The meltwater cart went up to th",
+   "still": "BenchMorningCartChimes.webp",
+   "audio": "HelperDrum 4.5m on 0.58; WorksPorter 3.4m on 0.00; StillHour 3.6m on 0.31; WardCoin 9.6m on 0.41; WardWood 16.5m on 0.41; WardChime 30.4m on 0.41; SlipWind 3.0m on 0.14; WorksSweep 6.0m on 0.22; WorksDew 94.6m on 0.20; room Old Chimes 7.7 m inside",
+   "mixer": {
+    "buffers": 1302,
+    "rmsLeft": 0.08186,
+    "rmsRight": 0.01103
+   }
+  },
+  {
+   "index": 4,
+   "name": "Pear house",
+   "frame": 1824,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 2,
+   "mapsResident": 24,
+   "maps": 24,
+   "vendorResident": 6,
+   "vendorMaps": 18,
+   "fallback": 0,
+   "meanMs": 96.72,
+   "p95Ms": 102.29,
+   "notice": "2 / 4     Paid for twelve barrels. All twelve arrived full o",
+   "still": "BenchMorningPearChimes.webp",
+   "audio": "HelperDrum 6.6m on 0.58; WorksPorter 10.8m on 0.00; StillHour 7.6m on 0.31; WardCoin 2.3m on 0.41; WardWood 7.5m on 0.41; WardChime 21.2m on 0.41; SlipWind 7.4m on 0.14; WorksSweep 6.7m on 0.22; WorksDew 91.6m on 0.20; room Old Chimes 7.6 m inside",
+   "mixer": {
+    "buffers": 1632,
+    "rmsLeft": 0.01439,
+    "rmsRight": 0.01856
+   }
+  },
+  {
+   "index": 5,
+   "name": "Pottery",
+   "frame": 2184,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 3,
+   "mapsResident": 12,
+   "maps": 12,
+   "vendorResident": 6,
+   "vendorMaps": 18,
+   "fallback": 0,
+   "meanMs": 97.17,
+   "p95Ms": 105.74,
+   "notice": "3 / 4     A fresh kiln seal on every barrel. The warden lent",
+   "still": "BenchMorningPotteryChimes.webp",
+   "audio": "HelperDrum 13.2m on 0.58; WorksPorter 17.5m on 0.00; StillHour 14.3m on 0.31; WardCoin 7.3m on 0.41; WardWood 2.3m on 0.41; WardChime 14.2m on 0.41; SlipWind 14.2m on 0.14; WorksSweep 12.7m on 0.22; WorksDew 89.7m on 0.20; room Old Chimes 7.9 m inside",
+   "mixer": {
+    "buffers": 1640,
+    "rmsLeft": 0.01283,
+    "rmsRight": 0.01402
+   }
+  },
+  {
+   "index": 6,
+   "name": "Instruments",
+   "frame": 2568,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 4,
+   "mapsResident": 15,
+   "maps": 15,
+   "vendorResident": 6,
+   "vendorMaps": 18,
+   "fallback": 0,
+   "meanMs": 97.22,
+   "p95Ms": 99.4,
+   "notice": "The warden sells the market's water twice. His own meter era",
+   "still": "BenchMorningInstrumentsChimes.webp",
+   "audio": "HelperDrum 78.3m on 0.58; WorksPorter 81.7m on 0.00; StillHour 79.4m on 0.31; WardCoin 74.4m on 0.41; WardWood 69.4m on 0.41; WardChime 61.1m on 0.41; SlipWind 80.2m on 0.14; WorksSweep 77.0m on 0.22; WorksDew 44.8m on 0.20; room Old Chimes 5.8 m inside",
+   "mixer": {
+    "buffers": 1728,
+    "rmsLeft": 0.01168,
+    "rmsRight": 0.01146
+   }
+  },
+  {
+   "index": 7,
+   "name": "Public tap",
+   "frame": 3000,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 4,
+   "mapsResident": 0,
+   "maps": 0,
+   "vendorResident": 0,
+   "vendorMaps": 0,
+   "fallback": 0,
+   "meanMs": 91.75,
+   "p95Ms": 96.89,
+   "notice": "Cistern water     /     Cool and clear",
+   "still": "BenchMorningTapChimes.webp",
+   "audio": "HelperDrum 92.6m on 0.58; WorksPorter 94.1m on 0.00; StillHour 93.3m on 0.31; WardCoin 91.5m on 0.41; WardWood 89.5m on 0.41; WardChime 88.0m on 0.41; SlipWind 94.4m on 0.14; WorksSweep 91.2m on 0.22; WorksDew 2.1m on 0.20; room Old Chimes 21.6 m inside",
+   "mixer": {
+    "buffers": 1845,
+    "rmsLeft": 0.00497,
+    "rmsRight": 0.00385
+   }
+  },
+  {
+   "index": 8,
+   "name": "Skyline",
+   "frame": 3600,
+   "stand": true,
+   "counterSolid": true,
+   "prompt": true,
+   "receipts": 4,
+   "mapsResident": 0,
+   "maps": 0,
+   "vendorResident": 0,
+   "vendorMaps": 0,
+   "fallback": 0,
+   "meanMs": 84.67,
+   "p95Ms": 90.0,
+   "notice": "Cistern water     /     Cool and clear",
+   "still": "BenchMorningSkylineChimes.webp",
+   "audio": "HelperDrum 63.6m on 0.58; WorksPorter 65.6m on 0.00; StillHour 64.4m on 0.31; WardCoin 61.9m on 0.41; WardWood 59.4m on 0.41; WardChime 57.7m on 0.41; SlipWind 65.5m on 0.14; WorksSweep 62.2m on 0.22; WorksDew 28.4m on 0.20; room Old Chimes 28.8 m inside",
+   "mixer": {
+    "buffers": 2381,
+    "rmsLeft": 0.00471,
+    "rmsRight": 0.00463
+   }
+  }
+ ],
+ "audioStarts": [
+  [
+   "HelperDrum",
+   "0.58",
+   "1",
+   "6.86"
+  ],
+  [
+   "StillHour",
+   "0.31",
+   "0",
+   "6.86"
+  ],
+  [
+   "WardCoin",
+   "0.41",
+   "1",
+   "6.86"
+  ],
+  [
+   "WardWood",
+   "0.41",
+   "1",
+   "6.86"
+  ],
+  [
+   "WardChime",
+   "0.41",
+   "1",
+   "6.86"
+  ],
+  [
+   "SlipWind",
+   "0.14",
+   "0",
+   "6.86"
+  ],
+  [
+   "WorksSweep",
+   "0.22",
+   "1",
+   "6.87"
+  ],
+  [
+   "WorksDew",
+   "0.20",
+   "1",
+   "6.87"
+  ],
+  [
+   "HelperDrum",
+   "0.58",
+   "1",
+   "112.08"
+  ],
+  [
+   "WorksPorter",
+   "0.00",
+   "1",
+   "112.08"
+  ],
+  [
+   "StillHour",
+   "0.31",
+   "0",
+   "112.08"
+  ],
+  [
+   "WardCoin",
+   "0.41",
+   "1",
+   "112.08"
+  ],
+  [
+   "WardWood",
+   "0.41",
+   "1",
+   "112.08"
+  ],
+  [
+   "WardChime",
+   "0.41",
+   "1",
+   "112.08"
+  ],
+  [
+   "SlipWind",
+   "0.14",
+   "0",
+   "112.08"
+  ],
+  [
+   "WorksSweep",
+   "0.22",
+   "1",
+   "112.08"
+  ],
+  [
+   "WorksDew",
+   "0.20",
+   "1",
+   "112.08"
+  ]
+ ],
+ "duck": {
+  "scoreOnly": 0.00437,
+  "withLoops": 0.02474,
+  "loops": 0.02636,
+  "marginDb": 15.6,
+  "rest": 1e-05,
+  "marginOverScoreAndRestDb": 15.6,
+  "spanSeconds": 24.0,
+  "mixSeconds": {
+   "rest": 5.7,
+   "score": 3.8,
+   "loops": 4.9,
+   "all": 3.8
+  },
+  "depth": 0.045,
+  "strikes": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "lifts": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "speechFrames": 0,
+  "porterFrames": 0
+ },
+ "exchange": [
+  "ready lengths 4.57 5.28",
+  "starts, morning 1",
+  "line 0 Porter_Ice at X=-2932.560 Y=-449081.940 Z=540.015 speech 1 side right 1.5 m from 4.6 m",
+  "line 1 Orso_Count at X=-2823.534 Y=-448965.101 Z=534.349 speech 1 side right 2.7 m from 4.2 m",
+  "done after 11.0 s"
+ ],
+ "porter": [
+  "seating held (bench only) until the duck reading at Orso's counter is done and the Ice cart stop is at most 9.0 s ahead",
+  "seating released (bench only) at frame 1096, 91.3 s into the film and 6.7 s before the Ice cart stop, frames 96 ms; the market loops mount again with her cart",
+  "stage 0 at frame 1096 in stop 2 Orso's counter",
+  "stage 1 at frame 1318 in stop 3 Ice cart",
+  "stage 2 at frame 1333 in stop 3 Ice cart",
+  "stage 3 at frame 1355 in stop 3 Ice cart",
+  "delivery framed 1: set down in stop 3 Ice cart at 112.9 s of film, the camera settled at 102.5 s, stage 3 at its end",
+  "stage 4 at frame 1469 in stop 4 Pear house",
+  "stage 5 at frame 1490 in stop 4 Pear house",
+  "stage -1 at frame 1710 in stop 4 Pear house (left)"
+ ],
+ "towers": [
+  "BENCH towers 0 live 3 strikes 7 hoists 1 wind 0.19",
+  "BENCH towers 1 live 3 strikes 7 hoists 1 wind 0.58",
+  "BENCH towers 2 live 3 strikes 7 hoists 2 wind -0.18",
+  "BENCH towers 3 live 3 strikes 13 hoists 2 wind 0.27",
+  "BENCH towers 4 live 3 strikes 13 hoists 2 wind -0.07",
+  "BENCH towers 5 live 3 strikes 13 hoists 3 wind 0.34",
+  "BENCH towers 6 live 0 strikes 13 hoists 3 wind 0.34",
+  "BENCH towers 7 live 2 strikes 13 hoists 3 wind 0.37",
+  "BENCH towers 8 live 2 strikes 13 hoists 3 wind 0.36"
+ ],
+ "film": "Saved/Studio/Westgate/Bench/Chimes/Morning.mp4",
+ "filmBytes": 62504040,
+ "filmSha": "af6e626fc7da3b6a8bdab8f4920e4d1ca771b496169be9125af09700a302fd9d",
+ "module": "7d93b4471bdcef486f1a0dab83c7cbd2fd8d6a2a7a3d74453321122fcb09cbb5",
+ "edition": "Chimes"
+}
