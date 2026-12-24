@@ -319,14 +319,15 @@
                 auto Shot=[&](const FString& Name,double Around,int32 Hold,int32 Walk,bool Old)
                 {
                     Names.Add(Name);
-                    FClockShot S{*Names.Last(),Walk?2:3,Around,4,190,62,0,0,-138,0,Hold,Walk};S.OldBoots=Old;ClockList.Add(S);
+                    FClockShot S{*Names.Last(),Walk?2:3,Around,4,190,Walk?90.:62.,0,0,-138,0,Hold,Walk};S.OldBoots=Old;ClockList.Add(S);
                 };
                 for(const int32 Side:{90,-90})
                 {
                     const FString Tag=Side>0?TEXT("p90"):TEXT("m90");
                     Shot(TEXT("b_stand_")+Tag+TEXT("_old"),Side,60,0,true);Shot(TEXT("b_stand_")+Tag+TEXT("_new"),Side,12,0,false);
                 }
-                for(const int32 Side:{90,-90})
+                // His left side first: later in the run a building stands between him and that camera.
+                for(const int32 Side:{-90,90})
                 {
                     const FString Tag=Side>0?TEXT("p90"):TEXT("m90");
                     // An odd step keeps the stills from landing on the same foot each time.
