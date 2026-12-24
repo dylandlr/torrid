@@ -3317,8 +3317,12 @@ def sy07(r):
                 counter += bool(s["counterSolid"])
     stand_pass = sum(len(d["stops"]) for *_, d in runs) - len(fails)
     total = sum(len(d["stops"]) for *_, d in runs)
-    per = {k: sum(1 for x in runs if x[1] == (k == "packaged")) for k in ("editor", "packaged")}
-    v = DISPROVED if fails else (TESTED_ONLY if per == {"editor": 3, "packaged": 3} and nonvac == 24 else UNKNOWN)
+    # Gate round 13: every phase on each build, rather than exactly three runs a build. Round 16 adds a fourth bound
+    # editor run (the wet Evening bench, -WetStreets, Round16/WetEvening); its stops are judged like every other run's,
+    # so an extra run can only add a counterexample, never hide one.
+    phases = {k: {x[0] for x in runs if x[1] == (k == "packaged")} for k in ("editor", "packaged")}
+    every = all(len(phases[k]) == 3 for k in phases)
+    v = DISPROVED if fails else (TESTED_ONLY if every and nonvac == 4 * len(runs) else UNKNOWN)
     return Result("SY-07", "systems", v, f"stand {stand_pass}/{total} over {len(runs)} runs; counter centre blocked {counter}/{nonvac} non-vacuous"
                   + (f"; from bound run logs: {used}" if used else ""),
                   "stand 27/27 per build; counter 12/12", [x[2] for x in runs] + [BENCHSRC + ":156-157"],
@@ -5522,6 +5526,13 @@ def sy09_r6(r, po, code, nocol, srcs):
     elif trapped_block:
         v = DISPROVED
         notes = f"Counterexample: {trapped_block[0][0]} (bound run) logs the player trapped at points {trapped_block[0][1][:3]}. " + gaps
+    elif live and trap_ok and not placed_on and roll and roll.get("held_drops") and roll.get("held_start") \
+            and roll["clear"] >= roll["corner"] and all(after_leave_seen(blocks)):
+        # Gate round 13: every item the missing list below can name is met (a bound whole block test where every point
+        # left, the trap shown on all four sides, the held-start code, the corner, a cart left and a cart held after she
+        # went), so the verdict is the one the notes have always named: safety argued by code read (the sampled sweep's
+        # slack over several moves is not bounded), liveness and trapping TESTED_ONLY by the bound runs.
+        v, notes = TESTED_ONLY, gaps
     else:
         v, notes = UNKNOWN, gaps
         if placed_on:
