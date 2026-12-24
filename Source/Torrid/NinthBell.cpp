@@ -912,13 +912,13 @@ void ATidePawn::BellTest()
                 if(const double Away=(M.At-Position).Size();M.Health>0 && Away<Nearest){Nearest=Away;Want=(M.At-Position).Rotation();}
             if(Bell.Street)
             {
-                // Follow the closest cicada in front, a little ahead of it, as a player does, and stay with it until it is down or gone past.
+                // Follow the closest cicada in front, a little ahead of it, as a player does, and stay with it until it is down, gone past or farther off than 12 m. Beyond that it is a speck, so look for a closer one, also overhead.
                 static int Prey=-1;
                 auto Front=[&](int I){return ((Bell.Cicadas[I].At-Position).GetSafeNormal()|View.Vector());};
-                if(Prey>=0 && !(Bell.Cicadas[Prey].Up && Front(Prey)>.80 && (Bell.Cicadas[Prey].At-Position).Size()>250))Prey=-1;
+                if(Prey>=0 && !(Bell.Cicadas[Prey].Up && Front(Prey)>.60 && (Bell.Cicadas[Prey].At-Position).Size()>250 && (Bell.Cicadas[Prey].At-Position).Size()<1200))Prey=-1;
                 double Close=1.e9;
                 if(Prey<0)for(int I=0;I<int(UE_ARRAY_COUNT(Bell.Cicadas));++I)
-                    if(const double Off=(Bell.Cicadas[I].At-Position).Size();Bell.Cicadas[I].Up && Off>350 && Off<Close && Front(I)>.87){Close=Off;Prey=I;}
+                    if(const double Off=(Bell.Cicadas[I].At-Position).Size();Bell.Cicadas[I].Up && Off>350 && Off<Close && Front(I)>.70){Close=Off;Prey=I;}
                 FRotator Sight=View;
                 if(Prey>=0)
                 {

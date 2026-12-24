@@ -141,7 +141,7 @@ namespace SteamGun
     // shoulder to wrist, away from hanging straight down (FGun::Elbow). Where the wrist would still bend by more than Spare of
     // what it can do, the forearm swings towards the hand and the shoulder gives, by Shrug at the most, as a collar bone does.
     // Aiming takes all of that, because the wrist is so near the eye, but there it is below the edge of the picture.
-    constexpr double ElbowLeft=-45,Spare=.65,Shrug=7; // degrees, positive to the player's right; share; cm
+    constexpr double ElbowLeft=-45,Spare=.5,Shrug=7; // degrees, positive to the player's right; share; cm
     struct FArm{M Clavicle,Upper,Lower,Twist1,Twist2,Hand;};
     inline Q Basis(const V& Along,const V& Up)
     {
