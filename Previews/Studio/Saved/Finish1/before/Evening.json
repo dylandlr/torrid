@@ -1,0 +1,46 @@
+{
+ "set": "before",
+ "phase": "Evening",
+ "flags": [],
+ "seconds": 270.5,
+ "stills": {
+  "Tram": {
+   "file": "Previews/Studio/Saved/Finish1/before/EveningTram.webp",
+   "frame": 72,
+   "film": 6.0
+  },
+  "MarketRow": {
+   "file": "Previews/Studio/Saved/Finish1/before/EveningMarketRow.webp",
+   "frame": 660,
+   "film": 55.0
+  },
+  "OrsoCounter": {
+   "file": "Previews/Studio/Saved/Finish1/before/EveningOrsoCounter.webp",
+   "frame": 1140,
+   "film": 95.0
+  },
+  "IceCart": {
+   "file": "Previews/Studio/Saved/Finish1/before/EveningIceCart.webp",
+   "frame": 1428,
+   "film": 119.0
+  },
+  "PearHouse": {
+   "file": "Previews/Studio/Saved/Finish1/before/EveningPearHouse.webp",
+   "frame": 1788,
+   "film": 149.0
+  },
+  "Pottery": {
+   "file": "Previews/Studio/Saved/Finish1/before/EveningPottery.webp",
+   "frame": 2148,
+   "film": 179.0
+  }
+ },
+ "logLines": [
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 137.75 p95 114.37 notice ",
+  "BENCH stop 1 Market row frame 696 stand 1 counter 1 prompt 1 receipts 0 maps 12/12 vendors 3/9 fallback 0 ms 105.16 p95 121.61 notice ",
+  "BENCH stop 2 Orso's counter frame 1176 stand 1 counter 1 prompt 1 receipts 1 maps 41/41 vendors 3/9 fallback 0 ms 106.00 p95 119.53 notice 1 / 4     No ice delivered. The meltwater cart went up to th",
+  "BENCH stop 3 Ice cart frame 1464 stand 1 counter 1 prompt 1 receipts 1 maps 9/9 vendors 0/0 fallback 0 ms 104.93 p95 118.09 notice 1 / 4     No ice delivered. The meltwater cart went up to th",
+  "BENCH stop 4 Pear house frame 1824 stand 1 counter 1 prompt 1 receipts 2 maps 18/18 vendors 6/18 fallback 0 ms 100.16 p95 111.63 notice 2 / 4     Paid for twelve barrels. All twelve arrived full o"
+ ],
+ "errors": []
+}
