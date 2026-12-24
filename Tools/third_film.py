@@ -5,7 +5,7 @@ python Tools/third_film.py lacquer lacquer1               the gun test: aim, fir
 python Tools/third_film.py capstan capstan1 --more=-GunWalk    the same on the move
 python Tools/third_film.py lacquer side1 --more=-ThirdOrbit=90,-BareShots    from the body's right side
 Writes Saved/ThirdFilm/<name>/ with the frames, the log, film.mp4 and sheet.jpg. An existing folder is never overwritten.
-The gun films save JPG frames, a tenth of the disk space of PNG."""
+The frames are JPG, a ninth of the disk space of PNG."""
 from pathlib import Path
 import argparse,os,re,shutil,subprocess
 from movies import executable
@@ -33,8 +33,8 @@ subprocess.run(cmd,cwd=R,check=True,timeout=1500,creationflags=getattr(subproces
 text=log.read_text(errors='replace')
 for line in text.splitlines():
     if any(k in line for k in ('TORRID THIRD','VIEW WALK','LACQUER SHOTS','TORRID GUN TEST','Error:','Ensure condition failed')):print(line[-200:])
-pattern,count,done=('Walk%04d.png',420,'VIEW WALK finished') if walk else ('%03d.jpg',640 if a.kind=='capstan' else 570,'TORRID LACQUER SHOTS clip=')
-frames=sorted(x for x in dest.rglob('*'+pattern[-4:]) if re.fullmatch(r'Walk\d{4}\.png' if walk else r'\d{3}\.jpg',x.name))
+pattern,count,done=('Walk%04d.jpg',420,'VIEW WALK finished') if walk else ('%03d.jpg',640 if a.kind=='capstan' else 570,'TORRID LACQUER SHOTS clip=')
+frames=sorted(x for x in dest.rglob('*.jpg') if re.fullmatch(r'Walk\d{4}\.jpg' if walk else r'\d{3}\.jpg',x.name))
 assert done in text and len(frames)==count,(done in text,len(frames))
 assert 'TORRID THIRD body fitted' in text or walk,'the body was never fitted, so this is not the third-person view'
 source=['-framerate','30' if walk else '60','-i',str(frames[0].parent/pattern)]
