@@ -4,6 +4,7 @@
 
 skin.npz holds the right hand in its bind pose, palm up, fingers along Y, in cm: co and no (vertices and normals), W (weights),
 names (their bones). meta.json holds how the resting clip moves each palm bone relative to the hand, as 4x4 matrices.
+The thumb and the index's end joint in ViewHands.h were set later on the same skin (Docs/ViewHands.md): keep them.
 Both come out of the hand mesh in Blender and stay out of the repository with it. Copy the printed table into ViewHands.h.
 """
 import sys

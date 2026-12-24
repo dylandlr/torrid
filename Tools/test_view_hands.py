@@ -226,6 +226,17 @@ int main()
         if(I==11)CHECK(Far(X.Hold[1].Now,Sprint)<1e-9);
     }
     CHECK(Far(X.Hold[1].Now,RestR)<.1);
+    // The left thumb swings aside while the fist closes and not while it opens, and a run broken off half way doesn't make it jump.
+    {
+        double Most=0,Opens=0,Leap=0;
+        for(int I=0;I<240;++I)
+        {
+            const double Was=Aside(X.Hold[0].Now);X.Hands(1/60.,false,I<60||(I>=120&&I<126));const FArm& Arm=X.Hold[0].Now;
+            if(I<60)Most=std::fmax(Most,Aside(Arm));else if(I<120)Opens=std::fmax(Opens,Aside(Arm)-Arm.Lay);
+            Leap=std::fmax(Leap,std::fabs(Aside(Arm)-Was));
+        }
+        CHECK(Most>2&&Opens<1e-9&&Leap<.75);
+    }
     // The right hand is shut at rest and in a run, and the left opens again after one. The thumb is last to close.
     CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);
     for(int D=0;D<5;++D){CHECK(Closing(D,0)==0&&Closing(D,1)==1);if(D)CHECK(Closing(0,.5)<Closing(D,.5));}
@@ -419,6 +430,17 @@ int main()
         const FVector A=Seen(Q,Tip[0]),B=Seen(Q,Tip[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
         if(Shut==0)for(int S=0;S<2;++S)CHECK((S?-1:1)*(Seen(W,IndexTip[S]).Y-Seen(P,IndexTip[S]).Y)>.5);
     }
+    // The thumb bends about the width of its nail: closing takes its tip across towards the index, more than up from the palm.
+    // The open hand's own thumb lies further from the palm's middle, and swings out while the fist closes past it, but not while it opens.
+    for(int S=0;S<2;++S)
+    {
+        const double M=S?1:-1;
+        ViewHands::FArm H;const FVector O=Seen(Try(H),Thumb[S]);H.Finger[0]=30;const FVector C=Seen(Try(H),Thumb[S]);
+        CHECK(M*(O.Y-C.Y)>.8&&M*(O.Y-C.Y)>std::fabs(C.Z-O.Z));
+        H=ViewHands::FArm();H.Lay=1;const FVector L=Seen(Try(H),Thumb[S]);CHECK(M*(L.Y-O.Y)>1);
+        H.Lay=0;H.Fist=.1;const FVector Opens=Seen(Try(H),Thumb[S]);H.Shutting=1;CHECK(M*(Seen(Try(H),Thumb[S]).Y-O.Y)>.6&&Apart(Opens,O)<1e-9);
+    }
+    CHECK(ViewHands::Aside(ViewHands::RestL)==1&&ViewHands::Aside(ViewHands::RestR)==0&&ViewHands::Aside(ViewHands::Sprint)==0);
     {const auto P=Try({0,0,0,0,0,0,0,1});const FVector A=Seen(P,Thumb[0]),B=Seen(P,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);}
     FWristTwist Forearm;CHECK(Forearm.Bind(Ref));
     // Hang: whatever the hand does, the shoulder stays on the torso, the bones keep their lengths, and the wrist bends no more than a wrist can.
