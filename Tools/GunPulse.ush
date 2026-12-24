@@ -32,12 +32,13 @@ float2 GpBolt(float2 p,float3 From,float3 To,float n,float Seed,float Odds)
 }
 // The places where the baked cracks come nearest to the glass, mm on the resting gun, measured on the model. The last bolt goes with every shot, on from the
 // crack on top over the back of the gun and finds no gold: that one has not split the lacquer yet.
+// There is none to the crack high on the far side: it crossed the top of the barrel, where the sky on the lacquer turns gold light white.
 float2 GpFork(float3 P,float3 From,float Seed)
 {
     float2 p=float2(P.x-From.x,GpRound(P,From));
     float2 f=GpBolt(p,From,float3(9.6,9.4,21.5),1.,Seed,.65)+GpBolt(p,From,float3(102.9,12.5,8.7),2.,Seed,.35)+GpBolt(p,From,float3(38.5,14.5,-8.9),3.,Seed,.28)
             +GpBolt(p,From,float3(91.7,10.,-20.2),4.,Seed,.28)+GpBolt(p,From,float3(144.7,12.5,-1.7),5.,Seed,.28)+GpBolt(p,From,float3(3.,15.9,-17.3),6.,Seed,.4)
-            +GpBolt(p,From,float3(-37.8,14.6,-8.3),7.,Seed,.4)+GpBolt(p,From,float3(56.2,-14.3,10.),8.,Seed,.4)+GpBolt(p,From,float3(38.7,-14.2,-8.7),9.,Seed,.28)
+            +GpBolt(p,From,float3(-37.8,14.6,-8.3),7.,Seed,.4)+GpBolt(p,From,float3(38.7,-14.2,-8.7),9.,Seed,.28)
             +GpBolt(p,From,float3(82.2,-13.2,-8.6),10.,Seed,.28);
     float2 Top=float2(-8.-From.x,GpRound(float3(-8.,10.,21.),From)),End=float2(-62.-From.x,GpRound(float3(-62.,-6.,18.),From));
     if(Seed<10.||OzHash(float3(Seed,3.9,7.7))<.75)f+=.7*GpStroke(p,Top,End,Seed*3.+90.,.55)+.4*GpStroke(p,lerp(Top,End,.45),End+float2(6.,-16.),Seed*3.+97.,.38);
