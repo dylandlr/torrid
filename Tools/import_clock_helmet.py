@@ -38,7 +38,7 @@ if NECK:
     TRIANGLES = [85487, 21906, 4932]
 SIZE = [19.56, 26.01, 37.10] if NECK else [20.14, 26.01, 35.43]     # cm
 LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.50'))      # agreed range 0.50 to 0.68
-LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.25'))
+LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.50'))
 LENS_DOME = float(os.environ.get('TORRID_LENS_DOME', '0.45'))          # how far the normal leans out at the rim: 0.45 is 24 degrees
 # The glass is flat, so from the side it mirrored one patch of sky as a plain disc. These are the middle of each lens in the texture
 # (V down, as in Unreal) and the centimetres one unit of it spans, for LOD0 to LOD2 of builds e11 to e13. The normal leans outwards

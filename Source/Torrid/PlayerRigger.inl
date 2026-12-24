@@ -136,7 +136,6 @@ struct FRigger
     bool Located=false;
     int Frame=-80;
 #include "PaceMeter.inl"
-#include "CoatEase.inl"
     uint32 Seen=0;
     static USkeletalMesh* Asset(const TCHAR* Key)
     {
@@ -327,7 +326,6 @@ struct FRigger
             if(!Foundation.IsValid()||!Portrait.IsValid())return false;
             if(!Leather.Init(Base,Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get()))return false;
             InitCollar();
-            EaseCoat();
             if(!Loc[3].Read(Mesh,TEXT("BodyReach"),true)||!Loc[4].Read(Mesh,TEXT("BodyExamine"),true))return false;
             const auto& Ref=Mesh->GetRefSkeleton();
             if(!MatchCameraSide(Ref,Loc[3])||!MatchCameraSide(Ref,Loc[4]))return false;
