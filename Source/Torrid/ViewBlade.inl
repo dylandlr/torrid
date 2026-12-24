@@ -12,10 +12,13 @@ struct FViewBlade
     double Out=9.;
     static bool Load(const TCHAR* Name,FString& Path)
     {
-        Path=FString::Printf(TEXT("/Game/Workshop/Armoury/Mended/%s"),Name);
-        if(!FPackageName::DoesPackageExist(Path))return false;
-        Path+=FString(TEXT("."))+Name;
-        return true;
+        // Beside the hands it was fitted to, in their own plugin. The guns' folder is for a checkout that has its own Content.
+        for(const TCHAR* Folder:{TEXT("/ThenarHands/Mended/"),TEXT("/Game/Workshop/Armoury/Mended/")})
+        {
+            Path=FString(Folder)+Name;
+            if(FPackageName::DoesPackageExist(Path)){Path+=FString(TEXT("."))+Name;return true;}
+        }
+        return false;
     }
     // Facing turns the arms' mesh so that it points ahead of the eye.
     bool Begin(ATidePawn* P,USceneComponent* Arms,const FReferenceSkeleton& Ref,const FQuat& Facing)

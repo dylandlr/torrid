@@ -110,8 +110,8 @@ stops the player. An arm in the middle of an action is lowered too, and both
 hands go down together while they hold the seed: the film of f2c2750 showed a post slicing a palm that wasn't. The old square has no such map.
 
 **A blade in the right hand.** dyl asked for one on 24 December 2026. The blade itself is made elsewhere; this is how he holds it. It is seen
-in Blender only so far. dyl chose the design called Mended. `ViewBlade.inl` puts it in the game when `/Game/Workshop/Armoury/Mended/SK_Mended`
-and `A_Mended_Unfold` are there, and sets `FView::Armed`; without them the hand is the plain fist it was. Caps Lock puts it away and takes it
+in Blender only so far. dyl chose the design called Mended. `ViewBlade.inl` puts it in the game when `SK_Mended` and `A_Mended_Unfold` are in
+`/ThenarHands/Mended` or `/Game/Workshop/Armoury/Mended`, and sets `FView::Armed`; without them the hand is the plain fist it was. Caps Lock puts it away and takes it
 out, `-NoBlade` leaves it out, `view_film.py --blade` films it. This code has not been compiled in Unreal yet.
 
 - Hold: reversed, read off four Dishonored screenshots. The pommel points to the middle of the lower edge, the blade leaves on the little
