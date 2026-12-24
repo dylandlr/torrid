@@ -1,7 +1,8 @@
 # First-person camera and hands
 
 The player's own eye and bare hands, reworked on 23 December 2026 to play closer to Dishonored.
-Seen in Blender only so far. Nothing here has been compiled or run in Unreal yet.
+The first version was compiled and filmed in Unreal. The resting pose, walk and power gestures were then reworked from real
+Dishonored screenshots, and that version has been seen in Blender only.
 
 | File | What it does |
 | --- | --- |
@@ -16,9 +17,84 @@ Seen in Blender only so far. Nothing here has been compiled or run in Unreal yet
 **One arm, one job.** An action used to play on both arms, so a left-handed one left the right hand frozen, open, in the
 middle of the picture. Each arm now has its own clip and crosses over in 0.18 s. The free arm goes on with the walk.
 
-**Framing.** Hands come in from the lower corners with the back of the hand to the eye, and the middle stays clear.
-They drop out of the picture five seconds after the last action or run. A run brings up two closed fists. Each finger bends about its own width. Bent about the palm's width, the index cones out and the fist looks like a claw. The clips bend the wrists 30 to 41 degrees. `FArm::Straight` takes out 65 percent at rest and in a run and 45 percent in the seed clip, by swinging the forearm. The hand and the seed stay where they are.
-The Toll is drawn back for a tenth of a second and then thrown, palm to the street.
+**Framing, from the real game.** Official Dishonored screenshots were measured. In fractions of the picture, from the top left:
+
+| | Dishonored | Here, at rest |
+| --- | --- | --- |
+| Right hand: index knuckle | .51, .81 | .53, .79 |
+| Right hand: middle knuckle | .57, .73 | .57, .77 |
+| Right wrist | .77, .92 | .78, .97 |
+| Left index fingertip | .26, .75 | .25, .75 (read off the render) |
+| Windblast: middle fingertip | .19 to .23, .05 to .10 | about .20, .03 |
+
+So the two hands are not mirror images. The right forearm crosses the lower right corner with the back of the hand up
+(`RestR`). The left hand is half open, low on the left, thumb lowest (`RestL`). In Dishonored the right hand holds a sword; here it is a
+closed fist, because the player carries nothing there. The hands stay up. The first version hid them five seconds after an action.
+Measured by eye from about ten pictures, so take the second decimal as rough.
+
+**Standing still.** The old idle was a 3.6 second clip, played the same on both hands, and a closed fist didn't move at all. Now
+the clip only gives the pose and `ViewHands::FIdle` moves it. Nothing in it repeats: over ten minutes no stretch of the motion
+matches any other from 2 to 120 seconds later (highest correlation 0.19), and the two hands don't move alike (0.03).
+
+- Breath: about 13 a minute, each one of its own depth, in faster than out, with a rest after it. After a run it is faster and
+  deeper, and settles over about 10 seconds.
+- Drift: each arm wanders by less than a centimetre and a few degrees, and each finger bends by its own few degrees. Neighbouring
+  fingers follow one another a little late. A closed hand only loosens, because it is already shut.
+- Stance: every 4 to 10 seconds the weight shifts and both arms lean the same way, by unequal amounts.
+- Fidgets: a hand makes one every 7 to 18 seconds, never both at once and never the same one twice running. The open hand
+  stretches, ripples its fingers, rubs the thumb, turns its palm or twitches a finger. The fist re-grips from the little finger,
+  rocks, or taps the thumb. An action takes the arm over in 0.18 s as before and ends the fidget; walking off fades it out.
+
+The two fingers above the resting thumb stop softly before they reach it. On the posed skin the left hand keeps 0.4 cm between
+thumb and index at the worst of the poses checked, and the fist's fingers press at most 0.2 cm into each other. With
+"Head movement: Still" the arms hold still and only the fingers move. Atelier's hand clips weren't used: they are three second
+gestures for the whole body, so they would loop as well.
+
+**Closing and opening.** The fingers take longer than the arm: 0.26 s to close and 0.38 s to open, thumb first. Before, the fist
+opened with the arm's crossfade and most of it happened in 0.1 s. The left hand's fast actions keep 0.18 s. When the right hand presses
+the seed into the left palm, the left fingers give by up to 11 degrees, index first, and come back.
+
+**Walking.** The hands hold the resting pose and bob with the stride. One arm goes forward
+as the other goes back, the hands reach the bottom of a step at slightly different times, and no two steps carry equally far. The stride clip is no longer used in first person: it swung each
+hand through a third of the picture. A run still swings two fists, and the pose crosses over with the clip in the same 0.18 s. With
+separate timing the right hand jumped to the middle as a run began.
+
+**Hands.** Each finger bends about its own width. Bent about the palm's width, the index cones out and the fist looks like a claw.
+The clips bend the wrists 30 to 41 degrees; the arm solver below takes that out by placing the elbow. The Toll is drawn back for a tenth of a second and then thrown, palm to
+the street, high on the left as Windblast is. Slip comes up to where the rat swarm's hand is.
+
+**Shoulders and torso.** Before, each arm was moved as one stiff piece by its wrist, and nothing held the other end. Measured, the
+resting left shoulder was 11 cm to the right of the eye, and in a run the two shoulders changed sides. `ViewTorso.h` now fixes both
+shoulders on a torso that turns with the view: 9.4 cm behind the eye, 19 to each side and 23 below, from Oakum's own joints. The upper
+arm is 28.2 cm and the forearm 27. The clips and `ViewHands.h` still say where a hand goes. The solver then places the elbow, so that the
+forearm runs into the hand as straight as it can. A shoulder gives a few centimetres with a reach, as a collar bone does, and never leaves
+its side. `Solve` lets a bare hand turn slightly to keep the wrist within its limit. `Hang` keeps the hand exactly as it is, which is
+the one for a gun. `FWristTwist` still runs last, and the test checks that it moves no bone's position.
+The forearm bone takes 30 percent of the hand's roll, at most 45 degrees. `-LooseArms` brings the old arms back for a comparison.
+Checked in the test and in Blender. Not compiled in Unreal yet.
+
+**The closed hand.** The fist is a pose of its own (`ViewHands::Fist`, `FArm::Fist`), used by the right hand at rest and both hands in a
+run. Before, `Curl` only added bend to the clip's fingers. That can't make a fist: the fingers stayed fanned with gaps between them,
+the tips never reached the palm and the thumb hung beside the index. The angles are fitted on the skin by `Tools/fit_fist.py`. On the
+posed mesh, neighbouring fingers press at most .1 cm into each other (.2 cm while idling) and the thumb rests on the index. The thumb took
+four fits. Across the fingers and under the index, it left a dark hollow facing the player in Unreal and no thumb to be seen. Straight
+along the index it covered the hollow, but in Unreal it stuck out past the knuckles like a pointer. Now it folds over the front of the
+fist: its knuckle shows below the curled index and the tip lies in front of the fingers. Seen in Unreal, it reads as a fist; the hollow of the curled index stays
+in shadow. Moving the thumb up to cover that makes its tip dangle.
+The bones sit a little lower than the targets, because the skin over the knuckles stood too high in the first film. The
+little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled 20 degrees
+less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it through the
+game's own lens and close up. A long lens and a contact sheet each passed a fist that was wrong.
+
+**Walls.** The player is stopped 22 cm from a building's face, and shutters and posts stand up to 20 cm out from it, so the eye can come
+within a few centimetres of one. No scale keeps a hand out of that. Each hand is therefore lowered out of the picture as its own side
+closes in, from 26 cm of clear ground down to 8 (`Tucked`): back first, then down, in about a quarter of a second. It comes
+back only when the wall has been gone for 1.2 seconds, and more slowly. Before, it followed the distance directly, and along a row of posts
+the hands popped in and out within three frames of the film. A hand at rest goes down 15 cm, a running fist 24 and a gesture 34, which is
+what each needs to leave the picture; with 15 for all, gestures poked up over the bottom edge for a few frames. A moving player's wall is
+seen .2 seconds of walking earlier (`Lead`), or a post reaches the hand before it is down. `BoroughCamera` measures it on the map that
+stops the player. An arm in the middle of an action is lowered too, and both
+hands go down together while they hold the seed: the film of f2c2750 showed a post slicing a palm that wasn't. The old square has no such map.
 
 **Two lenses.** The city is seen at 75 degrees by default instead of 86, in steps from 67 to 91.
 The hands always use 70, through Unreal's first-person field of view, so the setting no longer changes their size.
@@ -40,7 +116,7 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 
 ## Seen in Unreal
 
-Compiled and filmed on 23 December 2026, on the same 14 second walk with the old and the new view.
+This is the first version, before the screenshots. Compiled and filmed on 23 December 2026, on the same 14 second walk with the old and the new view.
 
 1. A closed finger lifts 3.28 cm in the log. `WRONG WAY` there would mean that the importer turned the axes.
 2. The hands keep their size and place at field of view 67, 75 and 91.
@@ -51,6 +127,7 @@ Not looked at: hands and seed together from close up, long open views with the n
 The guns' arms are a separate pair and are not on this lens. A gun, its glass, its steam and its arms have to change together.
 
 To film the same walk before and after: `python Tools/view_film.py new --stairs` and `python Tools/view_film.py old --stairs --more=-LegacyView`.
+`--idle` films a long stand. `--sleeve` carries the left arm out to where its elbow and upper sleeve show, which play never does.
 
 ## Walls
 

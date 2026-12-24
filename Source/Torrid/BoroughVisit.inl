@@ -150,6 +150,19 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         const V Pace=R.CamMove.GetRotated(-R.Look.Yaw);
         Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=R.Walk;Now.Ground=R.Ground;
         Now.Still=Prefs[3]!=0;
+        // The same map that stops the player tells each hand how near the wall is, along two lines on its own side.
+        const bool Inside=R.Floor>=0;
+        const V Stand=Inside?R.In:R.Here;
+        const double Far=.29+ViewHands::Lead(Now.Ahead);
+        for(int32 Hand=0;Hand<2;++Hand)for(const double Off:{12.,42.})
+        {
+            const V Way=V(FRotator(0.,R.Look.Yaw+(Hand?Off:-Off),0.).Vector());
+            double Clear=0.,Shut=.07;
+            while(Shut<Far&&R.Allowed(Stand+Way*Shut,Inside)){Clear=Shut;Shut+=.07;}
+            if(Shut>=Far)continue;
+            for(int32 Pass=0;Pass<4;++Pass){const double Mid=.5*(Clear+Shut);(R.Allowed(Stand+Way*Mid,Inside)?Clear:Shut)=Mid;}
+            Now.Room[Hand]=FMath::Min(Now.Room[Hand],Clear);
+        }
         Stride=ViewHands::Player().Step(Now);
     }
     if(R.InspectKind>=0){R.BenchView(At,Angle,Fov);Eye->SetFieldOfView(Fov);return;}
@@ -308,9 +321,10 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     auto& R=*Region;
 #if !UE_BUILD_SHIPPING
     if(FParse::Param(FCommandLine::Get(),TEXT("ValveInput")))R.CheckValveKeys(PC);
-    if(FParse::Param(FCommandLine::Get(),TEXT("Rigger")) && Press(EKeys::F6))
+    const bool Trials=!FParse::Param(FCommandLine::Get(),TEXT("NoTestKeys"));
+    if(Trials && FParse::Param(FCommandLine::Get(),TEXT("Rigger")) && Press(EKeys::F6))
         RiggerView=RiggerView==3?0:(RiggerView+1)%3;
-    if(FParse::Param(FCommandLine::Get(),TEXT("Weave")) && Press(EKeys::O))
+    if(Trials && FParse::Param(FCommandLine::Get(),TEXT("Weave")) && Press(EKeys::O))
         RiggerView=RiggerView==3?2:3;
     if(AshVisit() && (R.ExchangeVisit || R.ExchangeProof)){bClean=true;R.ExchangeTour(PC,Dt);return true;}
     if(AshVisit() && R.CastTest){bClean=true;R.CastSurvey();return true;}

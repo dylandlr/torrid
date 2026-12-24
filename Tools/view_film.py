@@ -1,4 +1,4 @@
-"""Film the first-person walk in the street, in the real game, 14 s at 60 frames a second.
+"""Film the first-person walk in the street, in the real game, 14 s, 30 frames a second.
 
 python Tools/view_film.py new
 python Tools/view_film.py old --more=-LegacyView
@@ -8,7 +8,7 @@ import argparse,os,re,shutil,subprocess
 from movies import executable
 R=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-p.add_argument('name');p.add_argument('--more',default='',help='further game switches, separated by commas');p.add_argument('--stairs',action='store_true',help='start at the Ash stairs')
+p.add_argument('name');p.add_argument('--more',default='',help='further game switches, separated by commas');p.add_argument('--idle',action='store_true',help='22 s of standing still and a few steps');p.add_argument('--sleeve',action='store_true',help='10 s of the left arm carried out to show its elbow and upper sleeve');p.add_argument('--png',action='store_true',help='frames without loss, nine times the size');p.add_argument('--stairs',action='store_true',help='start at the Ash stairs')
 a=p.parse_args()
 assert shutil.disk_usage(R).free>30*1024**3,'Less than 30 GB free'
 dest=R/'Saved'/'ViewFilm'/a.name;dest.mkdir(parents=True);log=dest/'Torrid.log'
@@ -21,12 +21,12 @@ cmd=[str(ue),str(R/'Torrid.uproject'),'-game',*look,'-HandsFilm','-ViewWalk','-b
      '-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False,[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=7,[DevOptions.Shaders]:NumUnusedShaderCompilingThreadsDuringGame=7',
      '-ini:Engine:[SystemSettings]:r.PSOPrecaching=0,[SystemSettings]:r.ShaderCompiler.JobCacheDDC=0,[SystemSettings]:r.Streaming.MaxTempMemoryAllowed=192',
      '-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)','-LocalDataCachePath='+str(R/'Saved/HandPreviewCache'),
-     '-UserDir='+str(dest),'-Abslog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100',*[x for x in a.more.split(',') if x]]
+     '-UserDir='+str(dest),'-Abslog='+str(log),'-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100',*(['-ViewIdle'] if a.idle else []),*(['-ViewSleeve'] if a.sleeve else []),*(['-PngFrames'] if a.png else []),*[x for x in a.more.split(',') if x]]
 subprocess.run(cmd,cwd=R,check=True,timeout=1500,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 text=log.read_text(errors='replace')
 for line in text.splitlines():
     if any(k in line for k in ('VIEW WALK','VIEW HANDS','Error:','Ensure condition failed')):print(line[-200:])
-frames=sorted(dest.rglob('Walk*.png'))
-assert 'VIEW WALK finished' in text and len(frames)==840,len(frames)
-subprocess.run([str(executable()),'-v','error','-nostdin','-framerate','60','-i',str(frames[0].parent/'Walk%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest/'walk.mp4')],check=True)
+kind='png' if a.png else 'jpg';frames=sorted(dest.rglob('Walk*.'+kind))
+assert 'VIEW WALK finished' in text and len(frames)==(300 if a.sleeve else 810 if a.idle else 420),len(frames)
+subprocess.run([str(executable()),'-v','error','-nostdin','-framerate','30','-i',str(frames[0].parent/('Walk%04d.'+kind)),*([] if a.png else ['-vf','scale=in_range=full:out_range=tv']),'-c:v','libx264','-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest/'walk.mp4')],check=True)
 print(dest/'walk.mp4')

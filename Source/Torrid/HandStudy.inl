@@ -6,6 +6,7 @@
 #include "GroomBindingAsset.h"
 #include "TideAudio.h"
 #include "ViewHands.h"
+#include "ViewTorso.h"
 #include "InputKeyEventArgs.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/AudioComponent.h"
@@ -72,6 +73,20 @@ static const FString& PlayerEdition()
         return FString(TEXT("Rigger"));
     }();
     return Edition;
+}
+
+// The plain sleeve fitted to the Thenar hand, or null when this edition has none. OakumLeather wears the strapped bracer
+// his coat has when that sleeve is imported; -PlainCuffs keeps the corduroy one.
+static const TCHAR* FittedCloth()
+{
+    static const TCHAR* Cloth=[]()->const TCHAR*{
+        const bool Leather=PlayerEdition()==TEXT("OakumLeather");
+        if(!Leather&&PlayerEdition()!=TEXT("OakumClock"))return nullptr;
+        const TCHAR* Bracer=TEXT("/ThenarHands/Bracer/SK_CuffsBracer");
+        if(Leather&&!FParse::Param(FCommandLine::Get(),TEXT("PlainCuffs"))&&FPackageName::DoesPackageExist(Bracer))return Bracer;
+        return TEXT("/ThenarHands/Sleeve/SK_CuffsThenar");
+    }();
+    return Cloth;
 }
 
 struct FTake
@@ -142,6 +157,10 @@ struct FTake
 
 #include "PlayerRigger.inl"
 #include "WristTwist.inl"
+#ifdef TORRID_SLEEVE
+#include "SleeveArm.inl"
+#include "SleeveWear.inl"
+#endif
 #include "ViewArms.inl"
 struct FViewer
 {
@@ -155,6 +174,9 @@ struct FViewer
     TStrongObjectPtr<UTideSlot> Scratch;
     const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
     FWristTwist Forearm;
+#ifdef TORRID_SLEEVE
+    FSleeveWear Sleeve;
+#endif
     const bool Twist=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTwist"));
     double StreamTime=0.,Lift=0.,Turn=0.;
     void DressCuffs()
@@ -263,8 +285,7 @@ struct FViewer
             // the other sleeves. PaceMeter.inl picks the sleeve by the same rule, so keep the two in step.
             // -NacreHands and -EmberHands ask for the older pairs. -ThenarHands wears Thenar with any sleeve, for tests.
             const bool Wanted=Rigger.Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"));
-            const bool Plain=!Wanted&&(PlayerEdition()==TEXT("OakumLeather")||PlayerEdition()==TEXT("OakumClock"));
-            const TCHAR* Fitted=Wanted?TEXT("/ThenarHands/Sleeve/SK_TesseraThenar"):Plain?TEXT("/ThenarHands/Sleeve/SK_CuffsThenar"):nullptr;
+            const TCHAR* Fitted=Wanted?TEXT("/ThenarHands/Sleeve/SK_TesseraThenar"):FittedCloth();
             const bool Matched=Fitted&&FPackageName::DoesPackageExist(Fitted);
             const bool Forced=FParse::Param(FCommandLine::Get(),TEXT("ThenarHands"));
             const bool UseEmber=FParse::Param(FCommandLine::Get(),TEXT("EmberHands"));
@@ -334,6 +355,9 @@ struct FViewer
         if(Rigger.Active)Rig->PrestreamTextures(30.f,false);
         if(Rigger.Active&&!Rigger.Init(P,Rig))return false;
         if(Rigger.Active&&Focus){DressCuffs();PrimeFirstPerson();}
+#ifdef TORRID_SLEEVE
+        if(Rigger.Active)Sleeve.Begin(P,Rig,Rigger.Cuffs.Get());
+#endif
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
             auto* Obj=NewObject<UStaticMeshComponent>(P,FName(Key));
@@ -443,8 +467,10 @@ struct FViewer
         {
             auto& View=ViewHands::Player();
             View.Play(Action,Seconds,Takes[Action].End());
-            View.Hands(Dt,Check);
-            Arms.Play(Pose,Action,Loco,Dt,Check,[&](int32 Clip,int32 Bone){return Takes[Clip].At(Bone,Clip==Action?Seconds:LocoAge);});
+            // A walk holds the resting pose and only bobs. The stride clip swings each hand through a third of the picture.
+            const int32 Under=ViewHands::Carried(Loco);
+            View.Hands(Dt,Check,Under==ViewHands::Run);
+            Arms.Play(Pose,Action,Under,Dt,Check,[&](int32 Clip,int32 Bone){return Takes[Clip].At(Bone,Clip==0&&!Check?0.: /* its first pose only: the clip is a 3.6 s loop, the same for both hands. ViewHands::FIdle moves them */ Clip==Action?Seconds:LocoAge);});
             Blend=FMath::Min(1.,Blend+double(Dt)/ViewHands::Cross);
         }
         else for(int I=0;I<Pose.Num();I++)
@@ -506,12 +532,23 @@ struct FViewer
         const FQuat Raise=FRotator(38.*Lift+22.*Turn,-27.*Turn,0.).Quaternion();
         const FVector Offset=Wrist-Raise.RotateVector(Wrist)+FVector(-12.,2.7,.45)*Lift+FVector(-1.,.4,-.45)*Turn;
         if(Rigger.Active)InspectWrist(Seconds,Raise*Tilt*Facing,Study&&Body->IsVisible());
-        const FTransform LeftMove=OldView?FTransform::Identity:Arms.Place(Pose,Body->GetSkinnedAsset()->GetRefSkeleton(),ViewHands::Player());
+        FTransform LeftMove=FTransform::Identity;
+        if(!OldView)
+        {
+            const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+            LeftMove=Arms.Place(Pose,Ref,ViewHands::Player());
+            // For comparison only: the arms as they were, with nothing at their upper end.
+            static const bool Loose=FParse::Param(FCommandLine::Get(),TEXT("LooseArms"));
+            if(!Loose)LeftMove=LeftMove*Arms.Hang(Pose,Ref,FTransform(Raise*Tilt,Shift+Offset));
+        }
         if(Twist)Forearm.Solve(Pose);
         Body->SetRelativeLocationAndRotation(Shift+Offset,Raise*Tilt*Facing);
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
         Body->MarkRenderDynamicDataDirty();
+#ifdef TORRID_SLEEVE
+        Sleeve.Tick(Body.Get(),Dt);
+#endif
         FVector Centre=FVector::ZeroVector,Axis=FVector::UpVector;
         double Radius=0,Half=0;
         bool Show=Action<11 && SampleHandProp(Action,FMath::RoundToInt(Seconds*60.),Centre,Axis,Radius,Half) && Blend>=.95;
@@ -648,17 +685,20 @@ struct FViewer
         if(P->Region){P->SaveRegion(Scratch.Get());Cab=Scratch->BoroughCab>=0;}
         Inspector.Animate(P,Scratch.Get(),Dt);
         auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
-        if(Press(EKeys::F8))Enabled=!Enabled;
+        // Play Torrid passes -NoTestKeys, so a player can't set these off by accident. E, the reach, stays.
+        static const bool Trials=!FParse::Param(FCommandLine::Get(),TEXT("NoTestKeys"));
+        auto Trial=[&Press](FKey K){return Trials&&Press(K);};
+        if(Trial(EKeys::F8))Enabled=!Enabled;
         bool Visible=Enabled && !TorridThroughLoupe(P) && P->State==EPage::Walk && !P->bCamera && !P->bInventory && !P->bFilm && !P->Bell.Active && !P->Driving() && !P->Sailing() && !Cab;
         bool Full=false;
         if(Rigger.Active)
         {
             Rigger.Leather.Start(P,Visible,Rigger.Dress);
-            if(Rigger.Tailored&&Press(EKeys::F4)&&P->RiggerView)Rigger.Dress=(Rigger.Dress+1)%3;
+            if(Rigger.Tailored&&Trial(EKeys::F4)&&P->RiggerView)Rigger.Dress=(Rigger.Dress+1)%3;
             if(Rigger.Tailored&&Visible&&P->RiggerView==3&&!Rigger.Leather.Live)Rigger.Dress=1;
-            if(Rigger.Tailored&&Visible&&Press(EKeys::N))Rigger.Expression.Speak(P);
-            if(Rigger.Iris&&Rigger.Tailored&&Visible&&Press(EKeys::X))Rigger.Expression.Speak(P,true);
-            if(Rigger.Livery&&Rigger.Tailored&&Visible&&Press(EKeys::Z)&&Rigger.Expression.Age<0.)
+            if(Rigger.Tailored&&Visible&&Trial(EKeys::N))Rigger.Expression.Speak(P);
+            if(Rigger.Iris&&Rigger.Tailored&&Visible&&Trial(EKeys::X))Rigger.Expression.Speak(P,true);
+            if(Rigger.Livery&&Rigger.Tailored&&Visible&&Trial(EKeys::Z)&&Rigger.Expression.Age<0.)
             {
                 Rigger.Expression.Speak(P,false,true);
                 if(Rigger.Expression.Age==0.)Rigger.CueAge=0.;
@@ -674,13 +714,13 @@ struct FViewer
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
         const bool Move=Speed>8. && Speed<900.;
         const int Locomotion=Move?(Speed>399.?2:1):0;
-        if(Rigger.Active&&Press(EKeys::F7)){Play(11);}
-        else if(Rigger.Active&&(Press(EKeys::E)||(Rigger.Tailored&&Press(EKeys::F3)))){Play(12);}
-        else if(Press(EKeys::H))Play(6);
-        else if(Press(EKeys::Seven))Play(8);
-        else if(Press(EKeys::Eight))Play(9);
-        else if(Press(EKeys::Nine))Play(10);
-        else if(Press(EKeys::Zero))Play(7);
+        if(Rigger.Active&&Trial(EKeys::F7)){Play(11);}
+        else if(Rigger.Active&&(Press(EKeys::E)||(Rigger.Tailored&&Trial(EKeys::F3)))){Play(12);}
+        else if(Trial(EKeys::H))Play(6);
+        else if(Trial(EKeys::Seven))Play(8);
+        else if(Trial(EKeys::Eight))Play(9);
+        else if(Trial(EKeys::Nine))Play(10);
+        else if(Trial(EKeys::Zero))Play(7);
         else if(Which>=6 && Age<Takes[Which].End() && !Listen){}
         else if(Listen)
         {
