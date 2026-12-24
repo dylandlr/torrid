@@ -72,7 +72,7 @@ namespace ViewHands
     {
         static constexpr double Pose[5][3][3]=
         {
-            {{1,20,-1},{-5,2,0},{4,-2,0}},
+            {{-23,14,-47},{11,1,0},{77,1,0}},
             {{83,0,-17},{111,0,1},{36,0,0}},
             {{85,0,-11},{115,0,2},{56,0,0}},
             {{84,0,-1},{113,0,4},{50,0,0}},
@@ -276,6 +276,7 @@ namespace ViewHands
         double Clock=0,Go=0,Rush=0;      // seconds; how far into a walk and into a run, 0 to 1
         double TurnRate=0,NodRate=0,Climb=0;
         FSpring Pace,Sprinting,Turn,Nod,Lean,Push,Drop,Kick,Roll,Up,Tuck[2];
+        double Wall[2]={},Keep[2]={};    // how low a wall wants each hand, and for how many seconds more
         double Quick=0;                  // the walking speed a moment ago, m/s
         int Action=Rest;double Age=0,End=1;
         FEye Eye;
@@ -309,7 +310,14 @@ namespace ViewHands
             Kick.Step(Action==Toll&&S>.12&&S<.24?1:0,26,.6,Dt);
             Roll.Step(Action==Slip&&S<.4?1:0,13,.75,Dt);
             Up.Step(1,11,.78,Dt); // up from the first moment, and they stay
-            for(int I=0;I<2;++I)Tuck[I].Step(Tucked(Now.Room[I]),13,.95,Dt);
+            // Down at once, up only when the wall has been gone for a while, and slowly. Along a row of posts the hand stays down.
+            for(int I=0;I<2;++I)
+            {
+                const double Near=Tucked(Now.Room[I]);
+                if(Near>=Wall[I]){Wall[I]=Near;if(Near>0)Keep[I]=Owns(Action,I==1)?.5:1.2;}
+                else if((Keep[I]-=Dt)<=0)Wall[I]=Near;
+                Tuck[I].Step(Wall[I],Wall[I]>Tuck[I].X?11:4.5,.95,Dt);
+            }
             Idle.Step(Dt,Go,Rush);
             Eye={};
             if(Now.Still)return Eye;
@@ -379,7 +387,8 @@ namespace ViewHands
                 if(Busy&&Action==Seed&&I==0)
                     for(int D=0;D<5;++D){const double S=.68+.025*D;Goal.Finger[D]+=(D?11:4)*Ease(Age,S,S+.14)*(1-Ease(Age,S+.2,S+.6));}
                 // An action gives way to a wall as well, or the wall cuts the hand. Two hands on one seed go down together.
-                const double Low=Clamp(Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,0,1);Goal.X-=5*Low;Goal.Z-=15*Low;
+                const double Low=Clamp(Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,0,1);
+                Goal.X-=5*Ease(Low,0,.6);Goal.Z-=15*Ease(Low,.1,1); // back first, then down
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
                 // Fingers take longer than the arm to close, and longer still to open. The left hand's fast actions don't wait for them.
                 const bool Slow=!Busy||Action==Seed||Action==Reach;
