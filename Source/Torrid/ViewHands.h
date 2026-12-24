@@ -365,6 +365,13 @@ namespace ViewHands
         // Running says that the free arms play the dash clip. The pose crosses over with the clip, or the hand would jump.
         struct FHold{FArm Now,From;int What=-2;double Fade=1,Grip=1;};
         FHold Hold[2];
+        FArm Show; // only for films of the sleeve: carries the left arm out to where its elbow is seen. Never set in play.
+        FArm Held(int I)const
+        {
+            FArm A=Hold[I].Now;
+            if(I==0){A.X+=Show.X;A.Y+=Show.Y;A.Z+=Show.Z;A.Pitch+=Show.Pitch;A.Yaw+=Show.Yaw;}
+            return A;
+        }
         void Hands(double Dt,bool Snap=false,bool Running=false)
         {
             for(int I=0;I<2;++I)

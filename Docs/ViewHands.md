@@ -115,6 +115,7 @@ Not looked at: hands and seed together from close up, long open views with the n
 The guns' arms are a separate pair and are not on this lens. A gun, its glass, its steam and its arms have to change together.
 
 To film the same walk before and after: `python Tools/view_film.py new --stairs` and `python Tools/view_film.py old --stairs --more=-LegacyView`.
+`--idle` films a long stand. `--sleeve` carries the left arm out to where its elbow and upper sleeve show, which play never does.
 
 ## Walls
 
