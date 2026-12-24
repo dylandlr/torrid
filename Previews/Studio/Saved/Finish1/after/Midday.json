@@ -1,0 +1,47 @@
+{
+ "set": "after",
+ "phase": "Midday",
+ "flags": [],
+ "seconds": 260.6,
+ "stills": {
+  "Tram": {
+   "file": "Previews/Studio/Saved/Finish1/after/MiddayTram.webp",
+   "frame": 72,
+   "film": 6.0
+  },
+  "MarketRow": {
+   "file": "Previews/Studio/Saved/Finish1/after/MiddayMarketRow.webp",
+   "frame": 660,
+   "film": 55.0
+  },
+  "OrsoCounter": {
+   "file": "Previews/Studio/Saved/Finish1/after/MiddayOrsoCounter.webp",
+   "frame": 1140,
+   "film": 95.0
+  },
+  "IceCart": {
+   "file": "Previews/Studio/Saved/Finish1/after/MiddayIceCart.webp",
+   "frame": 1428,
+   "film": 119.0
+  },
+  "PearHouse": {
+   "file": "Previews/Studio/Saved/Finish1/after/MiddayPearHouse.webp",
+   "frame": 1788,
+   "film": 149.0
+  },
+  "Pottery": {
+   "file": "Previews/Studio/Saved/Finish1/after/MiddayPottery.webp",
+   "frame": 2148,
+   "film": 179.0
+  }
+ },
+ "logLines": [
+  "VEY SIROCCO finishes: 5 of 5 walls weathered, 0 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 145.45 p95 111.14 notice ",
+  "BENCH stop 1 Market row frame 696 stand 1 counter 1 prompt 1 receipts 0 maps 18/18 vendors 3/9 fallback 0 ms 98.12 p95 103.90 notice ",
+  "BENCH stop 2 Orso's counter frame 1176 stand 1 counter 1 prompt 1 receipts 1 maps 47/47 vendors 3/9 fallback 0 ms 98.91 p95 105.02 notice 1 / 4     No ice delivered. The meltwater cart went up to th",
+  "BENCH stop 3 Ice cart frame 1464 stand 1 counter 1 prompt 1 receipts 1 maps 15/15 vendors 0/0 fallback 0 ms 98.25 p95 103.32 notice 1 / 4     No ice delivered. The meltwater cart went up to th",
+  "BENCH stop 4 Pear house frame 1824 stand 1 counter 1 prompt 1 receipts 2 maps 24/24 vendors 6/18 fallback 0 ms 98.24 p95 106.75 notice 2 / 4     Paid for twelve barrels. All twelve arrived full o"
+ ],
+ "errors": []
+}
