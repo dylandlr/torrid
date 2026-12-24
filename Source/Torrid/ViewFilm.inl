@@ -14,10 +14,10 @@
         // -ViewIdle: 22 s of standing still, then five steps and a stop.
         static const bool Idle=FParse::Param(FCommandLine::Get(),TEXT("ViewIdle"));
         static const TArray<FCue> Stand={{EKeys::W,22.,25.}};
-        // -ViewSleeve: standing still, the left arm is carried out to where its elbow and upper sleeve are seen, swung, and rung with once.
+        // -ViewSleeve: standing still, the left arm is carried out to where its elbow and upper sleeve are seen, swung and put back, and then rings once.
         // Play never shows that much of the arm.
         static const bool Carried=FParse::Param(FCommandLine::Get(),TEXT("ViewSleeve"));
-        static const TArray<FCue> Ring={{EKeys::H,6.4,6.45}};
+        static const TArray<FCue> Ring={{EKeys::H,8.2,8.25}};
         static constexpr int32 Settle=240;
         static const int32 End=(Carried?10:Idle?27:14)*60;
         P->bClean=true;P->RiggerView=0; // -OakumMotion starts in the portrait view
@@ -26,11 +26,11 @@
         const int32 Index=Step-Settle;
         if(Carried)
         {
-            const double T=Index/60.,Out=ViewHands::Ease(T,1.,2.8)*(1.-ViewHands::Ease(T,8.,9.4)),Across=ViewHands::Ease(T,3.6,4.8);
-            const double Swing=ViewHands::Ease(T,4.8,5.1)*(1.-ViewHands::Ease(T,6.,6.3))*FMath::Sin((T-4.8)*9.);
+            // The sleeve is open at the shoulder and drawn from outside only. Turned further, that end faces the camera and looks torn.
+            const double T=Index/60.,Out=ViewHands::Ease(T,1.,2.8)*(1.-ViewHands::Ease(T,6.4,7.8));
+            const double Swing=ViewHands::Ease(T,3.6,3.9)*(1.-ViewHands::Ease(T,5.6,5.9))*FMath::Sin((T-3.6)*9.);
             ViewHands::FArm& Arm=ViewHands::Player().Show;
-            Arm.X=Out*FMath::Lerp(45.,40.,Across);Arm.Y=Out*FMath::Lerp(20.,30.,Across);Arm.Z=Out*FMath::Lerp(20.,25.,Across);
-            Arm.Pitch=Out*(-20.*Across+8.*Swing);Arm.Yaw=Out*(FMath::Lerp(60.,90.,Across)+14.*Swing);
+            Arm.X=Out*28.;Arm.Z=Out*20.;Arm.Pitch=Out*8.*Swing;Arm.Yaw=Out*(-32.+14.*Swing);
         }
         for(const auto& Cue:Carried?Ring:Idle?Stand:Cues)
         {
