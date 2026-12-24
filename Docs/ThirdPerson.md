@@ -48,7 +48,7 @@ Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is th
 
 ## Not done
 
-- It was built and filmed twice on 23 December 2026, last at cf6dd52. People and posts no longer fill the picture. The street's robot porter still did, a Black Lacquer shot still rimmed the sleeve in cyan, and the left hand came to the Capstan fast. All three are changed since then and have not been built.
+- It was built and filmed three times on 23 December 2026, last at 7cb7325. People, posts and the street's robot porter no longer fill the picture, and a Black Lacquer shot no longer rims the sleeve in cyan. The left hand's slower reach for the Capstan is built but has not been filmed. People and the porter still vanish at once; a fade needs their materials changed.
 - People in the camera's way go in a single frame, while they are still large. A fade needs a change to their materials.
 - Oakum's left arm may enter a wall when running close along it.
 - Nobody has played it by hand. Feet sliding has not been judged.
