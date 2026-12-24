@@ -311,6 +311,22 @@ CLOSED = dict(fold=(1,) * 4, back=1, jaw=-1)
 VIEWS = {'open': ((.107, 1.9, 0), (.107, 0, 0), .56, {}), 'other': ((.107, -1.9, 0), (.107, 0, 0), .56, {}), 'fold': ((-.077, 1.5, 0), (-.077, 0, 0), .20, CLOSED), 'grip': ((-.05, 1.5, .0), (-.05, 0, 0), .24, {}), 'gripother': ((-.05, -1.5, 0), (-.05, 0, 0), .24, {}), 'root': ((.16, .30, .13), (.01, 0, 0), None, {}),
          'half': ((.30, .42, .30), (.03, 0, 0), None, dict(fold=(.42, .5, .58, .66), jaw=1, over=OVER)), 'gate': ((.20, .16, .10), (-.012, 0, -.002), None, CLOSED), 'slot': ((-.11, .16, .05), (-.113, .01, 0), None, {}), 'eye': ((-.30, .16, .17), (.0, 0, 0), None, {})}
 
+FILM_FRAMES = 210
+
+
+def film(folder, lo, hi):
+    """Folded, opened five times slowed, then folded and opened at true speed. 30 frames a second."""
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(folder, f'{NAME}_Baked.blend')); info = clips(bpy.data.objects['SK_' + NAME]); sc = bpy.context.scene; T.studio(20, (1280, 720)); sc.render.use_persistent_data = True
+    beats = [(.6, lambda t: CLOSED), (2.5, lambda t: info['draw'](t / 5)), (1.3, lambda t: {}), (.65, lambda t: info['stow'](t)), (.5, lambda t: CLOSED), (.5, lambda t: info['draw'](t)), (.95, lambda t: {})]
+    for f in range(lo, min(hi, FILM_FRAMES)):
+        t = f / 30; q = t
+        for long, fn in beats:
+            if q < long: break
+            q -= long
+        k = t / 7; k = k * k * (3 - 2 * k); a = radians(118 - 26 * k); info['pose'](**fn(q)); bpy.context.view_layer.update()
+        T.shoot(os.path.join(folder, 'f', f'{f:04d}.png'), (.10 + .72 * cos(a), .72 * sin(a), .30 - .06 * k), (.095, 0, -.004), lens=46)
+
+
 if __name__ == '__main__':
     if '--film' in sys.argv: i = sys.argv.index('--film'); n = [int(v) for v in sys.argv[i + 1:i + 3]] or [0, FILM_FRAMES]; film(sys.argv[sys.argv.index('--out') + 1], *n); sys.exit()
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--samples', type=int, default=24); p.add_argument('--scale', type=float, default=.7); p.add_argument('--views', default='open,root'); p.add_argument('--check', action='store_true'); a = p.parse_args()
