@@ -31,9 +31,11 @@ The 288 bones are on a skeleton of the sleeve's own. The visible sleeve follows 
 | `test_import_arm.py` | pass |
 | Solver time, both arms, one frame at 60 a second, cloud CPU | about 0.4 ms |
 | The frame on which the hands appear again | about 2 ms, and about 16 ms the first time |
-| Unreal | **not done** |
+| The open upper end, from the player's eye: 11 clips while standing, walking, running, strafing, backing and looking around, every third frame, both arms (2,034 views, Blender, bare hands, no walls) | never in the picture; the nearest is 2.2 half-screens outside it, in `examine` at a run |
+| Longest gap between cloth rings with the left arm carried out and swung in front of the camera | 3.34 cm, no tear |
+| Unreal, 24 December: walk, run and seed, new mesh | follows the arm, no skin through it, no errors in the log |
 
-The mesh has 105,951 triangles, against 63,765 for `SK_CuffsBracer`. The hem and its stitches are 20,800 of them. The upper end is open and stays behind the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in two and costs one more draw call.
+The mesh has 105,951 triangles, against 63,765 for `SK_CuffsBracer`. The hem and its stitches are 20,800 of them. The upper end is open: there is no shoulder, and the materials are one-sided. Turned towards the camera it looks like torn cloth, with a ragged edge and loose shards, because only the folds that face the eye are drawn. No clip shows it (see the checks). A film or a new pose that lifts the elbow into view must keep the upper arm pointing away from the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in two and costs one more draw call.
 
 ## Build and import
 
@@ -48,6 +50,8 @@ python Tools/sleeve_sweep.py
 ```
 
 `SK_Thenar` and `SK_CuffsBracer` must be imported first (`Tools/ImportBracer.ps1` is in PR 32). The result is `/ThenarHands/Arm/SK_CuffsArm` and its skeleton. Nothing in `/Game` is saved. The folds and the hem change only the mesh, so a new one needs no rebuild of the game. Delete the old `SK_CuffsArm` and its skeleton before importing it. Changing the shape or the rings in `SleeveCloth.h` needs a new mesh: the game logs `SLEEVE SK_CuffsArm does not fit this build` and keeps the old sleeve.
+
+At the left elbow one patch over a pinhole lies 0.02 cm above cloth that already overlapped itself, with its back outwards. A Blender render with back faces hidden shows it as a black triangle about 4 mm wide. Unreal should draw the good face behind it; nobody has looked there in the game yet.
 
 ## Hooking it into HandStudy.inl
 
