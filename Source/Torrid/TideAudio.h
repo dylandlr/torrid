@@ -33,6 +33,14 @@ public:
     // A looping voice on a component, spatialised like a cue in the machine or
     // the passing space. The caller keeps the component and stops it.
     UAudioComponent* LoopOn(const FString& Name, USceneComponent* Parent, FVector Offset, float Level, bool bMachine = true);
+    // The brine helper's loop has no master: make it once, kept as the clip
+    // Name, so LoopOn plays it like any other. Nothing is read or written.
+    void MakeBrineDrum(const FString& Name);
+    // A linear gain on the score only, for places whose own sounds should lead (1 restores it).
+    void DuckScore(float Linear);
+    // For the benchmark's duck reading: a gain on the score alone, on top of
+    // the mix and applied at once, so the meter can hear the mix without it (1 restores it).
+    void BenchScoreGain(float Linear);
     void StormCall(USceneComponent* Leader);
     void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);
     void SetQuiet(bool bQuiet, bool bConversation = false);
@@ -66,7 +74,6 @@ private:
     TWeakObjectPtr<UAudioComponent> TrialVoice;
     uint8 Flight = 0;
     bool bConversationPage = false;
-    float ScoreDuck = 1.f;
     void Mix(float Duration);
     void SpeechFinished(UAudioComponent* Finished);
     void InterruptSpeech();
@@ -87,6 +94,8 @@ private:
     int32 Area = 0;
     int32 Foot = 2;
     bool bDialogueQuiet = false;
+    float ScoreDuck = 1.f;
+    float BenchScore = 1.f;
     bool bMasterMuted = false;
     bool bTrial = false;
     bool bEnding = false;

@@ -1,0 +1,51 @@
+{
+ "set": "wet",
+ "phase": "Midday",
+ "flags": [
+  "-WetStreets"
+ ],
+ "seconds": 247.6,
+ "stills": {
+  "Tram": {
+   "file": "Previews/Studio/Saved/Finish1/wet/MiddayTram.webp",
+   "frame": 72,
+   "film": 6.0
+  },
+  "MarketRow": {
+   "file": "Previews/Studio/Saved/Finish1/wet/MiddayMarketRow.webp",
+   "frame": 660,
+   "film": 55.0
+  },
+  "OrsoCounter": {
+   "file": "Previews/Studio/Saved/Finish1/wet/MiddayOrsoCounter.webp",
+   "frame": 1140,
+   "film": 95.0
+  },
+  "IceCart": {
+   "file": "Previews/Studio/Saved/Finish1/wet/MiddayIceCart.webp",
+   "frame": 1428,
+   "film": 119.0
+  },
+  "PearHouse": {
+   "file": "Previews/Studio/Saved/Finish1/wet/MiddayPearHouse.webp",
+   "frame": 1788,
+   "film": 149.0
+  },
+  "Pottery": {
+   "file": "Previews/Studio/Saved/Finish1/wet/MiddayPottery.webp",
+   "frame": 2148,
+   "film": 179.0
+  }
+ },
+ "logLines": [
+  "LogCsvProfiler: Display: Metadata set : commandline=\"\" C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Torrid.uproject -game -ini:Engine:[DevOptions.Shaders]:bAllowAs",
+  "LogInit: Command Line: -ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False -AshStairs -WideCity -SpindleCheck -SpindleBench -GuildAudit -NoSteam -NoScreenMessages -RenderOffscreen",
+  "VEY SIROCCO finishes: 5 of 5 walls weathered, 2 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 135.69 p95 102.21 notice ",
+  "BENCH stop 1 Market row frame 696 stand 1 counter 1 prompt 1 receipts 0 maps 18/18 vendors 3/9 fallback 0 ms 96.81 p95 104.74 notice ",
+  "BENCH stop 2 Orso's counter frame 1176 stand 1 counter 1 prompt 1 receipts 1 maps 47/47 vendors 3/9 fallback 0 ms 97.80 p95 103.70 notice 1 / 4     No ice delivered. The meltwater cart went up to th",
+  "BENCH stop 3 Ice cart frame 1464 stand 1 counter 1 prompt 1 receipts 1 maps 15/15 vendors 0/0 fallback 0 ms 94.65 p95 100.16 notice 1 / 4     No ice delivered. The meltwater cart went up to th",
+  "BENCH stop 4 Pear house frame 1824 stand 1 counter 1 prompt 1 receipts 2 maps 24/24 vendors 6/18 fallback 0 ms 97.02 p95 104.47 notice 2 / 4     Paid for twelve barrels. All twelve arrived full o"
+ ],
+ "errors": []
+}

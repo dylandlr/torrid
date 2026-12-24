@@ -3,20 +3,26 @@
 python -B Tools/moth_bench.py <Phase> [--night] [--windows=<Edition>]
 Encodes Saved/Studio/Westgate/Bench/<Phase>.mp4 at 12 fps from piped frames (each frame is
 deleted once encoded, except one still per stop), writes Docs/Spindle/Bench<Phase>.json and
-Docs/Spindle/Bench<Phase><Stop>.webp.
+Docs/Spindle/Bench<Phase><Stop>.webp. --run=<Name> keeps the run log and the record, with run.json
+(commit, dirty paths, build, engine, times, contention, digests), in Docs/Spindle/Logs/<Name>/.
 """
 import os,sys,re,time,json,hashlib,shutil,subprocess,tempfile
 from pathlib import Path
 from PIL import Image
-import studio
+import studio,run_manifest
 from movies import executable
 R=studio.R
 RATE,SECONDS=12,300
 STOPS=['Tram','Row','Orso','Cart','Pear','Pottery','Instruments','Tap','Skyline']
 def run(phase):
     assert phase in ('Morning','Midday','Evening')
-    night='--night' in sys.argv
     edition=next((a.split('=')[1] for a in sys.argv if a.startswith('--windows=')),None)
+    stem=f'Bench{phase}{edition or ""}'  # not 'name': the stills loop below uses that for each stop
+    with run_manifest.Run('Tools/moth_bench.py',keep=[stem+'.log',stem+'.json']) as m:
+        # Bound like market_day.py and porter_block.py, so the gate can read the bench's log as evidence of this source.
+        m.bind('packaged' if edition else 'editor');bench(phase,edition,stem,m)
+def bench(phase,edition,stem,m):
+    night='--night' in sys.argv
     out=studio.S/'Westgate/Bench'/(edition or '')
     out.mkdir(parents=True,exist_ok=True)
     film=out/f'{phase}.mp4'
@@ -24,7 +30,7 @@ def run(phase):
     root=Path(os.environ.get('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))
     exe=root/'Engine/Binaries/Win64/UnrealEditor.exe'
     assert shutil.disk_usage(R).free>3*1024**3,'Need room for the frame pipe'
-    with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'Bench{phase}_') as folder:
+    with tempfile.TemporaryDirectory(dir=R/'Saved',prefix=f'Bench{phase}_') as folder,m.keeping(Path(folder)/'Run.log',stem+'.log'):
         dest=Path(folder)
         log=dest/'Run.log'
         if edition:
@@ -37,6 +43,7 @@ def run(phase):
              '-Abslog='+str(log),'-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0','-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
         cmd+=['-MarketPhase='+phase]  # fixed for a deterministic film; the clock still runs in play
         if night:cmd+=['-MarketNight']
+        m.module(exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll');m.launch(cmd)
         seq=dest/'Saved/Screenshots'
         total=RATE*SECONDS
         frames=[seq/('Bench%05d.png'%i) for i in range(total)]
@@ -45,6 +52,7 @@ def run(phase):
              '-threads','4','-c:v','libx264','-pix_fmt','yuv420p','-crf','21','-preset','fast','-movflags','+faststart',str(film)]
         with subprocess.Popen(enc,stdin=subprocess.PIPE) as encoder:
             with subprocess.Popen(cmd,cwd=exe.parent if edition else R,creationflags=subprocess.CREATE_NO_WINDOW) as play:
+                m.own(play.pid)
                 try:
                     for i,path in enumerate(frames):
                         while play.poll() is None and (i+3>=len(frames) or not frames[i+3].exists()):
@@ -82,10 +90,33 @@ def run(phase):
     mixer={int(m[1]):dict(buffers=int(m[2]),rmsLeft=float(m[3]),rmsRight=float(m[4])) for m in re.finditer(r'BENCH mixer (\d+) buffers (\d+) rms ([\d.]+) ([\d.]+)',text)}
     starts=re.findall(r'MARKET audio start (\S+) level ([\d.]+) (?:spatial|machine) (\d) at ([\d.]+) s',text)
     for s in stops:s['audio']=audio.get(s['index'],'');s['mixer']=mixer.get(s['index'])
-    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,
+    duck=re.search(r'BENCH duck score ([\d.]+) with ([\d.]+) loops ([\d.]+) margin (-?[\d.]+) dB',text)
+    duckRecord=dict(scoreOnly=float(duck[1]),withLoops=float(duck[2]),loops=float(duck[3]),marginDb=float(duck[4])) if duck else None
+    # Since the interleaved duck reading (Docs/Spindle.md) it interleaves four mixes over a span (Benchmark.inl): score and loops are each isolated
+    # from the rest, and withLoops is the whole mix as heard. Older logs carry the two-window reading instead.
+    rest=re.search(r'BENCH duck rest ([\d.]+) margin over score and rest (-?[\d.]+) dB span ([\d.]+) s seconds ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)',text)
+    if duckRecord and rest:duckRecord.update(rest=float(rest[1]),marginOverScoreAndRestDb=float(rest[2]),spanSeconds=float(rest[3]),
+        mixSeconds=dict(rest=float(rest[4]),score=float(rest[5]),loops=float(rest[6]),all=float(rest[7])))
+    window=re.search(r'BENCH duck depth ([\d.]+) strikes (\d+) (\d+) (\d+) (\d+) lifts (\d+) (\d+) (\d+) (\d+) speech (\d+) porter (\d+) frames',text)
+    if duckRecord and window:duckRecord.update(depth=float(window[1]),strikes=[int(window[i]) for i in range(2,6)],lifts=[int(window[i]) for i in range(6,10)],
+        speechFrames=int(window[10]),porterFrames=int(window[11]))
+    old=re.search(r'BENCH duck depth ([\d.]+) strikes score (\d+) with (\d+)',text)
+    if duckRecord and old:duckRecord.update(depth=float(old[1]),strikesScore=int(old[2]),strikesWith=int(old[3]))
+    duckShort=re.findall(r'BENCH duck short: mix (\d) heard ([\d.]+) s',text)
+    if duckRecord and duckShort:duckRecord['short']=[dict(mix=int(m),seconds=float(t)) for m,t in duckShort]
+    uneven=re.search(r'BENCH duck uneven: strikes and lift cues (\d+) (\d+) (\d+) in the rest, score and loops mixes',text)
+    if duckRecord and uneven:duckRecord['uneven']=[int(uneven[i]) for i in range(1,4)]
+    exchange=[m.group(1) for m in re.finditer(r'MOTH exchange (.+)',text)]
+    # The Morning bench's own porter lines (Benchmark.inl): her seating held and released, each stage she reached with
+    # the frame and stop, and whether the Ice cart stop framed the ice being set down.
+    porter=[m.group(1).strip() for m in re.finditer(r'BENCH porter (.+)',text)]
+    towers=[m.group(0) for m in re.finditer(r'BENCH towers \d+ live \d+ strikes \d+ hoists \d+ wind [-\d.]+',text)]
+    record=dict(phase=phase,night=night,frames=int(done[1]),receipts=int(done[2]),seconds=SECONDS,rate=RATE,stops=stops,audioStarts=starts,duck=duckRecord,exchange=exchange,porter=porter,towers=towers,
         film=str(film.relative_to(R)).replace('\\','/'),filmBytes=film.stat().st_size,filmSha=hashlib.sha256(film.read_bytes()).hexdigest(),
         module=hashlib.sha256((exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll').read_bytes()).hexdigest())
     record['edition']=edition
-    studio.write(docs/f'Bench{phase}{edition or ""}.json',json.dumps(record,indent=1)+'\n')
+    studio.write(docs/f'{stem}.json',json.dumps(record,indent=1)+'\n')
+    m.wrote(docs/f'{stem}.json');m.keep(docs/f'{stem}.json')
+    for s in stops:m.wrote(docs/s['still'])
     print(phase,done[1],done[2],[(s['name'],s['prompt'],s['mapsResident'],s['maps'],s['meanMs']) for s in stops],flush=True)
 if __name__=='__main__':run(sys.argv[1])

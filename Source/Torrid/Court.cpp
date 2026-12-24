@@ -282,10 +282,11 @@ void ATidePawn::Animate(float Dt)
     if(Sky)
     {
         float BlueHour=bDeck?1.f:Echo;
-        Sky->SetScalarParameterValue(TEXT("Intensity"),.54f-Storm*.21f-BlueHour*.13f);
-        Sky->SetVectorParameterValue(TEXT("Tint"),FMath::Lerp(FLinearColor(.82f-.47f*BlueHour,.91f,1.20f+.6f*BlueHour),FLinearColor(.34f,.64f,1),Storm));
-        Sun->SetIntensity(5.7f-Storm*4.3f-BlueHour*2.4f);
-        if(Region)Mist->SetFogInscatteringColor(FLinearColor(.505f,.499f,.462f));
+        // NightHour is the visitor's market night (Moth.inl); zero for the story game.
+        Sky->SetScalarParameterValue(TEXT("Intensity"),FMath::Lerp(.54f-Storm*.21f-BlueHour*.13f,.065f,NightHour));
+        Sky->SetVectorParameterValue(TEXT("Tint"),FMath::Lerp(FMath::Lerp(FLinearColor(.82f-.47f*BlueHour,.91f,1.20f+.6f*BlueHour),FLinearColor(.34f,.64f,1),Storm),FLinearColor(.19f,.29f,.66f),NightHour));
+        Sun->SetIntensity(FMath::Lerp(5.7f-Storm*4.3f-BlueHour*2.4f,.42f,NightHour));
+        if(Region)Mist->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.505f,.499f,.462f),FLinearColor(.045f,.058f,.098f),NightHour));
         else if(!bVault) Mist->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.74f,.49f,.36f),FLinearColor(.21f,.37f,.56f),Storm));
     }
     FVector At=Position;

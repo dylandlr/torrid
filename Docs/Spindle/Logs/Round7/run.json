@@ -1,0 +1,177 @@
+{
+ "format": 1,
+ "run": "Round7",
+ "commit": "146fd82c4985ae0bfbb46227d1b36deb94fd5c08",
+ "invocations": [
+  {
+   "tool": "Tools/spindle_capture.py",
+   "command": [
+    "C:\\Users\\delar\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "Tools/spindle_capture.py",
+    "R7Check",
+    "--editor",
+    "--run=Round7"
+   ],
+   "cwd": "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844",
+   "launched": true,
+   "child": [
+    "C:\\Program Files\\Epic Games\\UE_5.9\\Engine\\Binaries\\Win64\\UnrealEditor.exe",
+    "C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Torrid.uproject",
+    "-game",
+    "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False",
+    "-AshStairs",
+    "-WideCity",
+    "-SpindleCheck",
+    "-GuildAudit",
+    "-NoSteam",
+    "-NoScreenMessages",
+    "-RenderOffscreen",
+    "-windowed",
+    "-ResX=1280",
+    "-ResY=720",
+    "-ForceRes",
+    "-unattended",
+    "-NoSound",
+    "-NoSplash",
+    "-NoLiveCoding",
+    "-NoP4",
+    "-usefixedtimestep",
+    "-fps=24",
+    "-NoGamepad",
+    "-DisablePlugins=XInputDevice,ModelContextProtocol",
+    "-UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\Studio\\Spindle\\R7Check",
+    "-Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\Studio\\Spindle\\R7Check\\Run.log",
+    "-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100"
+   ],
+   "commit": "146fd82c4985ae0bfbb46227d1b36deb94fd5c08",
+   "dirty": false,
+   "dirtyPaths": [],
+   "dirtyOutsideDocs": [],
+   "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "config": "Development",
+   "engine": {
+    "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+    "version": "5.9.0-61469031",
+    "branch": "++UE5+Release-5.9",
+    "buildVersion": {
+     "MajorVersion": 5,
+     "MinorVersion": 9,
+     "PatchVersion": 0,
+     "Changelist": 61469031,
+     "CompatibleChangelist": 0,
+     "IsLicenseeVersion": 0,
+     "IsPromotedBuild": 1,
+     "BranchName": "++UE5+Release-5.9"
+    }
+   },
+   "logged": {
+    "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+    "buildConfiguration": "Development",
+    "executable": "UnrealEditor.exe",
+    "commandLine": "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False -AshStairs -WideCity -SpindleCheck -GuildAudit -NoSteam -NoScreenMessages -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ForceRes -unattended -NoSound -NoSplash -NoLiveCoding -NoP4 -usefixedtimestep -fps=24 -NoGamepad -DisablePlugins=XInputDevice,ModelContextProtocol -UserDir=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\Studio\\Spindle\\R7Check -Abslog=C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Saved\\Studio\\Spindle\\R7Check\\Run.log -ExecCmds=\"r.DynamicRes.OperationMode 0,r.ScreenPercentage 100\" -game"
+   },
+   "module": {
+    "path": "Binaries/Win64/UnrealEditor-Torrid.dll",
+    "sha256": "b979a4a79b33e0de8944ae2e566082ecc8c386d1c50983d89596ba52a831af89",
+    "bytes": 3372032,
+    "stamps": [
+     {
+      "script": "Tools/Build.ps1",
+      "target": "TorridEditor",
+      "config": "Development",
+      "module": "Binaries/Win64/UnrealEditor-Torrid.dll",
+      "start": "2026-12-18T06:04:20Z",
+      "end": "2026-12-18T06:05:44Z",
+      "commit": "146fd82c4985ae0bfbb46227d1b36deb94fd5c08",
+      "commitAtEnd": "146fd82c4985ae0bfbb46227d1b36deb94fd5c08",
+      "dirty": false,
+      "dirtyPaths": [],
+      "dirtyOutsideDocs": [],
+      "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diffOutsideDocsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "consistent": true,
+      "engine": {
+       "root": "C:\\Program Files\\Epic Games\\UE_5.9",
+       "version": "5.9.0-61469031",
+       "branch": "++UE5+Release-5.9",
+       "buildVersion": {
+        "MajorVersion": 5,
+        "MinorVersion": 9,
+        "PatchVersion": 0,
+        "Changelist": 61469031,
+        "CompatibleChangelist": 0,
+        "IsLicenseeVersion": 0,
+        "IsPromotedBuild": 1,
+        "BranchName": "++UE5+Release-5.9"
+       }
+      }
+     }
+    ],
+    "builtFrom": [
+     "146fd82c4985ae0bfbb46227d1b36deb94fd5c08"
+    ],
+    "builtClean": [
+     "146fd82c4985ae0bfbb46227d1b36deb94fd5c08"
+    ],
+    "matchesHead": true,
+    "cleanAtHead": true,
+    "configFromName": "Development"
+   },
+   "host": {
+    "platform": "win32",
+    "python": "3.11.9"
+   },
+   "start": "2026-12-18T06:05:46Z",
+   "end": "2026-12-18T06:07:13Z",
+   "status": "ok",
+   "error": null,
+   "exitCode": null,
+   "contention": {
+    "contended": true,
+    "others": [
+     {
+      "name": "blender-mcp.exe",
+      "pid": 47356,
+      "firstSeen": "2026-12-18T06:05:46Z",
+      "samples": 19,
+      "lastSeen": "2026-12-18T06:07:13Z"
+     },
+     {
+      "name": "blender-mcp.exe",
+      "pid": 77972,
+      "firstSeen": "2026-12-18T06:05:46Z",
+      "samples": 19,
+      "lastSeen": "2026-12-18T06:07:13Z"
+     }
+    ],
+    "samples": 19,
+    "failedSamples": 0,
+    "intervalSeconds": 5.0,
+    "methods": [
+     "toolhelp"
+    ]
+   },
+   "outputs": [
+    {
+     "file": "SpindleR7Check.json",
+     "source": "Saved/Studio/Spindle/R7Check/Result.json",
+     "sha256": "12e32d2cc426cb21ebce36f7b5955315809e127f058f9a0373d4ed67817479dc",
+     "bytes": 9555
+    },
+    {
+     "file": "SpindleR7Check.log",
+     "source": "Saved/Studio/Spindle/R7Check/Run.log",
+     "sha256": "10553dd590940e730f97349348ff6f03734fb502de4ff3d46674b838800f1abe",
+     "bytes": 296681
+    }
+   ],
+   "configSource": "stamp",
+   "contended": true,
+   "commitAtEnd": "146fd82c4985ae0bfbb46227d1b36deb94fd5c08",
+   "dirtyOutsideDocsAtEnd": []
+  }
+ ],
+ "dirty": false,
+ "contended": true
+}

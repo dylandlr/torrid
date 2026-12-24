@@ -1,0 +1,61 @@
+[
+ {
+  "round": 1,
+  "duck": 0.35,
+  "counterLoops": ".34/.16/.24/.12",
+  "marginDb": {
+   "Morning": 2.9,
+   "Midday": -0.5,
+   "Evening": -3.6
+  }
+ },
+ {
+  "round": 2,
+  "duck": 0.12,
+  "counterLoops": ".42/.22/.30/.16",
+  "marginDb": {
+   "Morning": 1.8,
+   "Midday": 4.9,
+   "Evening": 5.0
+  }
+ },
+ {
+  "round": 3,
+  "duck": 0.07,
+  "counterLoops": ".48/.26/.34/.18",
+  "marginDb": {
+   "Morning": 4.7,
+   "Midday": 4.9,
+   "Evening": 4.0
+  },
+  "note": "score-only floor near 0.011 regardless of duck"
+ },
+ {
+  "round": 4,
+  "duck": 0.07,
+  "counterLoops": ".58/.31/.41/.22",
+  "marginDb": {
+   "Morning": 7.1,
+   "Midday": 5.5,
+   "Evening": 5.4
+  },
+  "note": "measured on the combined tip 1ed8ce9 (Docs/Spindle/Logs/CombinedTip); the Contended runs of the same build read 5.1 / 8.5 / 7.4; the porter build 9a9833f (same audio, Docs/Spindle/Logs/Round5) read Morning 4.9 (score 0.01158, loops 0.02047)"
+ },
+ {
+  "round": 5,
+  "duck": ".045 within 10 m of Orso's stall, stepped back to .07 from 20 m",
+  "counterLoops": ".58/.31/.41/.22",
+  "marginDb": null,
+  "predictedDb": {
+   "Morning": 9.7,
+   "Midday": 8.3,
+   "Evening": 7.4
+  },
+  "note": "not yet measured. On the two-window reading, predicted from the round 4 logs: the ducked score alone reads at most 0.0090 (Public tap and Skyline mixers at .07), so the score part of each score-only reading falls to 0.0058 and the rest (bell strikes, lift cues) stays. Worst round 4 run (Contended Morning 5.1) predicts 6.7; the 9a9833f Morning predicts 6.9. The bench now takes the interleaved reading (Docs/Spindle.md), which isolates the score and the loops from the rest over 24 s; expected 10.2 to 12.4 dB for loops of 0.0187 to 0.0240, with the margin over score and rest reported beside it.",
+  "predictedInterleavedDb": {
+   "lowestLoopsSeen": 10.2,
+   "morning9a9833fLoops": 11.0,
+   "highestLoopsSeen": 12.4
+  }
+ }
+]

@@ -59,6 +59,19 @@
             const bool Her=Mara && MaraIdle && ((Item.Seed/7)%2==1);
             USkeletalMesh* Body=Her?Mara:Sef;
             UAnimSequence* Clip=Her?MaraIdle:SefIdle;
+            // Derived heads (Tools/vendor_heads.py): four builds of each face, chosen by pitch,
+            // so no two neighbours along the row share one. A missing head keeps the source rig.
+            static const TCHAR* Heads[]={TEXT("V1"),TEXT("V2"),TEXT("V4"),TEXT("V5")};
+            const int Head=int((Item.Seed/13+Vendors.Num())%5)-1;
+            FString HeadName=Her?TEXT("Mara"):TEXT("Sef");
+            if(Head>=0)
+            {
+                const FString Key=FString::Printf(TEXT("SK_EX_%s%s"),Her?TEXT("Mara"):TEXT("Sef"),Heads[Head]);
+                if(auto* Variant=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Motion/Editions/Gait/%s.%s"),*Key,*Key)))
+                    if(Variant->GetSkeleton()==Body->GetSkeleton()){Body=Variant;HeadName=Key.RightChop(6);}
+            }
+            // A derived Sef carries the sculpt's own coat, so the loom garments stay off him.
+            const bool Dressed=!Her && HeadName==TEXT("Sef");
             if(!Body || !Clip || Body->GetSkeleton()!=Clip->GetSkeleton())
             {
                 VendorsFailed=true;
@@ -80,7 +93,7 @@
             C->SetCastShadow(true);
             C->RegisterComponent();
             BackgroundTier(C);
-            if(!Her)for(const TCHAR* Part:{TEXT("Boots"),TEXT("Breeches"),TEXT("Jacket"),TEXT("Belt"),TEXT("Silk")})
+            if(Dressed)for(const TCHAR* Part:{TEXT("Boots"),TEXT("Breeches"),TEXT("Jacket"),TEXT("Belt"),TEXT("Silk")})
             {
                 const FString Name=FString(TEXT("SK_EX_Sef_"))+Part;
                 auto* Asset=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Motion/Editions/Gait/%s.%s"),*Name,*Name));
@@ -112,7 +125,7 @@
             }
             VendorTriangles+=Tier[2];
             VendorNear+=Tier[1];VendorFull+=Tier[0];
-            UE_LOG(LogTemp,Display,TEXT("MOTH vendor %s %s lods %d faces %d/%d/%d"),*Item.Title,Her?TEXT("Mara"):TEXT("Sef"),C->GetNumLODs(),Tier[0],Tier[1],Tier[2]);
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor %s %s lods %d faces %d/%d/%d"),*Item.Title,*HeadName,C->GetNumLODs(),Tier[0],Tier[1],Tier[2]);
             for(auto* Part:Parts)for(int I=0;I<Part->GetNumMaterials();++I)if(auto* Material=Part->GetMaterial(I))
             {
                 TArray<UTexture*> Tiles;
@@ -127,7 +140,29 @@
         for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
         {
             Bytes+=Map->CalcTextureMemorySizeEnum(TMC_AllMips);
-            UE_LOG(LogTemp,Display,TEXT("MOTH vendor map %s %dx%d"),*Map->GetName(),Map->GetSizeX(),Map->GetSizeY());
+            // The gate reads the map line. It logs the smaller of the source and built sizes, so a map reaches the floor
+            // only if both the imported pixels and the built top mip that renders do. A packaged game has no source and
+            // logs the built top mip. The mips line keeps source, built and resident apart, with the asset path, so the
+            // cause of a gap between them can be found.
+#if WITH_EDITOR
+            // Rule out compile timing before reading the size: an editor texture whose platform data is still being
+            // built can report placeholder data. Finish its build, then log before and after with its settings.
+            const int PreX=Map->GetSizeX(),PreY=Map->GetSizeY(),PreMips=Map->GetNumMips();
+            const bool Pending=Map->IsDefaultTexture() || !Map->IsAsyncCacheComplete();
+            FTextureCompilingManager::Get().FinishCompilation({Map});
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor build %s before %dx%d %d mips pending %d after %dx%d %d mips group %d max %d bias %d cached %d mipgen %d compress %d source %d format %d"),
+                *Map->GetName(),PreX,PreY,PreMips,int(Pending),Map->GetSizeX(),Map->GetSizeY(),Map->GetNumMips(),int(Map->LODGroup),Map->MaxTextureSize,Map->LODBias,
+                Map->GetCachedLODBias(),int(Map->MipGenSettings),int(Map->CompressionSettings),int(Map->Source.IsValid()),int(Map->Source.GetFormat()));
+#endif
+#if WITH_EDITORONLY_DATA
+            const int SourceX=int(Map->Source.GetSizeX()),SourceY=int(Map->Source.GetSizeY());
+#else
+            const int SourceX=Map->GetSizeX(),SourceY=Map->GetSizeY();
+#endif
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor map %s %dx%d"),*Map->GetName(),FMath::Min(SourceX,Map->GetSizeX()),FMath::Min(SourceY,Map->GetSizeY()));
+            const int Dropped=FMath::Max(0,Map->GetNumMips()-Map->GetNumResidentMips());
+            UE_LOG(LogTemp,Display,TEXT("MOTH vendor mips %s source %dx%d built %dx%d resident %dx%d %d/%d %s"),*Map->GetName(),SourceX,SourceY,Map->GetSizeX(),Map->GetSizeY(),
+                FMath::Max(1,Map->GetSizeX()>>Dropped),FMath::Max(1,Map->GetSizeY()>>Dropped),Map->GetNumResidentMips(),Map->GetNumMips(),*Map->GetPathName());
         }
         UE_LOG(LogTemp,Display,TEXT("MOTH vendors %d triangles %d maps %d bytes %lld near %d full %d"),Count,VendorTriangles,Maps.Num(),Bytes,VendorNear,VendorFull);
     }

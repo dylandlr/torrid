@@ -7,13 +7,25 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     if(Region)return;
     if(!BoroughMaterials.Num())
     {
+        // The walls weathered (M_Dust_*_Worn, Tools/wear_material.py) unless -PlainWalls; the setts and flags with
+        // puddles (M_Dust_*_Wet) only with -WetStreets, until the bench has costed them. A missing variant falls back
+        // to the plain finish, so a build without the variants imported still runs.
+        const bool PlainWalls=FParse::Param(FCommandLine::Get(),TEXT("PlainWalls")),WetStreets=FParse::Param(FCommandLine::Get(),TEXT("WetStreets"));
+        int Worn=0,Wet=0;
         for(auto Name:{TEXT("M_Dust_Lime"),TEXT("M_Dust_Oxide"),TEXT("M_Dust_Travertine"),TEXT("M_Light"),TEXT("M_Dust_Cedar"),TEXT("M_Dust_Sail"),TEXT("M_Crag"),TEXT("M_Granite"),TEXT("M_Dust_Damask"),TEXT("M_Dust_Setts"),TEXT("M_Dust_Flags"),TEXT("M_Dust_Kite"),TEXT("M_Dust_Well"),TEXT("M_Dust_Shell"),TEXT("M_Dust_Spire")})
         {
             const TCHAR* Root=FCString::Strncmp(Name,TEXT("M_Dust_"),7)==0?TEXT("/Game/Workshop/Sirocco"):TEXT("/Game/Court");
-            auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,Name,Name));
+            const FString Plain=Name;
+            const bool Wall=Plain==TEXT("M_Dust_Lime") || Plain==TEXT("M_Dust_Oxide") || Plain==TEXT("M_Dust_Travertine") || Plain==TEXT("M_Dust_Cedar") || Plain==TEXT("M_Dust_Damask");
+            const bool Ground=Plain==TEXT("M_Dust_Setts") || Plain==TEXT("M_Dust_Flags");
+            UMaterialInterface* M=nullptr;
+            if(Wall && !PlainWalls){const FString V=Plain+TEXT("_Worn");M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,*V,*V));Worn+=M!=nullptr;}
+            if(Ground && WetStreets){const FString V=Plain+TEXT("_Wet");M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,*V,*V));Wet+=M!=nullptr;}
+            if(!M)M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,Name,Name));
             if(!M){BoroughMaterials.Reset();return;}
             BoroughMaterials.Add(M);
         }
+        UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO finishes: %d of 5 walls weathered, %d of 2 grounds wet"),Worn,Wet);
     }
     UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
     if(!bCityBuilt)bCityBuilt=LoadStreets();
@@ -85,6 +97,9 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     Eye->PostProcessSettings.AmbientOcclusionRadius=94.f;
     Sound->SetLocation(4);
     Echo=0;Quiet=0;bCamera=false;
+    // The first Stream above already ran NightLight, and the daylight rig just
+    // overwrote its sun and ambient; light the market's phase again over it.
+    R.NightShown=-1;R.NightLight();
 }
 void ATidePawn::LeaveRegion()
 {
@@ -98,6 +113,8 @@ void ATidePawn::LeaveRegion()
     Sun->SetLightColor(FLinearColor(1.f,.60f,.32f));
     Sun->SetDynamicShadowDistanceMovableLight(5100.f);
     Sun->SetLightSourceAngle(2.1f);
+    if(NightHour>0.f)Eye->PostProcessSettings.AutoExposureBias=-.90f;
+    NightHour=0;
     Mist->SetFogDensity(.032f);Mist->SetFogHeightFalloff(.153f);
     Mist->SetFogMaxOpacity(.94f);Mist->SetStartDistance(200.f);
     Mist->SetVolumetricFogDistance(9000.f);
@@ -314,6 +331,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
             R.Zoom=Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_LeftTrigger)?.56:1.;
             return true;
         }
+        if(!R.Watch && InspectKey && R.NearPitch() && R.Helper.Num()==2 && R.LooksAt(R.Helper[1],1.9)){R.InspectHelper();return true;}
         if(!R.Watch && InspectKey && R.OpenBench(R.Guide>=0?R.Guide:R.InReach()))return true;
         if(!R.NearestCicada())R.Watch=false;
         if((Press(EKeys::T)||Press(EKeys::Gamepad_RightThumbstick)) && R.NearestCicada())R.Watch=!R.Watch;
@@ -700,6 +718,8 @@ void ATideHUD::BoroughHUD()
         if(R.NoticeTime>0.)Ribbon(R.Notice,H-236,20,Chalk);
         if(auto* D=R.NearCopper())Ribbon(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),H-181,19,Gold);
         else if(R.NearBell())Ribbon(P->bPad?TEXT("X    Wind the hoopoe"):TEXT("G    Wind the hoopoe"),H-181,19,Gold);
+        else if(R.NearPitch() && R.Helper.Num()==2 && R.LooksAt(R.Helper[1],1.9))Ribbon(FString::Printf(TEXT("%s    Brine helper    /    %s valve        %s    Inspect"),
+            P->bPad?TEXT("X"):TEXT("G"),R.BrineValve?TEXT("Shut"):TEXT("Open"),P->bPad?TEXT("D-pad right"):TEXT("R")),H-181,19,Gold);
         else if(const auto* Stall=R.NearPitch())Ribbon(FString::Printf(TEXT("%s    %s    /    Read docket    %d of 4"),P->bPad?TEXT("X"):TEXT("G"),*Stall->Title,R.Impressions()),H-181,19,Gold);
         else if(K>=0)Ribbon(FString::Printf(TEXT("%s    %s    /    %s"),P->bPad?TEXT("X"):TEXT("G"),R.Machine(K),
             R.Jobs[K].Priority?TEXT("In service"):TEXT("Request priority")),H-181,19,Gold);
