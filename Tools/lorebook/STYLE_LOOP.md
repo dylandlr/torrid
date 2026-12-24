@@ -28,3 +28,6 @@ At most $4 of the $20, five rounds. Two rounds without gain: change approach. No
 **Round 1.** Three blind judges, mean of five fields out of 10. Reference concept art 8.43, reference portraits 8.41, copper 7.60, enamel 7.55, block print 7.47, tar and salt 7.20, soot 6.80, wax 6.10. Craft: reference 8.9, best of ours 7.3. Single best pictures: the soot street 8.2, copper and enamel streets 7.8.
 Why ours lose: the material lies on top of a finished ordinary painting; faces are smooth and generic; staging is obvious.
 **Round 2 tests:** (a) corrosion does the drawing; (b) plus broad flat planes; (c) plus a black tar mass and braver staging; (d) enamel at night with the same staging, as challenger.
+**Owner's pick after round 1:** tar and salt, wax, and soot. "They all need more work in the actual drawing technique needing to use the attribute actively." This outranks the scores: copper and enamel are out as the main look, kept as pictures. Round 2 was stopped.
+**Round 3 tests:** the material makes every mark. (a) tar pulled off salt with a blade; (b) wax cut and melted; (c) soot steered and lifted; (d) all in one: salt is light, tar is dark, soot is air, wax is flesh.
+New judging question: cover the material's marks. Is there still a picture underneath? If yes, it failed.
