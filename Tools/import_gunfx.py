@@ -94,7 +94,7 @@ def fog(m, grey, cover, tint, glow=None):
 
 def muzzle(m, vol):
     glass(m, True)
-    v = numbers(m, dict(Age=.02, Strength=3.2, Seed=0)); tint = m.node('VectorParameter', -500, 420, parameter_name='Tint', default_value=ue.LinearColor(.10, .85, .72, 0.))
+    v = numbers(m, dict(Age=.02, Strength=3.2, Spent=0, Seed=0)); tint = m.node('VectorParameter', -500, 420, parameter_name='Tint', default_value=ue.LinearColor(.10, .85, .72, 0.))
     tex = m.node('TextureObjectParameter', -1100, 400, parameter_name='Cloud', texture=vol, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
     s = shader(m, gunfx.MUZZLE, 4, {**frame(m), 'Cloud': tex, **v})
     warm = m.binary('Multiply', -200, 420, tint, part(m, s, 'g', -320, 420)); bone = m.binary('Multiply', -200, 560, m.rgb(-320, 620, (2.6, 3.0, 3.0)), part(m, s, 'b', -320, 540))
