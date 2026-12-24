@@ -1,0 +1,20 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "Photoreal materials exactly as in the reference: deep black urushi lacquer, gold kintsugi seams, dark brushed steel, teal brine. Plain flat light grey background, soft even studio light from all around, no cast shadows, no highlights that hide the form, sharp focus everywhere. No hands, no stand, no text, no letters, no numbers, no arrows, no lines between the views, no logo, no watermark, no border.",
+ "jobs": [
+  {
+   "name": "mended_master",
+   "refs": [
+    "b1_mended.jpg"
+   ],
+   "prompt": "Turn this exact folding blade into a clean reference sheet for 3D modelling. Keep the same handle outline, the same round pommel, the same flat gold guard disc, the same black lacquer with the same gold seams and teal glow, the same slot with one glass ampoule of teal brine near the pommel, the same slanted chisel tip.\n\nOne change: the steel blade is longer. It is two and a half times as long as the handle, and it is made of exactly five steel shards of about equal length, joined by exactly four irregular gold seams. Each gold seam runs right across the blade from the back to the edge, with one or two short side branches, and has a thin core of teal light.\n\nExactly four strict orthographic views of this one object, all at the same scale, all level, all with the pommel at the left and the tip at the right, stacked one above the other in four well separated rows, each complete with clear margin: first row, the left side; second row, the right side, with its own different seams on lacquer and steel; third row, seen from above, looking down on the back of the blade and the top of the handle; fourth row, seen from below, looking at the cutting edge and the underside of the handle. No perspective in any view."
+  }
+ ]
+}
