@@ -13,6 +13,11 @@ verify='-checknative' in ue.SystemLibrary.get_command_line().lower()
 # -SiroccoFinish: build only the weathered and wet variants, from the textures and materials already imported. They
 # are new assets, so this runs even while another process holds the base Sirocco assets open.
 finish_only='-siroccofinish' in ue.SystemLibrary.get_command_line().lower()
+# -WearStrength=<x>: scales the walls' grime and chips (1 = Tools/wear_material.py as written), for side-by-side picks.
+import re
+_strength=re.search(r'-wearstrength=([0-9.]+)',ue.SystemLibrary.get_command_line().lower())
+strength=float(_strength.group(1)) if _strength else 1.
+ue.log(f'SIROCCO wear strength {strength}')
 if not verify and not ED.does_directory_exist(dest):ED.make_directory(dest)
 def tex(name,kind,digest=None):
     path=base/(name+'.png')
@@ -59,7 +64,7 @@ def build(target,r,maps,wet,worn):
         if name in GROUND:
             paving.coat(m,name,ao)
             if wet:wear.wet(m,paving.read('Lime_B'),ao)
-        if worn:wear.wear(m,paving.read('Lime_B'),ao,chips=name!='Cedar')
+        if worn:wear.wear(m,paving.read('Lime_B'),ao,chips=name!='Cedar',strength=strength)
         m.commit()
     used=maps+[paving.read('Lime_B')] if name in GROUND or worn else maps
     check(target,used,[MP.MP_BASE_COLOR,MP.MP_NORMAL,MP.MP_ROUGHNESS,MP.MP_METALLIC,MP.MP_AMBIENT_OCCLUSION,MP.MP_EMISSIVE_COLOR])
