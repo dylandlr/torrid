@@ -182,13 +182,14 @@ class Tape(unittest.TestCase):
                 off = 20 * np.log10(shot / voice / self.WANT); print(f'{gun}: the shot is {off:+.1f} dB from the approved balance with {line} at {at:.2f} s'); self.assertLess(abs(off), 1)
 
     def test_reload_lands_with_the_hands(self):
-        """The clear knocks of the reload, from the first shot of the film. -LacquerShots in NinthBell.cpp has the steps."""
+        """The clear knocks of the reload, from the first shot of the film. -LacquerShots in NinthBell.cpp has the steps.
+        The engine starts a sound on its own blocks of 1024 samples, 21 ms, and the game steps every 17 ms: 38 ms at worst."""
         text = Path(ROOT, 'Source/Torrid/SteamSoundTable.inl').read_text()
         for gun, film, press, knocks in (('Lacquer', 'BlackLacquer', 110, ['latch_shuts']), ('Capstan', 'Capstan', 236, ['hopper_sets_down', 'hopper_locks', 'lever_winds'])):
             tape = self.read(Path(TAPE, film + '_tape.wav')); zero = self.first(gun, tape)[1]
             for k in knocks:
                 name = f'{gun}Reload_{k}'; due = zero + (press - 40) / 60 + .25 + float(re.search(r'\{([\d.]+),"' + name + '"', text).group(1))      # .25: the hand's reach, SteamGun::FGun::Reach
-                like, at, _ = max(self.find(tape, x, due - .3, due + .3) for x in self.takes(name)); self.assertGreater(like, .6, name); print(f'{name}: {1000 * (at - due):+.0f} ms'); self.assertLess(abs(at - due), .03, name)
+                like, at, _ = max(self.find(tape, x, due - .3, due + .3) for x in self.takes(name)); self.assertGreater(like, .6, name); print(f'{name}: {1000 * (at - due):+.0f} ms'); self.assertLess(abs(at - due), .04, name)
 
 
 if __name__ == '__main__':

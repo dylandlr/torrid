@@ -934,6 +934,8 @@ void ATidePawn::BellTest()
             const bool Again=Bell.Street && (Drum?Step>400&&Step<500:Step>=270&&Step<345&&(Step-270)%15==0);
             // It ends by putting this gun away and drawing the other.
             const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?(Bell.Street?236:134):110)?10:Bell.Street&&Step==(Drum?520:450)?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
+            // Baker speaks by chance, but the balance of the mix is measured against him, so a tape always has a line.
+            if(Taped && Command==10)Bell.Baker.Order(Drum,Bell.Time);
             BellStep(1.f/60,Command,(Drum?Step==40||(Step>62&&Step<(Bell.Street?222:120)):Step>=40&&Step<100&&(Step-40)%15==0)||Again);
             // -JpgFrames: a tenth of the disk space, at the engine's default quality of 85. The other film tools look for PNG.
             static const TCHAR* Kind=FParse::Param(FCommandLine::Get(),TEXT("JpgFrames"))?TEXT("jpg"):TEXT("png");
