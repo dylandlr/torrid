@@ -1,6 +1,6 @@
 """Film the five-minute Old Chimes benchmark route from the editor launcher and keep its per-stop checks.
 
-python -B Tools/moth_bench.py <Phase> [--night] [--windows=<Edition>]
+python -B Tools/moth_bench.py <Phase> [--night] [--windows=<Edition>]   (MOTH_BENCH_EXTRA='-WetStreets' adds game flags)
 Encodes Saved/Studio/Westgate/Bench/<Phase>.mp4 at 12 fps from piped frames (each frame is
 deleted once encoded, except one still per stop), writes Docs/Spindle/Bench<Phase>.json and
 Docs/Spindle/Bench<Phase><Stop>.webp. --run=<Name> keeps the run log and the record, with run.json
@@ -43,6 +43,7 @@ def bench(phase,edition,stem,m):
              '-Abslog='+str(log),'-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0','-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100']
         cmd+=['-MarketPhase='+phase]  # fixed for a deterministic film; the clock still runs in play
         if night:cmd+=['-MarketNight']
+        cmd+=os.environ.get('MOTH_BENCH_EXTRA','').split()  # extra game flags for a one-off variant, e.g. -WetStreets
         m.module(exe if edition else R/'Binaries/Win64/UnrealEditor-Torrid.dll');m.launch(cmd)
         seq=dest/'Saved/Screenshots'
         total=RATE*SECONDS
