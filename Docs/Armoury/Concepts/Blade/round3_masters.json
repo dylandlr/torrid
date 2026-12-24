@@ -1,0 +1,42 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "Photoreal materials exactly as in the reference: deep black urushi lacquer, gold kintsugi seams, dark brushed steel, teal brine. Plain flat light grey background, soft even studio light from all around, no cast shadows, no highlights that hide the form, sharp focus everywhere. No hands, no stand, no text, no letters, no numbers, no arrows, no lines between the views, no logo, no watermark, no border.",
+ "jobs": [
+  {
+   "name": "heron_master",
+   "refs": [
+    "b3_heron.jpg"
+   ],
+   "prompt": "Turn this blade into a clean reference sheet for 3D modelling. Keep the black lacquer handle that is a heron's folded neck, with its rounded head bending down at the pommel, the round teal glass eye ringed in gold, the slot with one glass ampoule of teal brine, the gold seams with teal glow, and the low guard made of a layered fan of black lacquer feathers edged in gold.\n\nOne change: the blade no longer has steps. It is one long, narrow, very slightly curved heron's bill that tapers smoothly from the feathers to a needle point, with a strong ridge along the back, one fine groove along each side, dark steel at the root turning bright at the point.\n\nThe blade is one single rigid piece of steel fixed firmly in the handle. Nothing folds, slides or turns: no hinges, no screws, no telescoping steps, no locks. The blade is two and a third times as long as the handle. The front two thirds of the handle, next to the guard, is a plain smooth oval grip for a fist, about 34 mm high and 28 mm thick, without anything sticking out.\n\nExactly four strict orthographic views of this one object, all at the same scale, all level, all with the pommel at the left and the tip at the right, stacked one above the other in four well separated rows, each complete with clear margin: first row, the left side; second row, the right side, the same outline, with its own different gold seams on the lacquer; third row, seen from above, looking down on the back of the blade and the top of the handle; fourth row, seen from below, looking at the cutting edge and the underside of the handle. No perspective in any view. The views agree with each other in every length."
+  },
+  {
+   "name": "reeds_master",
+   "refs": [
+    "b2_two_reeds.jpg"
+   ],
+   "prompt": "Turn this blade into a clean reference sheet for 3D modelling. Keep the giant tuning fork: two long, slender, parallel steel tines, one above the other, with a narrow open slit between them along the whole length, sharpened along the lower edge. Keep the black lacquer handle, the polished steel tuning ball half sunk in the pommel and ringed in gold, the slot with one glass ampoule of teal brine, and the gold seams with teal glow.\n\nOne change: the metal hinge, rods and screws at the guard are gone. The two tines meet in one solid polished steel root shaped like the shoulder of a tuning fork, which grows out of a thin gold collar at the end of the lacquer. The handle is one closed solid lacquer body, not two shells, with no steam.\n\nThe blade is one single rigid piece of steel fixed firmly in the handle. Nothing folds, slides or turns: no hinges, no screws, no telescoping steps, no locks. The blade is two and a third times as long as the handle. The front two thirds of the handle, next to the guard, is a plain smooth oval grip for a fist, about 34 mm high and 28 mm thick, without anything sticking out.\n\nExactly four strict orthographic views of this one object, all at the same scale, all level, all with the pommel at the left and the tip at the right, stacked one above the other in four well separated rows, each complete with clear margin: first row, the left side; second row, the right side, the same outline, with its own different gold seams on the lacquer; third row, seen from above, looking down on the back of the blade and the top of the handle; fourth row, seen from below, looking at the cutting edge and the underside of the handle. No perspective in any view. The views agree with each other in every length."
+  },
+  {
+   "name": "crescent_master",
+   "refs": [
+    "b4_crescent.jpg"
+   ],
+   "prompt": "Turn this blade into a clean reference sheet for 3D modelling. Keep the slender curved blade like a new moon that bends down towards the tip, the hairline slot near its back with a thin thread of teal light in it, the round low black lacquer hub crossed by gold seams as the guard, the black lacquer handle that repeats the same gentle curve, the slot with one glass ampoule of teal brine, and the small gold-capped point at the pommel.\n\nOne change: the blade is one single crescent, no leaves and no joints across it, no steam.\n\nThe blade is one single rigid piece of steel fixed firmly in the handle. Nothing folds, slides or turns: no hinges, no screws, no telescoping steps, no locks. The blade is two and a third times as long as the handle. The front two thirds of the handle, next to the guard, is a plain smooth oval grip for a fist, about 34 mm high and 28 mm thick, without anything sticking out.\n\nExactly four strict orthographic views of this one object, all at the same scale, all level, all with the pommel at the left and the tip at the right, stacked one above the other in four well separated rows, each complete with clear margin: first row, the left side; second row, the right side, the same outline, with its own different gold seams on the lacquer; third row, seen from above, looking down on the back of the blade and the top of the handle; fourth row, seen from below, looking at the cutting edge and the underside of the handle. No perspective in any view. The views agree with each other in every length."
+  },
+  {
+   "name": "tide_master",
+   "refs": [
+    "b5_tide_rough.jpg",
+    "b1_mended.jpg"
+   ],
+   "prompt": "The first picture is a rough model of a blade called the Tide Knife. The second picture shows the finish and materials of its sister blade; use it only for the lacquer, gold, steel and teal brine. Make a clean finished reference sheet for 3D modelling of the Tide Knife.\n\nA straight, broad-backed blade of dark pattern-welded steel whose flowing layers look like tide lines on wet sand, polished bright only along the lower cutting edge, with a clean clipped point. Three narrow polished gold bands are inlaid flush round the blade, one at the root and two farther along. The handle is one black lacquer wave: swelling under the palm, narrowing at the guard, with long gold seams running lengthwise with a little teal glow, and a narrow slot near the pommel with one glass ampoule of teal brine. The guard is the crest of that wave: one small smooth lacquer lip on the lower side only, edged in gold. The pommel is cut flat at a slant and inlaid with a gold spiral.\n\nThe blade is one single rigid piece of steel fixed firmly in the handle. Nothing folds, slides or turns: no hinges, no screws, no telescoping steps, no locks. The blade is two and a third times as long as the handle. The front two thirds of the handle, next to the guard, is a plain smooth oval grip for a fist, about 34 mm high and 28 mm thick, without anything sticking out.\n\nExactly four strict orthographic views of this one object, all at the same scale, all level, all with the pommel at the left and the tip at the right, stacked one above the other in four well separated rows, each complete with clear margin: first row, the left side; second row, the right side, the same outline, with its own different gold seams on the lacquer; third row, seen from above, looking down on the back of the blade and the top of the handle; fourth row, seen from below, looking at the cutting edge and the underside of the handle. No perspective in any view. The views agree with each other in every length."
+  }
+ ]
+}
