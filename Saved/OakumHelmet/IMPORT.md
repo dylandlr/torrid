@@ -1,9 +1,9 @@
 # Clockwork helmet e9 and Thenar hands: import into Unreal (torrid-oakum only)
 
-State on 2026-12-23 18:00Z: helmet e10 and the Thenar hands are imported and checked in game (`Tools/ImportClockHelmet.ps1 -Build e10`; without `-Build` it imports e9). Lens: opacity 0.50, specular 0.125, roughness 0.16. Thenar is worn only with its own sleeve (`-Patina`); the default sleeve gets Nacre, and `-ThenarHands` forces Thenar for tests. The notes below were written before the import.
+State on 2026-12-23 19:05Z: helmet e11, the Thenar hands and both sleeves refitted to them are imported and checked in game (`Tools/ImportClockHelmet.ps1 -Build e11`; without `-Build` it imports e9). Lens: opacity 0.50, specular 0.03, roughness 0.16. Thenar is worn with the plain sleeve and with `-Patina`; other editions get Nacre, and `-ThenarHands` forces Thenar for tests. The notes below were written before the import.
 
 ## Where things are
-- Worktree: `C:\Users\delar\Documents\ChatGPT\torrid-oakum`, branch `claude/oakum-pr`. Local commits only; nothing pushed.
+- Worktree: `$env:USERPROFILE\Documents\ChatGPT\torrid-oakum`, branch `claude/oakum-pr`. Local commits only; nothing pushed.
 - `Content\` is a junction to the main checkout's Content, so we never write there.
 - Target: the content-only plugin `Plugins\OakumClockHelmet\`, a real folder holding `OakumClockHelmet.uplugin` (CanContainContent, EnabledByDefault, no modules) and `Content\`.
   - Assets mount at `/OakumClockHelmet/`.
@@ -12,14 +12,14 @@ State on 2026-12-23 18:00Z: helmet e10 and the Thenar hands are imported and che
 - Skeleton: the existing one, taken from `/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_Base`. It is used by reference and never saved.
 
 ## Commands, in order
-1. Board: `python C:\Users\delar\Documents\ChatGPT\torrid\Saved\Collab\collab.py sync --as claude/aaa-character`.
+1. Board: `python $env:USERPROFILE\Documents\ChatGPT\torrid\Saved\Collab\collab.py sync --as claude/aaa-character`.
    Then `... claim --as claude/aaa-character --hours 2 unreal "Clockwork helmet e9 and Thenar hands import + in-game checks (torrid-oakum)"`.
    Then `... board`, and confirm `unreal` shows claude/aaa-character before going on.
 2. Check no game and no other Unreal of ours is running (`tasklist`). Ignore the dead UnrealEditor pid 83312 handle.
 3. Compile the code switch:
    `powershell -ExecutionPolicy Bypass -File Tools\Build.ps1` (a raw Build.bat call fails: it cannot find the Windows SDK, which Build.ps1 takes from `.deps`).
    If linking fails with LNK1104, a stuck editor holds `Binaries\Win64\UnrealEditor-Torrid.dll`: rename the DLL and PDB, then build again.
-4. Import: `powershell -ExecutionPolicy Bypass -File C:\Users\delar\Documents\ChatGPT\torrid-oakum\Tools\ImportClockHelmet.ps1`.
+4. Import: `powershell -ExecutionPolicy Bypass -File $env:USERPROFILE\Documents\ChatGPT\torrid-oakum\Tools\ImportClockHelmet.ps1`.
    - Writes `Saved\Logs\ClockHelmetImport.log`.
    - Success line: `CLOCKHELMET_OK`.
    - It must report `skeleton package ... clean` and triangles per LOD of exactly 75042 / 21031 / 4991.

@@ -6,7 +6,7 @@ import hashlib, math, os, sys
 import unreal
 
 ROOT = os.environ.get('TORRID_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUILD = os.environ.get('TORRID_HELMET_BUILD', 'e9')       # e10 is e9 with the goggle seams closed; it reuses the e9 textures
+BUILD = os.environ.get('TORRID_HELMET_BUILD', 'e9')       # e10 is e9 with the goggle seams closed; it reuses the e9 textures; e11 is e10 with the brow's torn edge smoothed
 SRC = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_e9')
 MESHES = os.path.join(ROOT, 'Saved', 'OakumHelmet', 'game_' + BUILD)
 DEST = '/OakumClockHelmet'
@@ -21,8 +21,30 @@ TRIANGLES = [75042, 21031, 4991]
 if BUILD == 'e10':
     EXPECT.update({'SK_Helmet_LOD0.fbx': 'b24dfd4f7928', 'SK_Helmet_LOD1.fbx': '43e811024c18', 'SK_Helmet_LOD2.fbx': 'efa85d29b505'})
     TRIANGLES = [76194, 21415, 4991]
-SIZE = [20.14, 26.01, 35.43]     # cm
+elif BUILD == 'e11':
+    EXPECT.update({'SK_Helmet_LOD0.fbx': '95801a024456', 'SK_Helmet_LOD1.fbx': 'b791e3b9e0ba', 'SK_Helmet_LOD2.fbx': '947bbb6170a5'})
+    TRIANGLES = [76192, 21415, 4991]
+FOLDER = {}                      # files that do not come from the usual two folders
+NECK = BUILD == 'e13'            # e13: darker goggle rims, and a neck lining fitted to his neck, with its own tiling knit
+if NECK:
+    ART = os.path.join(ROOT, 'Art', 'OakumHelmet')
+    MESHES = os.path.join(ART, 'game_e13')
+    FOLDER = {n: os.path.join(ART, 'game_e12') for n in ('T_Helmet_Color.png', 'T_HelmetFar_Color.png')}
+    FOLDER.update({'T_HelmetNeck_%s.png' % k: MESHES for k in ('Color', 'Normal', 'ORM')})
+    EXPECT.update({'SK_Helmet_LOD0.fbx': '4b2d5c5e4c30', 'SK_Helmet_LOD1.fbx': '382ec3cd01fa', 'SK_Helmet_LOD2.fbx': '31f8225085f0',
+                   'T_Helmet_Color.png': '1b85e97eea5a', 'T_HelmetFar_Color.png': 'eec00ae44190',
+                   'T_HelmetNeck_Color.png': '2febd6f74be1', 'T_HelmetNeck_Normal.png': 'cd569b203803', 'T_HelmetNeck_ORM.png': '9d18c33c25ca'})
+    TEXSETS.append(('T_HelmetNeck', 'Neck'))
+    TRIANGLES = [85487, 21906, 4932]
+SIZE = [19.56, 26.01, 37.10] if NECK else [20.14, 26.01, 35.43]     # cm
 LENS_OPACITY = float(os.environ.get('TORRID_LENS_OPACITY', '0.50'))      # agreed range 0.50 to 0.68
+LENS_SPECULAR = float(os.environ.get('TORRID_LENS_SPECULAR', '0.50'))
+LENS_DOME = float(os.environ.get('TORRID_LENS_DOME', '0.45'))          # how far the normal leans out at the rim: 0.45 is 24 degrees
+# The glass is flat, so from the side it mirrored one patch of sky as a plain disc. These are the middle of each lens in the texture
+# (V down, as in Unreal) and the centimetres one unit of it spans, for LOD0 to LOD2 of builds e11 to e13. The normal leans outwards
+# from there. A lens found nowhere in this list keeps its flat normal.
+LENS_UV = ((0.24006, 0.52812, 184.5), (0.42790, 0.66417, 204.0), (0.45109, 0.27435, 83.9),
+           (0.02235, 0.25608, 92.9), (0.83558, 0.36134, 79.0), (0.32284, 0.18816, 71.4))
 LENS_WORDS = ('lens', 'glass', 'smoky')
 log = unreal.log
 
@@ -40,14 +62,22 @@ def sha(path):
     return h.hexdigest()
 
 
-if BUILD not in ('e9', 'e10'):
+if BUILD not in ('e9', 'e10', 'e11', 'e13'):
     fail('unknown helmet build ' + BUILD)
+if not 0.0 <= LENS_SPECULAR <= 0.5:
+    fail('lens specular %s is outside 0 to 0.5' % LENS_SPECULAR)
+if not 0.0 <= LENS_DOME <= 1.0:
+    fail('lens dome %s is outside 0 to 1' % LENS_DOME)
 if not 0.5 <= LENS_OPACITY <= 0.68:
     fail('lens opacity %s is outside 0.50 to 0.68' % LENS_OPACITY)
 
 # 0. inputs present and intact
+def source_file(name):
+    return os.path.join(FOLDER.get(name) or (MESHES if name.endswith('.fbx') else SRC), name)
+
+
 for name, prefix in EXPECT.items():
-    p = os.path.join(MESHES if name.endswith('.fbx') else SRC, name)
+    p = source_file(name)
     if not os.path.isfile(p):
         fail('missing ' + p)
     if not sha(p).startswith(prefix):
@@ -75,7 +105,7 @@ textures = {}
 for prefix, lod in TEXSETS:
     for kind in ('Color', 'ORM', 'Normal'):
         t = unreal.AssetImportTask()
-        t.set_editor_property('filename', os.path.join(SRC, f'{prefix}_{kind}.png'))
+        t.set_editor_property('filename', source_file(f'{prefix}_{kind}.png'))
         t.set_editor_property('destination_path', DEST + '/Textures')
         t.set_editor_property('automated', True)
         t.set_editor_property('replace_existing', True)
@@ -133,7 +163,7 @@ if not master.get_editor_property('two_sided'):       # the shell is an open sur
     mel.recompile_material(master)
 
 instances = {}
-for lod in ('LOD0', 'LOD1', 'LOD2'):
+for lod in [lod for _, lod in TEXSETS]:
     mi = new_asset(f'MI_ClockHelmet_{lod}', DEST + '/Materials', unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(mi, master)
     for kind in ('Color', 'ORM', 'Normal'):
@@ -143,21 +173,47 @@ for lod in ('LOD0', 'LOD1', 'LOD2'):
 lens = new_asset('M_SmokyLensGlass', DEST + '/Materials', unreal.Material, unreal.MaterialFactoryNew())
 mel.delete_all_material_expressions(lens)            # rebuilt on every import, so a changed value takes effect
 lens.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
-lens.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
+# TLM_SURFACE has no direct highlights. This mode has them, from the sun and the street lamps.
+lens.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+lens.set_editor_property('screen_space_reflections', True)   # reflects what is on screen; fades out above roughness 0.30
 lens.set_editor_property('two_sided', False)
 def const(v, x, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionConstant, x, y); e.set_editor_property('r', v); return e
 c3 = mel.create_material_expression(lens, unreal.MaterialExpressionVectorParameter, -400, -200)
 c3.set_editor_property('parameter_name', 'Tint')
 c3.set_editor_property('default_value', unreal.LinearColor(0.010, 0.012, 0.011, 1.0))
-LENS = {'Opacity': LENS_OPACITY, 'Specular': 0.125, 'Roughness': 0.16}
+LENS = {'Opacity': LENS_OPACITY, 'Specular': LENS_SPECULAR, 'Roughness': 0.16, 'Dome': LENS_DOME}
 def param(name, y):
     e = mel.create_material_expression(lens, unreal.MaterialExpressionScalarParameter, -400, y)
     e.set_editor_property('parameter_name', name)
     e.set_editor_property('default_value', LENS[name])
     return e
+def formula(code, inputs, kind, y):
+    e = mel.create_material_expression(lens, unreal.MaterialExpressionCustom, -150, y)
+    e.set_editor_property('code', code)
+    e.set_editor_property('output_type', kind)
+    pins = []
+    for name in inputs:
+        pin = unreal.CustomInput(); pin.set_editor_property('input_name', name)
+        pins.append(pin)
+    e.set_editor_property('inputs', pins)
+    for name, source in inputs.items():
+        if not mel.connect_material_expressions(source, '', e, name):
+            fail('could not wire the lens %s' % name)
+    return e
+def plain(cls, y):
+    return mel.create_material_expression(lens, cls, -400, y)
+dome = formula('float2 d = 0; float near = 3.0; ' + ' '.join(
+    'd = length((UV - float2(%.5f, %.5f)) * %.1f) < near ? (UV - float2(%.5f, %.5f)) * %.1f : d;' % (u, v, k, u, v, k) for u, v, k in LENS_UV)
+    + ' return normalize(float3(d / 2.3 * Dome, 1));',
+    {'UV': plain(unreal.MaterialExpressionTextureCoordinate, 400), 'Dome': param('Dome', 500)}, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 400)
+# Glass seen edge-on turns into a mirror; the square of the angle keeps the far lens from filling with sky.
+shine = formula('float a = saturate(dot(normalize(N), normalize(V))); return S * a * a;',
+    {'S': param('Specular', 200), 'N': plain(unreal.MaterialExpressionVertexNormalWS, 600), 'V': plain(unreal.MaterialExpressionCameraVectorWS, 700)},
+    unreal.CustomMaterialOutputType.CMOT_FLOAT1, 200)
 for e, target in ((c3, unreal.MaterialProperty.MP_BASE_COLOR), (param('Opacity', 0), unreal.MaterialProperty.MP_OPACITY),
-                  (param('Roughness', 100), unreal.MaterialProperty.MP_ROUGHNESS), (param('Specular', 200), unreal.MaterialProperty.MP_SPECULAR),
+                  (param('Roughness', 100), unreal.MaterialProperty.MP_ROUGHNESS), (shine, unreal.MaterialProperty.MP_SPECULAR),
+                  (dome, unreal.MaterialProperty.MP_NORMAL),
                   (const(0.0, -400, 300), unreal.MaterialProperty.MP_METALLIC)):
     if not mel.connect_material_property(e, '', target):
         fail('could not wire the lens material')
@@ -216,9 +272,15 @@ def is_lens(name):
     return any(w in name.lower() for w in LENS_WORDS)
 
 
+def is_neck(name):
+    return NECK and 'neck' in name.lower()
+
+
 def wanted(name):
     if is_lens(name):
         return lens
+    if is_neck(name):
+        return instances['Neck']
     return instances['LOD1' if 'Far' in name else 'LOD2' if 'LOD2' in name else 'LOD0']
 
 
@@ -233,18 +295,22 @@ log('CLOCKHELMET slots %s' % names)
 lens_slot = next((n for n in names if is_lens(n)), None)
 if not lens_slot:
     fail('no lens material slot found in the FBX (expected a slot named like lens/glass/smoky)')
+neck_slot = next((n for n in names if is_neck(n)), None)
+if NECK and not neck_slot:
+    fail('no neck lining slot found in the FBX')
 tri = []
 for li, lod in enumerate(('LOD0', 'LOD1', 'LOD2')):
-    own = next((n for n in names if not is_lens(n) and wanted(n) == instances[lod]), None)
+    own = next((n for n in names if not is_lens(n) and not is_neck(n) and wanted(n) == instances[lod]), None)
     if not own:
         fail(f'no helmet slot for {lod} in {names}')
     sections = sms.list_sections(mesh, li)
-    if len(sections) != 2:
-        fail(f'{lod} has {len(sections)} sections, expected helmet + glass')
+    if len(sections) != 2 + NECK:
+        fail(f'{lod} has {len(sections)} sections, expected helmet + glass' + (' + neck lining' if NECK else ''))
     counts = [x.get_editor_property('num_triangles') for x in sections]
     glass = counts.index(min(counts))       # the lenses are 96 / 48 / 24 triangles, the helmet thousands
+    neck = sorted(range(len(counts)), key=counts.__getitem__)[1] if NECK else -1       # 12480 / 1560 / 240: always between the two
     for i, x in enumerate(sections):
-        want = lens_slot if i == glass else own
+        want = lens_slot if i == glass else neck_slot if i == neck else own
         have = str(x.get_editor_property('material_slot_name'))
         if have != want and not (i == glass and is_lens(have)):
             sms.set_section_material_slot(mesh, li, x.get_editor_property('index'), want)
@@ -272,7 +338,7 @@ log('CLOCKHELMET bind pose %d bones, worst %.4f cm, %.4f deg' % (len(ref), *wors
 if worst[0] > 0.05 or worst[1] > 0.1:
     fail('bind pose differs from SK_Rigger_Base')
 e = mesh.get_imported_bounds().box_extent
-log('CLOCKHELMET size %.2f x %.2f x %.2f cm (FBX: 20.14 x 26.01 x 35.43, any axis order)' % (2 * e.x, 2 * e.y, 2 * e.z))
+log('CLOCKHELMET size %.2f x %.2f x %.2f cm (FBX: %.2f x %.2f x %.2f, any axis order)' % (2 * e.x, 2 * e.y, 2 * e.z, *SIZE))
 if any(abs(a - b) > 0.05 for a, b in zip(sorted((2 * e.x, 2 * e.y, 2 * e.z)), SIZE)):
     fail('the helmet has a different size')
 

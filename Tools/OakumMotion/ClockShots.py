@@ -5,7 +5,7 @@ from pathlib import Path
 import Verify
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--off',action='store_true')
-p.add_argument('--set',choices=['all','look','e9','hands','lens','e10'],default='all',help='look: collar, reach and a few standard stills; e9: helmet quarters, goggles and lens; hands: the first-person pair; lens: three opacities; e10: goggles from both sides and lens probes. No clip in these')
+p.add_argument('--set',choices=['all','look','e9','hands','lens','e10','e11','e14'],default='all',help='look: collar, reach and a few standard stills; e9: helmet quarters, goggles and lens; hands: the first-person pair; lens: three opacities; e10: goggles from both sides and lens probes; e11: goggles and four lens speculars. No clip in these')
 p.add_argument('--more',default='',help='further game switches, separated by commas')
 a=p.parse_args()
 real=subprocess.run

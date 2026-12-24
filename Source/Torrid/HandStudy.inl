@@ -74,6 +74,20 @@ static const FString& PlayerEdition()
     return Edition;
 }
 
+// The plain sleeve fitted to the Thenar hand, or null when this edition has none. OakumLeather wears the strapped bracer
+// his coat has when that sleeve is imported; -PlainCuffs keeps the corduroy one.
+static const TCHAR* FittedCloth()
+{
+    static const TCHAR* Cloth=[]()->const TCHAR*{
+        const bool Leather=PlayerEdition()==TEXT("OakumLeather");
+        if(!Leather&&PlayerEdition()!=TEXT("OakumClock"))return nullptr;
+        const TCHAR* Bracer=TEXT("/ThenarHands/Bracer/SK_CuffsBracer");
+        if(Leather&&!FParse::Param(FCommandLine::Get(),TEXT("PlainCuffs"))&&FPackageName::DoesPackageExist(Bracer))return Bracer;
+        return TEXT("/ThenarHands/Sleeve/SK_CuffsThenar");
+    }();
+    return Cloth;
+}
+
 struct FTake
 {
     TArray<TArray<FTransform>> Tracks;
@@ -266,10 +280,12 @@ struct FViewer
         // existing skeleton, authored prop sockets or third-person wardrobe.
         if(Rigger.Active && Mesh && !FParse::Param(FCommandLine::Get(),TEXT("OriginalHands")))
         {
-            // Thenar with the sleeve fitted to it, else Nacre, else Ember. -NacreHands and -EmberHands ask for the older pairs.
-            // Temporary, until the default sleeve is refitted: Thenar's forearm cuts through it. -ThenarHands wears it anyway, for tests.
-            const bool Matched=Rigger.Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"))
-                && FPackageName::DoesPackageExist(TEXT("/ThenarHands/Sleeve/SK_TesseraThenar"));
+            // Thenar when the sleeve that will be worn has a copy fitted to it, else Nacre, else Ember: its forearm cuts through
+            // the other sleeves. PaceMeter.inl picks the sleeve by the same rule, so keep the two in step.
+            // -NacreHands and -EmberHands ask for the older pairs. -ThenarHands wears Thenar with any sleeve, for tests.
+            const bool Wanted=Rigger.Patina&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyCuffs"));
+            const TCHAR* Fitted=Wanted?TEXT("/ThenarHands/Sleeve/SK_TesseraThenar"):FittedCloth();
+            const bool Matched=Fitted&&FPackageName::DoesPackageExist(Fitted);
             const bool Forced=FParse::Param(FCommandLine::Get(),TEXT("ThenarHands"));
             const bool UseEmber=FParse::Param(FCommandLine::Get(),TEXT("EmberHands"));
             const bool UseThenar=!UseEmber&&!FParse::Param(FCommandLine::Get(),TEXT("NacreHands"))
@@ -296,7 +312,7 @@ struct FViewer
                     }
                 }
                 Mesh=Pair;
-                UE_LOG(LogTemp,Display,TEXT("RILL HANDS pair %s with %s%s"),*Model,Matched?TEXT("the sleeve fitted to Thenar"):TEXT("the default sleeve"),UseThenar&&!Matched?TEXT(", forced by -ThenarHands"):TEXT(""));
+                UE_LOG(LogTemp,Display,TEXT("RILL HANDS pair %s with %s%s"),*Model,UseThenar&&Matched?Fitted:TEXT("the edition's own sleeve"),UseThenar&&!Matched?TEXT(", forced by -ThenarHands"):TEXT(""));
                 UE_LOG(LogTemp,Display,TEXT("RILL HANDS %s paired bind %d / %s"),*Model,Current.GetNum(),*Pair->GetMaterials()[0].MaterialInterface->GetName());
             }
         }
@@ -660,17 +676,20 @@ struct FViewer
         if(P->Region){P->SaveRegion(Scratch.Get());Cab=Scratch->BoroughCab>=0;}
         Inspector.Animate(P,Scratch.Get(),Dt);
         auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
-        if(Press(EKeys::F8))Enabled=!Enabled;
+        // Play Torrid passes -NoTestKeys, so a player can't set these off by accident. E, the reach, stays.
+        static const bool Trials=!FParse::Param(FCommandLine::Get(),TEXT("NoTestKeys"));
+        auto Trial=[&Press](FKey K){return Trials&&Press(K);};
+        if(Trial(EKeys::F8))Enabled=!Enabled;
         bool Visible=Enabled && !TorridThroughLoupe(P) && P->State==EPage::Walk && !P->bCamera && !P->bInventory && !P->bFilm && !P->Bell.Active && !P->Driving() && !P->Sailing() && !Cab;
         bool Full=false;
         if(Rigger.Active)
         {
             Rigger.Leather.Start(P,Visible,Rigger.Dress);
-            if(Rigger.Tailored&&Press(EKeys::F4)&&P->RiggerView)Rigger.Dress=(Rigger.Dress+1)%3;
+            if(Rigger.Tailored&&Trial(EKeys::F4)&&P->RiggerView)Rigger.Dress=(Rigger.Dress+1)%3;
             if(Rigger.Tailored&&Visible&&P->RiggerView==3&&!Rigger.Leather.Live)Rigger.Dress=1;
-            if(Rigger.Tailored&&Visible&&Press(EKeys::N))Rigger.Expression.Speak(P);
-            if(Rigger.Iris&&Rigger.Tailored&&Visible&&Press(EKeys::X))Rigger.Expression.Speak(P,true);
-            if(Rigger.Livery&&Rigger.Tailored&&Visible&&Press(EKeys::Z)&&Rigger.Expression.Age<0.)
+            if(Rigger.Tailored&&Visible&&Trial(EKeys::N))Rigger.Expression.Speak(P);
+            if(Rigger.Iris&&Rigger.Tailored&&Visible&&Trial(EKeys::X))Rigger.Expression.Speak(P,true);
+            if(Rigger.Livery&&Rigger.Tailored&&Visible&&Trial(EKeys::Z)&&Rigger.Expression.Age<0.)
             {
                 Rigger.Expression.Speak(P,false,true);
                 if(Rigger.Expression.Age==0.)Rigger.CueAge=0.;
@@ -686,13 +705,13 @@ struct FViewer
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
         const bool Move=Speed>8. && Speed<900.;
         const int Locomotion=Move?(Speed>399.?2:1):0;
-        if(Rigger.Active&&Press(EKeys::F7)){Play(11);}
-        else if(Rigger.Active&&(Press(EKeys::E)||(Rigger.Tailored&&Press(EKeys::F3)))){Play(12);}
-        else if(Press(EKeys::H))Play(6);
-        else if(Press(EKeys::Seven))Play(8);
-        else if(Press(EKeys::Eight))Play(9);
-        else if(Press(EKeys::Nine))Play(10);
-        else if(Press(EKeys::Zero))Play(7);
+        if(Rigger.Active&&Trial(EKeys::F7)){Play(11);}
+        else if(Rigger.Active&&(Press(EKeys::E)||(Rigger.Tailored&&Trial(EKeys::F3)))){Play(12);}
+        else if(Trial(EKeys::H))Play(6);
+        else if(Trial(EKeys::Seven))Play(8);
+        else if(Trial(EKeys::Eight))Play(9);
+        else if(Trial(EKeys::Nine))Play(10);
+        else if(Trial(EKeys::Zero))Play(7);
         else if(Which>=6 && Age<Takes[Which].End() && !Listen){}
         else if(Listen)
         {

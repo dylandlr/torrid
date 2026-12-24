@@ -29,6 +29,7 @@
 #include "GameFramework/PlayerInput.h"
 #include "Kismet/GameplayStatics.h"
 #include "UnrealClient.h"
+#include "ContentStreaming.h"
 
 namespace VeyMetro
 {

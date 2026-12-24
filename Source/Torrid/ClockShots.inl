@@ -16,7 +16,7 @@
         bool OldCollar=false;   // the collar band's original material
         double Smoke=0.;        // lens opacity for this shot; 0 keeps the asset's own
         double Shine=0.,Rough=0.; // lens specular and roughness, likewise
-        int32 Probe=0;          // what colours the lens: 1 lens hidden, 2 black tint, 3 and up: one renderer feature off, as listed in ClockProbe
+        int32 Probe=0;          // what colours the lens: 1 lens hidden, 2 black tint, 3 to 10: one renderer feature off, as listed in ClockProbe, 11 flat glass
         int32 Arm=0;            // first-person pair seen from outside: 1 aims at the right wrist, -1 at the left
         int32 Play=0;           // hand clip started with the shot: 1 F3 reach, 2 H seed, 3 F7 examine
     };
@@ -129,6 +129,13 @@
                 M->SetVectorParameterValue(TEXT("Tint"),Want==2?FLinearColor::Black:Own);
                 const bool Known=M->GetVectorParameterValue(TEXT("Tint"),Got);
                 UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT probe tint %s"),Known?*Got.ToString():TEXT("missing"));
+            }
+        if(Was==11||Want==11)
+            for(auto& M:ClockSmoke)if(M.IsValid())
+            {
+                float Own=0.f,Got=-1.f;const bool Known=M->GetMaterial()->GetScalarParameterValue(TEXT("Dome"),Own);
+                M->SetScalarParameterValue(TEXT("Dome"),Want==11?0.f:Own);M->GetScalarParameterValue(TEXT("Dome"),Got);
+                UE_LOG(LogTemp,Display,TEXT("CLOCKSHOT probe dome %s %.3f"),Known?TEXT("reads"):TEXT("missing"),Got);
             }
         for(int32 I=0;I<Usual.Num();++I)if(Was==3+I||Want==3+I)Switch(Keys[I],Want==3+I?0:Usual[I]);
     }
@@ -264,6 +271,44 @@
                 Shot(TEXT("p13_far45_lens_on_last"),45,60,0);
                 ClockList.Add({TEXT("g10_walk45"),2,45,2,150,58,0,0,L,0,50,1});
             }
+            else if(Set==TEXT("e11"))
+            {
+                // Both goggles, then the glass's specular: the sky light in it gives the far lens its olive colour.
+                ClockClip=false;ClockList.Reset();
+                auto Shot=[&](const TCHAR* Name,double Around,int32 Hold,double Shine=0.)
+                {
+                    FClockShot S{Name,3,Around,0,95,17,0,0,L,0,Hold,0};S.Smoke=Shine>0.?.5:0.;S.Shine=Shine;ClockList.Add(S);
+                };
+                Shot(TEXT("g03_his_right45"),45,60);
+                Shot(TEXT("g04_his_right65"),65,40);
+                Shot(TEXT("g05_his_left45"),-45,40);
+                Shot(TEXT("g06_his_left65"),-65,40);
+                Shot(TEXT("q01_far45_specular0125"),45,60,.125);
+                Shot(TEXT("q02_far45_specular006"),45,40,.06);
+                Shot(TEXT("q03_far45_specular003"),45,40,.03);
+                Shot(TEXT("q04_far45_specular0"),45,40,1e-5);
+                Shot(TEXT("q11_front_specular0125"),0,60,.125);
+                Shot(TEXT("q12_front_specular006"),0,40,.06);
+                Shot(TEXT("q13_front_specular003"),0,40,.03);
+                Shot(TEXT("q14_front_specular0"),0,40,1e-5);
+            }
+            else if(Set==TEXT("e14"))
+            {
+                // Curved glass at three strengths, and flat.
+                ClockClip=false;ClockList.Reset();
+                auto Glass=[&](const TCHAR* Name,double Around,int32 Hold,double Shine,int32 Probe=0)
+                {
+                    FClockShot S{Name,3,Around,0,95,17,0,0,L,0,Hold,0};S.Smoke=.5;S.Shine=Shine;S.Probe=Probe;ClockList.Add(S);
+                };
+                struct FView{const TCHAR* Name;double Around;};
+                for(const FView& V:{FView{TEXT("front"),0},FView{TEXT("far45"),45},FView{TEXT("left25"),-25},FView{TEXT("left65"),-65}})
+                {
+                    static TArray<FString> Names; // ClockList keeps the pointers
+                    Names.Reserve(16);
+                    auto Add=[&](const TCHAR* Tag,int32 Hold,double Shine,int32 Probe=0){Names.Add(FString::Printf(TEXT("u_%s_%s"),V.Name,Tag));Glass(*Names.Last(),V.Around,Hold,Shine,Probe);};
+                    Add(TEXT("dome0125"),60,.125);Add(TEXT("dome025"),40,.25);Add(TEXT("dome050"),40,.5);Add(TEXT("flat025"),40,.25,11);
+                }
+            }
             else if(Set==TEXT("hands"))
             {
                 // The first-person pair through the game's own eye and from a second camera beside it.
@@ -290,6 +335,17 @@
                 Shot(TEXT("h39_settle"),0,0,0,0,90,0);
                 Shot(TEXT("h40_examine_a"),0,0,0,0,75,3);
                 Shot(TEXT("h41_examine_b"),0,0,0,0,45,0);
+                Shot(TEXT("h49_settle"),0,0,0,0,150,0);
+                // The dash clip follows the player's own speed, so these run forward.
+                auto Dash=[&](const TCHAR* Name,int32 Arm,double Around,double Up,double Tall,int32 Hold)
+                {
+                    Shot(Name,Arm,Around,Up,Tall,Hold,0);ClockList.Last().Walk=2;
+                };
+                Dash(TEXT("h50_eye_dash_a"),0,0,0,0,45);
+                Dash(TEXT("h51_side_dash_a"),1,90,0,30,5);
+                Dash(TEXT("h52_side_dash_b"),1,90,0,30,8);
+                Dash(TEXT("h53_wrist_dash"),1,90,10,13,5);
+                Dash(TEXT("h54_eye_dash_b"),0,0,0,0,8);
             }
             else if(Set==TEXT("look"))
             {
