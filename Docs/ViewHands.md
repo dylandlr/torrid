@@ -86,6 +86,8 @@ index's end joint is bent 54 degrees, so that the finger fills the hollow the pl
 **The thumb.** Its two outer joints bend about the width of its nail, which on this hand is mostly the palm's normal: about (.38,-.35,.86)
 at the middle joint, 70 degrees away from the other fingers' axis. `Bend` therefore has a `Lean` for the thumb. The clips tuck the open
 hand's thumb under the palm, where the player sees it end on, as a short cone. `Lay` puts it beside the index with the nail in sight.
+The same share turns the little finger's knuckle 15 degrees back and closes its other two joints by 10 and 4 (`Crook`): its tip used to show
+alone under the thumb's base, and two judges took it for a lump. Built and filmed in Unreal on 24 December: it is gone.
 `Aside` swings it a little further out while the fist closes (`Shutting`), so that the fingers pass it. While the fist opens the thumb
 leaves first and needs no swing; with one it looked like a thumbs-up after every run. It has to be shut by the time the hand has turned
 over, or it hangs under the fist for a frame or two after the seed and the reach. That is why `Closing` starts it at .2 and why the
@@ -149,19 +151,10 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 
 ## The hand with real sizes
 
-`SK_ThenarFlex` (PR 25, `Docs/HandStudy.md`) has fingers 1 to 2 mm thicker. When it is installed, the arms are bound a second time with the
-`Full` angles of `Fist` and `Hilt`; with `-PlainHands`, or without the mesh, everything stays as it was. The angles are the hands branch's
-fit, except for the thumb, which was fitted again here. Deepest place where the thumb goes into a finger, on the posed skin:
-
-| Pose | Before | Now |
-| --- | --- | --- |
-| Fist at rest, index | 2.7 mm | 1.5 mm |
-| Run, index | 4.1 mm | .7 mm |
-| Blade at rest, middle finger | 2.6 mm | .8 mm |
-| Blade in a run, middle finger | 3.0 mm | 1.2 mm |
-
-The run needed its own `Snug`: the lean alone, made for the thinner hand, pressed the thumb into the index. The open hand's thumb (`Lay`)
-touches nothing and stays. Seen in Blender only, not yet built in Unreal.
+The hand dyl chose on 24 December 2026 is `SK_ThenarFlex` (PR 25, `Docs/HandStudy.md`): today's hand with corrected shapes, on the same 51 bones. It takes
+today's angles everywhere: `Fist`, its `Snug`, `Hilt`, `Lay` and `Crook`. The first two versions had thicker fingers and angles of their own;
+neither came into the game, and those angles are gone from the code. With `-PlainHands`, or without the mesh, the plain hand is drawn. In the
+running fist no digit passes more than 1 mm into another, by the hands branch's sweep. Built and filmed in Unreal on 24 December, without errors.
 
 ## The second set of finger motion
 

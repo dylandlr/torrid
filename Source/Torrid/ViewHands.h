@@ -47,7 +47,7 @@ namespace ViewHands
     struct FEye{double Right=0,Up=0,Pitch=0,Yaw=0,Roll=0,Fov=0;};
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
     // Fist is the share of the closed fist below, which replaces the clip's own fingers instead of adding to them.
-    // Lay is the share of the open hand's own thumb below, for clips that tuck the thumb under the palm.
+    // Lay is the share of the open hand's own thumb and little finger below, for clips that tuck them under the palm.
     // Finger bends each finger by itself, thumb first, in degrees on top of the rest; below zero opens. Spread fans them.
     // Shutting is 1 while the fist closes and 0 while it opens. Snug is how far the closed fist's thumb is drawn in across the fingers, 0 to 1.
     // Hilt is how far the fist is the one round a blade's handle, 0 to 1.
@@ -73,8 +73,7 @@ namespace ViewHands
     struct FJointPose{double Flex=0,Turn=0,Lean=0;};
     // Seen from behind, in a run, the thumb of this fist stands out sideways past the index. Snug, its first joint leans further back.
     // At rest the fist is seen from the thumb's side, and there the thumb has to stay up, or a dark gap opens under the index.
-    // Full is the same fist for SK_ThenarFlex, whose fingers are thicker (Tools/flex_fit.py).
-    inline FJointPose Fist(int Digit,int Joint,bool Snug=false,bool Full=false)
+    inline FJointPose Fist(int Digit,int Joint,bool Snug=false)
     {
         static constexpr double Pose[5][3][3]=
         {
@@ -84,21 +83,11 @@ namespace ViewHands
             {{84,0,-1},{113,0,4},{50,0,0}},
             {{75,0,11},{108,0,-1},{45,0,0}},
         };
-        static constexpr double Thick[5][3][3]=
-        {
-            {{-2,8,-31},{25,-1,-7},{12,23,-13}},
-            {{81,-2,-15},{109,0,2},{53,0,0}},
-            {{84,-1,-10},{118,0,2},{56,0,0}},
-            {{84,-1,-3},{114,0,3},{51,0,0}},
-            {{75,-2,9},{109,0,-2},{45,0,0}},
-        };
-        const double* P=(Full?Thick:Pose)[Digit][Joint];
-        if(!Snug||Digit!=0||Joint!=0)return {P[0],P[1],P[2]};
-        // The thicker thumb also has to swing out a little on its way back, or it sinks 4 mm into the index.
-        return Full?FJointPose{P[0]+3,P[1]-6,P[2]-19}:FJointPose{P[0],P[1],P[2]-18};
+        const double* P=Pose[Digit][Joint];
+        return {P[0],P[1],Snug&&Digit==0&&Joint==0?P[2]-18:P[2]};
     }
     // The right hand closed round a handle 2.7 cm thick and 3.4 cm deep. Fitted on the same skin by Tools/fit_grip.py, axes as above.
-    inline FJointPose Hilt(int Digit,int Joint,bool Full=false)
+    inline FJointPose Hilt(int Digit,int Joint)
     {
         static constexpr double Pose[5][3][3]=
         {
@@ -108,15 +97,7 @@ namespace ViewHands
             {{66,0,-1},{80,0,4},{34,0,0}},
             {{60,0,9},{69,0,-1},{30,0,0}},
         };
-        static constexpr double Thick[5][3][3]=
-        {
-            {{9,-1,-47},{32,-6,-9},{11,24,-12}},
-            {{53,2,-14},{66,0,2},{43,0,0}},
-            {{67,1,-7},{81,0,3},{40,0,0}},
-            {{67,0,-1},{78,0,4},{34,0,0}},
-            {{59,0,10},{63,0,-1},{30,0,0}},
-        };
-        const double* P=(Full?Thick:Pose)[Digit][Joint];
+        const double* P=Pose[Digit][Joint];
         return {P[0],P[1],P[2]};
     }
     // Where that handle's middle lies from the wrist, with the open hand ahead and its palm up: ahead, right, up in cm. Then the way the
@@ -128,6 +109,9 @@ namespace ViewHands
         static constexpr double Pose[3][3]={{-2.5,-13.7,3.5},{-7.4,-15,5.5},{4.4,-.9,1.2}};
         return {Pose[Joint][0],Pose[Joint][1],Pose[Joint][2]};
     }
+    // The open hand's little finger, in degrees on top of the clip, by the same share. Without it its tip shows alone under the thumb's
+    // base, where the player takes it for a lump on the skin. The knuckle goes back and the other two joints close a little more.
+    inline double Crook(int Joint){static constexpr double Pose[3]={-15,10,4};return Pose[Joint];}
     // The little finger closes first and the thumb last, so that it folds over the others and not through them. The thumb must not be
     // later than this: the hand turns over while it closes, and a thumb that is still out then hangs under the fist.
     inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.2,.7):Ease(Share,.03*(4-Digit),.56+.03*(4-Digit));}
