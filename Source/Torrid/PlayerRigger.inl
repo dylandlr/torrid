@@ -110,6 +110,12 @@ struct FRigger
     }
     // A third of the boots' outer surface faces inward in the supplied mesh, so it was not drawn. The plugin's copies of the boot
     // materials draw both sides. -LegacyBoots keeps the originals.
+    TArray<TStrongObjectPtr<UMaterialInterface>> BootWas,BootNow;
+    void BootSides(bool On)
+    {
+        auto* Boot=Layers.IsValidIndex(0)?Layers[0].Get():nullptr;if(!Boot)return;
+        for(int32 I=0;I<BootNow.Num();++I)if(BootNow[I].IsValid())Boot->SetMaterial(I,On?BootNow[I].Get():BootWas[I].Get());
+    }
     void InitBoots()
     {
         auto* Boot=Layers.IsValidIndex(0)?Layers[0].Get():nullptr;
@@ -119,9 +125,11 @@ struct FRigger
         for(int32 I=0;I<Slots.Num();++I)
         {
             const FString Path=TEXT("/OakumClockHelmet/Materials/Boot/M_")+Slots[I].ToString();
-            if(!FPackageName::DoesPackageExist(Path))continue;
-            if(auto* Both=LoadObject<UMaterialInterface>(nullptr,*(Path+TEXT(".M_")+Slots[I].ToString()))){Boot->SetMaterial(I,Both);++Drawn;}
+            BootWas.Emplace(Boot->GetMaterial(I));
+            BootNow.Emplace(FPackageName::DoesPackageExist(Path)?LoadObject<UMaterialInterface>(nullptr,*(Path+TEXT(".M_")+Slots[I].ToString())):nullptr);
+            Drawn+=BootNow.Last().IsValid();
         }
+        BootSides(true);
         UE_LOG(LogTemp,Display,TEXT("BOOTS both sides on %d of %d slots"),Drawn,Slots.Num());
     }
     bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
