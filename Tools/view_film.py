@@ -25,7 +25,7 @@ cmd=[str(ue),str(R/'Torrid.uproject'),'-game',*look,'-HandsFilm','-ViewWalk','-b
 subprocess.run(cmd,cwd=R,check=True,timeout=1500,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 text=log.read_text(errors='replace')
 for line in text.splitlines():
-    if any(k in line for k in ('VIEW WALK','VIEW HANDS','Error:','Ensure condition failed')):print(line[-200:])
+    if any(k in line for k in ('VIEW WALK','VIEW HANDS','VIEW BLADE','Error:','Ensure condition failed')):print(line[-200:])
 kind='png' if a.png else 'jpg';frames=sorted(dest.rglob('Walk*.'+kind))
 assert 'VIEW WALK finished' in text and len(frames)==(390 if a.blade else 180 if a.wrist else 300 if a.sleeve else 810 if a.idle else 420),len(frames)
 subprocess.run([str(executable()),'-v','error','-nostdin','-framerate','30','-i',str(frames[0].parent/('Walk%04d.'+kind)),*([] if a.png else ['-vf','scale=in_range=full:out_range=tv']),'-c:v','libx264','-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest/'walk.mp4')],check=True)

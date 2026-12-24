@@ -6,21 +6,33 @@ struct FViewBlade
     static constexpr double Middle=-7.;     // cm along X from the origin to the middle of the grip
     TWeakObjectPtr<USkeletalMeshComponent> Part;
     FTransform InHand;                      // the model in the space of hand_R
-    static bool Load(const TCHAR* Name,FString& Path)
+    // Which is Mended, Heron, Reeds, Crescent or Tide: folder and mesh go by the same name, and all five have the same handle.
+    static bool Load(const FString& Which,FString& Path)
     {
         // Beside the hands it was fitted to, in their own plugin. The guns' folder is for a checkout that has its own Content.
-        for(const TCHAR* Folder:{TEXT("/ThenarHands/Mended/"),TEXT("/Game/Workshop/Armoury/Mended/")})
+        for(const TCHAR* Folder:{TEXT("/ThenarHands/"),TEXT("/Game/Workshop/Armoury/")})
         {
-            Path=FString(Folder)+Name;
-            if(FPackageName::DoesPackageExist(Path)){Path+=FString(TEXT("."))+Name;return true;}
+            const FString Model=TEXT("SK_")+Which;
+            Path=FString(Folder)+Which/Model;
+            if(FPackageName::DoesPackageExist(Path)){Path+=TEXT(".")+Model;return true;}
         }
         return false;
     }
     // Facing turns the arms' mesh so that it points ahead of the eye.
     bool Begin(ATidePawn* P,USceneComponent* Arms,const FReferenceSkeleton& Ref,const FQuat& Facing)
     {
-        FString Path;
-        if(FParse::Param(FCommandLine::Get(),TEXT("NoBlade"))||!Load(TEXT("SK_Mended"),Path))return false;
+        if(FParse::Param(FCommandLine::Get(),TEXT("NoBlade")))return false;
+        FString Path,Which=TEXT("Mended");
+        FParse::Value(FCommandLine::Get(),TEXT("-Blade="),Which);
+        bool Known=false;
+        for(const TCHAR* Name:{TEXT("Mended"),TEXT("Heron"),TEXT("Reeds"),TEXT("Crescent"),TEXT("Tide")})Known|=Which==Name;
+        if(!Known||!Load(Which,Path))
+        {
+            if(Which==TEXT("Mended"))return false;
+            UE_LOG(LogTemp,Warning,TEXT("VIEW BLADE no %s here, taking Mended"),*Which);
+            Which=TEXT("Mended");
+            if(!Load(Which,Path))return false;
+        }
         auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*Path);
         const int32 Hand=Ref.FindBoneIndex(TEXT("hand_R"));
         if(!Mesh||Hand==INDEX_NONE)
@@ -59,7 +71,7 @@ struct FViewBlade
         Made->PrestreamTextures(30.f,false);
         Part=Made;
         ViewHands::Player().Armed=true;
-        UE_LOG(LogTemp,Display,TEXT("VIEW BLADE %.1f cm, tip along %s"),Long,*Tip.ToString());
+        UE_LOG(LogTemp,Display,TEXT("VIEW BLADE %s, %.1f cm, tip along %s"),*Which,Long,*Tip.ToString());
         return true;
     }
     void Hide(){if(auto* Made=Part.Get();Made&&Made->IsVisible())Made->SetVisibility(false);}

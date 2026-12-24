@@ -114,6 +114,12 @@ in Blender. dyl chose the design called Mended. `ViewBlade.inl` puts it in the g
 `/ThenarHands/Mended` or `/Game/Workshop/Armoury/Mended`, and sets `FView::Armed`; without them the hand is the plain fist it was. Caps Lock puts it away and takes it
 out, `-NoBlade` leaves it out, `view_film.py --blade` films it. Built and filmed in Unreal on 24 December.
 
+Four more blades share Mended's handle: Heron, Reeds, Crescent and Tide. `-Blade=Heron` puts that one in the hand if it is installed, and
+Mended if it isn't. For a film: `view_film.py heron1 --blade --stairs --more=-Blade=Heron`. In Blender, on the posed skin, Heron, Reeds and
+Tide press in no deeper than Mended (1.4 mm at rest, 2.3 in the run). Crescent's handle widens sooner towards the pommel, so there the index
+goes 3.6 to 4.3 mm in on the hand with real sizes and 2.6 to 3.2 on the plain one, on the side away from the eye. At rest Crescent's tip
+stands 5 cm further ahead of the eye than Mended's, which is under 2 cm at the size the hands are drawn, so the distance kept from walls stays.
+
 - Hold: reversed, read off four Dishonored screenshots. The pommel points to the middle of the lower edge, the blade leaves on the little
   finger's side and runs out of the picture at the right. The hand itself stays where the fist was (`RestB`).
 - Grip: `Hilt`, fitted on the skin by `Tools/fit_grip.py` round a handle 2.7 by 3.4 cm. Every finger, the thumb and the palm touch it, and
