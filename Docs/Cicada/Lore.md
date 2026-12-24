@@ -30,9 +30,9 @@ The roost already offers a better answer. It is called a pressure roost and has 
 | --- | --- | --- |
 | Metal | Old brass, not black iron | The saying is about brass singing. The guide calls the wardens brass. |
 | Abdomen | Glass tank of hot water | It is the fuel tank. The level falls during a flight. |
-| Eyes | Tide | They become gauge glasses. A fitter can read how much is left. |
+| Eyes | Lantern Lens and Shutter, with some of Tide | dyl's mix. The water still works as a gauge. |
 | Needle | Hollow, fits a valve on the roost | It is how the insect drinks. |
-| Throat | Five open steel reeds | This is what it listens with. None of the first sketches had them. |
+| Throat | Working vocal folds | dyl's choice. It began as five steel reeds. See the [voice study](Voice.md). |
 | Wing mechanism | Drum Back | Steam pressure drives a bellows, with no spring or gears. |
 | Wings | Leaded glass | Kept from Leadlight. The clear mica look belongs to the salt widow. |
 | Sizes | One design at two sizes | Wardens and scouts already differ by size. |

@@ -1,6 +1,6 @@
 # The storm cicada, redesigned
 
-Status: dyl chose the brass design from the lore study, with a mixed eye. The concept art is made and waits for dyl's check. dyl approved up to $12 on fal for all four stages on 24 December 2026; $1.52 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
+Status: dyl chose the brass design from the lore study, with a mixed eye. The concept art is made and waits for dyl's check. dyl approved up to $12 on fal for all four stages on 24 December 2026; $2.09 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
 
 This is the flying cicada of `Source/Torrid/StormRig.inl`: the municipal leak listener that is also the target in the gun test.
 
@@ -28,7 +28,7 @@ dyl's rule, 24 December 2026: no key, no mainspring. It drinks hot water and ste
 
 ## The chosen design
 
-Pictures: `Concepts/stage2`. Brass body, coloured glass wings, water tank abdomen, Drum Back wings, five throat reeds, hollow needle.
+Pictures: `Concepts/stage2`. Brass body, coloured glass wings, water tank abdomen, Drum Back wings, hollow needle, and a throat with working vocal folds ([voice study](Voice.md)).
 
 The eye is dyl's mix: Lantern Lens rings of stepped glass outside, Shutter blades around a honey-coloured lens behind them, and a little of Tide's amber water in the bottom fifth.
 
