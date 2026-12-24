@@ -882,11 +882,11 @@ void ATidePawn::BellTest()
         static const bool Drum=FParse::Param(FCommandLine::Get(),TEXT("Capstan"));
         if(Bell.Street && InputStep==1)
         {
-            // Let the street stream in, then wait until the flock is halfway to the player. Its first ones are 4 to 7 m away at the first shot.
+            // Let the street stream in, then wait until the flock is halfway to the player. Its first ones are 3 to 6 m away at the first shot.
             static int Warm=0;
             const double Out=StreetGuns(1.f/60);
             BellStep(1.f/60,Warm==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):0,false);
-            if(++Warm<240 || Out<2.4 || Out>2.5)
+            if(++Warm<240 || Out<3.0 || Out>3.1)
             {
                 if(Warm<2400)return;
                 UE_LOG(LogTemp,Error,TEXT("TORRID LACQUER SHOTS no flock came out"));

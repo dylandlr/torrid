@@ -346,7 +346,7 @@ namespace GunFX
                 double Ahead=350;
                 FVector Spot,Face;
                 if(Owner.IsValid() && Owner->ShotWall(From,From+Way*Ahead,Spot,Face))Ahead=FMath::Max(25.,(Spot-From).Size()*.5);
-                LitAge=0;LitPeak=(G?4.5:64.)*LitGain*(.4+.6*Ahead/350);
+                LitAge=0;LitPeak=(G?4.5:11.)*LitGain*(.4+.6*Ahead/350);
                 Glow->SetWorldLocation(From+Way*Ahead);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
             }
             auto& W=Wakes[NextWake++%UE_ARRAY_COUNT(Wakes)];
