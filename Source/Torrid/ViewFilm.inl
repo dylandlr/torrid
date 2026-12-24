@@ -20,8 +20,11 @@
         static const TArray<FCue> Ring={{EKeys::H,8.2,8.25}};
         // -ViewWrist: standing still, the left wrist is brought close to the eye and turned to show its back, its thumb side and its inside.
         static const bool WristTake=FParse::Param(FCommandLine::Get(),TEXT("ViewWrist"));
+        // -ViewBlade: the blade is put away and taken out, then a walk, a run, and the seed, which needs both hands.
+        static const bool Sworn=FParse::Param(FCommandLine::Get(),TEXT("ViewBlade"));
+        static const TArray<FCue> Swords={{EKeys::CapsLock,1.5,1.55},{EKeys::CapsLock,2.7,2.75},{EKeys::W,4.5,9.},{EKeys::LeftShift,6.,8.2},{EKeys::H,9.8,9.85}};
         static constexpr int32 Settle=240;
-        static const int32 End=(WristTake?6:Carried?10:Idle?27:14)*60;
+        static const int32 End=(Sworn?13:WristTake?6:Carried?10:Idle?27:14)*60;
         P->bClean=true;P->RiggerView=0; // -OakumMotion starts in the portrait view
         int32 Lens=0;
         if(FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),Lens))P->Prefs[1]=FMath::Clamp(Lens,0,6);
@@ -44,7 +47,7 @@
             Arm.X=-3.*In;Arm.Y=12.*In;Arm.Z=10.*In;Arm.Yaw=-25.*In;
             Arm.Roll=45.*In*ViewHands::Ease(T,1.6,1.9)*(1.-ViewHands::Ease(T,4.5,4.8))*FMath::Sin((T-1.6)*2.1);
         }
-        for(const auto& Cue:WristTake?Stay:Carried?Ring:Idle?Stand:Cues)
+        for(const auto& Cue:Sworn?Swords:WristTake?Stay:Carried?Ring:Idle?Stand:Cues)
         {
             const int32 On=FMath::RoundToInt32(Cue.Down*60.),Off=FMath::RoundToInt32(Cue.Up*60.);
             if(Index==On||Index==Off)

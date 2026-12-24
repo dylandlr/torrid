@@ -162,6 +162,7 @@ struct FTake
 #include "SleeveWear.inl"
 #endif
 #include "ViewArms.inl"
+#include "ViewBlade.inl"
 struct FViewer
 {
     FRigger Rigger;
@@ -249,6 +250,7 @@ struct FViewer
     // First-person framing: each arm plays its own clip. See ViewHands.h.
     const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
     FViewArms Arms;
+    FViewBlade Sword;
     int32 Loco=0;
     double LocoAge=0.;
     FVector Last=FVector::ZeroVector;
@@ -397,6 +399,7 @@ struct FViewer
             SkylightBounce=Sky;
             UE_LOG(LogTemp,Display,TEXT("FOLIO sky %.3f"),SkyStrength);
         }
+        if(!OldView&&Rigger.Active)Sword.Begin(P,Rig,Ref,Facing);
         // The hands keep one lens whatever the player sets for the city, so they never stretch or shrink.
         if(!OldView&&!FParse::Param(FCommandLine::Get(),TEXT("WorldHandFov")))
         {
@@ -408,7 +411,7 @@ struct FViewer
             P->Eye->SetEnableFirstPersonScale(Scale<1.f);
             P->Eye->SetFirstPersonScale(FMath::Clamp(Scale,.2f,1.f));
             for(UPrimitiveComponent* Piece:{static_cast<UPrimitiveComponent*>(Rig),static_cast<UPrimitiveComponent*>(Rigger.Cuffs.Get()),
-                static_cast<UPrimitiveComponent*>(Seed.Get()),static_cast<UPrimitiveComponent*>(Bead.Get())})
+                static_cast<UPrimitiveComponent*>(Seed.Get()),static_cast<UPrimitiveComponent*>(Bead.Get()),static_cast<UPrimitiveComponent*>(Sword.Part.Get())})
                 if(Piece)Piece->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
         }
         Scratch.Reset(NewObject<UTideSlot>());
@@ -546,6 +549,7 @@ struct FViewer
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
         Body->MarkRenderDynamicDataDirty();
+        Sword.Tick(Body.Get(),Body->IsVisible(),Dt);
 #ifdef TORRID_SLEEVE
         Sleeve.Tick(Body.Get(),Dt);
 #endif
@@ -707,10 +711,12 @@ struct FViewer
             if(P->Region&&P->RiggerGrounded)Speed=Feet;
             Full=Rigger.Located&&P->RiggerView!=0;
         }
-        Body->SetVisibility(Visible&&!Full);Fill->SetVisibility(Visible&&!Full);
+        Body->SetVisibility(Visible&&!Full);if(!Visible)Sword.Hide();Fill->SetVisibility(Visible&&!Full);
         if(SkylightBounce.IsValid())SkylightBounce->SetVisibility(Visible&&!Full);
         if(!Visible){Seed->SetVisibility(false);Bead->SetVisibility(false);Which=0;Age=0;Blend=1;return;}
         if(Check){Test(P,Dt);return;}
+        // Puts the blade away and takes it out again.
+        if(Sword.Part.IsValid()&&!Full&&Press(EKeys::CapsLock))ViewHands::Player().Armed=!ViewHands::Player().Armed;
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
         const bool Move=Speed>8. && Speed<900.;
         const int Locomotion=Move?(Speed>399.?2:1):0;
