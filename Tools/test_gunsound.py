@@ -1,10 +1,13 @@
 """Checks on the gun sounds: the timing rules without the engine, and a finished bank.
 
-python -B Tools/test_gunsound.py [--bank DIR]    DIR is what build.py bank wrote, with game/, master/ and bank.json
+python -B Tools/test_gunsound.py [--bank DIR] [--tape DIR --voice DIR]
+--bank   what build.py bank wrote, with game/, master/ and bank.json
+--tape   BlackLacquer_tape.wav and Capstan_tape.wav, the game's own mix as -GunTape writes it (needs --bank too)
+--voice  Baker's VO_Baker_*.wav for the game
 """
 import json, os, re, shutil, struct, subprocess, sys, tempfile, unittest
 from pathlib import Path
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BANK = None
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BANK = TAPE = VOICE = None
 MAIN = r'''
 #include "SteamSound.h"
 #include <cstdio>
@@ -132,6 +135,64 @@ class Bank(unittest.TestCase):
             for k in range(1, 5): e = self.level(self.wave(f'{gun}Shot_flight_{k:02}')); self.assertLess(e.argmax() * .01, .08, gun); self.assertLess(e[30:].max(), e.max() - 10, gun)
 
 
+class Tape(unittest.TestCase):
+    """The mix the game really played, against what dyl approved: the shot joined to its echo as in the recordings, and the
+    shot against Baker's voice as in the trial7 films, where the shot had .66 of the voice's gain."""
+    WANT = .66
+
+    def setUp(self):
+        if not (BANK and TAPE and VOICE): self.skipTest('no --bank, --tape and --voice')
+
+    def read(self, path):
+        import math
+        import numpy as np
+        from scipy.io import wavfile
+        from scipy.signal import resample_poly
+        r, x = wavfile.read(path); self.assertEqual(x.dtype, np.int16, path); x = x.reshape(len(x), -1) / 32768; k = math.gcd(48000, r); return x if r == 48000 else resample_poly(x, 48000 // k, r // k, axis=0)
+
+    def find(self, tape, x, lo, hi):
+        """(likeness, seconds, gain) of the best place for x that starts between lo and hi. The gain is the power of both sides."""
+        import numpy as np
+        from scipy.signal import fftconvolve
+        m = x.mean(1); a = int(lo * 48000); seg = tape[a:int(hi * 48000) + len(m)]; s = seg.mean(1)
+        if len(s) < len(m): return 0, 0, 0
+        q = fftconvolve(s, m[::-1], 'valid') / np.sqrt(np.maximum(fftconvolve(s * s, np.ones(len(m)), 'valid'), 1e-6) * (m @ m)); i = int(q.argmax()); return float(q[i]), (a + i) / 48000, float(np.hypot(*(seg[i:i + len(m)].T @ m / (m @ m))))
+
+    def takes(self, name): return [self.read(p) for p in sorted(Path(BANK, 'game').glob(name + '_??.wav'))]
+
+    def first(self, gun, tape): return max(self.find(tape, x[:5760], .6, .8) for x in self.takes(gun + 'Fire_muzzle_blast'))
+
+    def test_shot_joins_its_echo(self):
+        """They were cut from one recording with a crossfade, so they need the same gain on each side."""
+        import numpy as np
+        for gun, film in (('Lacquer', 'BlackLacquer'), ('Capstan', 'Capstan')):
+            with self.subTest(gun):
+                tape = self.read(Path(TAPE, film + '_tape.wav')); (_, at, _), shot = max(((self.find(tape, x[:5760], .6, .8), x) for x in self.takes(gun + 'Fire_muzzle_blast')), key=lambda q: q[0][0])
+                n = 11520; i = int(round(at * 48000)); x = np.zeros(n); m = min(n, len(shot)); x[:m] = shot[:m, 0]; fits = []
+                for echo in self.takes(gun + 'Fire_muzzle_tail'): w = [np.linalg.lstsq(np.stack([x, echo[:n, c]], 1), tape[i:i + n, c], rcond=None) for c in (0, 1)]; fits.append((sum(float(q[1][0]) for q in w), np.mean([q[0] for q in w], 0)))
+                a, b = min(fits, key=lambda q: q[0])[1]; off = 20 * np.log10(abs(a / b)); print(f'{gun}: the shot is {off:+.1f} dB from its echo'); self.assertLess(abs(off), 2)
+
+    def test_shot_against_voice(self):
+        import numpy as np
+        lines = {p.stem: self.read(p) for p in sorted(Path(VOICE).rglob('VO_Baker_*.wav'))}; self.assertTrue(lines)
+        for gun, film in (('Lacquer', 'BlackLacquer'), ('Capstan', 'Capstan')):
+            with self.subTest(gun):
+                tape = self.read(Path(TAPE, film + '_tape.wav')); like, _, shot = self.first(gun, tape); self.assertGreater(like, .7, 'the first shot is not on the tape')
+                (like, at, voice), line = max((self.find(tape, x, 0, len(tape) / 48000), n) for n, x in lines.items()); self.assertGreater(like, .7, 'no line of Baker is clear on the tape')
+                off = 20 * np.log10(shot / voice / self.WANT); print(f'{gun}: the shot is {off:+.1f} dB from the approved balance with {line} at {at:.2f} s'); self.assertLess(abs(off), 1)
+
+    def test_reload_lands_with_the_hands(self):
+        """The clear knocks of the reload, from the first shot of the film. -LacquerShots in NinthBell.cpp has the steps."""
+        text = Path(ROOT, 'Source/Torrid/SteamSoundTable.inl').read_text()
+        for gun, film, press, knocks in (('Lacquer', 'BlackLacquer', 110, ['latch_shuts']), ('Capstan', 'Capstan', 236, ['hopper_sets_down', 'hopper_locks', 'lever_winds'])):
+            tape = self.read(Path(TAPE, film + '_tape.wav')); zero = self.first(gun, tape)[1]
+            for k in knocks:
+                name = f'{gun}Reload_{k}'; due = zero + (press - 40) / 60 + .25 + float(re.search(r'\{([\d.]+),"' + name + '"', text).group(1))      # .25: the hand's reach, SteamGun::FGun::Reach
+                like, at, _ = max(self.find(tape, x, due - .3, due + .3) for x in self.takes(name)); self.assertGreater(like, .6, name); print(f'{name}: {1000 * (at - due):+.0f} ms'); self.assertLess(abs(at - due), .03, name)
+
+
 if __name__ == '__main__':
-    if '--bank' in sys.argv: i = sys.argv.index('--bank'); BANK = sys.argv[i + 1]; del sys.argv[i:i + 2]
+    def option(name):
+        if name in sys.argv: i = sys.argv.index(name); v = sys.argv[i + 1]; del sys.argv[i:i + 2]; return v
+    BANK, TAPE, VOICE = option('--bank'), option('--tape'), option('--voice')
     unittest.main()

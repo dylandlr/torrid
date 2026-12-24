@@ -239,6 +239,19 @@ def table(events):
     open(os.path.join(ROOT, 'Source/Torrid/SteamSoundTable.inl'), 'w').write('\n'.join(lines) + '\n'); print(sum(map(len, s.values())), 'cues')
 
 
+POINT, ECHO, VOICE = 1.245, .6225, .94      # as in UTideAudio::GunCue and PlayCue. The engine then takes 3 dB off everything
+
+
+def point(path, side=0):
+    """A mono file as the engine places it: split between two speakers so that the gains add up to 1."""
+    return read(path, 1) * POINT * np.array([1 - side, 1 + side]) / 2
+
+
+def left(path):
+    """The first channel as it is. ffmpeg changes the level by 3 dB when it folds two channels into one or spreads one over two."""
+    q = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-af', 'pan=mono|c0=c0', '-f', 'f32le', '-ar', str(R), '-'], capture_output=True, check=True).stdout; return np.frombuffer(q, '<f4').astype(float).reshape(-1, 1).copy()
+
+
 def mix(out, events, gun, plan, seconds, seed=0, voice=(), hits=(), only=None):
     """What the player hears, laid out as the game would: a dictionary of stems. plan: [(seconds, act, cut at or None)], voice: [(seconds, file)],
     hits: [(seconds of the shot, 'wall', 'cicada' or 'open', metres)]: the shot flies there, and its sound comes back.
@@ -248,19 +261,18 @@ def mix(out, events, gun, plan, seconds, seed=0, voice=(), hits=(), only=None):
     for at, act, stop in plan:
         for t, cue, bone, group, takes in s[gun, act]:
             if only and group not in only: continue
-            k = int(rng.integers(takes)); k = (k + 1) % takes if last.get(cue) == k else k; last[cue] = k; x = read(f'{out}/master/{cue}_{k + 1:02}.wav', 2) * .88; a = at + t
+            k = int(rng.integers(takes)); k = (k + 1) % takes if last.get(cue) == k else k; last[cue] = k; f = f'{out}/master/{cue}_{k + 1:02}.wav'; x = read(f, 2) * ECHO if cue.endswith('tail') else point(f, SIDE.get(bone, .12)); a = at + t
             nxt = min([b for b in blasts if b > at + 1e-6], default=1e9) if act == 'fire' and group in ('mech', 'tail') else stop or 1e9
             if a >= nxt: continue
             m = int((nxt - a) * R); fade = .02 if group == 'mech' else .35
             if m < len(x): f = min(int(fade * R), len(x) - m); x = x[:m + f]; x[m:] *= np.linspace(1, 0, f)[:, None]
-            if not cue.endswith('tail'): side = SIDE.get(bone, .12); x = x * [np.cos((side + 1) * pi / 4), np.sin((side + 1) * pi / 4)]
             put(cue, x, a)
     for i, (a, what, far) in enumerate(hits):
         shot = F.flight(F.GUNS[gun].shot, F.GUNS[gun].bore, F.barrel(gun)['shot']['speed'], 2.); there = float(np.interp(far, shot['x'], shot['t'])); back = far / F.C0
-        x = read(f'{out}/master/{gun}Shot_flight_{i % 4 + 1:02}.wav', 2); q = np.arange(len(x)) / R; gone = np.interp(q, shot['t'] + shot['x'] / F.C0, shot['x']); x = x * np.minimum(1, 1.2 / (1.2 + gone))[:, None] * np.clip((there + back + .03 - q) / .03, 0, 1)[:, None]; put('flight', .9 * x, a)
-        if what != 'open': put('hit', read(f'{out}/master/{gun}Shot_{what}_{i % 4 + 1:02}.wav', 2) * min(1, 3.2 / far) * .9, a + there + back)
+        x = point(f'{out}/master/{gun}Shot_flight_{i % 4 + 1:02}.wav'); q = np.arange(len(x)) / R; gone = np.interp(q, shot['t'] + shot['x'] / F.C0, shot['x']); x = x * np.minimum(1, 1.2 / (1.2 + gone))[:, None] * np.clip((there + back + .03 - q) / .03, 0, 1)[:, None]; put('flight', x, a)
+        if what != 'open': put('hit', point(f'{out}/master/{gun}Shot_{what}_{i % 4 + 1:02}.wav') * min(1, 3.2 / far), a + there + back)
     dry = sum(stems.values()); t = np.arange(int(.9 * R)) / R; room = filt(rng.standard_normal((len(t), 2)), 200, 5000) * np.exp(-t / .11)[:, None]; room[:int(.016 * R)] = 0; room /= np.sqrt((room ** 2).sum(0)); wet = np.stack([fftconvolve(dry[:, c], room[:, c])[:n] for c in (0, 1)], 1); stems['room'] = .09 * wet
-    for a, f in voice: put('voice', read(f, 2) * .94, a)
+    for a, f in voice: put('voice', left(f).repeat(2, 1) * VOICE, a)
     return stems
 
 

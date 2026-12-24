@@ -70,6 +70,15 @@ In short, the pistol is a snap over a soft, humming machine. The Capstan is a sh
 
 `-TideTest=Bell -LacquerShots [-Capstan] -GunTape`, without `-UseFixedTimeStep` and `-NoSound`, runs the gun film against the wall clock and writes the game's own mix to `Saved/Screenshots/GunTape.wav` instead of pictures. It starts with the film's first picture (`Source/Torrid/GunTape.h`).
 
+`python Tools/test_gunsound.py --bank BANK --tape DIR --voice DIR` checks that mix. The shot joins its echo as in the approved recordings, within 2 dB. It stands against Baker's voice as in the trial7 films, within 1 dB. The reload's clear knocks land with the hands, within 30 ms. The tape folder holds `BlackLacquer_tape.wav` and `Capstan_tape.wav`; the voice folder holds Baker's game files.
+
+The first tapes (trial8, 23 December) failed the first two checks. The shot was at the same level for both guns, but 6 dB too weak beside its own echo, and too weak beside Baker by 5.4 dB with the pistol and 4.2 dB with the Capstan. There were two causes, both fixed in `TideAudio.cpp`:
+
+- A shot is one recording cut into a mono blast and a stereo echo. Unreal splits a mono sound between the speakers so that the gains add up to 1, so each side had half the blast and all of the echo. `GunCue` now plays mono gun sounds at twice the level of the echo. `build.py mix` had the same fault, so films made before 24 December have it too.
+- Every `VO_` file went through the speaking tube, an effect for the town's brass horns. It made Baker's lines 2 to 3 dB louder and added its colour and echoes. `VO_Baker_` files now play as they were mastered.
+
+The game plays everything 3 dB lower than the files, all sounds alike. Films made with `build.py mix` are raised or lowered as a whole to a peak of -1 dB, so compare the shot with the voice, not one film's shot with another's.
+
 `SteamSound.h` decides what plays and when, with no engine types. `UTideAudio::GunCue` places each cue on its bone with Unreal's 3D audio, early and with exact silence in front, so a click does not move with the frame rate. A new shot cuts the last one's works in 20 ms, and a reload given up stops in 40 ms. The echo drops 3 dB while the player speaks. Without the files the older single takes play as before.
 
 Install: copy `game/*.wav` into `Content/AudioSource`. Audio stays out of git. After a clip is retimed, run `build.py table`.
