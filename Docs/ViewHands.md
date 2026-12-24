@@ -153,8 +153,8 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 
 The hand dyl chose on 24 December 2026 is `SK_ThenarFlex` (PR 25, `Docs/HandStudy.md`): today's hand with corrected shapes, on the same 51 bones. It takes
 today's angles everywhere: `Fist`, its `Snug`, `Hilt`, `Lay` and `Crook`. The first two versions had thicker fingers and angles of their own;
-neither came into the game, and those angles are gone from the code. With `-PlainHands`, or without the mesh, the plain hand is drawn. Its fuller
-fingers let the running fist's thumb 4 mm into the index, against 2 mm on the plain hand; that is being looked at on the mesh. Not yet built in Unreal.
+neither came into the game, and those angles are gone from the code. With `-PlainHands`, or without the mesh, the plain hand is drawn. In the
+running fist no digit passes more than 1 mm into another, by the hands branch's sweep. Not yet built in Unreal.
 
 ## The second set of finger motion
 
