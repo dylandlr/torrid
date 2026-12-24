@@ -1,6 +1,6 @@
 # Winders
 
-Status: proposal. The proper name is dyl's choice. The body, the key and the walk are built; see "The model" below.
+Status: dyl chose the name **Dryhand** on 24 December 2026. The rest of the lore here is a proposal. The model is built and the game code is written, but not yet run in Unreal.
 
 A **winder** is any automaton that runs on a mainspring and has to be wound by a person.
 It is a street word and it covers a whole category. The first kind is the one that fills the streets of Greater Vey.
@@ -11,14 +11,11 @@ Vey counts water. A porter who drinks on the job costs a ration; a spring does n
 So the city's errands went to clockwork: standing in tap queues, carrying ledgers, sweeping, holding a place on the quay.
 They wear their employer's old clothes because cloth keeps salt out of the works, and because people found bare ones hard to stand beside.
 
-## The first model: name choices
+## The first model: the Dryhand
 
-| Name | Why it fits | Against it |
-|---|---|---|
-| **Dryhand** (recommended) | A hand that needs no water ration. It comes from the one thing everyone in Vey counts, it sounds like a job title, and it can be an insult or a compliment. | Close to "dry quay" and "dry goods"; that is also why it sounds local. |
-| **Latchkey** | It is let into houses on its owner's errands, and it carries a key it cannot use. | "Latchkey kid" is a modern phrase. |
-| **Fusee** | The cone in a clock that keeps a weakening spring pulling evenly. A maker's name, cold and exact. | Needs explaining, and "fusee" is also a flare. |
-| **Standfast** | What it does in a queue, and what it does when the spring runs out. | More motto than name. |
+A hand that needs no water ration. The name comes from the one thing everyone in Vey counts, it sounds like a job title, and it can be an insult or a compliment.
+
+Names considered and not used: Latchkey (let into houses, carries a key it cannot use), Fusee (the cone that keeps a weakening spring pulling evenly), Standfast (what it does in a queue, and when its spring runs out).
 
 How they are used together: "That winder's a Dryhand, municipal pattern, wound this morning."
 
