@@ -62,6 +62,14 @@ if __name__=='__main__':
         source(temp,'Thenar',b'first hand')
         asset='/ThenarHands/Hand/SK_Thenar'
 
+        # The contact record may come with the hand instead of lying in Saved; one with a contact in it stops the import
+        fit=temp/'Art/Rill/Thenar/Fit.json';beside=temp/'Saved/Studio/Rill/ThenarFull.json';held=beside.read_text();beside.unlink()
+        for hit in (1,0):
+            fit.write_text(json.dumps(dict(fbx=hashlib.sha256(b'first hand').hexdigest(),contacts=dict(clip={str(i):hit*(i==9) for i in range(632)}))))
+            content=project('Thenar');did,error=run(content,'Thenar');assert bool(error)==bool(hit),(hit,error)
+        source(temp,'Thenar',b'first hand')
+        print('a contact record beside the FBX counts')
+
         content=project('Thenar')
         did,error=run(content,'Thenar')
         assert not error,error

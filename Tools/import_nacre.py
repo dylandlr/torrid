@@ -30,7 +30,7 @@ if not verify:
     if not skin_only:
         report=json.loads((src/'Fit.json').read_text())
         assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
-        sweep=json.loads((base.parent/'Saved/Studio/Rill'/(variant+'Full.json')).read_text())
+        sweep=report.get('contacts') or json.loads((base.parent/'Saved/Studio/Rill'/(variant+'Full.json')).read_text())   # rill_sweep.py
         assert sum(map(len,sweep.values()))==632 and not any(y for x in sweep.values() for y in x.values())
     if not ED.does_directory_exist(dest) and not ED.make_directory(dest) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
 if thenar:
