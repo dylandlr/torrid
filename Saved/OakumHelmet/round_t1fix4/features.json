@@ -1,0 +1,16 @@
+{
+ "round": "fal try 1 + Blender fixes, pass 4 (eye check against reference/, by Claude, 2026-12-23)",
+ "silhouette_iou": {"front": 0.954, "left": 0.941, "back": 0.977, "right": 0.955, "pass": true},
+ "brass_coverage_pct": {"front": [7.9, 20.0], "left": [10.2, 13.4], "back": [8.9, 13.0], "right": [6.0, 12.8], "pass": false, "note": "render vs reference; within 5 points on left and back only"},
+ "features": [
+  {"n": 1, "name": "Silhouette: one slope to a narrow chin, no neck flap", "pass": true, "note": "jaw cutaway and temple slits closed by the filler panel; the old cut edge still shows as a faint ridge in profile"},
+  {"n": 2, "name": "Back: open dark cavity with rim", "pass": true, "note": "plain near-black recess, medallion kept; size as try 1 (back IoU 0.977)"},
+  {"n": 3, "name": "Gears: dense overlapping raised brass clusters", "pass": true, "note": "from generation; fused to the shell, so they cannot turn (only the new right wheel turns)"},
+  {"n": 4, "name": "Side hubs with pipes, not mirrored", "pass": true, "note": "left layered hub from generation; right spoked wheel rebuilt as its own part, 0.17 of helmet height, pivot on local Z"},
+  {"n": 5, "name": "Pipes: thick copper tubes with collars", "pass": false, "note": "generated pipes are thin and bronze; need rebuilding as curve tubes with collars"},
+  {"n": 6, "name": "Brow plates and deep dark lenses, rims matched", "pass": true, "note": "opaque dark glass recessed 10 mm, identical pale-brass rims; brow plates from generation"},
+  {"n": 7, "name": "Mouthpiece: bright pierced brass, side valves, high relief", "pass": false, "note": "separated as its own object but not yet rebuilt; reads duller and flatter than the reference"},
+  {"n": 8, "name": "Leather: pebbled, near black, no blue sheen", "pass": true, "note": "matte near-black; one soft highlight remains on the crown in the right view"}
+ ],
+ "features_passed": "6 of 8"
+}

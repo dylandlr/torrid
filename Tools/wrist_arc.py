@@ -1,11 +1,17 @@
-"""Compare camera-space inspection arcs on the fitted wrist with the original rig."""
-import bpy,json,sys,numpy as np
+"""Compare camera-space inspection arcs on the fitted wrist with the original rig.
+
+TORRID_PALM=Thenar inspects SK_Thenar with the sleeve in Art/Tessera/Thenar.
+"""
+import bpy,json,os,sys,numpy as np
 from pathlib import Path
 from mathutils.bvhtree import BVHTree
 R=Path(__file__).resolve().parents[1];D=R/'Art/Tessera'
+palm=os.environ.get('TORRID_PALM','Nacre')
+assert palm in ('Nacre','Thenar')
+if palm=='Thenar':D=D/'Thenar'
 bpy.ops.wm.open_mainfile(filepath=str(D/'Tailor.blend'),load_ui=False,use_scripts=False)
 rig=bpy.data.objects['Armature'];S=bpy.context.scene
-obj=bpy.data.objects['SK_Tessera'];skin=bpy.data.objects['SK_Nacre']
+obj=bpy.data.objects['SK_Tessera'];skin=bpy.data.objects['SK_'+palm]
 def triangles(o):
     m=o.data;m.calc_loop_triangles()
     return [tuple(t.vertices) for t in m.loop_triangles]

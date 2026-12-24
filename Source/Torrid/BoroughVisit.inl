@@ -194,7 +194,10 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
                    FParse::Value(FCommandLine::Get(),TEXT("SilkAngle="),ReviewAngle))
                     PortraitOrbitDegrees=FMath::Clamp(double(ReviewAngle),-52.,52.);
             }
-            const Z CameraAxis=SilkPortrait?FRotator(0.,RiggerYaw+PortraitOrbitDegrees,0.).Vector():Front;
+            const auto* RearPC=SilkPortrait?GetWorld()->GetFirstPlayerController():nullptr;
+            const bool RearLook=RearPC&&FParse::Param(FCommandLine::Get(),TEXT("OakumMotion"))&&
+                (RearPC->IsInputKeyDown(EKeys::Backslash)||FParse::Param(FCommandLine::Get(),TEXT("OakumRear")));
+            const Z CameraAxis=SilkPortrait?FRotator(0.,RiggerYaw+PortraitOrbitDegrees+(RearLook?180.:0.),0.).Vector():Front;
             const Z Boom=CameraAxis*(RiggerView==1?-Reach:Reach)+Right*(RiggerView==1?106.:LoomPortrait?0.:74.);
             const auto Free=[&](const Z& Dir)
             {
@@ -240,9 +243,10 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
                     const bool Cloth=FParse::Param(FCommandLine::Get(),TEXT("LoomCollar"))||
                         (GetWorld()->GetFirstPlayerController()&&GetWorld()->GetFirstPlayerController()->IsInputKeyDown(EKeys::MiddleMouseButton));
                     const bool Zoom=FParse::Param(FCommandLine::Get(),TEXT("LoomLoupe"))||(GetWorld()->GetFirstPlayerController()&&GetWorld()->GetFirstPlayerController()->IsInputKeyDown(EKeys::RightMouseButton));
-                    const double Height=Cloth?147.5:Zoom?165.5:162.;
+                    const bool Harness=Cloth&&Zoom&&!RearLook&&FParse::Param(FCommandLine::Get(),TEXT("OakumMotion"));
+                    const double Height=Harness?134.:Cloth?147.5:RearLook?(Zoom?159.:160.5):Zoom?165.5:162.;
                     Angle=(RiggerOrigin+Z(0.,0.,Height)-At).Rotation();
-                    Fov=FMath::RadiansToDegrees(2.*FMath::Atan((Cloth?14.:Zoom?15.:41.)/Arm));
+                    Fov=FMath::RadiansToDegrees(2.*FMath::Atan((Harness?36.:Cloth?14.:Zoom?15.:41.)/Arm));
                 }
             }
         }
@@ -349,7 +353,10 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         if(FParse::Param(FCommandLine::Get(),TEXT("ReedCheck"))){bClean=true;R.ReedCheck();return true;}
         if(!R.MapOpen && !R.HoldLift && !R.Cab && R.Floor<0 && (Press(EKeys::Six)||Press(EKeys::Y)))
         {R.ReedSite(Press(EKeys::Y)?5:4,3.8);Sound->Cue(TEXT("Lift"));return true;}
-        const bool Inspect=!R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab &&
+        // In Oakum's portrait only, keep the close lens on the player. The street
+        // magnifier normally suspends the character by invalidating RiggerGrounded.
+        const bool PlayerLens=RiggerView==3 && FParse::Param(FCommandLine::Get(),TEXT("OakumMotion"));
+        const bool Inspect=!PlayerLens && !R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab &&
             (Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_LeftTrigger));
         if(Inspect!=R.Inspecting && FParse::Param(FCommandLine::Get(),TEXT("AshDetails")))
             UE_LOG(LogTemp,Display,TEXT("TORRID LENS %d"),int(Inspect));
