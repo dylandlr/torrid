@@ -3,8 +3,8 @@
     TORRID_FLEX=<folder> python flex_fit.py      (Blender 5 or its Python module, about 40 s)
 
 Reads Art/Rill/Thenar/Hands.blend and the learned shape Art/Rill/ThenarPhoto/Photo.npz (or TORRID_PHOTO, or - for none), writes SK_ThenarFlex.fbx, Fit.json and Hands.blend to Art/Rill/ThenarFlex or TORRID_FLEX.
-TORRID_HAND=<rig.npz> builds the hand that is worn now instead: Thenar's own joints and weights with a new skin, ten joint shapes
-and a fist (v, mor and big in that file, which stays out of the repository like Photo.npz). It has no helper bones.
+TORRID_HAND=<rig.npz> builds the hand that is worn now instead: Thenar's own joints with a new skin, ten joint shapes, a fist
+and skin weights (v, mor, big and W with bone names g in that file, which stays out of the repository like Photo.npz). It has no helper bones.
 hand_flex.py holds the shape. The mesh keeps Thenar's vertices, faces, UVs, material and 51 bones; the knuckles sit up to 5 mm
 further out, 28 helper bones and 11 corrective shapes a hand are new. In the game it follows the plain hand by bone name (FlexHand.inl), so no clip changes.
 """
@@ -50,7 +50,11 @@ def correct(rig,obj,H):
         for k,a in amounts(rig,H).items():obj.data.shape_keys.key_blocks[key(*k)].value=a
 def skinned(old,path):
     """The plain hand with the skin and the corrective shapes of a file. Nothing below the heel moves: the sleeve sits there."""
-    z=np.load(path);q=(old.v[:,1]>HEEL)[:,None];return Hand(np.where(q,z['v'],old.v),old.f,old.W,old.g,old.P,{},{**{k:D*q for k,D in zip(ROLLS,z['mor'])},'fist':z['big']*q})
+    z=np.load(path);q=(old.v[:,1]>HEEL)[:,None];W=old.W
+    if 'W' in z.files:   # its own skin weights, by bone name
+        g=[str(x) for x in z['g']];assert all(x in old.g or not z['W'][:,k].any() for k,x in enumerate(g)),'A weight for a bone this hand has not got'
+        W=np.where(q,np.stack([z['W'][:,g.index(x)] if x in g else np.zeros(len(old.v)) for x in old.g],1),old.W);assert np.allclose(W.sum(1),1,atol=1e-4)
+    return Hand(np.where(q,z['v'],old.v),old.f,W,old.g,old.P,{},{**{k:D*q for k,D in zip(ROLLS,z['mor'])},'fist':z['big']*q})
 def main():
     src=root/'Art/Rill/Thenar/Hands.blend';out=Path(os.environ.get('TORRID_FLEX',root/'Art/Rill/ThenarFlex'));assert not out.exists(),f'{out} already exists. Move it aside, then run this again.'
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
