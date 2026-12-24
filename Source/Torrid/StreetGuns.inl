@@ -23,7 +23,8 @@ namespace VeyMetro
         }
         return Best;
     }
-    // Out in the street before the hall's mouth, looking at the roost.
+    // Out in the street before the hall's mouth, looking at the roost. The flock flies 13.5 m out along the hall and back. From 16 m it turns
+    // 2.5 m before the player and stays in front; from 11.6 m it passed overhead and spent two seconds behind them.
     static bool StandBefore(FRun& R,int Stop)
     {
         R.Ride(Stop);
@@ -32,10 +33,10 @@ namespace VeyMetro
         const V Nest=B->Site+V(B->Storm->Centre)*.01;
         const double Top=B->Storm->Centre.Z*.01,Mouth=B->VaultHalf;const V Middle=B->VaultMid; // Stream below can move the block
         const V Out=Dot(Nest-B->VaultMid,B->VaultAxis)<0?-B->VaultAxis:B->VaultAxis;
-        for(double Range=Mouth+6.;Range>2.;Range-=.75)for(double Side:{0.,1.2,-1.2})
+        for(double Range=Mouth+10.5;Range>2.;Range-=.75)for(double Side:{0.,1.2,-1.2})
         {
             const V Spot=Middle+Out*Range+Left(Out)*Side;
-            if(!R.Allowed(Spot,false) || (Spot-Nest).Size()>16.)continue;
+            if(!R.Allowed(Spot,false) || (Spot-Nest).Size()>16.2)continue;
             R.Here=Spot;R.Stream(true);
             R.Ground=Height(Spot)+(R.OnWalk(Spot)?.14:0.);
             const double Up=Top-R.Ground-1.64;
@@ -85,7 +86,9 @@ bool ATidePawn::StartGuns()
     Bell.Hint=TEXT("Shoot the cicadas. The flock leaves its roost every few seconds.");
     Bell.HintTime=5;
     StreetGuns(0);
-    UE_LOG(LogTemp,Display,TEXT("TORRID GUN TEST at %.1f %.1f, cicadas at %.1f times their size"),R.Here.X,R.Here.Y,TargetScale());
+    const FBrick* Nested=Roost(R);
+    UE_LOG(LogTemp,Display,TEXT("TORRID GUN TEST at %.1f %.1f, cicadas at %.1f times their size, roost %.1f m away"),R.Here.X,R.Here.Y,TargetScale(),
+        Nested?(Nested->Site+V(Nested->Storm->Centre)*.01-R.Here).Size():-1.);
     return true;
 }
 
