@@ -4,7 +4,9 @@ struct FStormRig
 {
     static constexpr int Count=12;
     static constexpr double Fit=.94;    // the model is 200 cm long, the old sculpt was 188
-    double Stand=55.,Spine=35.; // from the middle of the body down to the claws and up to the back; Mount measures both
+    // From the middle of the body to the claws at rest, and to the claws and the back as it lies when shot, with the wings level.
+    // Measured on the posed mesh. After a change to the model, read them again from the log of -LacquerShots -DownShots.
+    static constexpr double Stand=59.3,Hang=74.2,Spine=31.4,Limp=.35; // Limp is the moment of the Fly clip with level wings
     // The pose clips. They share one skeleton, and each starts or ends where the next begins.
     enum EAct{Sing,Spread,Fly,Acts};
     struct FMoth
@@ -69,10 +71,7 @@ struct FStormRig
             if(auto* Level=Mesh->GetLODInfo(K))Level->ScreenSize=FPerPlatformFloat(Sizes[K]);
         // The model looks along its own +X with +Z up. Turn that to the old frame: head to +Z, back to +X.
         const FQuat Stance=FRotationMatrix::MakeFromXZ(Z::UpVector,Z::ForwardVector).ToQuat();
-        const auto Box=Mesh->GetBounds();
-        const double Middle=Box.Origin.X;
-        Stand=(Box.BoxExtent.Z-Box.Origin.Z)*Fit;
-        Spine=(Box.BoxExtent.Z+Box.Origin.Z)*Fit;
+        const double Middle=Mesh->GetBounds().Origin.X;
         for(int N=0;N<Count;++N)
         {
             auto& M=Flock[N];
@@ -184,7 +183,7 @@ struct FStormRig
             M.Body->SetRelativeTransform(FTransform(Frame,Place-Frame.RotateVector(Pivot*Size),Z(Size)));
             // The full mesh is for the loupe. Targets in the gun test never use it, and lamplight fills their wings (M_CicadaWing, Lit).
             if(const int Finest=Grow>1.?1:0;Finest!=M.Finest){M.Bug->OverrideMinLOD(Finest);M.Bug->SetCustomPrimitiveDataFloat(0,float(Finest));M.Finest=Finest;}
-            if(M.Down)continue; // the wings stay as the shot left them
+            if(M.Down)continue; // StreetGuns.inl lets the wings sink once it has landed
             // Unfold in the first part of the flight, beat a whole number of times, fold again at the end.
             constexpr double Open=.03;
             if(!Flying)

@@ -167,8 +167,13 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
         if(!M.Down || M.Still)continue;
         // Free fall with drag (12 m/s at the most), a dull bounce, then it lies on its back or its face.
         // It tumbles as a ball of half its length, then settles down onto its claws or its back.
-        const double Low=M.LieSize*(Town.TransformRotation(M.LieTurn).GetAxisX().Z<0?Rig.Spine:Rig.Stand);
+        const double Low=M.LieSize*(Town.TransformRotation(M.LieTurn).GetAxisX().Z<0?Rig.Spine:Rig.Hang);
         if(M.Landed)M.LieHigh=FMath::FInterpConstantTo(M.LieHigh,Low,double(Dt),M.LieSize*250.);
+        if(M.Landed)
+        {
+            auto* Fly=Rig.Clips[FStormRig::Fly].Get();
+            M.Act(Fly,FMath::FInterpConstantTo(M.Clip==Fly?double(M.Bug->GetPosition()):0.,Rig.Limp,double(Dt),1.6));
+        }
         const double Half=M.LieHigh;
         Z At=Town.TransformPosition(M.LieAt);
         const Z Pull=Z(0,0,-981.)-M.Speed*(M.Speed.Size()*981./FMath::Square(1200.));
@@ -187,7 +192,7 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
             if(Into<0)M.Speed=(M.Speed-Face*Into)*.66-Face*Into*.27;
             M.Spin*=.5;
             if(!M.Landed && Into<-90.)BellSound(TEXT("Shard"),&To);
-            if(Face.Z>.6){M.Landed=true;if(M.Speed.Size()<34. && FMath::IsNearlyEqual(M.LieHigh,Low,.01))M.Still=true;}
+            if(Face.Z>.6){M.Landed=true;if(M.Speed.Size()<34. && FMath::IsNearlyEqual(M.LieHigh,Low,.01) && FMath::IsNearlyEqual(double(M.Bug->GetPosition()),Rig.Limp,.001))M.Still=true;}
         }
         FQuat Turn=Town.TransformRotation(M.LieTurn);
         if(const double Rate=M.Spin.Size();Rate>1.e-3)Turn=FQuat(M.Spin/Rate,Rate*Dt)*Turn;
@@ -234,3 +239,64 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
     Position=EyeOf(R);View=R.Look;B.Walked=R.Walk;
     return Rig.Elapsed;
 }
+
+#if !UE_BUILD_SHIPPING
+// -LacquerShots -DownShots: time stands still while the camera goes round every cicada on the ground, 30 frames each, and the log
+// says how far its lowest point is from the floor. False when all have been seen.
+bool ATidePawn::ShowFallen(int Look_)
+{
+    using namespace VeyMetro;
+    if(!Region)return false;
+    auto& R=*Region;
+    FBrick* Block=Roost(R);
+    TArray<int> Lying;
+    if(Block)for(int N=0;N<FStormRig::Count;++N)if(Block->Storm->Flock[N].Down)Lying.Add(N);
+    if(!Lying.IsValidIndex(Look_/30)){R.ReviewFov=0;return false;}
+    const int N=Lying[Look_/30];
+    const auto& M=Block->Storm->Flock[N];
+    const Z At=M.Body->GetComponentTransform().TransformPosition(CicadaHeart);
+    const V Here=R.Shift+V(At-Anchor)*.01;
+    const double Floor=Anchor.Z+100.*(Height(Here)+(R.OnWalk(Here)?.14:0.));
+    if(!Look_)for(int K=0;K<FStormRig::Acts;++K)for(int I=0;I<(K==FStormRig::Fly?20:2);++I)
+    {
+        // How far each pose reaches below and above the middle of the body, in the units of FStormRig::Stand.
+        auto& Probe=Block->Storm->Flock[N];
+        auto* Was=Probe.Clip;const double At0=Probe.Bug->GetPosition();
+        Probe.Act(Block->Storm->Clips[K].Get(),I*.05);
+        Probe.Bug->TickAnimation(0.f,false);Probe.Bug->RefreshBoneTransforms();
+        TArray<FVector3f> Points;TArray<FMatrix44f> Bones;
+        Probe.Bug->CacheRefToLocalMatrices(Bones);
+        USkinnedMeshComponent::ComputeSkinnedPositions(Probe.Bug,Points,Bones,Probe.Bug->GetSkeletalMeshRenderData()->LODRenderData[1],*Probe.Bug->GetSkinWeightBuffer(1));
+        double Under=0.,Over=0.,Slim=0.,Legs=0.;
+        for(const auto& P:Points)
+        {
+            const Z L=Probe.Bug->GetRelativeTransform().TransformPosition(Z(P));
+            Under=FMath::Min(Under,L.X);Over=FMath::Max(Over,L.X);
+            if(FMath::Abs(L.Y)<28.)Slim=FMath::Max(Slim,L.X);
+            if(FMath::Abs(L.Y)<60.)Legs=FMath::Min(Legs,L.X);
+        }
+        UE_LOG(LogTemp,Display,TEXT("TORRID FALLEN pose %d at %.2f under %.1f (near the body %.1f) over %.1f (near the body %.1f)"),K,I*.05,-Under,-Legs,Over,Slim);
+        Probe.Act(Was,At0);Probe.Bug->TickAnimation(0.f,false);Probe.Bug->RefreshBoneTransforms();
+    }
+    if(Look_%30==20)
+    {
+        const auto& Level=M.Bug->GetSkeletalMeshRenderData()->LODRenderData[1];
+        TArray<FVector3f> Points;TArray<FMatrix44f> Bones;
+        M.Bug->CacheRefToLocalMatrices(Bones);
+        USkinnedMeshComponent::ComputeSkinnedPositions(M.Bug,Points,Bones,Level,*M.Bug->GetSkinWeightBuffer(1));
+        const FTransform To=M.Bug->GetComponentTransform();
+        double Low=1.e9,Out=0.;
+        for(const auto& P:Points)
+        {
+            const Z W=To.TransformPosition(Z(P));
+            const double Gap=W.Z-Floor;
+            Low=FMath::Min(Low,Gap);Out=FMath::Max(Out,(W-At).Size());
+        }
+        UE_LOG(LogTemp,Display,TEXT("TORRID FALLEN %d %s still=%d heart %.2f lowest %.2f cm size %.4f reach %.1f points %d"),N,
+            M.Body->GetComponentQuat().GetAxisX().Z<0?TEXT("on its back"):TEXT("on its claws"),M.Still,At.Z-Floor,Low,M.LieSize,Out,Points.Num());
+    }
+    const Z Off=Z(FMath::Cos(N*1.3),FMath::Sin(N*1.3),.16)*78.;
+    R.ReviewEye=At+Off;R.ReviewAim=(-Off).Rotation()+FRotator(-6.,11.,0.);R.ReviewFov=45.f;
+    return true;
+}
+#endif
