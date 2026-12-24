@@ -935,7 +935,9 @@ void ATidePawn::BellTest()
             // It ends by putting this gun away and drawing the other.
             const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?(Bell.Street?236:134):110)?10:Bell.Street&&Step==(Drum?520:450)?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
             BellStep(1.f/60,Command,(Drum?Step==40||(Step>62&&Step<(Bell.Street?222:120)):Step>=40&&Step<100&&(Step-40)%15==0)||Again);
-            if(!Taped)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.png"),Step),true,false);
+            // -JpgFrames: a tenth of the disk space, at the engine's default quality of 85. The other film tools look for PNG.
+            static const TCHAR* Kind=FParse::Param(FCommandLine::Get(),TEXT("JpgFrames"))?TEXT("jpg"):TEXT("png");
+            if(!Taped)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.%s"),Step,Kind),true,false);
             return;
         }
         if(Taped)FGunTape::Only_()->End(GetWorld()->GetAudioDeviceRaw());
