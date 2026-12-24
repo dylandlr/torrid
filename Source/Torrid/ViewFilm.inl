@@ -18,8 +18,10 @@
         // Play never shows that much of the arm.
         static const bool Carried=FParse::Param(FCommandLine::Get(),TEXT("ViewSleeve"));
         static const TArray<FCue> Ring={{EKeys::H,8.2,8.25}};
+        // -ViewWrist: standing still, the left wrist is brought close to the eye and turned to show its back, its thumb side and its inside.
+        static const bool WristTake=FParse::Param(FCommandLine::Get(),TEXT("ViewWrist"));
         static constexpr int32 Settle=240;
-        static const int32 End=(Carried?10:Idle?27:14)*60;
+        static const int32 End=(WristTake?6:Carried?10:Idle?27:14)*60;
         P->bClean=true;P->RiggerView=0; // -OakumMotion starts in the portrait view
         int32 Lens=0;
         if(FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),Lens))P->Prefs[1]=FMath::Clamp(Lens,0,6);
@@ -34,7 +36,15 @@
             const double Roll=ViewHands::Ease(T,2.6,2.9)*(1.-ViewHands::Ease(T,3.5,3.8))*FMath::Sin((T-2.6)*5.);
             Arm.X=Out*(26.+3.*Swing);Arm.Y=Out*7.*Swing;Arm.Z=Out*(19.+3.*Swing);Arm.Yaw=Out*(-32.+10.*Swing);Arm.Roll=Out*45.*Roll;
         }
-        for(const auto& Cue:Carried?Ring:Idle?Stand:Cues)
+        static const TArray<FCue> Stay;
+        if(WristTake)
+        {
+            const double T=Index/60.,In=ViewHands::Ease(T,.5,1.5)*(1.-ViewHands::Ease(T,4.8,5.7));
+            ViewHands::FArm& Arm=ViewHands::Player().Show;
+            Arm.X=-3.*In;Arm.Y=12.*In;Arm.Z=10.*In;Arm.Yaw=-25.*In;
+            Arm.Roll=45.*In*ViewHands::Ease(T,1.6,1.9)*(1.-ViewHands::Ease(T,4.5,4.8))*FMath::Sin((T-1.6)*2.1);
+        }
+        for(const auto& Cue:WristTake?Stay:Carried?Ring:Idle?Stand:Cues)
         {
             const int32 On=FMath::RoundToInt32(Cue.Down*60.),Off=FMath::RoundToInt32(Cue.Up*60.);
             if(Index==On||Index==Off)
