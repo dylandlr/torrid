@@ -1,6 +1,6 @@
 # Winders
 
-Status: dyl chose the name **Dryhand** on 24 December 2026. The rest of the lore here is a proposal. The model waits for dyl's yes. The game code is written, but not yet compiled or run in Unreal.
+Status: dyl chose the name **Dryhand** on 24 December 2026. The rest of the lore here is a proposal. dyl approved the model with varied coats. It runs in Unreal: all 22 load in about 0.1 s, and `Unreal/` holds a film and stills from Greater Vey.
 
 A **winder** is any automaton that runs on a mainspring and has to be wound by a person.
 It is a street word and it covers a whole category. The first kind is the one that fills the streets of Greater Vey.
