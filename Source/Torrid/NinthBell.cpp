@@ -900,6 +900,20 @@ void ATidePawn::BellTest()
             if(!Tape){Tape=MakeShared<FGunTape,ESPMode::ThreadSafe>();Tape->Begin(GetWorld()->GetAudioDeviceRaw());}
             if(!Tape->Due(InputStep-1))return;
         }
+#if !UE_BUILD_SHIPPING
+        // -DownShots: stop the film once the first four have settled, and look at each of them.
+        static const bool Low=FParse::Param(FCommandLine::Get(),TEXT("DownShots"));
+        if(Low && InputStep-1==225)
+        {
+            static int Look=0;
+            if(ShowFallen(Look))
+            {
+                if(Look%30==26)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Fallen%d.png"),Look/30),false,false);
+                ++Look;return;
+            }
+            FPlatformMisc::RequestExit(false);return;
+        }
+#endif
         const int Step=InputStep++-1;
         if(Step<(Bell.Street?(Drum?640:570):300))
         {
