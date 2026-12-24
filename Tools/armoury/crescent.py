@@ -53,12 +53,12 @@ def blade():
     out, thread = [], []
     for cx in np.unique(np.r_[np.linspace(740, 800, 8), np.linspace(800, 860, 20), np.linspace(860, 1490, 58), np.linspace(1490, 1889, 44)]):
         p, t, w = across(cx); n = np.array([-t[1], t[0]]); k = min(1, w / 12) ** .75; back, cut = 2.9 * k, ease(cx, 806, 850); slot = ease(cx, 800, 809) * (1 - ease(cx, 1490, 1500)); h = 2 * w + .02
-        s0, s1 = 4.6 / max(h, 9.2), 7.0 / max(h, 14); web = back - (back - .55) * slot; bev = .56 + .06 * k
+        s0, s1 = 4.6 / max(h, 9.2), 7.0 / max(h, 14); web = back - (back - 1.15) * slot; bev = .56 + .06 * k
         half = [(0, back * .55), (.035, back), (s0 - .004, back), (s0, web), (s1, web), (s1 + .004, back), (bev - .01, back), (bev, back * .97), (1, back * (1 - cut) + .07 * cut)]
         out.append([(p[0] + n[0] * (w - h * v), y, p[1] + n[1] * (w - h * v)) for v, y in half] + [(p[0] + n[0] * (w - h * v), -y, p[1] + n[1] * (w - h * v)) for v, y in half[::-1]])
         if 807 < cx < 1493: m = w - h * (s0 + s1) / 2; thread.append((p[0] + n[0] * m, 0, p[1] + n[1] * m))
     rings('Moon', out, 'Blade', smooth=9)
-    for s in (1, -1): tube(f'Thread{s}', [(x, s * .72, z) for x, _, z in thread], .62, 'Brine', n=8, bone='frame')
+    for s in (1, -1): tube(f'Thread{s}', [(x, s * 1.45, z) for x, _, z in thread], .80, 'Brine', n=8, bone='frame')
 
 
 def hub():

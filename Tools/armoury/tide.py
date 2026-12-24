@@ -24,7 +24,7 @@ def tide(nodes_, c):
     def drift(scale, squash):
         q = N('ShaderNodeCombineXYZ'); L(math('MULTIPLY', x, squash), q.inputs[0]); L(z, q.inputs[1]); L(math('MULTIPLY', y, .35), q.inputs[2]); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 2.5; L(q.outputs[0], n.inputs['Vector']); return n.outputs[0]
     wander = math('ADD', math('MULTIPLY', drift(.050, .30), 9.0), math('MULTIPLY', drift(.22, .22), 2.6)); w = math('SINE', math('MULTIPLY', math('ADD', z, wander), 1.95)); band = step(math('ADD', w, math('MULTIPLY_ADD', drift(1.6, .08), 1.0, -.5)), -.75, .75)
-    c = surfaces.mix(nt, math('MULTIPLY', math('SUBTRACT', 1, band), 1.0).node, c, (.40, .40, .42), 'MULTIPLY'); return surfaces.mix(nt, math('MULTIPLY', band, .45).node, c, (.66, .66, .65))
+    c = surfaces.mix(nt, math('MULTIPLY', math('SUBTRACT', 1, band), 1.0).node, c, (.60, .60, .62), 'MULTIPLY'); return surfaces.mix(nt, math('MULTIPLY', band, .30).node, c, (.54, .54, .54))
 def finish_all(): finishes(D, Blade=steel(tide, (.46, .32)))
 
 

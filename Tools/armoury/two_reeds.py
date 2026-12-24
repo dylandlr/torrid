@@ -8,7 +8,7 @@ REAR = [(-147, 0, 9.0, 8.0), (-145.6, 0, 13.0, 10.4), (-143, 0, 16.6, 12.0), (-1
 FRONT = [(-14, 0, 17.0, 13.0), (-10, 0, 19.8, 12.8), (-6.5, 0, 21.6, 12.5), (-3, 0, 22.0, 12.0), (0, 0, 21.4, 11.4), (1.6, 0, 20.4, 10.8)]
 D = Design(NAME, REAR + PALM + FRONT, pic=pic)
 AT, TILT, SIZE = (-108.0, 0.0), 0.0, 1.16
-BALL, R = -145.2, 8.2
+BALL, R = -145.6, 9.2
 
 if '--masks' in sys.argv:
     masks(D, [([(274, 402), (262, 420), (250, 436), (246, 448)], (1.0, 1.7)), ([(246, 486), (262, 500), (272, 512), (286, 532)], (1.7, 1.0)),
@@ -51,12 +51,13 @@ def collar():
 
 
 def ball():
+    """The steel ball lies in a gold cup that closes round it on both sides, so nothing of it hangs free."""
     r = R + .9; boolean(bpy.data.objects['Grip'], lathe('Seat', [(-30, r), (30, r)], 'Lacquer', at=(BALL, 0, 0), axis=(0, 1, 0), n=64)); bpy.data.objects['Grip']['bone'] = 'frame'
-    out = []
+    out = []; cup = [(.86 * R, .60 * R), (.80 * R, .61 * R), (.78 * R, .57 * R)] + [((R + .1) * cos(v), (R + .1) * sin(v)) for v in (.45, .22)]      # the dish, its lip, then the ball's own curve
     for i in range(49):
         a = radians(-122 + 244 * i / 48); x, z = BALL + r * cos(a), r * sin(a); s = D.side(x, z)
         if x < D.lo + .4 or s < 2: continue
-        q = lambda k, y: (BALL + k * cos(a), y, k * sin(a)); out.append([q(r + .75, s + .1), q(r + .55, s + .55), q(r - .1, s + .7), q(r - .75, s + .3), q(r - .75, -s - .3), q(r - .1, -s - .7), q(r + .55, -s - .55), q(r + .75, -s - .1)])
+        q = lambda k, y: (BALL + k * cos(a), y, k * sin(a)); out.append([q(r + .75, s + .1), q(r + .55, s + .55), q(r - .1, s + .7), q(r - .75, s + .3)] + [q(k, y) for k, y in cup] + [q(k, -y) for k, y in cup[::-1]] + [q(r - .75, -s - .3), q(r - .1, -s - .7), q(r + .55, -s - .55), q(r + .75, -s - .1)])
     rings('Cradle', out, 'Leaf', smooth=40)
     lathe('Ball', [(R * sin(pi * i / 28 - pi / 2), R * cos(pi * i / 28 - pi / 2) if 0 < i < 28 else 0) for i in range(29)], 'Ball', at=(BALL, 0, 0), axis=(1, 0, 0), n=56)
 
