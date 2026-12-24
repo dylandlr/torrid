@@ -549,7 +549,7 @@ struct FViewer
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
         Body->MarkRenderDynamicDataDirty();
-        Sword.Tick(Body.Get(),Body->IsVisible(),Dt);
+        Sword.Tick(Body.Get(),Body->IsVisible());
 #ifdef TORRID_SLEEVE
         Sleeve.Tick(Body.Get(),Dt);
 #endif

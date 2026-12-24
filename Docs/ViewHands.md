@@ -110,7 +110,7 @@ stops the player. An arm in the middle of an action is lowered too, and both
 hands go down together while they hold the seed: the film of f2c2750 showed a post slicing a palm that wasn't. The old square has no such map.
 
 **A blade in the right hand.** dyl asked for one on 24 December 2026. The blade itself is made elsewhere; this is how he holds it. It is seen
-in Blender only so far. dyl chose the design called Mended. `ViewBlade.inl` puts it in the game when `SK_Mended` and `A_Mended_Unfold` are in
+in Blender only so far. dyl chose the design called Mended. `ViewBlade.inl` puts it in the game when `SK_Mended` is in
 `/ThenarHands/Mended` or `/Game/Workshop/Armoury/Mended`, and sets `FView::Armed`; without them the hand is the plain fist it was. Caps Lock puts it away and takes it
 out, `-NoBlade` leaves it out, `view_film.py --blade` films it. This code has not been compiled in Unreal yet.
 
@@ -123,8 +123,7 @@ out, `-NoBlade` leaves it out, `view_film.py --blade` films it. This code has no
 - Run: `RunB` turns the back of the hand up. With the fist's own pose the pommel swung to .57 of the picture's width; now it stays past .61.
 - Drawing and putting away: the hand dips out of the picture for .16 s and is back at .44 s, with the blade or without (`Dip`, `Carry`).
   The seed and the reach need an empty hand, so they do the same by themselves, and the blade comes back after them.
-- Opening: the blade starts to unfold .06 s after the hand has it, still out of sight. The shards swing out in view at .38 to .45 s and it is
-  straight at .57. On the way down it stays open: the folding is never seen.
+- No folding: dyl asked on 24 December for the folding to go. The blade comes up and goes down fully open, in the pose it was modelled in.
 - Walls: the visible blade reaches 22 cm from the eye, against 16 for a hand. For the right hand a wall therefore counts as 10 cm nearer
   (`BladeReach`). In a sweep from 12 to 40 cm of room, standing and running, whatever was in sight ended at least 9 cm short of the wall.
 

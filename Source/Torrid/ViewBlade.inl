@@ -1,15 +1,11 @@
-// The folding blade in the player's right hand. ViewHands.h says when the hand holds it and where the handle lies in the fist;
-// this puts the model there and plays its opening. No model, no blade: the hand is then the plain fist it was.
+// The blade in the player's right hand, always open. ViewHands.h says when the hand holds it and where the handle lies in the fist;
+// this puts the model there, in the pose it was built in. No model, no blade: the hand is then the plain fist it was.
 // The model: X from the guard to the tip, Z to the blade's back, its origin on the guard's front face. Its import may have turned it.
 struct FViewBlade
 {
     static constexpr double Middle=-7.;     // cm along X from the origin to the middle of the grip
-    static constexpr double Wait=.06;       // s after the hand takes it, still out of sight, until it opens
     TWeakObjectPtr<USkeletalMeshComponent> Part;
-    TStrongObjectPtr<UAnimSequence> Opening;
     FTransform InHand;                      // the model in the space of hand_R
-    bool Was=false;
-    double Out=9.;
     static bool Load(const TCHAR* Name,FString& Path)
     {
         // Beside the hands it was fitted to, in their own plugin. The guns' folder is for a checkout that has its own Content.
@@ -26,11 +22,10 @@ struct FViewBlade
         FString Path;
         if(FParse::Param(FCommandLine::Get(),TEXT("NoBlade"))||!Load(TEXT("SK_Mended"),Path))return false;
         auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*Path);
-        if(Load(TEXT("A_Mended_Unfold"),Path))Opening.Reset(LoadObject<UAnimSequence>(nullptr,*Path));
         const int32 Hand=Ref.FindBoneIndex(TEXT("hand_R"));
-        if(!Mesh||!Opening||Opening->GetSkeleton()!=Mesh->GetSkeleton()||Hand==INDEX_NONE)
+        if(!Mesh||Hand==INDEX_NONE)
         {
-            UE_LOG(LogTemp,Error,TEXT("VIEW BLADE the model, its opening or the right hand is missing"));
+            UE_LOG(LogTemp,Error,TEXT("VIEW BLADE the model or the right hand is missing"));
             return false;
         }
         // The blade is far longer than the handle, so the box tells which way the tip points and whether the size is right.
@@ -59,32 +54,22 @@ struct FViewBlade
         Made->SetCastShadow(false);
         Made->SetBoundsScale(3.f);
         Made->SetVisibility(false);
-        Made->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-        Made->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
         Made->RegisterComponent();
-        Made->SetComponentTickEnabled(false); // posed in Tick, after the arm, so the two never part
+        Made->SetComponentTickEnabled(false); // nothing on it moves; Tick below carries it with the arm
         Made->PrestreamTextures(30.f,false);
-        Made->SetAnimation(Opening.Get());
         Part=Made;
         ViewHands::Player().Armed=true;
-        UE_LOG(LogTemp,Display,TEXT("VIEW BLADE %.1f cm, tip along %s, opens in %.2f s"),Long,*Tip.ToString(),Opening->GetPlayLength());
+        UE_LOG(LogTemp,Display,TEXT("VIEW BLADE %.1f cm, tip along %s"),Long,*Tip.ToString());
         return true;
     }
     void Hide(){if(auto* Made=Part.Get();Made&&Made->IsVisible())Made->SetVisibility(false);}
     // After the arms have their pose. Shown says that the first-person arms are drawn.
-    void Tick(UPoseableMeshComponent* Arms,bool Shown,double Dt)
+    void Tick(UPoseableMeshComponent* Arms,bool Shown)
     {
         auto* Made=Part.Get();
         if(!Made||!Arms)return;
-        const auto& View=ViewHands::Player();
-        if(View.Blade!=Was){Was=View.Blade;Out=View.Swap<0.?9.:0.;} // taken out of sight it opens; there from the start, it is open
-        else Out+=Dt;
-        const bool On=Shown&&View.Blade;
+        const bool On=Shown&&ViewHands::Player().Blade;
         if(Made->IsVisible()!=On)Made->SetVisibility(On);
-        if(!On)return;
-        Made->SetRelativeTransform(InHand*Arms->GetBoneTransformByName(TEXT("hand_R"),EBoneSpaces::ComponentSpace));
-        Made->SetPosition(float(FMath::Clamp(Out-Wait,0.,double(Opening->GetPlayLength()))),false);
-        Made->TickAnimation(0.f,false);
-        Made->RefreshBoneTransforms();
+        if(On)Made->SetRelativeTransform(InHand*Arms->GetBoneTransformByName(TEXT("hand_R"),EBoneSpaces::ComponentSpace));
     }
 };
