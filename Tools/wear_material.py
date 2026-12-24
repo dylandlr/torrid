@@ -9,7 +9,7 @@ divides 10000 cm and wraps with no jump across origins.
 import materials as mat
 from materials import MP,wire,props
 
-GRIME=(.075,.062,.048)
+GRIME_TINT=(.5,.44,.36)   # what grime multiplies a paint by where it lies thickest
 PLASTER=(.43,.40,.355)
 RUST=(.23,.092,.036)
 
@@ -79,7 +79,9 @@ def wear(m,noise_map,ao,chips=True,strength=1.,grime_amount=.85):
     # still reads as brass.
     rust=k.mul(k.mul(k.sat(k.mul(metal,3.)),k.ramp(k.noise(250.,160.),3.,-2.1)),
                k.mul(k.add(k.mul(crevice,.6),m.node('Constant',*k.at(),r=.4)),.8*strength))
-    color=k.lerp(m.outputs[MP.MP_BASE_COLOR],m.rgb(*k.at(),GRIME),k.mul(grime,grime_amount*strength))
+    # Grime darkens and warms the paint it sits on rather than replacing it: Finish4's lerp to one brown turned the
+    # stalls' teal panels and lamp posts grey-brown (post hue 161 to 36). A multiply keeps each paint's hue.
+    color=k.mul(m.outputs[MP.MP_BASE_COLOR],k.lerp(m.rgb(*k.at(),(1.,1.,1.)),m.rgb(*k.at(),GRIME_TINT),k.mul(grime,grime_amount*strength)))
     if chips:color=k.lerp(color,m.rgb(*k.at(),PLASTER),k.mul(chip,.6*strength))
     m.outputs[MP.MP_BASE_COLOR]=k.lerp(color,m.rgb(*k.at(),RUST),rust)
     rough=k.lerp(m.outputs[MP.MP_ROUGHNESS],.95,k.mul(grime,.5))
@@ -98,7 +100,12 @@ def wet(m,noise_map,ao):
     # far paving to flat pale yellow-green at grazing angles (finish pass 1 stills).
     # .16 still read as a yellow-green lawn right of the fish stall in Finish2: the wet sheen mirrored the dust sky over
     # the whole far paving. .26 keeps the puddles glossy up close and lets the far stones keep their own colour.
-    m.outputs[MP.MP_ROUGHNESS]=k.lerp(m.outputs[MP.MP_ROUGHNESS],.26,damp)
+    # Finish4: still a lawn at .26 on the far square of the wet Evening row (dry 63,58,48 to wet 135,130,82): far
+    # off, the sheen mirrors the dust sky over every stone. Past 15 m the wet roughness rises to .55 by 45 m, so far
+    # paving reads as dark damp stone and the near puddles keep their gloss.
+    far=k.sat(k.mul(k.add(m.node('PixelDepth',*k.at()),-1500.),1./3000.))
+    wet_rough=k.lerp(m.node('Constant',*k.at(),r=.26),.55,far)
+    m.outputs[MP.MP_ROUGHNESS]=k.lerp(m.outputs[MP.MP_ROUGHNESS],wet_rough,damp)
     n=k.lerp(m.outputs[MP.MP_NORMAL],m.rgb(*k.at(),(0.,0.,1.)),puddle)
     flat=m.node('Normalize',*k.at());wire(n,flat)
     m.outputs[MP.MP_NORMAL]=flat

@@ -299,10 +299,14 @@
     // height, and the shore undulates by up to about 4 cm a metre, so along her 24 m haul a fixed height left the
     // pulled cart sunk to its hubs (round 13's Morning film, 104 to 106 s). The plan, the holds and the sweeps are
     // all in the pitch's plane and are unchanged.
+    // Inside a block's kerbs the paving stands 0.14 m above the grade, as the player's floor does (RiggerFloorZ): with
+    // the grade alone her feet and the cart's wheels sank a seventh of a metre into the court, a fifth of each wheel
+    // (round 14's cart-roll stills, 110 and 111 s).
+    double PorterFloor(const V& Q)const{return Height(Q)+(OnWalk(Q)?.14:0.);}
     FTransform PorterGround(double X,double Y,double Yaw)const
     {
         const V Q=PorterCentre+PorterAxis*X+Left(PorterAxis)*Y;
-        return PorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre));
+        return PorterPlace(X,Y,Yaw,PorterFloor(Q)-Height(PorterCentre));
     }
     void RetirePorter()
     {
@@ -342,11 +346,13 @@
         {
             D.Spun({S*.43,-.35,.36},{S*.38,-.35,.36},.36,.36,Coal,7);
             D.Spun({S*.44,-.35,.36},{S*.37,-.35,.36},.07,.07,Brass,1);
-            P.Beam({S*.3,-.75,.74},{S*.3,-1.5,.98},.03,Oak);
+            // The shafts splay to 0.41 m at the handles (0.44 m with their radius, the wheels' reach), so she stands
+            // between them: at 0.3 m they passed through her skirt (round 14's cart-roll stills).
+            P.Beam({S*.3,-.75,.74},{S*.41,-1.5,.98},.03,Oak);
             P.Beam({S*.3,.7,.17},{S*.3,.7,.6},.04,Coal);
         }
         P.Beam({-.43,-.35,.36},{.43,-.35,.36},.03,Coal);
-        P.Beam({-.3,-1.5,.98},{.3,-1.5,.98},.03,Oak);
+        P.Beam({-.41,-1.5,.98},{.41,-1.5,.98},.03,Oak);
         P.Box(-.1,.25,.74,.3,.42,.16,Sack,5);
         P.Box(.16,-.1,.69,.22,.2,.06,Ice,7);
     }
