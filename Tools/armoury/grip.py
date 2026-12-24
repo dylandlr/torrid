@@ -43,6 +43,8 @@ def pull(gun, hands, out):
         o = bpy.data.objects.get(name) or bpy.data.objects['SK_Thenar']; me = o.data; me.calc_loop_triangles(); m = rig.matrix_world.inverted() @ o.matrix_world; W = np.zeros((len(me.vertices), len(o.vertex_groups)), 'f4')
         for q in me.vertices:
             for g in q.groups: W[q.index, g.group] = g.weight
+        if me.shape_keys and name == 'SK_Ember':                       # the rebuilt hand's joints and fist, see Hand.shares
+            keys = me.shape_keys.key_blocks; base = np.array([q.co for q in keys[0].data]); d.update({'shape_' + k.name: (np.array([q.co for q in k.data]) - base) @ np.array(m)[:3, :3].T for k in keys[1:] if k.name.startswith(('roll_', 'fist'))})
         d.update({name + '_v': np.array([m @ q.co for q in me.vertices]), name + '_f': np.array([t.vertices[:] for t in me.loop_triangles]), name + '_w': W, name + '_g': np.array([g.name for g in o.vertex_groups])})
     b = rig.data.bones; d.update(bones=np.array([x.name for x in b]), parent=np.array([x.parent.name if x.parent else '' for x in b]), rest=np.array([np.array(x.matrix_local) for x in b]))
     np.savez(os.path.join(out, 'hand.npz'), **d)
@@ -84,6 +86,17 @@ class Hand:
         self.pads = {}
         for name in PADS + ['hand']:
             s = np.where(self.lead == name)[0]; face = np.array((-.45 * self.flip[1], .25, .85) if name.startswith('thumb') else (0, 0, 1)); q = self.v[s] @ face; self.pads[name] = s[q > np.quantile(q, .72)]
+        t = side.replace('.', '_'); self.base = self.v; self.shapes = {k[6:-2]: d[k][self.idx] for k in getattr(d, 'files', d) if k.startswith('shape_') and k.endswith(t)}
+        if self.shapes:
+            at3 = lambda n: self.rest[at[n + side]][:3, 3]; mid = np.mean([at3(f + '_01') for f in FINGERS], 0); out = np.cross(at3('index_01') - at3('pinky_01'), at3('middle_02') - at3('middle_01')); out /= np.linalg.norm(out); out = out if (at3('thumb_03') - mid) @ out > 0 else -out; self.ways = {}
+            for f in ('thumb',) + FINGERS:
+                for j in (2, 3) if f == 'thumb' else (1, 2, 3):
+                    n = f'{f}_0{j}'; a = at3(f'{f}_0{j + 1}') - at3(n) if j < 3 else at3(n) - at3(f'{f}_0{j - 1}'); a /= np.linalg.norm(a); p = out - a * (out @ a); self.ways[n] = a, p / np.linalg.norm(p)
+    def shares(self, D):
+        """How much of each joint's shape and of the fist's the rebuilt hand shows in this pose. FlexHand.inl does the same in the game."""
+        bend = {}
+        for n, (a, p) in self.ways.items(): now = D[self.bones[self.parent[self.at[n + self.side]]]][:3, :3].T @ D[n + self.side][:3, :3] @ a; bend[n] = np.degrees(np.arctan2(now @ p, now @ a))
+        return {**{'roll_' + n: max(v, 0) / 105 for n, v in bend.items() if n[-1] != '1'}, 'fist': float(np.clip((np.mean([bend[f + '_01'] for f in FINGERS]) - 45) / 45, 0, 1.15))}
     def across(self, bone):
         m = self.rest[self.at[bone + self.side]]; a = np.cross(m[:3, 1], (0, 0, 1)); return a / np.linalg.norm(a)
     def deltas(self, joints):
@@ -99,7 +112,7 @@ class Hand:
         return out
     def pose(self, x):
         """x: turn (3, degrees, applied about the wrist after the starting attitude), wrist place (3), joints."""
-        D = self.deltas(x[6:]); M = np.array([D[n] for n in self.used]); q = np.einsum('vb,bij,vj->vi', self.w, M[:, :3, :3], self.v) + self.w @ M[:, :3, 3]
+        D = self.deltas(x[6:]); self.v = self.base + sum(w * self.shapes[k] for k, w in self.shares(D).items() if k in self.shapes) if self.shapes else self.base; M = np.array([D[n] for n in self.used]); q = np.einsum('vb,bij,vj->vi', self.w, M[:, :3, :3], self.v) + self.w @ M[:, :3, 3]
         return (q - self.pivot) @ self.wrist(x).T + x[3:6]
     @staticmethod
     def wrist(x): return turn((1, 0, 0), x[0]) @ turn((0, 1, 0), x[1]) @ turn((0, 0, 1), x[2])

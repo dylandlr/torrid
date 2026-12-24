@@ -12,6 +12,7 @@
 #include "TideAudio.h"
 #include "TidePhysics.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/MorphTarget.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -29,6 +30,12 @@ bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 
 namespace SteamPistol
 {
+#if __has_include("FlexHand.inl")
+#include "FlexHand.inl"
+#define TORRID_FLEX_GUNS 1
+#else
+#define TORRID_FLEX_GUNS 0
+#endif
     struct FKind
     {
         int32 Slot;
@@ -94,6 +101,15 @@ namespace SteamPistol
         TWeakObjectPtr<ATidePawn> Owner;
         TWeakObjectPtr<USkeletalMeshComponent> Gun;
         TWeakObjectPtr<UPoseableMeshComponent> Arms;
+#if TORRID_FLEX_GUNS
+        TUniquePtr<FFlexWear> Flex;        // the rebuilt hand drawn over Arms, which keep the pose
+#endif
+        void Follow()
+        {
+#if TORRID_FLEX_GUNS
+            if(Flex)Flex->Tick(Arms.Get());
+#endif
+        }
         TArray<TWeakObjectPtr<USkeletalMeshComponent>> Sleeves;
         TMap<FName,TStrongObjectPtr<UAnimSequence>> Clips;
         TArray<FTransform> GunBind,ArmBind;
@@ -256,6 +272,10 @@ namespace SteamPistol
             if(Worn && Worn->GetSkinnedAsset()==Skin)for(int32 I=0;I<Worn->GetNumMaterials();++I)Pair->SetMaterial(I,Worn->GetMaterial(I));
             Pair->PrestreamTextures(30.f,false);
             Arms=Pair;FromPlayer=Worn!=nullptr;
+#if TORRID_FLEX_GUNS
+            Flex=MakeUnique<FFlexWear>();
+            Flex->Begin(P,Pair);           // keeps the plain hand when the mesh is missing or with -PlainHands
+#endif
             auto Sleeve=[&](USkeletalMesh* Mesh,const USkeletalMeshComponent* Source)
             {
                 if(!Mesh || Mesh->GetSkeleton()!=Skin->GetSkeleton())return;
@@ -275,6 +295,10 @@ namespace SteamPistol
         {
             for(auto& C:Sleeves)if(C.IsValid())C->DestroyComponent();
             Sleeves.Reset();
+#if TORRID_FLEX_GUNS
+            if(Flex && Flex->Worn.IsValid())Flex->Worn->DestroyComponent();
+            Flex.Reset();
+#endif
             if(Arms.IsValid())Arms->DestroyComponent();
             Arms.Reset();
         }
@@ -356,7 +380,7 @@ namespace SteamPistol
                 FSink To{P->Sound,Gun.Get(),Kit.Shots-Rounds,B.Baker.Speaking(B.Time)};
                 Sound.Step(To,Kit,Kind.Slot!=0,On && Mine,Live,Fired,Filled,Dt,Shot,B.Load);
             }
-            if(!On)return false;
+            if(!On){Follow();return false;}
             const double Load=B.Load,Seconds=ClipTime(Kit,Load);
             const bool Dry=Load>Kit.LoadSeconds();
             const int32 Used=Kit.Shots-Rounds;
@@ -387,6 +411,7 @@ namespace SteamPistol
             const FTransform Fix(GunFix);
             const FTransform Rail=Fix.Inverse()*GunBind[ClipBone].Inverse()*C->GetSocketTransform(Kind.Carried,RTS_Component)*Fix;
             Pose(Grip,Flip(Rail),Press,Load);
+            Follow();
             Muzzle=FTransform(Angle,At).TransformPosition(Held.TransformPosition(Kind.Muzzle));
             if(P->Physics && Steam>=0)
             {
