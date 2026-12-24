@@ -38,10 +38,15 @@ def main():
     if ITEM == 'capstan': bpy.ops.object.modifier_apply(modifier='Tri'); body.data.validate()
     # A dense shell falls into thousands of small islands. A margin that grows with them wastes two thirds of the map, so count it in pixels.
     angle, gap, method = (80, .0004, 'FRACTION') if ITEM == 'capstan' else (66, .0006, 'SCALED')
+    # Blender stretches the unwrap to the shape of the first material's picture, and Mended's seam mask is 3800 x 280. A square one stands in.
+    square = bpy.data.images.new('Square', 8, 8); stand = []
+    for q in body.data.materials: n = q.node_tree.nodes.new('ShaderNodeTexImage'); n.image = square; q.node_tree.nodes.active = n; stand.append((q, n))
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=angle * pi / 180, island_margin=gap, area_weight=.3, scale_to_bounds=False)
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin=gap, margin_method=method, shape_method='CONCAVE')
     bpy.ops.object.mode_set(mode='OBJECT')
+    for q, n in stand: q.node_tree.nodes.remove(n)
+    bpy.data.images.remove(square)
     me = body.data; uv = np.empty(len(me.loops) * 2, 'f'); me.uv_layers.active.data.foreach_get('uv', uv)
     uv = uv.reshape(-1, 2); area = 0.0; real = 0.0
     me.calc_loop_triangles()

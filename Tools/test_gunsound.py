@@ -163,14 +163,19 @@ class Tape(unittest.TestCase):
     def first(self, gun, tape): return max(self.find(tape, x[:5760], .6, .8) for x in self.takes(gun + 'Fire_muzzle_blast'))
 
     def test_shot_joins_its_echo(self):
-        """They were cut from one recording with a crossfade, so they need the same gain on each side."""
+        """They were cut from one recording with a crossfade, so they need the same gain on each side. The median of three
+        shots: a cicada hit close by sounds within the same quarter second and pulls the fit of that one shot."""
         import numpy as np
-        for gun, film in (('Lacquer', 'BlackLacquer'), ('Capstan', 'Capstan')):
+        n = 11520
+        for gun, film, steps in (('Lacquer', 'BlackLacquer', (40, 55, 70)), ('Capstan', 'Capstan', (40, 63, 401))):
             with self.subTest(gun):
-                tape = self.read(Path(TAPE, film + '_tape.wav')); (_, at, _), shot = max(((self.find(tape, x[:5760], .6, .8), x) for x in self.takes(gun + 'Fire_muzzle_blast')), key=lambda q: q[0][0])
-                n = 11520; i = int(round(at * 48000)); x = np.zeros(n); m = min(n, len(shot)); x[:m] = shot[:m, 0]; fits = []
-                for echo in self.takes(gun + 'Fire_muzzle_tail'): w = [np.linalg.lstsq(np.stack([x, echo[:n, c]], 1), tape[i:i + n, c], rcond=None) for c in (0, 1)]; fits.append((sum(float(q[1][0]) for q in w), np.mean([q[0] for q in w], 0)))
-                a, b = min(fits, key=lambda q: q[0])[1]; off = 20 * np.log10(abs(a / b)); print(f'{gun}: the shot is {off:+.1f} dB from its echo'); self.assertLess(abs(off), 2)
+                tape = self.read(Path(TAPE, film + '_tape.wav')); offs = []
+                for step in steps:
+                    lo = step / 60 - .05; (like, at, _), shot = max(((self.find(tape, x[:5760], lo, lo + .17), x) for x in self.takes(gun + 'Fire_muzzle_blast')), key=lambda q: q[0][0]); self.assertGreater(like, .5, f'no shot at step {step}')
+                    i = int(round(at * 48000)); x = np.zeros(n); m = min(n, len(shot)); x[:m] = shot[:m, 0]; fits = []
+                    for echo in self.takes(gun + 'Fire_muzzle_tail'): w = [np.linalg.lstsq(np.stack([x, echo[:n, c]], 1), tape[i:i + n, c], rcond=None) for c in (0, 1)]; fits.append((sum(float(q[1][0]) for q in w), np.mean([q[0] for q in w], 0)))
+                    a, b = min(fits, key=lambda q: q[0])[1]; offs.append(20 * np.log10(abs(a / b)))
+                off = float(np.median(offs)); print(f'{gun}: the shot is {off:+.1f} dB from its echo, from', ', '.join(f'{o:+.1f}' for o in offs)); self.assertLess(abs(off), 2)
 
     def test_shot_against_voice(self):
         import numpy as np

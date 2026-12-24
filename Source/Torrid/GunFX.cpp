@@ -190,14 +190,19 @@ namespace GunFX
             {
                 const int32 Used=FMath::Clamp(L.Fired-1,0,5),Next=FMath::Clamp(L.Fired,0,5);
                 const bool Hot=Fire<.5;
-                double Front=Hot?FMath::Min(Fire/.145,1.6):-1,Power=Hot?1.5*std::exp(-FMath::Max(0.,Fire-.12)/.10):0,Swell=Fire<3?Ring(Fire):0,Slow=.21*Charge*(L.Shot>=.45?Ease(L.Shot,.45,.8):0);
+                double Front=Hot?FMath::Min(Fire/.145,1.6):-1,Power=Hot?1.5*std::exp(-FMath::Max(0.,Fire-.12)/.10):0,Swell=Fire<3?Ring(Fire):0,Slow=.45*Charge*(L.Shot>=.45?Ease(L.Shot,.45,.8):0);
+                // The golden lightning: how long ago it struck, which strike it is, how strong. Full at a shot, and faint with each slow pulse between shots.
+                constexpr double Calm=1.8;
+                const double Clock=FMath::Fmod(L.Clock,Calm*256);
+                FVector Bolt=Hot?FVector(Fire,L.Fired,1):FVector(FMath::Fmod(Clock,Calm),FMath::FloorToDouble(Clock/Calm)+11,Slow*.9);
                 if(Loading)
                 {
                     // seams_light, reeds_wake: the new rail's latch shuts at 1.55 and the light runs back along the cracks.
-                    const double T=L.Reload-1.55;Slow=0;Front=T>0?FMath::Min(T/.30,1.6):-1;Power=T>0?.9*std::exp(-FMath::Max(0.,T-.25)/.10):0;Swell=T>0?Ring(T):0;
+                    const double T=L.Reload-1.55;Slow=0;Front=T>0?FMath::Min(T/.30,1.6):-1;Power=T>0?.9*std::exp(-FMath::Max(0.,T-.25)/.10):0;Swell=T>0?Ring(T):0;Bolt=FVector(FMath::Max(T,0.),9,T>0?.8:0);
                 }
+                M->SetVectorParameterValue(TEXT("PulseBolt"),Param(Bolt));
                 M->SetVectorParameterValue(TEXT("PulseFrom"),Param(VialX(Loading?0:Hot?Used:Next),VialY,-2));
-                const TPair<const TCHAR*,double> Values[]={{TEXT("PulseFront"),Front},{TEXT("PulsePower"),Power},{TEXT("PulseRest"),FMath::Fmod(L.Clock,1.8)/1.8*1.5-.1},{TEXT("PulseRestPower"),Slow},
+                const TPair<const TCHAR*,double> Values[]={{TEXT("PulseFront"),Front},{TEXT("PulsePower"),Power},{TEXT("PulseRest"),FMath::Fmod(Clock,Calm)/Calm*1.5-.1},{TEXT("PulseRestPower"),Slow},
                     {TEXT("PulseSwell"),Swell},{TEXT("PulseGain"),3.},{TEXT("PulseCharge"),Charge},{TEXT("PulseClock"),FMath::Fmod(L.Clock,512.)}};
                 for(const auto& Item:Values)M->SetScalarParameterValue(Item.Key,float(Item.Value));
             }

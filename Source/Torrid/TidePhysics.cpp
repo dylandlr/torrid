@@ -257,6 +257,7 @@ int32 UTidePhysics::Bind(const FString& Model,USceneComponent* Root,USceneCompon
         auto* Cloud=NewObject<UProceduralMeshComponent>(Owner);
         Cloud->SetMobility(EComponentMobility::Movable);
         Cloud->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Cloud->ComponentTags.Add(TEXT("Steam")); // shots pass through it, see ShotWall
         Cloud->SetCanEverAffectNavigation(false);
         Cloud->SetCastShadow(false);
         Cloud->bUseAsyncCooking=false;

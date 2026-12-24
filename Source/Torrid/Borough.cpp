@@ -9,6 +9,9 @@
 #include "InputKeyEventArgs.h"
 #include "ImageUtils.h"
 #include "Engine/GameViewportClient.h"
+#include "RenderTimer.h"
+#include "DynamicRHI.h"
+#include "HAL/PlatformMemory.h"
 #endif
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
@@ -26,6 +29,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Kismet/GameplayStatics.h"
@@ -1327,7 +1331,7 @@ struct FRun
         }
         if(Floor==102)Room.Yaw=149;
         if(Floor==103)Room.Yaw=31;
-        for(auto& Pair:Pawn->Shapes)if(Pair.Key.StartsWith(TEXT("Pil")) && Pair.Value->IsVisible())Pair.Value->SetVisibility(false);
+        Pawn->HideWalkers();
         In=Room.Spawn;Look=FRotator(-3,Room.Yaw,0);
         CamMove=V::ZeroVector;
     }
@@ -1608,3 +1612,4 @@ void TorridFrameArcade(ATidePawn* P,int T){if(P->Region)P->Region->FrameArcade(T
 #include "BoroughVisit.inl"
 #include "StreetGuns.inl"
 #include "BoroughWalkers.inl"
+#include "Winders.inl"

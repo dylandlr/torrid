@@ -47,4 +47,4 @@ BURST = wrap(['GunOoze.ush', 'GunSteam.ush'], ray('float3(.44,.44,.24)', 'float3
 SPLAT = wrap(['GunOoze.ush', 'GunSteam.ush'], 'return Fx.GsSplat(Uv*2.-1.,Age,Seed);', True)
 # Ahead: the muzzle's direction in the mesh's own space, so an import turned about Z still works.
 PULSE = wrap(['GunOoze.ush', 'GunPulse.ush'], '''float3 P=float3(dot(Rest.xy,Ahead.xy),dot(Rest.xy,float2(Ahead.y,-Ahead.x)),Rest.z)*10.;
-return Fx.GpMain(E,Base,Metal,P,From.xyz,Front,Power,Slow,SlowPower,Swell,Charge,Clock,Gain);''')
+return Fx.GpMain(E,Base,Metal,P,From.xyz,Front,Power,Slow,SlowPower,Swell,Charge,Clock,Gain,Bolt.xyz);''')

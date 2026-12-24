@@ -9,6 +9,7 @@ const HLSL=`precision highp float;
 #define float4 vec4
 #define lerp mix
 #define frac fract
+#define atan2 atan
 #define saturate(x) clamp(x,0.,1.)
 `;
 const text=async u=>(await fetch(u)).text();
@@ -17,7 +18,7 @@ const [ooze,pulse,steam]=[await text('/ush/GunOoze.ush'),await text('/ush/GunPul
 const S=await (await fetch('/scene.json')).json();
 const W=S.size[0],H=S.size[1];
 const R=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R.setSize(W,H);R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=S.exposure||1;document.body.append(R.domElement);
-const scene=new T.Scene();scene.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.03).texture;scene.environmentIntensity=.24;
+const scene=new T.Scene();scene.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.03).texture;scene.environmentIntensity=S.sky||.24;
 scene.background=new T.Color(...(S.back||[.05,.058,.065]));
 const sun=new T.DirectionalLight(0xffe2bd,1.05);sun.position.set(-.5,.9,-.6);scene.add(sun);
 const cam=new T.PerspectiveCamera(S.fov,W/H,.01,20);
@@ -25,14 +26,14 @@ const gltf=await new GLTFLoader().loadAsync('/gun.glb');const gun=new T.Group();
 // Gun frame here: glTF, X to the muzzle, Y up, Z to the gun's right. Tank frame: X muzzle, Y left, Z up.
 let skins=[];gltf.scene.traverse(o=>{if(o.isSkinnedMesh){skins.push(o);o.frustumCulled=false}});
 const bones={};skins[0].skeleton.bones.forEach((b,i)=>bones[b.name]={b,inv:skins[0].skeleton.boneInverses[i]});
-const U={From:{value:new T.Vector3()},Front:{value:-1},Power:{value:0},Rest:{value:-1},RestPower:{value:0},Swell:{value:0},Charge:{value:1},Clock:{value:0}};
+const U={From:{value:new T.Vector3()},Front:{value:-1},Power:{value:0},Rest:{value:-1},RestPower:{value:0},Swell:{value:0},Charge:{value:1},Clock:{value:0},Bolt:{value:new T.Vector3(9,0,0)}};
 for(const m of skins){
   const q=m.material;
   if(q.name=='M_ArmouryGlass'){m.material=new T.MeshPhysicalMaterial({color:0xbfe0d8,transparent:true,opacity:.12,roughness:.04,metalness:0,envMapIntensity:1.,depthWrite:false,side:T.FrontSide});m.renderOrder=5;
     m.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','float rim=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.5);float shine=max(0.,dot(outgoingLight,vec3(.33))-.55);diffuseColor.a=.03+.42*rim+min(.45,shine*.5);\n#include <opaque_fragment>')};continue}
   q.emissiveIntensity=1;if(S.pulse)q.onBeforeCompile=s=>{Object.entries(U).forEach(([k,v])=>s.uniforms['u'+k]=v);
     s.vertexShader='varying vec3 vRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=vec3(position.x,-position.z,position.y)*1000.;');
-    s.fragmentShader=HLSL+ooze+pulse+'varying vec3 vRest;uniform vec3 uFrom;uniform float uFront,uPower,uRest,uRestPower,uSwell,uCharge,uClock;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','vec4 em=texture2D(emissiveMap,vEmissiveMapUv);totalEmissiveRadiance=GpMain(em.rgb,diffuseColor.rgb,texture2D(metalnessMap,vMetalnessMapUv).b,vRest,uFrom,uFront,uPower,uRest,uRestPower,uSwell,uCharge,uClock,3.)*2.;')};
+    s.fragmentShader=HLSL+ooze+pulse+'varying vec3 vRest;uniform vec3 uFrom,uBolt;uniform float uFront,uPower,uRest,uRestPower,uSwell,uCharge,uClock;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','vec4 em=texture2D(emissiveMap,vEmissiveMapUv);totalEmissiveRadiance=GpMain(em.rgb,diffuseColor.rgb,texture2D(metalnessMap,vMetalnessMapUv).b,vRest,uFrom,uFront,uPower,uRest,uRestPower,uSwell,uCharge,uClock,3.,uBolt)*2.;')};
 }
 const mix=new T.AnimationMixer(gltf.scene);const acts=Object.fromEntries(gltf.animations.map(a=>[a.name,mix.clipAction(a)]));let on=null;
 const VS='varying vec3 vP,vN;void main(){vP=position*1000.;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -57,7 +58,6 @@ const raw=await fetch('/cloud.bin'),Vol=raw.ok?new T.Data3DTexture(new Uint8Arra
 const solid=new T.WebGLRenderTarget(W,H,{depthTexture:new T.DepthTexture(W,H,T.FloatType)});
 const FXV='varying vec3 vL;void main(){vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const FXF=HLSL+`precision highp sampler3D;
-#define atan2 atan
 #define GS_VOLUME sampler3D Vol,
 #define GS_PASS Vol,
 #define GS_READ(u) texture(Vol,u).rgb
@@ -94,7 +94,7 @@ window.draw=i=>{const f=S.frames[i];
   for(const h of S.hide)if(bones[h])bones[h].b.scale.setScalar(1e-5);
   gun.matrix.fromArray(f.gun);gun.updateMatrixWorld(true);
   cam.position.fromArray(f.eye);cam.up.set(0,1,0);cam.lookAt(...f.look);cam.updateMatrixWorld();
-  if(f.pulse){U.From.value.fromArray(f.pulse.from);for(const k of ['Front','Power','Rest','RestPower','Swell','Charge','Clock'])U[k].value=f.pulse[k]}
+  if(f.pulse){U.From.value.fromArray(f.pulse.from);U.Bolt.value.fromArray(f.pulse.bolt);for(const k of ['Front','Power','Rest','RestPower','Swell','Charge','Clock'])U[k].value=f.pulse[k]}
   tanks.forEach((k,j)=>{const s=f.tanks[j],B=bones[k.t.bone];k.m.matrix.copy(B.b.matrixWorld).multiply(B.inv).multiply(k.M);k.m.matrixWorld.copy(k.m.matrix);
     k.m.visible=!s.off;const e=cam.position.clone().applyMatrix4(k.m.matrix.clone().invert()).multiplyScalar(1000);k.u.Eye.value.copy(e);k.u.Up.value.fromArray(s.up);
     for(const q of ['Level','Hump','Froth','Rise','Drift','Film','Glow','Heat','Drop'])k.u[q].value=s[q];k.u.Clock.value=f.t});

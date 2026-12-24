@@ -39,8 +39,9 @@ for i, x in enumerate(VIAL): BONES[f'fill_{i}'] = ((x, VY, FOOT + .9 * TALL), (x
 SOURCE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'Docs', 'Armoury', 'Source')
 
 
-def lacquer(nt, b):
-    """Black urushi, mended with gold. Seams come from the masks lacquer_body.py wrote, seen from the side, the top and below."""
+def lacquer(nt, b, seams=None):
+    """Black urushi, mended with gold. Seams come from the masks lacquer_body.py wrote, seen from the side, the top and below.
+    seams(nt) gives another item's own mask colour, in the same three channels."""
     N, L = nt.nodes.new, nt.links.new; g, ramp, noise, mix = surfaces.g, surfaces.ramp, surfaces.noise, surfaces.mix
     def math(op, a, b=None, c=None, clamp=False):
         q = N('ShaderNodeMath'); q.operation = op; q.use_clamp = clamp
@@ -51,15 +52,17 @@ def lacquer(nt, b):
         return q.outputs[0]
     def step(v, lo, hi): q = N('ShaderNodeMapRange'); q.interpolation_type = 'SMOOTHSTEP'; q.inputs[1].default_value = lo; q.inputs[2].default_value = hi; L(v, q.inputs[0]); return q.outputs[0]
     def split(v): q = N('ShaderNodeSeparateXYZ'); L(v, q.inputs[0]); return q.outputs
-    x, y, z = split(N('ShaderNodeTexCoord').outputs['Object']); _, ny, _ = split(N('ShaderNodeNewGeometry').outputs['Normal'])
-    W, H, k = 2496, 1664, 1000 / (PX * .75)                    # pictures are 4/3 the size of the master view
-    u = math('MULTIPLY_ADD', x, -k / W, MX / .75 / W); v = math('MULTIPLY_ADD', z, k / H, 1 - MZ / .75 / H); w = math('MULTIPLY_ADD', y, k / 320, .5)
-    def look(name, a, c):
-        t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SOURCE, f'seams_{name}.png'), check_existing=True); t.image.colorspace_settings.name = 'Non-Color'; t.interpolation = 'Cubic'; t.extension = 'CLIP'
-        q = N('ShaderNodeCombineXYZ'); L(a, q.inputs[0]); L(c, q.inputs[1]); L(q.outputs[0], t.inputs[0]); return t.outputs[0]
+    def pictures():
+        x, y, z = split(N('ShaderNodeTexCoord').outputs['Object']); _, ny, _ = split(N('ShaderNodeNewGeometry').outputs['Normal'])
+        W, H, k = 2496, 1664, 1000 / (PX * .75)                    # pictures are 4/3 the size of the master view
+        u = math('MULTIPLY_ADD', x, -k / W, MX / .75 / W); v = math('MULTIPLY_ADD', z, k / H, 1 - MZ / .75 / H); w = math('MULTIPLY_ADD', y, k / 320, .5)
+        def look(name, a, c):
+            t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SOURCE, f'seams_{name}.png'), check_existing=True); t.image.colorspace_settings.name = 'Non-Color'; t.interpolation = 'Cubic'; t.extension = 'CLIP'
+            q = N('ShaderNodeCombineXYZ'); L(a, q.inputs[0]); L(c, q.inputs[1]); L(q.outputs[0], t.inputs[0]); return t.outputs[0]
+        side = blend(step(ny, -.01, .01), look('right', u, v), look('left', u, v)); cap = blend(step(z, -.001, .001), look('bottom', u, w), look('top', u, w))
+        return blend(step(math('ABSOLUTE', ny), .22, .42), cap, side)
     def blend(f, a, c): q = N('ShaderNodeMix'); q.data_type = 'RGBA'; L(f, q.inputs[0]); L(a, q.inputs[6]); L(c, q.inputs[7]); return q.outputs[2]
-    side = blend(step(ny, -.01, .01), look('right', u, v), look('left', u, v)); cap = blend(step(z, -.001, .001), look('bottom', u, w), look('top', u, w))
-    seam = blend(step(math('ABSOLUTE', ny), .22, .42), cap, side); q = N('ShaderNodeSeparateColor'); L(seam, q.inputs[0]); gold_d, teal_d, halo = q.outputs
+    seam = seams(nt) if seams else pictures(); q = N('ShaderNodeSeparateColor'); L(seam, q.inputs[0]); gold_d, teal_d, halo = q.outputs
     gold, teal = step(gold_d, .55, .62), step(teal_d, .44, .60)
     base = ramp(nt, noise(nt, 22, 4), [(.3, (.0030, .0030, .0034)), (.7, (.0075, .0068, .0070))])
     # Wear: chips along the edges down to the brown ground coat, and hairline scratches in a few directions.

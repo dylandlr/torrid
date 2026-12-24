@@ -34,7 +34,7 @@ def frame(along, up):
 
 # The player's shoulders and arms, from Source/Torrid/ViewTorso.h: joints beside, behind and below the eye, and what a wrist can do.
 BESIDE, BEHIND, BELOW, FOLD, SIDEWAYS = 19.0, 9.4, 23.0, 40.0, 25.0
-ELBOW_LEFT, SPARE, SHRUG = -45.0, .65, 7.0                      # degrees, share, cm: as in SteamGun
+ELBOW_LEFT, SPARE, SHRUG = -45.0, .50, 7.0                      # degrees, share, cm: as in SteamGun
 ELBOWS = dict(lacquer=(145.0, 80.0), capstan=(105.0, 100.0))   # degrees the right elbow is lifted while aiming and while reloading. SteamGun::FGun has the same
 
 

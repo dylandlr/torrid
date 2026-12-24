@@ -58,8 +58,8 @@ bool ATidePawn::ShotWall(const FVector& From,const FVector& To,FVector& At,FVect
     double Best=2;
     for(auto* C:All)
     {
-        // Not the drifting drops, people, the trial's own pieces, or anything that hangs from the eye or a flying machine.
-        if(!C->IsVisible() || C==Airborne || People.Contains(C) || Corneas.Contains(C) || C->ComponentHasTag(TEXT("NinthBell")) || C->ComponentHasTag(TEXT("Citizen")))continue;
+        // Not steam, the drifting drops, people, the trial's own pieces, or anything that hangs from the eye or a flying machine.
+        if(!C->IsVisible() || C==Airborne || People.Contains(C) || Corneas.Contains(C) || C->ComponentHasTag(TEXT("NinthBell")) || C->ComponentHasTag(TEXT("Citizen")) || C->ComponentHasTag(TEXT("Steam")))continue;
         bool Carried=false;
         for(const USceneComponent* Up=C->GetAttachParent();Up && !Carried;Up=Up->GetAttachParent())Carried=Up==Eye || (Up->IsA<UMeshComponent>() && !Up->IsA<UProceduralMeshComponent>());
         if(Carried)continue;

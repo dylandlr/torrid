@@ -1,4 +1,5 @@
-"""Import a steam gun: its model, clips, 4K surface and sounds. The Black Lacquer, or the Capstan with -CapstanGun.
+"""Import a steam gun: its model, clips, 4K surface and sounds. The Black Lacquer, the Capstan with -CapstanGun, or one of the blades
+with -MendedBlade, -HeronBlade, -ReedsBlade, -CrescentBlade or -TideBlade. The blades have no sounds yet.
 
 Run through Tools/ImportLacquer.ps1. -VerifyLacquer re-reads the saved assets and compiles the materials.
 Sources come from Tools/armoury/bake.py and sound.py, in Art/Armoury/BlackLacquer (audio/ below it). Receipt-guarded
@@ -9,22 +10,30 @@ from pathlib import Path
 import sys,json,hashlib,shutil,wave
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
-import gunfx
-from materials import ED,GRAPH,MP,TC,TOOLS,props,save
+from materials import ED,GRAPH,MP,TC,TOOLS,props,save as keep
 cmd=ue.SystemLibrary.get_command_line().lower()
 verify='-verifylacquer' in cmd
-NAME='Capstan' if '-capstangun' in cmd else 'BlackLacquer'
-# Overall size and tolerance, muzzle bone, cues.
-SIZE,MUZZLE,CUE,TAKES={'BlackLacquer':(((28.8,.4),(0,6),(0,18)),(18,0,0),'Lacquer',6),'Capstan':(((29.5,1.5),(0,8),(0,28)),(7.7,0,-1.74),'Capstan',5)}[NAME]
-dest=mat.DEST='/Game/Workshop/Armoury/'+NAME
+# Length over all of each blade in cm, and the most it may be high.
+BLADES={'Mended':(51.5,8),'Heron':(51.7,6),'Reeds':(51.3,6),'Crescent':(50.5,9),'Tide':(51.3,6)}
+NAME='Capstan' if '-capstangun' in cmd else next((b for b in BLADES if '-%sblade'%b.lower() in cmd),'BlackLacquer');BLADE=NAME in BLADES
+# Overall size and tolerance, a bone no clip moves at its start and its place, cues.
+SIZE,PROBE,MUZZLE,CUE,TAKES=(((BLADES[NAME][0],.4),(0,6),(0,BLADES[NAME][1])),'frame',(-7,0,0),None,0) if BLADE else {'BlackLacquer':(((28.8,.4),(0,6),(0,18)),'muzzle',(18,0,0),'Lacquer',6),'Capstan':(((29.5,1.5),(0,8),(0,28)),'muzzle',(7.7,0,-1.74),'Capstan',5)}[NAME]
+# The blades live in a plugin: Content is a link to the main checkout where it is built, so nothing of them may go to /Game.
+PLUGIN='/ThenarHands/' if BLADE else None
+dest=mat.DEST=PLUGIN+NAME if PLUGIN else '/Game/Workshop/Armoury/'+NAME
+def save(asset):
+    if PLUGIN and not asset.get_path_name().startswith(PLUGIN):raise RuntimeError('Refused to save '+asset.get_path_name())
+    keep(asset)
+mat.save=save                                               # materials.py saves through its own name
 base=mat.ART/'Armoury'/NAME
 man=json.loads((base/(NAME+'.json')).read_text())
-if not verify and not ED.does_directory_exist(dest):ED.make_directory(dest)
+if not verify and not ED.does_directory_exist(dest) and not ED.make_directory(dest) and PLUGIN:raise RuntimeError('The ThenarHands plugin is not mounted')
+if PLUGIN:ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands','/Game/Court'],True)      # a commandlet may not have scanned them yet
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
     return obj
-CUES=[CUE+'Shot%d'%i for i in range(1,TAKES+1)]+[CUE+'Dry',CUE+'Reload',CUE+'Draw']
+CUES=[CUE+'Shot%d'%i for i in range(1,TAKES+1)]+[CUE+'Dry',CUE+'Reload',CUE+'Draw'] if CUE else []
 digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 signature={k:digest(base/(k+'.fbx')) for k in man['assets']}
 for k,v in man['assets'].items():assert signature[k]==v['sha'],k+' does not match '+NAME+'.json: export again'
@@ -96,9 +105,10 @@ def pulse(m,e,base,metal):
     rest=m.node('VertexInterpolator',-1700,1500);mat.wire(m.node('PreSkinnedPosition',-1900,1500),rest)
     pins={'E':e,'Base':base,'Metal':metal,'Rest':rest}
     for j,(pin,name,value) in enumerate((('Ahead','PulseAhead',(1.,0.,0.)),('From','PulseFrom',(74.5,9.4,-2.)),('Front','PulseFront',-1.),('Power','PulsePower',0.),('Slow','PulseRest',-1.),
-                                         ('SlowPower','PulseRestPower',0.),('Swell','PulseSwell',0.),('Charge','PulseCharge',1.),('Clock','PulseClock',0.),('Gain','PulseGain',1.))):
+                                         ('SlowPower','PulseRestPower',0.),('Swell','PulseSwell',0.),('Charge','PulseCharge',1.),('Clock','PulseClock',0.),('Gain','PulseGain',1.),('Bolt','PulseBolt',(9.,0.,0.)))):
         pins[pin]=(m.node('VectorParameter',-1700,1620+90*j,parameter_name=name,default_value=ue.LinearColor(*value,0.)) if isinstance(value,tuple)
                    else m.node('ScalarParameter',-1700,1620+90*j,parameter_name=name,default_value=value))
+    import gunfx                                            # only the pistol needs the effects' files
     shader=m.node('Custom',-1200,1500,description='Heat in the cracks',code=gunfx.PULSE,inputs=[props(ue.CustomInput(),input_name=k) for k in pins],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
     for pin,n in pins.items():mat.wire(n,shader,pin)
     return shader
@@ -114,10 +124,17 @@ def lacquer(m):
     metal=m.outputs[MP.MP_METALLIC]=m.channel(orm,-620,160,'b')
     # The Capstan's steel is baked at .30 where real steel is near .55. Lift brings the bare metal up without another bake.
     gain=m.binary('Add',-420,-600,m.binary('Multiply',-560,-600,metal,m.node('ScalarParameter',-760,-600,parameter_name='Lift',default_value=.6 if NAME=='Capstan' else 0.)),1.)
-    base=m.node('Saturate',-120,-420);mat.wire(m.binary('Multiply',-280,-420,d,gain),base);m.outputs[MP.MP_BASE_COLOR]=base
+    base=m.node('Saturate',-120,-420);mat.wire(m.binary('Multiply',-280,-420,d,gain),base)
+    if NAME!='Capstan':
+        # The street's sky light is blue, about three times as strong in blue as in red, and gold under it looks cream (trial13). Gild takes that out of the gold leaf alone.
+        gild=m.node('Custom',60,-560,description='Gold under a blue sky',code='return Base*lerp(float3(1,1,1),Gild.rgb,saturate(Metal*2-1)*smoothstep(.45,.70,(Base.r-Base.b)/max(Base.r,.02))*smoothstep(.10,.30,Base.r));',
+                    inputs=[props(ue.CustomInput(),input_name=k) for k in ('Base','Metal','Gild')],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
+        for pin,n in (('Base',base),('Metal',metal),('Gild',m.node('VectorParameter',-120,-700,parameter_name='Gild',default_value=ue.LinearColor(.95,.65 if BLADE else .58,.22 if BLADE else .20,0.)))):mat.wire(n,gild,pin)
+        base=gild
+    m.outputs[MP.MP_BASE_COLOR]=base
     # The brine's own light. Glow lets a level turn it down without another bake.
     if NAME=='BlackLacquer':e=pulse(m,e,d,metal)
-    glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value=4. if NAME=='Capstan' else 2.))
+    glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value=6. if BLADE else 4. if NAME=='Capstan' else 2.))
     m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Add',-160,330,glow,m.binary('Multiply',-420,1000,mirror(m,1000,orm,1.2 if NAME=='Capstan' else .8,(.07,.05,.035),1. if NAME=='Capstan' else 0.),m.binary('Multiply',-700,1000,base,metal)))
 def glass(m):
     props(m.asset,blend_mode=ue.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
@@ -163,9 +180,9 @@ for k,v in man['assets'].items():
     # A clip in other units than the mesh plays, but draws the gun a hundredth of its size.
     look=ue.AnimPoseExtensions;opt=ue.AnimPoseEvaluationOptions();opt.set_editor_property('optional_skeletal_mesh',mesh)
     pose=look.get_anim_pose_at_time(anim,0.,opt);world=ue.AnimPoseSpaces.WORLD
-    for bone in ('root','muzzle'):
+    for bone in ('root',PROBE):
         for t in (look.get_bone_pose(pose,bone,world),look.get_ref_bone_pose(pose,bone,world)):
-            assert (t.scale3d-ue.Vector(1,1,1)).length()<.001 and abs(t.translation.x-(MUZZLE[0] if bone=='muzzle' else 0))<.05 and abs(t.translation.z-(MUZZLE[2] if bone=='muzzle' else 0))<.05,(k,bone,t)
+            assert (t.scale3d-ue.Vector(1,1,1)).length()<.001 and abs(t.translation.x-(MUZZLE[0] if bone==PROBE else 0))<.05 and abs(t.translation.z-(MUZZLE[2] if bone==PROBE else 0))<.05,(k,bone,t)
     if not verify:save(anim)
 # TideAudio reads plain stereo 44.1 kHz files beside the content, not sound assets.
 audio=Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_content_dir()))/'AudioSource'
