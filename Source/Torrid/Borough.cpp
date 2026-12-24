@@ -7,6 +7,9 @@
 #include "InputKeyEventArgs.h"
 #include "ImageUtils.h"
 #include "Engine/GameViewportClient.h"
+#include "RenderTimer.h"
+#include "DynamicRHI.h"
+#include "HAL/PlatformMemory.h"
 #endif
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"

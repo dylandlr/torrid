@@ -349,6 +349,8 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         if(FParse::Param(FCommandLine::Get(),TEXT("CabinetFilm"))){bClean=true;R.CabinetFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("TradeFilm"))){bClean=true;R.TradeFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("StreetFilm"))){bClean=true;R.StreetFilm();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("WinderFilm"))){bClean=true;R.WinderFilm();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("WinderBench"))){bClean=true;R.WinderBench();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("HallCheck"))){bClean=true;R.HallCheck();return true;}
         if(!R.MapOpen && !R.HoldLift && !R.Cab && R.Floor<0 && Press(EKeys::U))
         {R.HallView(Closest(R.Here),0);Sound->Cue(TEXT("Lift"));return true;}

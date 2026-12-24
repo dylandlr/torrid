@@ -212,11 +212,15 @@ void ATidePawn::LoadWinders()
     if(bWindersTried)return;
     bWindersTried=true;
     if(FParse::Param(FCommandLine::Get(),TEXT("HumanStreets")))return;
+    const double Start=FPlatformTime::Seconds();
+    const uint64 Before=FPlatformMemory::GetStats().UsedPhysical;
     bWinders=Court::Load(this,false,TEXT("Models/Winders.tide"),true);
     for(int32 I=0;I<VeyResidents && bWinders;++I)
         bWinders=Shapes.Contains(FString::Printf(TEXT("Win%dT"),I)) && Shapes.Contains(FString::Printf(TEXT("Win%dKey"),I));
     bWinders=bWinders && !WinderCoat.IsEmpty();
     UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS %s"),bWinders?TEXT("loaded 22"):TEXT("missing, the streets stay human"));
+    UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS took %.2f s and %.0f MB"),FPlatformTime::Seconds()-Start,
+        (double(FPlatformMemory::GetStats().UsedPhysical)-double(Before))/1048576.);
 }
 
 void ATidePawn::InitCourt()

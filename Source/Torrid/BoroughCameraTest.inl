@@ -295,6 +295,100 @@
         Look.Pitch=(Cut==0?12.:5.)+(Cut==4?16.:9.)*Pan;
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Street%04d.png"),Cut*96+Frame-24),true,false);
     }
+    // Follow walkers on their own errands: the face, the key, the stride, a close look, a tail and the street.
+    // Nobody is moved or added for the camera. Six cuts of four seconds at 24 frames.
+    int WinderCut=0,WinderTick=0,WinderWho=-1;
+    double WinderYaw=0.;
+    Z WinderWas[VeyResidents]{};
+    UProceduralMeshComponent* Trunk(int I)const{return Pawn->Shapes.FindRef(Pawn->WalkerId(I)+TEXT("T")).Get();}
+    void WinderFilm()
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        struct FView{int Stop;double Bearing,Range,Eye,Aim,Fov;};
+        static constexpr FView Views[]={{0,24.,2.7,1.5,1.02,52.},{2,157.,2.4,1.62,1.2,52.},{8,80.,3.1,1.25,.92,52.},
+                                        {3,17.,1.25,1.6,1.52,46.},{5,196.,4.6,1.85,1.05,60.},{0,10.,6.8,1.7,1.,64.}};
+        if(!WinderCut && !WinderTick)
+        {
+            FApp::SetFixedDeltaTime(1./24.);
+            FApp::SetUseFixedTimeStep(true);
+        }
+        if(WinderCut>=int(UE_ARRAY_COUNT(Views))){UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM PASS"));FPlatformMisc::RequestExit(false);return;}
+        const FView& W=Views[WinderCut];
+        if(!WinderTick++)
+        {
+            WinderWho=-1;
+            for(auto& Was:WinderWas)Was=Z::ZeroVector;
+            if(!HallView(W.Stop,0)){UE_LOG(LogTemp,Error,TEXT("VEY WINDER FILM no stop %d"),W.Stop);FPlatformMisc::RequestExit(false);}
+            return;
+        }
+        auto Spot=[&](const Z& P){return V(P-Anchor)/100.+Shift;};
+        auto LensAt=[&](V Q,double Yaw){const double A=FMath::DegreesToRadians(Yaw+W.Bearing);return Q+V(FMath::Cos(A),FMath::Sin(A))*W.Range;};
+        if(WinderWho<0)
+        {
+            double Best=1.e9;
+            for(int I=0;I<VeyResidents;++I)
+            {
+                auto* Body=Trunk(I);
+                if(!Body || !Body->IsVisible()){WinderWas[I]=Z::ZeroVector;continue;}
+                const Z P=Body->GetComponentLocation(),Gone=P-WinderWas[I];
+                WinderWas[I]=P;
+                if(WinderTick<48 || Gone.Size2D()<3. || Gone.Size2D()>20.)continue;
+                const double Yaw=Gone.Rotation().Yaw;
+                const V Q=Spot(P),D=V(Gone).GetSafeNormal();
+                // Room to walk for most of the shot, and nothing solid between the lens and the walker.
+                const double Ahead0=FMath::Max(Dot(Paths[I].Key-Q,D),Dot(Paths[I].Value-Q,D));
+                if(Ahead0<3.6)continue;
+                bool Clear=true;
+                for(double Ahead=0.;Ahead<4. && Clear;Ahead+=.8)
+                    for(double T=.3;T<=1.05 && Clear;T+=.175)
+                        Clear=Allowed(FMath::Lerp(Q+D*Ahead,LensAt(Q+D*Ahead,Yaw),FMath::Min(T,1.)),false);
+                const double Score=(Q-Here).Size();
+                if(Clear && Score<Best){Best=Score;WinderWho=I;WinderYaw=Yaw;}
+            }
+            if(WinderWho<0)
+            {
+                if(WinderTick>1400){UE_LOG(LogTemp,Error,TEXT("VEY WINDER FILM cut %d found nobody"),WinderCut);++WinderCut;WinderTick=0;}
+                return;
+            }
+            UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM cut %d follows %d"),WinderCut,WinderWho);
+            WinderTick=1000000;
+        }
+        auto* Body=Trunk(WinderWho);
+        const int Frame=WinderTick-1000001;
+        if(!Body || Frame>=96+8){++WinderCut;WinderTick=0;return;}
+        const V Q=Spot(Body->GetComponentLocation());
+        const double Drift=FMath::SmoothStep(0.,1.,FMath::Clamp(Frame/95.,0.,1.))*9.-4.5;
+        const V Cam=LensAt(Q,WinderYaw+Drift);
+        const double Floor0=Height(Q)+.14;
+        // Stand where the lens is, so near blocks, clothes and hands are drawn at their closest detail.
+        Here=Cam;Ground=Height(Here)+(OnWalk(Here)?.14:0.);Stream(false);
+        ReviewEye=Anchor+Z(Cam-Shift,Floor0+W.Eye)*100.;
+        ReviewAim=(Anchor+Z(Q-Shift,Floor0+W.Aim)*100.-ReviewEye).Rotation();
+        ReviewFov=W.Fov;
+        if(Frame>=8)
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Winder%04d.png"),WinderCut*96+Frame-8),false,false);
+    }
+    // What the walkers cost: one still view of a busy street. Run again with -HumanStreets to compare.
+    void WinderBench()
+    {
+        static double Prior=0.,Sum[4]={},Worst=0.;
+        const int F=WinderTick++;
+        if(!F){if(!HallView(2,0))FPlatformMisc::RequestExit(false);return;}
+        const double Now=FPlatformTime::Seconds(),Gone=(Now-Prior)*1000.;
+        Prior=Now;
+        if(F<=400)return;
+        Sum[0]+=Gone;Worst=FMath::Max(Worst,Gone);
+        Sum[1]+=FPlatformTime::ToMilliseconds(GGameThreadTime);
+        Sum[2]+=FPlatformTime::ToMilliseconds(GRenderThreadTime);
+        Sum[3]+=FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+        if(F<1000)return;
+        int Seen=0;
+        for(int I=0;I<VeyResidents;++I)if(auto* Body=Trunk(I))Seen+=Body->IsVisible();
+        const auto Memory=FPlatformMemory::GetStats();
+        UE_LOG(LogTemp,Display,TEXT("VEY WINDER BENCH winders %d walkers %d frame %.2f worst %.2f game %.2f render %.2f gpu %.2f ms used_mb %.0f"),
+            int(Pawn->bWinders),Seen,Sum[0]/600.,Worst,Sum[1]/600.,Sum[2]/600.,Sum[3]/600.,Memory.UsedPhysical/1048576.);
+        FPlatformMisc::RequestExit(false);
+    }
     V GlassStart=V::ZeroVector,GlassAxis=V::ZeroVector;
     double GlassStride=0.;
     void HallCheck()
