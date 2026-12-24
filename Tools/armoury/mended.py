@@ -1,25 +1,29 @@
-"""Mended, Oakum's folding blade. Same interface as lacquer.py, so bake.py --item mended bakes and exports it.
+"""Mended, Oakum's blade. Same interface as lacquer.py, so bake.py --item mended bakes and exports it.
 
-A steel blade broke in five and was joined with gold. Each join is also a hinge: the shards fold flat on each other to
-alternate sides, like a carpenter's rule, and the stack slides into the handle. Steam from the ampoule drives it open.
+A steel blade broke and was joined with gold. It is one solid piece, fixed in its guard. The first version folded: each join was a
+hinge, the shards folded flat on each other to alternate sides, like a carpenter's rule, and slid into the handle. dyl took the
+folding out on 24 December 2026. --folding still builds that one, as MendedFolding.
 Shape and seams follow Docs/Armoury/Concepts/Blade/mended_master.jpg. The picture's blade is 311 mm for this handle; this one is 360.
 Millimetres. X from the front of the guard (0) to the tip, Z to the back of the blade, Y to the left. The rest pose is open.
 
     python Tools/armoury/mended.py --masks               draws the seam masks (needs OpenCV)
     python Tools/armoury/mended.py --out DIR [--views open,fold,...] [--samples 64] [--scale 1] [--check]
     python Tools/armoury/mended.py --out DIR --film [first last]      frames from the baked model in DIR
+--folding goes with any of these, and with bake.py. --check is for the folding one.
 """
 import os, sys, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from math import pi, sin, cos, tau, radians, atan2, acos
 
-NAME = 'Mended'
+FOLDS = '--folding' in sys.argv
+if FOLDS: sys.argv.remove('--folding')
+NAME = 'MendedFolding' if FOLDS else 'Mended'
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Docs', 'Armoury', 'Source')
 SHARDS, STEP, LONG = 5, 72.0, 360.0
 TOP = 11.7                                                     # the back of the blade; the edge runs from -11.9 up to -10.5
 edge = lambda x: -11.9 + 1.4 * x / LONG
-thick = lambda x: 3.6 - 1.2 * x / LONG
+thick = lambda x: 3.6 - 1.2 * x / LONG if FOLDS else 5.0 - 1.5 * x / LONG      # folded, five of them had to fit in the handle
 CUT = [STEP * i for i in range(1, SHARDS)]                     # hinge lines
 SIDE = [1, -1, 1, -1]                                          # the face each hinge pin lies in
 PIN = [s * (thick(x) / 2 + .15) for s, x in zip(SIDE, CUT)]
@@ -62,7 +66,7 @@ def breakline(i):
 
 
 # ---------------------------------------------------------------- masks
-MASK = {'grip': (160.0, 160.0, 1600, 1000), 'blade': (10.0, 380.0, 3800, 280)}      # millimetres before zero, length, pixels along, pixels across
+MASK = {'grip': (160.0, 160.0, 1600, 1000), 'blade': (10.0, 380.0, 3800, 280), 'solid': (10.0, 380.0, 3800, 280)}      # millimetres before zero, length, pixels along, pixels across
 
 
 def masks():
@@ -117,6 +121,17 @@ def masks():
     Y, X = np.mgrid[:H, :W]; teal = np.zeros((H, W), bool)
     for p, r, s in ((at(77, -.6), 3.4, 1.7), (at(137, -.4), 3.0, 1.6), (at(222, 3.2), 3.2, 1.8), (at(287, .2), 3.0, 1.2)): teal |= near(p, r, s)
     write('blade', gold, thin, teal, False)
+    # The solid blade has no hinges to keep clear of, so its breaks are traced from the picture: 1183 pixels from guard to tip, 100 across.
+    rng = np.random.default_rng(11); gold, thin = np.zeros((H * SS, W * SS), 'uint8'), np.zeros((H * SS, W * SS), 'uint8')
+    def pic(cx, cy): x = (cx - 693) * LONG / 1183; k = (cy - 180) / 100; return at(x, TOP + .6 + (edge(x) - TOP - 1.2) * k)
+    for q, w in (([(772, 178), (795, 195), (822, 216)], (2.6, 1.5)), ([(822, 216), (802, 248), (782, 282)], (1.4, 1.3)), ([(822, 216), (858, 215), (885, 235), (925, 250), (945, 282)], (1.4, 1.6)),
+                 ([(925, 250), (960, 235), (990, 225), (1022, 205), (1028, 178)], (1.5, 1.0)), ([(1022, 205), (1060, 203), (1085, 195), (1100, 178)], (1.0, 1.7)), ([(1060, 203), (1095, 215), (1120, 228), (1185, 243)], (1.1, 1.3)),
+                 ([(1145, 282), (1165, 255), (1185, 243), (1240, 235), (1285, 215), (1318, 200), (1340, 178)], (1.6, 1.7)), ([(1285, 215), (1320, 230), (1370, 240), (1400, 255), (1415, 282)], (1.2, 1.0)),
+                 ([(1580, 178), (1575, 208)], (1.7, 1.3)), ([(1575, 208), (1550, 240), (1528, 282)], (1.4, 1.4)), ([(1575, 208), (1605, 235), (1632, 250), (1645, 282)], (1.2, 1.3))): stroke(gold, [pic(*p) for p in q], *w)
+    for q in ([(858, 215), (885, 205), (892, 178)], [(960, 235), (1000, 252), (1030, 256)], [(1400, 255), (1440, 262), (1462, 258)]): stroke(thin, [pic(*p) for p in q], .5, .3, .25)
+    teal = np.zeros((H, W), bool)
+    for p, r, s in (((868, 222), 3.4, 2.4), ((1235, 235), 2.9, 3.6), ((1562, 224), 4.0, 1.1)): teal |= near(pic(*p), r, s)
+    write('solid', gold, thin, teal, False)
 
 
 if '--masks' in sys.argv: masks(); sys.exit()
@@ -129,7 +144,8 @@ from kit import *
 FPS = T.FPS
 BONES = {'root': ((0, 0, 0), (40, 0, 0), None), 'frame': ((-70, 0, 0), (-30, 0, 0), 'root'), 'jaw_l': ((-.4, JAW, 0), (-.4, JAW, 12), 'frame'), 'jaw_r': ((-.4, -JAW, 0), (-.4, -JAW, 12), 'frame'), 'brine': ((-92.5 - GROW, 8.6, SLOT[2]), (-112 - GROW, 8.6, SLOT[2]), 'frame'),
          'shard_0': ((0, 0, 0), (30, 0, 0), 'frame')}
-for i, (x, y) in enumerate(zip(CUT, PIN)): BONES[f'shard_{i + 1}'] = ((x, y, 0), (x + 30, y, 0), f'shard_{i}')
+if not FOLDS: BONES = {k: BONES[k] for k in ('root', 'frame', 'brine')}
+for i, (x, y) in enumerate(zip(CUT, PIN) if FOLDS else ()): BONES[f'shard_{i + 1}'] = ((x, y, 0), (x + 30, y, 0), f'shard_{i}')
 
 
 def look_up(name, polar):
@@ -162,14 +178,20 @@ def steel(nt, b):
         return q.outputs[0]
     def step(v, lo, hi): q = N('ShaderNodeMapRange'); q.interpolation_type = 'SMOOTHSTEP'; q.inputs[1].default_value = lo; q.inputs[2].default_value = hi; L(v, q.inputs[0]); return q.outputs[0]
     def blend(f, a, c): q = N('ShaderNodeMix'); q.data_type = 'RGBA'; L(f, q.inputs[0]); L(a, q.inputs[6]); L(c, q.inputs[7]); return q.outputs[2]
-    q = N('ShaderNodeSeparateColor'); L(look_up('blade', False)(nt), q.inputs[0]); gold_d, teal_d, halo = q.outputs; gold, teal = step(gold_d, .52, .60), step(teal_d, .44, .60)
+    q = N('ShaderNodeSeparateColor'); L(look_up('blade' if FOLDS else 'solid', False)(nt), q.inputs[0]); gold_d, teal_d, halo = q.outputs; gold, teal = step(gold_d, .52, .60), step(teal_d, .44, .60)
     brush = noise(nt, 420, 5, .7, (.035, 1, 1)); cloud = noise(nt, 38, 6, .65, (.5, 1, 1)); pits = noise(nt, 330, 3, .6)
     c = ramp(nt, brush, [(.30, (.150, .152, .158)), (.55, (.225, .226, .232)), (.75, (.300, .300, .302))]); c = mix(nt, .55, c, ramp(nt, cloud, [(.30, g(.42)), (.62, g(1))]), 'MULTIPLY'); c = mix(nt, surfaces.edges(nt, .8, .0005), c, (.62, .62, .61))
+    if not FOLDS:      # the ground face is polished: brighter than the flat above it, which keeps its scale
+        o = N('ShaderNodeSeparateXYZ'); L(N('ShaderNodeTexCoord').outputs['Object'], o.inputs[0]); mm = lambda k: math('MULTIPLY', o.outputs[k], 1000)
+        low, out = math('SUBTRACT', -1.0, mm(2)), math('SUBTRACT', mm(0), 14.5); point = math('MULTIPLY_ADD', mm(0), .665, math('MULTIPLY_ADD', mm(2), -.747, -.665 * (LONG - 27) + .747 * edge(LONG - 27) + 6.4)); ground = math('MAXIMUM', math('MULTIPLY', step(low, -.15, .15), step(out, -.3, .3)), step(point, -.15, .15))
+        c = mix(nt, math('MULTIPLY', ground, .5).node, c, (.50, .50, .51))
     # Soot-dark beside the joins, where the steel was heated.
     c = mix(nt, math('MULTIPLY', step(gold_d, .10, .52), .55).node, c, (.040, .034, .034))
     leaf = ramp(nt, noise(nt, 260, 4), [(.30, (.42, .215, .060)), (.55, (.80, .50, .165)), (.8, (.95, .70, .32))]); water = N('ShaderNodeRGB'); water.outputs[0].default_value = (.004, .085, .080, 1)
     L(blend(teal, blend(gold, c.outputs[2], leaf.outputs[0]), water.outputs[0]), b.inputs['Base Color']); L(math('SUBTRACT', 1, teal), b.inputs['Metallic'])
-    r = ramp(nt, brush, [(.3, g(.56)), (.7, g(.42))]); r2 = math('MULTIPLY_ADD', ramp(nt, pits, [(.62, g(0)), (.72, g(1))]).outputs[0], .14, r.outputs[0]); L(math('MULTIPLY_ADD', gold, math('SUBTRACT', .30, r2), r2), b.inputs['Roughness'])
+    r = ramp(nt, brush, [(.3, g(.56)), (.7, g(.42))]); r2 = math('MULTIPLY_ADD', ramp(nt, pits, [(.62, g(0)), (.72, g(1))]).outputs[0], .14 if FOLDS else .05, r.outputs[0])
+    if not FOLDS: r2 = math('MULTIPLY_ADD', ground, -.12, r2)
+    L(math('MULTIPLY_ADD', gold, math('SUBTRACT', .30, r2), r2), b.inputs['Roughness'])
     pool = ramp(nt, noise(nt, 170, 4), [(.3, g(.45)), (.7, g(1))]); core = math('MULTIPLY', math('MULTIPLY', step(teal_d, .46, 1.0), math('MULTIPLY_ADD', halo, .9, .30)), pool.outputs[0]); power = math('ADD', core, math('MULTIPLY', halo, .03), clamp=True)
     e = N('ShaderNodeMix'); e.data_type = 'RGBA'; e.inputs[6].default_value = (0, 0, 0, 1); e.inputs[7].default_value = (.13, .90, .78, 1); L(power, e.inputs[0]); L(e.outputs[2], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.0
     h = N('ShaderNodeBump'); h.inputs['Strength'].default_value = .85; h.inputs['Distance'].default_value = .00025; L(math('MULTIPLY', step(gold_d, .42, .85), math('MULTIPLY_ADD', noise(nt, 300, 3).outputs[0], .5, .75)), h.inputs['Height']); L(h.outputs[0], b.inputs['Normal'])
@@ -201,7 +223,7 @@ def wedge(name, sections, mat='Shard'):
 
 
 def blade():
-    """One ground blade, then cut along the breaks. Flat faces and crisp lines, like the picture's."""
+    """One ground blade; the folding one is then cut along the breaks. Flat faces and crisp lines, like the picture's."""
     tip, heel = (LONG, TOP), (LONG - 27, edge(LONG - 27)); root = 13.0
     o = plate('Blade', [(-5, TOP), tip, heel, (root, edge(root)), (root - 1.5, edge(root) + 1.0), (-5, edge(0) + 1.0)], 2, 'Shard', smooth=1)
     for v in o.data.vertices: v.co.y *= thick(v.co.x * 1000) / 2
@@ -212,6 +234,7 @@ def blade():
         d = Vector((tip[0] - heel[0], tip[1] - heel[1])).normalized(); n = Vector((-d.y, d.x)); w = 6.4      # n points into the blade
         def face(p): t = thick(LONG - 15) / 2; f = lambda k: (p.x + n.x * k, p.y + n.y * k); q = lambda k, y: (f(k)[0], s * y, f(k)[1]); return [q(-.02, fine), q(w, t), q(w, 9), q(-8, 9), q(-8, fine)]
         boolean(o, wedge('Point', (face(Vector(heel) - d * 14), face(Vector(tip) + d * 12))))
+    if not FOLDS: o['bone'] = 'frame'; return
     lines = [breakline(i) for i in range(4)]; far = [np.array([(-30, 30), (-30, -30)])] + [np.r_[[(p[0, 0], 30)], p, [(p[-1, 0], -30)]] for p in lines] + [np.array([(LONG + 30, 30), (LONG + 30, -30)])]
     for i in range(SHARDS):
         a, b = far[i].copy(), far[i + 1].copy(); a[:, 0] += .06 if i else 0; b[:, 0] -= .06
@@ -231,7 +254,8 @@ def handle():
     o = loft('Grip', S, 'Lacquer', n=112, smooth=50)
     lx, z0, z1 = REAR - .5, edge(0) - .5, TOP + .6
     hole = lambda n: plate(n, [(lx, z0), (6, z0), (6, z1), (lx, z1)], 2 * (JAW - .35), 'Hollow', smooth=20)
-    boolean(o, hole('Room')); r = SLOT[3]; a, b, c = SLOT[0] + r, SLOT[1] - r, SLOT[2]
+    if FOLDS: boolean(o, hole('Room'))
+    r = SLOT[3]; a, b, c = SLOT[0] + r, SLOT[1] - r, SLOT[2]
     ring = lambda k: [(b + k * sin(t), c + k * cos(t)) for t in [pi * i / 20 for i in range(21)]] + [(a - k * sin(t), c - k * cos(t)) for t in [pi * i / 20 for i in range(21)]]
     boolean(o, plate('Pocket', ring(r), 9, 'Hollow', at=(0, 9.0, 0), smooth=40)); o['bone'] = 'frame'
     # A thin dark rim lines the window. It follows the lacquer's curve.
@@ -243,14 +267,16 @@ def handle():
     lathe('Glass', glass, 'Glass', at=(-GROW, y, c), axis=ax, n=40, cap=False); lathe('Brine', [(-110.0, 0), (-110.0, 2.5), (-95.8, 2.5), (-94.1, 2.2), (-93.2, 1.4), (-92.8, 0)], 'Brine', at=(-GROW, y, c), axis=ax, n=32, bone='brine')
     # Guard: a flat gold disc, taller below than above, with a gate for the folded stack.
     W, H, cz = 16.0, 22.2, -2.9; prof = [(-3.9, .93), (-3.6, .985), (-3.0, 1), (-.9, 1), (-.3, .985), (0, .95)]
-    g = loft('Guard', [((x, 0, cz), (0, 0, 1), H * k, (0, 1, 0), W * k, 2.15) for x, k in prof], 'Leaf', n=112, smooth=35); boolean(g, hole('Gate')); g['bone'] = 'frame'
+    g = loft('Guard', [((x, 0, cz), (0, 0, 1), H * k, (0, 1, 0), W * k, 2.15) for x, k in prof], 'Leaf', n=112, smooth=35); g['bone'] = 'frame'
+    if not FOLDS: return
+    boolean(g, hole('Gate')); g['bone'] = 'frame'
     # The jaws: two gold lips that part for the stack and close on the blade.
     for s, nm in ((1, 'jaw_l'), (-1, 'jaw_r')):
         tx = REACH * sin(LEAN) - .4; o_ = [(-.4, s * JAW), (tx, s * 1.95), (tx - .9, s * 1.95), (-1.0, s * 2.6), (-1.6, s * (JAW - .5))]
         plate(nm.title(), o_, z1 - z0 - .5, 'Leaf', at=(0, 0, (z0 + z1) / 2), u=(1, 0, 0), v=(0, 1, 0), bone=nm, bevel=.18, seg=2, smooth=35)
 
 
-def model(): handle(); blade(); hinges()
+def model(): handle(); blade(); hinges() if FOLDS else None
 
 
 STACK = 2 * sum(map(abs, PIN)) + (thick(LONG - 36) - thick(36)) / 2      # twice the way from the first shard to the middle of the folded stack
@@ -260,6 +286,9 @@ def clips(o):
     P = o.pose.bones; turn, shift = T.turn, T.shift
     for b in P: b.rotation_mode = 'QUATERNION'
     ease = lambda t, a, b: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, (t - a) / (b - a))))
+    def still(f=None, fill=1.0):
+        P['brine'].scale = (1, max(.02, fill), 1)
+        if f is not None: P['brine'].keyframe_insert('scale', frame=f)
     def pose(f=None, fold=(0,) * 4, back=0, jaw=0, fill=1.0, over=0.0, side=None):
         """fold: 0 open, 1 flat on its neighbour, for each hinge. back: 0 out, 1 inside the handle. jaw: 0 on the blade, 1 clear, -1 shut. over: mm past the seat. side: 1 with the folded stack in the middle, 0 with the first shard there."""
         P['shard_0'].location = shift(P['shard_0'], (-(STEP + 10) * back + over, -STACK / 2 * (back if side is None else side), 0))
@@ -276,12 +305,13 @@ def clips(o):
     out = {}
     def clip(name, seconds, fn, loop=False):
         o.animation_data_create(); a = bpy.data.actions.new(name); o.animation_data.action = a; n = round(seconds * FPS)
-        for f in range(n + 1): pose(f, **fn(f / FPS))
+        for f in range(n + 1): (pose if FOLDS else still)(f, **fn(f / FPS))
         a.use_fake_user = True; a.use_frame_range = True; a.frame_start, a.frame_end = 0, n; a.use_cyclic = loop
         t = o.animation_data.nla_tracks.new(); t.name = name; t.strips.new(name, 0, a); t.mute = True; o.animation_data.action = None; out[name] = n
-    clip('Idle', 1.0, lambda t: dict(), True); clip('Folded', 1.0, lambda t: dict(fold=(1,) * 4, back=1, jaw=-1), True); clip('Unfold', .5, draw); clip('Fold', .6, stow)
+    clip('Idle', 1.0, lambda t: dict(), True)
+    if FOLDS: clip('Folded', 1.0, lambda t: dict(fold=(1,) * 4, back=1, jaw=-1), True); clip('Unfold', .5, draw); clip('Fold', .6, stow)
     for b in P: b.location = (0, 0, 0); b.scale = (1, 1, 1); b.rotation_quaternion = (1, 0, 0, 0)
-    return {'note_hz': 0, 'recoil_mm': 0, 'clips': out, 'pose': pose, 'draw': draw, 'stow': stow}
+    return {'note_hz': 0, 'recoil_mm': 0, 'clips': out, 'pose': pose if FOLDS else still, 'draw': draw, 'stow': stow}
 
 
 def build():
@@ -311,7 +341,14 @@ CLOSED = dict(fold=(1,) * 4, back=1, jaw=-1)
 VIEWS = {'open': ((.107, 1.9, 0), (.107, 0, 0), .56, {}), 'other': ((.107, -1.9, 0), (.107, 0, 0), .56, {}), 'fold': ((-.077, 1.5, 0), (-.077, 0, 0), .20, CLOSED), 'grip': ((-.05, 1.5, .0), (-.05, 0, 0), .24, {}), 'gripother': ((-.05, -1.5, 0), (-.05, 0, 0), .24, {}), 'root': ((.16, .30, .13), (.01, 0, 0), None, {}),
          'half': ((.30, .42, .30), (.03, 0, 0), None, dict(fold=(.42, .5, .58, .66), jaw=1, over=OVER)), 'gate': ((.20, .16, .10), (-.012, 0, -.002), None, CLOSED), 'slot': ((-.11, .16, .05), (-.113, .01, 0), None, {}), 'eye': ((-.30, .16, .17), (.0, 0, 0), None, {})}
 
-FILM_FRAMES = 210
+if not FOLDS: VIEWS = {**{k: (*v[:3], {}) for k, v in VIEWS.items() if k not in ('fold', 'half', 'gate')}, 'tip': ((.42, .30, .12), (.29, 0, 0), None, {}), 'back': ((.107, .55, 1.8), (.107, 0, 0), .56, {})}
+FILM_FRAMES = 210 if FOLDS else 150
+
+
+def spin(folder, lo, hi):
+    """The blade turns once about its length: the player's side, the back, the other side, the edge. 30 frames a second."""
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(folder, f'{NAME}_Baked.blend')); o = bpy.data.objects['SK_' + NAME]; clips(o); sc = bpy.context.scene; T.studio(20, (1280, 480)); sc.render.use_persistent_data = True
+    for f in range(lo, min(hi, FILM_FRAMES)): o.rotation_euler.x = tau * f / FILM_FRAMES; T.shoot(os.path.join(folder, 'f', f'{f:04d}.png'), (.22, .74, .20), (.10, 0, 0), lens=46)
 
 
 def film(folder, lo, hi):
@@ -328,7 +365,7 @@ def film(folder, lo, hi):
 
 
 if __name__ == '__main__':
-    if '--film' in sys.argv: i = sys.argv.index('--film'); n = [int(v) for v in sys.argv[i + 1:i + 3]] or [0, FILM_FRAMES]; film(sys.argv[sys.argv.index('--out') + 1], *n); sys.exit()
+    if '--film' in sys.argv: i = sys.argv.index('--film'); n = [int(v) for v in sys.argv[i + 1:i + 3]] or [0, FILM_FRAMES]; (film if FOLDS else spin)(sys.argv[sys.argv.index('--out') + 1], *n); sys.exit()
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--samples', type=int, default=24); p.add_argument('--scale', type=float, default=.7); p.add_argument('--views', default='open,root'); p.add_argument('--check', action='store_true'); a = p.parse_args()
     os.makedirs(a.out, exist_ok=True); parts, _ = build(); print(len(parts), 'parts', sum(len(o.data.polygons) for o in parts), 'faces', 'stack', round(STACK, 2)); r = rig(); bind(r, parts); info = clips(r); print(info['clips'])
     if a.check: check(r, info)
