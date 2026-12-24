@@ -5,11 +5,17 @@ Status: dyl chose the name **Dryhand** on 24 December 2026. The rest of the lore
 A **winder** is any automaton that runs on a mainspring and has to be wound by a person.
 It is a street word and it covers a whole category. The first kind is the one that fills the streets of Greater Vey.
 
-## Why Vey has them
+## Older than the good steam
 
-Vey counts water. A porter who drinks on the job costs a ration; a spring does not drink.
-So the city's errands went to clockwork: standing in tap queues, carrying ledgers, sweeping, holding a place on the quay.
-They wear their employer's old clothes because cloth keeps salt out of the works, and because people found bare ones hard to stand beside.
+dyl's idea, 24 December 2026: the Dryhands come from before the war, and before the discovery that made steam a hundred times more efficient.
+
+- An engine of that time drank water by the barrel. In a city that counts every cup, nobody would give one to a machine that carries parcels. A spring drinks nothing, so the city's errands went to clockwork: standing in tap queues, carrying ledgers, holding a place on the quay.
+- Then came charged brine. Eight years before the sale of the storm, a public engine lifted a tram up the wall on a cupful of water (`Docs/VeyStory/README.md`). After that a new machine was built around brine, and nobody ordered another Dryhand.
+- So none of them is young. They are mended, passed on and dressed in their owners' old clothes. Cloth keeps salt out of the works, and people found bare ones hard to stand beside.
+- They have no boiler and no brine. That is why a person still has to wind them, and why the Turnkeys still have a trade.
+- Later kinds of winder can come from after the discovery.
+
+Torrid's written history does not describe the war yet. Its name, its date and what the Dryhands did in it are open.
 
 ## The first model: the Dryhand
 

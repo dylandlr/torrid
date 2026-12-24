@@ -47,7 +47,7 @@ def loop(m,x,y,z,w,d,r=.2):
     trim(m,[(x+w*cos(tau*t/20),y,z+d*sin(tau*t/20)) for t in range(21)],r,5)
 import sys
 dock='--dock' in sys.argv
-# Winders are the same residents rebuilt as automata. See Docs/Winders.md.
+# Winders are the same residents rebuilt as automata. See Docs/Winders/README.md.
 winders='--winders' in sys.argv
 assert not (dock and winders)
 if winders:
