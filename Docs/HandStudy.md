@@ -100,7 +100,7 @@ In the game's own eight player's-eye pictures, blind judges put the plain hand a
 | --- | --- | --- |
 | Two blind judges, eight poses, mean of 10 | 6.7 | **7.0** |
 | Finger in finger, judged fist | 1.1 mm | none over 1 mm |
-| Thumb in index, running fist | 2.2 mm | 4.0 mm |
+| Thumb in index, running fist | 2.2 mm | none over 1 mm |
 | Index in palm, fists | 1.1 mm or less | 4.8 to 5.1 mm |
 | 16 clips, `flex_sweep.py`, every fourth frame | none over 1 mm | none over 1 mm |
 | Skin below the heel at rest | | 0 mm |
