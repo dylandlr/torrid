@@ -14,6 +14,7 @@ import bpy,numpy as np
 from scipy.spatial import cKDTree
 from mathutils import Vector
 from sleeve_cloth import Sleeve,arm_of,RN,AN,CUFF,RS,FIRM,NAMES,L
+from wrist_shape import fuller
 R0=Path(__file__).resolve().parents[1];ART=R0/'Art/Cuffs/Bracer';OUT=R0/'Art/Cuffs/Arm';OUT.mkdir(parents=True,exist_ok=True)
 SOURCES=dict(TORRID_CUFFS='dc81a68d62f0a0f95fb1ccdead9d4a4761185a1913076798dfb03db03e8675c6',TORRID_SLEEVES='c5807e3b9b9a19d383d8e97582f141ca7221650efed083ab4f6c9b42d80e37ca')
 for k,h in SOURCES.items():assert hashlib.sha256(Path(os.environ[k]).read_bytes()).hexdigest()==h,k+' is not the sleeve this was made for'
@@ -28,6 +29,9 @@ A0,A1,A2,A3=source('TORRID_CUFFS');B0,B1,B2,B3=source('TORRID_SLEEVES')
 bpy.ops.wm.open_mainfile(filepath=str(ART/'Bracer.blend'),load_ui=False,use_scripts=False)
 rig=bpy.data.objects['Armature'];br=bpy.data.objects['SK_CuffsBracer'];th=bpy.data.objects['SK_Thenar']
 rig.data.pose_position='REST'
+# Bracer.blend holds the hand as it was before its wrist was made fuller
+hand=np.array([v.co for v in th.data.vertices]);deep=np.ptp(hand[(hand[:,0]>0)&(abs(hand[:,1]-31)<.3)][:,2]);assert deep<4.6,deep
+if deep<3.9:th.data.vertices.foreach_set('co',fuller(hand).astype(np.float32).ravel());th.data.update();th.data.normals_split_custom_set_from_vertices([v.normal[:] for v in th.data.vertices]) if th.data.has_custom_normals else None
 S={sd:Sleeve(arm_of([rig.data.bones[n+'.'+sd].matrix_local for n in NAMES]),sd=='R') for sd in 'RL'}
 sg={'R':1,'L':-1};elbowY=rig.data.bones['lowerarm.R'].head_local.y;arc=L.from_joint(S['R'].h,0.)
 me=br.data;V=np.array([v.co for v in me.vertices]);F=[tuple(p.vertices) for p in me.polygons];FM=[p.material_index for p in me.polygons]
@@ -87,6 +91,10 @@ for q in(1,-1):
 detail=np.clip((r-base)*.85,-.3,1.3);strapped=smooth(8.4,11,s_)
 under=np.clip((r-low)*.5,-.12,.10)-.07
 rn=np.where(cloth,tight+detail*(1-strapped)+under*strapped,tight+.05+np.maximum(r-low,-.02)*.8)
+for q in(1,-1):   # straps and plate stood off the thick sleeve in places: they come down onto the cloth, together, so none goes through another
+    k=np.flatnonzero((side==q)&(layer==3));P=np.c_[s_[k],3*np.cos(ang[k]),3*np.sin(ang[k])];by=cKDTree(P).query_ball_point(P,.8);h=(rn-tight)[k];low_=np.array([h[j].min() for j in by])
+    soft=np.array([np.average(low_[j],weights=np.exp(-((P[j]-P[i])**2).sum(1)/.16)) for i,j in enumerate(by)]);rn[k]-=np.maximum(soft-.05,0)
+    m=np.flatnonzero((side==q)&(layer>4)&(s_<FRONT+.5));d,j=cKDTree(P).query(np.c_[s_[m],3*np.cos(ang[m]),3*np.sin(ang[m])],k=4);w=1/(d+.02);rn[m]-=(np.maximum(soft-.05,0)[j]*w).sum(1)/w.sum(1)   # rivets and thread go with them
 for q in(1,-1):   # the rolled edge in front lies on the cuff all round
     k=np.flatnonzero((side==q)&(layer==4));d=(ang[k][:,None]-ang[k][None]+np.pi)%(2*np.pi)-np.pi;g=np.exp(-(d/.1)**2);rn[k]=tight[k]+.06+(r[k]-(g@r[k])/g.sum(1))
 print('leather above the skin: least',(rn-sk)[layer>2].min().round(2),'most',(rn-sk)[layer>2].max().round(2),'mean',(rn-sk)[layer>2].mean().round(2))

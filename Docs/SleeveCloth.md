@@ -2,7 +2,7 @@
 
 The first-person sleeve used to be a stiff tube bound to the forearm. It had no arm inside it and no elbow. `SK_CuffsArm` replaces it: a rigged bare arm from wrist to upper arm, his strapped leather bracer over it, and corduroy. All of it is simulated every frame, so that it lies on the arm, folds at the elbow, gathers at the wrist, hangs, and trails a fast move.
 
-**State:** the fitted sleeve below is checked in Blender and with stand-ins for Unreal's types. It is not compiled, imported or filmed in Unreal yet. The sleeve before it (mesh `2858f727`) was, and it looked wrong: the leather stood up to twice as far across as the arm inside it, with a step at the wrist, and everything the player sees was rigid.
+**State:** the fitted sleeve was built, imported and filmed in Unreal on 24 December (mesh `d8c1c426`). Its width was right and nothing flickered. It had two faults: a fold in the loose cuff closed to a sharp hook in the bell gesture, and the straps stood up to 5 mm off the cloth on the palm side. Both are fixed in the mesh and header here, together with a fuller wrist (see Docs/Thenar.md). This version is checked in Blender only.
 
 ## How it works
 
@@ -15,6 +15,8 @@ The first-person sleeve used to be a stiff tube bound to the forearm. It had no 
 
 The cloth is 24 rings of 12 places on each arm. Only the ring at the shoulder is held. The other 23 rings carry 276 bones an arm, `cloth_<ring>_<column>_L/R`, 552 in all. Rings 11 to 15 are the leather: the same cloth, but stiffer, and held to the arm by damped springs (`Strap`), so it bends, twists and slips. Rings 17 to 21 are the loose cloth in front of it. There is 0.75 cm more of it than arm (`Gather`), and every other ring may stand out a little (`Swell`, `Fold`), so it is thrown into slanting folds that grow when the wrist or a stride pushes them together. The hem has a softer spring (`Hem`). A fixed 300 steps a second keep stretch, shear, folds, gravity, drag and contact. The step never changes length, because the folds at rest depend on it: with a step cut to each frame, a still sleeve crept by up to 2 mm a frame when frame times varied. Time short of a whole step is carried over, and the sleeve rides on the arm for the rest of the frame. Contact is with the arm's own sections, a wall through the crease of the elbow, and the hand from its joint on. A cut, a pause over a quarter of a second, or an arm faster than 720 cm/s hangs the sleeve afresh in the folds it last had. Numbers that are not finite leave it as it was.
 
+No fold closes completely: the straight way across it stays at least `Round` (0.8) of the cloth's own length, so the sharpest fold in any clip is 85 degrees instead of a hairpin. `arm_fit.py` lowers the straps and plate together onto the cloth, and rivets and thread go with them.
+
 The cuff ends in a hem: a doubled band rolled over the cut edge and turned in towards the wrist, with two rows of thread stitches. It is geometry, so it shades the hand. Small folds are modelled into the loose cloth above the straps, raised only, and they fade out next to the leather. The large folds still come from the solver and change as the elbow opens.
 
 The 552 bones are on a skeleton of the sleeve's own. The visible sleeve follows an unseen poseable copy of itself, and that copy takes the arm's finished pose by bone name.
@@ -25,9 +27,9 @@ Width across and depth of the left sleeve in the bind pose, in cm. The hand join
 
 | Place along the arm | Arm | Leather before | Leather now | Cloth before | Cloth now |
 | --- | --- | --- | --- | --- | --- |
-| 20 | 6.9 x 6.0 | 9.4 x 10.7 | 8.3 x 6.2 | 8.6 x 10.3 | 7.5 x 6.9 |
-| 24 | 6.2 x 4.9 | 8.7 x 10.0 | 7.8 x 6.4 | 7.6 x 9.5 | 6.9 x 5.6 |
-| 26 | 5.6 x 4.0 | 7.8 x 9.0 | 7.1 x 5.5 | 6.8 x 8.3 | 6.9 x 5.3 |
+| 20 | 7.4 x 6.6 | 9.4 x 10.7 | 8.5 x 6.3 | 8.6 x 10.3 | 7.9 x 7.4 |
+| 24 | 6.8 x 5.7 | 8.7 x 10.0 | 8.1 x 6.9 | 7.6 x 9.5 | 7.4 x 6.4 |
+| 26 | 6.1 x 4.7 | 7.8 x 9.0 | not here | 6.8 x 8.3 | 7.4 x 6.1 |
 
 `arm_fit.py` lays every point of the bracer on the arm again, as far above the cloth as it was, and shortens the bracer as much as it narrows it, so the grain and rivets keep their shape. The old cuff is thrown away. A new one, 5 cm of even cloth with its ribs along the arm, starts under the leather. In a run it slides 1.2 to 1.7 cm along the wrist and its folds rise and fall by about 0.6 cm.
 
@@ -38,8 +40,8 @@ Weights between two rings follow a smooth curve instead of a straight line. Each
 | Check | Result |
 | --- | --- |
 | `test_sleeve_cloth.py`: shape, rest, following, 30 to 240 frames a second, uneven frames, waking, an idle that rolls the arm 35 degrees, 600 frames of abuse, bad numbers (also with fast maths), mirrored space, wrong skeletons refused | pass |
-| `sleeve_sweep.py`: all 16 clips, every third frame (506), both arms, wrist solver on | no hand or arm triangle through the cloth; 1 or 2 points in the crease of the left elbow in `examine` count as bare, with the cloth 2 cm away |
-| The same with `look`: 70 degrees up and down, swinging sideways, bobbing, uneven frames | no triangle through on all 506; up to 3 points in an elbow crease in 6 clips, and in the third frame of `seed` the hem rides up 0.4 cm past the skin that is checked |
+| `sleeve_sweep.py`: all 16 clips, every third frame (506), both arms, wrist solver on | no hand or arm triangle through the cloth; 1 or 2 points in the crease of an elbow in `examine` and `seed` count as bare |
+| The same with `look`: 70 degrees up and down, swinging sideways, bobbing, uneven frames | no triangle through on all 506; up to 3 points in an elbow crease in 5 clips |
 | Holes in the cloth: `arm_fit.py` draws the pinholes left by joining the upper sleeve on together, and stops if one remains or a patch faces the arm. `sleeve_sweep.py` does not look for holes | 5 closed, 0 left; finds 9 of 9 holes cut on purpose |
 | The same sweep with the cloth shrunk by a fifth, to prove that it can fail (measured on the mesh before this one) | up to 543 bare points |
 | `test_import_arm.py` | pass |
@@ -49,7 +51,7 @@ Weights between two rings follow a smooth curve instead of a straight line. Each
 | Longest gap between cloth rings with the left arm carried out and swung in front of the camera | 3.34 cm, no tear |
 | Unreal, 24 December: walk, run and seed, and the left arm carried out and swung (mesh `2858f727`) | follows the arm, elbow and upper sleeve whole in about 40 frames, no skin through it, no errors in the log |
 
-The mesh has 126,105 triangles, against 63,765 for `SK_CuffsBracer`. The new cuff, the hem and its stitches are 50,080 of them. The upper end is open: there is no shoulder, and the materials are one-sided. Turned towards the camera it looks like torn cloth, with a ragged edge and loose shards, because only the folds that face the eye are drawn. No clip shows it (see the checks). A film or a new pose that lifts the elbow into view must keep the upper arm pointing away from the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in three and costs two more draw calls.
+The mesh has 128,105 triangles, against 63,765 for `SK_CuffsBracer`. The new cuff, the hem and its stitches are 52,480 of them. The upper end is open: there is no shoulder, and the materials are one-sided. Turned towards the camera it looks like torn cloth, with a ragged edge and loose shards, because only the folds that face the eye are drawn. No clip shows it (see the checks). A film or a new pose that lifts the elbow into view must keep the upper arm pointing away from the camera. 16-bit bone indices are off by default in Unreal, which caps a mesh section at 256 bones, so the cloth section probably splits in three and costs two more draw calls.
 
 ### With the fixed shoulders
 

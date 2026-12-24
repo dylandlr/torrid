@@ -1,6 +1,6 @@
 """Bring the arm with the following sleeve into the ThenarHands plugin as SK_CuffsArm.
 
-The mesh gets a skeleton of its own: its 288 cloth bones have no business on the hands' shared one. It wears the materials of
+The mesh gets a skeleton of its own: its 552 cloth bones have no business on the hands' shared one. It wears the materials of
 SK_CuffsBracer and SK_Thenar, which it only reads. It saves nothing in /Game, and refuses to stand in for an asset made from
 another FBX. -CheckArm opens the finished asset and checks it without saving.
 """
@@ -10,7 +10,7 @@ import sys,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from materials import ED,TOOLS,props,save as keep
 src=Path(__file__).resolve().parents[1]/'Art/Cuffs/Arm'
-out='/ThenarHands/Arm';name='SK_CuffsArm';target=out+'/'+name;BONES=339
+out='/ThenarHands/Arm';name='SK_CuffsArm';target=out+'/'+name;BONES=603
 bracer,hand='/ThenarHands/Bracer/SK_CuffsBracer','/ThenarHands/Hand/SK_Thenar'
 leather=['OC_Citizen','OC_Edge','OC_Soot','OL_Brightbrass','OL_Buff','OL_Ecru','OL_Espresso']
 verify='-checkarm' in ue.SystemLibrary.get_command_line().lower()
@@ -31,6 +31,7 @@ if sorted(want)!=leather or not all(want.values()):raise RuntimeError((bracer,'d
 palm=list(worn(read(hand)).values())
 if len(palm)!=1 or not palm[0]:raise RuntimeError((hand,'should wear one material',palm))
 want['M_Palm']=palm[0]
+for s in('OC_Edge','OC_Soot'):del want[s]   # nothing on the new cuff wears them, and the importer drops empty slots
 shared=read(hand).get_editor_property('skeleton')
 editor=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 keys=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)

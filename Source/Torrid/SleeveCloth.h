@@ -62,7 +62,7 @@ namespace SleeveCloth
     struct FCut{double S,Wide,Deep,Side,Palm;};
     constexpr FCut Cuts[]={
         {-26.,4.7,5.4,0,.1},{-16.,4.5,5.2,0,.15},{-9.,4.1,4.7,0,.15},{-4.5,3.9,4.0,0,-.35},{-1.5,4.05,3.85,0,-.85},{0.,4.1,3.8,0,-1.},{1.5,4.1,3.8,0,-.85},
-        {4.,4.15,3.8,.05,-.35},{7.,4.2,3.75,.1,-.05},{9.6,3.95,3.6,.1,0},{12.6,3.65,3.25,.1,0},{15.6,3.35,2.85,.1,.05},{18.6,3.1,2.4,.15,.1},{20.6,3.,2.18,.17,.15},{23.,2.84,2.02,.15,.1},{26.6,2.75,1.92,.02,.02},{27.6,2.9,1.93,-.08,0},{28.6,3.4,1.95,.2,0},{29.6,3.9,1.98,.55,0},{31.1,4.55,1.95,1.,.05}};
+        {4.,4.2,3.85,.05,-.35},{7.,4.3,3.9,.1,-.05},{9.6,4.15,3.75,.1,0},{12.6,3.87,3.5,.1,0},{15.6,3.57,3.14,.1,.05},{18.6,3.37,2.82,.15,.1},{20.6,3.25,2.6,.17,.15},{23.,3.06,2.47,.15,.1},{25.1,2.97,2.4,.08,.05},{26.6,2.97,2.33,.02,.02},{27.6,3.09,2.24,-.08,0},{28.6,3.55,2.19,.2,0},{29.6,3.96,2.14,.55,0},{31.1,4.55,2.,1.,.05}};
     constexpr int CutNum=sizeof(Cuts)/sizeof(Cuts[0]);
     inline FCut Cut(double S)
     {
@@ -91,7 +91,7 @@ namespace SleeveCloth
     // Room between skin and sleeve all round, as cut.
     inline double Ease(double S)
     {
-        return .97+.33*Smooth(-3,-10,S)-.33*Smooth(4,8,S)-.26*Smooth(8,11.5,S)+.19*Smooth(19.6,22.5,S);
+        return .97+.33*Smooth(-3,-10,S)-.33*Smooth(4,8,S)-.26*Smooth(8,11.5,S)+.12*Smooth(19.6,22.5,S);
     }
     constexpr double Thick=.34;    // cm, from the skin to the middle of the modelled cloth at its closest: half the cloth and its small creases
 
@@ -148,6 +148,7 @@ namespace SleeveCloth
         double Slack=1.04;         // cloth to spare along the arm
         double Gather=.75;         // cm of cloth at the wrist beyond the length of the arm there
         double Swell=.15;          // how much wider than cut a gathered fold may stand
+        double Round=.8;           // how far a gathered fold may close: the straight way across it, as a share of its cloth
         double Strap=42,Hem=22;    // 1/s, how tightly the straps and the hem are held to the arm
         double Reach=2.4;          // cm, the farthest cloth goes from where a tight sleeve would be
         double Lag=.3;             // how much of the view's own turning and moving the cloth feels
@@ -268,9 +269,9 @@ namespace SleeveCloth
             for(int R=0;R<Rings;++R)for(int A=0;A<Around;++A)
             {
                 const int I=Id(R,A);const bool Next=R+1<Rings,Far=R+2<Rings,Free=Loose(R);
-                const double Round=Between_(I,Id(R,A+1));
-                if(Free){Tie(I,Id(R,A+1),Round*(1+Set.Swell*Fold(R,A)),1,true);TiePush(I,Id(R,A+1),Round*(1+.5*Set.Swell*Fold(R,A)-.02),1);}
-                else Tie(I,Id(R,A+1),Round,1);
+                const double Wide=Between_(I,Id(R,A+1));
+                if(Free){Tie(I,Id(R,A+1),Wide*(1+Set.Swell*Fold(R,A)),1,true);TiePush(I,Id(R,A+1),Wide*(1+.5*Set.Swell*Fold(R,A)-.02),1);}
+                else Tie(I,Id(R,A+1),Wide,1);
                 if(Next)
                 {
                     // Cloth folds rather than shortens, so along the arm it mostly only pulls.
@@ -286,6 +287,8 @@ namespace SleeveCloth
                 Tie(I,Id(R,A+2),Between_(I,Id(R,A+2))*(1+.5*Set.Swell*(Free?Fold(R,A)+Fold(R,A+2):0)),R>=CuffAt||Leather(R)?.5:Set.Bend);
                 if(R>=CuffAt)Tie(I,Id(R,A+3),Between_(I,Id(R,A+3))*(1+.5*Set.Swell*(Free?Fold(R,A)+Fold(R,A+3):0)),.3); // the cuff keeps its round
                 if(Far&&!Free)Tie(I,Id(R+2,A),Between_(I,Id(R+2,A)),Leather(R)?.3:Set.Bend*.4);
+                // A fold is round: the cloth on its two sides never lies flat together.
+                if(Far&&(Free||Loose(R+1)))TiePush(I,Id(R+2,A),Between_(I,Id(R+2,A))*Set.Round,1);
             }
         }
 

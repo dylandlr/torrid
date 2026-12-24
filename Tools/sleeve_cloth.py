@@ -17,7 +17,7 @@ void line(void* S,double At,double* O){auto* F=static_cast<FSleeve*>(S);V C,T,N;
 void home(void* S,double* O){auto* F=static_cast<FSleeve*>(S);for(int I=0;I<Num;++I){O[3*I]=F->Home[I].X;O[3*I+1]=F->Home[I].Y;O[3*I+2]=F->Home[I].Z;}}
 void step(void* S,const double* Arm,const double* Down,double Dt,const double* Carry){static_cast<FSleeve*>(S)->Step(In(Arm),{Down[0],Down[1],Down[2]},Dt,Carry?Q{Carry[0],Carry[1],Carry[2],Carry[3]}:Q{},Carry?V{Carry[4],Carry[5],Carry[6]}:V{});}
 void get(void* S,double* O){auto* F=static_cast<FSleeve*>(S);for(int I=0;I<Num;++I){double* B=O+7*I;B[0]=F->Shown[I].X;B[1]=F->Shown[I].Y;B[2]=F->Shown[I].Z;B[3]=F->Turn[I].X;B[4]=F->Turn[I].Y;B[5]=F->Turn[I].Z;B[6]=F->Turn[I].W;}}
-void set(void* S,int K,double X){auto& C=static_cast<FSleeve*>(S)->Set;double* A[]={&C.Gravity,&C.Drag,&C.Grip,&C.Slack,&C.Reach,&C.Lag,&C.Bend,&C.Shear,&C.Rate,&C.Gather,&C.Swell,&C.Strap,&C.Hem};*A[K]=X;}
+void set(void* S,int K,double X){auto& C=static_cast<FSleeve*>(S)->Set;double* A[]={&C.Gravity,&C.Drag,&C.Grip,&C.Slack,&C.Reach,&C.Lag,&C.Bend,&C.Shear,&C.Rate,&C.Gather,&C.Swell,&C.Strap,&C.Hem,&C.Round};*A[K]=X;}
 void forget(void* S){static_cast<FSleeve*>(S)->Woken=false;}
 void drop(void* S){delete static_cast<FSleeve*>(S);}
 }
