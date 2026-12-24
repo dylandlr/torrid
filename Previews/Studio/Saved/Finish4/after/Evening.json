@@ -1,0 +1,30 @@
+{
+ "packaged": false,
+ "set": "after",
+ "phase": "Evening",
+ "flags": [],
+ "seconds": 139.5,
+ "stills": {
+  "Tram": {
+   "file": "Previews/Studio/Saved/Finish4/after/EveningTram.webp",
+   "frame": 72,
+   "film": 6.0
+  },
+  "MarketRow": {
+   "file": "Previews/Studio/Saved/Finish4/after/EveningMarketRow.webp",
+   "frame": 660,
+   "film": 55.0
+  },
+  "OrsoCounter": {
+   "file": "Previews/Studio/Saved/Finish4/after/EveningOrsoCounter.webp",
+   "frame": 1140,
+   "film": 95.0
+  }
+ },
+ "logLines": [
+  "VEY SIROCCO finishes: 7 of 7 walls and stones weathered, 0 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 125.27 p95 99.36 notice ",
+  "BENCH stop 1 Market row frame 696 stand 1 counter 1 prompt 1 receipts 0 maps 12/12 vendors 3/9 fallback 0 ms 97.37 p95 101.59 notice "
+ ],
+ "errors": []
+}
