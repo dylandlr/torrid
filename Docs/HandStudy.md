@@ -80,10 +80,10 @@ The hand above matched measured sizes, yet its fist did not look like a real one
 | | Before | Learned |
 | --- | --- | --- |
 | Outline error on the two recordings kept aside, mm | 2.14 | **1.61** |
-| Blind judge against the photographs, eight poses | wins 2 | **wins 6** |
+| Blind judge against the photographs, eight poses | wins 1 | **wins 7** |
 | Score by the older table above | 96.5 | 66 |
 
-All three fists and both grips win. The open back is a coin toss. The older table wants a finger to keep its volume and its back to stay out when it bends; the photographs do not show that, so the two disagree and the photographs win.
+All three fists and both grips win. The three open poses are a coin toss, and an earlier round gave two of them to the hand before. The older table wants a finger to keep its volume and its back to stay out when it bends; the photographs do not show that, so the two disagree and the photographs win.
 
 **Not met:** the judge says no fist or grip would pass as a photograph. Pads do not flatten, folds are too shallow, and the main knuckles are too soft.
 
