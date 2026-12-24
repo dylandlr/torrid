@@ -1,6 +1,6 @@
 # Blades
 
-Five designs, all modelled: Mended, Heron, Two Reeds, Crescent, Tide Knife. All five are in Unreal and filmed in the hand (24 December 2026). Two Reeds, Crescent and Tide Knife were corrected after that film (ball in a gold cup, brine higher in its slot, softer steel layers) and need importing again. All are fixed blades: dyl took the folding out on 24 December 2026, after seeing Mended fold. Pictures and briefs, written when they still folded: `Concepts/Blade`. `Tools/armoury/blades.py` builds rough models of all five.
+Five designs, all modelled: Mended, Heron, Two Reeds, Crescent, Tide Knife. All five are in Unreal and filmed in the hand (24 December 2026). Crescent (brine higher in its slot) and Tide Knife (softer steel layers) were corrected and filmed again. Two Reeds' ball still looked loose in its gold cup, so it now sits in a closed gold ring; that version needs importing. All are fixed blades: dyl took the folding out on 24 December 2026, after seeing Mended fold. Pictures and briefs, written when they still folded: `Concepts/Blade`. `Tools/armoury/blades.py` builds rough models of all five.
 
 ## Mended
 

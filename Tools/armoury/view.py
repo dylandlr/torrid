@@ -165,6 +165,12 @@ def stills(folder, gunfile, handfile, out, samples, names, item='lacquer'):
             elif side == '.L' and clip is None: m = mat(t=(0, -300, -300))
             else: continue
             rig.pose.bones[b.name].matrix = Matrix(m @ pose.rest[b.name]); bpy.context.view_layer.update()
+        flex = bpy.data.objects.get('SK_ThenarFlex')
+        for side in ('.R', '.L') if flex else ():                      # the rebuilt hand's joint and fist shapes
+            if 'hand' + side not in bones: continue
+            hand = Hand(np.load(os.path.join(folder, 'hand.npz')), side, 50); D = {n: np.linalg.inv(bones['hand' + side]) @ bones[n] for n in hand.names}
+            for k, v in hand.shares(D).items():
+                if (key := flex.data.shape_keys.key_blocks.get(k + side.replace('.', '_'))): key.value = min(v, key.slider_max)
         sc.render.filepath = os.path.join(out, f'view_{name}.png'); bpy.ops.render.render(write_still=True)
 
 

@@ -40,7 +40,7 @@ def pull(gun, hands, out):
     np.savez(os.path.join(out, 'gun.npz'), v=np.concatenate(V), f=np.concatenate(F), bone=np.array(tag))
     bpy.ops.wm.open_mainfile(filepath=hands, use_scripts=False, load_ui=False); rig = bpy.data.objects['Armature']; d = {}
     for name in ('SK_Ember', 'SK_Rigger_Cuffs'):
-        o = bpy.data.objects.get(name) or bpy.data.objects['SK_Thenar']; me = o.data; me.calc_loop_triangles(); m = rig.matrix_world.inverted() @ o.matrix_world; W = np.zeros((len(me.vertices), len(o.vertex_groups)), 'f4')
+        o = bpy.data.objects.get(name) or bpy.data.objects.get('SK_ThenarFlex') or bpy.data.objects['SK_Thenar']; me = o.data; me.calc_loop_triangles(); m = rig.matrix_world.inverted() @ o.matrix_world; W = np.zeros((len(me.vertices), len(o.vertex_groups)), 'f4')
         for q in me.vertices:
             for g in q.groups: W[q.index, g.group] = g.weight
         if me.shape_keys and name == 'SK_Ember':                       # the rebuilt hand's joints and fist, see Hand.shares
