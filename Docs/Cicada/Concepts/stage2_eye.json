@@ -1,0 +1,21 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "c2_eye",
+   "refs": [
+    "stage2/c1_master.jpg",
+    "stage1b/e_eyes.jpg"
+   ],
+   "prompt": "Extreme macro photograph of the HEAD of the exact brass insect in the first attached picture, seen three-quarters from the front, filling the frame, on the same plain warm-grey background. Same head shape, same rivets, same brass, same coloured glass wing roots behind.\n\nThe near EYE is the subject and must show three things clearly, taken from the second attached sheet: (1) from the bottom right eye there, a domed lens of concentric stepped rings of clear lighthouse glass in a thin copper rim; (2) from the top right eye there, seen sharply THROUGH the smooth middle of that glass, an iris of eight thin overlapping dark steel blades, half closed, with their edges and overlaps plainly visible, around a small glowing-deep honey-coloured lens; (3) a little of the bottom left eye there: a shallow pool of amber water with a level surface and a bright curved edge against the glass, filling only the lowest fifth of the dome, in front of the lowest blades. The far eye matches. It should look alert and precise, like a fine instrument, not cute.\n\nBelow the head: the comb of five flat steel reeds of stepped lengths in a brass clamp, and the hollow steel needle beak with its ground tip. Real cast brass with tool marks, tiny scratches, dark wax in the corners, a little green at the rivets, fine water spots. Shallow but generous focus, eye and reeds both sharp. No key, no spring, no gears. No text, no letters, no numbers, no logo, no border."
+  }
+ ]
+}
