@@ -1084,3 +1084,10 @@ The suite has 381 tests.
   parking, or held only on CartWay); RefuteRound11's model test now also reads held_start False.
 - Not changed: the runtime evidence. Round 15's block test (142e806, contended by the stuck helmet run) binds as a
   correctness test; the timed benches still wait for an uncontended PC.
+
+## Gate round 13 (24 Dec 2026): 3eab9cc's paving floor
+
+- 3eab9cc (Finish5) draws the porter and the cart at the paving's height: PorterGround now takes PorterFloor(Q), the grade plus 0.14 m inside a block's kerbs (OnWalk), the same rule as the player's floor (RiggerFloorZ). X, Y and Yaw still pass to PorterPlace unchanged, so every model of her poses reads what is drawn. ground_r8 accepts that form only with PorterFloor's body exactly `return Height(Q)+(OnWalk(Q)?.14:0.);`, defined once.
+- The same commit splays DrawCart's shafts from 0.3 m to 0.41 m at the handles. The footprint check (DrawCart's pieces inside CartGap's ±0.44 m) reads it unchanged and still holds (0.41 + 0.03 m radius = 0.44 m).
+- Re-pin: PORTER_FILE_PINS_R13 differs from round 12 only in "Porter.inl (walk-check loops and constants aside)" (e132ebfe2e713047). porter_read_r13 = round 12's shape plus PorterFloor; SY-09 and CH-12 dispatch to it, and the d14bf47 read still judges a tree of its shape.
+- Effect at 6h31ix with no round-16 evidence yet: SY-09 and CH-12 parse again (they were "evidence unparseable"). SY-09 now waits only on a bound block test of this source; the PC's Round16/BlockTest (20 points, with parked points north-east and south-east of CartBox) is that run once pushed.

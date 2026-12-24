@@ -1236,11 +1236,34 @@ def porter_read_r12(code):
     return porter_read_r11(code) and bool(re.search(PORTER_HELD_START_R12, code))
 
 
+# Gate round 13 (3eab9cc, Finish5): her and the cart's height is the paving's, not the grade's. PorterGround sets
+# PorterPlace's height from PorterFloor, the grade plus 0.14 m inside a block's kerbs (OnWalk), as the player's floor is
+# (RiggerFloorZ); X, Y and Yaw still pass unchanged, so every pitch-local pose the models read is the one drawn. The
+# same commit splays DrawCart's shafts to 0.41 m at the handles; cart_footprint (DrawCart's pieces) still lies inside
+# CartGap's footprint (0.44 m with the shafts' radius). Nothing else in Porter.inl changed.
+PORTER_FLOOR_R13 = r"double PorterFloor\(const V& Q\)const"
+FLOOR_R13 = "returnHeight(Q)+(OnWalk(Q)?.14:0.);"
+GROUND_R13 = "constVQ=PorterCentre+PorterAxis*X+Left(PorterAxis)*Y;returnPorterPlace(X,Y,Yaw,PorterFloor(Q)-Height(PorterCentre));"
+PORTER_FILE_PINS_R13 = {**PORTER_FILE_PINS_R12, "Porter.inl (walk-check loops and constants aside)": "e132ebfe2e713047"}
+
+
+def porter_pins_r13(r):
+    """The pieces of porter code that differ from the 3eab9cc read (empty when all match)."""
+    return porter_pins_r6(r, PORTER_FILE_PINS_R13, _PORTER_NAMES_R11)
+
+
+def porter_read_r13(code):
+    """Whether blanked porter code has 3eab9cc's shape (d14bf47's, with PorterFloor giving the paving's height)."""
+    return porter_read_r12(code) and bool(re.search(PORTER_FLOOR_R13, code))
+
+
 def porter_read_name(code):
     """The read a blanked Porter.inl's shape calls for, as the notes name it."""
     if re.search(PORTER_LEAVE_R7, code):
         if porter_read_r8(code):
             if porter_read_r11(code):
+                if porter_read_r13(code):
+                    return "the paving-floor tip (3eab9cc)"
                 return "the held-start tip (d14bf47)" if porter_read_r12(code) else "the round-14 held-roll tip (0c2b142)"
             return "the round-14 solid-cart tip (b56a353)" if porter_read_r10(code) else "the round-14 tip"
         return "the round-11 tip"
@@ -1260,6 +1283,8 @@ def porter_pins(r):
         return ["Porter.inl (unreadable)"]
     if r7 and porter_read_r8(code):
         if porter_read_r11(code):
+            if porter_read_r13(code):
+                return porter_pins_r13(r)
             return porter_pins_r12(r) if porter_read_r12(code) else porter_pins_r11(r)
         return porter_pins_r10(r) if porter_read_r10(code) else porter_pins_r8(r)
     return porter_pins_r7(r) if r7 else porter_pins_r6(r) if r6 else porter_pins_r5(r)
@@ -1417,7 +1442,13 @@ def ground_r8(code, srcs=()):
     as read since e22c58a; SeatPorter makes her frame with a yaw only, and sets PorterCentre and PorterAxis from the
     same pitch; and with the source texts, those two are written nowhere else."""
     flat = re.sub(r"\s+", "", code)
-    req(re.sub(r"\s+", "", body(code, PORTER_GROUND_R8)) == GROUND_R8, "PorterGround: PorterPlace with X, Y and Yaw unchanged, only the height set")
+    ground = re.sub(r"\s+", "", body(code, PORTER_GROUND_R8))
+    if re.search(PORTER_FLOOR_R13, code):
+        req(ground == GROUND_R13, "PorterGround: PorterPlace with X, Y and Yaw unchanged, only the height set (PorterFloor)")
+        req(re.sub(r"\s+", "", body(code, PORTER_FLOOR_R13)) == FLOOR_R13 and flat.count("doublePorterFloor(") == 1,
+            "PorterFloor: the grade plus 0.14 m inside a block's kerbs")
+    else:
+        req(ground == GROUND_R8, "PorterGround: PorterPlace with X, Y and Yaw unchanged, only the height set")
     req(PLACE_R8 in flat and flat.count("FTransformPorterPlace(") == 1, "PorterPlace: pitch-local metres and yaw, turned by PorterFrame")
     sp = re.sub(r"\s+", "", body(code, r"void SeatPorter\(\)"))
     req("PorterFrame=FTransform(FRotator(0,Z(Stall->Axis,0).Rotation().Yaw,0),Z(Stall->Centre-B->Site,Height(Stall->Centre))*100.);"
@@ -1774,6 +1805,9 @@ def ch12(r):
             if porter_read_r12(code):
                 order += ("Since d14bf47 a roll held before it moves (CartClear or CartWay) drops its solid too; that writes "
                           "neither her stage, her clock nor her pose. ")
+            if porter_read_r13(code):
+                order += ("Since 3eab9cc she and the cart stand at the paving's height (PorterFloor: 0.14 m above the grade "
+                          "inside the kerbs); only the height drawn changed. ")
     else:
         order = (f"Code read proves the order and continuity for frames shorter than the shortest stage ({shortest:.2f} s "
                  "at these paces): TendPorter's while loop can move several stages in one tick and runs the stage-entry code (ParkCart, "
@@ -5327,7 +5361,8 @@ def sy09_r6(r, po, code, nocol, srcs):
     r10 = r8 and porter_read_r10(code)
     r11 = r10 and porter_read_r11(code)
     r12 = r11 and porter_read_r12(code)
-    pins = (porter_pins_r12(r) if r12 else porter_pins_r11(r) if r11 else porter_pins_r10(r) if r10 else porter_pins_r8(r) if r8 else porter_pins_r7(r) if r7
+    r13 = r12 and porter_read_r13(code)
+    pins = (porter_pins_r13(r) if r13 else porter_pins_r12(r) if r12 else porter_pins_r11(r) if r11 else porter_pins_r10(r) if r10 else porter_pins_r8(r) if r8 else porter_pins_r7(r) if r7
             else porter_pins_r6(r))
     read = porter_read_name(code)
     req(not pins, f"porter code as read on {read} ({', '.join(pins)} changed: re-read it)")
