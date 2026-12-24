@@ -77,16 +77,20 @@ bent there (29 degrees), so its hand was turned to follow the forearm, which lea
 **The closed hand.** The fist is a pose of its own (`ViewHands::Fist`, `FArm::Fist`), used by the right hand at rest and both hands in a
 run. Before, `Curl` only added bend to the clip's fingers. That can't make a fist: the fingers stayed fanned with gaps between them,
 the tips never reached the palm and the thumb hung beside the index. The angles are fitted on the skin by `Tools/fit_fist.py`. On the
-posed mesh, neighbouring fingers press at most .1 cm into each other (.2 cm while idling). The thumb lies across the front of the index
-and middle fingers with its nail outwards, fitted separately on the same skin and set by hand. Two earlier thumbs failed: straight along
-the index it stuck out like a pointer, and with a 77 degree bend about the palm's width its end folded sideways, which left a stub. The
+posed mesh, neighbouring fingers press at most .1 cm into each other (.2 cm while idling). The thumb laps over the front of the
+index and middle fingers with its nail outwards, fitted separately on the same skin and set by hand. Three earlier thumbs failed: straight
+along the index it stuck out like a pointer, with a 77 degree bend about the palm's width its end folded sideways, which left a stub, and
+lying lower across the fingers it left a dark slot under the index's tip. The
 index's end joint is bent 54 degrees, so that the finger fills the hollow the player looks into.
 
 **The thumb.** Its two outer joints bend about the width of its nail, which on this hand is mostly the palm's normal: about (.38,-.35,.86)
 at the middle joint, 70 degrees away from the other fingers' axis. `Bend` therefore has a `Lean` for the thumb. The clips tuck the open
 hand's thumb under the palm, where the player sees it end on, as a short cone. `Lay` puts it beside the index with the nail in sight.
-`Aside` swings it a little further out while the fist closes or opens, so that the fingers pass it. On the skin, in every fidget, ten
-minutes' worth of drift samples, the run and both changes, the thumb presses at most .11 cm into the fingers; before, .59.
+`Aside` swings it a little further out while the fist closes (`Shutting`), so that the fingers pass it. While the fist opens the thumb
+leaves first and needs no swing; with one it looked like a thumbs-up after every run. It has to be shut by the time the hand has turned
+over, or it hangs under the fist for a frame or two after the seed and the reach. That is why `Closing` starts it at .2 and why the
+fingers follow each other closely. On the skin, in every fidget, 70 drift samples, the run and both changes, the thumb presses at most .12 cm
+into the fingers; with the first thumb it was .59.
 The bones sit a little lower than the targets, because the skin over the knuckles stood too high in the first film. The
 little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled 20 degrees
 less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it through the
