@@ -148,7 +148,8 @@ struct FFlexWear
             UE_LOG(LogTemp,Error,TEXT("FLEX SK_ThenarFlex does not fit this build, keeping the plain hands"));
             return;
         }
-        auto* Skin=NewObject<UPoseableMeshComponent>(Owner,TEXT("FlexHands"));
+        // The guns' pair of hands has the same owner, so the name must not be taken.
+        auto* Skin=NewObject<UPoseableMeshComponent>(Owner,MakeUniqueObjectName(Owner,UPoseableMeshComponent::StaticClass(),TEXT("FlexHands")));
         Skin->SetSkinnedAssetAndUpdate(Mesh);
         Skin->SetupAttachment(Hands);
         Skin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
