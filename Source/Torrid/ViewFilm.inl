@@ -13,7 +13,7 @@
             {EKeys::Eight,10.4,10.45},{EKeys::Nine,11.4,11.45},{EKeys::F3,12.4,12.45}};
         // -ViewIdle: 22 s of standing still with one reach at 16 s, then five steps and a stop.
         static const bool Idle=FParse::Param(FCommandLine::Get(),TEXT("ViewIdle"));
-        static const TArray<FCue> Stand={{EKeys::E,16.,16.05},{EKeys::W,22.,25.}}; // a reach, then the steps
+        static const TArray<FCue> Stand={{EKeys::F3,16.,16.05},{EKeys::W,22.,25.}}; // a reach, then the steps. Not E: in the street that takes a lift
         // -ViewSleeve: standing still, the left arm is carried out to where its elbow and upper sleeve are seen, swung and put back, and then rings once.
         // Play never shows that much of the arm.
         static const bool Carried=FParse::Param(FCommandLine::Get(),TEXT("ViewSleeve"));

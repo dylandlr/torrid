@@ -181,7 +181,7 @@ Only that principle is used, no footage and no data. `FTendon` in `ViewHands.h`:
 The end poses are the first set's `Fist` and `Hilt`, so a fault in those poses is in both sets. The clips, the arms and the camera are the same too.
 The cords run 50 ms behind, so they are pulled that much sooner. The thumb keeps the first set's timing: on a cord it went 5 mm into the index.
 Deepest place on the posed skin of the first `SK_ThenarFlex`: 2.0 mm, against 1.5 mm in the first set, over a rest, a run, a reach and the blade.
-The springs alone looked almost the same as the first set from the player's eye. The roll and the grasp are what one sees. Seen in Blender only.
+The springs alone looked almost the same as the first set from the player's eye. The roll and the grasp are what one sees. Built and filmed in Unreal on 24 December 2026: the roll is clear, the grasp is quick, a walk looks the same in both sets.
 
 ## Switches
 
