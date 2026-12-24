@@ -174,12 +174,14 @@ Only that principle is used, no footage and no data. `FTendon` in `ViewHands.h`:
 - **Hanging open.** The open hand's fingers hang on slack cords. They trail behind the hand, the tips most: about 5 degrees either way in a walk.
   Standing, each finger also stirs by itself, no two together.
 - **Letting go.** As the fist opens, the fingers spring out past where they rest and swing back. The first pull of a closing takes up the slack.
+- **Each finger by itself.** Standing, the left hand rolls shut from the little finger to the index and opens again, 1.2 s after the player stops and
+  then every 7 s. A reach ends in a grasp, one finger after the other. The index goes less far than the others, or it meets the thumb.
 - **Holding.** Closed fingers hardly stir. After a jolt they squeeze a little harder, a moment late.
 
 The end poses are the first set's `Fist` and `Hilt`, so a fault in those poses is in both sets. The clips, the arms and the camera are the same too.
 The cords run 50 ms behind, so they are pulled that much sooner. The thumb keeps the first set's timing: on a cord it went 5 mm into the index.
 Deepest place on the posed skin of the first `SK_ThenarFlex`: 2.0 mm, against 1.5 mm in the first set, over a rest, a run, a reach and the blade.
-The closing itself looks almost the same in both sets. The open hand and the opening are where they differ. Seen in Blender only.
+The springs alone looked almost the same as the first set from the player's eye. The roll and the grasp are what one sees. Seen in Blender only.
 
 ## Switches
 

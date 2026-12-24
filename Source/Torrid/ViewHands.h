@@ -234,8 +234,9 @@ namespace ViewHands
     struct FTendon
     {
         static constexpr double Late=.05,Far=14,Flung=.3; // s that a cord runs behind, degrees that an open finger gives at most, and where in its opening it is let go
+        static constexpr double RollMost[5]={-4,31,44,46,46},GraspMost[5]={-12,8,34,42,42}; // the index would meet the thumb if it went as far as the others
         double Close[5][3]={},Bent[5][3]={};
-        FSpring Pull[5][3],Give[5][3],Swing[5][3],Track[2]; // Give is a finger that holds, Swing one that hangs open. Track follows the hand itself, for how hard it is thrown about
+        FSpring Pull[5][3],Give[5][3],Swing[5][3],Curl[5][3],Track[2]; // Give is a finger that holds, Swing one that hangs open, Curl one that moves by itself. Track follows the hand itself, for how hard it is thrown about
         double Felt=0,Reflex=0;                 // the jolt, and the squeeze that answers it a moment later
         double Clock=0;
         bool Awake=false;
@@ -244,8 +245,9 @@ namespace ViewHands
         // keeps the timing it was fitted with and only gives and presses.
         static double Quick(int Digit,int Joint){static constexpr double Finger[3]={32,38,36},Thumb[3]={34,30,26};return Digit==0?Thumb[Joint]:Finger[Joint];}
         // Fist is the share of the closed fist and Pulled what it will be Late seconds from now, Finger the bend each finger is asked for, Out and Up where the hand is in cm.
-        // Life is how much each open finger also stirs by itself, 0 to 1, and Seed keeps the two hands from stirring alike.
-        void Step(double Dt,double Fist,double Pulled,const double* Finger,double Out,double Up,bool Snap,double Life,int Seed)
+        // Life is how much each open finger also stirs by itself, 0 to 1, and Seed keeps the two hands from stirring alike. Alone is what
+        // each finger does on its own in degrees, from Rolling or Grasping.
+        void Step(double Dt,double Fist,double Pulled,const double* Finger,double Out,double Up,bool Snap,double Life,int Seed,const double* Alone)
         {
             const double Place[2]={Out,Up};
             if(Snap||!Awake)
@@ -254,7 +256,7 @@ namespace ViewHands
                 for(int K=0;K<2;++K){Track[K].X=Place[K];Track[K].Rate=0;}
                 for(int D=0;D<5;++D)for(int J=0;J<3;++J)
                 {
-                    Pull[D][J].X=Close[D][J]=Closing(D,Fist);Give[D][J].X=Bent[D][J]=Finger[D];Pull[D][J].Rate=Give[D][J].Rate=0;Swing[D][J]=FSpring();
+                    Pull[D][J].X=Close[D][J]=Closing(D,Fist);Give[D][J].X=Bent[D][J]=Finger[D];Pull[D][J].Rate=Give[D][J].Rate=0;Swing[D][J]=Curl[D][J]=FSpring();
                 }
                 return;
             }
@@ -288,11 +290,25 @@ namespace ViewHands
                     static constexpr double Loose[3]={.6,1,1.5};
                     const double Asked=(D==0?.4:1)*Loose[J]*(.06*Throw[1]-.027*Throw[0]+4*Life*Drift(Clock*.6+.07*J,Seed+D));
                     Swing[D][J].Step(Far*std::tanh(Asked/Far),Quick(D,1+J/2)*(.5-.07*J),.6,H);
+                    static constexpr double Share[3]={.9,1,.6};Curl[D][J].Step(Alone[D]*Share[J],Quick(D,J)*.7,.85,H);
                 }
             }
             // The first pull takes up the slack, so nothing swings any more by the time the fingers pass the thumb.
             const double Slack=1-Ease(std::fmax(Fist,Pulled),0,.35);
-            for(int D=0;D<5;++D)for(int J=0;J<3;++J){Close[D][J]=Pull[D][J].X;Bent[D][J]=Give[D][J].X+Slack*Far*std::tanh(Swing[D][J].X/Far);}
+            for(int D=0;D<5;++D)for(int J=0;J<3;++J){Close[D][J]=Pull[D][J].X;Bent[D][J]=Give[D][J].X+Slack*(Far*std::tanh(Swing[D][J].X/Far)+Curl[D][J].X);}
+        }
+        // What the robot hand shows best: every finger goes by itself. Standing, the open hand rolls shut from the little finger to the index
+        // and opens in the same order, 1.2 s after the player stops and then every 7 s. T is the time since the stop.
+        static double Rolling(int Digit,double T)
+        {
+            const double At=std::fmod(T,7.)-1.2,S=Digit?.13*(4-Digit):.1;
+            return RollMost[Digit]*Ease(At,S,S+.3)*(1-Ease(At,S+.8,S+1.2));
+        }
+        // And a reach ends in a grasp, one finger after the other, Age into the action.
+        static double Grasping(int Digit,double Age)
+        {
+            const double S=Digit?.03*(4-Digit):-.06;
+            return GraspMost[Digit]*Ease(Age,.28+S,.42+S)*(1-Ease(Age,.56+S,.76+S));
         }
     };
 
@@ -524,6 +540,7 @@ namespace ViewHands
         // The second set of finger motion. The first stays the one the game starts with.
         bool Tendons=false;
         FTendon Cord[2];
+        double Stood=0; // s since the player stopped, for the left hand's roll
         double Shut(int Arm,int Digit,int Joint)const{return Tendons?Cord[Arm].Close[Digit][Joint]:Closing(Digit,Hold[Arm].Now.Fist);}
         double Bent(int Arm,int Digit,int Joint)const{return Tendons?Cord[Arm].Bent[Digit][Joint]:Hold[Arm].Now.Finger[Digit];}
         FArm Show; // only for films of the sleeve: carries the left arm out to where its elbow is seen. Never set in play.
@@ -574,7 +591,10 @@ namespace ViewHands
                 const FArm Body=Sway(I==1);
                 // A cord is late by about FTendon::Late, so it is pulled that much sooner: the clip underneath changes over at the same time.
                 const double Pull=Kept?1:Mix(H.From.Fist,Goal.Fist,Ease(Clamp(H.Grip+FTendon::Late/Takes,0,1),0,1));
-                Cord[I].Step(Dt,H.Now.Fist,Pull,H.Now.Finger,H.Now.X+Body.X,H.Now.Z+Body.Z+.7*Body.Pitch,Snap||Kept,Lively?1:0,I?220:200);
+                double Alone[5]={};
+                if(I==0)Stood=Go<.05&&!Busy&&!Running&&Lively?Stood+Dt:0;
+                for(int D=0;D<5;++D)Alone[D]=Busy?(Action==Reach?FTendon::Grasping(D,Age):0):I==0?FTendon::Rolling(D,Stood):0;
+                Cord[I].Step(Dt,H.Now.Fist,Pull,H.Now.Finger,H.Now.X+Body.X,H.Now.Z+Body.Z+.7*Body.Pitch,Snap||Kept,Lively?1:0,I?220:200,Alone);
             }
         }
     };

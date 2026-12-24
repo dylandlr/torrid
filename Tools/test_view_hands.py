@@ -74,7 +74,7 @@ static void Tendons()
             if(M>.1&&M<.9)Order=Order&&V.Shut(1,1,0)<=M&&V.Shut(1,1,2)<=M+1e-9;
             CHECK(V.Shut(1,0,1)==Closing(0,V.Hold[1].Now.Fist)); // the thumb keeps its fitted timing
             Early=std::fmax(Early,std::fabs(M-Closing(1,V.Hold[1].Now.Fist)));
-            for(int D=0;D<5;++D)for(int J=0;J<3;++J)Most=std::fmax(Most,V.Bent(1,D,J));
+            if(F>Hz/6)for(int D=0;D<5;++D)for(int J=0;J<3;++J)Most=std::fmax(Most,V.Bent(1,D,J)); // before that it still lets go of the grasp
         }
         CHECK(Order&&Old>.999&&V.Shut(1,4,2)>.999&&Early<.42&&Most<8);
         // Walking, the open hand's fingertips trail behind it by a little. The closed ones hardly stir.
@@ -91,6 +91,19 @@ static void Tendons()
     }
     for(int R=1;R<3;++R)for(int K:{0,1})CHECK(std::fabs(Ends[R][K]-Ends[0][K])<.6);
     CHECK(!FView().Tendons);
+    // Standing, the open hand rolls shut from the little finger to the index. A step ends it, and the closed hand takes no part.
+    {
+        FView V;V.Tendons=true;FWalk W;W.Dt=1/60.;double First[5]={},Peak=0;
+        for(int F=1;F<=60*6;++F)
+        {
+            V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
+            for(int D=1;D<5;++D)if(!First[D]&&V.Cord[0].Curl[D][1].X>15)First[D]=F;
+            Peak=std::fmax(Peak,V.Cord[0].Curl[4][1].X);CHECK(V.Bent(1,4,1)<8);
+        }
+        CHECK(First[4]>60&&First[3]>First[4]&&First[2]>First[3]&&First[1]>First[2]&&Peak>35);
+        for(int D=0;D<5;++D)CHECK(std::fabs(V.Cord[0].Curl[D][1].X)<.5);
+        W.Ahead=2.23;for(int F=0;F<600;++F){W.Walked+=2.23/60;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);if(F>60)CHECK(std::fabs(V.Cord[0].Curl[4][1].X)<.5);}
+    }
     std::printf("cords: a walk moves the open fingertip %.1f to %.1f degrees\n",Ends[1][1],Ends[1][0]);
 }
 static void Blade()
