@@ -82,6 +82,8 @@ The cracks themselves still looked cream there. The street's sky light is about 
 
 Seen in trial14 (4c83fc1): the cracks read as a soft gold at rest and deep gold in the reload. Just after a shot a white ring still stood round the barrel. It is no part of the gun: it is the bolt to the crack on the far side, drawn over the teal pulse, and gold on teal adds up to white. The pulse now gives way under a bolt and the bolts have less blue in them. That is seen only in the preview so far.
 
+On Mended the same `Gild` made the handle and guard real gold, but the thin cracks in the bright steel leaned orange. Mended now has (.95, .65, .22), not seen in Unreal yet.
+
 ## Building it
 
 1. `python Tools/armoury/fx/cloud.py lacquer l.npz --life .45`, the same for `capstan`, then `pack.py l.npz T_GunCloud_Lacquer` and `T_GunCloud_Capstan`. The PNGs go in `Art/Armoury/FX`, outside git.

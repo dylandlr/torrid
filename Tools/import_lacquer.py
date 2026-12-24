@@ -128,7 +128,7 @@ def lacquer(m):
         # The street's sky light is blue, about three times as strong in blue as in red, and gold under it looks cream (trial13). Gild takes that out of the gold leaf alone.
         gild=m.node('Custom',60,-560,description='Gold under a blue sky',code='return Base*lerp(float3(1,1,1),Gild.rgb,saturate(Metal*2-1)*smoothstep(.45,.70,(Base.r-Base.b)/max(Base.r,.02))*smoothstep(.10,.30,Base.r));',
                     inputs=[props(ue.CustomInput(),input_name=k) for k in ('Base','Metal','Gild')],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
-        for pin,n in (('Base',base),('Metal',metal),('Gild',m.node('VectorParameter',-120,-700,parameter_name='Gild',default_value=ue.LinearColor(.95,.58,.20,0.)))):mat.wire(n,gild,pin)
+        for pin,n in (('Base',base),('Metal',metal),('Gild',m.node('VectorParameter',-120,-700,parameter_name='Gild',default_value=ue.LinearColor(.95,.65 if NAME=='Mended' else .58,.22 if NAME=='Mended' else .20,0.)))):mat.wire(n,gild,pin)
         base=gild
     m.outputs[MP.MP_BASE_COLOR]=base
     # The brine's own light. Glow lets a level turn it down without another bake.
