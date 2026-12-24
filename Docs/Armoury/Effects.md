@@ -76,7 +76,9 @@ The lore reason for the gold: the charge strikes out of the ampoules into the la
 - It lights the gun's own surface only. `GunLight` is unchanged, so the street should not change colour.
 - `PulseBolt` carries it: seconds since the strike, which strike it is, its strength. The pistol's material must be rebuilt for it: `Tools\ImportLacquer.ps1`, then `-Verify`.
 
-Seen in Unreal in trial12 (46f5786): the bolts start one frame after the shot, are strong for about six frames and meet the cracks. The street and the aim did not change. The gold looked pale, almost cream, in the street light, and the bolt over the back skipped some shots. Since then the bolts are a deeper gold, the gold keeps a faint ember of its own, and that bolt goes with every shot. Those three are seen only in the preview so far.
+Seen in Unreal in trial12 (46f5786): the bolts start one frame after the shot, are strong for about six frames and meet the cracks. The street and the aim did not change. The gold looked pale, almost cream, in the street light, and the bolt over the back skipped some shots. Since then the bolts are a deeper gold, the gold keeps a faint ember of its own, and that bolt goes with every shot. Seen in trial13 (b5a4f57): every shot has the bolt over the back and it reads as gold.
+
+The cracks themselves still looked cream there. The street's sky light is about three times as strong in blue as in red, so the baked gold came back at a blue to red ratio of .72. The material parameter `Gild` (.95, .58, .20) now deepens the gold leaf alone, on the pistol and on Mended, and the flare is lower so that it no longer burns to white. Not seen in Unreal yet.
 
 ## Building it
 

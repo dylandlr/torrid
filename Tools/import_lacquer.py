@@ -123,7 +123,14 @@ def lacquer(m):
     metal=m.outputs[MP.MP_METALLIC]=m.channel(orm,-620,160,'b')
     # The Capstan's steel is baked at .30 where real steel is near .55. Lift brings the bare metal up without another bake.
     gain=m.binary('Add',-420,-600,m.binary('Multiply',-560,-600,metal,m.node('ScalarParameter',-760,-600,parameter_name='Lift',default_value=.6 if NAME=='Capstan' else 0.)),1.)
-    base=m.node('Saturate',-120,-420);mat.wire(m.binary('Multiply',-280,-420,d,gain),base);m.outputs[MP.MP_BASE_COLOR]=base
+    base=m.node('Saturate',-120,-420);mat.wire(m.binary('Multiply',-280,-420,d,gain),base)
+    if NAME!='Capstan':
+        # The street's sky light is blue, about three times as strong in blue as in red, and gold under it looks cream (trial13). Gild takes that out of the gold leaf alone.
+        gild=m.node('Custom',60,-560,description='Gold under a blue sky',code='return Base*lerp(float3(1,1,1),Gild.rgb,saturate(Metal*2-1)*smoothstep(.45,.70,(Base.r-Base.b)/max(Base.r,.02))*smoothstep(.10,.30,Base.r));',
+                    inputs=[props(ue.CustomInput(),input_name=k) for k in ('Base','Metal','Gild')],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
+        for pin,n in (('Base',base),('Metal',metal),('Gild',m.node('VectorParameter',-120,-700,parameter_name='Gild',default_value=ue.LinearColor(.95,.58,.20,0.)))):mat.wire(n,gild,pin)
+        base=gild
+    m.outputs[MP.MP_BASE_COLOR]=base
     # The brine's own light. Glow lets a level turn it down without another bake.
     if NAME=='BlackLacquer':e=pulse(m,e,d,metal)
     glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value={'Capstan':4.,'Mended':6.}.get(NAME,2.)))
