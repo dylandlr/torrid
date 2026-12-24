@@ -1,0 +1,18 @@
+{
+ "set": "after",
+ "phase": "Evening",
+ "flags": [],
+ "seconds": 117.2,
+ "stills": {
+  "MarketRow": {
+   "file": "Previews/Studio/Saved/Finish2/after/EveningMarketRow.webp",
+   "frame": 660,
+   "film": 55.0
+  }
+ },
+ "logLines": [
+  "VEY SIROCCO finishes: 5 of 5 walls weathered, 0 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 146.61 p95 105.09 notice "
+ ],
+ "errors": []
+}

@@ -1,0 +1,22 @@
+{
+ "set": "wet",
+ "phase": "Evening",
+ "flags": [
+  "-WetStreets"
+ ],
+ "seconds": 102.5,
+ "stills": {
+  "MarketRow": {
+   "file": "Previews/Studio/Saved/Finish2/wet/EveningMarketRow.webp",
+   "frame": 660,
+   "film": 55.0
+  }
+ },
+ "logLines": [
+  "LogCsvProfiler: Display: Metadata set : commandline=\"\" C:\\Users\\delar\\Documents\\ChatGPT\\torrid\\.claude\\worktrees\\competent-liskov-27d844\\Torrid.uproject -game -ini:Engine:[DevOptions.Shaders]:bAllowAs",
+  "LogInit: Command Line: -ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False -AshStairs -WideCity -SpindleCheck -SpindleBench -GuildAudit -NoSteam -NoScreenMessages -RenderOffscreen",
+  "VEY SIROCCO finishes: 5 of 5 walls weathered, 2 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 133.83 p95 111.93 notice "
+ ],
+ "errors": []
+}
