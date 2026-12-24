@@ -175,6 +175,8 @@ struct FFlexWear
             // An importer may put the mesh's name in front.
             const FString End=FString(Names[K])+(S?TEXT("_R"):TEXT("_L"));
             Slot[S][K]=All.IndexOfByPredicate([&](const auto& M){return M&&M->GetName().EndsWith(End);});
+            // The hand without helpers keeps the plain thumb. Its two thumb shapes move nothing, and the importer drops such shapes.
+            if(Slot[S][K]==INDEX_NONE&&Bones.FistFrom>0.&&(K==8||K==9))continue;
             if(Slot[S][K]==INDEX_NONE){Skin->ActiveMorphTargets.Reset();return false;}
             Skin->ActiveMorphTargets.Add(All[Slot[S][K]],Slot[S][K]);
         }
@@ -193,7 +195,7 @@ struct FFlexWear
         if(Shaped)for(int32 S=0;S<2;++S)
         {
             float Share[FFlexBones::Shapes];Bones.Share(Hands->BoneSpaceTransforms,S,Share);
-            for(int32 K=0;K<FFlexBones::Shapes;++K)Skin->MorphTargetWeights[Slot[S][K]]=Share[K];
+            for(int32 K=0;K<FFlexBones::Shapes;++K)if(Slot[S][K]!=INDEX_NONE)Skin->MorphTargetWeights[Slot[S][K]]=Share[K];
         }
         Skin->MarkRefreshTransformDirty();
         Skin->RefreshBoneTransforms();

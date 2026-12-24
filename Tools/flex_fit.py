@@ -91,7 +91,8 @@ def main():
         axis_forward='Y',axis_up='Z',object_types={'ARMATURE','MESH'},primary_bone_axis='Y',secondary_bone_axis='X',add_leaf_bones=False,use_armature_deform_only=True,
         armature_nodetype='NULL',use_mesh_modifiers=False,mesh_smooth_type='FACE',use_triangles=True,prioritize_active_color=True,use_tspace=True,colors_type='SRGB',embed_textures=False,path_mode='STRIP',bake_anim=False)
     (out/'Fit.json').write_text(json.dumps(dict(source=sha(src),fbx=sha(fbx),vertices=2*n,triangles=len(mesh.polygons),bones=sum(b.use_deform for b in rig.data.bones),max_shift_mm=round(float(moved.max()*10),2),joint_shift_mm=round(float(joint*10),2),
-        joints={d:new.P[d].round(4).tolist() for d in DIGITS},push=new.push,shapes=[key(k,side) for k in new.extra for side in 'RL']),indent=1))
+        joints={d:new.P[d].round(4).tolist() for d in DIGITS},push=new.push,shapes=[key(k,side) for k in new.extra for side in 'RL'],
+        empty=[key(k,side) for k,D in new.extra.items() for side in 'RL' if np.linalg.norm(D,axis=1).max()<.0005]),indent=1))
     rig.data.pose_position='POSE';bpy.ops.wm.save_as_mainfile(filepath=str(out/'Hands.blend'),compress=True)
     print('FLEX',sum(b.use_deform for b in rig.data.bones),'bones, skin moved up to %.1f mm, joints %.1f mm'%(moved.max()*10,joint*10),sha(fbx)[:8],flush=True)
 if __name__=='__main__':main()

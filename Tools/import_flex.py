@@ -12,6 +12,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from materials import ED,GRAPH,TOOLS,props,save as keep
 src=Path(__file__).resolve().parents[1]/'Art/Rill/ThenarFlex'
 SHAPES={f'{n}_{s}' for s in 'RL' for n in ['fist']+[f'roll_{d}_0{j}' for d in('thumb','index','middle','ring','pinky') for j in(2,3)]}
+# Shapes that move nothing in the hand without helpers, which keeps the plain thumb. Unreal drops them. flex_fit.py lists them as
+# 'empty' in Fit.json; a Fit.json from before that has these four.
+THUMB={f'roll_thumb_0{j}_{s}' for s in 'RL' for j in(2,3)}
 out='/ThenarHands/Flex';name='SK_ThenarFlex';target=out+'/'+name;BONES=(51,79)   # without and with the helpers
 hand='/ThenarHands/Hand/SK_Thenar'
 verify='-checkflex' in ue.SystemLibrary.get_command_line().lower()
@@ -69,9 +72,11 @@ for k,v in keys.items():assert cfg.get_editor_property(k)==v,k
 assert list(worn(mesh).values())==palm,worn(mesh)
 assert GRAPH.has_material_usage(palm[0],morph),'The skin must be allowed morph targets'
 part=ue.SkeletalMeshComponent();part.set_skinned_asset_and_update(mesh)
-fit=src/'Fit.json';bones=(json.loads(fit.read_text())['bones'],) if fit.exists() else BONES
+fit=src/'Fit.json';fit=json.loads(fit.read_text()) if fit.exists() else {};bones=(fit['bones'],) if fit else BONES
 assert set(bones)<=set(BONES) and part.get_num_bones() in bones,(part.get_num_bones(),bones)
 have=[str(n) for n in mesh.get_all_morph_target_names()]
-missing=sorted(q for q in SHAPES if not any(n.endswith(q) for n in have))
+empty=set(fit.get('empty',THUMB if part.get_num_bones()==51 else ()))
+assert empty<=THUMB,('Only the thumb may go without its shapes: the game needs the rest',sorted(empty))
+missing=sorted(q for q in SHAPES-empty if not any(n.endswith(q) for n in have))
 assert not missing,('Corrective shapes did not arrive',missing)
 ue.log('FLEX_OK %s, %d corrective shapes'%(target,len(have)))

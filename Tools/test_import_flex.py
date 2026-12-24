@@ -21,8 +21,8 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as temp:
         temp=Path(temp);SCRIPT=temp/'Tools/import_flex.py';art=temp/'Art/Rill/ThenarFlex'
         SCRIPT.parent.mkdir();art.mkdir(parents=True);shutil.copy(R/'Tools/import_flex.py',SCRIPT)
-        def source(data,bones=79):
-            (art/'SK_ThenarFlex.fbx').write_bytes(data);(art/'Fit.json').write_text(json.dumps(dict(fbx=hashlib.sha256(data).hexdigest(),bones=bones)))
+        def source(data,bones=79,**more):
+            (art/'SK_ThenarFlex.fbx').write_bytes(data);(art/'Fit.json').write_text(json.dumps(dict(fbx=hashlib.sha256(data).hexdigest(),bones=bones,**more)))
         source(b'hand');assets=project();did,error=run(assets);assert not error,error
         assert did['imported']==[(OUT,'ThenarFlex/SK_ThenarFlex.fbx')] and did['saved']==[BONE,OUT] and not did['autosaved'] and not did['built'],did
         assert assets[OUT].props['materials'][0].props['material_interface'].path==SKIN
@@ -43,6 +43,12 @@ if __name__=='__main__':
         # The hand without helpers has 51, and then 79 is wrong.
         source(b'hand',51);did,error=run(project(),bones=51);assert not error and did['saved']==[BONE,OUT],error
         did,error=run(project());assert isinstance(error,AssertionError)
+        # Without helpers the four thumb shapes move nothing and Unreal drops them. Any other shape has to arrive, and with helpers all do.
+        still=[n for n in SHAPES if 'thumb' not in n];Shaped.names=still;did,error=run(project(),bones=51);assert not error and did['saved']==[BONE,OUT],error
+        Shaped.names=[n for n in still if n!='fist_L'];did,error=run(project(),bones=51);assert isinstance(error,AssertionError) and 'fist_L' in str(error)
+        Shaped.names=still;source(b'hand',51,empty=[]);did,error=run(project(),bones=51);assert 'roll_thumb_02_L' in str(error)
+        source(b'hand',51,empty=['fist_L']);did,error=run(project(),bones=51);assert 'Only the thumb' in str(error)
+        source(b'hand');did,error=run(project());assert 'roll_thumb_02_L' in str(error);Shaped.names=SHAPES
         source(b'hand',60);did,error=run(project(),bones=60);assert isinstance(error,AssertionError);source(b'hand')
         Shaped.names=SHAPES[:-1];did,error=run(project());assert isinstance(error,AssertionError) and SHAPES[-1] in str(error);Shaped.names=SHAPES
         did,error=run(project(),'-CheckFlex');assert error and not did['saved']
