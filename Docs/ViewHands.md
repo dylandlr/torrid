@@ -86,6 +86,8 @@ index's end joint is bent 54 degrees, so that the finger fills the hollow the pl
 **The thumb.** Its two outer joints bend about the width of its nail, which on this hand is mostly the palm's normal: about (.38,-.35,.86)
 at the middle joint, 70 degrees away from the other fingers' axis. `Bend` therefore has a `Lean` for the thumb. The clips tuck the open
 hand's thumb under the palm, where the player sees it end on, as a short cone. `Lay` puts it beside the index with the nail in sight.
+The same share turns the little finger's knuckle 15 degrees back and closes its other two joints by 10 and 4 (`Crook`): its tip used to show
+alone under the thumb's base, and two judges took it for a lump. Checked in Blender, not yet in Unreal.
 `Aside` swings it a little further out while the fist closes (`Shutting`), so that the fingers pass it. While the fist opens the thumb
 leaves first and needs no swing; with one it looked like a thumbs-up after every run. It has to be shut by the time the hand has turned
 over, or it hangs under the fist for a frame or two after the seed and the reach. That is why `Closing` starts it at .2 and why the

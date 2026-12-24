@@ -480,12 +480,12 @@ int main()
         return int32(World.size())-1;
     };
     const int32 Base=Add("root",-1,{1,2,3});
-    int32 Wrist[2],Tip[2],Knuckle[2],Thumb[2],Index[2],IndexTip[2];
+    int32 Wrist[2],Tip[2],Knuckle[2],Thumb[2],Index[2],IndexTip[2],LittleTip[2];
     for(int S=0;S<2;++S)
     {
         const std::string E=S?"_R":"_L";const double M=S?1:-1;
         const int32 C=Add("clavicle"+E,Base,{-8,4*M,-15}),U=Add("upperarm"+E,C,{-8,18*M,-15}),L=Add("lowerarm"+E,U,{5,18*M,-40}),H=Add("hand"+E,L,{32,18*M,-40});
-        Add("twist_01"+E,L,{14,18*M,-40});Add("twist_02"+E,L,{23,18*M,-40});Add("pinky_01"+E,H,{40,14.5*M,-40});
+        Add("twist_01"+E,L,{14,18*M,-40});Add("twist_02"+E,L,{23,18*M,-40});const int32 Little=Add("pinky_01"+E,H,{40,14.5*M,-40});LittleTip[S]=Add("leaf_pinky"+E,Add("pinky_03"+E,Add("pinky_02"+E,Little,{43,14.5*M,-40}),{45,14.5*M,-40}),{47,14.5*M,-40});
         const int32 A=Add("middle_01"+E,H,{41,18*M,-40}),B=Add("middle_02"+E,A,{45,18*M,-40}),D=Add("middle_03"+E,B,{48,18*M,-40});
         Wrist[S]=H;Knuckle[S]=A;Tip[S]=Add("leaf_middle"+E,D,{50,18*M,-40});
         // The index fans out by 15 degrees towards the thumb, as on the real hand.
@@ -567,6 +567,12 @@ int main()
         CHECK(M*(O.Y-C.Y)>.8&&M*(O.Y-C.Y)>std::fabs(C.Z-O.Z));
         H=ViewHands::FArm();H.Lay=1;const FVector L=Seen(Try(H),Thumb[S]);CHECK(M*(L.Y-O.Y)>1);
         H.Lay=0;H.Fist=.1;const FVector Opens=Seen(Try(H),Thumb[S]);H.Shutting=1;CHECK(M*(Seen(Try(H),Thumb[S]).Y-O.Y)>.6&&Apart(Opens,O)<1e-9);
+    }
+    // The open hand's little finger, by the same share: its knuckle goes back and its other joints close, the same on both sides. A fist takes no part in it.
+    {
+        ViewHands::FArm H;const auto O=Try(H);H.Lay=1;const auto L=Try(H);H.Fist=1;const auto F=Try(H);H.Lay=0;const auto G=Try(H);
+        for(int S=0;S<2;++S){CHECK(Seen(L,LittleTip[S]).Z<Seen(O,LittleTip[S]).Z-.5);CHECK(Apart(Seen(F,LittleTip[S]),Seen(G,LittleTip[S]))<1e-9);CHECK(Apart(Seen(L,Tip[S]),Seen(O,Tip[S]))<1e-9);}
+        const FVector A=Seen(L,LittleTip[0]),B=Seen(L,LittleTip[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
     }
     CHECK(ViewHands::Aside(ViewHands::RestL)==1&&ViewHands::Aside(ViewHands::RestR)==0&&ViewHands::Aside(ViewHands::Sprint)==0);
     {const auto P=Try({0,0,0,0,0,0,0,1});const FVector A=Seen(P,Thumb[0]),B=Seen(P,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);}

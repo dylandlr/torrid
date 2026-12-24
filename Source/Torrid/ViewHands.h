@@ -47,7 +47,7 @@ namespace ViewHands
     struct FEye{double Right=0,Up=0,Pitch=0,Yaw=0,Roll=0,Fov=0;};
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
     // Fist is the share of the closed fist below, which replaces the clip's own fingers instead of adding to them.
-    // Lay is the share of the open hand's own thumb below, for clips that tuck the thumb under the palm.
+    // Lay is the share of the open hand's own thumb and little finger below, for clips that tuck them under the palm.
     // Finger bends each finger by itself, thumb first, in degrees on top of the rest; below zero opens. Spread fans them.
     // Shutting is 1 while the fist closes and 0 while it opens. Snug is how far the closed fist's thumb is drawn in across the fingers, 0 to 1.
     // Hilt is how far the fist is the one round a blade's handle, 0 to 1.
@@ -128,6 +128,9 @@ namespace ViewHands
         static constexpr double Pose[3][3]={{-2.5,-13.7,3.5},{-7.4,-15,5.5},{4.4,-.9,1.2}};
         return {Pose[Joint][0],Pose[Joint][1],Pose[Joint][2]};
     }
+    // The open hand's little finger, in degrees on top of the clip, by the same share. Without it its tip shows alone under the thumb's
+    // base, where the player takes it for a lump on the skin. The knuckle goes back and the other two joints close a little more.
+    inline double Crook(int Joint){static constexpr double Pose[3]={-15,10,4};return Pose[Joint];}
     // The little finger closes first and the thumb last, so that it folds over the others and not through them. The thumb must not be
     // later than this: the hand turns over while it closes, and a thumb that is still out then hangs under the fist.
     inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.2,.7):Ease(Share,.03*(4-Digit),.56+.03*(4-Digit));}
