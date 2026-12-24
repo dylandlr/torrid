@@ -154,10 +154,13 @@ struct FStormRig
             const double Size=M.Down?M.LieSize:(Lead?Home.GetScale3D().X:(.0166+.00086*(N%4)))*FMath::Lerp(1.,Grow,Deploy);
             const double WingUp=M.Down?0.:FMath::SmoothStep(0.,.07,U)*FMath::SmoothStep(0.,.07,1.-U);
             const Z Pivot(0.,0.,93.993);
-            // A resting leader clings to the bracket with its back to the street, claws where the casting's back is.
-            const auto Cast=Dock[N%2]->GetStaticMesh()->GetBounds();
-            const Z Perch(Cast.Origin.X+Cast.BoxExtent.X-Stand,0.,Pivot.Z);
-            const Z StartAt=Lead?Home.TransformPosition(Perch):Centre+Base.RotateVector(Z(-52.,(N-6)*.93,-17.+(N/2)*1.2));
+            // A resting leader clings to the roost with its back to the street: one on the copper, one on the glass of the pressure
+            // gauge. In cm from the middle of SM_Vey_Roost: how far out the surface is, how high, and how far to the side to miss the needle. Its flight starts where it always did.
+            constexpr double Skin[]={49.85,46.57},High[]={-17.,13.},Side[]={0.,3.};
+            const Z Core=Home.InverseTransformPosition(Centre);
+            const double Unit=Home.GetScale3D().X;
+            const Z Perch=Home.TransformPosition(Z(Core.X-Skin[N%2]/Unit-Stand,Core.Y+Side[N%2]/Unit,Core.Z+High[N%2]/Unit));
+            const Z StartAt=Lead?FMath::Lerp(Perch,Home.TransformPosition(Pivot),Deploy):Centre+Base.RotateVector(Z(-52.,(N-6)*.93,-17.+(N/2)*1.2));
             const Z Place=M.Down?M.LieAt:Flying?StartAt+Base.RotateVector(Path(N,U)):StartAt;
             const Z D=(Path(N,U+.002)-Path(N,U-.002)).GetSafeNormal();
             const double Bank=.43*FMath::Sin(UE_TWO_PI*U+.36)+.087*FMath::Sin(N+U*19.);
@@ -179,8 +182,8 @@ struct FStormRig
                 Pair.Key->SetRelativeLocation(FMath::Lerp(Pair.Value,Below,WingUp));
             }
             M.Body->SetRelativeTransform(FTransform(Frame,Place-Frame.RotateVector(Pivot*Size),Z(Size)));
-            // The full mesh is for the loupe. Targets in the gun test never use it.
-            if(const int Finest=Grow>1.?1:0;Finest!=M.Finest){M.Bug->OverrideMinLOD(Finest);M.Finest=Finest;}
+            // The full mesh is for the loupe. Targets in the gun test never use it, and lamplight fills their wings (M_CicadaWing, Lit).
+            if(const int Finest=Grow>1.?1:0;Finest!=M.Finest){M.Bug->OverrideMinLOD(Finest);M.Bug->SetCustomPrimitiveDataFloat(0,float(Finest));M.Finest=Finest;}
             if(M.Down)continue; // the wings stay as the shot left them
             // Unfold in the first part of the flight, beat a whole number of times, fold again at the end.
             constexpr double Open=.03;

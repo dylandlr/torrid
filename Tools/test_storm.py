@@ -36,7 +36,7 @@ start=time.time()
 subprocess.run(args,cwd=stage,check=True,timeout=300,creationflags=subprocess.CREATE_NO_WINDOW)
 s=log.read_text(errors='replace')
 assert log.stat().st_mtime>=start-1 and 'VEY swarm pass '+('0' if film else '4') in s
-assert not any(x in s for x in ['VEY swarm fail','VEY missing cicada','VEY cicada has','Fatal error','Ensure condition failed','Torrid audio could not load',': Error:'])
+assert not any(x in s for x in ['VEY swarm fail','VEY missing cicada','VEY cicada ','Fatal error','Ensure condition failed','Torrid audio could not load',': Error:'])
 assert 'VEY flight audio 10.00' in s
 assert 'TORRID NATIVE SM_Vey_Roost 50000 triangles M_Vey_Roost' in s
 if not film:

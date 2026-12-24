@@ -85,8 +85,12 @@
                 {
                     if(!M.Bug->IsVisible() || !M.Bug->IsComponentTickEnabled() || M.Body->GetRelativeTransform().ContainsNaN() ||
                        M.Bug->GetCollisionEnabled()!=ECollisionEnabled::NoCollision){Fail(TEXT("flight"));return;}
-                    if(M.Clip!=A.Clips[FStormRig::Fly].Get() || M.Bug->GetNumBones()!=56 ||
-                       M.Body->GetRelativeScale3D().X>.02001){Fail(TEXT("wings"));return;}
+                    if(M.Clip!=A.Clips[FStormRig::Fly].Get() || M.Bug->GetNumBones()!=57 || // 56 and the root Unreal adds
+                       M.Body->GetRelativeScale3D().X>.02001)
+                    {
+                        UE_LOG(LogTemp,Error,TEXT("VEY cicada %d flying %d bones %d size %.5f"),int(&M-A.Flock),M.Clip==A.Clips[FStormRig::Fly].Get(),M.Bug->GetNumBones(),M.Body->GetRelativeScale3D().X);
+                        Fail(TEXT("wings"));return;
+                    }
                     if(F==42 && &M==A.Flock)UE_LOG(LogTemp,Display,TEXT("VEY swarm 12 over %s"),T.Name);
                 }
             }

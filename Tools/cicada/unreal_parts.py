@@ -51,11 +51,16 @@ def skins():
         metal = m.channel(o, -900, 500, "b")
         m.outputs = {MP.MP_BASE_COLOR: b, MP.MP_NORMAL: n, MP.MP_ROUGHNESS: m.channel(o, -900, 380, "g"), MP.MP_METALLIC: metal}
         if name == "M_CicadaWing":      # panes are bright and not metal; lead and brass stay solid
-            props(m.asset, blend_mode=ue.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            props(m.asset, blend_mode=ue.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING,
+                  output_translucent_velocity=True)      # without it a beating wing dissolves
+            # 0 is clear glass. The gun test sets 1: a fuller pane with lamplight in it, so that a target can be seen.
+            lit = m.node("ScalarParameter", -760, -650, parameter_name="Lit", default_value=0., use_custom_primitive_data=True, primitive_data_index=0)
             grey = m.node("Desaturation", -900, -500); wire(b, grey); wire(m.node("Constant", -1050, -430, r=1.), grey, "Fraction")
             pane = m.node("SmoothStep", -600, -500, const_min=.16, const_max=.34)
             wire(m.channel(grey, -760, -500, "r"), pane, "Value")
-            see = m.binary("Multiply", -450, -500, pane, .70)
+            clear = m.node("LinearInterpolate", -600, -650, const_a=.70, const_b=.22); wire(lit, clear, "Alpha")
+            see = m.binary("Multiply", -450, -500, pane, clear)
+            m.outputs[MP.MP_EMISSIVE_COLOR] = m.binary("Multiply", -150, -800, m.binary("Multiply", -300, -800, m.rgb(-600, -850, (.42, .20, .05)), pane), lit)
             solid = m.node("OneMinus", -300, -500); wire(see, solid)
             m.outputs[MP.MP_OPACITY] = m.binary("Max", -150, -500, solid, metal)
         props(m.asset, used_with_skeletal_mesh=True)
@@ -111,5 +116,5 @@ def cicada(dest):
     save(mesh)
     for k, seconds in (("Fly", 1), ("Sing", 4), ("Spread", .5)):
         assert abs(clips[k].get_play_length() - seconds) < .01, (k, clips[k].get_play_length())
-    ue.log("CICADA_IMPORT_OK vertices " + str([tool.get_num_verts(mesh, n) for n in range(4)]))
+    ue.log("CICADA_IMPORT_OK vertices " + str([ue.get_editor_subsystem(tool).get_num_verts(mesh, n) for n in range(4)]))
     return mesh, clips
