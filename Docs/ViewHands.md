@@ -151,19 +151,10 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 
 ## The hand with real sizes
 
-`SK_ThenarFlex` (PR 25, `Docs/HandStudy.md`) has fingers 1 to 2 mm thicker. When it is installed, the arms are bound a second time with the
-`Full` angles of `Fist` and `Hilt`; with `-PlainHands`, or without the mesh, everything stays as it was. The angles are the hands branch's
-fit, except for the thumb, which was fitted again here. Deepest place where the thumb goes into a finger, on the posed skin:
-
-| Pose | Before | Now |
-| --- | --- | --- |
-| Fist at rest, index | 2.7 mm | 1.5 mm |
-| Run, index | 4.1 mm | .7 mm |
-| Blade at rest, middle finger | 2.6 mm | .8 mm |
-| Blade in a run, middle finger | 3.0 mm | 1.2 mm |
-
-The run needed its own `Snug`: the lean alone, made for the thinner hand, pressed the thumb into the index. The open hand's thumb (`Lay`)
-touches nothing and stays. Seen in Blender only, not yet built in Unreal.
+The hand dyl chose on 24 December 2026 is `SK_ThenarFlex` (PR 25, `Docs/HandStudy.md`): today's hand with corrected shapes, on the same 51 bones. It takes
+today's angles everywhere: `Fist`, its `Snug`, `Hilt`, `Lay` and `Crook`. The first two versions had thicker fingers and angles of their own;
+neither came into the game, and those angles are gone from the code. With `-PlainHands`, or without the mesh, the plain hand is drawn. Its fuller
+fingers let the running fist's thumb 4 mm into the index, against 2 mm on the plain hand; that is being looked at on the mesh. Not yet built in Unreal.
 
 ## The second set of finger motion
 

@@ -537,19 +537,6 @@ int main()
         const FVector A=Seen(Q,Thumb[0]),B=Seen(Q,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
         CHECK(ViewHands::Sprint.Snug==1&&ViewHands::RestL.Snug==0&&ViewHands::RestR.Snug==0&&ViewHands::Free(1,1,false).Snug==1);
     }
-    // SK_ThenarFlex has thicker fingers and angles of its own: a little different in every closed pose, and none without asking.
-    {
-        FViewArms Thick;CHECK(Thick.Bind(Ref,Facing,true));
-        auto Full=[&](const ViewHands::FArm& Hold){ViewHands::FView V;V.In.Still=true;V.Hold[0].Now=V.Hold[1].Now=Hold;TArray<FTransform> Pose=Ref.Rest;Thick.Place(Pose,Ref,V);return Pose;};
-        ViewHands::FArm H;for(int S=0;S<2;++S)CHECK(Apart(Seen(Full(H),Thumb[S]),Seen(Try(H),Thumb[S]))<1e-9);
-        H.Fist=1;const auto P=Full(H),Plain=Try(H);H.Snug=1;const auto Q=Full(H);
-        for(int S=0;S<2;++S)
-        {
-            const double D=Apart(Seen(P,Thumb[S]),Seen(Plain,Thumb[S]));CHECK(D>.01&&D<1.);
-            CHECK(std::fabs(Seen(Q,Thumb[S]).Y)<std::fabs(Seen(P,Thumb[S]).Y)-.5&&Apart(Seen(P,IndexTip[S]),Seen(Q,IndexTip[S]))<1e-9);
-        }
-        const FVector A=Seen(Q,Thumb[0]),B=Seen(Q,Thumb[1]);CHECK(Apart(A,{B.X,-B.Y,B.Z})<1e-9);
-    }
     // A finger bends by itself, also out of the fist, the same on both sides, and the fan takes the index towards the thumb.
     for(const double Shut:{0.,1.})
     {

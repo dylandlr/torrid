@@ -21,8 +21,8 @@ struct FViewArms
     {
         return FQuat(FVector::UpVector,FMath::DegreesToRadians(Turn))*FQuat(Hinge,-FMath::DegreesToRadians(Flex));
     }
-    // Facing turns the mesh so that the arms point ahead of the eye. Full is for the hands with real sizes, SK_ThenarFlex.
-    bool Bind(const FReferenceSkeleton& Ref,const FQuat& Facing,bool Full=false)
+    // Facing turns the mesh so that the arms point ahead of the eye.
+    bool Bind(const FReferenceSkeleton& Ref,const FQuat& Facing)
     {
         const auto& Rest=Ref.GetRefBonePose();
         Face=Facing;Across=Facing.Inverse().RotateVector(FVector::RightVector);
@@ -66,7 +66,7 @@ struct FViewArms
             const double M=Joint.Arm==1?-1.:1.;
             for(int32 Kind=0;Kind<3;++Kind)
             {
-                const ViewHands::FJointPose Part=Kind==2?ViewHands::Hilt(Joint.Digit,Joint.Knuckle,Full):ViewHands::Fist(Joint.Digit,Joint.Knuckle,Kind==1,Full);
+                const ViewHands::FJointPose Part=Kind==2?ViewHands::Hilt(Joint.Digit,Joint.Knuckle):ViewHands::Fist(Joint.Digit,Joint.Knuckle,Kind==1);
                 const FQuat Shut=Close(Joint.Hinge,Part.Flex,M*Part.Turn,Ahead,M*Part.Lean);
                 (Kind==2?Joint.Hilt:Kind==1?Joint.Snug:Joint.Fist)=(Rest[I].GetRotation()*Joint.Basis.Inverse()*Shut*Joint.Basis).GetNormalized();
             }

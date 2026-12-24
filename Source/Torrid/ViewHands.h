@@ -73,8 +73,7 @@ namespace ViewHands
     struct FJointPose{double Flex=0,Turn=0,Lean=0;};
     // Seen from behind, in a run, the thumb of this fist stands out sideways past the index. Snug, its first joint leans further back.
     // At rest the fist is seen from the thumb's side, and there the thumb has to stay up, or a dark gap opens under the index.
-    // Full is the same fist for SK_ThenarFlex, whose fingers are thicker (Tools/flex_fit.py).
-    inline FJointPose Fist(int Digit,int Joint,bool Snug=false,bool Full=false)
+    inline FJointPose Fist(int Digit,int Joint,bool Snug=false)
     {
         static constexpr double Pose[5][3][3]=
         {
@@ -84,21 +83,11 @@ namespace ViewHands
             {{84,0,-1},{113,0,4},{50,0,0}},
             {{75,0,11},{108,0,-1},{45,0,0}},
         };
-        static constexpr double Thick[5][3][3]=
-        {
-            {{-2,8,-31},{25,-1,-7},{12,23,-13}},
-            {{81,-2,-15},{109,0,2},{53,0,0}},
-            {{84,-1,-10},{118,0,2},{56,0,0}},
-            {{84,-1,-3},{114,0,3},{51,0,0}},
-            {{75,-2,9},{109,0,-2},{45,0,0}},
-        };
-        const double* P=(Full?Thick:Pose)[Digit][Joint];
-        if(!Snug||Digit!=0||Joint!=0)return {P[0],P[1],P[2]};
-        // The thicker thumb also has to swing out a little on its way back, or it sinks 4 mm into the index.
-        return Full?FJointPose{P[0]+3,P[1]-6,P[2]-19}:FJointPose{P[0],P[1],P[2]-18};
+        const double* P=Pose[Digit][Joint];
+        return {P[0],P[1],Snug&&Digit==0&&Joint==0?P[2]-18:P[2]};
     }
     // The right hand closed round a handle 2.7 cm thick and 3.4 cm deep. Fitted on the same skin by Tools/fit_grip.py, axes as above.
-    inline FJointPose Hilt(int Digit,int Joint,bool Full=false)
+    inline FJointPose Hilt(int Digit,int Joint)
     {
         static constexpr double Pose[5][3][3]=
         {
@@ -108,15 +97,7 @@ namespace ViewHands
             {{66,0,-1},{80,0,4},{34,0,0}},
             {{60,0,9},{69,0,-1},{30,0,0}},
         };
-        static constexpr double Thick[5][3][3]=
-        {
-            {{9,-1,-47},{32,-6,-9},{11,24,-12}},
-            {{53,2,-14},{66,0,2},{43,0,0}},
-            {{67,1,-7},{81,0,3},{40,0,0}},
-            {{67,0,-1},{78,0,4},{34,0,0}},
-            {{59,0,10},{63,0,-1},{30,0,0}},
-        };
-        const double* P=(Full?Thick:Pose)[Digit][Joint];
+        const double* P=Pose[Digit][Joint];
         return {P[0],P[1],P[2]};
     }
     // Where that handle's middle lies from the wrist, with the open hand ahead and its palm up: ahead, right, up in cm. Then the way the

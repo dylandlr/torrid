@@ -370,8 +370,6 @@ struct FViewer
 #endif
 #ifdef TORRID_FLEX
         if(Rigger.Active)Flex.Begin(P,Rig);
-        // The thicker fingers of SK_ThenarFlex close at angles of their own.
-        if(Flex.Worn.IsValid()&&!Arms.Bind(Ref,Facing,true))UE_LOG(LogTemp,Error,TEXT("VIEW HANDS arms not bound for SK_ThenarFlex"));
 #endif
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
