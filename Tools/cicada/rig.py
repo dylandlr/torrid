@@ -278,7 +278,7 @@ def bake(bones, axes, clip, name, frames, scale=1):
     return action
 
 
-def export(bones, body, clips, out):
+def export(bones, body, clips, out, level=0):
     """One FBX with the mesh, then one for each clip. The scene is in centimetres, as Unreal is."""
     s = bpy.context.scene
     s.unit_settings.system, s.unit_settings.scale_length = "METRIC", .01
@@ -291,7 +291,9 @@ def export(bones, body, clips, out):
     bones.animation_data.action = None
     for p in bones.pose.bones:
         p.matrix_basis = Matrix()
-    bpy.ops.export_scene.fbx(filepath=f"{out}/SK_Cicada.fbx", bake_anim=False, **same)
+    bpy.ops.export_scene.fbx(filepath=f"{out}/SK_Cicada{f'_LOD{level}' if level else ''}.fbx", bake_anim=False, **same)
+    if level:      # the clips are the same for every level
+        return
     body.select_set(False)
     for a in clips:
         bones.animation_data.action = a

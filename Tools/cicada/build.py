@@ -6,7 +6,7 @@ insect's left, +Z is up.
 """
 import math, os, sys
 from pathlib import Path
-import bpy
+import bmesh, bpy
 sys.path.insert(0, str(Path(__file__).parent))
 import works, rig
 from mathutils import Matrix, Vector as V
@@ -24,6 +24,13 @@ FACES = {"head": 60000, "chest": 45000, "back_plate": 14000, "belly_ring": 26000
          "front_thigh": 9000, "belly_flap": 7000, "front_shin": 11000, "thigh": 6000, "shin": 11000}
 if "export" in sys.argv:      # about half as heavy for the game
     FACES = {k: v // 2 for k, v in FACES.items()}
+LEVEL = int(sys.argv[sys.argv.index("lod") + 1]) if "lod" in sys.argv else 0      # 0 is the full model, 3 the lightest
+SHARE = (1, .155, .053, .0128)[LEVEL]
+INSIDE = ("muscle_up", "muscle_long", "guide", "valve", "trip_rod", "belly_wall", "steam_pipe", "control_rod", "pump_rods", "rocker")
+SMALL = INSIDE + ("gut", "eardrum", "vents", "fold", "iris", "pump", "muscle_sing", "eye_glass", "eye_water", "hind_socket", "tank_glass")
+GONE = ((), INSIDE, SMALL, SMALL + ("hip", "sound_chamber"))[LEVEL]
+if LEVEL:
+    FACES = {k: max(int(v / 2 * SHARE), 40) for k, v in FACES.items()}
 meshes = {}
 pivots = {}       # piece name -> (pivot, axis) in build space
 
@@ -40,6 +47,26 @@ def frame(x=None, y=None, z=None):
     return Matrix(out).transposed()
 
 
+def weld(mesh):
+    b = bmesh.new(); b.from_mesh(mesh)
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5)
+    b.to_mesh(mesh); b.free()
+
+
+def lighten():
+    """Thin the exact parts and empty the ones nobody can see at this distance. Every bone stays, so all levels share the clips."""
+    for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+        if o.name.startswith(GONE):
+            b = bmesh.new(); b.to_mesh(o.data); b.free()
+        elif not o.data.materials[0].name.replace("M_Cicada_", "").islower():      # the fal pieces are thin already
+            weld(o.data)
+            bpy.context.view_layer.objects.active = o
+            thin = o.modifiers.new("thin", "DECIMATE"); thin.ratio = max(SHARE * 1.3, .03)
+            bpy.ops.object.modifier_apply(modifier=thin.name)
+        if len(o.data.polygons):
+            o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+
+
 def source(name):
     if name not in meshes:
         before = set(bpy.data.objects)
@@ -48,6 +75,8 @@ def source(name):
         ob = next(o for o in new if o.type == "MESH")
         ob.data.transform(ob.matrix_world)
         ob.parent, ob.matrix_world = None, Matrix()
+        if LEVEL:      # close the texture seams first, or thinning opens cracks along them
+            weld(ob.data)
         many = len(ob.data.polygons)
         if many > FACES[name]:
             bpy.context.view_layer.objects.active = ob
@@ -296,9 +325,12 @@ if __name__ == "__main__":
         open_side()
         for o in [o for o in bpy.data.objects if o.hide_render]:
             bpy.data.objects.remove(o)
+    if LEVEL:
+        args = [a for i, a in enumerate(args) if a != "lod" and args[i - 1] != "lod"]
+        lighten()
     rig.one_skin()
     size = 200 / 45.3 if "export" in args else 1      # the game keeps its cicadas at 50 times life size and scales them down
-    if "export" in args:
+    if "export" in args or LEVEL:
         import collections
         count = collections.Counter()
         for o in bpy.data.objects:
@@ -308,7 +340,7 @@ if __name__ == "__main__":
     bones, body, axes = rig.rig(pivots, size)
     clips = [rig.bake(bones, axes, rig.fly, "Fly", 24, size), rig.bake(bones, axes, rig.sing, "Sing", 96, size)]
     if "export" in args:
-        rig.export(bones, body, clips, out)
+        rig.export(bones, body, clips, out, LEVEL)
         sys.exit()
     stage()
     if "film" in args:      # film CLIP FRAMES VIEW TURN: one picture for each frame, the camera turning by TURN degrees
