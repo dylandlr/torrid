@@ -435,8 +435,8 @@
         auto LensAt=[&](V Q,double Yaw,double Range){const double A=FMath::DegreesToRadians(Yaw);return Q+V(FMath::Cos(A),FMath::Sin(A))*Range;};
         if(LifeWho<0)
         {
-            constexpr int Stops[]={0,2,3,8,5,1};
-            if(!LifeTick++){HallView(Stops[(LifeCut+LifeStop)%6],LifeStop/6%2);return;}
+            constexpr int LifeStops[]={0,2,3,8,5,1};
+            if(!LifeTick++){HallView(LifeStops[(LifeCut+LifeStop)%6],LifeStop/6%2);return;}
             for(int I=0;I<Pawn->Winders.Num() && LifeWho<0 && LifeTick>48;++I)
             {
                 const auto& W=Pawn->Winders[I];

@@ -713,7 +713,7 @@ void ATideHUD::BoroughHUD()
     {
         const int K=R.InReach();
         if(R.NoticeTime>0.)Ribbon(R.Notice,H-236,20,Chalk);
-        if(StoppedWinder()>=0)Ribbon(P->bPad?TEXT("X    Wind the Dryhand"):TEXT("G    Wind the Dryhand"),H-181,19,Gold);
+        if(P->StoppedWinder()>=0)Ribbon(P->bPad?TEXT("X    Wind the Dryhand"):TEXT("G    Wind the Dryhand"),H-181,19,Gold);
         else if(auto* D=R.NearCopper())Ribbon(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),H-181,19,Gold);
         else if(R.NearBell())Ribbon(P->bPad?TEXT("X    Wind the hoopoe"):TEXT("G    Wind the hoopoe"),H-181,19,Gold);
         else if(const auto* Stall=R.NearPitch())Ribbon(FString::Printf(TEXT("%s    %s    /    Read docket    %d of 4"),P->bPad?TEXT("X"):TEXT("G"),*Stall->Title,R.Impressions()),H-181,19,Gold);
