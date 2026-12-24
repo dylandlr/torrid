@@ -10,17 +10,24 @@ from pathlib import Path
 import sys,json,hashlib,shutil,wave
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
-from materials import ED,GRAPH,MP,TC,TOOLS,props,save
+from materials import ED,GRAPH,MP,TC,TOOLS,props,save as keep
 cmd=ue.SystemLibrary.get_command_line().lower()
 verify='-verifylacquer' in cmd
 NAME='Capstan' if '-capstangun' in cmd else 'Mended' if '-mendedblade' in cmd else 'BlackLacquer'
 # Overall size and tolerance, a bone no clip moves at its start and its place, cues.
 SIZE,PROBE,MUZZLE,CUE,TAKES={'BlackLacquer':(((28.8,.4),(0,6),(0,18)),'muzzle',(18,0,0),'Lacquer',6),'Capstan':(((29.5,1.5),(0,8),(0,28)),'muzzle',(7.7,0,-1.74),'Capstan',5),
                               'Mended':(((51.5,.4),(0,6),(0,8)),'frame',(-7,0,0),None,0)}[NAME]
-dest=mat.DEST='/Game/Workshop/Armoury/'+NAME
+# The blade lives in a plugin: Content is a link to the main checkout where it is built, so nothing of it may go to /Game.
+PLUGIN='/ThenarHands/' if NAME=='Mended' else None
+dest=mat.DEST=PLUGIN+NAME if PLUGIN else '/Game/Workshop/Armoury/'+NAME
+def save(asset):
+    if PLUGIN and not asset.get_path_name().startswith(PLUGIN):raise RuntimeError('Refused to save '+asset.get_path_name())
+    keep(asset)
+mat.save=save                                               # materials.py saves through its own name
 base=mat.ART/'Armoury'/NAME
 man=json.loads((base/(NAME+'.json')).read_text())
-if not verify and not ED.does_directory_exist(dest):ED.make_directory(dest)
+if not verify and not ED.does_directory_exist(dest) and not ED.make_directory(dest) and PLUGIN:raise RuntimeError('The ThenarHands plugin is not mounted')
+if PLUGIN:ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands','/Game/Court'],True)      # a commandlet may not have scanned them yet
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
