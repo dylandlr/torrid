@@ -49,3 +49,26 @@
 {"id": "s1_f_enamel_street", "request_id": "01a2aa71-2110-73c0-adb3-3f027cafd674", "cost": -0.016996401000000008, "state": "done", "usage": {"input_tokens": 258, "output_text_tokens": 2609, "output_image_tokens": 1120, "cost": 0.063003599}}
 {"id": "s1_f_enamel_machine", "request_id": "01a2aa71-7bcc-7420-b074-859dc2979a62", "cost": 0.08, "state": "submitted"}
 {"id": "s1_f_enamel_machine", "request_id": "01a2aa71-7bcc-7420-b074-859dc2979a62", "cost": -0.019572717000000003, "state": "done", "usage": {"input_tokens": 258, "output_text_tokens": 2317, "output_image_tokens": 1120, "cost": 0.060427283}}
+{"id": "s2_a_draw_face", "request_id": "01a2aa75-71dd-7970-a1db-abafcc223852", "cost": 0.08, "state": "submitted"}
+{"id": "s2_a_draw_face", "request_id": "01a2aa75-71dd-7970-a1db-abafcc223852", "cost": -0.017711067000000004, "state": "done", "usage": {"input_tokens": 263, "output_text_tokens": 2527, "output_image_tokens": 1120, "cost": 0.062288933}}
+{"id": "s2_a_draw_street", "request_id": "01a2aa75-cd66-7ee3-9ba8-42c7c555d60c", "cost": 0.08, "state": "submitted"}
+{"id": "s2_a_draw_street", "request_id": "01a2aa75-cd66-7ee3-9ba8-42c7c555d60c", "cost": -0.012041393999999997, "state": "done", "usage": {"input_tokens": 241, "output_text_tokens": 3174, "output_image_tokens": 1120, "cost": 0.067958606}}
+{"id": "s2_a_draw_machine", "request_id": "01a2aa76-3495-7172-a13a-d248a948f575", "cost": 0.08, "state": "submitted"}
+{"id": "s2_a_draw_machine", "request_id": "01a2aa76-3495-7172-a13a-d248a948f575", "cost": -0.008438082, "state": "done", "usage": {"input_tokens": 243, "output_text_tokens": 3582, "output_image_tokens": 1120, "cost": 0.071561918}}
+{"id": "s2_b_plane_face", "request_id": "01a2aa76-becf-79a3-9ded-1e6d9e497872", "cost": 0.08, "state": "submitted"}
+{"id": "s2_b_plane_face", "request_id": "01a2aa76-becf-79a3-9ded-1e6d9e497872", "cost": -0.007552311000000006, "state": "done", "usage": {"input_tokens": 340, "output_text_tokens": 3663, "output_image_tokens": 1120, "cost": 0.072447689}}
+{"id": "s2_b_plane_street", "request_id": "01a2aa77-33f5-7641-ae97-0fb5ec0c8bb1", "cost": 0.08, "state": "submitted"}
+{"id": "s2_b_plane_street", "request_id": "01a2aa77-33f5-7641-ae97-0fb5ec0c8bb1", "cost": -0.012020265000000002, "state": "done", "usage": {"input_tokens": 318, "output_text_tokens": 3161, "output_image_tokens": 1120, "cost": 0.067979735}}
+{"id": "s2_b_plane_machine", "request_id": "01a2aa77-9bf2-76d0-b8d5-27b876d59319", "cost": 0.08, "state": "submitted"}
+{"id": "s2_b_plane_machine", "request_id": "01a2aa77-9bf2-76d0-b8d5-27b876d59319", "cost": -0.004093683000000001, "state": "done", "usage": {"input_tokens": 320, "output_text_tokens": 4059, "output_image_tokens": 1120, "cost": 0.075906317}}
+{"id": "s2_c_tar_face", "request_id": "01a2aa78-1fb7-7983-a35a-0c4facebaa33", "cost": 0.08, "state": "submitted"}
+{"id": "s2_c_tar_face", "request_id": "01a2aa78-1fb7-7983-a35a-0c4facebaa33", "cost": -0.015985370999999998, "state": "done", "usage": {"input_tokens": 401, "output_text_tokens": 2695, "output_image_tokens": 1120, "cost": 0.064014629}}
+{"id": "s2_c_tar_street", "request_id": "01a2aa78-79b9-7cd2-a704-2ab1a5595a16", "cost": 0.08, "state": "submitted"}
+{"id": "s2_c_tar_street", "request_id": "01a2aa78-79b9-7cd2-a704-2ab1a5595a16", "cost": -0.020070408000000005, "state": "done", "usage": {"input_tokens": 381, "output_text_tokens": 2236, "output_image_tokens": 1120, "cost": 0.059929592}}
+{"id": "s2_c_tar_machine", "request_id": "01a2aa78-d3ca-7912-81a4-bcff410ddba2", "cost": 0.08, "state": "submitted"}
+{"id": "s2_c_tar_machine", "request_id": "01a2aa78-d3ca-7912-81a4-bcff410ddba2", "cost": -0.012708503999999995, "state": "done", "usage": {"input_tokens": 393, "output_text_tokens": 3068, "output_image_tokens": 1120, "cost": 0.067291496}}
+{"id": "s2_d_enamel_face", "request_id": "01a2aa79-3b27-75b0-a3ce-84e3821bc0c2", "cost": 0.08, "state": "submitted"}
+{"id": "s2_d_enamel_face", "request_id": "01a2aa79-3b27-75b0-a3ce-84e3821bc0c2", "cost": -0.015173594999999998, "state": "done", "usage": {"input_tokens": 301, "output_text_tokens": 2807, "output_image_tokens": 1120, "cost": 0.064826405}}
+{"id": "s2_d_enamel_street", "request_id": "01a2aa79-a2f0-7220-8cfc-6302111ab2f9", "cost": 0.08, "state": "submitted"}
+{"id": "s2_d_enamel_street", "request_id": "01a2aa79-a2f0-7220-8cfc-6302111ab2f9", "cost": -0.005741796000000007, "state": "done", "usage": {"input_tokens": 281, "output_text_tokens": 3880, "output_image_tokens": 1120, "cost": 0.074258204}}
+{"id": "s2_d_enamel_machine", "request_id": "01a2aa7a-4fa5-7af1-a2ce-ea28ff6d670e", "cost": 0.08, "state": "submitted"}
