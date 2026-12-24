@@ -31,7 +31,7 @@ The 288 bones are on a skeleton of the sleeve's own. The visible sleeve follows 
 | `test_import_arm.py` | pass |
 | Solver time, both arms, one frame at 60 a second, cloud CPU | about 0.4 ms |
 | The frame on which the hands appear again | about 2 ms, and about 16 ms the first time |
-| The open upper end, from the player's eye: 11 clips while standing, walking, running, strafing, backing and looking around, every third frame, both arms (2,034 views, Blender, bare hands, no walls) | never in the picture; the nearest is 2.2 half-screens outside it, in `examine` at a run |
+| The open upper end, from the player's eye: 11 clips while standing, walking, running, strafing, backing and looking around, every third frame, both arms (2,034 views, Blender, bare hands), then all of it again with a wall 2 cm from each hand | never in the picture; the nearest is 2.2 half-screens outside it, or 2.0 at the walls, both in `examine` at a run |
 | Longest gap between cloth rings with the left arm carried out and swung in front of the camera | 3.34 cm, no tear |
 | Unreal, 24 December: walk, run and seed, new mesh | follows the arm, no skin through it, no errors in the log |
 
