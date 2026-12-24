@@ -7,6 +7,9 @@
 #include "InputKeyEventArgs.h"
 #include "ImageUtils.h"
 #include "Engine/GameViewportClient.h"
+#include "RenderTimer.h"
+#include "DynamicRHI.h"
+#include "HAL/PlatformMemory.h"
 #endif
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
@@ -1324,7 +1327,7 @@ struct FRun
         }
         if(Floor==102)Room.Yaw=149;
         if(Floor==103)Room.Yaw=31;
-        for(auto& Pair:Pawn->Shapes)if(Pair.Key.StartsWith(TEXT("Pil")) && Pair.Value->IsVisible())Pair.Value->SetVisibility(false);
+        Pawn->HideWalkers();
         In=Room.Spawn;Look=FRotator(-3,Room.Yaw,0);
         CamMove=V::ZeroVector;
     }

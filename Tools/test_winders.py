@@ -1,0 +1,53 @@
+"""Check Winders.tide (dryhand.py pack) against the residents it dresses and the numbers the game shares with it.
+
+  python -B Tools/test_winders.py [CONTENT_FOLDER]
+"""
+import re, struct, sys, zlib
+from pathlib import Path
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+BODY = {'H', 'T', 'Skirt', 'Key'} | {s+k for s in 'LR' for k in ('U', 'L', 'A', 'Toe', 'B', 'F', 'W')}
+
+
+def packet(path):
+    parts = {}
+    with path.open('rb') as f:
+        sig, n = struct.unpack('<4si', f.read(8))
+        assert sig == b'VEY1' and 0 < n <= 1200, 'Court::Load refuses this packet'
+        for _ in range(n):
+            name, style, x, y, z, raw, packed = struct.unpack('<16si3fii', f.read(40))
+            v = np.frombuffer(zlib.decompress(f.read(packed)), '<f4').reshape(-1, 18)
+            assert raw == v.nbytes and raw % 216 == 0 and 0 <= style <= 9 and np.isfinite(v).all(), name
+            parts.setdefault(name.rstrip(b'\0').decode(), []).append((style, (x, y, z), v))
+        assert not f.read(1)
+    return parts
+
+
+def check(content):
+    cpp, tool = (ROOT/'Source/Torrid/Citizens.cpp').read_text(), (ROOT/'Tools/dryhand.py').read_text()
+    up = float(re.search(r'^KEY_UP = ([\d.]+)', tool, re.M)[1])
+    game = float(re.search(r'Put\(TEXT\("Key"\),Root\+Torso\.RotateVector\(FVector\(0,0,([\d.]+)\)\)', cpp)[1])
+    assert up == game, f'the key turns at {up} on the model and {game} in the game'
+    w, people = packet(content/'Models/Winders.tide'), packet(content/'Models/Citizens.tide')
+    assert set(w) == {'Dry'+k for k in BODY} | {f'Win{i}Job' for i in range(22)}, set(w) ^ {'Dry'+k for k in BODY}
+    total = 0
+    for k in BODY:
+        assert len(w['Dry'+k]) == 1 and w['Dry'+k][0][:2] == (9, (0, 0, 0)), k
+        v = w['Dry'+k][0][2]; total += len(v)//3; t = v.reshape(-1, 3, 18)
+        assert abs(np.linalg.norm(v[:, 3:6], axis=1)-1).max() < .01 and v[:, 9:11].min() >= 0 and v[:, 9:11].max() <= 1, k
+        c = np.cross(t[:, 1, :3]-t[:, 0, :3], t[:, 2, :3]-t[:, 0, :3]); d = (c*t[:, :, 3:6].sum(1)).sum(1)
+        assert (d < 0).mean() > .97, (k, 'wound the wrong way', (d < 0).mean())
+        assert 0 <= v[:, 17].min() and v[:, 17].max() <= 1 and (k in ('T', 'Skirt') or not v[:, 17].any()), (k, 'dye')
+    # The coat may only part where it does not swing yet: every rim corner of the skirt is at rest height or above.
+    rim = {tuple(p) for p in w['DryT'][0][2][:, :3].round(3)} & {tuple(p) for p in w['DrySkirt'][0][2][:, :3].round(3)}
+    assert rim and min(p[2] for p in rim) >= 5., 'the coat would tear at the waist'
+    reach = np.hypot(*w['DryKey'][0][2][:, 1:3].T).max()
+    assert 12 < reach < 16, ('key', reach)
+    for i in range(22):
+        a, b = w[f'Win{i}Job'], people[f'Pil{i}Job']
+        assert len(a) == len(b) and all(p[:2] == q[:2] and np.array_equal(p[2], q[2]) for p, q in zip(a, b)), (i, 'carries something else')
+    print('PASS one Dryhand of', total, 'triangles for 22 walkers, each with their own work')
+
+
+if __name__ == '__main__': check(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT/'Content')

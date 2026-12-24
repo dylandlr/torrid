@@ -1,0 +1,41 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "The attached picture shows the current game model from behind and from the front. Use it ONLY for body proportions, joint positions, human height of 178 cm, the wind-up key between the shoulder blades and the idea of old clothes worn over clockwork. Redesign everything else. Do not copy its simple shapes.\n\nWho this is: a DRYHAND, a humanoid wind-up servant in a drowned, thirsty harbour city. It was built BEFORE the war, and before the discovery that made steam a hundred times stronger. Steam engines of that time drank too much water, so this machine has no boiler, no pipes, no gauges for steam, no glowing tubes and no fuel at all. A great coiled mainspring in its chest does all the work. It is decades old now, repaired many times by hand, still at work in the street. People wind it from behind with a large key: two round rings side by side on one stem, set in a round service plate in the middle of its upper back. It cannot reach the key itself.\n\nEngineering that must be readable: ball and hinge joints at neck, shoulders, elbows, wrists, hips, knees and ankles, all able to walk like a stiff person; five-fingered hands that can carry a parcel; a calm, unthreatening face with two lenses for eyes and a small slotted mouthpiece of brass reeds that hums its answers. Slim enough to pass through a house door. Every part has a job: no loose gears glued on, no clock faces for decoration.\n\nImage: a loose early design SKETCH on one sheet of warm off-white paper, drawn by a veteran film concept artist in soft graphite and brown ink with one thin wash of watercolour, visible construction lines, confident and unfinished. Exactly three drawings of the same single design: full body front view at the left, full body back view in the middle with the key clearly visible, both the same height, head to foot with margin; at the right a larger study of the head and shoulders seen three-quarters from behind, showing the key in its plate. Original design, not from any existing game, film or toy. No text, no letters, no numbers, no arrows, no logo, no signature, no border.",
+ "jobs": [
+  {
+   "name": "s1_longcase",
+   "refs": [
+    "current_dryhand.jpg"
+   ],
+   "prompt": "LONGCASE. Built by clockmakers. The torso is a tall narrow case of dark oiled walnut with brass corners, like a longcase clock given a spine, and a tall narrow glazed door in the chest shows the coiled mainspring slowly opening. Limbs are turned walnut rods in brass sockets, worn pale where hands have held them. The face is a round cream enamel dial plate, blank, with two lenses and the reed mouthpiece. A threadbare porter's waistcoat hangs open around the case. Dignified, upright, old."
+  },
+  {
+   "name": "s2_cooper",
+   "refs": [
+    "current_dryhand.jpg"
+   ],
+   "prompt": "COOPER. Built by barrel makers at the dry quay. Chest and forearms are curved oak staves held by riveted iron hoops, bulging like a cask around the mainspring; some staves have been replaced with paler wood. Hands and joints are black forged iron. The head is a small copper bell with two deep-set lenses and a reed mouthpiece, under a flat cap. Rope handles are fixed at the shoulders for lifting it onto a cart. Sturdy, humble, a dock worker."
+  },
+  {
+   "name": "s3_porcelain",
+   "refs": [
+    "current_dryhand.jpg"
+   ],
+   "prompt": "SALT GLAZE. Built by the city's sanitary potters, the same people who made its basins. Body shells are thick cream glazed stoneware with fine crackle, joined by leather gussets and brass clamps; old breaks are mended with visible metal staples. The face is a smooth serene glazed mask with two lenses and a small reed mouthpiece, one cheek chipped to the dark clay. It wears a mended high-collared municipal coat with an opening cut in the back for the key. Quiet, elegant, a little eerie but kind."
+  },
+  {
+   "name": "s4_umbrella",
+   "refs": [
+    "current_dryhand.jpg"
+   ],
+   "prompt": "RIBWORK. Built by umbrella and instrument makers when metal was scarce. An open skeleton of thin blued steel ribs, like an umbrella frame, shaped into a slender human body, covered in patched oiled sailcloth that sags between the ribs and is laced up the spine; through gaps at the waist the drum of the mainspring shows. The head is a folded cloth hood over a wire frame with two brass lens barrels and a reed mouthpiece. Long careful hands. Light, tall, patient, like a heron in the rain."
+  }
+ ]
+}

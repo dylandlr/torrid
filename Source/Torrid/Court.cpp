@@ -12,8 +12,10 @@
 #include "TextureCompiler.h"
 #endif
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
 #include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "Serialization/MemoryReader.h"
 
@@ -41,6 +43,68 @@ namespace Court
         return C;
     }
 
+    // The Dryhand's cloth, dyed and faded. Linear, over the slate blue it was painted in.
+    const FLinearColor Dyes[]={{1.5f,1.6f,1.7f},{3.9f,2.2f,.7f},{3.9f,.95f,.7f},{.75f,.6f,.52f},{1.5f,2.3f,1.1f},{3.9f,3.3f,2.8f}};
+
+    // One body in the packet, 22 walkers in the street. Weld the corners once and dress everyone in the result.
+    void Dress(ATidePawn* A,const FString& Part,const TArray<float>& Buffer,UMaterialInterface* Cloth)
+    {
+        const int32 N=Buffer.Num()/18;
+        TArray<FVector> V,Normals;
+        TArray<int32> Index;
+        TArray<FVector2D> UV;
+        TArray<FProcMeshTangent> Tangents;
+        TArray<float> Dye;
+        TMultiMap<uint32,int32> Seen;
+        TArray<int32> First;
+        Index.Reserve(N);
+        for(int32 I=0;I<N;++I)
+        {
+            const float* P=Buffer.GetData()+18*I;
+            const uint32 Hash=FCrc::MemCrc32(P,72);
+            int32 Found=INDEX_NONE;
+            for(auto It=Seen.CreateConstKeyIterator(Hash);It && Found<0;++It)
+                if(!FMemory::Memcmp(P,Buffer.GetData()+18*First[It.Value()],72))Found=It.Value();
+            if(Found<0)
+            {
+                Found=V.Emplace(P[0],P[1],P[2]);
+                Normals.Emplace(P[3],P[4],P[5]);
+                Tangents.Emplace(FVector(P[6],P[7],P[8]),false);
+                UV.Emplace(P[9],P[10]);
+                Dye.Add(P[17]);
+                First.Add(I);
+                Seen.Add(Hash,Found);
+            }
+            Index.Add(Found);
+        }
+        if(Part==TEXT("Skirt"))
+        {
+            A->WinderCoat.Reset(V.Num());
+            for(int32 I=0;I<V.Num();++I)
+                A->WinderCoat.Add({V[I],Normals[I],Tangents[I].TangentX,FMath::SmoothStep(-11.,3.,V[I].X),
+                    FMath::SmoothStep(-6.,6.,V[I].Y),1.-FMath::SmoothStep(-16.,5.,V[I].Z)});
+        }
+        TArray<FLinearColor> Colors;
+        Colors.SetNum(V.Num());
+        for(int32 Who=0;Who<VeyResidents;++Who)
+        {
+            // Neighbours on the round never share a coat. Stored at quarter strength,
+            // because a vertex colour stops at one; M_Dryhand multiplies it back.
+            const FLinearColor Tint=Dyes[Who%UE_ARRAY_COUNT(Dyes)];
+            for(int32 I=0;I<V.Num();++I)Colors[I]=FMath::Lerp(FLinearColor::White,Tint,Dye[I])*.25f;
+            auto& C=A->Shapes.FindOrAdd(FString::Printf(TEXT("Win%d%s"),Who,*Part));
+            if(C)continue;
+            C=New<UProceduralMeshComponent>(A,FVector::ZeroVector);
+            C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            C->SetCanEverAffectNavigation(false);
+            C->ComponentTags.Add(TEXT("Citizen"));
+            C->SetVisibility(false);
+            C->RegisterComponent();
+            C->SetMaterial(0,Cloth);
+            C->CreateMeshSection_LinearColor(0,V,Index,Normals,UV,{},{},{},Colors,Tangents,false,false);
+        }
+    }
+
     // Blender writes independent triangle corners to retain hard normals and UV seams.
     bool Load(ATidePawn* A,bool Kit=false,const TCHAR* StreetAsset=nullptr,bool Citizen=false)
     {
@@ -58,6 +122,8 @@ namespace Court
             if (!M) return false;
             Mats.Add(M);
         }
+        // Style 9 is the Dryhand's own painted skin. Without it that packet is refused and the streets stay human.
+        if(auto* M=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Winders/M_Dryhand.M_Dryhand"),nullptr,LOAD_NoWarn|LOAD_Quiet))Mats.Add(M);
         int Total=0;
         for(int k=0;k<Parts;++k)
         {
@@ -72,6 +138,13 @@ namespace Court
             if(!FCompression::UncompressMemory(NAME_Zlib,Buffer.GetData(),Size,Data.GetData()+In.Tell(),Packed)) return false;
             In.Seek(In.Tell()+Packed);
             FString Key(ANSI_TO_TCHAR(Id));
+            if(Style==9)
+            {
+                if(!Key.RemoveFromStart(TEXT("Dry")))return false;
+                Dress(A,Key,Buffer,Mats[Style]);
+                Total+=Size/216;
+                continue;
+            }
             auto& C=A->Shapes.FindOrAdd(Key);
             if(!C)
             {
@@ -130,6 +203,24 @@ bool ATidePawn::LoadStreets()
     return Court::Load(this,false,TEXT("Models/Streets.tide")) &&
            Court::Load(this,false,TEXT("Models/Citizens.tide"),true) &&
            Court::Load(this,false,TEXT("Models/Waterfolk.tide"),true);
+}
+
+void ATidePawn::LoadWinders()
+{
+    // Twenty-two Dryhands that only Greater Vey needs, so read them on the first visit.
+    // -HumanStreets keeps the old walkers, and so does a build without the packet.
+    if(bWindersTried)return;
+    bWindersTried=true;
+    if(FParse::Param(FCommandLine::Get(),TEXT("HumanStreets")))return;
+    const double Start=FPlatformTime::Seconds();
+    const uint64 Before=FPlatformMemory::GetStats().UsedPhysical;
+    bWinders=Court::Load(this,false,TEXT("Models/Winders.tide"),true);
+    for(int32 I=0;I<VeyResidents && bWinders;++I)
+        bWinders=Shapes.Contains(FString::Printf(TEXT("Win%dT"),I)) && Shapes.Contains(FString::Printf(TEXT("Win%dKey"),I));
+    bWinders=bWinders && !WinderCoat.IsEmpty();
+    UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS %s"),bWinders?TEXT("loaded 22"):TEXT("missing, the streets stay human"));
+    UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS took %.2f s and %.0f MB"),FPlatformTime::Seconds()-Start,
+        (double(FPlatformMemory::GetStats().UsedPhysical)-double(Before))/1048576.);
 }
 
 void ATidePawn::InitCourt()

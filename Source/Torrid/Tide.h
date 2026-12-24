@@ -210,6 +210,15 @@ public:
     FRoundPose SampleRound(int32 Id,double Time) const;
     bool VisibleAcrossStreet(FVector Spot) const;
     TArray<TArray<FVector>> StreetHandBind;
+    // Greater Vey's nameless walkers are automata. Named people stay human.
+    // One body for all 22; the coat below the waist swings with the thighs.
+    struct FCoatPoint {FVector P,N,T;double Fore,Side,Down;};
+    TArray<FCoatPoint> WinderCoat;
+    TArray<float> WinderKey,WinderKeyGoal;
+    bool bWinders=false,bWindersTried=false;
+    void LoadWinders();
+    void HideWalkers(bool Humans=true);
+    FString WalkerId(int32 I) const;
     TArray<TArray<FVector>> CastRest;
     bool bCity=false, bCityBuilt=false, bCityLit=false;
     TArray<FHouseFloor> Uppers,Landings;
