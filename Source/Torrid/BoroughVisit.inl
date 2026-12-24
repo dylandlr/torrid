@@ -20,12 +20,15 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
             const bool Ground=Plain==TEXT("M_Dust_Setts") || Plain==TEXT("M_Dust_Flags");
             UMaterialInterface* M=nullptr;
             if(Wall && !PlainWalls){const FString V=Plain+TEXT("_Worn");M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,*V,*V));Worn+=M!=nullptr;}
+            // Granite and crag (the stalls, kerbs and street furniture) are weathered too; their worn finishes sit with
+            // the Sirocco ones, built from the Court textures.
+            if((Plain==TEXT("M_Granite") || Plain==TEXT("M_Crag")) && !PlainWalls){const FString V=Plain+TEXT("_Worn");M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Sirocco/%s.%s"),*V,*V));Worn+=M!=nullptr;}
             if(Ground && WetStreets){const FString V=Plain+TEXT("_Wet");M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,*V,*V));Wet+=M!=nullptr;}
             if(!M)M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,Name,Name));
             if(!M){BoroughMaterials.Reset();return;}
             BoroughMaterials.Add(M);
         }
-        UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO finishes: %d of 5 walls weathered, %d of 2 grounds wet"),Worn,Wet);
+        UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO finishes: %d of 7 walls and stones weathered, %d of 2 grounds wet"),Worn,Wet);
     }
     UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
     if(!bCityBuilt)bCityBuilt=LoadStreets();

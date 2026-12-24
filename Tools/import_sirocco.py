@@ -77,6 +77,34 @@ for r in rows:
     # as they were: the game loads the worn walls unless -PlainWalls, and the wet street only with -WetStreets.
     if name in WALLS:build(target+'_Worn',r,maps,False,True)
     if name in GROUND:build(target+'_Wet',r,maps,True,False)
+# Granite and crag carry most of the market's stalls, kerbs and street furniture (P.Box sections 7 and 6), so they
+# are weathered too: M_Granite_Worn and M_Crag_Worn here, from the Court textures as they are (loaded, never saved).
+def court_worn(key):
+    stem,mean,strength_=mat.SURFACES[key]
+    def court(suffix):
+        t=ED.load_asset('/Game/Court/'+stem+'_'+suffix+'_2k')
+        assert isinstance(t,ue.Texture2D),stem+'_'+suffix
+        return t
+    maps=[court(x) for x in ('diff','rough','nor_dx')]
+    target='M_'+key+'_Worn'
+    if not verify:
+        m=mat.Material(target)
+        color,grain,normal=[m.node('TextureSample',-1410,y,texture=t,const_coordinate=0) for y,t in zip((-630,290,650),maps)]
+        tint=m.node('VertexColor',-730,-230)
+        normalized=m.binary('Divide',-1120,-490,color,m.rgb(-1410,-335,mean))
+        pattern=m.node('LinearInterpolate',-885,-487,const_a=1.,const_alpha=strength_)
+        wire(normalized,pattern,'B')
+        clamped=m.node('Saturate',-228,-368);wire(m.binary('Multiply',-495,-368,tint,pattern),clamped)
+        pbr=m.node('TextureCoordinate',-1410,74,coordinate_index=1)
+        rough=m.binary('LinearInterpolate',-700,235,m.channel(pbr,-1080,190,'r'),m.channel(grain,-1080,390,'r'),const_alpha=.29)
+        glow=m.binary('Multiply',-331,414,tint,m.channel(m.node('TextureCoordinate',-1100,575,coordinate_index=2),-795,570,'r'))
+        m.outputs={MP.MP_BASE_COLOR:clamped,MP.MP_ROUGHNESS:rough,MP.MP_METALLIC:m.channel(pbr,-855,32,'g'),
+                   MP.MP_NORMAL:normal,MP.MP_EMISSIVE_COLOR:glow}
+        # No occlusion map on the Court sources: the rough map's dark grain stands in for the crevices.
+        wear.wear(m,paving.read('Lime_B'),m.channel(grain,-1080,470,'r'),chips=False,strength=strength)
+        m.commit()
+    check(target,maps+[paving.read('Lime_B')],[MP.MP_BASE_COLOR,MP.MP_NORMAL,MP.MP_ROUGHNESS,MP.MP_METALLIC,MP.MP_EMISSIVE_COLOR])
+for key in ('Granite','Crag'):court_worn(key)
 for name in ([] if finish_only else ['Kite','Well','Shell','Spire']):
     t=tex(name,TC.TC_BC7)
     target='M_Dust_'+name
