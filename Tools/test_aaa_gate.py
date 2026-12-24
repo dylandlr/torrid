@@ -3942,6 +3942,68 @@ class RefuteRound12(R11Fixture):
                     g.cart_roll_r11(code, g.porter_consts(code), g.source_texts(r), r.text(g.BOROUGH), held_start=g.porter_read_r12(code))
 
 
+_FLOOR_OLD = """    FTransform PorterGround(double X,double Y,double Yaw)const
+    {
+        const V Q=PorterCentre+PorterAxis*X+Left(PorterAxis)*Y;
+        return PorterPlace(X,Y,Yaw,Height(Q)-Height(PorterCentre));
+    }"""
+_FLOOR_NEW = """    // Inside a block's kerbs the paving stands 0.14 m above the grade, as the player's floor does (RiggerFloorZ): with
+    // the grade alone her feet and the cart's wheels sank a seventh of a metre into the court, a fifth of each wheel
+    // (round 14's cart-roll stills, 110 and 111 s).
+    double PorterFloor(const V& Q)const{return Height(Q)+(OnWalk(Q)?.14:0.);}
+    FTransform PorterGround(double X,double Y,double Yaw)const
+    {
+        const V Q=PorterCentre+PorterAxis*X+Left(PorterAxis)*Y;
+        return PorterPlace(X,Y,Yaw,PorterFloor(Q)-Height(PorterCentre));
+    }"""
+_SHAFT_OLD = "            P.Beam({S*.3,-.75,.74},{S*.3,-1.5,.98},.03,Oak);"
+_SHAFT_NEW = ("            // The shafts splay to 0.41 m at the handles (0.44 m with their radius, the wheels' reach), so she stands\n"
+              "            // between them: at 0.3 m they passed through her skirt (round 14's cart-roll stills).\n"
+              "            P.Beam({S*.3,-.75,.74},{S*.41,-1.5,.98},.03,Oak);")
+_BAR_OLD = "        P.Beam({-.3,-1.5,.98},{.3,-1.5,.98},.03,Oak);"
+_BAR_NEW = "        P.Beam({-.41,-1.5,.98},{.41,-1.5,.98},.03,Oak);"
+
+
+class RefuteRound13(R11Fixture):
+    """Gate round 13: 3eab9cc draws her and the cart at the paving's height (PorterFloor) and splays the cart's shafts.
+    Built on d14bf47's files (RefuteRound12's edit) with those edits, which are all Porter.inl changed between them."""
+
+    def setUp(self):
+        super().setUp()
+        self.floor()
+
+    def floor(self, height=".14", splay=".41"):
+        self.edit(g.PORTER, _HELD_START_OLD, _HELD_START_NEW)
+        self.edit(g.PORTER, _FLOOR_OLD, _FLOOR_NEW.replace("?.14:", f"?{height}:"))
+        self.edit(g.PORTER, _SHAFT_OLD, _SHAFT_NEW.replace("S*.41", f"S*{splay}"))
+        self.edit(g.PORTER, _BAR_OLD, _BAR_NEW.replace(".41", splay))
+
+    def test_reads_the_paving_floor(self):
+        r = self.repo()
+        code = g.blank(r.text(g.PORTER))
+        self.assertTrue(g.porter_read_r13(code))
+        self.assertEqual(g.porter_read_name(code), "the paving-floor tip (3eab9cc)")
+        self.assertEqual(g.porter_pins(r), [])
+        g.ground_r8(code)  # does not raise
+
+    def test_ch12_and_sy09_parse(self):
+        for fn in (g.ch12, g.sy09):
+            with self.subTest(fn.__name__):
+                self.assertNotEqual(self.verdict(fn).measured, "evidence unparseable")
+        self.assertIn("Since 3eab9cc she and the cart stand at the paving's height", self.verdict(g.ch12).notes)
+
+    def test_breaks_of_the_floor(self):
+        # A floor that is not the player's (another height), or shafts outside CartGap's footprint, must not pass.
+        self.fresh()
+        self.floor(height=".2")
+        with self.assertRaises(g.Unparsed):
+            g.ground_r8(g.blank(self.repo().text(g.PORTER)))
+        self.fresh()
+        self.floor(splay=".45")
+        self.assertNotEqual(g.porter_pins(self.repo()), [])
+        self.assertEqual(self.verdict(g.sy09).measured, "evidence unparseable")
+
+
 class RefuteRound11(R11Fixture):
     """Gate round 11: cdaf43d, e19a818 and 0c2b142 (the held roll drops its solid, the re-read ways leave the cart's own solid
     out, CartSignRead, CartRollClear 0.32 m), re-read by hand and re-pinned, with what they do not cover stated."""
