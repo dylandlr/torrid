@@ -10,7 +10,7 @@ A playable view over Oakum's right shoulder, with the steam gun in their own han
 | Left stick held in, then right stick pressed | The same on a pad |
 | `-ThirdPerson` | Start in it |
 
-It needs the full character, which today loads only with `-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet`. Without it F2 says so and nothing changes. It works in the streets, indoors, in the court, and in both gun tests (the street cicadas and the bell). Menus, the camera, the inventory, vehicles, the market, the vault and the deck keep first person and give the view back afterwards.
+It needs the full character. `Play Torrid.cmd` loads it when its models are on the PC, with `-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet`. With the plain player F2 says so and nothing changes. It works in the streets, indoors, in the court, and in both gun tests (the street cicadas and the bell). Menus, the camera, the inventory, vehicles, the market, the vault and the deck keep first person and give the view back afterwards.
 
 ## Rules it keeps
 
