@@ -228,6 +228,35 @@ class Fit(unittest.TestCase):
         for t in [.02 + k * .04 for k in range(15)] + [1.06 + k * .04 for k in range(14)]: check(f'reload {t:.2f} s', lambda b: b == 'clip' or b.startswith('fill'), **info['reload'](t))
 
 
+class Arms(unittest.TestCase):
+    """The arms behind both guns, SteamGun::Arm: they start at the player's shoulders, the hands stay on the gun, the wrists stay whole."""
+    CODE = r"""
+#include <cstdio>
+#include <initializer_list>
+#include "SteamPistol.h"
+using namespace SteamGun;
+int main(){for(int K:{0,4}){const FGun& G=Kit(K);double Give=0,Bone=0,Held=0,Ask=0,Aim=0,Peak=0,Jump=0;V Was[2];
+ for(int N=-1;N<=int(G.LoadSeconds()*60);++N)for(double Rise:{0.,1.}){
+  const double Load=N<0?0:G.LoadSeconds()-N/60.,T=ClipTime(G,Load);FKick R;if(N<0){R.Rise=Rise*G.KickRise;R.Back=Rise*G.KickBack;}else if(Rise>0)continue;
+  const M At=Gun(G,Load,R),Hand[]={At*G.Grip.Hand,LeftHand(G,At,{},Load)};
+  for(int S=0;S<(N<0?1:2);++S){const V (&B)[3]=S?Bind_L:Bind_R;const FArm A=Arm(B,Hand[S],!S,S?ElbowLeft:Elbow(G,Load));
+   const V Shoulder=A.Upper.At(B[0]),E=A.Lower.At(B[1]),W=A.Hand.At(B[2]),Joint=Ahead(ViewTorso::Joint(!S));
+   Give=std::fmax(Give,Size(Shoulder-Joint));Bone=std::fmax(Bone,std::fabs(Size(E-Shoulder)-Size(B[1]-B[0]))+std::fabs(Size(W-E)-Size(B[2]-B[1])));
+   Held=std::fmax(Held,Size(W-Hand[S].At(B[2]))+Size(A.Upper.At(B[1])-E)+Size(A.Twist2.At(B[2])-W));const double Q=Strain(B,A);if(N<0)(Rise>0?Peak:Aim)=Q;else if(!S||(T>=G.Take&&T<=G.Leave))Ask=std::fmax(Ask,Q);
+   if(N>0){Jump=std::fmax(Jump,Size((E-W)-Was[S]));}
+   Was[S]=E-W;}}
+ printf("give%d %.3f\nbone%d %.6f\nheld%d %.6f\nask%d %.3f\naim%d %.3f\npeak%d %.3f\njump%d %.3f\n",K,Give,K,Bone,K,Held,K,Ask,K,Aim,K,Peak,K,Jump);}}"""
+    setUpClass = Shot.__dict__['setUpClass']
+
+    def test_the_arms_hang_from_the_shoulders(self):
+        for k in (0, 4):
+            self.assertLess(self.n[f'give{k}'], 10.5, 'cm from the joint: 7 of give and what a reach carries'); self.assertLess(self.n[f'bone{k}'], 1e-4, 'a bone changed its length'); self.assertLess(self.n[f'held{k}'], 1e-4, 'a hand left the gun or a joint opened')
+
+    def test_the_wrists_stay_whole(self):
+        """As a share of what a wrist can do. The top of the pistol's kick asks for half as much again, for an instant and below the edge of the picture."""
+        for k in (0, 4): self.assertLess(self.n[f'ask{k}'], 1); self.assertLess(self.n[f'aim{k}'], 1); self.assertLess(self.n[f'peak{k}'], 1.6); self.assertLess(self.n[f'jump{k}'], 3, 'the elbow jumps between frames')
+
+
 class Model(unittest.TestCase):
     ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 7)} | {f'Equip_{i}' for i in range(7)}),
              'Capstan': ('capstan', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 21)} | {f'Equip_{i}' for i in range(21)})}
