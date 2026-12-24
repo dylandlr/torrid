@@ -3889,6 +3889,59 @@ def held_breaks():
     return out
 
 
+_HELD_START_OLD = "if(!B || !Stall || !CartClear(*Stall) || !CartWay)return;"
+_HELD_START_NEW = "if(!B || !Stall)return;\n        if(!CartClear(*Stall) || !CartWay){DropRollSolid();return;}"
+
+
+class RefuteRound12(R11Fixture):
+    """Gate round 12: d14bf47 splits ParkCart's first return so a roll held before it moves drops its solid too. Built on
+    0c2b142's files with that one edit, which is all Porter.inl changed between them."""
+
+    def setUp(self):
+        super().setUp()
+        self.edit(g.PORTER, _HELD_START_OLD, _HELD_START_NEW)
+
+    def test_reads_the_held_start(self):
+        r = self.repo()
+        code = g.blank(r.text(g.PORTER))
+        self.assertTrue(g.porter_read_r12(code))
+        self.assertEqual(g.porter_read_name(code), "the held-start tip (d14bf47)")
+        self.assertEqual(g.porter_pins(r), [])
+        roll = g.cart_roll_r11(code, g.porter_consts(code), g.source_texts(r), r.text(g.BOROUGH), held_start=True)
+        self.assertTrue(roll["held_start"])
+        # 0c2b142's read does not take the split return.
+        with self.assertRaises(g.Unparsed):
+            g.cart_roll_r11(code, g.porter_consts(code), g.source_texts(r), r.text(g.BOROUGH))
+
+    def test_sy09_drops_the_held_start_gap(self):
+        r = self.verdict(g.sy09)
+        self.assertEqual(r.verdict, g.UNKNOWN)
+        self.assertNotEqual(r.measured, "evidence unparseable")
+        self.assertIn("Since d14bf47 a roll held by ParkCart's first gate", r.notes)
+        self.assertNotIn("mid-roll holds it with its solid up", r.notes)
+        self.assertNotIn(g.TRAP_CODE_R11, r.missing)
+
+    def test_ch12_names_the_held_start(self):
+        r = self.verdict(g.ch12)
+        self.assertIn("Since d14bf47 a roll held before it moves", r.notes)
+
+    def test_breaks_of_the_held_start(self):
+        # Each keeps the shape the r12 read looks for or breaks it; none may pass the exact read.
+        for why, (old, new) in {
+                "held start keeps the solid": ("!CartWay){DropRollSolid();return;}", "!CartWay){return;}"),
+                "held start also parks": ("!CartWay){DropRollSolid();return;}", "!CartWay){DropRollSolid();PorterParked=true;return;}"),
+                "held start only on CartWay": ("if(!CartClear(*Stall) || !CartWay){", "if(!CartWay){"),
+        }.items():
+            with self.subTest(why):
+                self.fresh()
+                self.edit(g.PORTER, _HELD_START_OLD, _HELD_START_NEW)
+                self.edit(g.PORTER, old, new)
+                r = self.repo()
+                code = g.blank(r.text(g.PORTER))
+                with self.assertRaises(g.Unparsed):
+                    g.cart_roll_r11(code, g.porter_consts(code), g.source_texts(r), r.text(g.BOROUGH), held_start=g.porter_read_r12(code))
+
+
 class RefuteRound11(R11Fixture):
     """Gate round 11: cdaf43d, e19a818 and 0c2b142 (the held roll drops its solid, the re-read ways leave the cart's own solid
     out, CartSignRead, CartRollClear 0.32 m), re-read by hand and re-pinned, with what they do not cover stated."""
@@ -3903,7 +3956,7 @@ class RefuteRound11(R11Fixture):
         roll = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in hold["roll"].items()}
         self.assertEqual(roll, {"clear": .32, "near": .02, "turn": .5, "least": 2.0, "pace": .8, "step": .1, "move": .12, "turn_step": 6.75,
                                 "solid": True, "pad": .22, "corner": .311, "grid": (128, 156), "edges_on_grid": True, "held_drops": True,
-                                "cut": 156.0, "reach": 5.063, "cut_less": 145.875, "porter_clear": .45})
+                                "held_start": False, "cut": 156.0, "reach": 5.063, "cut_less": 145.875, "porter_clear": .45})
         self.assertTrue(self.read_r11())
         # The claims the read rests on: the clearance passes the padded corner; the held step drops its solid before it
         # returns; the way check leaves out the roll's own solid and a copy of the box tested.

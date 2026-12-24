@@ -1219,12 +1219,29 @@ def porter_read_r11(code):
     return porter_read_r10(code) and bool(re.search(PORTER_SIGN_READ_R11, code))
 
 
+# Gate round 12 (d14bf47): ParkCart's first return is split, so a roll held before it may move at all (CartClear, someone
+# too near the parked place, or CartWay, no way round it there) drops the roll's solid as a held step does since 0c2b142.
+# Nothing else in Porter.inl changed; every other print is round 11's. The 0c2b142 read still judges a tree of its shape.
+PORTER_HELD_START_R12 = r"if\s*\(\s*!\s*CartClear\s*\(\s*\*\s*Stall\s*\)\s*\|\|\s*!\s*CartWay\s*\)\s*\{\s*DropRollSolid\s*\(\s*\)\s*;\s*return\s*;\s*\}"
+PORTER_FILE_PINS_R12 = {**PORTER_FILE_PINS_R11, "Porter.inl (walk-check loops and constants aside)": "2bd2545f1139e41e"}
+
+
+def porter_pins_r12(r):
+    """The pieces of porter code that differ from the d14bf47 read (empty when all match)."""
+    return porter_pins_r6(r, PORTER_FILE_PINS_R12, _PORTER_NAMES_R11)
+
+
+def porter_read_r12(code):
+    """Whether blanked porter code has d14bf47's shape (0c2b142's, with a roll held before it moves dropping its solid)."""
+    return porter_read_r11(code) and bool(re.search(PORTER_HELD_START_R12, code))
+
+
 def porter_read_name(code):
     """The read a blanked Porter.inl's shape calls for, as the notes name it."""
     if re.search(PORTER_LEAVE_R7, code):
         if porter_read_r8(code):
             if porter_read_r11(code):
-                return "the round-14 held-roll tip (0c2b142)"
+                return "the held-start tip (d14bf47)" if porter_read_r12(code) else "the round-14 held-roll tip (0c2b142)"
             return "the round-14 solid-cart tip (b56a353)" if porter_read_r10(code) else "the round-14 tip"
         return "the round-11 tip"
     return "the round-10 tip" if re.search(PORTER_TIMES_R6, code) else "e22c58a"
@@ -1243,7 +1260,7 @@ def porter_pins(r):
         return ["Porter.inl (unreadable)"]
     if r7 and porter_read_r8(code):
         if porter_read_r11(code):
-            return porter_pins_r11(r)
+            return porter_pins_r12(r) if porter_read_r12(code) else porter_pins_r11(r)
         return porter_pins_r10(r) if porter_read_r10(code) else porter_pins_r8(r)
     return porter_pins_r7(r) if r7 else porter_pins_r6(r) if r6 else porter_pins_r5(r)
 
@@ -1754,6 +1771,9 @@ def ch12(r):
             if porter_read_r11(code):
                 order += ("Since 0c2b142 a held roll step drops the cart's solid and TendCartWay also re-reads a held "
                           "roll's solid; neither writes her stage, her clock or her pose. ")
+            if porter_read_r12(code):
+                order += ("Since d14bf47 a roll held before it moves (CartClear or CartWay) drops its solid too; that writes "
+                          "neither her stage, her clock nor her pose. ")
     else:
         order = (f"Code read proves the order and continuity for frames shorter than the shortest stage ({shortest:.2f} s "
                  "at these paces): TendPorter's while loop can move several stages in one tick and runs the stage-entry code (ParkCart, "
@@ -4555,6 +4575,18 @@ CORNER_OK_R11 = (
     "CartRollClear {clear:g} m is at least the solid's corner reach ({corner:.3f} m, the {pad:g} m pad on both axes), and "
     "FObstacle::Contains is strict, so no step puts its solid round a player who stood still; the parked solid is added only "
     "with the player {porter_clear:g} m clear (CartClear). ")
+# Gate round 12 (d14bf47): the first gate's hold drops the solid too, so no held roll keeps one and TRAP_CODE_R11 closes.
+_HELD_START_OLD_R11 = (
+    "A roll held by ParkCart's first gate (CartClear: "
+    "the player within PorterClear {porter_clear:g} m of the parked footprint, or CartFreesPlayer false; or CartWay 0) returns "
+    "before that, keeping the last step's solid; for a player who stands still that gate does not change during a roll (it "
+    "passed when the roll began, and Here, CartRoom and CartWay stay as they were unless the solids round the parked place "
+    "change), so in a block test a held roll is passable, but a player who walks to within PorterClear of the parked place "
+    "mid-roll holds it with its solid up. ")
+_HELD_START_R12 = (
+    "Since d14bf47 a roll held by ParkCart's first gate (CartClear: the player within PorterClear {porter_clear:g} m of the "
+    "parked footprint, or CartFreesPlayer false; or CartWay 0) drops the solid as well before it returns, so every held roll "
+    "is passable where it stands and a roll's solid stands only where the cart was drawn by a step that was not held. ")
 AFTER_LEAVE_R11 = ("a block test that also stands the player at a cart left unparked on the walk after she has gone, {missing} "
                    "(TendPorter still returns before its overlap counter at stage 6, and ParkCart rolls the cart on after she has left)")
 
@@ -4667,7 +4699,8 @@ def porter_hold_r6(code, model):
     solid = ground and porter_read_r10(code)
     roll = None
     if ground:
-        roll = (cart_roll_r11(code, k) if porter_read_r11(code) else cart_roll_r10(code, k)) if solid else cart_roll_r8(code, k)
+        roll = ((cart_roll_r11(code, k, held_start=porter_read_r12(code)) if porter_read_r11(code) else cart_roll_r10(code, k))
+                if solid else cart_roll_r8(code, k))
     else:
         req(fb(r"void ParkCart\(\)") == "if(!Cart||PorterParked)return;auto*B=Blocks.Find({-12,4});constFSpindle*Stall=MothPitch();"
             "if(!B||!Stall||!CartClear(*Stall)||!CartWay)return;PutCart(CartX,CartY,0.,true);B->Solid.Add(CartBox(*Stall));PorterParked=true;",
@@ -4883,6 +4916,10 @@ _ROLL_HELD_R10 = r"if\(RollBlocked\)return;"
 _ROLL_HELD_R11 = r"if\(RollBlocked\)\{DropRollSolid\(\);return;\}"
 _ROLL_END_R11 = _ROLL_END_R10 + r"CartSignRead=true;"
 ROLL_R11 = ROLL_R10.replace(_ROLL_HELD_R10, _ROLL_HELD_R11).replace(_ROLL_END_R10, _ROLL_END_R11)
+# Gate round 12 (d14bf47): the roll held before it moves (CartClear, CartWay) drops its solid too.
+_ROLL_START_R11 = r"if\(!B\|\|!Stall\|\|!CartClear\(\*Stall\)\|\|!CartWay\)return;"
+_ROLL_START_R12 = r"if\(!B\|\|!Stall\)return;if\(!CartClear\(\*Stall\)\|\|!CartWay\)\{DropRollSolid\(\);return;\}"
+ROLL_R12 = ROLL_R11.replace(_ROLL_START_R11, _ROLL_START_R12)
 TEND_WAY_HEAD_R11 = PORTER_WAY_R10
 NEAR_SIGN_HEAD_R11 = r"uint32 CartNearSign\(const FSpindle& Stall\)const"
 # CartNearSign and the Near list of CartLeavesWayAt, flattened, with the block cut as a number (the same in both).
@@ -4919,7 +4956,7 @@ ALLOWED_R11 = (r"if\(FMath::Abs\(Q\.X\)>East\|\|FMath::Abs\(Q\.Y\)>North\)return
 CONTAINS_R11 = "A-=Mid;returnFMath::Abs(Dot(A,X))<Half.X&&FMath::Abs(Dot(A,Left(X)))<Half.Y;"
 
 
-def cart_roll_r11(code, k, srcs=(), borough=None):
+def cart_roll_r11(code, k, srcs=(), borough=None, held_start=False):
     """0c2b142's ParkCart (ROLL_R11: round 10's roll, a held step dropping its solid), PutCart, and the solid and way pieces
     read exactly; CartNearSign and CartLeavesWayAt's Near read with their block cut, which must be Allowed()'s (borough, the
     Borough.cpp text, when given). With the source texts: round 8's puts and roll writes, the solids' state written only as
@@ -4927,7 +4964,8 @@ def cart_roll_r11(code, k, srcs=(), borough=None):
     fb = lambda h: re.sub(r"\s+", "", body(code, h))  # noqa: E731
     req(ROLL_R11 != ROLL_R10 and ROLL_R11.count("DropRollSolid") == 3 and ROLL_R11.count("CartSignRead") == 1,
         "the held-roll read built from round 10's")
-    m = req(re.fullmatch(ROLL_R11, fb(r"void ParkCart\(\)")),
+    req(ROLL_R12 != ROLL_R11 and ROLL_R12.count("DropRollSolid") == 4, "the held-start read built from round 11's")
+    m = req(re.fullmatch(ROLL_R12 if held_start else ROLL_R11, fb(r"void ParkCart\(\)")),
             "ParkCart: the cart rolls only a step CartRollClear clear of the player and every resident, a held step dropping its "
             "solid, solid where it is drawn only where CartLeavesWayAt holds, the previous step's solid dropped first, the parked "
             "solid only once parked, and only when CartClear and CartWay")
@@ -4968,6 +5006,7 @@ def cart_roll_r11(code, k, srcs=(), borough=None):
         solids = sum(len(re.findall(r"Solid\.Add\(CartBox\(", t)) for t in flats)
         req(solids == 1, f"the cart's solid added only at the end of ParkCart ({solids} places)")
         for name, n in SOLID_NAMES_R11.items():
+            n += 1 if held_start and name == "DropRollSolid(" else 0
             got = sum(t.count(name) for t in flats)
             req(got == n, f"{name.rstrip('(')} named {n} times under Source/ ({got})")
     near_, turn, least, pace, step = (float(x) for x in m.groups())
@@ -4981,7 +5020,7 @@ def cart_roll_r11(code, k, srcs=(), borough=None):
     reach = math.hypot(half[0] + m_ + g_, half[1] + m_ + g_)
     return {"clear": k["CartRollClear"], "near": near_, "turn": turn, "least": least, "pace": pace, "step": step,
             "move": 1.5 * step * pace, "turn_step": 1.5 * step * 90. / least, "solid": True, "pad": p,
-            "corner": p * math.sqrt(2.), "grid": grid, "edges_on_grid": on_grid, "held_drops": True, "cut": c,
+            "corner": p * math.sqrt(2.), "grid": grid, "edges_on_grid": on_grid, "held_drops": True, "held_start": held_start, "cut": c,
             "reach": reach, "cut_less": c - 2. * reach, "porter_clear": k["PorterClear"]}
 
 
@@ -5287,7 +5326,8 @@ def sy09_r6(r, po, code, nocol, srcs):
     r8 = r7 and porter_read_r8(code)
     r10 = r8 and porter_read_r10(code)
     r11 = r10 and porter_read_r11(code)
-    pins = (porter_pins_r11(r) if r11 else porter_pins_r10(r) if r10 else porter_pins_r8(r) if r8 else porter_pins_r7(r) if r7
+    r12 = r11 and porter_read_r12(code)
+    pins = (porter_pins_r12(r) if r12 else porter_pins_r11(r) if r11 else porter_pins_r10(r) if r10 else porter_pins_r8(r) if r8 else porter_pins_r7(r) if r7
             else porter_pins_r6(r))
     read = porter_read_name(code)
     req(not pins, f"porter code as read on {read} ({', '.join(pins)} changed: re-read it)")
@@ -5301,7 +5341,7 @@ def sy09_r6(r, po, code, nocol, srcs):
         # Gate round 8: the rolling cart. Every pose it is drawn at on its roll was tested with CartGap (the code footprint
         # DrawCart lies inside, checked above) against the player's place that frame; so for a player who stands still the
         # drawn cart is at least CartRollClear from them, which must be at least the overlap counter's padding.
-        roll = (cart_roll_r11(code, hold["k"], srcs, r.text(BOROUGH)) if r11 else cart_roll_r10(code, hold["k"], srcs) if r10
+        roll = (cart_roll_r11(code, hold["k"], srcs, r.text(BOROUGH), held_start=r12) if r11 else cart_roll_r10(code, hold["k"], srcs) if r10
                 else cart_roll_r8(code, hold["k"], srcs))
         req(roll["clear"] >= hold["pad_player"], f"CartRollClear {roll['clear']:g} m at least the player padding {hold['pad_player']:g} m")
         if roll.get("solid"):
@@ -5395,7 +5435,8 @@ def sy09_r6(r, po, code, nocol, srcs):
                  f"who stands still is never inside a drawn roll pose. The solid CartBox is added, and PorterParked set, only after "
                  f"the step to the parked pose (or, with no roll, at the parked place itself), which CartClear keeps "
                  f"{k['PorterClear']:g} m clear; "
-                 + ((SOLID_ROLL_NOTE_R11 if roll.get("held_drops") else SOLID_ROLL_NOTE_R10).format(
+                 + ((SOLID_ROLL_NOTE_R11.replace(_HELD_START_OLD_R11, _HELD_START_R12) if roll.get("held_start")
+                     else SOLID_ROLL_NOTE_R11 if roll.get("held_drops") else SOLID_ROLL_NOTE_R10).format(
                         **roll, pad_player=hold["pad_player"], cells=roll["grid"][0] * roll["grid"][1], nx=roll["grid"][0], ny=roll["grid"][1])
                     + (CORNER_NOTE_R10.format(**roll, pad_player=hold["pad_player"]) if roll["clear"] < roll["corner"]
                        else CORNER_OK_R11.format(**roll) if roll.get("held_drops") else "")
@@ -5469,7 +5510,8 @@ def sy09_r6(r, po, code, nocol, srcs):
             # Gate round 11 (0c2b142): the parked re-check is the parking test now; a roll held by the CartClear/CartWay gate
             # still keeps a solid re-read only through the parked place's signature (TRAP_CODE_R11). The corner item follows
             # the numbers, as in round 10. The after-she-has-gone item closes on bound evidence of both kinds of cart.
-            miss.append(TRAP_CODE_R11)
+            if not roll.get("held_start"):
+                miss.append(TRAP_CODE_R11)
             if roll["clear"] < roll["corner"]:
                 miss.append(CORNER_R10.format(**roll))
             held, unrolled = after_leave_seen(blocks)

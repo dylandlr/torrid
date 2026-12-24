@@ -1068,3 +1068,19 @@ The fixtures use R11_COMMIT (6a26a0b), extracted with only the paths the gate re
 - `Round11Verdicts` (1): the recorded verdicts on the R11_COMMIT files (no git tree, nothing bound), which are round 9's, with nothing unparseable.
 
 The suite has 381 tests.
+
+## Gate round 12, part 1 (24 Dec 2026): d14bf47's held start
+
+- Porter.inl changed in one place since 0c2b142: ParkCart's first return is split, so a roll held before it may move at
+  all (CartClear: the player within PorterClear of the parked footprint or CartFreesPlayer false; CartWay 0) drops the
+  roll's solid, as a step held by CartRollClear does since 0c2b142. Re-read by hand; every other print is round 11's.
+- New read: PORTER_HELD_START_R12, PORTER_FILE_PINS_R12 (Porter.inl print 2bd2545f1139e41e), porter_read_r12,
+  porter_pins_r12, ROLL_R12 (cart_roll_r11 with held_start=True; DropRollSolid named once more). The 0c2b142 read still
+  judges a tree of its shape.
+- SY-09: parseable again. TRAP_CODE_R11 (a roll held by the first gate keeps its last step's solid, re-read only through
+  the parked place's signature) closes for the d14bf47 read: no held roll keeps a solid now. The note says so.
+- CH-12's note names the held start; it writes no stage, clock or pose.
+- Tests: RefuteRound12 (the read, SY-09's closed gap, CH-12's note, three breaks: the held start keeping its solid, also
+  parking, or held only on CartWay); RefuteRound11's model test now also reads held_start False.
+- Not changed: the runtime evidence. Round 15's block test (142e806, contended by the stuck helmet run) binds as a
+  correctness test; the timed benches still wait for an uncontended PC.
