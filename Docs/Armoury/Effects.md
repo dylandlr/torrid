@@ -71,12 +71,12 @@ Seen in Unreal: the .7 s and the steam's thickness. Not yet seen: the light's ne
 The lore reason for the gold: the charge strikes out of the ampoules into the lacquer, and the cracks it left were filled with gold.
 
 - **It ends in real cracks.** `GpFork` has ten bolts, each to a place where the baked gold comes nearest to the glass, measured on the model. An eleventh runs over the back of the gun and finds no gold, because that strike has not split the lacquer yet.
-- **Only some of them strike.** Each shot takes its own few, so the bolts stay a hint and the black stays black. They reach the ends of the gun in about .05 s, strike again at .075 s and are gone by .2 s. The gold flares and cools over about .3 s.
+- **Only some of them strike.** Besides the bolt over the back, each shot takes its own few, so the bolts stay a hint and the black stays black. They reach the ends of the gun in about .05 s, strike again at .075 s and are gone by .2 s. The gold flares and cools over about .3 s.
 - **At rest** the slow pulse is about twice as strong as before, every 1.8 s, and a faint strike goes with it. In a reload it strikes once, as the new rail's latch shuts.
 - It lights the gun's own surface only. `GunLight` is unchanged, so the street should not change colour.
 - `PulseBolt` carries it: seconds since the strike, which strike it is, its strength. The pistol's material must be rebuilt for it: `Tools\ImportLacquer.ps1`, then `-Verify`.
 
-Seen only in the preview so far, not in Unreal.
+Seen in Unreal in trial12 (46f5786): the bolts start one frame after the shot, are strong for about six frames and meet the cracks. The street and the aim did not change. The gold looked pale, almost cream, in the street light, and the bolt over the back skipped some shots. Since then the bolts are a deeper gold, the gold keeps a faint ember of its own, and that bolt goes with every shot. Those three are seen only in the preview so far.
 
 ## Building it
 

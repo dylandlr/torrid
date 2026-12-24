@@ -30,7 +30,7 @@ float2 GpBolt(float2 p,float3 From,float3 To,float n,float Seed,float Odds)
     float Turn=OzHash(float3(n,6.6,3.3))<.5?-.62:.62;
     return GpStroke(p,A,B,n,.62)+.6*GpStroke(p,q,q+(v+float2(-v.y,v.x)*Turn)*.34,n+3.,.40);
 }
-// The places where the baked cracks come nearest to the glass, mm on the resting gun, measured on the model. The last bolt goes on from the
+// The places where the baked cracks come nearest to the glass, mm on the resting gun, measured on the model. The last bolt goes with every shot, on from the
 // crack on top over the back of the gun and finds no gold: that one has not split the lacquer yet.
 float2 GpFork(float3 P,float3 From,float Seed)
 {
@@ -40,7 +40,7 @@ float2 GpFork(float3 P,float3 From,float Seed)
             +GpBolt(p,From,float3(-37.8,14.6,-8.3),7.,Seed,.4)+GpBolt(p,From,float3(56.2,-14.3,10.),8.,Seed,.4)+GpBolt(p,From,float3(38.7,-14.2,-8.7),9.,Seed,.28)
             +GpBolt(p,From,float3(82.2,-13.2,-8.6),10.,Seed,.28);
     float2 Top=float2(-8.-From.x,GpRound(float3(-8.,10.,21.),From)),End=float2(-62.-From.x,GpRound(float3(-62.,-6.,18.),From));
-    if(OzHash(float3(Seed,3.9,7.7))<.75)f+=.7*GpStroke(p,Top,End,Seed*3.+90.,.55)+.4*GpStroke(p,lerp(Top,End,.45),End+float2(6.,-16.),Seed*3.+97.,.38);
+    if(Seed<10.||OzHash(float3(Seed,3.9,7.7))<.75)f+=.7*GpStroke(p,Top,End,Seed*3.+90.,.55)+.4*GpStroke(p,lerp(Top,End,.45),End+float2(6.,-16.),Seed*3.+97.,.38);
     return min(f,float2(1.2,1.5));
 }
 float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,float Power,float Rest,float RestPower,float Swell,float Charge,float Clock,float Gain,float3 Bolt)
@@ -70,7 +70,7 @@ float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,
     float Struck=Bolt.z*saturate(t/.006)*(exp(-max(t,0.)/.035)+.75*exp(-Again*Again));
     float2 Fork=float2(0.,0.);if(Struck>.004)Fork=GpFork(P,From,Bolt.y)*Struck;
     float Heat=Bolt.z*step(0.,t)*(.8*exp(-max(t,0.)/.05)+.55*exp(-max(t,0.)/.30))*(.45+.9*OzNoise(P*.30+float3(Clock*14.,0.,Bolt.y)));
-    float3 Amber=float3(1.,.46,.06),Core=float3(1.,.78,.36);
-    float3 Bright=(Core*Fork.x*4.5+Amber*Fork.y*.45)*saturate(Black+.5*Gold+.25)+Gold*(Amber*Heat*2.2+Core*Heat*Heat*2.4);
+    float3 Amber=float3(1.,.46,.06),Core=float3(1.,.62,.15);
+    float3 Bright=(Core*Fork.x*4.5+Amber*Fork.y*.45)*saturate(Black+.5*Gold+.25)+Gold*(Amber*(Heat*2.2+.07)+Core*Heat*Heat*2.4);
     return Cold+Teal*Crawl*(Hot*Live*2.2*Gain+White*Live*Live*.55)+Gold*Hot*Live*.12*Gain*Crawl+Wash+Bright;
 }
