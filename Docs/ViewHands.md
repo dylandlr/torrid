@@ -29,7 +29,7 @@ middle of the picture. Each arm now has its own clip and crosses over in 0.18 s.
 
 So the two hands are not mirror images. The right forearm crosses the lower right corner with the back of the hand up
 (`RestR`). The left hand is half open, low on the left, thumb lowest (`RestL`). In Dishonored the right hand holds a sword; here it is a
-closed fist, because the player carries nothing there. The hands stay up. The first version hid them five seconds after an action.
+closed fist until the blade is out (below). The hands stay up. The first version hid them five seconds after an action.
 Measured by eye from about ten pictures, so take the second decimal as rough.
 
 **Standing still.** The old idle was a 3.6 second clip, played the same on both hands, and a closed fist didn't move at all. Now
@@ -108,6 +108,21 @@ what each needs to leave the picture; with 15 for all, gestures poked up over th
 seen .2 seconds of walking earlier (`Lead`), or a post reaches the hand before it is down. `BoroughCamera` measures it on the map that
 stops the player. An arm in the middle of an action is lowered too, and both
 hands go down together while they hold the seed: the film of f2c2750 showed a post slicing a palm that wasn't. The old square has no such map.
+
+**A blade in the right hand.** dyl asked for one on 24 December 2026. The blade itself is made elsewhere; this is how he holds it. It is seen
+in Blender only so far, on a plain stand-in, and `FView::Armed` stays false until there is a blade to show.
+
+- Hold: reversed, read off four Dishonored screenshots. The pommel points to the middle of the lower edge, the blade leaves on the little
+  finger's side and runs out of the picture at the right. The hand itself stays where the fist was (`RestB`).
+- Grip: `Hilt`, fitted on the skin by `Tools/fit_grip.py` round a handle 2.7 by 3.4 cm. Every finger, the thumb and the palm touch it, and
+  nothing goes more than .15 cm in. `HiltAt`, `HiltAlong` and `HiltBack` say where the handle lies in the hand. Another handle size
+  needs another fit.
+- Idle: the same movement as the fist, but the fingers open only .3 as far.
+- Run: `RunB` turns the back of the hand up. With the fist's own pose the pommel swung to .57 of the picture's width; now it stays past .61.
+- Drawing and putting away: the hand dips out of the picture for .16 s and is back at .44 s, with the blade or without (`Dip`, `Carry`).
+  The seed and the reach need an empty hand, so they do the same by themselves, and the blade comes back after them.
+- Walls: the visible blade reaches 22 cm from the eye, against 16 for a hand. For the right hand a wall therefore counts as 10 cm nearer
+  (`BladeReach`). In a sweep from 12 to 40 cm of room, standing and running, whatever was in sight ended at least 9 cm short of the wall.
 
 **Two lenses.** The city is seen at 75 degrees by default instead of 86, in steps from 67 to 91.
 The hands always use 70, through Unreal's first-person field of view, so the setting no longer changes their size.

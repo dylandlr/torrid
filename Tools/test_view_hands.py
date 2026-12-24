@@ -52,6 +52,56 @@ static void SlowFist()
         CHECK(Give>9&&std::fabs(O.Hold[0].Now.Finger[2])<1e-9);
     }
 }
+static void Blade()
+{
+    FView V;FWalk W;W.Dt=1/60.;
+    auto Run=[&](int Frames,int What=Rest,double End=1,bool Quick=false)
+    {
+        for(int F=1;F<=Frames;++F){V.Step(W);V.Play(What,What==Rest?0:F/60.,End);V.Hands(1/60.,false,Quick);}
+    };
+    // Nobody asked for a blade: the empty fist stays.
+    Run(120);CHECK(!V.Blade&&V.Hold[1].Now.Hilt==0&&V.Swap<0);
+    // Drawn out of sight. It appears only with the hand at its lowest, already closed round the handle, and nothing jumps.
+    const auto Draw=[&](bool Want,int What,double End)
+    {
+        V.Armed=Want;const bool Was=V.Blade;double Deep=0,Old=V.Hold[1].Now.Z;int At=-1;
+        for(int F=1;F<=40;++F)
+        {
+            V.Step(W);V.Play(What,What==Rest?0:F/60.,End);V.Hands(1/60.);
+            const FArm& A=V.Hold[1].Now;CHECK(std::fabs(A.Z-Old)<8);Old=A.Z;Deep=std::fmax(Deep,RestR.Z-A.Z);
+            if(V.Blade!=Was&&At<0){At=F;CHECK(Dip(V.Swap)>.99);}
+            if(V.Blade)CHECK(A.Hilt==1&&A.Fist>.999);else CHECK(A.Hilt==0);
+        }
+        CHECK(At>=9&&At<=11&&Deep>13&&V.Swap<0);
+    };
+    Draw(true,Rest,1);CHECK(V.Blade);Run(120);CHECK(std::fabs(V.Hold[1].Now.Z-RestB.Z)<2.2);
+    // The left hand's actions leave the blade where it is. The seed and the reach need the right hand empty, and it comes back after them.
+    Run(30,Toll,.55);CHECK(V.Blade&&V.Swap<0);Run(30);
+    for(int What:{int(Seed),int(Reach)})
+    {
+        Run(12,What,1.6);CHECK(!V.Blade);Run(60,What,1.6);CHECK(!V.Blade&&V.Hold[1].Now.Fist<1e-9&&V.Armed);
+        Run(12);CHECK(V.Blade);Run(60);CHECK(V.Blade&&V.Swap<0);
+    }
+    // A change of mind at any moment never moves the hand by a jump, and ends as the player last asked.
+    for(int Wait=1;Wait<34;++Wait)
+    {
+        V.Armed=false;double Old=V.Hold[1].Now.Z;
+        for(int F=0;F<90;++F)
+        {
+            if(F==Wait)V.Armed=true;
+            if(F==Wait+3)V.Armed=false;
+            V.Step(W);V.Play(Rest,0,1);V.Hands(1/60.);CHECK(std::fabs(V.Hold[1].Now.Z-Old)<8);Old=V.Hold[1].Now.Z;
+        }
+        CHECK(!V.Blade&&V.Swap<0);V.Armed=true;Run(60);CHECK(V.Blade);
+    }
+    for(double T=.18;T<Risen;T+=.01)CHECK(std::fabs(Dip(Undip(Dip(T)))-Dip(T))<1e-9);
+    // It reaches further than the fingers, so it goes down for a wall that the empty hand still clears, and all the way.
+    W.Room[1]=.26;Run(60);CHECK(V.Hold[1].Now.Z<RestB.Z-12);W.Room[1]=.16;Run(60);CHECK(V.Hold[1].Now.Z<RestB.Z-21);
+    V.Armed=false;W.Room[1]=.26;Run(300);CHECK(V.Hold[1].Now.Z>RestR.Z-2.5);
+    // Its way in the hand is a proper frame.
+    const auto Dot=[](const double* A,const double* B){return A[0]*B[0]+A[1]*B[1]+A[2]*B[2];};
+    CHECK(std::fabs(Dot(HiltAlong,HiltAlong)-1)<.003&&std::fabs(Dot(HiltBack,HiltBack)-1)<.003&&std::fabs(Dot(HiltAlong,HiltBack))<.003);
+}
 static void LongIdle()
 {
     // Ten minutes of standing still. Nothing jumps, nothing goes far, the fist only opens, and one hand fidgets at a time.
@@ -241,7 +291,7 @@ int main()
     CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);
     for(int D=0;D<5;++D){CHECK(Closing(D,0)==0&&Closing(D,1)==1);if(D)CHECK(Closing(0,.5)<Closing(D,.5));}
     LongIdle();
-    SlowFist();
+    Blade();SlowFist();
     CHECK(WorldFov(2)==75&&WorldFov(0)==67&&WorldFov(6)==91&&WorldFov(99)==91);
     std::printf("motion passed\n");
 }

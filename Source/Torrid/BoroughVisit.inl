@@ -153,7 +153,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         // The same map that stops the player tells each hand how near the wall is, along two lines on its own side.
         const bool Inside=R.Floor>=0;
         const V Stand=Inside?R.In:R.Here;
-        const double Far=.29+ViewHands::Lead(Now.Ahead);
+        const double Far=.29+ViewHands::BladeReach+ViewHands::Lead(Now.Ahead);
         for(int32 Hand=0;Hand<2;++Hand)for(const double Off:{12.,42.})
         {
             const V Way=V(FRotator(0.,R.Look.Yaw+(Hand?Off:-Off),0.).Vector());
