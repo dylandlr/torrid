@@ -1,6 +1,6 @@
 # The storm cicada, redesigned
 
-Status: dyl chose the brass design from the lore study, with a mixed eye. The concept art is made and waits for dyl's check. dyl approved up to $12 on fal for all four stages on 24 December 2026; $2.09 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
+Status: dyl chose the brass design from the lore study, with a mixed eye. The blueprint is made and waits for dyl's check. dyl approved up to $12 on fal for all four stages on 24 December 2026; $2.82 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
 
 This is the flying cicada of `Source/Torrid/StormRig.inl`: the municipal leak listener that is also the target in the gun test.
 
@@ -14,7 +14,7 @@ This is the flying cicada of `Source/Torrid/StormRig.inl`: the municipal leak li
 
 ## What it does
 
-It lands on a water main, lowers a hollow needle to the metal and hears a leak as a change in the note of its reed. Then it sings that note, and the clerks write it down. The lore is in `Docs/StormFlight.md`.
+It lands on a water main, lowers a hollow needle to the metal and fills its tank. It listens with its eardrums, then hums a steady note that a leak pulls off pitch. The clerks write the tune down. The lore is in `Docs/StormFlight.md`.
 
 ## No wind-up parts
 
@@ -28,7 +28,7 @@ dyl's rule, 24 December 2026: no key, no mainspring. It drinks hot water and ste
 
 ## The chosen design
 
-Pictures: `Concepts/stage2`. Brass body, coloured glass wings, water tank abdomen, Drum Back wings, hollow needle, and a throat with working vocal folds ([voice study](Voice.md)).
+Pictures: `Concepts/stage2`. Brass body, coloured glass wings, water tank abdomen, hollow needle, wings driven by braided steam muscles under a springy back, and a throat with working vocal folds ([voice study](Voice.md)).
 
 The eye is dyl's mix: Lantern Lens rings of stepped glass outside, Shutter blades around a honey-coloured lens behind them, and a little of Tide's amber water in the bottom fifth.
 
@@ -36,28 +36,11 @@ To correct in the blueprint: the needle must sit on the centre line, the singing
 
 ## Moving pieces
 
-Each piece is one mesh from fal. Left and right are mirrored from one mesh, so a pair always matches.
-
-| Piece | In the model | Movement |
-| --- | ---: | --- |
-| Head | 1 | turns and nods on the neck collar |
-| Thorax | 1 | carries every hinge |
-| Abdomen, front rings | 1 | slides and bends |
-| Abdomen, tail rings | 1 | slides into the front rings |
-| Forewing | 2 | flaps, sweeps and twists |
-| Hindwing | 2 | own hinge, follows the forewing's rear edge |
-| Singing drum | 2 | buckles in and out with the song |
-| Front leg, upper and lower | 4 | grips; folds back in flight |
-| Middle and hind leg, upper and lower | 8 | grips; folds back in flight |
-| Sounding needle | 1 | swings down to the pipe |
-| Eyes | 2 | turn a little in their sockets |
-| Wing mechanism | open | depends on the design dyl picks |
-
-The count is final once dyl picks the wing mechanism. Any gears stay exact Blender geometry, because generated teeth do not mesh with each other.
+fal makes 16 meshes that become 29 pieces. See the [blueprint and anatomy notes](Anatomy.md) for the list, the sizes and the wing drive.
 
 ## Size and flight
 
-- Body 38 mm and wingspan 80 mm, as now. A measured *Tibicen linnei* has a 30 mm body and an 85 mm span.
+- Body 40 mm and wingspan 80 mm. The current body is 37.6 mm. A measured *Tibicen linnei* has a 30 mm body and an 85 mm span.
 - The hindwing hooks to the forewing in flight, as in the real insect.
 - The gun test draws it at five times its size, so the pivots must hold at any scale.
 - `StormRig.inl` finds three parts per cicada today. The swap in the gun test is agreed with the thread that owns PR 24 first.
