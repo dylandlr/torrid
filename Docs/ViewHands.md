@@ -71,16 +71,22 @@ forearm runs into the hand as straight as it can. A shoulder gives a few centime
 its side. `Solve` lets a bare hand turn slightly to keep the wrist within its limit. `Hang` keeps the hand exactly as it is, which is
 the one for a gun. `FWristTwist` still runs last, and the test checks that it moves no bone's position.
 The forearm bone takes 30 percent of the hand's roll, at most 45 degrees. `-LooseArms` brings the old arms back for a comparison.
-Checked in the test and in Blender. Not compiled in Unreal yet.
+Built and filmed in Unreal at a25c00c: both arms leave the picture on their own side in every action. The resting right wrist looked too
+bent there (29 degrees), so its hand was turned to follow the forearm, which leaves 15.
 
 **The closed hand.** The fist is a pose of its own (`ViewHands::Fist`, `FArm::Fist`), used by the right hand at rest and both hands in a
 run. Before, `Curl` only added bend to the clip's fingers. That can't make a fist: the fingers stayed fanned with gaps between them,
 the tips never reached the palm and the thumb hung beside the index. The angles are fitted on the skin by `Tools/fit_fist.py`. On the
-posed mesh, neighbouring fingers press at most .1 cm into each other (.2 cm while idling) and the thumb rests on the index. The thumb took
-four fits. Across the fingers and under the index, it left a dark hollow facing the player in Unreal and no thumb to be seen. Straight
-along the index it covered the hollow, but in Unreal it stuck out past the knuckles like a pointer. Now it folds over the front of the
-fist: its knuckle shows below the curled index and the tip lies in front of the fingers. Seen in Unreal, it reads as a fist; the hollow of the curled index stays
-in shadow. Moving the thumb up to cover that makes its tip dangle.
+posed mesh, neighbouring fingers press at most .1 cm into each other (.2 cm while idling). The thumb lies across the front of the index
+and middle fingers with its nail outwards, fitted separately on the same skin and set by hand. Two earlier thumbs failed: straight along
+the index it stuck out like a pointer, and with a 77 degree bend about the palm's width its end folded sideways, which left a stub. The
+index's end joint is bent 54 degrees, so that the finger fills the hollow the player looks into.
+
+**The thumb.** Its two outer joints bend about the width of its nail, which on this hand is mostly the palm's normal: about (.38,-.35,.86)
+at the middle joint, 70 degrees away from the other fingers' axis. `Bend` therefore has a `Lean` for the thumb. The clips tuck the open
+hand's thumb under the palm, where the player sees it end on, as a short cone. `Lay` puts it beside the index with the nail in sight.
+`Aside` swings it a little further out while the fist closes or opens, so that the fingers pass it. On the skin, in every fidget, ten
+minutes' worth of drift samples, the run and both changes, the thumb presses at most .11 cm into the fingers; before, .59.
 The bones sit a little lower than the targets, because the skin over the knuckles stood too high in the first film. The
 little finger closes first and the thumb last, so it folds over the others and not through them. The right hand is rolled 20 degrees
 less than before, because straight from behind a shut fist looks like a mitten; now the curled index shows. Judge it through the

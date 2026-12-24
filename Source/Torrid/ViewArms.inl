@@ -5,14 +5,18 @@
 struct FViewArms
 {
     struct FArmBones{int32 Shoulder=INDEX_NONE,Elbow=INDEX_NONE,Wrist=INDEX_NONE,Shown=-1;double Mixed=1.;};
-    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;int32 Digit=INDEX_NONE,Knuckle=0;FQuat Fist=FQuat::Identity;}; // Arm: 0 left and the shared root, 1 right
+    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.,Lean=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;int32 Digit=INDEX_NONE,Knuckle=0;FQuat Fist=FQuat::Identity;ViewHands::FJointPose Lay;}; // Arm: 0 left and the shared root, 1 right
     FArmBones Side[2];
     TArray<FJoint> Joints;
     TArray<FTransform> Before,Clean;
     FQuat Face=FQuat::Identity;
-    FVector Across=FVector::RightVector;
+    FVector Across=FVector::RightVector,Ahead=FVector::ForwardVector;
     double Lifted=0.;   // cm a fingertip rises when the finger closes in the bind pose, palm up. It must be positive
 
+    static FQuat Close(const FVector& Hinge,double Flex,double Turn,const FVector& Ahead,double Lean)
+    {
+        return FQuat(FVector::UpVector,FMath::DegreesToRadians(Turn))*FQuat(Ahead,FMath::DegreesToRadians(Lean))*FQuat(Hinge,-FMath::DegreesToRadians(Flex));
+    }
     static FQuat Close(const FVector& Hinge,double Flex,double Turn)
     {
         return FQuat(FVector::UpVector,FMath::DegreesToRadians(Turn))*FQuat(Hinge,-FMath::DegreesToRadians(Flex));
@@ -43,7 +47,7 @@ struct FViewArms
             {
                 if(!Label.StartsWith(FString(Digits[Digit])+FString::FromInt(Knuckle+1)))continue;
                 const ViewHands::FBend Part=ViewHands::Bend(Digit,Knuckle);
-                Joint.Flex=Part.Flex;Joint.Turn=Right?-Part.Turn:Part.Turn;
+                Joint.Flex=Part.Flex;Joint.Turn=Right?-Part.Turn:Part.Turn;Joint.Lean=Right?-Part.Lean:Part.Lean;
                 Joint.Basis=World[I].GetRotation();Joint.Hinge=Across;Joint.Digit=Digit;Joint.Knuckle=Knuckle;
                 // The fingers fan out, up to 17 degrees. Each bends about its own width: about the palm's, the index would cone out of the fist.
                 if(Digit>0&&Knuckle>0)
@@ -54,15 +58,16 @@ struct FViewArms
             }
         }
         // After the loop, because a knuckle takes its hinge from the joint beyond it.
-        const FVector Ahead=Facing.Inverse().RotateVector(FVector::ForwardVector);
+        Ahead=Facing.Inverse().RotateVector(FVector::ForwardVector);
         for(int32 I=0;I<Ref.GetNum();++I)
         {
             auto& Joint=Joints[I];
             if(Joint.Digit==INDEX_NONE)continue;
             const ViewHands::FJointPose Part=ViewHands::Fist(Joint.Digit,Joint.Knuckle);
             const double M=Joint.Arm==1?-1.:1.;
-            const FQuat Shut=FQuat(FVector::UpVector,FMath::DegreesToRadians(M*Part.Turn))*FQuat(Ahead,FMath::DegreesToRadians(M*Part.Lean))*Close(Joint.Hinge,Part.Flex,0.);
+            const FQuat Shut=Close(Joint.Hinge,Part.Flex,M*Part.Turn,Ahead,M*Part.Lean);
             Joint.Fist=(Rest[I].GetRotation()*Joint.Basis.Inverse()*Shut*Joint.Basis).GetNormalized();
+            if(Joint.Digit==0){Joint.Lay=ViewHands::Lay(Joint.Knuckle);Joint.Lay.Turn*=M;Joint.Lay.Lean*=M;}
         }
         const int32 Knuckle=Ref.FindBoneIndex(TEXT("middle_01_L")),Tip=Ref.FindBoneIndex(TEXT("middle_03_L"));
         if(Knuckle==INDEX_NONE||Tip==INDEX_NONE)return false;
@@ -159,13 +164,15 @@ struct FViewArms
             const auto& Joint=Joints[I];
             if(Joint.Digit==INDEX_NONE)continue;
             const double Curl=View.Hold[Joint.Arm].Now.Curl,Shut=ViewHands::Closing(Joint.Digit,View.Hold[Joint.Arm].Now.Fist);
-            Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Curl,Joint.Turn*Curl)*Joint.Basis).GetNormalized());
+            Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Curl,Joint.Turn*Curl,Ahead,Joint.Lean*Curl)*Joint.Basis).GetNormalized());
+            const double Aside=Joint.Digit==0?ViewHands::Aside(View.Hold[Joint.Arm].Now):0.;
+            if(Aside>0.)Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Lay.Flex*Aside,Joint.Lay.Turn*Aside,Ahead,Joint.Lay.Lean*Aside)*Joint.Basis).GetNormalized());
             if(Shut>0.)Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),Joint.Fist,Shut));
             // The idle's own bend comes after the fist, so that a closed hand can loosen.
             const auto& Now=View.Hold[Joint.Arm].Now;
             const double Bent=Now.Finger[Joint.Digit],Fan=Joint.Knuckle==0?(Joint.Arm==1?-1.:1.)*Now.Spread*ViewHands::Fan(Joint.Digit):0.;
             if(Bent!=0.||Fan!=0.)
-                Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Bent,Joint.Turn*Bent+Fan)*Joint.Basis).GetNormalized());
+                Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Bent,Joint.Turn*Bent+Fan,Ahead,Joint.Lean*Bent)*Joint.Basis).GetNormalized());
         }
         const FTransform Eye(Face);
         const FVector Root(ViewHands::Root[0],ViewHands::Root[1],ViewHands::Root[2]);

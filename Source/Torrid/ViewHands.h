@@ -47,38 +47,46 @@ namespace ViewHands
     struct FEye{double Right=0,Up=0,Pitch=0,Yaw=0,Roll=0,Fov=0;};
     // One arm, moved as a whole about its wrist: rolled along its own forearm, then pitched and yawed, then shifted. For Sway the roll is about the view line. Curl closes the fingers, in degrees at the middle joint.
     // Fist is the share of the closed fist below, which replaces the clip's own fingers instead of adding to them.
+    // Lay is the share of the open hand's own thumb below, for clips that tuck the thumb under the palm.
     // Finger bends each finger by itself, thumb first, in degrees on top of the rest; below zero opens. Spread fans them.
-    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Fist=0,Spread=0,Finger[5]={};};
+    struct FArm{double X=0,Y=0,Z=0,Pitch=0,Yaw=0,Roll=0,Curl=0,Fist=0,Lay=0,Spread=0,Finger[5]={};};
 
     enum EAction{Rest,Walk,Run,ListenOpen,ListenWait,ListenRelease,Seed,BellRest,Still,Toll,Slip,Examine,Reach,Actions};
     static constexpr double Root[3]={2,0,-20}; // cm, where the shoulders hang: Sway turns about this point
     constexpr double Cross=.18; // s, one arm crossing from one clip to the next
-    // How the curl is shared out: about each finger's own width, and for the thumb also about the palm's normal, mirrored by hand.
-    struct FBend{double Flex=0,Turn=0;};
+    // How the curl is shared out: about each finger's own width. The thumb's joints bend about the width of its nail, which is
+    // mostly the palm's normal. Turn and Lean are mirrored by hand.
+    struct FBend{double Flex=0,Turn=0,Lean=0;};
     inline FBend Bend(int Digit,int Joint) // 0 thumb, 1 index to 4 little finger; joint 0 is the knuckle
     {
-        static constexpr double Thumb[3][2]={{.3,.5},{.05,.12},{.5,.35}},Joints[3]={.8,1,.6},Digits[5]={0,1.15,1,.95,.88};
-        if(Digit==0)return {Thumb[Joint][0],Thumb[Joint][1]};
+        static constexpr double Thumb[3][3]={{.12,.27,-.19},{.19,.43,-.17},{.24,.53,-.14}},Joints[3]={.8,1,.6},Digits[5]={0,1.15,1,.95,.88};
+        if(Digit==0)return {Thumb[Joint][0],Thumb[Joint][1],Thumb[Joint][2]};
         return {Joints[Joint]*Digits[Digit],0};
     }
     // How far a finger turns sideways for one degree of Spread, about the palm's normal and mirrored by hand like Turn.
     inline double Fan(int Digit){static constexpr double Out[5]={.5,.8,.15,-.45,-1};return Out[Digit];}
     // A closed fist, in degrees from the open bind hand. Fitted on the skin of the Thenar hands by Tools/fit_fist.py: the fingers
-    // lie side by side with their tips on the palm, and the thumb forward along the index, its tip turned in towards the middle finger.
+    // lie side by side with their tips on the palm, and the thumb across the front of the index and middle fingers, its nail outwards.
     // Flex is about the finger's own width, Lean about the hand's length, Turn about the palm's normal, both mirrored by hand.
     struct FJointPose{double Flex=0,Turn=0,Lean=0;};
     inline FJointPose Fist(int Digit,int Joint)
     {
         static constexpr double Pose[5][3][3]=
         {
-            {{-23,14,-47},{11,1,0},{77,1,0}},
-            {{83,0,-17},{111,0,1},{36,0,0}},
+            {{6,9,-45},{9,1,-7},{12,34,-13}},
+            {{83,0,-17},{111,0,1},{54,0,0}},
             {{85,0,-11},{115,0,2},{56,0,0}},
             {{84,0,-1},{113,0,4},{50,0,0}},
             {{75,0,11},{108,0,-1},{45,0,0}},
         };
         const double* P=Pose[Digit][Joint];
         return {P[0],P[1],P[2]};
+    }
+    // The open hand's thumb beside the index with its nail in sight, on top of the clip and its curl. Same axes as the fist.
+    inline FJointPose Lay(int Joint)
+    {
+        static constexpr double Pose[3][3]={{-2.5,-13.7,3.5},{-7.4,-15,5.5},{4.4,-.9,1.2}};
+        return {Pose[Joint][0],Pose[Joint][1],Pose[Joint][2]};
     }
     // The little finger closes first and the thumb last, so that it folds over the others and not through them.
     inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.4,1):Ease(Share,.08*(4-Digit),.56+.08*(4-Digit));}
@@ -108,17 +116,19 @@ namespace ViewHands
     // Where the arms sit when no action owns them. Away and Sprint are for the right hand and the left mirrors them.
     // The two resting hands differ, as in Dishonored: the right forearm lies across the lower right corner with the back of the
     // hand up, the left hand is half open in the lower left. Measured from screenshots; see Docs/ViewHands.md.
-    //                                X     Y     Z   Pitch  Yaw  Roll  Curl  Fist
+    //                                X     Y     Z   Pitch  Yaw  Roll  Curl  Fist Lay
     static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture, only before the hands first come up
-    static constexpr FArm RestR  {-7., -8.,  14., -35.5,-59.5, -130.,  72.,  1.};
-    static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14.};
+    static constexpr FArm RestR  {-5., -5.,  13., -25., -75.,  -145.,  72.,  1.};
+    static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14.,  0., 1.};
     static constexpr FArm Sprint { -1.,  0.,  4.5,   12.,   4.,  -84.,  62.,  1.}; // fists, driven by the dash clip
     inline FArm Blend(const FArm& A,const FArm& B,double K)
     {
-        FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Fist,B.Fist,K),Mix(A.Spread,B.Spread,K)};
+        FArm C={Mix(A.X,B.X,K),Mix(A.Y,B.Y,K),Mix(A.Z,B.Z,K),Mix(A.Pitch,B.Pitch,K),Mix(A.Yaw,B.Yaw,K),Mix(A.Roll,B.Roll,K),Mix(A.Curl,B.Curl,K),Mix(A.Fist,B.Fist,K),Mix(A.Lay,B.Lay,K),Mix(A.Spread,B.Spread,K)};
         for(int D=0;D<5;++D)C.Finger[D]=Mix(A.Finger[D],B.Finger[D],K);
         return C;
     }
+    // How far the thumb lies aside. While the fingers pass, it swings out of their way, further than it rests.
+    inline double Aside(const FArm& A){return A.Lay+8*A.Fist*(1-A.Fist);}
     inline FArm Side(FArm A,bool Right){if(!Right){A.Y=-A.Y;A.Yaw=-A.Yaw;A.Roll=-A.Roll;}return A;}
     inline FArm Free(double Up,double Rush,bool Right){return Blend(Blend(Side(Away,Right),Right?RestR:RestL,Up),Side(Sprint,Right),Rush);}
     // What an action's own clip is moved by, already for the arm that performs it.
