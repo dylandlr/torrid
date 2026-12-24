@@ -211,7 +211,9 @@ public:
     bool VisibleAcrossStreet(FVector Spot) const;
     TArray<TArray<FVector>> StreetHandBind;
     // Greater Vey's nameless walkers are automata. Named people stay human.
-    TArray<TArray<FVector>> WinderHandBind;
+    // One body for all 22; the coat below the waist swings with the thighs.
+    struct FCoatPoint {FVector P,N,T;double Fore,Side,Down;};
+    TArray<FCoatPoint> WinderCoat;
     TArray<float> WinderKey,WinderKeyGoal;
     bool bWinders=false,bWindersTried=false;
     void LoadWinders();

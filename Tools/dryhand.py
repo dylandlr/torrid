@@ -383,6 +383,46 @@ def bake(out, size=4096):
     np.savez(out/'low.npz', **save); print('triangles', sum(len(v)//3 for v in save.values()))
 
 
+
+HEM = 5.                                                   # below this height the coat swings: Swing() in Citizens.cpp
+
+
+def pack(out, people, packet, art=''):
+    """One Dryhand for the game (parts Dry<Part>, style 9) and what each of the 22 residents carries (Win<i>Job).
+    The game welds the body once and dresses 22 walkers in it. A vertex's alpha says how much of the coat's dye it takes."""
+    import re, struct, zlib
+    from PIL import Image
+    out = Path(out); low = np.load(out/'low.npz'); low = {k: low[k] for k in low.files}; parts = []
+    wool = np.load(out/'wool.npy').astype(np.float32); size = len(wool)
+    T = low.pop('T').reshape(-1, 3, 11); hang = (T[:, :, 2] < HEM).any(1)
+    low['T'], low['Skirt'] = T[~hang].reshape(-1, 11), T[hang].reshape(-1, 11)
+    for k, v in low.items():
+        dye = np.zeros(len(v))
+        if k in ('T', 'Skirt'):
+            soft = np.asarray(Image.fromarray(wool).resize((size//16,)*2, Image.BOX)); q = np.clip((v[:, 9:11]*len(soft)).astype(int), 0, len(soft)-1); dye = soft[q[:, 1], q[:, 0]]
+            dye[np.hypot(v[:, 1], v[:, 2]-KEY_UP) < 10.2*(v[:, 0] < -12)] = 0      # never the service plate
+        parts.append((f'Dry{k}', 9, (0, 0, 0), np.c_[v, np.tile([.6, 0, 0, 1, 1, 1], (len(v), 1)), dye].astype('<f4')))
+    with open(people, 'rb') as f:
+        n = struct.unpack('<4si', f.read(8))[1]
+        for _ in range(n):
+            name, style, x, y, z, raw, size_ = struct.unpack('<16si3fii', f.read(40)); body = f.read(size_); m = re.fullmatch(r'(?:Pil|Win)(\d+)Job', name.rstrip(b'\0').decode())
+            if m: parts.append((f'Win{m[1]}Job', style, (x, y, z), np.frombuffer(zlib.decompress(body), '<f4').reshape(-1, 18)))
+    assert {k for k, *_ in parts if k.startswith('Win')} == {f'Win{i}Job' for i in range(22)}
+    Path(packet).parent.mkdir(parents=True, exist_ok=True)
+    with open(packet, 'wb') as f:
+        f.write(struct.pack('<4si', b'VEY1', len(parts)))
+        for k, style, at, v in parts:
+            raw = v.tobytes(); z = zlib.compress(raw, 9); f.write(struct.pack('<16si3fii', k.encode(), style, *at, len(raw), len(z))+z)
+    if art:                                                # Unreal reads green downwards, Blender upwards
+        Path(art).mkdir(parents=True, exist_ok=True)
+        for k, to in (('colour', 'B'), ('normal', 'N'), ('orm', 'ORM')):
+            im = Image.open(out/f'Dryhand_{k}.png').convert('RGB')
+            if to == 'N': q = np.asarray(im).copy(); q[..., 1] = 255-q[..., 1]; im = Image.fromarray(q)
+            im.save(Path(art)/f'T_Dryhand_{to}.jpg', quality=94, subsampling=0)
+    print('packed', len(parts), 'parts,', sum(len(v) for *_, v in parts)//3, 'triangles')
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'cut': cut(*sys.argv[2:5])
     if sys.argv[1] == 'bake': bake(sys.argv[2], int(sys.argv[4]) if len(sys.argv) > 4 else 4096)
+    if sys.argv[1] == 'pack': pack(*sys.argv[2:6])

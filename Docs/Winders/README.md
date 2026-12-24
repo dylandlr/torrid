@@ -1,6 +1,6 @@
 # Winders
 
-Status: dyl chose the name **Dryhand** on 24 December 2026. The rest of the lore here is a proposal. The model is built and the game code is written, but not yet run in Unreal.
+Status: dyl chose the name **Dryhand** on 24 December 2026. The rest of the lore here is a proposal. The model waits for dyl's yes. The game code is written, but not yet compiled or run in Unreal.
 
 A **winder** is any automaton that runs on a mainspring and has to be wound by a person.
 It is a street word and it covers a whole category. The first kind is the one that fills the streets of Greater Vey.
@@ -32,7 +32,6 @@ Later kinds can take the same shape of name, a plain job word from the city. Non
 - Two rings on a stem, set in a round service plate between the shoulders. One ring is oxblood enamel, so a turn can be counted from across the street.
 - A full winding is good for about **8,000 steps**, most of a working day of short errands.
 - The great wheel gives up one tooth a step and the key turns once every 60 steps, so the key ticks round as the winder walks. Standing still it moves only for breath and gestures.
-- The small dial under the plate shows what is left. The last third is marked red.
 - When the spring ends, the winder stops where it is. It does not fall: the knees lock first.
 
 ## The Turnkeys
@@ -78,8 +77,11 @@ A hook only. Nothing here is built.
 
 ## The model
 
-- `Tools/winder_parts.py` holds the body: enamel face plate, lens eyes, louvred mouthpiece, brass hands, shells on forearm and shin, service plate and key.
-- `Tools/citizens.py --winders` builds all 22 residents as winders, in their own clothes, and writes `Content/Models/Winders.tide`. Without the switch it still writes the same people as before.
-- Joints, part names and lengths match the people, so the walk in `PoseCitizens` is unchanged. `Key` is one extra part.
-- `Tools/winder_view.py` renders a packet in that walk without Unreal. It previews shape and colour, not the game's picture.
+- Drawn, painted and measured in four stages, each approved by dyl: `Concepts/stage1` to `stage4`. Two FAL meshes, body and head, are in `Source`.
+- `Tools/dryhand.py cut` splits the meshes at the joints the people use, `bake` slims them to 48,614 triangles with one set of 4096 pictures and models the key and its plate, and `pack` writes `Winders.tide`.
+- The packet holds one Dryhand (parts `Dry...`) and the 22 things the residents carry (`Win<i>Job`). `Dress()` in `Court.cpp` makes 22 walkers from it, in six coat colours.
+- The walk in `PoseCitizens` is unchanged. Three things are new: `Key` turns a tooth a step, `Skirt` is the coat below the waist and swings with the thighs, and the fingers are one piece with the hand.
+- `Tools/ImportDryhand.ps1` puts the packet and `M_Dryhand` into the game. Without them, or with `-HumanStreets`, the streets stay human.
+- `Tools/dryhand_view.py` renders the packet in that walk without Unreal. `Tools/test_winders.py` checks it.
+- `Tools/winder_parts.py` and `citizens.py --winders` made the first version, before the concept art. The game no longer loads it; `winder_view.py` still lends its copy of the walk to the viewer.
 - The named people of the story, such as Osric and Tess, stay human. Only the nameless walkers of Greater Vey become winders.

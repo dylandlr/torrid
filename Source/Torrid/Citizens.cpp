@@ -205,6 +205,32 @@ namespace VeyStreet
         }
         Digits->UpdateMeshSection(0,At,Normal,{},{},{});
     }
+
+    // A thigh pushes the cloth ahead of it when it swings forward and the cloth
+    // behind it when it swings back. The other side mostly hangs. Angles in radians.
+    void SwingCoat(UProceduralMeshComponent* Coat,const TArray<ATidePawn::FCoatPoint>& Rest,double Right,double Left)
+    {
+        auto* Mesh=Coat?Coat->GetProcMeshSection(0):nullptr;
+        if(!Mesh || Rest.IsEmpty() || Mesh->ProcVertexBuffer.Num()!=Rest.Num())return;
+        const double Ahead[]={FMath::Max(Left,0.)+.3*FMath::Min(Left,0.),FMath::Max(Right,0.)+.3*FMath::Min(Right,0.)};
+        const double Behind[]={FMath::Min(Left,0.)+.3*FMath::Max(Left,0.),FMath::Min(Right,0.)+.3*FMath::Max(Right,0.)};
+        TArray<FVector> At,Normal;
+        TArray<FProcMeshTangent> Tangent;
+        At.Reserve(Rest.Num());
+        Normal.Reserve(Rest.Num());
+        Tangent.Reserve(Rest.Num());
+        for(const auto& R:Rest)
+        {
+            const double Angle=R.Down*FMath::Lerp(FMath::Lerp(Behind[0],Ahead[0],R.Fore),FMath::Lerp(Behind[1],Ahead[1],R.Fore),R.Side);
+            double S,C;
+            FMath::SinCos(&S,&C,Angle);
+            auto Turn=[S,C](const FVector& V){return FVector(V.X*C-V.Z*S,V.Y,V.X*S+V.Z*C);};
+            At.Add(Turn(R.P));
+            Normal.Add(Turn(R.N));
+            Tangent.Emplace(Turn(R.T),false);
+        }
+        Coat->UpdateMeshSection(0,At,Normal,{},{},Tangent);
+    }
 }
 
 FString ATidePawn::WalkerId(int32 I) const
@@ -241,7 +267,6 @@ void ATidePawn::PoseCitizens(float Dt)
     const bool Clockwork=Region && bWinders;
     if(Clockwork)
     {
-        WinderHandBind.SetNum(Count*2);
         WinderKey.SetNumZeroed(Count);
         WinderKeyGoal.SetNumZeroed(Count);
     }
@@ -397,6 +422,7 @@ void ATidePawn::PoseCitizens(float Dt)
         Put(TEXT("T"),Root,Torso,FVector(.97,FrameWidth,1));
         if(Clockwork)
         {
+            Put(TEXT("Skirt"),Root,Torso,FVector(.97,FrameWidth,1));
             // One tooth of the great wheel a step or a stroke of work, sixty
             // teeth to a turn. The key runs down in ticks, never smoothly.
             float& Key=WinderKey[I];
@@ -405,7 +431,7 @@ void ATidePawn::PoseCitizens(float Dt)
             Key=FMath::FInterpConstantTo(Key,Goal,Dt,62.f);
             if(Key>=360.f){Key-=360.f;Goal-=360.f;}
             const double Start=25.2+I*47.;
-            Put(TEXT("Key"),Root+Torso.RotateVector(FVector(0,0,35)),Torso*FRotator(0,0,Start-Key).Quaternion());
+            Put(TEXT("Key"),Root+Torso.RotateVector(FVector(0,0,40.2)),Torso*FRotator(0,0,Start-Key).Quaternion());
         }
         const double Bearing=FMath::UnwindDegrees(Look.Rotation().Yaw-P.Yaw);
         const double Near=(1-FMath::SmoothStep(153.,475.,Look.Size2D()))*(1-FMath::SmoothStep(68.,116.,FMath::Abs(Bearing)));
@@ -463,6 +489,7 @@ void ATidePawn::PoseCitizens(float Dt)
         Lip(TEXT("J"),Purse-.062*Voice,Bottom-.24,Spread,1.-.29*Face.Z);
         const double Show=FMath::Clamp((.52*Voice+.96*Face.W)*(1-Face.Z),0.,1.);
         Lip(TEXT("Teeth"),.55*Purse-.49*(1.-FMath::SmoothStep(.025,.185,Show)),Top-.41*Show,1.,.012+Show);
+        double ThighLean[2]={0.,0.};
         FVector ItemGrip=FVector::ZeroVector;
         FQuat ItemPose=FQuat::Identity;
         const bool TwoHands=I==3 || I==5 || I==6 || I==7 || I==9 || I==14 || I==15 || I==16 || I>=18;
@@ -480,6 +507,8 @@ void ATidePawn::PoseCitizens(float Dt)
             const FVector Bend=FVector::VectorPlaneProject(FVector(1,Side*.095,0),Dir).GetSafeNormal();
             const FVector Knee=Hip+Dir*Project+Bend*Bow;
             const FVector Down(0,0,-1);
+            const FVector Thigh=Torso.UnrotateVector((Knee-Hip).GetSafeNormal());
+            ThighLean[Side>0?1:0]=FMath::Atan2(Thigh.X,-Thigh.Z);
             const FVector LegSize(.995,.965+.035*FrameWidth,1);
             Put(Key+TEXT("U"),Hip,FQuat::FindBetweenNormals(Down,(Knee-Hip).GetSafeNormal()),LegSize);
             Put(Key+TEXT("L"),Knee,FQuat::FindBetweenNormals(Down,(Foot.Ankle-Knee).GetSafeNormal()),LegSize);
@@ -575,16 +604,20 @@ void ATidePawn::PoseCitizens(float Dt)
             Put(Part,Wrist,Hand,ArmSize);
             if(Carry) Put(TEXT("Job"),Wrist,Hand,ArmSize);
             const int32 SlotIndex=2*I+int32(Side>0);
-            auto& Rest=(Clockwork?WinderHandBind:StreetHandBind)[SlotIndex];
+            auto& Rest=StreetHandBind[SlotIndex];
             const double Hz=Talking?30.:Look.SizeSquared2D()<350*350?21.:9.;
-            if(Rest.IsEmpty() || (Look.SizeSquared2D()<740*740 &&
-                FMath::FloorToInt(Now*Hz)!=FMath::FloorToInt((Now-Dt)*Hz)))
+            // A Dryhand's fingers are cast in one piece with the hand.
+            if(!Clockwork && (Rest.IsEmpty() || (Look.SizeSquared2D()<740*740 &&
+                FMath::FloorToInt(Now*Hz)!=FMath::FloorToInt((Now-Dt)*Hz))))
             {
                 auto* Bound=Shapes.Find(Id+Part);
                 const double Curl=FMath::Clamp(17.8+2.82*Side*Drift+2.91*Breath-11.52*Express+1.7*Voice+5.81*Assist,3.,28.);
                 if(Bound) PoseHand(Bound->Get(),Rest,Side,Carry?35.+.42*Breath+1.25*Contact:Curl,Carry?0.:Express+.33*Assist);
             }
         }
+        // Every frame beside the player, 15 times a second down the street, and not at all past 45 metres.
+        if(Clockwork && (Metres<9. || (Metres<45. && FMath::FloorToInt(Now*15.)!=FMath::FloorToInt((Now-Dt)*15.))))
+            SwingCoat(Shapes.FindRef(Id+TEXT("Skirt")).Get(),WinderCoat,ThighLean[1],ThighLean[0]);
         if((WorkCue || StepCue) && Metres<9. && State==EPage::Walk && (Region || VisibleAcrossStreet(P.Base)))
         {
             // Pin a contact to the planted sole or the prop at the gesture beat.
