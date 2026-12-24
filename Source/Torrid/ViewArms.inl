@@ -142,7 +142,7 @@ struct FViewArms
         {
             const auto& Bones=Side[S];
             if(Bones.Shoulder==INDEX_NONE||Bones.Elbow==INDEX_NONE||Bones.Wrist==INDEX_NONE)continue;
-            const ViewHands::FArm Hold=View.Hold[S].Now,Sway=View.Sway(S==1);
+            const ViewHands::FArm Hold=View.Held(S),Sway=View.Sway(S==1);
             const FVector Wrist=Face.RotateVector(Whole(Pose,Ref,Bones.Wrist).GetLocation());
             const FVector Along=(Wrist-Face.RotateVector(Whole(Pose,Ref,Bones.Elbow).GetLocation())).GetSafeNormal();
             Straighten(Pose,Ref,Bones,Hold.Straight); // after the roll axis is taken, so that the hand's framing doesn't depend on it

@@ -194,17 +194,24 @@ int main()
     CHECK(X.Up.X>.99&&Far(X.Hold[0].Now,RestL)<.1&&Far(X.Hold[1].Now,RestR)<.1);
     // A wall on the left lowers the left hand out of the picture and leaves the right one. It comes back, and never jumps.
     CHECK(Tucked(.07)==1&&Tucked(.27)==0&&Tucked(9)==0);
-    for(int I=0;I<180;++I)
+    for(int I=0;I<360;++I)
     {
         const FArm Was=X.Hold[0].Now,Other=X.Hold[1].Now;N.Room[0]=I<90?.02:9;X.Step(N);X.Hands(1/60.);
         CHECK(Far(X.Hold[0].Now,Was)<2&&Far(X.Hold[1].Now,Other)<.1);
         if(I==89)CHECK(X.Hold[0].Now.Z<RestL.Z-14.8&&X.Hold[1].Now.Z>RestR.Z-.1);
+        if(I==150)CHECK(X.Hold[0].Now.Z<RestL.Z-14.5);                          // a second after the wall it still waits
+        if(I==180)CHECK(X.Hold[0].Now.Z<RestL.Z-1&&X.Hold[0].Now.Z>RestL.Z-14); // and it rises slowly
     }
     CHECK(Far(X.Hold[0].Now,RestL)<.1);
+    // Along a row of posts it goes down once and stays there.
+    for(int I=0;I<360;++I)
+    {
+        N.Room[0]=I%30<10?.05:9;X.Step(N);X.Hands(1/60.);if(I>45)CHECK(X.Hold[0].Now.Z<RestL.Z-14);
+    }
     // An arm at work is lowered as well.
     N.Room[0]=N.Room[1]=.02;for(int I=0;I<60;++I){X.Step(N);X.Play(Toll,.25,.55);X.Hands(1/60.);}
     CHECK(X.Hold[0].Now.Z<Frame(Toll,.25,.55).Z-14&&X.Hold[1].Now.Z<RestR.Z-14);
-    N.Room[0]=N.Room[1]=9;for(int I=0;I<120;++I){X.Step(N);X.Play(Rest,0,1);X.Hands(1/60.);}
+    N.Room[0]=N.Room[1]=9;for(int I=0;I<300;++I){X.Step(N);X.Play(Rest,0,1);X.Hands(1/60.);}
     // Starting and ending a run crosses in the clips' own .18 s, without a jump.
     for(int I=0;I<120;++I)
     {
@@ -386,7 +393,7 @@ int main()
         const FVector T=Seen(P,Tip[S]),K=Seen(P,Knuckle[S]),X=Seen(P,IndexTip[S]),B=Seen(P,Thumb[S]);
         CHECK(T.X<K.X-1&&T.Z>-40&&T.Z<-37&&std::fabs(T.Y-K.Y)<.5);       // the fingertip is back over the palm, on it
         CHECK(X.X<K.X-1&&X.Z>-40.5&&X.Z<-36.5);
-        CHECK((S?1:-1)*(B.Y-X.Y)>1&&Apart(B,X)<6);                        // the thumb lies along the outer side of the index
+        CHECK(Apart(B,X)<6);                                              // the thumb is folded over the index
         CHECK(Apart(Seen(P,Wrist[S]),Seen(Ref.Rest,Wrist[S]))<1e-9);
         double Old=0;
         for(int I=0;I<=20;++I){const double D=Apart(Seen(Try({0,0,0,0,0,0,0,0,I/20.}),Tip[S]),Seen(Ref.Rest,Tip[S]));CHECK(D-Old<4);Old=D;}
