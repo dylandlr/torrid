@@ -1,4 +1,4 @@
-"""Turn the street people into winders: Dryhand automata that keep the clothes and the walk.
+"""Turn the street people into winders: automata that keep the clothes and the walk.
 
 citizens.py --winders calls these in place of the head, neck, forearms, hands and shins.
 Pivots, part names and lengths match the people, so PoseCitizens walks both.
