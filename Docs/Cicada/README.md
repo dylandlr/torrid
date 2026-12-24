@@ -1,6 +1,6 @@
 # The storm cicada, redesigned
 
-Status: four sketches are made and dyl is choosing one. dyl approved up to $12 on fal for all four stages on 24 December 2026; $1.04 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
+Status: four sketches are made and dyl is choosing one. dyl approved up to $12 on fal for all four stages on 24 December 2026; $1.16 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
 
 This is the flying cicada of `Source/Torrid/StormRig.inl`: the municipal leak listener that is also the target in the gun test.
 
@@ -18,7 +18,7 @@ It lands on a water main, lowers a hollow needle to the metal and hears a leak a
 
 ## No wind-up parts
 
-dyl's rule, 24 December 2026: no key, no mainspring. It runs on a thimble of charged brine in a sealed copper cell (a proposal, from the steam lore in `Docs/VeyStory`). The key and spring in the first four sketches are out.
+dyl's rule, 24 December 2026: no key, no mainspring. It drinks hot water and steam from the main through its needle and flies on that (a proposal, explained in the [lore study](Lore.md)). The first proposal, charged brine, was dropped because it is too scarce in the story. The key and spring in the first four sketches are out.
 
 `Concepts/stage1b` holds four eye designs (Honeycomb, Shutter, Tide, Lantern Lens) and three ways to flap the wings:
 
