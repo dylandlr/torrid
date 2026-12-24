@@ -284,6 +284,7 @@ struct FViewer
     {
         Check=FParse::Param(FCommandLine::Get(),TEXT("HandsQA"));
         Film=FParse::Param(FCommandLine::Get(),TEXT("HandsFilm"));
+        ViewHands::Player().Tendons=FParse::Param(FCommandLine::Get(),TEXT("TendonHands"));
         Owner=P;
         auto* Mesh=Rigger.Active?FRigger::Asset(TEXT("Hands")):LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/FirstPerson/SK_Hands.SK_Hands"));
         // The archive supplies one mesh for both sleeves. No changes to the
@@ -729,6 +730,8 @@ struct FViewer
         if(Check){Test(P,Dt);return;}
         // Puts the blade away and takes it out again.
         if(Sword.Part.IsValid()&&!Full&&Press(EKeys::CapsLock))ViewHands::Player().Armed=!ViewHands::Player().Armed;
+        // Changes over between the two sets of finger motion.
+        if(!Full&&Press(EKeys::Semicolon))ViewHands::Player().Tendons=!ViewHands::Player().Tendons;
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
         const bool Move=Speed>8. && Speed<900.;
         const int Locomotion=Move?(Speed>399.?2:1):0;

@@ -166,14 +166,14 @@ struct FViewArms
         {
             const auto& Joint=Joints[I];
             if(Joint.Digit==INDEX_NONE)continue;
-            const double Curl=View.Hold[Joint.Arm].Now.Curl,Shut=ViewHands::Closing(Joint.Digit,View.Hold[Joint.Arm].Now.Fist);
+            const double Curl=View.Hold[Joint.Arm].Now.Curl,Shut=View.Shut(Joint.Arm,Joint.Digit,Joint.Knuckle);
             Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Curl,Joint.Turn*Curl,Ahead,Joint.Lean*Curl)*Joint.Basis).GetNormalized());
             const double Aside=Joint.Digit==0?ViewHands::Aside(View.Hold[Joint.Arm].Now):0.;
             if(Aside>0.)Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Lay.Flex*Aside,Joint.Lay.Turn*Aside,Ahead,Joint.Lay.Lean*Aside)*Joint.Basis).GetNormalized());
             if(Shut>0.)Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),FQuat::Slerp(FQuat::Slerp(Joint.Fist,Joint.Snug,View.Hold[Joint.Arm].Now.Snug),Joint.Hilt,View.Hold[Joint.Arm].Now.Hilt),Shut));
             // The idle's own bend comes after the fist, so that a closed hand can loosen.
             const auto& Now=View.Hold[Joint.Arm].Now;
-            const double Bent=Now.Finger[Joint.Digit],Fan=Joint.Knuckle==0?(Joint.Arm==1?-1.:1.)*Now.Spread*ViewHands::Fan(Joint.Digit):0.;
+            const double Bent=View.Bent(Joint.Arm,Joint.Digit,Joint.Knuckle),Fan=Joint.Knuckle==0?(Joint.Arm==1?-1.:1.)*Now.Spread*ViewHands::Fan(Joint.Digit):0.;
             if(Bent!=0.||Fan!=0.)
                 Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Bent,Joint.Turn*Bent+Fan,Ahead,Joint.Lean*Bent)*Joint.Basis).GetNormalized());
         }

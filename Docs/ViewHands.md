@@ -163,8 +163,24 @@ fit, except for the thumb, which was fitted again here. Deepest place where the 
 The run needed its own `Snug`: the lean alone, made for the thinner hand, pressed the thumb into the index. The open hand's thumb (`Lay`)
 touches nothing and stays. Seen in Blender only, not yet built in Unreal.
 
+## The second set of finger motion
+
+`-TendonHands`, or the semicolon key in play, changes the fingers to a second set. The first stays the default. Its model is a tendon-driven
+robot hand, [1X's NEO hand](https://www.1x.tech/discover/neos-hands): every joint has its own cord, a push moves it, and it stops where it touches.
+Only that principle is used, no footage and no data. `FTendon` in `ViewHands.h`:
+
+- **Closing.** Each finger joint runs on its own spring, the middle joint first and the knuckle last. It stops at the fitted fist or grip, and the
+  speed it lands with presses the skin for a moment.
+- **Giving way.** The open hand's fingers trail behind it by the hand's own acceleration, the tips most: about 2 degrees either way in a walk.
+- **Holding.** Closed fingers hardly stir. After a jolt they squeeze a little harder, a moment late.
+
+The end poses are the first set's `Fist` and `Hilt`, so a fault in those poses is in both sets. The clips, the arms and the camera are the same too.
+The cords run 50 ms behind, so they are pulled that much sooner. The thumb keeps the first set's timing: on a cord it went 5 mm into the index.
+Deepest place on the posed skin of `SK_ThenarFlex`: 2.4 mm for a few frames as the fist closes, against 2.1 mm in the first set. Seen in Blender only.
+
 ## Switches
 
+- `-TendonHands` starts with the second set of finger motion.
 - `-LegacyView` brings back the old camera and framing, for a comparison.
 - `-WorldHandFov` draws the hands with the city's lens, in case the first-person lens misbehaves.
 

@@ -52,6 +52,45 @@ static void SlowFist()
         CHECK(Give>9&&std::fabs(O.Hold[0].Now.Finger[2])<1e-9);
     }
 }
+// The second set of finger motion: -TendonHands.
+static void Tendons()
+{
+    double Ends[3][2]={};int Row=0;
+    for(int Hz:{30,60,144})
+    {
+        FView V;V.Lively=false;V.Tendons=true;FWalk W;W.Dt=1./Hz;
+        const auto Pass=[&](double Sec,int What,double End){for(int F=1;F<=int(Sec*Hz+.5);++F){V.Step(W);V.Play(What,What==Rest?0:F*W.Dt,End);V.Hands(W.Dt);}};
+        Pass(2,Rest,1);
+        for(int D=0;D<5;++D)for(int J=0;J<3;++J){CHECK(V.Shut(1,D,J)>.999&&V.Shut(1,D,J)<=1);CHECK(std::fabs(V.Bent(1,D,J)-.25)<.02);CHECK(V.Shut(0,D,J)==0);}
+        // Opened for the reach, then closing again. Nothing goes past where it touches, no finger jumps, and all have landed after .45 s.
+        Pass(.6,Reach,1.6);for(int D=0;D<5;++D)CHECK(V.Shut(1,D,1)<.02);
+        double Old=0,Early=0,Most=0;bool Order=true;
+        for(int F=1;F<=Hz*45/100+1;++F)
+        {
+            V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
+            const double M=V.Shut(1,1,1);CHECK(M<=1&&M-Old<=13.*W.Dt+1e-9);Old=M;
+            if(M>.1&&M<.9)Order=Order&&V.Shut(1,1,0)<=M&&V.Shut(1,1,2)<=M+1e-9;
+            CHECK(V.Shut(1,0,1)==Closing(0,V.Hold[1].Now.Fist)); // the thumb keeps its fitted timing
+            Early=std::fmax(Early,std::fabs(M-Closing(1,V.Hold[1].Now.Fist)));
+            for(int D=0;D<5;++D)for(int J=0;J<3;++J)Most=std::fmax(Most,V.Bent(1,D,J));
+        }
+        CHECK(Order&&Old>.999&&V.Shut(1,4,2)>.999&&Early<.42&&Most<8);
+        // Walking, the open hand's fingertips trail behind it by a little. The closed ones hardly stir.
+        double Low[2]={9,9},High[2]={-9,-9};
+        for(int F=0;F<4*Hz;++F)
+        {
+            W.Ahead=2.23;W.Walked+=2.23*W.Dt;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
+            if(F>Hz)for(int I=0;I<2;++I){Low[I]=std::fmin(Low[I],V.Bent(I,1,2));High[I]=std::fmax(High[I],V.Bent(I,1,2));}
+        }
+        CHECK(High[0]-Low[0]>2&&High[0]-Low[0]<9&&High[1]-Low[1]<.8);
+        Ends[Row][0]=High[0];Ends[Row][1]=Low[0];++Row;
+        // Turned off again, the fingers are where the first set has them.
+        V.Tendons=false;for(int D=0;D<5;++D)CHECK(V.Shut(1,D,0)==Closing(D,V.Hold[1].Now.Fist)&&V.Bent(1,D,0)==V.Hold[1].Now.Finger[D]);
+    }
+    for(int R=1;R<3;++R)for(int K:{0,1})CHECK(std::fabs(Ends[R][K]-Ends[0][K])<.6);
+    CHECK(!FView().Tendons);
+    std::printf("cords: a walk moves the open fingertip %.1f to %.1f degrees\n",Ends[1][1],Ends[1][0]);
+}
 static void Blade()
 {
     FView V;FWalk W;W.Dt=1/60.;
@@ -291,7 +330,7 @@ int main()
     CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);
     for(int D=0;D<5;++D){CHECK(Closing(D,0)==0&&Closing(D,1)==1);if(D)CHECK(Closing(0,.5)<Closing(D,.5));}
     LongIdle();
-    Blade();SlowFist();
+    Tendons();Blade();SlowFist();
     CHECK(WorldFov(2)==75&&WorldFov(0)==67&&WorldFov(6)==91&&WorldFov(99)==91);
     std::printf("motion passed\n");
 }
