@@ -1,6 +1,6 @@
 # The storm cicada, redesigned
 
-Status: four sketches are made and dyl is choosing one. dyl approved up to $12 on fal for all four stages on 24 December 2026; $0.45 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
+Status: four sketches are made and dyl is choosing one. dyl approved up to $12 on fal for all four stages on 24 December 2026; $1.04 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
 
 This is the flying cicada of `Source/Torrid/StormRig.inl`: the municipal leak listener that is also the target in the gun test.
 
@@ -16,13 +16,23 @@ This is the flying cicada of `Source/Torrid/StormRig.inl`: the municipal leak li
 
 It lands on a water main, lowers a hollow needle to the metal and hears a leak as a change in the note of its reed. Then it sings that note, and the clerks write it down. The lore is in `Docs/StormFlight.md`.
 
+## No wind-up parts
+
+dyl's rule, 24 December 2026: no key, no mainspring. It runs on a thimble of charged brine in a sealed copper cell (a proposal, from the steam lore in `Docs/VeyStory`). The key and spring in the first four sketches are out.
+
+`Concepts/stage1b` holds four eye designs (Honeycomb, Shutter, Tide, Lantern Lens) and three ways to flap the wings:
+
+- **Yoke**: one piston lifts a crossbar that moves both wing levers.
+- **Drum Back**: a copper bellows flexes the springy back plate, as muscles do in real insects.
+- **Twin Crank**: two meshed wheels with a rod to each wing.
+
 ## Moving pieces
 
 Each piece is one mesh from fal. Left and right are mirrored from one mesh, so a pair always matches.
 
 | Piece | In the model | Movement |
 | --- | ---: | --- |
-| Head with eyes | 1 | turns and nods on the neck collar |
+| Head | 1 | turns and nods on the neck collar |
 | Thorax | 1 | carries every hinge |
 | Abdomen, front rings | 1 | slides and bends |
 | Abdomen, tail rings | 1 | slides into the front rings |
@@ -32,9 +42,10 @@ Each piece is one mesh from fal. Left and right are mirrored from one mesh, so a
 | Front leg, upper and lower | 4 | grips; folds back in flight |
 | Middle and hind leg, upper and lower | 8 | grips; folds back in flight |
 | Sounding needle | 1 | swings down to the pipe |
-| Winding key | 1 | turns as the spring runs down |
+| Eyes | 2 | turn a little in their sockets |
+| Wing mechanism | open | depends on the design dyl picks |
 
-That is 24 moving pieces from 13 meshes. The gears inside stay exact Blender geometry, because generated teeth do not mesh with each other.
+The count is final once dyl picks the wing mechanism. Any gears stay exact Blender geometry, because generated teeth do not mesh with each other.
 
 ## Size and flight
 
