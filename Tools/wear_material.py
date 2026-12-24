@@ -84,11 +84,13 @@ def wear(m,noise_map,ao):
 def wet(m,noise_map,ao):
     """Setts and flags, after the dust coat: puddles and wet joints."""
     k=Kit(m,noise_map,y0=2900)
-    puddle=k.ramp(k.noise(1000.,None),4.5,-2.6)
+    puddle=k.ramp(k.noise(1000.,None),4.5,-2.9)
     joints=k.mul(k.sat(k.mul(k.one(ao),2.)),.35)
     damp=k.sat(k.add(puddle,joints))
     m.outputs[MP.MP_BASE_COLOR]=k.mul(m.outputs[MP.MP_BASE_COLOR],k.lerp(m.node('Constant',*k.at(),r=1.),.5,damp))
-    m.outputs[MP.MP_ROUGHNESS]=k.lerp(m.outputs[MP.MP_ROUGHNESS],.06,damp)
+    # .16, not mirror-smooth: at .06 the sky and a bright light past the right edge of the Market row burnt the
+    # far paving to flat pale yellow-green at grazing angles (finish pass 1 stills).
+    m.outputs[MP.MP_ROUGHNESS]=k.lerp(m.outputs[MP.MP_ROUGHNESS],.16,damp)
     n=k.lerp(m.outputs[MP.MP_NORMAL],m.rgb(*k.at(),(0.,0.,1.)),puddle)
     flat=m.node('Normalize',*k.at());wire(n,flat)
     m.outputs[MP.MP_NORMAL]=flat
