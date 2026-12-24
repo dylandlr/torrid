@@ -34,6 +34,11 @@ public:
     // the passing space. The caller keeps the component and stops it.
     UAudioComponent* LoopOn(const FString& Name, USceneComponent* Parent, FVector Offset, float Level, bool bMachine = true);
     void StormCall(USceneComponent* Leader);
+    // A Dryhand's own recordings, on the part they come from. Quiet while a story line is spoken.
+    void WinderCue(const FString& Name, USceneComponent* Parent, const FVector& Offset, float Level);
+    // Seconds in a recording, zero without one; and how far a jaw opens for it at that second.
+    float ClipLength(const FString& Name);
+    float ClipPose(const FString& Name, float Seconds) const;
     void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);
     void SetQuiet(bool bQuiet, bool bConversation = false);
     void SetMuted(bool bMuted);

@@ -358,6 +358,31 @@ float UTideAudio::VolumePose(const FString& Node,float Seconds) const
     return Vowel*FMath::SmoothStep(.012f,.167f,FMath::Sqrt(4*Sum/(End-Start)));
 }
 
+float UTideAudio::ClipLength(const FString& Name)
+{
+    if (!Clips.Contains(Name))
+    {
+        if (!FPaths::FileExists(FPaths::ProjectContentDir() / TEXT("AudioSource") / (Name + TEXT(".wav"))) || !MakeWave(Name, false)) return 0.f;
+    }
+    const auto* Clip = Clips.Find(Name);
+    return Clip && Clip->IsValid() ? float((*Clip)->Num() - TidePcm::HeaderBytes) / (TidePcm::FrameBytes * TidePcm::Rate) : 0.f;
+}
+
+// Reeds are bright all the time, so unlike VolumePose this goes by loudness alone.
+float UTideAudio::ClipPose(const FString& Name, float Seconds) const
+{
+    const auto* Clip = Clips.Find(Name);
+    if (!Clip || !Clip->IsValid() || Seconds < 0.f || Seconds > 60.f) return 0.f;
+    const auto& Bytes = **Clip;
+    const int32 Start = FMath::Max(0, int32(Seconds*TidePcm::Rate) - 700);
+    const int32 End = FMath::Min((Bytes.Num() - TidePcm::HeaderBytes) / TidePcm::FrameBytes, Start + 1800);
+    const int16* Data = reinterpret_cast<const int16*>(Bytes.GetData() + TidePcm::HeaderBytes);
+    float Sum = 0.f;
+    int32 Count = 0;
+    for (int32 I = Start; I < End; I += 4, ++Count) Sum += FMath::Square(Data[2*I] / 32768.f);
+    return Count ? FMath::SmoothStep(.02f, .2f, FMath::Sqrt(Sum / Count)) : 0.f;
+}
+
 USoundWaveProcedural* UTideAudio::MakeWave(const FString& Name, bool bRepeat, bool bPointSource)
 {
     auto& Clip = Clips.FindOrAdd(Name);
@@ -915,6 +940,23 @@ void UTideAudio::StormCall(USceneComponent* Leader)
             StormVoice=Voice;
             UE_LOG(LogTemp,Display,TEXT("VEY flight audio %.2f"),Wave->Duration);
         }
+    }
+}
+void UTideAudio::WinderCue(const FString& Name, USceneComponent* Parent, const FVector& Offset, float Level)
+{
+    if (bMasterMuted || Area != 4 || bTrial || bEnding || bDialogueQuiet || Speech.IsValid() ||
+        !IsValid(Parent) || !Parent->IsRegistered()) return;
+    const bool Line = Name.StartsWith(TEXT("DH_Hello")) || (Name.Len() == 8 && (Name.StartsWith(TEXT("DH_Stop")) || Name.StartsWith(TEXT("DH_Wake"))));
+    const bool Small = Name.StartsWith(TEXT("DH_Tick")) || Name == TEXT("DH_Lid");
+    USoundWaveProcedural* Wave = MakeWave(Name, false, true);
+    Cues.RemoveAllSwap([](const TWeakObjectPtr<UAudioComponent>& Item) { return !Item.IsValid(); });
+    // The words stay as recorded. The works never sound quite the same twice.
+    const float Pitch = Line ? 1.f : FMath::FRandRange(.97f, 1.03f);
+    if (UAudioComponent* Voice = Emit(Wave, Line ? ESpace::Voice : Small ? ESpace::Work : ESpace::Machine, Offset, Parent, Level, Pitch))
+    {
+        Voice->ComponentTags.Add(TidePcm::StreetTag);
+        Voice->StopDelayed(Wave->Duration / Pitch + .08f);
+        Cues.Emplace(Voice);
     }
 }
 void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact)

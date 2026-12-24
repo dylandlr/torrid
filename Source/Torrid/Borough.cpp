@@ -27,6 +27,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Kismet/GameplayStatics.h"
@@ -1607,3 +1608,4 @@ void TorridFrameArcade(ATidePawn* P,int T){if(P->Region)P->Region->FrameArcade(T
 #endif
 #include "BoroughVisit.inl"
 #include "BoroughWalkers.inl"
+#include "Winders.inl"

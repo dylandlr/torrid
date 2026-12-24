@@ -3,6 +3,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "TideAudio.h"
+#include "WinderSpring.h"
 #include "ProceduralMeshComponent.h"
 
 // Each limb rotates around its anatomical joint. Segment origins use centimetres.
@@ -269,6 +270,7 @@ void ATidePawn::PoseCitizens(float Dt)
     {
         WinderKey.SetNumZeroed(Count);
         WinderKeyGoal.SetNumZeroed(Count);
+        StepWinders(Dt);
     }
     if(!Region)
     {
@@ -278,7 +280,7 @@ void ATidePawn::PoseCitizens(float Dt)
     for(int32 I=0;I<Count;++I)
     {
         const auto& Route=Islands()?IslandRounds[I]:Rounds[I];
-        const double Now=Clock+I*2.84;
+        const double Now=Clock+I*2.84-(Clockwork?Winders[I].Behind:0.);
         const bool Talking=TalkingCitizen==I;
         const double Pause=CitizenPause[I];
         auto P=CurrentRounds[I];
@@ -296,6 +298,7 @@ void ATidePawn::PoseCitizens(float Dt)
                 if(Part.Key.StartsWith(Prefix) && Part.Key.Len()>Prefix.Len() &&
                     !FChar::IsDigit(Part.Key[Prefix.Len()]))Part.Value->SetVisibility(false);
             StepPhase[I]=TaskPhase[I]=-1.f;
+            if(Clockwork)RestWinder(I);
             continue;
         }
         float& Turn=CitizenTurn[I];
@@ -416,7 +419,10 @@ void ATidePawn::PoseCitizens(float Dt)
             const double Over=Root.Z-Ceiling;
             Root.Z-=.5*(Over+FMath::Sqrt(Over*Over+.18));
         }
-        const FQuat Torso=FRotator(-2.35*P.Walk+.67*Breath-3.45*Handling,
+        const auto Spring=Clockwork?WinderSpring::At(Winders[I].Spring,Winders[I].T):WinderSpring::At(WinderSpring::Running,0.);
+        // Everything above the hips leans together when the spring lets go.
+        const FQuat Lean=FRotator(-Spring.Slump,Spring.Hum,0).Quaternion();
+        const FQuat Torso=Lean*FRotator(-2.35*P.Walk+.67*Breath-3.45*Handling,
                                      6.34*Swing+.93*Sway+1.81*Stand+.83*Breath+5.13*Handling+1.97*Rock,
                                      2.12*WeightShift-.92*Stand-1.73*Contact+1.14*Rock).Quaternion();
         Put(TEXT("T"),Root,Torso,FVector(.97,FrameWidth,1));
@@ -427,16 +433,24 @@ void ATidePawn::PoseCitizens(float Dt)
             // teeth to a turn. The key runs down in ticks, never smoothly.
             float& Key=WinderKey[I];
             float& Goal=WinderKeyGoal[I];
+            auto& W=Winders[I];
+            W.Base=P.Base;W.Yaw=P.Yaw;W.Metres=Metres;
             if(StepCue || WorkCue)Goal+=6.f;
+            // Standing, the train still turns over: half a tooth a second, and close by you can hear it.
+            else if(P.Stationary && FMath::FloorToDouble(Now)!=FMath::FloorToDouble(Now-Dt*Spring.Rate))
+            {
+                Goal+=3.f;
+                if(Metres<2.6 && State==EPage::Walk)WinderSound(I,FString::Printf(TEXT("DH_Tick%d"),int32(Now)%3+1),.2f,false);
+            }
             Key=FMath::FInterpConstantTo(Key,Goal,Dt,62.f);
             if(Key>=360.f){Key-=360.f;Goal-=360.f;}
             const double Start=25.2+I*47.;
-            Put(TEXT("Key"),Root+Torso.RotateVector(FVector(0,0,40.2)),Torso*FRotator(0,0,Start-Key).Quaternion());
+            Put(TEXT("Key"),Root+Torso.RotateVector(FVector(0,0,40.2)),Torso*FRotator(0,0,Start-Key+Spring.Key).Quaternion());
         }
         const double Bearing=FMath::UnwindDegrees(Look.Rotation().Yaw-P.Yaw);
         const double Near=(1-FMath::SmoothStep(153.,475.,Look.Size2D()))*(1-FMath::SmoothStep(68.,116.,FMath::Abs(Bearing)));
         FVector4 Face=Talking?Sound->MouthPose(Node,Age):FVector4(0,0,0,0);
-        if(Region && !Talking && OfferBeat>.001)
+        if(Region && !Clockwork && !Talking && OfferBeat>.001)
         {
             // Ambient transactions are mime. Short clusters of syllables,
             // with rests between clauses, use the same jaw as story lines.
@@ -451,20 +465,32 @@ void ATidePawn::PoseCitizens(float Dt)
         // Look at the listener during a line, with brief eye leads ahead
         // of a turn. Otherwise let the eyes follow the tool in the right hand.
         const bool Introduced=Islands() && I<8?Has(FString::Printf(TEXT("quaymet%d"),I)):KnowsCitizen(I);
-        const double Greet=(!Talking && Introduced)?Near*(1.-P.Chat)*(1.-P.Work):0.;
+        double Greet=(!Talking && Introduced)?Near*(1.-P.Chat)*(1.-P.Work):0.;
         const double EyeContact=FMath::Max(Pause,Near*(1.-P.Chat)*(1.-.73*Handling));
         const double TaskLook=Handling*(1.-EyeContact);
         const double Following=Region && Leg.Partner>=0?ListenBeat:0.;
-        const double Glance=EyeContact*FMath::Clamp(Bearing,-49.,49.)+12.61*TaskLook-4.27*Following+
+        double Glance=EyeContact*FMath::Clamp(Bearing,-49.,49.)+12.61*TaskLook-4.27*Following+
                  (1.-EyeContact)*(5.14*FMath::Sin(.81*Now)+1.73*Breath+2.33*Rock);
         const double PitchLook=FMath::Clamp((Look-FVector(0,0,162.47*S)).Rotation().Pitch,-13.,11.);
         const double Thought=FMath::Sin(2.843*Now+.63*FMath::Sin(1.291*Now));
-        const double Nod=Voice*.79+Pause*(2.19*Thought+PitchLook)-TaskLook*16.4
+        double Nod=Voice*.79+Pause*(2.19*Thought+PitchLook)-TaskLook*16.4
                          -3.11*Contact+Greet*FMath::Sin(3.44*Now)*2.03
                          +ListenBeat*(FMath::Sin(4.1*Now)*2.9-1.55)+1.37*OfferBeat
                          -Following*7.1*FMath::SmoothStep(-.7,.6,FMath::Sin(SharedTime*3.03));
-        const FQuat Neck=FRotator(-1.56+.731*Breath+Nod,Glance,
-                                  -1.06*Sway+.74*Breath+1.632*Pause*Thought).Quaternion();
+        if(Clockwork)
+        {
+            // A stopped head no longer follows anyone. It keeps the glance it had, and gives it up as it wakes.
+            auto& W=Winders[I];
+            if(W.Spring==WinderSpring::Running){W.Glance=Glance;W.Nod=Nod;W.Greet=Greet;}
+            else
+            {
+                Glance=FMath::Lerp(W.Glance,Glance,Spring.Rate);
+                Nod=FMath::Lerp(W.Nod,Nod,Spring.Rate);
+                Greet=FMath::Lerp(W.Greet,Greet,Spring.Rate);
+            }
+        }
+        const FQuat Neck=Lean*FRotator(-1.56+.731*Breath+Nod,Glance,
+                                  -1.06*Sway+.74*Breath+1.632*Pause*Thought).Quaternion()*FRotator(-Spring.Nod,0,Spring.Tilt).Quaternion();
         const FVector Pivot=Root+Torso.RotateVector(FVector(0,0,57+.27*Breath));
         const FVector Eyes=Pivot+Neck.RotateVector(FVector(7.7,0,11.54));
         StreetPeople[I]=P.Base+World.RotateVector(Eyes*S);
@@ -474,6 +500,25 @@ void ATidePawn::PoseCitizens(float Dt)
         const double Tick=FMath::Fmod(Now,6.52+.24*(I%7));
         const double Delta=Tick<3.64?Tick-1.81:Tick-5.2-.47*FMath::Sin(I*4.3);
         const double Blink=FMath::SmoothStep(.009,Delta<0?.079:.143,FMath::Abs(Delta));
+        if(Clockwork)
+        {
+            auto& W=Winders[I];
+            // The jaw is one hinged block. It follows the loudness of the line, no faster than its spring allows.
+            const float Open=W.Line.IsEmpty()?0.f:Sound->ClipPose(W.Line,float(W.LineAge));
+            W.Jaw=FMath::FInterpConstantTo(W.Jaw,Open,Dt,11.f);
+            auto Hinge=[&](const TCHAR* Part,const FVector& Pin,double Down,const FVector& Size)
+            {
+                const FQuat Q=FRotator(-Down,0,0).Quaternion();
+                Put(Part,Pivot+Neck.RotateVector(Pin-Q.RotateVector(Pin*Size)),Neck*Q,Size);
+            };
+            Hinge(TEXT("Jaw"),FVector(-.3,0,4.),WinderSpring::JawOpen*FMath::Clamp(Spring.Jaw+W.Jaw,0.,1.),FVector(1,.988,1));
+            const double Lid=FMath::Max(Spring.Lid,(1.-Blink)*Spring.Rate);
+            Hinge(TEXT("Lid"),FVector(10.175,0,12.),WinderSpring::LidShut*Lid,FVector::OneVector);
+            if(Lid>.6 && !W.Shut && Metres<1.9 && W.Spring==WinderSpring::Running && State==EPage::Walk)
+                WinderSound(I,TEXT("DH_Lid"),.22f,true);
+            W.Shut=Lid>.6;
+            LightWinder(I,float(Spring.Glow),P.Base+World.RotateVector((Pivot+Neck.RotateVector(FVector(27,0,10)))*S));
+        }
         const double Saccade=FMath::Tanh(7.91*FMath::Sin(1.57*Now+I+.76*Thought));
         const double Fixation=(.089-.046*EyeContact)*Saccade+.096*EyeContact*FMath::Tanh(.113*(Bearing-Glance))+.048*TaskLook;
         Put(TEXT("E"),Pivot+Neck.RotateVector(FVector(0,Fixation,11.54+.031*Breath-.05*TaskLook+.027*Pause*Thought)),Neck,FVector(1,1,.008+.992*Blink));
@@ -633,4 +678,5 @@ void ATidePawn::PoseCitizens(float Dt)
 #endif
         }
     }
+    if(Clockwork)ShineWinder(Dt);
 }
