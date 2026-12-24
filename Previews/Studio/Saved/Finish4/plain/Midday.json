@@ -1,0 +1,34 @@
+{
+ "packaged": false,
+ "set": "plain",
+ "phase": "Midday",
+ "flags": [
+  "-PlainWalls"
+ ],
+ "seconds": 223.9,
+ "stills": {
+  "Tram": {
+   "file": "Previews/Studio/Saved/Finish4/plain/MiddayTram.webp",
+   "frame": 72,
+   "film": 6.0
+  },
+  "MarketRow": {
+   "file": "Previews/Studio/Saved/Finish4/plain/MiddayMarketRow.webp",
+   "frame": 660,
+   "film": 55.0
+  },
+  "IceCart": {
+   "file": "Previews/Studio/Saved/Finish4/plain/MiddayIceCart.webp",
+   "frame": 1428,
+   "film": 119.0
+  }
+ },
+ "logLines": [
+  "VEY SIROCCO finishes: 0 of 7 walls and stones weathered, 0 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 155.25 p95 123.66 notice ",
+  "BENCH stop 1 Market row frame 696 stand 1 counter 1 prompt 1 receipts 0 maps 18/18 vendors 3/9 fallback 0 ms 118.44 p95 129.29 notice ",
+  "BENCH stop 2 Orso's counter frame 1176 stand 1 counter 1 prompt 1 receipts 1 maps 47/47 vendors 3/9 fallback 0 ms 117.23 p95 138.93 notice 1 / 4     No ice delivered. The meltwater cart went up to th",
+  "BENCH audio 2 HelperDrum 3.0m on 0.00; WorksPorter 4.6m on 0.00; StillHour 2.6m on 0.31; WardCoin 7.3m on 0.41; WardWood 14.2m on 0.41; WardChime 28.1m on 0.41; SlipWind 2.0m on 0.14; WorksSweep 4.6m "
+ ],
+ "errors": []
+}

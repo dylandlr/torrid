@@ -1,0 +1,20 @@
+{
+ "packaged": true,
+ "set": "packaged",
+ "phase": "Evening",
+ "flags": [],
+ "seconds": 131.4,
+ "stills": {
+  "OrsoCounter": {
+   "file": "Previews/Studio/Saved/Round14/packaged/EveningOrsoCounter.webp",
+   "frame": 1140,
+   "film": 95.0
+  }
+ },
+ "logLines": [
+  "VEY SIROCCO finishes: 7 of 7 walls and stones weathered, 0 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 112.33 p95 105.00 notice ",
+  "BENCH stop 1 Market row frame 696 stand 1 counter 1 prompt 1 receipts 0 maps 12/12 vendors 3/9 fallback 0 ms 105.86 p95 132.53 notice "
+ ],
+ "errors": []
+}

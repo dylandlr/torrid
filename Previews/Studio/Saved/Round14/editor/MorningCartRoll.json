@@ -1,0 +1,102 @@
+{
+ "packaged": false,
+ "set": "editor",
+ "phase": "Morning",
+ "flags": [],
+ "seconds": 158.9,
+ "stills": {
+  "Roll104.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll104.0.webp",
+   "frame": 1248,
+   "film": 104.0
+  },
+  "Roll104.5": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll104.5.webp",
+   "frame": 1254,
+   "film": 104.5
+  },
+  "Roll105.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll105.0.webp",
+   "frame": 1260,
+   "film": 105.0
+  },
+  "Roll105.5": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll105.5.webp",
+   "frame": 1266,
+   "film": 105.5
+  },
+  "Roll106.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll106.0.webp",
+   "frame": 1272,
+   "film": 106.0
+  },
+  "Roll106.5": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll106.5.webp",
+   "frame": 1278,
+   "film": 106.5
+  },
+  "Roll107.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll107.0.webp",
+   "frame": 1284,
+   "film": 107.0
+  },
+  "Roll107.5": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll107.5.webp",
+   "frame": 1290,
+   "film": 107.5
+  },
+  "Roll108.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll108.0.webp",
+   "frame": 1296,
+   "film": 108.0
+  },
+  "Roll108.5": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll108.5.webp",
+   "frame": 1302,
+   "film": 108.5
+  },
+  "Roll109.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll109.0.webp",
+   "frame": 1308,
+   "film": 109.0
+  },
+  "Roll109.5": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll109.5.webp",
+   "frame": 1314,
+   "film": 109.5
+  },
+  "Roll110.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll110.0.webp",
+   "frame": 1320,
+   "film": 110.0
+  },
+  "Roll110.5": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll110.5.webp",
+   "frame": 1326,
+   "film": 110.5
+  },
+  "Roll111.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll111.0.webp",
+   "frame": 1332,
+   "film": 111.0
+  },
+  "Roll111.5": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll111.5.webp",
+   "frame": 1338,
+   "film": 111.5
+  },
+  "Roll112.0": {
+   "file": "Previews/Studio/Saved/Round14/editor/MorningRoll112.0.webp",
+   "frame": 1344,
+   "film": 112.0
+  }
+ },
+ "logLines": [
+  "VEY SIROCCO finishes: 7 of 7 walls and stones weathered, 0 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 124.50 p95 98.48 notice ",
+  "BENCH stop 1 Market row frame 696 stand 1 counter 1 prompt 1 receipts 0 maps 18/18 vendors 3/9 fallback 0 ms 96.16 p95 101.09 notice ",
+  "BENCH stop 2 Orso's counter frame 1176 stand 1 counter 1 prompt 1 receipts 1 maps 47/47 vendors 3/9 fallback 0 ms 96.49 p95 101.73 notice 1 / 4     No ice delivered. The meltwater cart went up to th",
+  "BENCH audio 2 HelperDrum 3.0m on 0.00; WorksPorter 20.3m on 0.50; StillHour 2.6m on 0.31; WardCoin 7.3m on 0.41; WardWood 14.2m on 0.41; WardChime 28.1m on 0.41; SlipWind 2.0m on 0.14; WorksSweep 4.6m"
+ ],
+ "errors": []
+}

@@ -1,0 +1,26 @@
+{
+ "packaged": false,
+ "set": "plain",
+ "phase": "Evening",
+ "flags": [
+  "-PlainWalls"
+ ],
+ "seconds": 96.3,
+ "stills": {
+  "Tram": {
+   "file": "Previews/Studio/Saved/Finish4/plain/EveningTram.webp",
+   "frame": 72,
+   "film": 6.0
+  },
+  "MarketRow": {
+   "file": "Previews/Studio/Saved/Finish4/plain/EveningMarketRow.webp",
+   "frame": 660,
+   "film": 55.0
+  }
+ },
+ "logLines": [
+  "VEY SIROCCO finishes: 0 of 7 walls and stones weathered, 0 of 2 grounds wet",
+  "BENCH stop 0 Tram 02 approach frame 336 stand 1 counter 1 prompt 1 receipts 0 maps 6/6 vendors 0/9 fallback 0 ms 125.59 p95 98.64 notice "
+ ],
+ "errors": []
+}
