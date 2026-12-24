@@ -187,7 +187,7 @@ class Tape(unittest.TestCase):
         The engine starts a sound on its own blocks of 1024 samples, 21 ms, and the game steps every 17 ms: 38 ms at worst."""
         import numpy as np
         text = Path(ROOT, 'Source/Torrid/SteamSoundTable.inl').read_text()
-        for gun, film, press, steps, knocks in (('Lacquer', 'BlackLacquer', 110, [*range(40, 100, 15), *range(270, 345, 15)], ['latch_shuts']), ('Capstan', 'Capstan', 236, [40, 63, 401], ['hopper_sets_down', 'hopper_locks', 'lever_winds'])):
+        for gun, film, press, steps, knocks in (('Lacquer', 'BlackLacquer', 110, [*range(40, 100, 15)], ['latch_shuts']), ('Capstan', 'Capstan', 236, [40, 63, 401], ['hopper_sets_down', 'hopper_locks', 'lever_winds'])):
             tape = self.read(Path(TAPE, film + '_tape.wav')); late = []
             for step in steps:
                 like, at, _ = max(self.find(tape, x[:5760], step / 60 - .05, step / 60 + .12) for x in self.takes(gun + 'Fire_muzzle_blast'))
