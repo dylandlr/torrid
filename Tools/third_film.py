@@ -4,7 +4,8 @@ python Tools/third_film.py walk walk1                     look about, walk, run,
 python Tools/third_film.py lacquer lacquer1               the gun test: aim, fire, reload, fire, swap, 9.5 s
 python Tools/third_film.py capstan capstan1 --more=-GunWalk    the same on the move
 python Tools/third_film.py lacquer side1 --more=-ThirdOrbit=90,-BareShots    from the body's right side
-Writes Saved/ThirdFilm/<name>/ with the frames, the log, film.mp4 and sheet.jpg. An existing folder is never overwritten."""
+Writes Saved/ThirdFilm/<name>/ with the frames, the log, film.mp4 and sheet.jpg. An existing folder is never overwritten.
+The gun films save JPG frames, a tenth of the disk space of PNG."""
 from pathlib import Path
 import argparse,os,re,shutil,subprocess
 from movies import executable
@@ -19,7 +20,7 @@ dest=R/'Saved'/'ThirdFilm'/a.name;dest.mkdir(parents=True);log=dest/'Torrid.log'
 look=re.search(r'set "LOOK=(.*)"',(R/'Tools'/'Play OakumMotion.cmd').read_text()).group(1).split()
 look=[x for x in look if not x.lower().startswith(('-resx=','-resy=')) and x not in ('-OakumMotion','-AshStairs')]
 walk=a.kind=='walk'
-take=['-HandsFilm','-ViewWalk'] if walk else ['-TideTest=Bell','-LacquerShots',*(['-Capstan'] if a.kind=='capstan' else [])]
+take=['-HandsFilm','-ViewWalk'] if walk else ['-TideTest=Bell','-LacquerShots','-JpgFrames',*(['-Capstan'] if a.kind=='capstan' else [])]
 ue=Path(os.getenv('UE_ROOT',r'C:\Program Files\Epic Games\UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
 cmd=[str(ue),str(R/'Torrid.uproject'),'-game',*look,'-ClockHelmet','-ThirdPerson',*take,'-benchmark','-fps=60','-ResX=1280','-ResY=720','-ForceRes',
      '-RenderOffscreen','-Unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4','-NoCrashDialog','-NoGamepad','-DisablePlugins=ModelContextProtocol,XInputDevice',
@@ -32,8 +33,8 @@ subprocess.run(cmd,cwd=R,check=True,timeout=1500,creationflags=getattr(subproces
 text=log.read_text(errors='replace')
 for line in text.splitlines():
     if any(k in line for k in ('TORRID THIRD','VIEW WALK','LACQUER SHOTS','TORRID GUN TEST','Error:','Ensure condition failed')):print(line[-200:])
-pattern,count,done=('Walk%04d.png',420,'VIEW WALK finished') if walk else ('%03d.png',640 if a.kind=='capstan' else 570,'TORRID LACQUER SHOTS clip=')
-frames=sorted(x for x in dest.rglob('*.png') if re.fullmatch(r'Walk\d{4}\.png' if walk else r'\d{3}\.png',x.name))
+pattern,count,done=('Walk%04d.png',420,'VIEW WALK finished') if walk else ('%03d.jpg',640 if a.kind=='capstan' else 570,'TORRID LACQUER SHOTS clip=')
+frames=sorted(x for x in dest.rglob('*'+pattern[-4:]) if re.fullmatch(r'Walk\d{4}\.png' if walk else r'\d{3}\.jpg',x.name))
 assert done in text and len(frames)==count,(done in text,len(frames))
 assert 'TORRID THIRD body fitted' in text or walk,'the body was never fitted, so this is not the third-person view'
 source=['-framerate','30' if walk else '60','-i',str(frames[0].parent/pattern)]
