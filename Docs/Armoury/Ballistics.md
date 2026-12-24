@@ -106,7 +106,7 @@ square stays for the story, and `-Court` brings it back as practice and for `-La
 
 - Targets: the twelve municipal cicadas (`StormRig.inl`), on the paths they already fly. They leave the roost every 2.5 s
   instead of about every minute, and fly five times their size (40 cm, not 8 cm; at three times they could not be made out in the films). `-CicadaScale=1` gives the true size.
-- The two leaders take 90 damage, the ten scouts 25.
+- The two leaders take 50 damage, one ball or two capsules, and the ten scouts 25. The leaders come first, so the first shot can down one.
 - A hit gives the cicada the shot's momentum. At 60 g, a pistol ball at 160 m/s throws it at 11 m/s, a capsule at 7 m/s. It
   falls with drag (12 m/s at the most), bounces off the real street and walls, and lies there until the next flight.
 - The sights take a cicada within about 1.3 degrees of the crosshair and lead it by the shot's own flight time. A shot

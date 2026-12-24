@@ -899,11 +899,11 @@ void ATidePawn::BellTest()
         static const bool Drum=FParse::Param(FCommandLine::Get(),TEXT("Capstan"));
         if(Bell.Street && InputStep==1)
         {
-            // Let the street stream in, then wait until the flock is halfway to the player. Its first ones are 3 to 6 m away at the first shot.
+            // Let the street stream in, then wait until the flock is halfway to the player. Its first ones are about 3 m away at the first shot, and turn back half a second later.
             static int Warm=0;
             const double Out=StreetGuns(1.f/60);
             BellStep(1.f/60,Warm==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):0,false);
-            if(++Warm<240 || Out<3.0 || Out>3.1)
+            if(++Warm<240 || Out<3.4 || Out>3.5)
             {
                 if(Warm<2400)return;
                 UE_LOG(LogTemp,Error,TEXT("TORRID LACQUER SHOTS no flock came out"));
@@ -959,9 +959,11 @@ void ATidePawn::BellTest()
             }
             else View=Step?FMath::RInterpTo(View,Want,1.f/60,9.f):FRotator(2,0,0);
             // In the street there is time for a second burst after the reload. The Capstan first fires until its hopper is nearly empty, so that the refill can be seen.
-            const bool Again=Bell.Street && (Drum?Step>400&&Step<500:Step>=270&&Step<345&&(Step-270)%15==0);
+            const bool Again=Bell.Street && (Drum?Step>400&&Step<500:Step>=250&&Step<325&&(Step-250)%15==0);
             // It ends by putting this gun away and drawing the other.
             const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?(Bell.Street?236:134):110)?10:Bell.Street&&Step==(Drum?520:450)?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
+            // Baker speaks by chance, but the balance of the mix is measured against him, so a tape always has a line.
+            if(Taped && Command==10)Bell.Baker.Order(Drum,Bell.Time);
             BellStep(1.f/60,Command,(Drum?Step==40||(Step>62&&Step<(Bell.Street?222:120)):Step>=40&&Step<100&&(Step-40)%15==0)||Again);
             // -JpgFrames: a tenth of the disk space, at the engine's default quality of 85. The other film tools look for PNG.
             static const TCHAR* Kind=FParse::Param(FCommandLine::Get(),TEXT("JpgFrames"))?TEXT("jpg"):TEXT("png");

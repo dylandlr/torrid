@@ -304,7 +304,7 @@ namespace SteamPistol
             if(!C)return;
             FTransform Move[2*PerSide];
             const M Near=Grip*Mix(Kit.Grip.Hand,Kit.Press.Hand,Press),Far=LeftHand(Kit,Grip,Rail,Load);
-            const FArm Solved[]={Arm(Bind_R,Near,true),Arm(Bind_L,Far,false)};
+            const FArm Solved[]={Arm(Bind_R,Near,true,Elbow(Kit,Load)),Arm(Bind_L,Far,false,ElbowLeft)};
             for(int32 Side=0;Side<2;++Side)
             {
                 const FArm& A=Solved[Side];

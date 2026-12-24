@@ -58,7 +58,7 @@ for(int I=0;I<400;I++){if(!B.Drum)break;Run(1,0,true);}Check("twenty shots, five
 Run(100,0,false);Check("and a full hopper",B.Drum==20&&B.Load==0&&B.Clip==0);Run(1,1,false);Run(24,0,false);Check("which does not fill the pistol",B.Clip==0||B.Load>0);
 B.Life=50;Run(1,8,false);Check("a drink stops the reload",B.Load==0&&B.Drink>0);B.Paused=true;Run(5,10,true);Check("pause",B.Load==0&&B.Clip==0);
 // The street: twelve cicadas that cross at 5 m/s, 11 m out. The player keeps the crosshair near one, as a hand on a mouse would.
-for(int Gun=0;Gun<2;Gun++){ATidePawn Q;auto&S=Q.Bell;S.Active=S.Street=S.Practice=true;S.Next=0;double T=0;for(int I=0;I<12;I++)S.Cicadas[I].Health=I<2?90:25;
+for(int Gun=0;Gun<2;Gun++){ATidePawn Q;auto&S=Q.Bell;S.Active=S.Street=S.Practice=true;S.Next=0;double T=0;for(int I=0;I<12;I++)S.Cicadas[I].Health=I<2?50:25;
 auto Tick=[&](int C,bool Fire,double Off){T+=1/60.;for(int I=0;I<12;I++){auto&M=S.Cicadas[I];FVector At(-1345+1100,(I-5.5)*60+400*std::sin(T*1.25+I*.1),340+30*std::sin(T*2+I));M.Was=M.Up?M.At:At;M.At=At;M.Go=(At-M.Was)*60;M.Radius=9;M.Up=M.Health>0;M.Fell=false;}
 for(auto&M:S.Cicadas)if(M.Up){Q.View=(M.At-Q.Position).Rotation();Q.View.Y+=Off;break;}
 Q.BellStep(1/60.f,C,Fire);};

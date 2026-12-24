@@ -80,6 +80,12 @@ namespace BakerVoice
             if(Wish.Rank<=W.Rank)Wish=W;
         }
 
+        // For -GunTape only: a reload line for certain, as soon as the last shot and any line before it are over.
+        void Order(bool Rotary,double Now)
+        {
+            Wish=FWish();Wish.Group=Rotary?EGroup::CapstanReload:EGroup::LacquerReload;Wish.Rank=9;Wish.StartBy=Now+5;WordsUntil=-1e9;
+        }
+
         FPick Tick(double Now,bool Hurt,bool Over)
         {
             if(Hurt||Over){Wish=FWish();return {};}

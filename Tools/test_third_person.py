@@ -459,7 +459,7 @@ with tempfile.TemporaryDirectory() as T:
         f=T/'stub'/s;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(f'#include "{(T/"Engine.h").as_posix()}"\n')
     # The real Tide.h sits beside the source, where a quoted include would find it first.
     src=T/'src';src.mkdir()
-    for n in ('ThirdPerson.h','ThirdPersonView.h','ThirdPerson.cpp','SteamPistol.h','SteamGrip.inl','CapstanGrip.inl','ViewHands.h'):(src/n).write_bytes((R/'Source/Torrid'/n).read_bytes())
+    for n in ('ThirdPerson.h','ThirdPersonView.h','ThirdPerson.cpp','SteamPistol.h','SteamGrip.inl','CapstanGrip.inl','ViewHands.h','ViewTorso.h'):(src/n).write_bytes((R/'Source/Torrid'/n).read_bytes())
     for name,code in(('maths',MATHS),('game',GLUE)):
         (T/f'{name}.cpp').write_text(code)
         jobs.append((name,subprocess.Popen(['g++','-std=c++20','-O1','-Wall','-Wextra','-Wshadow','-Werror','-I',src,'-I',T/'stub',T/f'{name}.cpp','-o',T/name])))

@@ -182,12 +182,12 @@ def jar(folder, warm=None):
 
 
 def reach(hand, item):
-    """How far the wrist bends, in degrees, when the arm hangs as it wants to: shoulder at rest, elbow down and out, gun turned
+    """How far the wrist bends, in degrees, when the arm hangs as it wants to: shoulder at rest, elbow lifted a little to the side, gun turned
     in for the reload. A hold that ignores this fits the gun and still looks broken from the player's eye."""
     import view
     lean = view.place(view.LEAN if item == 'lacquer' else view.ROTARY[1]); lean = lean @ view.mat(t=POP) if item == 'lacquer' else lean; rest = {n: m for n, m in zip(hand.bones, hand.rest)}; E, W = (rest[b + hand.side][:3, 3] for b in ('lowerarm', 'hand')); along = (W - E) / np.linalg.norm(W - E)
     def bend(x):
-        R = hand.wrist(x); wrist = lean @ view.mat(R, x[3:6] - R @ hand.pivot); fore = view.arm(rest, wrist, hand.side, 180.)['lowerarm'][:3, :3] @ along; return float(np.degrees(np.arccos(np.clip(fore @ wrist[:3, :3] @ along, -1, 1))))
+        R = hand.wrist(x); wrist = lean @ view.mat(R, x[3:6] - R @ hand.pivot); fore = view.arm(rest, wrist, hand.side, view.ELBOW_LEFT, False)['lowerarm'][:3, :3] @ along; return float(np.degrees(np.arccos(np.clip(fore @ wrist[:3, :3] @ along, -1, 1))))
     return bend
 
 

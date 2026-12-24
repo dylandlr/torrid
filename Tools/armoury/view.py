@@ -32,25 +32,42 @@ def frame(along, up):
     a = along / np.linalg.norm(along); n = np.cross(a, up); n /= np.linalg.norm(n); return np.c_[a, n, np.cross(n, a)]
 
 
-BEND = 20.0                                                    # most the wrist may bend, degrees. SteamGun::Bend is the same number
+# The player's shoulders and arms, from Source/Torrid/ViewTorso.h: joints beside, behind and below the eye, and what a wrist can do.
+BESIDE, BEHIND, BELOW, FOLD, SIDEWAYS = 19.0, 9.4, 23.0, 40.0, 25.0
+ELBOW_LEFT, SPARE, SHRUG = -45.0, .65, 7.0                      # degrees, share, cm: as in SteamGun
+ELBOWS = dict(lacquer=(145.0, 80.0), capstan=(105.0, 100.0))   # degrees the right elbow is lifted while aiming and while reloading. SteamGun::FGun has the same
 
 
-def arm(rest, hand, side, most=None):
-    """Two bones reach the wrist, the elbow hangs down and out, the forearm shares the wrist's twist. Where that would bend
-    the wrist past BEND, the forearm swings into line with the hand and the shoulder, which is out of sight, follows."""
-    p = lambda b: rest[b + side][:3, 3]; S, E, W = p('upperarm'), p('lowerarm'), p('hand'); out = 1 if side == '.R' else -1
-    w = (hand @ np.r_[W, 1])[:3]; a, b = np.linalg.norm(E - S), np.linalg.norm(W - E); s = S.copy(); d = w - s; r = np.linalg.norm(d)
-    if r > (a + b) * .985: s += d / r * (r - (a + b) * .985); d = w - s; r = np.linalg.norm(d)
-    r = max(r, abs(a - b) + .5); d = d / np.linalg.norm(d); c = (a * a + r * r - b * b) / (2 * a * r); pole = np.array((.55 * out, -.25, -1.0)); pole -= d * (pole @ d); pole /= np.linalg.norm(pole)
-    e = s + d * a * c + pole * a * max(0, 1 - c * c) ** .5; along = (w - e) / b; true = hand[:3, :3] @ (W - E) / b; bend = np.degrees(np.arccos(np.clip(along @ true, -1, 1)))
-    most = BEND if most is None else most
-    if bend > most: e = w - turn(np.cross(along, true), bend - most) @ along * b; s = e + (s - e) * (a / np.linalg.norm(s - e))
+def strain(fore, along, palm):
+    """What the bend between forearm and hand asks of the wrist, as a share of what it can do."""
+    p, q = fore @ palm, fore @ np.cross(along, palm); s = np.hypot(p, q)
+    return 0. if s < 1e-9 else float(np.degrees(np.arctan2(s, fore @ along)) / s * np.hypot(p / FOLD, q / SIDEWAYS))
+
+
+def arm(rest, hand, side, elbow, spare=True):
+    """Two bones reach the wrist from the shoulder joint on the player's torso, with the elbow lifted out to the side by a
+    set angle. Where that bends the wrist by more than SPARE of what it can do, the forearm swings towards the hand and the shoulder gives, by SHRUG at the most."""
+    p = lambda b: rest[b + side][:3, 3]; S, E, W = p('upperarm'), p('lowerarm'), p('hand'); out = 1 if side == '.R' else -1; unit = lambda v: v / np.linalg.norm(v)
+    w = (hand @ np.r_[W, 1])[:3]; a, b = np.linalg.norm(E - S), np.linalg.norm(W - E)
+    s = np.array((BESIDE * out, -BEHIND + 3 * np.tanh(.12 * (w[1] - 27) / 3), -BELOW + 1.25 + 1.25 * np.tanh((w[2] + 4) / 9))); d = w - s; r = np.linalg.norm(d)
+    if r > (a + b) * .985: s = s + d / r * (r - (a + b) * .985); d = w - s; r = np.linalg.norm(d)
+    r = max(r, abs(a - b) + .5); d = unit(d); c = (a * a + r * r - b * b) / (2 * a * r); down = unit(np.array((0, 0, -1.)) + d * d[2]); t = np.radians(elbow)
+    e = s + d * a * c + (down * np.cos(t) + np.cross(down, d) * np.sin(t)) * a * max(0, 1 - c * c) ** .5
+    bone0 = unit(W - E); R = hand[:3, :3]; along, palm, free, pulled = R @ bone0, R @ unit(np.array((0, 0, 1.)) - bone0 * bone0[2]), unit(w - e), s
+    if spare and strain(free, along, palm) > SPARE:
+        low, high = 0., 1.
+        for _ in range(24):
+            k = (low + high) / 2; f = unit(free * (1 - k) + along * k); at = w - f * b
+            if np.linalg.norm(at + unit(pulled - at) * a - pulled) > SHRUG or strain(f, along, palm) < SPARE: high = k
+            else: low = k
+        e = w - unit(free * (1 - low) + along * low) * b; s = e + unit(pulled - e) * a
     hinge0 = np.cross(E - S, W - E); hinge0 /= np.linalg.norm(hinge0); hinge = np.cross(e - s, w - e); hinge /= np.linalg.norm(hinge)
     def bone(p0, p1, q0, q1): R = frame(q1 - q0, hinge) @ frame(p1 - p0, hinge0).T; return mat(R, q0 - R @ p0)
     upper, fore = bone(S, E, s, e), bone(E, W, e, w); axis = (w - e) / np.linalg.norm(w - e); D = hand[:3, :3] @ fore[:3, :3].T
     # Twist of the wrist about the forearm, shared out along it.
     v = np.array((D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1])); twist = 2 * np.degrees(np.arctan2(v @ axis, 2 * (1 + np.trace(D)) ** .5 * (1 + np.trace(D)) ** .5 / 2 + 1e-9))
-    def rolled(k): R = turn(axis, twist * k); return mat(R, e - R @ e) @ fore
+    own = np.clip(.3 * twist, -45, 45)                          # the forearm's own part of the roll, then .32 and .64 of the rest
+    def rolled(k): R = turn(axis, own + (twist - own) * k); return mat(R, e - R @ e) @ fore
     return {'clavicle': mat(t=s - S), 'upperarm': upper, 'lowerarm': rolled(.0), 'twist_01': rolled(.32), 'twist_02': rolled(.64), 'hand': hand}
 
 
@@ -60,12 +77,12 @@ class Pose:
         for key, side, name in (('grip', '.R', 'fit'), ('press', '.R', 'press'), ('pinch', '.L', 'pinch')):
             h = Hand(d, side, 40); x = np.load(os.path.join(folder, name + '.npz'))['x']; R = h.wrist(x); self.hands[key] = (mat(R, x[3:6] - R @ h.pivot), h.deltas(x[6:]))
         self.open = [h.deltas(opened(x, k / OPENINGS)[6:]) for k in range(OPENINGS + 1)]                       # the loop ends on the left hand
-    def side(self, key, gun, side):
-        wrist, fingers = self.hands[key]; hand = gun @ wrist; out = {k + side: v for k, v in arm(self.rest, hand, side).items()}; out.update({n: hand @ m for n, m in fingers.items()}); return out
+    def side(self, key, gun, side, elbow):
+        wrist, fingers = self.hands[key]; hand = gun @ wrist; out = {k + side: v for k, v in arm(self.rest, hand, side, elbow).items()}; out.update({n: hand @ m for n, m in fingers.items()}); return out
     def reaching(self, gun, on):
         """The Capstan's left hand part way: 0 away, 1 on the hopper."""
         wrist = self.hands['pinch'][0]; hand = gun @ wrist; hand[:3, 3] += FROM * (1 - ease(on, 0, .7)) + SIDE * (1 - ease(on, .3, 1)); f = (1 - ease(on, .5, 1)) * OPENINGS; i = min(OPENINGS - 1, int(f)); f -= i
-        out = {k + '.L': v for k, v in arm(self.rest, hand, '.L').items()}
+        out = {k + '.L': v for k, v in arm(self.rest, hand, '.L', ELBOW_LEFT).items()}
         # Each bone turns about its own joint. Blending the whole moves instead pulls the fingers apart.
         A, B, up, done = self.open[i], self.open[i + 1], np.eye(4), None
         for n in A:
@@ -75,10 +92,10 @@ class Pose:
             qa, qb = quat(local(A)), quat(local(B)); R = rotation(qa * (1 - f) + qb * f * (1 if qa @ qb >= 0 else -1)); p = self.rest[n][:3, 3]; up = up @ mat(R, p - R @ p); done = n; out[n] = hand @ up
         return out
     def bones(self, gun, trigger=0, clip=None, on=1):
-        a = self.side('press' if trigger > .5 else 'grip', gun, '.R')
+        a = self.side('press' if trigger > .5 else 'grip', gun, '.R', ELBOWS[self.item][clip is not None])
         if clip is not None:
             if self.item == 'lacquer' and clip[0, 3] > POP[0]: clip = mat(t=POP)                         # the latch draws the clip home out of the fingers
-            a.update(self.side('pinch', gun @ clip, '.L') if on >= 1 else self.reaching(gun, on))
+            a.update(self.side('pinch', gun @ clip, '.L', ELBOW_LEFT) if on >= 1 else self.reaching(gun, on))
         return a
 
 

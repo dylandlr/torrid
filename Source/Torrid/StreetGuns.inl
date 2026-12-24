@@ -213,7 +213,7 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
     if(B.Sortie!=Rig.Cycle || B.Site!=Rig.Site)
     {
         B.Sortie=Rig.Cycle;B.Site=Rig.Site;
-        for(int N=0;N<FStormRig::Count;++N){B.Cicadas[N]=FBellMark();B.Cicadas[N].Health=N<2?90:25;}
+        for(int N=0;N<FStormRig::Count;++N){B.Cicadas[N]=FBellMark();B.Cicadas[N].Health=N<2?50:25;} // a leader falls to one ball or two capsules
     }
     for(int N=0;N<FStormRig::Count;++N)
     {
