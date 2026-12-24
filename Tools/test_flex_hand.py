@@ -4,7 +4,7 @@ import subprocess,tempfile
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 import test_wrist_twist as wrist
-from hand_flex import helper,unit,bent,share,closed,LATE,PUSHED,ROLLS,FINGERS
+from hand_flex import helper,unit,bent,share,closed,LATE,FULL,PUSHED,ROLLS,FINGERS
 R=Path(__file__).resolve().parents[1];DIGITS=('thumb','index','middle','ring','pinky')
 def swap(text,*pairs):
     for a,b in pairs:assert text.count(a)==1,a;text=text.replace(a,b)
@@ -14,7 +14,7 @@ def fixture():
     head=swap(head,('    FVector()=default;','    FVector()=default;\n    static const FVector ZeroVector;\n    double Size()const{return std::sqrt(X*X+Y*Y+Z*Z);}'),
         ('    FVector T,S=FVector(1,1,1);','    FVector T,S=FVector(1,1,1);\n    static const FTransform Identity;\n    FTransform operator*(const FTransform& Up)const{return {(Up.Q*Q).GetNormalized(),Up.Q.RotateVector(T)+Up.T};}'),
         ('    FQuat()=default;','    FQuat()=default;\n    static const FQuat Identity;'),
-        ('struct FMath\n{','constexpr double UE_DOUBLE_PI=3.141592653589793;\nstruct FMath\n{\n    static double Max(double A,double B){return A>B?A:B;}\n    static double Clamp(double V,double A,double B){return V<A?A:V>B?B:V;}'),
+        ('struct FMath\n{','constexpr double UE_DOUBLE_PI=3.141592653589793;\nstruct FMath\n{\n    static double Max(double A,double B){return A>B?A:B;}\n    static double Min(double A,double B){return A<B?A:B;}\n    static double Clamp(double V,double A,double B){return V<A?A:V>B?B:V;}'),
         ('    T& operator[](int32 I){return V.at(I);}','    T& operator[](int32 I){return V.at(I);}\n    void SetNum(int32 N){V.resize(N);}\n    auto begin()const{return V.begin();}\n    auto end()const{return V.end();}'),
         ('    int32 GetNum()const{return Pose.Num();}','    int32 GetNum()const{return Pose.Num();}\n    FName GetBoneName(int32 I)const{return FName(Names.at(I).c_str());}'),
         ('struct FName\n','struct FString\n{\n    std::string S;\n    const char* operator*()const{return S.c_str();}\n    template<class... A> static FString Printf(const char* F,A... Rest){char B[200];std::snprintf(B,200,F,Rest...);return {B};}\n};\nconstexpr int32 INDEX_NONE=-1;\nstruct FName\n'))
@@ -101,20 +101,24 @@ if __name__=='__main__':
             for i in range(n):assert np.abs(np.array(fewer[k*m+i].split(),float)-np.array(rows[k*old+i].split(),float)).max()<1e-9,(k,A[0][i])
             for s in range(2):
                 a,b=(np.array(x.split(),float) for x in (rows[k*old+old-2+s],fewer[k*m+n+s]));assert np.abs(a[:-1]-b[:-1]).max()<1e-6
-                if 0<a[-1]<1.15:assert abs(b[-1]-closed([a[-1]*90],LATE))<1e-5,(k,s,a[-1],b[-1])
+                if 0<a[-1]<1.15:assert abs(b[-1]-closed([a[-1]*90],LATE,a[:8:2]*FULL))<1e-5,(k,s,a[-1],b[-1])
         # Close the four knuckles by a known angle: the fist comes from 0 degrees with helpers, from 45 without.
-        def close(deg):
+        # Without helpers it also needs all four middle joints bent. The index's may bend by another angle.
+        def close(deg,mid=0,last=None):
             pose=list(rest)
             for side in 'LR':
                 at=lambda d,j:A[0].index(f'{d}_0{j+1}_{side}');K=[bare[2][at(d,0)] for d in FINGERS];out=unit(np.cross(K[0]-K[3],bare[2][at('middle',1)]-K[1]));out=out*np.sign((bare[2][at('thumb',2)]-np.mean(K,0))@out)
                 for d in FINGERS:
-                    i=at(d,0);p,t=rest[i];axis=unit(np.cross(bare[2][at(d,1)]-bare[2][i],out));pose[i]=(p,Rot.from_rotvec(np.radians(deg)*A[3][A[1][i]].inv().apply(axis))*t)
+                    for j,x in((0,deg),(1,mid if last is None or d!='index' else last)):
+                        i=at(d,j);p,t=rest[i];axis=unit(np.cross(bare[2][at(d,j+1)]-bare[2][i],out));pose[i]=(p,Rot.from_rotvec(np.radians(x)*A[3][A[1][i]].inv().apply(axis))*t)
             return pose
         bends=(-20,0,30,45,60,75,90,100,120)
         for hand,start in((B,0.),(bare,45.)):
-            _,out_=ask(exe,A,hand,[close(x) for x in bends]);size=len(hand[0])+2
-            for k,x in enumerate(bends):
-                for s in(1,2):assert abs(float(out_[(k+1)*size-s].split()[-1])-np.clip((x-start)/(90-start),0,1.15))<1e-5,(start,x)
+            # a full fist, a half closed one, and a hand round something with the index nearly straight
+            for mid,last,gate in((110,None,1.),(67.5,None,.5),(100,21,0.),(0,None,0.)):
+                _,out_=ask(exe,A,hand,[close(x,mid,last) for x in bends]);size=len(hand[0])+2
+                for k,x in enumerate(bends):
+                    for s in(1,2):assert abs(float(out_[(k+1)*size-s].split()[-1])-np.clip((x-start)/(90-start),0,1.15)*(gate if start else 1))<1e-5,(start,x,mid,last)
         # A mesh that isn't this hand's is refused.
         for change in('few','gone','far','stray','parent'):
             C=[list(B[0]),list(B[1]),B[2].copy(),list(B[3])]

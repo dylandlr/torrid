@@ -92,7 +92,7 @@ All three fists and both grips win. The three open poses are a coin toss, and an
 In the game's own eight player's-eye pictures, blind judges put the plain hand ahead of the learned one above. The player's view decides, so a third hand was made from the plain one, and dyl chose it on 24 December.
 
 - **What it is.** Thenar's own joints, up to 1.9 mm of new skin at rest (a fuller thumb base), ten joint shapes and a fist. No helper bones, 51 bones in all.
-- **Its fist sets in late.** Nothing below 45 degrees of mean knuckle bend, whole at 90. A hand with helpers still starts at 0. `FlexHand.inl` and `hand_flex.py` tell them apart by the helpers: all 28 or none, anything else is refused.
+- **Its fist sets in late.** Nothing below 45 degrees of mean knuckle bend, whole at 90. The least bent middle joint decides too, over the same 45 to 90 degrees. Knuckles alone put half a fist on a hand holding a gun, which made pointed bumps on its finger joints. A hand with helpers still starts at 0. `FlexHand.inl` and `hand_flex.py` tell them apart by the helpers: all 28 or none, anything else is refused.
 - **Its own skin weights over the index bone.** The plain hand ties that skin 7 to 14% to the thumb and keeps only four bones a point. In a reach the thumb dragged it nearly 3 cm sideways and it crumpled into ridges, with up to 83 degrees between neighbouring triangles. Freed from the thumb and smoothed, 20 degrees are left. A point follows seven bones at most.
 - **Angles.** The plain hand's own. Do not use the learned hand's angles with it.
 - **Its data stays out of the repository**, like the learned shape. Its thumb base comes from that shape, so the licence question above covers it too.

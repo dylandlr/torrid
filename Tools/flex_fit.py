@@ -43,7 +43,7 @@ def amounts(rig,H):
         def bend(d,j):
             c=rig.data.bones[f'{d}_0{j+1}.{side}'];q=rig.pose.bones[c.name];up=rig.pose.bones[c.parent.name];R=np.array((up.matrix@c.parent.matrix_local.inverted()).inverted()@q.matrix@c.matrix_local.inverted())[:3,:3]
             return bent(R,H.along(d,j)*flip,n*flip)
-        out.update({(k,side):share(bend(*k)) for k in ROLLS});out['fist',side]=closed([bend(d,0) for d in FINGERS],H.late())
+        out.update({(k,side):share(bend(*k)) for k in ROLLS});out['fist',side]=closed([bend(d,0) for d in FINGERS],H.late(),[bend(d,1) for d in FINGERS])
     return out
 def correct(rig,obj,H):
     if obj.data.shape_keys:

@@ -55,7 +55,9 @@ def bent(R,along,palm):
     """how far a turn takes a digit towards the palm, degrees. palm is the way out of the palm, both in the frame above the joint."""
     n=unit(palm-along*(palm@along));t=R@along;return np.degrees(np.arctan2(t@n,t@along))
 def share(deg):return max(deg,0.)/FULL
-def closed(knuckles,start=0.):return float(np.clip((np.mean(knuckles)-start)/(90-start),0,1.15))
+def closed(knuckles,start=0.,middles=()):
+    """how much of a fist: the knuckles' mean bend, and with a late start also the least bent middle joint. A hand that holds something is no fist."""
+    f=np.clip((np.mean(knuckles)-start)/(90-start),0,1.15);return float(f*np.clip((min(middles)-start)/(90-start),0,1) if start else f)
 class Hand:
     """v, f, W (weights), g (their bones), P (the four joints of each digit, tip last), push (helper name to cm),
     extra: corrective shapes, (digit, joint) or 'fist' to what they add to v"""
@@ -65,7 +67,7 @@ class Hand:
         k=[s.P[d][0] for d in FINGERS];n=unit(np.cross(k[0]-k[3],s.P['middle'][1]-k[1]));return n*np.sign((s.P['thumb'][2]-np.mean(k,0))@n)
     def late(s):return 0. if s.push else LATE
     def amounts(s,A):
-        n=s.palm();b=lambda d,j:bent(s.turn(d,A[d][j]),s.along(d,j),n);o={(d,j):share(b(d,j)) for d,j in ROLLS};o['fist']=closed([b(d,0) for d in FINGERS],s.late());return o
+        n=s.palm();b=lambda d,j:bent(s.turn(d,A[d][j]),s.along(d,j),n);o={(d,j):share(b(d,j)) for d,j in ROLLS};o['fist']=closed([b(d,0) for d in FINGERS],s.late(),[b(d,1) for d in FINGERS]);return o
     def rest(s,A):
         v=s.v
         if s.extra:

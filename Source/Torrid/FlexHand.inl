@@ -93,6 +93,7 @@ struct FFlexBones
     }
     // How much of each corrective shape the pose needs. The order of a hand's shapes: middle and end joint of index, middle, ring
     // and little finger, thumb 2 and 3, fist. A joint's shape is whole at 105 degrees, the fist's when the knuckles bend 90.
+    // Without helpers the middle joints decide too: a hand that holds something bends the knuckles, but often leaves a finger straighter.
     void Share(const TArray<FTransform>& Led,int32 S,float* Out)const
     {
         double Deg[Joints];
@@ -104,7 +105,9 @@ struct FFlexBones
         }
         for(int32 D=1;D<5;++D)for(int32 J=1;J<3;++J)Out[(D-1)*2+J-1]=float(FMath::Max(Deg[D*3-1+J],0.)/105.);
         for(int32 J=0;J<2;++J)Out[8+J]=float(FMath::Max(Deg[J],0.)/105.);
-        Out[10]=float(FMath::Clamp(((Deg[2]+Deg[5]+Deg[8]+Deg[11])/4.-FistFrom)/(90.-FistFrom),0.,1.15));
+        double Fist=FMath::Clamp(((Deg[2]+Deg[5]+Deg[8]+Deg[11])/4.-FistFrom)/(90.-FistFrom),0.,1.15);
+        if(FistFrom>0.)Fist*=FMath::Clamp((FMath::Min(FMath::Min(Deg[3],Deg[6]),FMath::Min(Deg[9],Deg[12]))-FistFrom)/(90.-FistFrom),0.,1.);
+        Out[10]=float(Fist);
     }
     // Led is the hands' finished local pose. Out becomes this mesh's, local too.
     void Follow(const TArray<FTransform>& Led,TArray<FTransform>& Out)const
