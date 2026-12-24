@@ -141,9 +141,9 @@
         const double Time=FMath::Max(Index,0)/30.;
         const bool Walking=FString(Shot.Clip)==TEXT("A_Walk");
         // A planted foot moves back 133.8 cm in one cycle, measured on the clip, so this speed keeps it still on the road.
-        const double Length=Clip->GetPlayLength(),Speed=1.338/Length,Span=Shot.Frames/30.*Speed;
+        const double Length=Clip->GetPlayLength(),Speed=1.338/Length,Stretch=Shot.Frames/30.*Speed;
         const double Far=WardenRoom-1.;
-        const double Start=Walking?FMath::Clamp((Far-Span)*.35,1.,8.):6.;
+        const double Start=Walking?FMath::Clamp((Far-Stretch)*.35,1.,8.):6.;
         const V Facing=WardenAlong;
         const V At=WardenFrom+Facing*(Start+(Walking?Time*Speed:0.));
         const double Now=WardenFloor(At);
