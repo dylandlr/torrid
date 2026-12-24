@@ -26,11 +26,16 @@ def save(asset):
     keep(asset)
 verify='-checknacre' in ue.SystemLibrary.get_command_line().lower()
 skin_only=thenar and not path.exists()
-if not verify and not skin_only:
-    report=json.loads((src/'Fit.json').read_text())
-    assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
-    sweep=json.loads((base.parent/'Saved/Studio/Rill'/(variant+'Full.json')).read_text())
-    assert sum(map(len,sweep.values()))==632 and not any(y for x in sweep.values() for y in x.values())
+if not verify:
+    if not skin_only:
+        report=json.loads((src/'Fit.json').read_text())
+        assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
+        sweep=json.loads((base.parent/'Saved/Studio/Rill'/(variant+'Full.json')).read_text())
+        assert sum(map(len,sweep.values()))==632 and not any(y for x in sweep.values() for y in x.values())
+    if not ED.does_directory_exist(dest) and not ED.make_directory(dest) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
+if thenar:
+    # A commandlet may not have scanned these yet, and does_asset_exist then answers no for assets that are there.
+    ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands','/Game/Workshop'],True)
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
@@ -53,8 +58,6 @@ if detail and not verify:
         stamp[tag]=hashlib.sha256((src/f'Skin{tag}.png').read_bytes()).hexdigest();old=dest+'/Skin'+tag
         if ED.does_asset_exist(old) and ED.get_metadata_tag(read(old,ue.Texture2D),'TorridPng')!=stamp[tag]:
             raise RuntimeError(old+' was made from a different picture. Delete that asset and import again.')
-if not verify:
-    if not ED.does_directory_exist(dest) and not ED.make_directory(dest) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
 
 def fbx(name,path,bind=None):
     target=dest+'/'+name
