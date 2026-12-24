@@ -170,8 +170,8 @@ namespace ThirdPerson
         }
         void DrawCitizen(ATidePawn* P,int32 I,bool Out)
         {
-            // Pil1 and Pil10 must never share a prefix. The islands' people are the Bays.
-            for(const TCHAR* const Kind:{TEXT("Pil"),TEXT("Bay")})
+            // Pil1 and Pil10 must never share a prefix. The islands' people are the Bays, Greater Vey's winders the Wins.
+            for(const TCHAR* const Kind:{TEXT("Pil"),TEXT("Bay"),TEXT("Win")})
             {
                 const FString Id=FString(Kind)+FString::FromInt(I);
                 for(auto& Pair:P->Shapes)

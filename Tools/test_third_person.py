@@ -424,7 +424,8 @@ int main()
     {
         P.View=FRotator(0,0,0);P.Position=FVector(0,0,167);for(int I=0;I<120;++I)Frame();
         const FVector Near=(At+P.RiggerOrigin)*.5;
-        UProceduralMeshComponent Parts[4];P.Shapes.All={{"Pil1T",{&Parts[0]}},{"Pil1H",{&Parts[1]}},{"Pil10T",{&Parts[2]}},{"Porch",{&Parts[3]}}};
+        UProceduralMeshComponent Parts[8];P.Shapes.All={{"Pil1T",{&Parts[0]}},{"Pil1H",{&Parts[1]}},{"Pil10T",{&Parts[2]}},{"Porch",{&Parts[3]}},
+            {"Win1T",{&Parts[4]}},{"Win1Key",{&Parts[5]}},{"Win10T",{&Parts[6]}},{"WingL1",{&Parts[7]}}};
         for(int I=0;I<11;++I)P.StreetPeople.Add(FVector(900,0,162));
         P.StreetPeople[1]=FVector(Near.X,Near.Y,162);
         auto Stand=[](USceneComponent& C,double X,double Y,double Tall){C.World.T=FVector(X,Y,0);C.Bounds={FVector(X,Y,Tall/2),FVector(24,24,Tall/2)};};
@@ -435,8 +436,9 @@ int main()
         auto Turn=[&]{ThirdPerson::Machine(&P,&Works,&Body0);Frame();};
         for(int I=0;I<40;++I)Turn();
         CHECK(On&&Parts[0].Out&&Parts[1].Out&&Parts[1].Shadow&&!Parts[2].Out&&!Parts[3].Out);
+        CHECK(Parts[4].Out&&Parts[5].Out&&!Parts[6].Out&&!Parts[7].Out);
         CHECK(Man.Out&&Coat.Out&&Body0.Out&&!Own.Out&&!Pistol.Out);
-        P.bInventory=true;Turn();CHECK(!On&&!Parts[0].Out&&!Parts[1].Shadow&&!Man.Out&&!Coat.Out&&!Body0.Out);
+        P.bInventory=true;Turn();CHECK(!On&&!Parts[0].Out&&!Parts[1].Shadow&&!Parts[5].Out&&!Man.Out&&!Coat.Out&&!Body0.Out);
         P.bInventory=false;Turn();CHECK(On&&Parts[0].Out&&Man.Out&&Body0.Out);
         Stand(Man,-900,0,178);P.StreetPeople[1]=FVector(900,0,162);Turn();CHECK(!Man.Out&&!Coat.Out&&!Parts[0].Out&&Body0.Out);
         // The tram and the menus never ask for the camera. The key's own check lets everybody back in.
