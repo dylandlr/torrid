@@ -62,7 +62,7 @@ class Kit:
         return m.channel(t,*self.at(),'r')
 
 
-def wear(m,noise_map,ao,chips=True):
+def wear(m,noise_map,ao,chips=True,strength=1.):
     """Walls and trim. Pass 2 (24 Dec): pass 1 was too faint to read at street distance, so every mask is heavier.
      Changes base colour, roughness and (on metal) metallic."""
     k=Kit(m,noise_map)
@@ -75,8 +75,8 @@ def wear(m,noise_map,ao,chips=True):
     chip=k.ramp(k.noise(50.,50.),6.,-4.5)
     metal=m.outputs[MP.MP_METALLIC]
     rust=k.mul(k.sat(k.mul(metal,3.)),k.ramp(k.noise(250.,160.),3.,-1.2))
-    color=k.lerp(m.outputs[MP.MP_BASE_COLOR],m.rgb(*k.at(),GRIME),k.mul(grime,.85))
-    if chips:color=k.lerp(color,m.rgb(*k.at(),PLASTER),k.mul(chip,.6))
+    color=k.lerp(m.outputs[MP.MP_BASE_COLOR],m.rgb(*k.at(),GRIME),k.mul(grime,.85*strength))
+    if chips:color=k.lerp(color,m.rgb(*k.at(),PLASTER),k.mul(chip,.6*strength))
     m.outputs[MP.MP_BASE_COLOR]=k.lerp(color,m.rgb(*k.at(),RUST),rust)
     rough=k.lerp(m.outputs[MP.MP_ROUGHNESS],.95,k.mul(grime,.5))
     m.outputs[MP.MP_ROUGHNESS]=k.lerp(rough,.9,rust)
