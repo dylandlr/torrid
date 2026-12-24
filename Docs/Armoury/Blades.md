@@ -1,6 +1,6 @@
 # Blades
 
-Five designs, all to be made: Mended (made), Heron, Two Reeds, Crescent, Tide Knife. All are fixed blades: dyl took the folding out on 24 December 2026, after seeing Mended fold. Pictures and briefs, written when they still folded: `Concepts/Blade`. `Tools/armoury/blades.py` builds rough models of all five.
+Five designs, all modelled: Mended (in the game), Heron, Two Reeds, Crescent, Tide Knife (none of these four in Unreal yet). All are fixed blades: dyl took the folding out on 24 December 2026, after seeing Mended fold. Pictures and briefs, written when they still folded: `Concepts/Blade`. `Tools/armoury/blades.py` builds rough models of all five.
 
 ## Mended
 
@@ -14,3 +14,16 @@ A blade that broke and was joined with gold. One solid piece, fixed in its guard
 Build: `mended.py --masks`, then `bake.py --item mended --out DIR`. Install: put the FBX, PNG and JSON files in `Art/Armoury/Mended`, run `Tools/ImportLacquer.ps1 -Gun Mended`, then again with `-Verify`. It goes to `/ThenarHands/Mended`, never to `/Game`: the importer refuses to save anything outside that plugin. The brine's light is the material parameter `Glow` (6, the pistol has 2).
 
 Not done: sounds, the pulse of light through the seams.
+
+## Heron, Two Reeds, Crescent, Tide Knife
+
+They share `bladekit.py`: the lacquer handle with its gold seams, the ampoule window, the rig, the views. From 19 to 91 mm behind the guard the handle of each is Mended's, so one hold fits all five. Between 13 and 19 mm, under the edge of the fist, the shapes part by up to 1.6 mm, and Two Reeds is the one that is thicker there: look at that finger first in the game. Axes, bones and the clip `Idle` are Mended's too.
+
+| Blade | Module, `-Gun` | Over all | What it is |
+|---|---|---|---|
+| Heron | `heron.py`, `Heron` | 517 mm | The handle is a heron's folded neck with a brine eye, the guard three rows of lacquer feathers, the blade its bill. |
+| Two Reeds | `two_reeds.py`, `Reeds` | 513 mm | A tuning fork: two tines 6.9 mm apart that meet in one steel shoulder. The ball in the pommel tunes it. |
+| Crescent | `crescent.py`, `Crescent` | 505 mm | A curved blade with a thread of brine in a slot under its back. A round lacquer hub is the guard. The tip hangs 60 mm below the handle's line. |
+| Tide Knife | `tide.py`, `Tide` | 513 mm | Layered steel like the lines of a falling tide, three gold bands, a lacquer lip as the guard, a gold spiral on the pommel. |
+
+Build: `heron.py --masks`, then `bake.py --item heron --out DIR`; the same for the others. Install as Mended, with the name from the table. The right sides are ours: the design pictures show only the left.

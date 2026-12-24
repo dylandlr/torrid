@@ -1,5 +1,5 @@
-"""Import a steam gun: its model, clips, 4K surface and sounds. The Black Lacquer, the Capstan with -CapstanGun, or the folding blade
-Mended with -MendedBlade, which has no sounds yet.
+"""Import a steam gun: its model, clips, 4K surface and sounds. The Black Lacquer, the Capstan with -CapstanGun, or one of the blades
+with -MendedBlade, -HeronBlade, -ReedsBlade, -CrescentBlade or -TideBlade. The blades have no sounds yet.
 
 Run through Tools/ImportLacquer.ps1. -VerifyLacquer re-reads the saved assets and compiles the materials.
 Sources come from Tools/armoury/bake.py and sound.py, in Art/Armoury/BlackLacquer (audio/ below it). Receipt-guarded
@@ -13,12 +13,13 @@ import materials as mat
 from materials import ED,GRAPH,MP,TC,TOOLS,props,save as keep
 cmd=ue.SystemLibrary.get_command_line().lower()
 verify='-verifylacquer' in cmd
-NAME='Capstan' if '-capstangun' in cmd else 'Mended' if '-mendedblade' in cmd else 'BlackLacquer'
+# Length over all of each blade in cm, and the most it may be high.
+BLADES={'Mended':(51.5,8),'Heron':(51.7,6),'Reeds':(51.3,6),'Crescent':(50.5,9),'Tide':(51.3,6)}
+NAME='Capstan' if '-capstangun' in cmd else next((b for b in BLADES if '-%sblade'%b.lower() in cmd),'BlackLacquer');BLADE=NAME in BLADES
 # Overall size and tolerance, a bone no clip moves at its start and its place, cues.
-SIZE,PROBE,MUZZLE,CUE,TAKES={'BlackLacquer':(((28.8,.4),(0,6),(0,18)),'muzzle',(18,0,0),'Lacquer',6),'Capstan':(((29.5,1.5),(0,8),(0,28)),'muzzle',(7.7,0,-1.74),'Capstan',5),
-                              'Mended':(((51.5,.4),(0,6),(0,8)),'frame',(-7,0,0),None,0)}[NAME]
-# The blade lives in a plugin: Content is a link to the main checkout where it is built, so nothing of it may go to /Game.
-PLUGIN='/ThenarHands/' if NAME=='Mended' else None
+SIZE,PROBE,MUZZLE,CUE,TAKES=(((BLADES[NAME][0],.4),(0,6),(0,BLADES[NAME][1])),'frame',(-7,0,0),None,0) if BLADE else {'BlackLacquer':(((28.8,.4),(0,6),(0,18)),'muzzle',(18,0,0),'Lacquer',6),'Capstan':(((29.5,1.5),(0,8),(0,28)),'muzzle',(7.7,0,-1.74),'Capstan',5)}[NAME]
+# The blades live in a plugin: Content is a link to the main checkout where it is built, so nothing of them may go to /Game.
+PLUGIN='/ThenarHands/' if BLADE else None
 dest=mat.DEST=PLUGIN+NAME if PLUGIN else '/Game/Workshop/Armoury/'+NAME
 def save(asset):
     if PLUGIN and not asset.get_path_name().startswith(PLUGIN):raise RuntimeError('Refused to save '+asset.get_path_name())
@@ -128,12 +129,12 @@ def lacquer(m):
         # The street's sky light is blue, about three times as strong in blue as in red, and gold under it looks cream (trial13). Gild takes that out of the gold leaf alone.
         gild=m.node('Custom',60,-560,description='Gold under a blue sky',code='return Base*lerp(float3(1,1,1),Gild.rgb,saturate(Metal*2-1)*smoothstep(.45,.70,(Base.r-Base.b)/max(Base.r,.02))*smoothstep(.10,.30,Base.r));',
                     inputs=[props(ue.CustomInput(),input_name=k) for k in ('Base','Metal','Gild')],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
-        for pin,n in (('Base',base),('Metal',metal),('Gild',m.node('VectorParameter',-120,-700,parameter_name='Gild',default_value=ue.LinearColor(.95,.65 if NAME=='Mended' else .58,.22 if NAME=='Mended' else .20,0.)))):mat.wire(n,gild,pin)
+        for pin,n in (('Base',base),('Metal',metal),('Gild',m.node('VectorParameter',-120,-700,parameter_name='Gild',default_value=ue.LinearColor(.95,.65 if BLADE else .58,.22 if BLADE else .20,0.)))):mat.wire(n,gild,pin)
         base=gild
     m.outputs[MP.MP_BASE_COLOR]=base
     # The brine's own light. Glow lets a level turn it down without another bake.
     if NAME=='BlackLacquer':e=pulse(m,e,d,metal)
-    glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value={'Capstan':4.,'Mended':6.}.get(NAME,2.)))
+    glow=m.binary('Multiply',-420,330,e,m.node('ScalarParameter',-700,470,parameter_name='Glow',default_value=6. if BLADE else 4. if NAME=='Capstan' else 2.))
     m.outputs[MP.MP_EMISSIVE_COLOR]=m.binary('Add',-160,330,glow,m.binary('Multiply',-420,1000,mirror(m,1000,orm,1.2 if NAME=='Capstan' else .8,(.07,.05,.035),1. if NAME=='Capstan' else 0.),m.binary('Multiply',-700,1000,base,metal)))
 def glass(m):
     props(m.asset,blend_mode=ue.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)

@@ -257,6 +257,16 @@ int main(){for(int K:{0,4}){const FGun& G=Kit(K);double Give=0,Bone=0,Held=0,Ask
         for k in (0, 4): self.assertLess(self.n[f'ask{k}'], 1); self.assertLess(self.n[f'aim{k}'], 1); self.assertLess(self.n[f'peak{k}'], 1.6); self.assertLess(self.n[f'jump{k}'], 3, 'the elbow jumps between frames')
 
 
+class Blades(unittest.TestCase):
+    def test_the_importer_knows_every_blade(self):
+        """A name the script takes and the importer doesn't would quietly import the pistol."""
+        import re, pathlib
+        here = os.path.dirname(os.path.abspath(__file__)); text = lambda *p: pathlib.Path(here, *p).read_text("utf-8-sig"); py = text('import_lacquer.py')
+        known = re.findall(r"'(\w+)':\(", re.search(r'^BLADES=.*$', py, re.M)[0]); offered = re.search(r"ValidateSet\(([^)]*)\)", text('ImportLacquer.ps1'))[1].replace("'", '').split(',')
+        made = [re.search(r"^NAME = .*?'(\w+)'(?: *#.*|;.*)?$", text('armoury', f + '.py'), re.M)[1] for f in ('mended', 'heron', 'two_reeds', 'crescent', 'tide')]
+        self.assertEqual(offered, ['BlackLacquer', 'Capstan'] + known); self.assertEqual(sorted(made), sorted(known))
+
+
 class Model(unittest.TestCase):
     ITEMS = {'Starling': ('starling', 'Fire', {'Idle', 'Fire', 'Step', 'Reload'}), 'BlackLacquer': ('lacquer', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 7)} | {f'Equip_{i}' for i in range(7)}),
              'Capstan': ('capstan', 'Fire_1', {'Idle', 'Dry'} | {f'{k}_{i}' for k in ('Fire', 'Reload') for i in range(1, 21)} | {f'Equip_{i}' for i in range(21)})}
