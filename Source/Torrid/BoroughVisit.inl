@@ -18,6 +18,8 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
     if(!bCityBuilt)bCityBuilt=LoadStreets();
     if(!bCityBuilt)return;
+    LoadWinders();
+    if(bWinders)HideWalkers();
     Region=MakeShared<FRun>(this);
     auto& R=*Region;
     if(ResumeFile && !ResumeFile->BoroughAt.ContainsNaN() && FMath::Abs(ResumeFile->BoroughAt.X)<=East && FMath::Abs(ResumeFile->BoroughAt.Y)<=North)
@@ -91,7 +93,8 @@ void ATidePawn::LeaveRegion()
     if(!Region)return;
     Region->Reset();Region.Reset();
     SetHarbourMeshes();
-    if(!bCity)for(auto& Part:Shapes)if(Part.Key.StartsWith(TEXT("Pil")))Part.Value->SetVisibility(false);
+    HideWalkers(!bCity);
+    WinderLit=INDEX_NONE;WinderShine=WinderWant=0.f;ShineWinder(0.f);
     BoroughSky->SetRelativeLocation(FVector::ZeroVector);
     Sun->SetRelativeRotation(bCity?FRotator(-36,213,0):FRotator(-13,198,0));
     Ambient->SetIntensity(bCity?.69f:.48f);
@@ -376,6 +379,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
             if(R.Guide==4)R.Guide=-1;
             return true;
         }
+        if((Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left)) && WindWinder(StoppedWinder()))return true;
         if(Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left))
             if(auto* D=R.NearCopper()){R.Operate(*D);return true;}
         if((Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left)) && (R.CallBell() || R.ReadPitch()))return true;
@@ -389,6 +393,9 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         if(FParse::Param(FCommandLine::Get(),TEXT("CabinetFilm"))){bClean=true;R.CabinetFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("TradeFilm"))){bClean=true;R.TradeFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("StreetFilm"))){bClean=true;R.StreetFilm();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("WinderFilm"))){bClean=true;R.WinderFilm();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("WinderLife"))){bClean=true;R.LifeFilm();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("WinderBench"))){bClean=true;R.WinderBench();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("HallCheck"))){bClean=true;R.HallCheck();return true;}
         if(!R.MapOpen && !R.HoldLift && !R.Cab && R.Floor<0 && Press(EKeys::U))
         {R.HallView(Closest(R.Here),0);Sound->Cue(TEXT("Lift"));return true;}
@@ -756,7 +763,8 @@ void ATideHUD::BoroughHUD()
     {
         const int K=R.InReach();
         if(R.NoticeTime>0.)Ribbon(R.Notice,H-236,20,Chalk);
-        if(auto* D=R.NearCopper())Ribbon(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),H-181,19,Gold);
+        if(P->StoppedWinder()>=0)Ribbon(P->bPad?TEXT("X    Wind the Dryhand"):TEXT("G    Wind the Dryhand"),H-181,19,Gold);
+        else if(auto* D=R.NearCopper())Ribbon(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),H-181,19,Gold);
         else if(R.NearBell())Ribbon(P->bPad?TEXT("X    Wind the hoopoe"):TEXT("G    Wind the hoopoe"),H-181,19,Gold);
         else if(const auto* Stall=R.NearPitch())Ribbon(FString::Printf(TEXT("%s    %s    /    Read docket    %d of 4"),P->bPad?TEXT("X"):TEXT("G"),*Stall->Title,R.Impressions()),H-181,19,Gold);
         else if(K>=0)Ribbon(FString::Printf(TEXT("%s    %s    /    %s"),P->bPad?TEXT("X"):TEXT("G"),R.Machine(K),

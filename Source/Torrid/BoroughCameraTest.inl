@@ -295,6 +295,236 @@
         Look.Pitch=(Cut==0?12.:5.)+(Cut==4?16.:9.)*Pan;
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Street%04d.png"),Cut*96+Frame-24),true,false);
     }
+    // Follow walkers on their own errands: the face, the key, the stride, a close look, a tail and the street.
+    // Nobody is moved or added for the camera. Six cuts of four seconds at 24 frames.
+    int WinderCut=0,WinderTick=0,WinderWho=-1,WinderStop=0,WinderShot=0;
+    int WinderNo[4]={};
+    uint32 WinderSeen=0;
+    double WinderYaw=0.,WinderSide=0.,WinderRange=1.;
+    Z WinderWas[VeyResidents]{};
+    UProceduralMeshComponent* Trunk(int I)const{return Pawn->Shapes.FindRef(Pawn->WalkerId(I)+TEXT("T")).Get();}
+    void WinderFilm()
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        struct FView{int Stop;double Bearing,Range,Eye,Aim,Fov;};
+        static constexpr FView Views[]={{0,24.,3.3,1.35,.93,62.},{2,157.,2.4,1.62,1.2,52.},{8,80.,3.2,1.2,.92,62.},
+                                        {3,17.,1.25,1.6,1.52,46.},{5,196.,4.6,1.85,1.05,60.},{0,10.,6.8,1.7,1.,64.}};
+        // Without the fixed clock a fast PC moves the walkers a centimetre a frame, and they all look idle.
+        if(!FParse::Param(FCommandLine::Get(),TEXT("usefixedtimestep")))
+        {
+            UE_LOG(LogTemp,Error,TEXT("VEY WINDER FILM FAIL add -usefixedtimestep -fps=24"));
+            FPlatformMisc::RequestExit(false);return;
+        }
+        constexpr int Cuts=UE_ARRAY_COUNT(Views);
+        if(WinderCut>=Cuts)
+        {
+            if(WinderShot==Cuts){UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM PASS %d cuts"),WinderShot);}
+            else {UE_LOG(LogTemp,Error,TEXT("VEY WINDER FILM FAIL %d of %d cuts"),WinderShot,Cuts);}
+            FPlatformMisc::RequestExit(false);return;
+        }
+        const FView& W=Views[WinderCut];
+        if(!WinderTick++)
+        {
+            WinderWho=-1;
+            for(auto& Was:WinderWas)Was=Z::ZeroVector;
+            // Another quarter each time the last one had nobody in a good place.
+            constexpr int Others[]={0,2,3,8,5};
+            for(int& No:WinderNo)No=0;
+            HallView(WinderStop?Others[(WinderCut+WinderStop)%5]:W.Stop,WinderStop/5%2);
+            return;
+        }
+        auto Spot=[&](const Z& P){return V(P-Anchor)/100.+Shift;};
+        auto LensAt=[&](V Q,double Yaw,double Side,double Range){const double A=FMath::DegreesToRadians(Yaw+Side);return Q+V(FMath::Cos(A),FMath::Sin(A))*Range;};
+        if(WinderWho<0)
+        {
+            double Best=1.e9;
+            for(int I=0;I<VeyResidents;++I)
+            {
+                auto* Body=Trunk(I);
+                if(!Body || !Body->IsVisible()){WinderWas[I]=Z::ZeroVector;continue;}
+                const Z P=Body->GetComponentLocation(),Gone=P-WinderWas[I];
+                WinderWas[I]=P;
+                if(WinderTick<48)continue;
+                if(Gone.Size2D()<2.4 || Gone.Size2D()>20.){++WinderNo[0];continue;}
+                const double Yaw=Gone.Rotation().Yaw;
+                const V Q=Spot(P),D=V(Gone).GetSafeNormal();
+                // Room for the whole shot before the walker reaches a counter, a partner or the end of the walk.
+                V A=Paths[I].Key,B=Paths[I].Value;
+                const V Along=(B-A).GetSafeNormal();
+                const double Length=(B-A).Size(),Stop=FMath::Abs(ErrandStops[I]);
+                // Service staff walk a duty route of their own, which may turn or go indoors. Leave them be,
+                // and wait for somebody new in every cut, so that the film shows different coats.
+                if(FMath::Abs(Dot(Q-A,Left(Along)))>.3 || FMath::Abs(Dot(D,Along))<.99 || (WinderStop<5 && ((WinderSeen>>(I%6))&1u))){++WinderNo[3];continue;}
+                bool Paired=false;
+                for(const auto& Other:Paths)Paired|=Other.Key==Paths[I].Value && Other.Value==Paths[I].Key;
+                if(Paired)B=(A+B)*.5-Along*.77;
+                else if(Stop>0.){const V Counter=A+Along*Stop;if(Stop<Length*.5)A=B;B=Counter;}
+                const double Need=Gone.Size2D()*.01*106.;
+                if(Length<4. || FMath::Max(Dot(A-Q,D),Dot(B-Q,D))<Need+.2){++WinderNo[1];continue;}
+                // The wanted angle first, then its mirror, then wider and nearer. Follow the lens through the
+                // whole shot: nothing solid may stand at it or between it and either side of the walker.
+                bool Found=false;
+                for(double Near:{1.,.92,.85})
+                for(double Turn:{0.,12.,-12.,25.,-25.,40.,-40.})
+                for(double Hand:{1.,-1.})
+                {
+                    if(Found)break;
+                    const double Side=Hand*(W.Bearing+Turn),Range=W.Range*Near;
+                    bool Clear=true;
+                    for(double Ahead=0.;Ahead<=Need && Clear;Ahead+=.3)
+                    {
+                        const V At=Q+D*Ahead,Lens=LensAt(At,Yaw+FMath::SmoothStep(0.,1.,Ahead/Need)*9.-4.5,Side,Range);
+                        const V Wide=Left((Lens-At).GetSafeNormal())*.28;
+                        for(double T=.12;T<1. && Clear;T+=.25/Range)
+                            Clear=Allowed(FMath::Lerp(At+Wide,Lens,T),false) && Allowed(FMath::Lerp(At-Wide,Lens,T),false);
+                        Clear=Clear && Allowed(Lens,false);
+                    }
+                    if(!Clear)continue;
+                    Found=true;
+                    const double Score=(Q-Here).Size()+(1.-Near)*40.+FMath::Abs(Turn)*.4+(((WinderSeen>>(I%6))&1u)?200.:0.);
+                    if(Score<Best){Best=Score;WinderWho=I;WinderYaw=Yaw;WinderSide=Side;WinderRange=Range;}
+                }
+                if(!Found)++WinderNo[2];
+            }
+            if(WinderWho<0)
+            {
+                if(WinderTick>600)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM cut %d try %d found nobody: standing %d, short walk %d, blocked %d, on duty or seen %d"),WinderCut,WinderStop,WinderNo[0],WinderNo[1],WinderNo[2],WinderNo[3]);
+                    if(++WinderStop>=10){WinderStop=0;++WinderCut;}
+                    WinderTick=0;
+                }
+                return;
+            }
+            WinderSeen|=1u<<(WinderWho%6);
+            UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM cut %d follows %d"),WinderCut,WinderWho);
+            WinderTick=1000000;
+        }
+        auto* Body=Trunk(WinderWho);
+        const int Frame=WinderTick-1000001;
+        if(!Body || Frame>=96+8){WinderShot+=Frame>=96+8;WinderStop=0;++WinderCut;WinderTick=0;return;}
+        const V Q=Spot(Body->GetComponentLocation());
+        const double Drift=FMath::SmoothStep(0.,1.,FMath::Clamp(Frame/95.,0.,1.))*9.-4.5;
+        const V Cam=LensAt(Q,WinderYaw+Drift,WinderSide,WinderRange);
+        const double Floor0=Height(Q)+.14;
+        // Stand where the lens is, so near blocks, clothes and hands are drawn at their closest detail.
+        Here=Cam;Ground=Height(Here)+(OnWalk(Here)?.14:0.);Stream(false);
+        ReviewEye=Anchor+Z(Cam-Shift,Floor0+W.Eye)*100.;
+        ReviewAim=(Anchor+Z(Q-Shift,Floor0+W.Aim)*100.-ReviewEye).Rotation();
+        ReviewFov=W.Fov;
+        if(Frame>=8)
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Winder%04d.jpg"),WinderCut*96+Frame-8),false,false);
+    }
+    // One Dryhand runs down at its errand, is wound, wakes and speaks; another greets the lens; a third shows its coat.
+    // The camera waits for walkers who really stand there. Every sound is logged with its frame, so the film can be mixed.
+    int LifeCut=0,LifeTick=0,LifeWho=-1,LifeStop=0,LifeFrame=0;
+    double LifeSide[5]={};
+    void LifeFilm()
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        // Side of the face, metres away, lens height, aim height, field of view, seconds it must still stand, cuts on the same walker.
+        struct FCut{int Frames;double Bearing,Range,Eye,Aim,Fov,Left;int Group;};
+        static constexpr FCut Cuts[]={{118,34.,1.9,1.5,1.3,50.,2.6,3},{150,150.,1.25,1.58,1.27,50.,0.,0},{146,24.,.86,1.6,1.54,40.,0.,0},
+                                      {112,-26.,.8,1.58,1.53,40.,1.,1},{72,30.,.95,1.2,1.17,42.,3.4,1}};
+        constexpr int Warm=8;
+        auto Quit=[](){FPlatformMisc::RequestExit(false);};
+        if(!FParse::Param(FCommandLine::Get(),TEXT("usefixedtimestep")) || !Pawn->bWinders)
+        {UE_LOG(LogTemp,Error,TEXT("VEY WINDER LIFE FAIL needs the Dryhands and -usefixedtimestep -fps=24"));Quit();return;}
+        if(LifeCut>=UE_ARRAY_COUNT(Cuts)){UE_LOG(LogTemp,Display,TEXT("VEY WINDER LIFE PASS %d frames"),LifeFrame);Quit();return;}
+        auto Spot=[&](const Z& P){return V(P-Anchor)/100.+Shift;};
+        auto LensAt=[&](V Q,double Yaw,double Range){const double A=FMath::DegreesToRadians(Yaw);return Q+V(FMath::Cos(A),FMath::Sin(A))*Range;};
+        if(LifeWho<0)
+        {
+            constexpr int LifeStops[]={0,2,3,8,5,1};
+            if(!LifeTick++){HallView(LifeStops[(LifeCut+LifeStop)%6],LifeStop/6%2);return;}
+            for(int I=0;I<Pawn->Winders.Num() && LifeWho<0 && LifeTick>48;++I)
+            {
+                const auto& W=Pawn->Winders[I];
+                if(W.Left<Cuts[LifeCut].Left || W.Spring || ((WinderSeen>>(I%6))&1u))continue;
+                const V Q=Spot(W.Base);
+                bool All=true;
+                for(int C=LifeCut;C<LifeCut+Cuts[LifeCut].Group && All;++C)
+                {
+                    // The wanted side first, then its mirror, then wider. Nothing solid may stand between.
+                    bool Found=false;
+                    for(double Turn:{0.,10.,-10.,20.,-14.,30.})for(double Hand:{1.,-1.})
+                    {
+                        if(Found)break;
+                        const double Side=Hand*(Cuts[C].Bearing+Turn*FMath::Sign(Cuts[C].Bearing));
+                        const V Lens=LensAt(Q,W.Yaw+Side,Cuts[C].Range),Wide=Left((Lens-Q).GetSafeNormal())*.18;
+                        bool Clear=Allowed(Lens,false);
+                        for(double T=.3;T<1. && Clear;T+=.17)Clear=Allowed(FMath::Lerp(Q+Wide,Lens,T),false) && Allowed(FMath::Lerp(Q-Wide,Lens,T),false);
+                        if(Clear){Found=true;LifeSide[C]=Side;}
+                    }
+                    All=Found;
+                }
+                if(All)LifeWho=I;
+            }
+            if(LifeWho<0)
+            {
+                if(LifeTick>720)
+                {
+                    LifeTick=0;
+                    if(++LifeStop>=12){UE_LOG(LogTemp,Error,TEXT("VEY WINDER LIFE FAIL cut %d found nobody standing in the clear"),LifeCut);Quit();}
+                }
+                return;
+            }
+            WinderSeen|=1u<<(LifeWho%6);
+            LifeTick=0;WinderYaw=Pawn->Winders[LifeWho].Yaw;
+            UE_LOG(LogTemp,Display,TEXT("VEY WINDER LIFE cut %d shows %d"),LifeCut,LifeWho);
+        }
+        const FCut& C=Cuts[LifeCut];
+        const int F=LifeTick++-Warm;
+        const auto& W=Pawn->Winders[LifeWho];
+        const V Q=Spot(W.Base);
+        const V Cam=LensAt(Q,WinderYaw+LifeSide[LifeCut]+FMath::SmoothStep(0.,1.,FMath::Clamp(double(F)/C.Frames,0.,1.))*6.-3.,C.Range);
+        const double Pavement=Height(Q)+.14;
+        Here=Cam;Ground=Height(Here)+(OnWalk(Here)?.14:0.);Stream(false);
+        ReviewEye=Anchor+Z(Cam-Shift,Pavement+C.Eye)*100.;
+        ReviewAim=(Anchor+Z(Q-Shift,Pavement+C.Aim)*100.-ReviewEye).Rotation();
+        ReviewFov=C.Fov;
+        if(F<0)return;
+        Pawn->WinderFrame=LifeFrame;
+        if(LifeCut==0 && F==5)Pawn->StopWinder(LifeWho);
+        if(LifeCut==1 && F==8){Pawn->bWinderHold=true;if(!Pawn->WindWinder(LifeWho)){UE_LOG(LogTemp,Error,TEXT("VEY WINDER LIFE FAIL it would not be wound"));Quit();return;}}
+        if(LifeCut==2 && F==4)Pawn->bWinderHold=false;
+        if(LifeCut==3 && F==5){Pawn->WinderTakes[0]=3;Pawn->WinderSay(LifeWho,0);}
+        if(F==40)for(const TCHAR* Part:{TEXT("H"),TEXT("T"),TEXT("RF")})if(auto* Shape=Pawn->Shapes.FindRef(Pawn->WalkerId(LifeWho)+Part).Get())
+        {
+            TArray<UTexture*> Used;
+            Shape->GetMaterial(0)->GetUsedTextures(Used);
+            for(auto* Tex:Used)if(auto* Map=Cast<UTexture2D>(Tex))
+                UE_LOG(LogTemp,Display,TEXT("VEY WINDER LIFE maps %d %s %dx%d %d/%d"),LifeCut,*Map->GetName(),Map->GetSizeX(),Map->GetSizeY(),Map->GetNumResidentMips(),Map->GetNumMips());
+        }
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Life%04d.jpg"),LifeFrame++),false,false);
+        if(F>=C.Frames-1)
+        {
+            Pawn->WinderFrame=INDEX_NONE;
+            LifeTick=0;++LifeCut;
+            if(LifeCut>2)LifeWho=-1;
+        }
+    }
+    // What the walkers cost: one still view of a busy street. Run again with -HumanStreets to compare.
+    void WinderBench()
+    {
+        static double Prior=0.,Sum[4]={},Worst=0.;
+        const int F=WinderTick++;
+        if(!F){if(!HallView(2,0))FPlatformMisc::RequestExit(false);return;}
+        const double Now=FPlatformTime::Seconds(),Gone=(Now-Prior)*1000.;
+        Prior=Now;
+        if(F<=400)return;
+        Sum[0]+=Gone;Worst=FMath::Max(Worst,Gone);
+        Sum[1]+=FPlatformTime::ToMilliseconds(GGameThreadTime);
+        Sum[2]+=FPlatformTime::ToMilliseconds(GRenderThreadTime);
+        Sum[3]+=FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+        if(F<1000)return;
+        int Seen=0;
+        for(int I=0;I<VeyResidents;++I)if(auto* Body=Trunk(I))Seen+=Body->IsVisible();
+        const auto Memory=FPlatformMemory::GetStats();
+        UE_LOG(LogTemp,Display,TEXT("VEY WINDER BENCH winders %d walkers %d frame %.2f worst %.2f game %.2f render %.2f gpu %.2f ms used_mb %.0f"),
+            int(Pawn->bWinders),Seen,Sum[0]/600.,Worst,Sum[1]/600.,Sum[2]/600.,Sum[3]/600.,Memory.UsedPhysical/1048576.);
+        FPlatformMisc::RequestExit(false);
+    }
     V GlassStart=V::ZeroVector,GlassAxis=V::ZeroVector;
     double GlassStride=0.;
     void HallCheck()
@@ -436,7 +666,7 @@
         {
             int Active=0;
             for(const auto& P:Paths)if(P.Key!=P.Value)++Active;
-            if(auto* Body=Pawn->Shapes.FindRef(TEXT("Pil0T")).Get())
+            if(auto* Body=Pawn->Shapes.FindRef(Pawn->WalkerId(0)+TEXT("T")).Get())
             {
                 UE_LOG(LogTemp,Display,TEXT("VEY WALKERS %d active=%d visible=%d delta=%s"),Cut,Active,int(Body->IsVisible()),*(Body->GetComponentLocation()-Anchor-Z(Here-Shift,Ground)*100.).ToString());
             }

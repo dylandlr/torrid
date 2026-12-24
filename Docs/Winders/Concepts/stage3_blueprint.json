@@ -1,0 +1,46 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "Crisp precise technical illustration in full colour, realistic materials, even flat light, no perspective distortion, no cast shadows. No text, no letters, no numbers, no arrows, no dimension lines, no logo, no watermark, no border.",
+ "jobs": [
+  {
+   "name": "d1_views",
+   "refs": [
+    "stage2/c1_master.jpg",
+    "stage2/c2_close.jpg"
+   ],
+   "input": {
+    "resolution": "4K",
+    "aspect_ratio": "16:9"
+   },
+   "prompt": "The attached pictures show the approved figure. Keep its identity, proportions, stoneware, coat, patches and boots exactly, and make ONLY these corrections, the same in every view: (1) exactly one chip in the face, on the figure's own LEFT cheek below the ear, showing dark clay; the figure's right cheek is whole. (2) Stoneware upper eyelids half lowered over both lenses, calm and patient. (3) A thin brass edge round the short closed mouth slot, no teeth. (4) The coat opening in the back is a neat true circle bound in stitched leather, no torn edge. (5) The key: two equal round rings side by side HORIZONTALLY, like a figure eight lying down; the ring on the figure's own left is dark red enamel, the ring on the figure's own right is bare worn brass; between them, on the outer end of the brass stem, a small square brass driving stud for a winding brace. (6) Hair-thin joins, honest engineering, nothing glued on.\n\nDraw a model sheet on a flat plain mid-grey background: exactly FOUR strict orthographic full-body views of this one figure standing upright, all the same height on one common ground line, evenly spaced and not touching: front view, the figure's own left side, back view, the figure's own right side. Arms straight and held 25 degrees out from the body, palms facing the thighs, fingers slightly apart, feet parallel."
+  },
+  {
+   "name": "d2_cutaway",
+   "refs": [
+    "stage2/c1_master.jpg",
+    "stage2/c2_close.jpg"
+   ],
+   "input": {
+    "aspect_ratio": "3:2"
+   },
+   "prompt": "The attached pictures show the approved figure. Keep its identity, proportions, stoneware, coat, patches and boots exactly, and make ONLY these corrections, the same in every view: (1) exactly one chip in the face, on the figure's own LEFT cheek below the ear, showing dark clay; the figure's right cheek is whole. (2) Stoneware upper eyelids half lowered over both lenses, calm and patient. (3) A thin brass edge round the short closed mouth slot, no teeth. (4) The coat opening in the back is a neat true circle bound in stitched leather, no torn edge. (5) The key: two equal round rings side by side HORIZONTALLY, like a figure eight lying down; the ring on the figure's own left is dark red enamel, the ring on the figure's own right is bare worn brass; between them, on the outer end of the brass stem, a small square brass driving stud for a winding brace. (6) Hair-thin joins, honest engineering, nothing glued on.\n\nDraw an engineering cutaway on warm off-white drafting paper: two full-body views of this one figure at the same height, front at the left and left side at the right, coat removed, the stoneware shells sliced open cleanly to show the works. Inside the chest one very large flat spiral mainspring in an open brass drum, clearly the biggest part, its arbor running straight back to the service plate and key; one great wheel with ratchet and click; below it a train of a few wheels. In the head a comb of tuned brass reeds reading a small roll of punched paper, joined to the mouth slot by a short brass horn. From the chest, thin steel pull rods and pulleys run through hollow limbs to hinge joints at elbow, wrist, hip, knee and ankle. Everything connects; nothing floats."
+  },
+  {
+   "name": "d3_details",
+   "refs": [
+    "stage2/c1_master.jpg",
+    "stage2/c2_close.jpg"
+   ],
+   "input": {
+    "aspect_ratio": "3:2"
+   },
+   "prompt": "The attached pictures show the approved figure. Keep its identity, proportions, stoneware, coat, patches and boots exactly, and make ONLY these corrections, the same in every view: (1) exactly one chip in the face, on the figure's own LEFT cheek below the ear, showing dark clay; the figure's right cheek is whole. (2) Stoneware upper eyelids half lowered over both lenses, calm and patient. (3) A thin brass edge round the short closed mouth slot, no teeth. (4) The coat opening in the back is a neat true circle bound in stitched leather, no torn edge. (5) The key: two equal round rings side by side HORIZONTALLY, like a figure eight lying down; the ring on the figure's own left is dark red enamel, the ring on the figure's own right is bare worn brass; between them, on the outer end of the brass stem, a small square brass driving stud for a winding brace. (6) Hair-thin joins, honest engineering, nothing glued on.\n\nDraw a sheet of four separate large detail studies of this one figure's parts on warm off-white drafting paper, two above and two below, well apart: top left, the wind-up key, service plate, ratchet, click and leather ring pulled apart along one common axis; top right, the face mask lifted off the head to show lenses, eyelids and the reed comb behind the mouth slot; bottom left, one hand open with stoneware knuckle plates, brass finger joints and wrist hinge; bottom right, the knee joint and shin shell, half opened."
+  }
+ ]
+}

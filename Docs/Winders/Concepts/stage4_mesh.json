@@ -1,0 +1,8 @@
+{
+ "model": "tripo3d/h3.5/multiview-to-3d",
+ "input": {"texture": true, "pbr": true, "texture_quality": "extreme", "geometry_quality": "detailed", "texture_alignment": "original_image", "face_limit": 1000000},
+ "jobs": [
+  {"name": "dryhand_body", "price": 0.75, "refs": ["stage4/body_front.jpg", "stage4/body_left.jpg", "stage4/body_back.jpg", "stage4/body_right.jpg"]},
+  {"name": "dryhand_head", "price": 0.75, "refs": ["stage4/head_front.jpg", "stage4/head_left.jpg", "stage4/head_back.jpg", "stage4/head_right.jpg"]}
+ ]
+}
