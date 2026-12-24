@@ -234,7 +234,8 @@ def blade():
         d = Vector((tip[0] - heel[0], tip[1] - heel[1])).normalized(); n = Vector((-d.y, d.x)); w = 6.4      # n points into the blade
         def face(p): t = thick(LONG - 15) / 2; f = lambda k: (p.x + n.x * k, p.y + n.y * k); q = lambda k, y: (f(k)[0], s * y, f(k)[1]); return [q(-.02, fine), q(w, t), q(w, 9), q(-8, 9), q(-8, fine)]
         boolean(o, wedge('Point', (face(Vector(heel) - d * 14), face(Vector(tip) + d * 12))))
-    if not FOLDS: o['bone'] = 'frame'; return
+    if not FOLDS:      # ground faces are flat, and the cuts lose the sharp marks of their edges
+        o['bone'] = 'frame'; o.data.polygons.foreach_set('use_smooth', [False] * len(o.data.polygons)); return
     lines = [breakline(i) for i in range(4)]; far = [np.array([(-30, 30), (-30, -30)])] + [np.r_[[(p[0, 0], 30)], p, [(p[-1, 0], -30)]] for p in lines] + [np.array([(LONG + 30, 30), (LONG + 30, -30)])]
     for i in range(SHARDS):
         a, b = far[i].copy(), far[i + 1].copy(); a[:, 0] += .06 if i else 0; b[:, 0] -= .06
