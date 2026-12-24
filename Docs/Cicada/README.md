@@ -1,6 +1,6 @@
 # The storm cicada, redesigned
 
-Status: dyl chose the brass design from the lore study, with a mixed eye. The blueprint is made and waits for dyl's check. dyl approved up to $12 on fal for all four stages on 24 December 2026; $2.82 is spent. dyl checks each stage before the next, as with the Dryhand (`Docs/Winders`, PR 45).
+Status: all four stages are made, and the model flies in a small Unreal test project. It is not in the game yet. dyl approved up to $12 on fal on 24 December 2026; $10.76 is spent.
 
 This is the flying cicada of `Source/Torrid/StormRig.inl`: the municipal leak listener that is also the target in the gun test.
 
@@ -32,11 +32,23 @@ Pictures: `Concepts/stage2`. Brass body, coloured glass wings, water tank abdome
 
 The eye is dyl's mix: Lantern Lens rings of stepped glass outside, Shutter blades around a honey-coloured lens behind them, and a little of Tide's amber water in the bottom fifth.
 
-To correct in the blueprint: the needle must sit on the centre line, the singing drums must lie flush with the sides, and the folded wings must be full length.
+Corrected in the blueprint: the needle must sit on the centre line, the singing drums must lie flush with the sides, and the folded wings must be full length.
 
 ## Moving pieces
 
 fal makes 16 meshes that become 29 pieces. See the [blueprint and anatomy notes](Anatomy.md) for the list, the sizes and the wing drive.
+
+## The finished model
+
+Everything is in `Model`. `cicada_wing_beat.mp4` is the Blender film and `cicada_unreal_flight.mp4` is the flight in Unreal.
+
+- `SK_Cicada.fbx`: 276,076 triangles, 56 bones, 6 materials, one 4096 texture set. It is 200 cm long, which is 50 times life size, as the game expects.
+- `A_Cicada_Fly.fbx`: one wing beat, 24 frames. Play it faster for a real beat.
+- `A_Cicada_Sing.fbx`: standing, drinking and singing, 96 frames.
+- `Tools/cicada/build.py` assembles the pieces, `rig.py` adds bones and clips, and `unreal_stage.py` imports it and builds the test flight.
+- The 16 originals from fal are 180 MB, too heavy for git. They are in `Saved/CicadaSource` of the main torrid folder on DylPC.
+
+Not checked: whether the wings would really lift it. The flight follows a drawn path, and only the movement of the wing drive was checked (`Tools/cicada/flap.py`). It has not been tested for speed with 12 of them in the game.
 
 ## Size and flight
 

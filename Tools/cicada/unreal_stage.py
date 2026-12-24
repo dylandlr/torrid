@@ -53,12 +53,13 @@ def skins():
             grey = m.node("Desaturation", -900, -500); wire(b, grey); wire(m.node("Constant", -1050, -430, r=1.), grey, "Fraction")
             pane = m.node("SmoothStep", -600, -500, const_min=.16, const_max=.34)
             wire(m.channel(grey, -760, -500, "r"), pane, "Value")
-            see = m.binary("Multiply", -450, -500, pane, .60)
+            see = m.binary("Multiply", -450, -500, pane, .70)
             solid = m.node("OneMinus", -300, -500); wire(see, solid)
             m.outputs[MP.MP_OPACITY] = m.binary("Max", -150, -500, solid, metal)
         props(m.asset, used_with_skeletal_mesh=True)
         m.commit(); out[name] = m.asset
-    for name, tint, solid, rough, glow in (("AmberGlass", (.85, .42, .10), .16, .05, 0), ("Water", (.75, .24, .02), .62, .04, .05), ("ClearGlass", (.55, .75, .70), .10, .04, 0), ("Honey", (.9, .30, .02), 1, .08, 1.6)):
+    # Glass in Unreal looks milky unless its own colour is nearly black
+    for name, tint, solid, rough, glow in (("AmberGlass", (.16, .06, .01), .13, .05, 0), ("Water", (.42, .13, .01), .55, .04, .10), ("ClearGlass", (.012, .02, .02), .05, .04, 0), ("Honey", (.8, .27, .02), 1, .08, .35)):
         m = mat.Material("M_Cicada_" + name)
         if solid < 1:
             props(m.asset, blend_mode=ue.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
@@ -75,12 +76,13 @@ def skins():
 
 
 def dress(mesh, skin):
-    slots = mesh.get_editor_property("materials")
-    for s in slots:
+    slots = []
+    for s in mesh.get_editor_property("materials"):
         name = str(s.get_editor_property("imported_material_slot_name"))
-        assert name in skin, name
-        s.set_editor_property("material_interface", skin[name])
+        slots.append(props(s.copy(), material_interface=skin[name]))
     mesh.set_editor_property("materials", slots)
+    for s in mesh.get_editor_property("materials"):      # what Unreal kept, not what was asked for
+        assert s.get_editor_property("material_interface") == skin[str(s.get_editor_property("imported_material_slot_name"))]
     save(mesh)
     b = mesh.get_bounds().box_extent
     ue.log(f"CICADA_MESH slots {len(slots)} size {b.x*2:.1f} {b.y*2:.1f} {b.z*2:.1f} cm")
@@ -88,6 +90,7 @@ def dress(mesh, skin):
 
 mesh = bring("SK_Cicada")
 skeleton = mesh.get_editor_property("skeleton")
+save(skeleton); save(mesh)
 clips = {k: bring("A_Cicada_" + k, skeleton) for k in ("Fly", "Sing")}
 dress(mesh, skins())
 for k, c in clips.items():
@@ -119,26 +122,26 @@ def plain(name, colour, rough, metal):
     return m.asset
 
 
-iron, stone, copper = plain("M_Iron", (.05, .05, .055), .45, 1.), plain("M_Stone", (.045, .04, .036), .8, 0.), plain("M_Copper", (.55, .22, .11), .32, 1.)
+iron, stone, copper = plain("M_Iron", (.05, .05, .055), .45, 1.), plain("M_Stone", (.045, .04, .036), .8, 0.), plain("M_Copper", (.36, .15, .08), .5, 1.)
 FEET = -73      # how far the claws sit under the body's own middle
-MAIN = 90       # radius of the steam main
-lump("Cylinder", (0, 0, 0), (0, 90, 0), (MAIN / 50, MAIN / 50, 40), copper)      # lies along X
+MAIN = 210       # radius of the steam main
+lump("Cylinder", (0, 0, 0), (0, 90, 0), (MAIN / 50, MAIN / 50, 60), copper)      # lies along X
 for x in (-700, 420):
     lump("Cylinder", (x, 0, 0), (0, 90, 0), (MAIN / 50 * 1.22, MAIN / 50 * 1.22, .5), iron)
     for k in range(12):
         a = math.tau * k / 12
-        lump("Sphere", (x + 28, math.cos(a) * 101, math.sin(a) * 101), (0, 0, 0), (.14, .14, .14), iron)
-lump("Plane", (0, 0, -420), (0, 0, 0), (200, 200, 1), stone)
+        lump("Sphere", (x + 28, math.cos(a) * MAIN * 1.12, math.sin(a) * MAIN * 1.12), (0, 0, 0), (.3, .3, .3), iron)
+lump("Plane", (0, 0, -620), (0, 0, 0), (200, 200, 1), stone)
 lump("Cylinder", (-300, 900, 0), (0, 0, 0), (2.4, 2.4, 40), iron)
 lump("Cylinder", (900, 1300, 0), (0, 0, 0), (3.2, 3.2, 40), iron)
 lump("Cylinder", (0, 1500, 500), (0, 90, 0), (1.6, 1.6, 60), copper)
 sun = spawn(ue.DirectionalLight, turn=(0, -28, 118)).get_component_by_class(ue.DirectionalLightComponent)
-props(sun, intensity=5.5, light_color=ue.Color(r=255, g=214, b=160), atmosphere_sun_light=True, light_source_angle=2.)
+props(sun, intensity=5.5, light_color=ue.Color(r=255, g=214, b=190), atmosphere_sun_light=True, light_source_angle=2.)
 spawn(ue.SkyAtmosphere)
 sky = spawn(ue.SkyLight).get_component_by_class(ue.SkyLightComponent); props(sky, real_time_capture=True, intensity=1.3)
 fog = spawn(ue.ExponentialHeightFog, (0, 0, -300)).get_component_by_class(ue.ExponentialHeightFogComponent); props(fog, fog_density=.03)
-for at, power, tint in (((350, -420, 330), 900, (255, 236, 205)), ((-420, -300, 60), 350, (150, 190, 255))):
-    c = spawn(ue.RectLight, at, (0, *((lambda d: (math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), math.degrees(math.atan2(d[1], d[0]))))([-v for v in at]))))
+for at, power, tint in (((350, -420, 730), 260, (255, 236, 205)), ((-420, -500, 360), 90, (150, 190, 255))):
+    c = spawn(ue.RectLight, at, (0, *((lambda d: (math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), math.degrees(math.atan2(d[1], d[0]))))([-at[0], -at[1], 280 - at[2]]))))
     props(c.get_component_by_class(ue.RectLightComponent), intensity=float(power), intensity_units=ue.LightUnits.CANDELAS, light_color=ue.Color(r=tint[0], g=tint[1], b=tint[2]), source_width=300., source_height=200., attenuation_radius=4000.)
 post = spawn(ue.PostProcessVolume); props(post, unbound=True)
 s = post.get_editor_property("settings")
@@ -154,7 +157,7 @@ eye = spawn(ue.CineCameraActor); eye.set_actor_label("Camera")
 # ---- the flight ----
 FPS, REST, FLY, LAND = 60, 150, 480, 90
 TOTAL = REST + FLY + LAND
-perch = (0., 0., MAIN - FEET)
+perch = (0., 0., MAIN - FEET - 15)
 soft = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(max((x - a) / (b - a), 0), 1))
 
 
@@ -217,8 +220,8 @@ def watch(f):
     """Close on the perch, then a wider view that keeps the insect framed."""
     x, y, z = path(f)
     near = 1 - soft(REST - 10, REST + 90, f) * (1 - soft(REST + FLY - 130, REST + FLY + 10, f))
-    cx, cy, cz = 330 + 190 * (1 - near), -430 - 480 * (1 - near), perch[2] + 60 + 90 * (1 - near) + 12 * math.sin(f * .01)
-    k = .55 + .45 * near
+    cx, cy, cz = 330 + (x * .45 + 60) * (1 - near), -430 + (y * .55 - 190) * (1 - near), perch[2] + 60 + 90 * (1 - near) + 12 * math.sin(f * .01)
+    k = .92 + .08 * near
     tx, ty, tz = x * k, y * k, perch[2] + (z - perch[2]) * k
     d = (tx - cx, ty - cy, tz - cz)
     return cx, cy, cz, 0, math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), math.degrees(math.atan2(d[1], d[0])), 1, 1, 1
