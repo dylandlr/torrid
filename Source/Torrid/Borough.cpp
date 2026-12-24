@@ -1016,9 +1016,14 @@ struct FRun
         }
         Requests.Sort([](const auto& A,const auto& B){return A.Key<B.Key;});
         int Total=0;
+        // -BlocksPerFrame=1..8 is for speed runs (Tools/OakumMotion/PlaySpeed.py). Blocks within 120 m are never put off.
+        static const int Most=[]{int N=2;FParse::Value(FCommandLine::Get(),TEXT("BlocksPerFrame="),N);return FMath::Clamp(N,1,8);}();
+        static const bool Timed=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
+        const double Began=Timed?FPlatformTime::Seconds():0.;
         for(auto& R:Requests)
         {
-            if(!Instant && Total>=2 && R.Key>120)break;
+            if(!Instant && Total>=Most && R.Key>120)break;
+            const double Before=Timed?FPlatformTime::Seconds():0.;
             FBrick& B=Blocks.FindOrAdd(R.Value);
             B.Retire();
             B=FBrick();B.LOD=R.Key<155?2:R.Key<345?1:0;
@@ -1027,7 +1032,10 @@ struct FRun
             BuildBlock(Pen,R.Value.X,R.Value.Y);
             Pen.Finish(Pawn,Shift);
             ++Generated;++Total;
+            if(Timed && !Instant)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED block %d %d lod %d away %.0f triangles %d ms %.2f"),
+                R.Value.X,R.Value.Y,B.LOD,R.Key,B.Count,(FPlatformTime::Seconds()-Before)*1000.);
         }
+        if(Timed && !Instant && Total)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED blocks %d of %d ms %.2f"),Total,Requests.Num(),(FPlatformTime::Seconds()-Began)*1000.);
         for(auto It=Blocks.CreateIterator();It;++It)
         {
             if((It.Value().Site-Here).SizeSquared()>658.*658.)

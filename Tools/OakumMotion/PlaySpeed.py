@@ -1,6 +1,7 @@
 """Speed and stability of Play Torrid as it starts now against the same launch with the new Oakum outfit.
 
 python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum,oakum,now] [--check]
+A run may add one trial setting: now+one builds one city block a frame instead of two. Compare now,now+one,now+one,now.
 Each run opens on the title page, enters the city with M and walks the same 60 second route (Source/Torrid/PlaySpeed.inl)
 at 1600x900, without captures or sound. Only the outfit's options differ. After the timed part it leaves the city, enters it
 again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
@@ -12,7 +13,10 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-def options(name):return OUTFIT if name=='oakum' else []
+TRIALS={'one':['-BlocksPerFrame=1']}
+def options(name):
+    outfit,*trials=name.split('+')
+    return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]
 def command(name,user,log):
     exe=Path(os.getenv('UE_ROOT','C:/Program Files/Epic Games/UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
     same=['-PlaySpeed','-windowed','-ResX=1600','-ResY=900','-ForceRes','-RenderOffscreen','-Unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4',
@@ -30,6 +34,9 @@ def cpu(pid):
 def rank(v,q):return round(v[max(0,math.ceil(q*len(v))-1)],3)
 def times(rows):
     out={'frames':len(rows)}
+    wall=[float(r['frame_ms']) for r in rows]
+    out['frames_over_ms']={str(k):sum(x>k for x in wall) for k in (8.33,16.67,33.33,50)}
+    out['slowest']=[[round(float(r['seconds']),2),round(float(r['frame_ms']),1)] for r in sorted(rows,key=lambda r:-float(r['frame_ms']))[:12]]
     for key in ('frame_ms','game_ms','render_ms','gpu_ms'):
         v=sorted(float(r[key]) for r in rows)
         out[key]=dict(average=round(statistics.fmean(v),3),median=rank(v,.5),p95=rank(v,.95),p99=rank(v,.99),worst=round(v[-1],3))
@@ -47,6 +54,9 @@ def read(name,folder,code,busy):
     out['checks']={m[0]:dict(ok=m[1]=='1',city=m[2]=='1',title=m[3]=='1',view=int(m[4]),body=int(m[5]),helmet=int(m[6])) for m in
         re.findall(r'PLAYSPEED check (\w+) ok (\d) city (\d) title (\d) view (\d) body (\d+) helmet (\d+)',log)}
     out['stable']=out['complete'] and len(out['checks'])==5 and all(c['ok'] for c in out['checks'].values())
+    built=[tuple(map(float,m)) for m in re.findall(r'PLAYSPEED block (-?\d+) (-?\d+) lod (\d) away (\d+) triangles (\d+) ms ([\d.]+)',log)]
+    out['blocks']={f'lod{k}':dict(built=len(v),average_ms=round(statistics.fmean(v),2),worst_ms=max(v)) for k in (0,1,2) if (v:=[b[5] for b in built if b[2]==k])}
+    out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
     files=list(folder.rglob('PlaySpeed.csv'))
     if files:
         rows=list(csv.DictReader(files[0].open()))
@@ -55,10 +65,12 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +one if wanted, separated by commas')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
-    if set(names)-{'now','oakum'}:p.error('runs are now or oakum')
+    for n in names:
+        outfit,*trials=n.split('+')
+        if outfit not in ('now','oakum') or set(trials)-set(TRIALS):p.error('runs are now or oakum, with +'+' or +'.join(TRIALS))
     dest=PROJECT/'Saved/OakumMotion'/(datetime.now().strftime('%Y%m%d-%H%M%S')+'-speed')
     if a.check:
         for n in names:print(n,subprocess.list2cmdline(command(n,dest/'Game',dest/'Torrid.log')),'\n')
@@ -73,7 +85,7 @@ def main():
         after=cpu(STUCK)
         r=read(n,folder,code,None if before is None or after is None else round(after-before,1));result['runs'].append(r)
         (dest/'Speed.json').write_text(json.dumps(result,indent=1))
-        if 'all' in r:print(n,'frame ms',r['all']['frame_ms'],'memory',r.get('memory_mb'),'errors',r['errors'],'stable',r['stable'],flush=True)
+        if 'all' in r:print(n,'frame ms',r['all']['frame_ms'],'over',r['all']['frames_over_ms'],'memory',r.get('memory_mb'),'errors',r['errors'],'stable',r['stable'],flush=True)
     good=[r for r in result['runs'] if r['complete'] and r['route']]
     if len(good)>1:
         base=good[0]['route']
