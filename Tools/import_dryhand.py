@@ -22,7 +22,7 @@ props(N, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_NORMAL); props(ORM, sam
 dye = m.binary('Multiply', -900, -300, m.node('VertexColor', -1300, -250), 2.)
 cloth = m.node('Saturate', -400, -450); wire(m.binary('Multiply', -650, -450, B, dye), cloth)
 warm = m.binary('Multiply', -900, 700, B, m.rgb(-1300, 750, (1., .6, .27)))
-power = m.binary('Multiply', -900, 550, m.channel(ORM, -1050, 550, 'r'), m.node('ScalarParameter', -1300, 900, parameter_name='Glow', default_value=6.))
+power = m.binary('Multiply', -900, 550, m.channel(ORM, -1050, 550, 'r'), m.node('ScalarParameter', -1300, 900, parameter_name='Glow', default_value=2.2))
 m.outputs = {MP.MP_BASE_COLOR: cloth, MP.MP_NORMAL: N, MP.MP_ROUGHNESS: m.channel(ORM, -650, 300, 'g'),
              MP.MP_METALLIC: m.channel(ORM, -650, 420, 'b'), MP.MP_EMISSIVE_COLOR: m.binary('Multiply', -450, 650, warm, power)}
 m.commit()

@@ -297,8 +297,10 @@
     }
     // Follow walkers on their own errands: the face, the key, the stride, a close look, a tail and the street.
     // Nobody is moved or added for the camera. Six cuts of four seconds at 24 frames.
-    int WinderCut=0,WinderTick=0,WinderWho=-1;
-    double WinderYaw=0.;
+    int WinderCut=0,WinderTick=0,WinderWho=-1,WinderStop=0,WinderShot=0;
+    int WinderNo[4]={};
+    uint32 WinderSeen=0;
+    double WinderYaw=0.,WinderSide=0.,WinderRange=1.;
     Z WinderWas[VeyResidents]{};
     UProceduralMeshComponent* Trunk(int I)const{return Pawn->Shapes.FindRef(Pawn->WalkerId(I)+TEXT("T")).Get();}
     void WinderFilm()
@@ -312,17 +314,26 @@
             FApp::SetFixedDeltaTime(1./24.);
             FApp::SetUseFixedTimeStep(true);
         }
-        if(WinderCut>=int(UE_ARRAY_COUNT(Views))){UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM PASS"));FPlatformMisc::RequestExit(false);return;}
+        constexpr int Cuts=UE_ARRAY_COUNT(Views);
+        if(WinderCut>=Cuts)
+        {
+            if(WinderShot==Cuts){UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM PASS %d cuts"),WinderShot);}
+            else {UE_LOG(LogTemp,Error,TEXT("VEY WINDER FILM FAIL %d of %d cuts"),WinderShot,Cuts);}
+            FPlatformMisc::RequestExit(false);return;
+        }
         const FView& W=Views[WinderCut];
         if(!WinderTick++)
         {
             WinderWho=-1;
             for(auto& Was:WinderWas)Was=Z::ZeroVector;
-            if(!HallView(W.Stop,0)){UE_LOG(LogTemp,Error,TEXT("VEY WINDER FILM no stop %d"),W.Stop);FPlatformMisc::RequestExit(false);}
+            // Another quarter each time the last one had nobody in a good place.
+            constexpr int Others[]={0,2,3,8,5};
+            for(int& No:WinderNo)No=0;
+            HallView(WinderStop?Others[(WinderCut+WinderStop)%5]:W.Stop,WinderStop/5%2);
             return;
         }
         auto Spot=[&](const Z& P){return V(P-Anchor)/100.+Shift;};
-        auto LensAt=[&](V Q,double Yaw){const double A=FMath::DegreesToRadians(Yaw+W.Bearing);return Q+V(FMath::Cos(A),FMath::Sin(A))*W.Range;};
+        auto LensAt=[&](V Q,double Yaw,double Side,double Range){const double A=FMath::DegreesToRadians(Yaw+Side);return Q+V(FMath::Cos(A),FMath::Sin(A))*Range;};
         if(WinderWho<0)
         {
             double Best=1.e9;
@@ -332,33 +343,52 @@
                 if(!Body || !Body->IsVisible()){WinderWas[I]=Z::ZeroVector;continue;}
                 const Z P=Body->GetComponentLocation(),Gone=P-WinderWas[I];
                 WinderWas[I]=P;
-                if(WinderTick<48 || Gone.Size2D()<3. || Gone.Size2D()>20.)continue;
+                if(WinderTick<48)continue;
+                if(Gone.Size2D()<2.4 || Gone.Size2D()>20.){++WinderNo[0];continue;}
                 const double Yaw=Gone.Rotation().Yaw;
                 const V Q=Spot(P),D=V(Gone).GetSafeNormal();
-                // Room to walk for most of the shot, and nothing solid between the lens and the walker.
-                const double Ahead0=FMath::Max(Dot(Paths[I].Key-Q,D),Dot(Paths[I].Value-Q,D));
-                if(Ahead0<3.6)continue;
-                bool Clear=true;
-                for(double Ahead=0.;Ahead<4. && Clear;Ahead+=.8)
-                    for(double T=.3;T<=1.05 && Clear;T+=.175)
-                        Clear=Allowed(FMath::Lerp(Q+D*Ahead,LensAt(Q+D*Ahead,Yaw),FMath::Min(T,1.)),false);
-                const double Score=(Q-Here).Size();
-                if(Clear && Score<Best){Best=Score;WinderWho=I;WinderYaw=Yaw;}
+                if(FMath::Max(Dot(Paths[I].Key-Q,D),Dot(Paths[I].Value-Q,D))<2.6){++WinderNo[1];continue;}
+                // The wanted angle first, then its mirror, then wider and nearer. Nothing solid may stand
+                // at the lens or between it and the walker for the first two metres of the walk.
+                bool Found=false;
+                for(double Near:{1.,.85,.7})
+                for(double Turn:{0.,12.,-12.,25.,-25.})
+                for(double Hand:{1.,-1.})
+                {
+                    if(Found)break;
+                    const double Side=Hand*(W.Bearing+Turn),Range=W.Range*Near;
+                    bool Clear=true;
+                    for(double Ahead=0.;Ahead<2.1 && Clear;Ahead+=.7)
+                        for(double T:{.4,.6,.8,1.})
+                            Clear=Clear && Allowed(FMath::Lerp(Q+D*Ahead,LensAt(Q+D*Ahead,Yaw,Side,Range),T),false);
+                    if(!Clear)continue;
+                    Found=true;
+                    // Somebody new in every cut, so that the film shows different coats.
+                    const double Score=(Q-Here).Size()+(1.-Near)*40.+FMath::Abs(Turn)*.4+(((WinderSeen>>I)&1u)?200.:0.);
+                    if(Score<Best){Best=Score;WinderWho=I;WinderYaw=Yaw;WinderSide=Side;WinderRange=Range;}
+                }
+                if(!Found)++WinderNo[2];
             }
             if(WinderWho<0)
             {
-                if(WinderTick>1400){UE_LOG(LogTemp,Error,TEXT("VEY WINDER FILM cut %d found nobody"),WinderCut);++WinderCut;WinderTick=0;}
+                if(WinderTick>300)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM cut %d try %d found nobody: standing %d, short walk %d, blocked %d"),WinderCut,WinderStop,WinderNo[0],WinderNo[1],WinderNo[2]);
+                    if(++WinderStop>=10){WinderStop=0;++WinderCut;}
+                    WinderTick=0;
+                }
                 return;
             }
+            WinderSeen|=1u<<WinderWho;
             UE_LOG(LogTemp,Display,TEXT("VEY WINDER FILM cut %d follows %d"),WinderCut,WinderWho);
             WinderTick=1000000;
         }
         auto* Body=Trunk(WinderWho);
         const int Frame=WinderTick-1000001;
-        if(!Body || Frame>=96+8){++WinderCut;WinderTick=0;return;}
+        if(!Body || Frame>=96+8){WinderShot+=Frame>=96+8;WinderStop=0;++WinderCut;WinderTick=0;return;}
         const V Q=Spot(Body->GetComponentLocation());
         const double Drift=FMath::SmoothStep(0.,1.,FMath::Clamp(Frame/95.,0.,1.))*9.-4.5;
-        const V Cam=LensAt(Q,WinderYaw+Drift);
+        const V Cam=LensAt(Q,WinderYaw+Drift,WinderSide,WinderRange);
         const double Floor0=Height(Q)+.14;
         // Stand where the lens is, so near blocks, clothes and hands are drawn at their closest detail.
         Here=Cam;Ground=Height(Here)+(OnWalk(Here)?.14:0.);Stream(false);
