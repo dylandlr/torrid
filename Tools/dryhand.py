@@ -230,13 +230,15 @@ def works():
     key = [('brass', lathe([(B-1.4, 1.55), (B-3.2, 1.55), (B-3.35, 1.2), (B-3.9, 1.2), (B-4.05, 1.65), (R-1.5, 1.65), (R-1.75, 1.4), (R-1.75, 0)], n=24)),
            ('steel', prism([(-.8, -.8), (.8, -.8), (.8, .8), (-.8, .8)], R-3.3, R-1.6))]
     t, b, ro, ri = .62, .22, 5.05, 2.85
-    loop = [(-t, ri+b), (-t, ro-b), (-t+b, ro), (t-b, ro), (t, ro-b), (t, ri+b), (t-b, ri), (-t+b, ri)]
+    loop = [(-t, ri+b), (-t, ro-b), (-t+b, ro), (t-b, ro), (t, ro-b), (t, ri+b), (t-b, ri), (-t+b, ri)][::-1]
     for s, m in ((-1, 'red'), (1, 'brass')):               # y < 0 is the figure's left
         key.append((m, lathe([(R+x, r) for x, r in loop], s*9.2, 44, True)))
         w = [(1., 1.25), (3., 1.0), (4.3, 1.3), (5.3, 2.5)]
-        key.append((m, prism([(s*y, z) for y, z in w]+[(s*y, -z) for y, z in w[::-1]], R-.5, R+.5)))
+        line = [(s*y, z) for y, z in w]+[(s*y, -z) for y, z in w[::-1]]
+        key.append((m, prism(line[::-s], R-.5, R+.5)))
     for g in (plate, key):
         for k, (m, T) in enumerate(g):                     # packets wind so the cross product points inward
+            Q = T-T.mean((0, 1)); assert np.sum(Q[:, 0]*np.cross(Q[:, 1], Q[:, 2])) > 0, f'{m} piece {k} is inside out'
             c = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); g[k] = (m, T, c)
     return plate, key
 
