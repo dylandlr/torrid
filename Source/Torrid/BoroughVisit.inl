@@ -85,6 +85,13 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     Mist->SetVolumetricFogAlbedo(FColor(245,216,181));
     Eye->PostProcessSettings.VignetteIntensity=.275f;
     Eye->PostProcessSettings.AmbientOcclusionRadius=94.f;
+    // -SkyShade=Cm: look this far for walls that hide the sky. The game's own 94 stays without it.
+    float SkyShade=0.f;
+    if(FParse::Value(FCommandLine::Get(),TEXT("SkyShade="),SkyShade)&&SkyShade>0.f)
+    {
+        Eye->PostProcessSettings.AmbientOcclusionRadius=FMath::Clamp(SkyShade,1.f,500.f);
+        UE_LOG(LogTemp,Display,TEXT("VEY SKYSHADE radius %.0f cm"),Eye->PostProcessSettings.AmbientOcclusionRadius);
+    }
     Sound->SetLocation(4);
     Echo=0;Quiet=0;bCamera=false;
 }
@@ -354,6 +361,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderFilm"))){bClean=true;R.WinderFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderLife"))){bClean=true;R.LifeFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderBench"))){bClean=true;R.WinderBench();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("LightBench"))){bClean=true;R.LightBench();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("HallCheck"))){bClean=true;R.HallCheck();return true;}
         if(!R.MapOpen && !R.HoldLift && !R.Cab && R.Floor<0 && Press(EKeys::U))
         {R.HallView(Closest(R.Here),0);Sound->Cue(TEXT("Lift"));return true;}
