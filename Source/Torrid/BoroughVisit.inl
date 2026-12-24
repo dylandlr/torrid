@@ -7,17 +7,27 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     if(Region)return;
     if(!BoroughMaterials.Num())
     {
-        // -WetStreets: the setts and flags with puddles (Tools/wear_material.py), until the bench has costed them.
-        const bool WetStreets=FParse::Param(FCommandLine::Get(),TEXT("WetStreets"));
-        for(auto Name:{TEXT("M_Dust_Lime"),TEXT("M_Dust_Oxide"),TEXT("M_Dust_Travertine"),TEXT("M_Light"),TEXT("M_Dust_Cedar"),TEXT("M_Dust_Sail"),TEXT("M_Crag"),TEXT("M_Granite"),TEXT("M_Dust_Damask"),WetStreets?TEXT("M_Dust_Setts_Wet"):TEXT("M_Dust_Setts"),WetStreets?TEXT("M_Dust_Flags_Wet"):TEXT("M_Dust_Flags"),TEXT("M_Dust_Kite"),TEXT("M_Dust_Well"),TEXT("M_Dust_Shell"),TEXT("M_Dust_Spire")})
+        // The walls weathered (M_Dust_*_Worn, Tools/wear_material.py) unless -PlainWalls; the setts and flags with
+        // puddles (M_Dust_*_Wet) only with -WetStreets, until the bench has costed them. A missing variant falls back
+        // to the plain finish, so a build without the variants imported still runs.
+        const bool PlainWalls=FParse::Param(FCommandLine::Get(),TEXT("PlainWalls")),WetStreets=FParse::Param(FCommandLine::Get(),TEXT("WetStreets"));
+        int Worn=0,Wet=0;
+        for(auto Name:{TEXT("M_Dust_Lime"),TEXT("M_Dust_Oxide"),TEXT("M_Dust_Travertine"),TEXT("M_Light"),TEXT("M_Dust_Cedar"),TEXT("M_Dust_Sail"),TEXT("M_Crag"),TEXT("M_Granite"),TEXT("M_Dust_Damask"),TEXT("M_Dust_Setts"),TEXT("M_Dust_Flags"),TEXT("M_Dust_Kite"),TEXT("M_Dust_Well"),TEXT("M_Dust_Shell"),TEXT("M_Dust_Spire")})
         {
             const TCHAR* Root=FCString::Strncmp(Name,TEXT("M_Dust_"),7)==0?TEXT("/Game/Workshop/Sirocco"):TEXT("/Game/Court");
-            auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,Name,Name));
+            const FString Plain=Name;
+            const bool Wall=Plain==TEXT("M_Dust_Lime") || Plain==TEXT("M_Dust_Oxide") || Plain==TEXT("M_Dust_Travertine") || Plain==TEXT("M_Dust_Cedar") || Plain==TEXT("M_Dust_Damask");
+            const bool Ground=Plain==TEXT("M_Dust_Setts") || Plain==TEXT("M_Dust_Flags");
+            UMaterialInterface* M=nullptr;
+            if(Wall && !PlainWalls){const FString V=Plain+TEXT("_Worn");M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,*V,*V));Worn+=M!=nullptr;}
+            if(Ground && WetStreets){const FString V=Plain+TEXT("_Wet");M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,*V,*V));Wet+=M!=nullptr;}
+            if(!M)M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("%s/%s.%s"),Root,Name,Name));
             if(!M){BoroughMaterials.Reset();return;}
             BoroughMaterials.Add(M);
         }
+        UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO finishes: %d of 5 walls weathered, %d of 2 grounds wet"),Worn,Wet);
     }
-    UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes%s"),BoroughMaterials.Num(),BoroughMaterials.Num()>9 && BoroughMaterials[9]->GetName().EndsWith(TEXT("_Wet"))?TEXT(", wet streets"):TEXT(""));
+    UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
     if(!bCityBuilt)bCityBuilt=LoadStreets();
     if(!bCityBuilt)return;
     Region=MakeShared<FRun>(this);

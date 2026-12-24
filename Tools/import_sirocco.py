@@ -10,12 +10,15 @@ mat.DEST=dest='/Game/Workshop/Sirocco'
 base=mat.ART/'Sirocco'
 rows=json.loads((base/'Tiles.json').read_text())
 verify='-checknative' in ue.SystemLibrary.get_command_line().lower()
+# -SiroccoFinish: build only the weathered and wet variants, from the textures and materials already imported. They
+# are new assets, so this runs even while another process holds the base Sirocco assets open.
+finish_only='-siroccofinish' in ue.SystemLibrary.get_command_line().lower()
 if not verify and not ED.does_directory_exist(dest):ED.make_directory(dest)
 def tex(name,kind,digest=None):
     path=base/(name+'.png')
     if digest:assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
     srgb=kind==TC.TC_BC7
-    if verify:t=ED.load_asset(dest+'/'+name)
+    if verify or finish_only:t=ED.load_asset(dest+'/'+name)
     else:
         t=mat.texture('Sirocco/'+name+'.png',kind)
         props(t,srgb=srgb,flip_green_channel=False,lod_bias=0,max_texture_size=2048)
@@ -32,7 +35,7 @@ def check(name,used,pins):
     ue.log('SIROCCO PASS '+name)
 WALLS=('Lime','Oxide','Travertine','Cedar','Damask')
 GROUND=('Setts','Flags')
-def build(target,r,maps,wet):
+def build(target,r,maps,wet,worn):
     name=r['name']
     if not verify:
         m=mat.Material(target)
@@ -56,18 +59,20 @@ def build(target,r,maps,wet):
         if name in GROUND:
             paving.coat(m,name,ao)
             if wet:wear.wet(m,paving.read('Lime_B'),ao)
-        if name in WALLS:wear.wear(m,paving.read('Lime_B'),ao)
+        if worn:wear.wear(m,paving.read('Lime_B'),ao)
         m.commit()
-    used=maps+[paving.read('Lime_B')] if name in GROUND+WALLS else maps
+    used=maps+[paving.read('Lime_B')] if name in GROUND or worn else maps
     check(target,used,[MP.MP_BASE_COLOR,MP.MP_NORMAL,MP.MP_ROUGHNESS,MP.MP_METALLIC,MP.MP_AMBIENT_OCCLUSION,MP.MP_EMISSIVE_COLOR])
 for r in rows:
     name=r['name'];target='M_Dust_'+name
     assert hashlib.sha256((base/(name+'.png')).read_bytes()).hexdigest()==r['source']
     maps=[tex('T_Dust_'+name+'_'+k,c,r['maps'][k]) for k,c in zip(['B','N','ORM'],[TC.TC_BC7,TC.TC_NORMALMAP,TC.TC_MASKS])]
-    build(target,r,maps,False)
-    # The wet street is a separate finish, loaded only with -WetStreets until the bench has costed it.
-    if name in GROUND:build(target+'_Wet',r,maps,True)
-for name in ['Kite','Well','Shell','Spire']:
+    if not finish_only:build(target,r,maps,False,False)
+    # The weathered walls and the wet street are separate finishes (M_Dust_*_Worn, M_Dust_*_Wet), so the plain ones stay
+    # as they were: the game loads the worn walls unless -PlainWalls, and the wet street only with -WetStreets.
+    if name in WALLS:build(target+'_Worn',r,maps,False,True)
+    if name in GROUND:build(target+'_Wet',r,maps,True,False)
+for name in ([] if finish_only else ['Kite','Well','Shell','Spire']):
     t=tex(name,TC.TC_BC7)
     target='M_Dust_'+name
     if not verify:
