@@ -327,12 +327,12 @@ namespace GunFX
         }
         void Fire(const ATidePawn* P,const SteamShot::FShot& S,const FVector& From,const FVector& Way,int32 Slot)
         {
-            const bool G=Slot==Capstan;
+            const bool G=Slot==Capstan,Behind=ThirdPerson::Armed(P);
             auto& Cloud=Muzzles[NextMuzzle++%UE_ARRAY_COUNT(Muzzles)];auto& Puff=Cloud.Puff;
             const FQuat Turn=FRotationMatrix::MakeFromXZ(Way,FVector::UpVector).ToQuat();
             Puff.Look->SetTextureParameterValue(TEXT("Cloud"),Clouds[G].Get());
             Cloud.From=From;Cloud.Way=Way;Cloud.Spent=0;Cloud.Off=FVector::ZeroVector;
-            if(Owner.IsValid() && Owner->Eye)
+            if(!Behind && Owner.IsValid() && Owner->Eye) // from behind, steam off to one side has left the gun
             {
                 const FVector To=From-Owner->Eye->GetComponentLocation();
                 Cloud.Off=(To-Way*FVector::DotProduct(To,Way)).GetSafeNormal();
@@ -346,7 +346,6 @@ namespace GunFX
                 // Close to a wall it stays on this side of it, and is dimmer because it is nearer to the gun.
                 // Seen from behind, a light near the muzzle would paint the sleeve and rim the helmet. There it goes 4 m ahead, or halfway to
                 // a wall, falls off faster, and always ends just behind the muzzle.
-                const bool Behind=ThirdPerson::Armed(P);
                 double Ahead=Behind?400:350;
                 FVector Spot,Face;
                 if(Owner.IsValid() && Owner->ShotWall(From,From+Way*Ahead,Spot,Face))Ahead=FMath::Max(25.,(Spot-From).Size()*.5);
