@@ -59,7 +59,9 @@ python Tools/sleeve_sweep.py
 
 `SK_Thenar` and `SK_CuffsBracer` must be imported first (`Tools/ImportBracer.ps1` is in PR 32). The result is `/ThenarHands/Arm/SK_CuffsArm` and its skeleton. Nothing in `/Game` is saved. The folds and the hem change only the mesh, so a new one needs no rebuild of the game. Delete the old `SK_CuffsArm` and its skeleton before importing it. Changing the shape or the rings in `SleeveCloth.h` needs a new mesh: the game logs `SLEEVE SK_CuffsArm does not fit this build` and keeps the old sleeve.
 
-The mesh now in Unreal (`2858f727`) has a black triangle about 4 mm wide outside the left elbow: a patch that lay with its back outwards on cloth already folded over itself. Four smaller patches had the same fault. The builder now draws such corners together, and mesh `c7144972` has none. It has not been imported. No clip shows the elbow.
+The mesh now in Unreal (`2858f727`) has a black triangle about 4 mm wide outside the left elbow: a patch that lay with its back outwards on cloth already folded over itself. Four smaller patches had the same fault. The builder now draws such corners together, and the mesh after it had none. No clip shows the elbow.
+
+It also has a flap on the left sleeve: a fold of the bracer's own cloth, between the two straps nearest the hand, stood up in a point 0.8 cm above the cloth round it. It showed as a jagged edge in every stride of a run. The builder now measures how high the cloth between the straps lies without its peaks and presses the peaks down to that. Leather and the least room to the skin are unchanged. Mesh `ef3abee8` has both fixes. All 506 frames of the 16 clips are clean with it. It has not been imported.
 
 ## Hooking it into HandStudy.inl
 

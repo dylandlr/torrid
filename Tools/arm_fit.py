@@ -78,6 +78,15 @@ fit=np.where(s_<16,1-smooth(8.4,11,s_),smooth(22.4,24.2,s_))
 detail=np.clip((r-base)*.85,np.where(s_>18,-.2,-.3),1.3)
 r=r-.27*smooth(13,22,s_)                    # and draw in to the thinner arm there
 rn=np.where(cloth,r*(1-fit)+(tight+detail)*fit,r)
+# Between the straps the bracer's own folds stay, but one stands up in a point 0.8 cm high that shows in every stride of a run.
+# How high the cloth lies there without its peaks: averaged round about, three times, each time with the peaks cut to the last average.
+band=cloth&(layer==0)&(s_>11)&(s_<24.2);low=np.zeros(len(V));LOW=.12
+for q in(1,-1):
+    m=np.flatnonzero((side==q)&band);P=np.c_[s_[m]/1.6,np.cos(ang[m])/.5,np.sin(ang[m])/.5];G=np.exp(-((P[:,None]-P[None])**2).sum(2)*1.5);G/=G.sum(1,keepdims=True);x=r[m]
+    for _ in range(3):x=np.minimum(r[m],G@x)
+    low[m]=G@x
+peak=np.where(band,np.maximum(r-low-LOW,0),0);cut=(peak-.12*(1-np.exp(-peak/.12)))*(1-fit);rn-=cut
+print('cloth between the straps: points lowered',int((cut>.02).sum()),'most, by S',[(a,float(cut[band&(abs(s_-a)<.5)].max().round(2))) for a in range(12,25)])
 # ---- small folds the cloth keeps, raised only, so they never go nearer the arm ----
 # Each is a ridge that runs part of the way round, leans, and fades at both ends. Closest together where the elbow bends.
 folds=np.random.default_rng(5);crease=np.zeros(len(V))
