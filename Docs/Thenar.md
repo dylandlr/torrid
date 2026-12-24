@@ -6,6 +6,8 @@
 
 The Nacre hands looked right from above and below, and like a plank from the side. These two pictures show that first fix, before the wrist work below.
 
+The next step, real finger sizes and joints that keep their shape, is in [HandStudy.md](HandStudy.md).
+
 ## Cause
 
 `Tools/rill_fit.py` lays the artist's relaxed hand flat with one smooth warp. The warp is pinned along the bone lines only, so nothing held the back of the hand and the palm apart. Measured on the same vertices, in centimetres:

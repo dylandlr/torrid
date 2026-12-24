@@ -1,0 +1,97 @@
+"""Run FlexHand.inl outside Unreal against small stand-ins and compare it with hand_flex.py. Needs g++, numpy and scipy, no art."""
+from pathlib import Path
+import subprocess,tempfile
+import numpy as np
+from scipy.spatial.transform import Rotation as Rot
+import test_wrist_twist as wrist
+from hand_flex import helper,unit,PUSH
+R=Path(__file__).resolve().parents[1];DIGITS=('thumb','index','middle','ring','pinky')
+def swap(text,*pairs):
+    for a,b in pairs:assert text.count(a)==1,a;text=text.replace(a,b)
+    return text
+def fixture():
+    head,_=wrist.FIXTURE.split('#include "WristTwist.inl"')
+    head=swap(head,('    FVector()=default;','    FVector()=default;\n    static const FVector ZeroVector;\n    double Size()const{return std::sqrt(X*X+Y*Y+Z*Z);}'),
+        ('    FVector T,S=FVector(1,1,1);','    FVector T,S=FVector(1,1,1);\n    static const FTransform Identity;'),
+        ('    T& operator[](int32 I){return V.at(I);}','    T& operator[](int32 I){return V.at(I);}\n    void SetNum(int32 N){V.resize(N);}\n    auto begin()const{return V.begin();}\n    auto end()const{return V.end();}'),
+        ('    int32 GetNum()const{return Pose.Num();}','    int32 GetNum()const{return Pose.Num();}\n    FName GetBoneName(int32 I)const{return FName(Names.at(I).c_str());}'),
+        ('struct FName\n','struct FString\n{\n    std::string S;\n    const char* operator*()const{return S.c_str();}\n    template<class... A> static FString Printf(const char* F,A... Rest){char B[200];std::snprintf(B,200,F,Rest...);return {B};}\n};\nconstexpr int32 INDEX_NONE=-1;\nstruct FName\n'))
+    body=(R/'Source/Torrid/FlexHand.inl').read_text().split('// Puts SK_ThenarFlex')[0]
+    return head+'const FVector FVector::ZeroVector(0,0,0);\nconst FTransform FTransform::Identity={FQuat(0,0,0,1),FVector(0,0,0)};\n'+body+r'''
+static FTransform Read()
+{
+    FTransform X;std::cin>>X.T.X>>X.T.Y>>X.T.Z>>X.Q.X>>X.Q.Y>>X.Q.Z>>X.Q.W;return X;
+}
+static FReferenceSkeleton Bones()
+{
+    FReferenceSkeleton Ref;int32 N;std::cin>>N;
+    for(int32 I=0;I<N;++I){std::string Name;int32 Up;std::cin>>Name>>Up;Ref.Names.push_back(Name);Ref.Parents.push_back(Up);Ref.Pose.V.push_back(Read());}
+    return Ref;
+}
+int main()
+{
+    const auto Hands=Bones(),Flex=Bones();FFlexBones Hand;const bool Ok=Hand.Bind(Hands,Flex);std::printf("%d\n",int(Ok));
+    int32 Count;std::cin>>Count;
+    for(int32 K=0;K<Count;++K)
+    {
+        TArray<FTransform> Led,Out;for(int32 I=0;I<Hands.GetNum();++I)Led.V.push_back(Read());
+        Out.SetNum(Flex.GetNum());Hand.Follow(Led,Out);
+        for(const auto& X:Out.V)std::printf("%.17g %.17g %.17g %.17g %.17g %.17g %.17g\n",X.T.X,X.T.Y,X.T.Z,X.Q.X,X.Q.Y,X.Q.Z,X.Q.W);
+    }
+}
+'''
+rng=np.random.default_rng(4)
+def skeletons():
+    """Two hands with bones turned any way, as an importer may leave them, and a mirrored left one."""
+    names,up,at=['root','hand_R','hand_L'],[-1,0,0],[(0,0,0),(18,32,-40),(-18,32,-40)];shift={}
+    for s,flip in(('R',1),('L',-1)):
+        for k,d in enumerate(DIGITS):
+            parent=names.index('hand_'+s);p=np.array((flip*(24-2.*k),34.+(k>0)*5,-40.))
+            for j in range(3):names.append(f'{d}_0{j+1}_{s}');up.append(parent);at.append(p);parent=len(names)-1;shift[names[-1]]=np.array((flip*.1*(3-k),0,0))*(k>0);p=p+np.array((flip*(1.5-.5*k)*.3,3.5-j,.2*j))
+    n=len(names);at=np.array(at,float);turn=[Rot.from_quat(q) for q in Rot.random(n,random_state=5).as_quat()]
+    names2,up2,at2,turn2=list(names),list(up),[a+shift.get(m,0) for a,m in zip(at,names)],list(turn)
+    for m in list(names):
+        if m[:-5] in DIGITS and not m.startswith('thumb_01'):i=names.index(m);names2.append('mid_'+m);up2.append(up[i]);at2.append(at2[i]);turn2.append(turn[i])
+    # the bones in the order an importer might give them: parents first, the rest mixed
+    return (names,up,np.array(at),turn),(names2,up2,np.array(at2),turn2)
+def local(up,at,turn):return [(p,t) if u<0 else (turn[u].inv().apply(p-at[u]),turn[u].inv()*t) for u,p,t in zip(up,at,turn)]
+def row(p,t):return wrist.text([*p,*t.as_quat()])
+def ask(exe,A,B,poses):
+    feed=[]
+    for names,up,at,turn in(A,B):feed+=[str(len(names))]+[f'{n} {u} {row(*x)}' for n,u,x in zip(names,up,local(up,at,turn))]
+    feed+=[str(len(poses))]+[row(*x) for pose in poses for x in pose]
+    out=subprocess.run([str(exe)],input='\n'.join(feed),capture_output=True,text=True,check=True).stdout.split('\n')
+    return out[0]=='1',[r for r in out[1:] if r]
+def world(up,rows):
+    out=[]
+    for u,(p,t) in zip(up,rows):out.append((p,t) if u<0 else (out[u][0]+out[u][1].apply(p),out[u][1]*t))
+    return out
+if __name__=='__main__':
+    assert __debug__
+    with tempfile.TemporaryDirectory() as temp:
+        src=Path(temp)/'flex.cpp';src.write_text(fixture());exe=Path(temp)/'flex';subprocess.run(['g++','-std=c++17','-Wall','-Wshadow','-Werror',str(src),'-o',str(exe)],check=True)
+        A,B=skeletons();rest=local(*A[1:]);poses=[rest]
+        for size in(20,60,110,150):
+            for _ in range(8):poses.append([(p+rng.normal(0,.05,3),Rot.from_rotvec(np.radians(size)*rng.uniform(.2,1)*unit(rng.normal(size=3)))*t) for p,t in rest])
+        ok,rows=ask(exe,A,B,poses);assert ok,'Bind refused a good pair';n=len(B[0]);worst=0;most=0
+        # the rest pose comes back untouched
+        for i,(p,t) in enumerate(local(*B[1:])):x=np.array(rows[i].split(),float);assert np.abs(x[:3]-p).max()<1e-9 and (Rot.from_quat(x[3:])*t.inv()).magnitude()<1e-7,B[0][i]
+        for k,pose in enumerate(poses):
+            got=[(x[:3],Rot.from_quat(x[3:])) for x in (np.array(r.split(),float) for r in rows[k*n:k*n+n])];have=world(B[1],got)
+            for i,name in enumerate(B[0]):
+                if not name.startswith('mid_'):
+                    j=A[0].index(name);want=local(*B[1:])[i][0]-rest[j][0]+pose[j][0];assert np.abs(got[i][0]-want).max()<1e-9 and (got[i][1]*pose[j][1].inv()).magnitude()<1e-7;continue
+                # hand_flex.py works in bind space: carry its answer through the parent's movement
+                j=B[0].index(name[4:]);u=B[1][j];d=name[4:-5];J=int(name[-3])-1;Q=have[u][1]*B[3][u].inv();turn=(Q.inv()*have[j][1]*B[3][j].inv()).as_matrix()
+                a,b=(j,B[0].index(f'{d}_0{J+2}{name[-2:]}')) if J<2 else (u,j);h,o=helper(turn,unit(B[2][b]-B[2][a]),0. if d=='thumb' else PUSH[J])
+                worst=max(worst,np.abs(have[j][0]+Q.apply(o)-have[i][0]).max());most=max(most,np.linalg.norm(o));err=(Q*Rot.from_matrix(h)*B[3][i]*have[i][1].inv()).magnitude();assert err<1e-6,(name,err)
+        assert worst<1e-9 and most>.3,(worst,most)
+        # A mesh that isn't this hand's is refused.
+        for change in('gone','far','stray','parent'):
+            C=[list(B[0]),list(B[1]),B[2].copy(),list(B[3])]
+            if change=='gone':C[0][-1]='mid_nobody_R'
+            if change=='far':C[2][C[0].index('index_01_R')]+=(1.,0,0)
+            if change=='stray':C[0].append('stray');C[1].append(0);C[2]=np.vstack([C[2],(1,1,1)]);C[3].append(C[3][0])
+            if change=='parent':C[1][-1]=0
+            ok,_=ask(exe,A,C,[rest]);assert not ok,change
+    print('PASS FlexHand.inl: helpers match hand_flex.py on',len(poses),'poses, largest step %.2f cm'%most)
