@@ -2,7 +2,7 @@
 
 The first-person sleeve used to be a stiff tube bound to the forearm. It had no arm inside it and no elbow. `SK_CuffsArm` replaces it: a rigged bare arm from wrist to upper arm, his strapped leather bracer over it, and corduroy. All of it is simulated every frame, so that it lies on the arm, folds at the elbow, gathers at the wrist, hangs, and trails a fast move.
 
-**State:** the version of commit 47dd3c0 (mesh `d0c7eee2`, with the fuller wrist of Docs/Thenar.md) was built, imported and filmed in Unreal on 24 December. The wrist reads naturally and no fold closes to a hook. Three faults were left: the cuff stood off a raised wrist on the thumb side, its edge made a corner in the run, and the straps stood off the cloth on the underside. The mesh and header here (`79dca031`) address them. This version is checked in Blender only.
+**State:** the version of commit 47dd3c0 (mesh `d0c7eee2`, with the fuller wrist of Docs/Thenar.md) was built, imported and filmed in Unreal on 24 December. The wrist reads naturally and no fold closes to a hook. Three faults were left: the cuff stood off a raised wrist on the thumb side, its edge made a corner in the run, and the straps stood off the cloth on the underside. The mesh and header here (`79dca031`, commit 147b680) address them, and were built, imported and filmed the same day. At the same frames the cuff sits closer to a raised wrist, the bulge above the leather in the bell gesture is softer and the straps lie flat. The cuff's edge still makes a corner on the thumb side when the wrist bends.
 
 ## How it works
 
