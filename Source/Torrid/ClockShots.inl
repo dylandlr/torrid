@@ -144,10 +144,10 @@
     {
         PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
     }
-    // -ClockSet=walk, run, stand, body, turn, turnrun, gear, eye or down: a continuous film, 30 pictures a second, instead of stills.
+    // -ClockSet=walk, run, stand, body, turn, turnrun, uturn, gear, eye or down: a continuous film, 30 pictures a second, instead of stills.
     // walk: his left side, front quarter and back, then a stop. run: the same at a run, then he slows to a walk and stops. stand: one full turn of the standing clip, then he sets off.
     // body: a short stand and the walk. turn: he walks and changes direction by key, 90 and 180 degrees, while the camera keeps its side.
-    // turnrun: the same, running. gear: his head from all sides while F4 changes helmet and mask; needs -NoTestKeys.
+    // turnrun: the same, running. uturn: he runs along the street, turns right round and runs back, twice; needs -PaceAcross. gear: his head from all sides while F4 changes helmet and mask; needs -NoTestKeys.
     // eye: first person, walking, running and stopping.
     // down: first person, looking as far down as the game allows, standing, walking and running. Tools/pace_film.py runs it and adds the sound.
     struct FPaceCut{int32 View;double Around;int32 Frames,Walk;}; // Walk: 0 stand, 1 walk, 2 run, 3 walk to the left, 4 to the right, 5 and 6 the same running
@@ -175,6 +175,12 @@
         else if(Set==TEXT("turnrun"))
         {
             PaceCuts={{2,-32,60,2},{2,-32,20,5},{2,-32,40,2},{2,-32,20,6},{2,-32,40,2},{2,-32,20,5},{2,-32,20,6},{2,-32,40,2},{2,-32,90,0}};
+            PaceTurn=true;
+        }
+        else if(Set==TEXT("uturn"))
+        {
+            // -PaceAcross faces him across the street, so left and right run along it. The room for the cameras is behind him.
+            for(const double Side:{180.,215.})PaceCuts.Append({{2,Side,90,5},{2,Side,100,6},{2,Side,60,0}});
             PaceTurn=true;
         }
         else if(Set==TEXT("gear"))

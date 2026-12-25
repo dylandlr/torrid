@@ -1,6 +1,6 @@
 """Film Oakum walking in the real game, 1280x720 at 30 pictures a second, with the game's own step sound.
 
-python Tools/pace_film.py walk|run|stand|body|turn|turnrun|gear|eye|down NAME --more=-HumanWalk,-HumanStand
+python Tools/pace_film.py walk|run|stand|body|turn|turnrun|uturn|gear|eye|down NAME --more=-HumanWalk,-HumanStand
 Writes Saved/PaceFilm/NAME/ with the pictures, the log, film.mp4 and pace.json. Never overwrites a folder.
 pace.json compares each step sound with the moment a boot comes down."""
 import argparse, array, json, re, shutil, subprocess, sys, wave
@@ -87,7 +87,7 @@ def film(kind, name, more):
     def run(cmd, **k):
         # Level ground: the stair start would hide what the feet do.
         cmd = [x for x in cmd if x not in ('-OakumCheck', '-OakumGeometry', '-AshStairs')]
-        return real(cmd + ['-PaceStreet', '-ClockShots', '-ClockHelmet', '-ClockSet=' + kind] + (['-NoTestKeys'] if kind == 'gear' else []) + [x for x in more.split(',') if x], **{**k, 'timeout': 1200})
+        return real(cmd + ['-PaceStreet', '-ClockShots', '-ClockHelmet', '-ClockSet=' + kind] + {'gear': ['-NoTestKeys'], 'uturn': ['-PaceAcross']}.get(kind, []) + [x for x in more.split(',') if x], **{**k, 'timeout': 1200})
     Verify.subprocess.run = run
     try:
         dest = Verify.run_game(name, 'expressions', RATE, 1280, 'cycle')
@@ -116,7 +116,7 @@ def film(kind, name, more):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('kind', choices=['walk', 'run', 'stand', 'body', 'turn', 'turnrun', 'gear', 'eye', 'down'])
+    p.add_argument('kind', choices=['walk', 'run', 'stand', 'body', 'turn', 'turnrun', 'uturn', 'gear', 'eye', 'down'])
     p.add_argument('name')
     p.add_argument('--more', default='', help='further game switches, separated by commas')
     a = p.parse_args()

@@ -75,7 +75,7 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
                 if(Far>=27.&&Score>Best){Best=Score;From=At;Way=K*15.;}
             }
         }
-        if(Best>0.){R.Here=From;R.Look=FRotator(0.,Way,0.);R.CamMove=V::ZeroVector;R.Stream(true);}
+        if(Best>0.){R.Here=From;R.Look=FRotator(0.,Way+(FParse::Param(FCommandLine::Get(),TEXT("PaceAcross"))?90.:0.),0.);R.CamMove=V::ZeroVector;R.Stream(true);}
         UE_LOG(LogTemp,Display,TEXT("PACEFILM street %s at %.1f %.1f, %.1f m from the stop, heading %.0f, kerb %d"),Best>0.?TEXT("found"):TEXT("NOT FOUND"),From.X,From.Y,(From-Mid).Size(),Way,int32(R.OnWalk(From)));
     }
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtDunborne")))
