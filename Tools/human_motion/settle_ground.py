@@ -180,6 +180,14 @@ def path(go,end,dt=1/60,speed=150.,yaw=lambda t:0.,start=0.):
     x=v=0.;out=[]
     for k in range(int(end/dt)):t=k*dt;v+=(((speed(t) if callable(speed) else speed) if go(t) else 0.)-v)*min(1,13*dt);x+=v*dt;out.append((dt,x,0.,0.,yaw(t)))
     return out
+def corner(angle,when,end,dt=1/60,speed=150.):
+    """another key while walking: the path turns at once (13 a second), his body after it (15 a second), as in PlayerRigger.inl"""
+    v=np.zeros(2);x=np.zeros(2);yaw=0.;out=[]
+    for k in range(int(end/dt)):
+        t=k*dt;a=np.radians(angle if t>=when else 0.);v=v+((speed if t>=.8 else 0.)*np.array([np.cos(a),np.sin(a)])-v)*min(1,13*dt);x=x+v*dt
+        if np.hypot(*v)>9:yaw+=((np.degrees(np.arctan2(v[1],v[0]))-yaw+180)%360-180)*(1-np.exp(-15*dt))
+        out.append((dt,x[0],x[1],0.,yaw))
+    return out
 def slide(A,R,down=None):
     """cm each ball travels while it is on the ground; `down` for the old way: the sole within .5 cm of the floor"""
     out=[]
@@ -196,15 +204,16 @@ if __name__=='__main__':
                 jobs+=[('set off',real,path(lambda t:t>=1,2.2),k/8,1e9),('stop',real,path(lambda t,s=stop:1<=t<s,stop+1.8),0,1e9)]+[(n,real,ride(path(lambda t:1<=t<4,5.8),q),k/8,q) for n,q in(('kerb up',250.+k*9),('kerb down',-250.-k*9),('stop, up',402.+k*7),('stop, down',-402.-k*7))]
             jobs+=[('run',real,path(lambda t:1<=t<3.5+.07*k,5.5,speed=lambda t,k=k:596. if 1.8<t<2.8+.07*k else 150.),k/8,1e9) for k in range(8)]
             jobs+=[('run, stop',real,path(lambda t:1<=t<2.5+.05*k,4.5,speed=596.),k/8,1e9) for k in range(8)]
+            jobs+=[(n,real,corner(a*g*.999,3+k*LENGTH/150/8,4.6+k*LENGTH/150/8),0,1e9) for n,a in(('corner 45',45),('corner 90',90),('corner 180',180)) for g in(1,-1) for k in range(8)]
             jobs+=[('turn 90',real,path(lambda t:False,4,yaw=lambda t,g=g:g*90*min(1,max(0,(t-1)*2))),0,1e9) for g in(-1,1)]
         with ThreadPoolExecutor(4) as pool:done=list(pool.map(lambda j:(j,r.run(exe,j[1],j[2],j[3],j[4])),jobs))
     print(' '*16+'slide of both boots cm, median/worst | gap under a standing boot cm | sinks cm | short of the goal cm | hips jolt cm/frame2 | boot m/s | boot above its floor cm')
     for real in(0,1):
-        for n in('set off','stop','turn 90','kerb up','kerb down','stop, up','stop, down','run','run, stop'):
+        for n in('set off','stop','turn 90','kerb up','kerb down','stop, up','stop, down','run','run, stop','corner 45','corner 90','corner 180'):
             q=[]
             for j,A in done:
                 if j[0]!=n or j[1]!=real:continue
                 low=[r.low(A,i,j[4]) for i in(0,1)];down=None if real else [l<.5 for l in low]
                 on=[A[:,5+33*i]>0 if real else down[i] for i in(0,1)];s=sum(slide(A,r,down));gap=max((l[o].max() if o.any() else 0) for l,o in zip(low,on));sink=-min(l.min() for l in low)
                 hips=A[:,5+30:5+33];q.append((s,gap,sink,A[:,3:5].max(),np.abs(np.diff(hips[2:,2],n=2)).max(),max(np.linalg.norm(np.diff(A[:,5+33*i+16:5+33*i+19],axis=0),axis=1).max() for i in(0,1))*.6,max(l.max() for l in low)))
-            q=np.array(q);m,w=np.median(q,0),q.max(0);print(('steps ' if real else 'now ')+n.ljust(9),'%6.1f /%5.1f | %5.1f | %5.1f | %5.1f | %5.2f | %4.1f | %4.1f'%(m[0],w[0],*w[1:]))
+            q=np.array(q);m,w=np.median(q,0),q.max(0);print(('steps ' if real else 'now ')+n.ljust(10),'%6.1f /%5.1f | %5.1f | %5.1f | %5.1f | %5.2f | %4.1f | %4.1f'%(m[0],w[0],*w[1:]))

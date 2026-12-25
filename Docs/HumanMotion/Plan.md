@@ -137,6 +137,12 @@ slips 0.5 cm at set-off (34.5 without) and 1.2 cm at the stop (20.3 without), as
 ended one stop with a boot 16 cm ahead of the other; the closing-up above is the cure, filmed the same day:
 his boots end about 4.5 cm apart after the walk and 9 cm after the long stand (17 before).
 
+**A fault in the first merged version, found while measuring turns.** No test and no film had changed direction by key. There the path
+turns 90 degrees or more in 0.2 s while a boot stands. The short dip in speed was also taken for a stop. The planted boot was left
+behind and dragged the hips down by up to 16 cm. Now a turn of the path is no longer taken for a stop, and a boot left more than 14 cm
+behind steps after him in 0.2 s. In 48 such turns the hips then move as smoothly as without the steps, up to 90 degrees; at 180 a boot
+still flies at 21 m/s, because the body itself spins round too fast. Not yet built in Unreal.
+
 **Turning while walking, measured** (`turning.py`; plus is into the turn, each person against their own straight walk):
 
 | path turns at | people | hips ahead of path | shoulders | face | trunk leans in | Oakum leans in |
