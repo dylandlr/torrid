@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Torrid's new sounds</title>
+<meta name="claude:search" content="A listening page for a game's new sound effects. It opens with a one-minute mixed street scene drawn as a waveform with labelled moments, then lists every sound by family with play buttons for each take. The listener marks each one Keep or Redo and can leave a note. Also known as a sound bank, a soundboard or a sound review sheet.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#0e1d1f);--ink:light-dark(#142526,#e6ece8);--soft:light-dark(#4b6163,#9fb5b4);--line:light-dark(#cdd7d3,#27403f);--field:#17434a;--hot:#ff6a45;--hotink:light-dark(#b93513,#ff8a69);--btn:light-dark(#dfe7e3,#1c3437)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:130px}
+.in{max-width:1240px;margin:auto;padding:0 20px}
+header{background:var(--field);color:#eef4f0;padding:32px 0 24px}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:30px}
+header p{max-width:66ch;margin:12px 0 20px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:6px;min-height:44px;min-width:44px;padding:0 12px;background:var(--btn)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.go{background:var(--hot);color:#1c0c06;font-weight:600}
+#wave{position:relative;height:190px;display:flex;align-items:center;gap:1px;cursor:pointer;margin-top:18px}
+#wave i{flex:1;background:#79a9a6;border-radius:1px}#wave i.on{background:var(--hot)}
+#cues{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding:4px}
+#cues button{flex:none;background:#24595f;color:#eef4f0}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.bar .in{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.bar input[type=search],.bar select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 12px;font-size:16px}
+.bar input[type=search]{flex:1 1 170px}.bar label{display:flex;gap:8px;align-items:center;min-height:44px}.bar label input{width:20px;height:20px;accent-color:var(--hot)}
+#state{flex:1 1 100%;font-size:14px;color:var(--soft)}
+section{padding:34px 0 6px}section>p{color:var(--soft);max-width:66ch;margin:6px 0 12px}
+.s{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) auto minmax(0,.8fr);gap:8px 18px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.s b{display:block;font-weight:600}.s small{font-size:13px;color:var(--soft)}
+.t,.v{display:flex;flex-wrap:wrap;gap:6px}.t button.on{background:var(--hot);color:#1c0c06}
+.v button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.v .r[aria-pressed=true]{background:var(--hotink);color:var(--bg)}
+.s input{width:100%;min-height:44px;font-size:16px;background:none;border:0;border-bottom:1px solid var(--line);padding:0 4px}
+footer{padding:34px 0 60px;color:var(--soft)}footer p{max-width:70ch}
+@media(max-width:860px){.bar{position:static}.s{grid-template-columns:minmax(0,1fr) auto}.s .t{grid-column:1/-1;grid-row:2}.s input{grid-column:1/-1}#wave{height:130px}#wave i:nth-child(even){display:none}}
+</style></head><body>
+<header><div class="in"><h1>Torrid's new sounds</h1>
+<p id="lead"></p>
+<button class="go" id="play">Play the street scene</button>
+<div id="wave" role="img" aria-label="Loudness of the street scene over 78 seconds. Click to jump."></div>
+<div id="cues"></div></div></header>
+<div class="bar"><div class="in"><input type="search" id="find" placeholder="Find a sound" aria-label="Find a sound">
+<select id="show" aria-label="Which sounds to show"><option value="">All sounds</option><option value="now">Wired into the game</option><option value="new">Not judged yet</option><option value="redo">Marked Redo</option></select>
+<label><input type="checkbox" id="level">Volume as in the game</label><span id="state" role="status"></span></div></div>
+<main class="in" id="list"></main>
+<footer class="in"><p>Every sound was generated with ElevenLabs, then cut, cleaned and levelled. Nobody has listened to them yet: they were chosen by measurement and by looking at pictures of the sound. The scene is a mix made outside Unreal, so distance and echo are only close to the game's. Here a loop may tick where it starts again, which the game files do not.</p></footer>
+<script>{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const au=new Audio(),J={};let stop=0,back=-1,cur=null,scene=false;
+const dim=()=>{document.querySelectorAll('.t .on').forEach(b=>b.classList.remove('on'));$('play').textContent='Play the street scene';scene=false;cur=null};
+// Whole files, so that a take can be found in one even where the server can't send a part of it.
+const got={},due={};const fetchOne=f=>due[f]??=fetch(f).then(r=>{if(!r.ok)throw r.status;return r.blob()}).then(b=>got[f]=URL.createObjectURL(b)).catch(e=>{delete due[f];throw e});
+const run=(src,from,to,loop,vol,btn)=>{
+  if(cur===btn){au.pause();dim();return}
+  dim();cur=btn;stop=to;back=loop?from:-1;au.volume=$('level').checked?vol:1;
+  const go=()=>{if(cur!==btn)return;au.currentTime=from;au.play().catch(()=>{dim();$('state').textContent='Ready now. Press play again.'})};
+  const load=u=>{if(cur!==btn)return;if(au.src===u)return go();au.src=u;au.addEventListener('loadedmetadata',go,{once:true});au.load()};
+  if(got[src])load(got[src]);else{$('state').textContent='Loading these sounds.';fetchOne(src).then(u=>{tell();load(u)},()=>{dim();$('state').textContent='These sounds did not load. Try again.'})}
+  if(btn.closest('.t'))btn.classList.add('on')};
+au.onended=dim;
+const bars=D.wave.map(h=>{const i=el('i');i.style.height=Math.max(2,h)+'%';return i});$('wave').append(...bars);
+(function tick(){if(cur&&stop&&!au.seeking&&au.currentTime>=stop){if(back>=0)au.currentTime=back;else{au.pause();dim()}}
+ if(scene){const n=au.currentTime/D.length*bars.length;bars.forEach((b,i)=>b.classList.toggle('on',i<n))}requestAnimationFrame(tick)})();
+const street=at=>{run('a/scene.mp3',at,0,false,1,$('play'));if(cur){scene=true;$('play').textContent='Stop'}};
+$('play').onclick=()=>street(0);
+const jump=at=>{if(scene&&au.duration)au.currentTime=at;else street(at)};
+$('wave').onclick=e=>{const r=$('wave').getBoundingClientRect();jump((e.clientX-r.left)/r.width*D.length)};
+$('cues').append(...D.cues.map(([t,n])=>el('button',{textContent:n,onclick:()=>jump(t)})));
+const all=D.groups.flatMap(g=>g.items);
+$('lead').textContent=`${all.length} sounds, ${all.reduce((n,s)=>n+s.takes.length,0)} takes. The scene walks from a wide street into a back street, a sword fight, the undercroft and a tea shop, mixed by the game's own rules. Mark what to keep and what to redo.`;
+let db=null;const tell=()=>{const n=all.filter(s=>J[s.id]?.v).length,r=all.filter(s=>J[s.id]?.v==='redo').length;$('state').textContent=`${n} of ${all.length} judged, ${r} to redo.`+(db?' Saved as you go.':db===null?' Connecting to saved marks.':' Marks cannot be saved here.')};
+const q={};const save=id=>{tell();if(!db)return;clearTimeout(q[id]);q[id]=setTimeout(()=>db.doc('verdicts/'+id).set({v:J[id].v||'',note:J[id].note||''}).catch(()=>{$('state').textContent='That mark was not saved. Try again.'}),500)};
+const row={};
+const paint=id=>{const j=J[id]||{},r=row[id];if(!r)return;r.k.setAttribute('aria-pressed',j.v==='keep');r.r.setAttribute('aria-pressed',j.v==='redo');if(document.activeElement!==r.n)r.n.value=j.note||''};
+const mark=(id,v)=>{J[id]={...J[id],v:J[id]?.v===v?'':v};paint(id);save(id)};
+for(const g of D.groups){const sec=el('section',{},el('h2',{textContent:g.name}),el('p',{textContent:g.about}));g.el=sec;
+ for(const s of g.items){const src='a/'+s.id.slice(0,2)+'.mp3',t=el('div',{className:'t'});
+  s.takes.forEach(([a,b],i)=>{const x=el('button',{textContent:s.loop?'Play loop':'Take '+(i+1)});if(!s.loop&&s.takes.length>3)x.textContent=i+1;x.setAttribute('aria-label',`${s.what}, ${s.loop?'loop':'take '+(i+1)}`);x.onclick=()=>run(src,a,b,s.loop,s.vol,x);t.append(x)});
+  if(s.takes.length>3){const x=el('button',{textContent:'All'});x.setAttribute('aria-label',s.what+', all takes');x.onclick=()=>run(src,s.takes[0][0],s.takes.at(-1)[1],false,s.vol,x);t.prepend(x)}
+  const k=el('button',{textContent:'Keep',onclick:()=>mark(s.id,'keep')}),r=el('button',{className:'r',textContent:'Redo',onclick:()=>mark(s.id,'redo')}),n=el('input',{id:'n-'+s.id,placeholder:'Note',maxLength:300});
+  n.setAttribute('aria-label','Note on '+s.what);n.oninput=()=>{J[s.id]={...J[s.id],note:n.value};save(s.id)};
+  s.el=el('div',{className:'s'},el('div',{},el('b',{textContent:s.what[0].toUpperCase()+s.what.slice(1)}),el('small',{textContent:s.id+(s.now?', wired into the game':'')})),t,el('div',{className:'v'},k,r),n);
+  row[s.id]={k,r,n};paint(s.id);sec.append(s.el)}
+ $('list').append(sec)}
+const near=new IntersectionObserver(v=>v.forEach(e=>{if(e.isIntersecting){near.unobserve(e.target);fetchOne(e.target.dataset.f).catch(()=>{})}}));
+for(const g of D.groups){g.el.dataset.f='a/'+g.items[0].id.slice(0,2)+'.mp3';near.observe(g.el)}fetchOne('a/scene.mp3').catch(()=>{});
+const sift=()=>{const f=$('find').value.toLowerCase(),w=$('show').value;for(const g of D.groups){let any=0;for(const s of g.items){const on=(s.what+s.id+g.name).toLowerCase().includes(f)&&(w===''||(w==='now'&&s.now)||(w==='new'&&!J[s.id]?.v)||(w==='redo'&&J[s.id]?.v==='redo'));s.el.hidden=!on;s.el.style.display=on?'':'none';any+=on}g.el.style.display=any?'':'none'}};
+$('find').oninput=$('show').onchange=sift;$('level').onchange=()=>{if(cur){au.pause();dim()}};
+tell();
+const lost=()=>{db=undefined;tell()};
+if(window.claude?.use)claude.use('db').then(d=>{if(!d)return lost();d.collection('verdicts').onSnapshot(s=>{db=d;s.docs.forEach(x=>{if(!row[x.id]||document.activeElement===row[x.id].n)return;J[x.id]={...x.data()};paint(x.id)});tell()},lost)}).catch(lost);else lost();
+}</script></body></html>

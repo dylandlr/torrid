@@ -962,7 +962,7 @@ void UTideAudio::WinderCue(const FString& Name, USceneComponent* Parent, const F
         Cues.Emplace(Voice);
     }
 }
-void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact)
+void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact, bool Clockwork)
 {
     static_assert(StreetCount == UE_ARRAY_COUNT(TidePcm::Residents));
     const float Reach = AtWork ? 9.f : 8.f;
@@ -998,6 +998,12 @@ void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meter
         return;
     }
 
+    // A Dryhand's padded iron shoe, with the hip gear in it. Its own voice, so it is never taken for a person.
+    if (Clockwork && !AtWork && Shot(TEXT("DH_Step"), &Contact))
+    {
+        if (FMath::RandRange(0, 2) == 0) Shot(TEXT("DH_Joint"), &Contact, nullptr, .7f);
+        return;
+    }
     const auto& Profile = TidePcm::Residents[Resident];
     uint8& Counter = StreetTakes[3*Resident + (AtWork ? 2 : (Left ? 0 : 1))];
     const int32 Alternate = (Counter++ + Resident) & 1;
@@ -1092,6 +1098,8 @@ void UTideAudio::SetMuted(bool bMuted)
     {
         Weather->SetVolumeMultiplier(bMasterMuted ? 0.f : 1.f);
     }
+    for (auto& Voice : Beds) if (Voice.IsValid()) Voice->SetVolumeMultiplier(bMasterMuted ? 0.f : 1.f);
+    for (auto& Voice : FadingBeds) if (Voice.IsValid()) Voice->SetVolumeMultiplier(bMasterMuted ? 0.f : 1.f);
 }
 
 #if !UE_BUILD_SHIPPING
@@ -1237,8 +1245,12 @@ bool UTideAudio::MeasureSpatial(int32 Phase, const FVector& Listener, const FVec
 }
 #endif
 
+#include "SoundBank.inl"
+
 void UTideAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    for (auto& Voice : Beds) if (Voice.IsValid()) Voice->Stop();
+    for (auto& Voice : FadingBeds) if (Voice.IsValid()) Voice->Stop();
     StopCues();
     if (Score.IsValid())
     {

@@ -39,12 +39,20 @@ public:
     // Seconds in a recording, zero without one; and how far a jaw opens for it at that second.
     float ClipLength(const FString& Name);
     float ClipPose(const FString& Name, float Seconds) const;
-    void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact);
+    void StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact, bool Clockwork = false);
     void SetQuiet(bool bQuiet, bool bConversation = false);
     void SetMuted(bool bMuted);
     void SetTrial(bool Active);
     void SetTrialPaused(bool Paused);
     void SetFinale(bool bFinale, bool bRain = false);
+    // The city's own sound bank (SoundBank.inl). Everything below does nothing without -NewSounds.
+    // A call that could play returns false when its sound is missing, so the caller can fall back to the old cue.
+    static bool NewSounds();
+    bool HasBank(const FString& Name);
+    bool Shot(const FString& Name, const FVector* At = nullptr, USceneComponent* Parent = nullptr, float Level = 1.f, float Spread = .03f);
+    bool Footfall(const FString& Surface, bool Running);
+    void Bed(const FString& Name, const FString& Under = FString());
+    void TendBank();
 
 protected:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -89,6 +97,15 @@ private:
     double StreetWorkDue[StreetCount] = {};
     uint8 StreetTakes[StreetCount*3] = {};
     double FadeUntil = 0.0;
+    FString NextTake(const FString& Name, int32 Takes);
+    TMap<FString, bool> Installed;
+    TMap<FString, FIntPoint> RecentTakes;
+    TWeakObjectPtr<UAudioComponent> Beds[2];
+    TArray<TWeakObjectPtr<UAudioComponent>> FadingBeds;
+    FString BedName[2];
+    float BedGain = 1.f;
+    double BedDuckUntil = 0.0, BedReady = 0.0;
+    int32 Strides = 0;
     int32 Area = 0;
     int32 Foot = 2;
     bool bDialogueQuiet = false;

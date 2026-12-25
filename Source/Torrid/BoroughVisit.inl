@@ -333,6 +333,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     R.TickCopper(Dt);
     R.TickBells(Dt);
     R.FocusStock();
+    R.TendCitySound();
     R.ReviewDockets(Dt);
     if(!R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab)
     {
@@ -465,14 +466,14 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
             R.Destination=(R.Destination-Delta+NumStops)%NumStops;
             if(SelectKey)
             {
-                R.Ride(R.Destination);Sound->Cue(TEXT("Lift"));Checkpoint();
+                R.Ride(R.Destination);if(!Sound->Shot(TEXT("MC_TramArrive")))Sound->Cue(TEXT("Lift"));Checkpoint();
             }
         }
         return true;
     }
     if(SelectKey){R.UseDoor();return true;}
     if((Press(EKeys::C)||Press(EKeys::Gamepad_DPad_Left)) && R.Floor>=0)
-    {R.Out();Sound->Cue(TEXT("Lift"));Checkpoint();return true;}
+    {R.Out();if(!Sound->Shot(TEXT("OB_DoorClose")))Sound->Cue(TEXT("Lift"));Checkpoint();return true;}
 #if !UE_BUILD_SHIPPING
     if(AshVisit())
     {
@@ -562,7 +563,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     }
     // A walk's step grows with the square root of the pace: .805 m at 1.5 m/s, half the walking clip's stride. The run keeps its 1.36 m.
     R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
-    if(FMath::FloorToInt(R.Paces)!=Before)Sound->Cue(TEXT("Step"));
+    if(FMath::FloorToInt(R.Paces)!=Before && !R.Tread(R.CamMove.Size()>3.))Sound->Cue(TEXT("Step"));
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
     return true;
 }

@@ -685,7 +685,7 @@ void ATidePawn::PoseCitizens(float Dt)
             // Pin a contact to the planted sole or the prop at the gesture beat.
             const auto& Foot=Feet[LeftStep?0:1];
             const FVector Local=WorkCue?ItemGrip:Foot.Ankle+Foot.Heel.RotateVector(FVector(6.,0.,-7.7));
-            Sound->StreetFoley(I,WorkCue,LeftStep,float(Metres),P.Base+World.RotateVector(Local*S));
+            Sound->StreetFoley(I,WorkCue,LeftStep,float(Metres),P.Base+World.RotateVector(Local*S),Clockwork);
 #if !UE_BUILD_SHIPPING || WITH_EDITOR
             const FVector CameraRight=FRotator(0,View.Yaw+90.,0).Vector();
             const double Pan=FVector::DotProduct(CameraRight,-Look.GetSafeNormal2D());
