@@ -1,7 +1,7 @@
 {
  "n": 7,
  "title": "The Gangs",
- "intro": "Vey is a desert city that lives on rationed water, and its gangs grew in the gaps of the ration. This chapter describes eleven of them. Two are docking crews who share a crane, one is made up of schoolgirls, one collects its debts by coming to supper, and one collects by serving it. For most of them you will find what they do, who leads them, how they began, and what becomes of people who get in their way. The city is so large that most of it has never heard of any of them. Several are helping to keep its worst secret, and only a few of those know it.",
+ "intro": "Vey’s gangs grew in the gaps of the ration. This chapter describes eleven of them. Two are docking crews who share a crane, one is made up of schoolgirls, one collects its debts by coming to supper, and one collects by serving it. For most of them you will find what they do, who leads them, how they began, and what becomes of people who get in their way. The city is so large that most of it has never heard of any of them. Several are helping to keep its worst secret, and only a few of those know it.",
  "entries": [
   {
    "title": "Why Nobody Stops Them",
@@ -51,7 +51,7 @@
     "aspect": "3:2",
     "id": "p7_gilt_crows"
    },
-   "caption": "Bray's crab, Wednesday."
+   "caption": "Bray’s crab, Wednesday."
   },
   {
    "title": "The Tide Hounds",
@@ -463,12 +463,12 @@
      "Who has the city"
     ],
     [
-     "First tram bell",
-     "The Undertow shuts. Stolen goods must be off the street."
-    ],
-    [
      "5 a.m.",
      "Taps open. The Thumbs begin."
+    ],
+    [
+     "5.10 a.m.",
+     "First tram bell. The Undertow shuts. Stolen goods must be off the street."
     ],
     [
      "6 a.m.",

@@ -1,14 +1,14 @@
 {
  "n": 4,
  "title": "The Machinery",
- "intro": "Vey is a steam city of 256 million people where it has not rained for seventeen years. Water is rationed by the cup and most of the sea has gone. This chapter takes its machines one at a time, starting at the shore and following the water inland and then down under the streets. It says what each is made of, how it works, and what it is really for. Almost all of them do exactly what they were built to do. One has forty-three people living in it, and another has a dead man.",
+ "intro": "This chapter takes Vey’s machines one at a time, starting at the shore and following the water inland and then down under the streets. It says what each is made of, how it works, and what it is really for. Almost all of them do exactly what they were built to do. One has forty-three people living in it, and another has a dead man.",
  "entries": [
   {
    "title": "The Sea Stills",
    "kind": "big",
    "text": [
     "Every drop of tap water in Vey is boiled out of the sea at the Salt Apron, the white flats on the coast. There are 192 stills, in two rows, each in an iron shed as long as a street. Together they make 384,000 tons a day, which is six cups for each of 256 million people and nothing over.",
-    "The sea comes in through pipes that have to be lengthened every spring, because it keeps going away. The mouth of each pipe hangs under a raft so that it sips only the warm top of the channel. Below that lies black brine from the old ocean floor, which carries its crushing pressure with it even in the shallows. Seven years ago the raft at No. 112 leaked and sank an arm’s length, and the pipe behind it folded flat for half a mile, like a drinking straw.",
+    "The sea comes in through pipes that have to be lengthened every spring, because it keeps going away. The mouth of each pipe hangs under a raft so that it sips only the warm top of the channel. Below that lies black brine from the old ocean floor, which carries its crushing pressure with it even in the shallows. Seven years ago the raft at No. 112 leaked and sank an arm’s length, and the pipe behind it folded flat for most of a kilometre, like a drinking straw.",
     "Inside the shed are eight closed pans, one after another. Government steam heats the first. The steam that rises off that pan is led through coils in the second and boils that, and so on down the line. This works because pumps draw the air out of each pan a little harder than the last, and water under thin air boils cooler. In the eighth pan it boils at the heat of a bath. New hands are told to put an arm in, and come out unhurt and slightly offended.",
     "One fire has then done the work of eight. The steam turns to water on cold pipes and runs out clean, tasting of nothing.",
     "The stills use 1,344 of the government’s 2,200 boilers. Those boilers run on buried heat that will be gone in about three years, and the coal that used to do the job is mined out."
@@ -53,7 +53,7 @@
    "kind": "small",
    "text": [
     "Boiling the sea leaves about 14,000 tons of salt a day. The Stacker piles it up. It is an iron boom ninety metres long on forty wheels. A belt runs up it, salt falls off the end, and every few days the machine rolls back a few paces from what it has made.",
-    "In nineteen years it has made a ridge twenty metres high and eight kilometres long, between the city and the water. The drivers are paid a cup a day extra, because the air up there takes that much out of them. Men have gone off the end. The salt closes in minutes, so the crew drives in an iron stake at the place and goes on. There are fourteen stakes."
+    "In nineteen years it has made a ridge twenty metres high, half a kilometre wide and eight kilometres long, between the city and the water. The drivers are paid a cup a day extra, because the air up there takes that much out of them. Men have gone off the end. The salt closes in minutes, so the crew drives in an iron stake at the place and goes on. There are fourteen stakes."
    ],
    "pic": {
     "new": "A colossal black iron boom on many wheels leans out over a mountain ridge of blinding white salt, a thin stream of salt pouring from its tip. On the slope a short crooked line of iron stakes. One tiny driver on the boom. The strong colour is hot white under a black sky.",
@@ -218,7 +218,7 @@
    "text": [
     "About a fifth of the houses in Vey stand on iron screws, and every night men go down to the cellars and turn them, so that nobody will notice that the ground is rising.",
     "It rises because it is freezing. When a brine bed has given up its heat, the wet earth above it turns to ice, and ice takes up more room than water. A street over a finished bed comes up by about the thickness of a thumb each year. Floors tilt and pipes crack. So each house was cut from its footings and set on jacks as thick as a man’s thigh. The ground climbs and the jackman winds the screw down to match. Each house is seen once a month, and a quarter turn is usual.",
-    "The jackmen belong to the Office of Levels. They tell tenants they have come about the damp, and the rent goes up by 1 copper a month for it. Children in Kettle Mile test the floor with a marble before and after.",
+    "The jackmen belong to the Office of Levels. They tell tenants they have come about the damp, and the rent goes up by 1 copper a month for it. Children on a spent bed test the floor with a marble before and after.",
     "Every turn is written in the Level Book. Anyone who read it beside a map would see the ground rising over twenty-three beds and level over seven, and would know how long the city has left. There are two copies, and the president has one.",
     "A screw has only so much thread. When a house reaches the end of it the tenants are moved out, and the form gives the reason as subsidence. The foundations now being dug along the city wall, for ninety new houses, have been ordered with extra long jacks."
    ],
@@ -303,7 +303,7 @@
     "The gauge is a brass ball on the water, with a chain over a wheel to a pointer. The pointer has said 10,000 for seventeen years, because a float can report only how high the water stands. The basin measures fifty metres by forty. The people in the dock, two floors below, must drink water without bluestone, so 172 litres a day run down to them through a pipe. That lowers the surface by two fingers’ width a year, and by now it would be more than half a metre.",
     "So the clerks sink things in it, to lift the water back to its mark. They use kerbstones, about three a day and some sixteen thousand so far, with cracked bells and people who had died without papers. An undertaker, Mr. Stote, sews the dead into pitched canvas and is paid 6 coppers for a grown body. There are about nine hundred.",
     "Amos Tull, the basin’s gauger, measures the loss honestly each morning and is fined for it. It is the same in August as in January, so he knows it cannot be the heat.",
-    "Dr. Mara, who is bidding for the hospitals, has planned for ninety days of water. She would get eighty, and nobody has told her what else is in the tank."
+    "Dr. Mara, who is bidding for the hospitals, has planned for ninety days of water. She would get eighty."
    ],
    "facts": [
     [
@@ -357,8 +357,8 @@
     "A Dryhand is a clockwork servant in a dead man’s coat. It carries parcels and stands in queues, and is called a Dryhand because it runs on a spring and drinks nothing.",
     "The key is in the middle of the back. A full winding lasts 8,000 steps, and then the knees lock and it waits. It cannot wind itself, because its arms are built too short to reach. One Dryhand cannot wind another either. The catch on the spring opens only when it feels a living pulse come down the key.",
     "It learns by punching holes in a paper roll behind the key plate. So before each winding a trained winder, called a Turnkey, does the asking. He hums a set of questions down the brace: where it has been, what it carried, who wound it last. It hums back. If the answers are true he winds it, then cuts anything stray out of the roll. If one is false he takes his hand away and lets it run down.",
-    "People are told that this keeps the machines safe. It was invented fifteen years ago to hide a crime. During the war four hundred Dryhands went up to the enemy’s hill towns under a flag of truce, stood in the queues at the wells, and put bluestone in the water, the poison that ends rain. Nobody asked them to taste it first, since they do not drink. Every well was punched in their rolls, and the asking finds those holes so they can be cut out.",
-    "At a well in Sarn Cross somebody gave one of them, number 318, a baby to hold in its left arm. Its Turnkey cut that out every night for fifteen years, and every morning it was back. Last November it stopped coming in. It bought a live shad, packed it in ice inside its own chest to lend it a pulse, and winds itself at night on the railings in Fare Street."
+    "People are told that this keeps the machines safe. It was invented fifteen years ago to hide a crime. During the war four hundred Dryhands went up to the enemy’s hill towns under a flag of truce, stood in the queues at the wells, and put bluestone in the water, the poison that ends rain. Every well was punched in their rolls, and the asking finds those holes so they can be cut out.",
+    "At a well in Sarn Cross somebody gave one of them, number 318, a baby to hold in its left arm. Its Turnkey cut that out every night for fifteen years, and every morning it was back. Last November it stopped coming in. It got hold of a live shad, packed it in ice inside its own chest to lend it a pulse, and winds itself at night on the railings in Fare Street."
    ],
    "facts": [
     [
@@ -420,8 +420,8 @@
    "title": "The Mains Cicada",
    "kind": "small",
    "text": [
-    "The mains cicada finds leaks in the steam pipes. It is as long as a hand and it runs on what it guards. It pushes a hollow beak into a valve on the main, fills its glass belly with scalding water, and has ten seconds of flight before it must drink again.",
-    "While it flies it hums one steady note through two flaps of ox gut. Escaping steam makes the note drop. A brass plate on its back then snaps down and up, which makes two clicks, and a fitter comes with a wrench.",
+    "The mains cicada finds leaks in the mains. It is as long as a hand and it runs on what it guards. It pushes a hollow beak into a valve on the main, fills its glass belly with scalding water, and has ten seconds of flight before it must drink again.",
+    "While it flies it hums one steady note through two flaps of ox gut. Escaping steam or water makes the note drop. A brass plate on its back then snaps down and up, which makes two clicks, and a fitter comes with a wrench.",
     "Under many of those leaks is a cellar where families keep a pan to catch the drip. For them two clicks mean the end of free water. On Shuttle Row last winter somebody stamped on the same cicada eleven nights running. The fitter who kept mending it, Bert Ansty, knew exactly why. He wished they would use a sock, which muffles it and does no damage."
    ],
    "labels": [
@@ -508,11 +508,11 @@
    "title": "Oakum",
    "kind": "big",
    "text": [
-    "Oakum is a rigger’s climbing suit, and it is the one the player wears. It is a leather coat and breeches with a round clockwork helmet and a folding blade. It came from an army surplus shop at 4 silver, and five people had owned it before. Each name is inked in the collar with whatever killed them: a strap, another strap, a ladder, new straps that were never put on, the wind.",
+    "Oakum is a rigger’s climbing suit, and it is the one Horse wears, whatever Horse’s trade. It is a leather coat and breeches with a round clockwork helmet and a folding blade. It came from an army surplus shop at 4 silver, and five people had owned it before. Each name is inked in the collar with whatever killed them: a strap, another strap, a ladder, new straps that were never put on, the wind.",
     "Salt dust blows off the dry seabed and will blind a climber in a minute, so the helmet closes by itself. A small fan on the back turns in the wind. When it spins fast enough it trips a spring, and eight thin steel leaves slide shut over the face, leaving one round window. Air comes in through a wet felt pad at the neck. The spring is wound each morning and is good for thirty closings.",
     "The blade lies along the forearm. It is there so that a rigger hanging by a fouled rope can cut free. Bend the wrist back and make a fist, and a hook lifts and the blade swings out past the knuckles. A hand gripping a rung never makes that shape, so it cannot open during a climb.",
     "The back had rotted. It was patched with leather from the great clock’s bellows, which is made to fold every quarter of an hour for a lifetime without cracking. It opens in pleats between the shoulders when the arms go up. It smells faintly of pears.",
-    "The player did not pay for that. Two years ago somebody who knew the player’s size, and knew that the player would be needing such a suit, sent the order by post to E. Ives, a saddler in Pilots’ Row, with the money in loose coppers. There was no signature. Ives has kept the coins, and has never found out whose they were. The note asked him to leave room for growing. The player was twenty-one. Whoever wrote it was still thinking of a child."
+    "Horse did not pay for that. Two years ago somebody who knew Horse’s size, and knew that Horse would be needing such a suit, sent the order by post to E. Ives, a saddler in Pilots’ Row, with the money in loose coppers. There was no signature. Ives has kept the coins, and has never found out whose they were. The note asked him to leave room for growing. Horse was twenty-one. Whoever wrote it was still thinking of a child."
    ],
    "pic": {
     "reuse": "c5_eleventh"
@@ -532,7 +532,7 @@
    "kind": "table",
    "text": [
     "The army’s guns use no powder. Each has a boiler the size of an egg or a bucket, and gets its heat from charged brine, which is brine out of a deep bed sealed in a brass thimble. It gives up all its heat at once and the steam throws the shot. A thimble costs 5 silver and cannot be refilled. In the plain service pistol it is good for two shots, so each one costs more than three days of a docker’s pay.",
-    "After the war one firm, Dunnage & Son of Freight Cut, sold the lot to housewives."
+    "After the war one firm, Dunnage & Son of Freight Cut, sold the lot to housewives, as kitchen and laundry goods."
    ],
    "table": [
     [
@@ -555,7 +555,7 @@
     ],
     [
      "Vesper",
-     "Two-handed steam hammer. The head is a bell and sounds the note of what it strikes",
+     "Two-handed steam hammer, named after the steam. The head is a bell and sounds the note of what it strikes",
      "12 silver",
      "The Water Office bought two hundred to knock on walls. A wall with people behind it rings rounder"
     ],
@@ -567,7 +567,7 @@
     ],
     [
      "Longshore",
-     "Throws a barbed iron on eighty feet of cord, then reels it in",
+     "Throws a barbed iron on twenty-five metres of cord, then reels it in",
      "14 silver",
      "While the cord is tight you feel the target’s heartbeat, and it feels yours"
     ],

@@ -29,5 +29,5 @@ html,body{background:#555}body{width:7.5in}
 .tb.sm td{font-size:11.2pt;line-height:13.1pt;padding-top:3pt;padding-bottom:3.2pt}
 .open h1{position:absolute;font:400 70pt/.92 'goudy';letter-spacing:-.022em;filter:url(#tarink)}
 .open .in{position:absolute;font:14.4pt/19.4pt 'garam'}
-.toc{position:absolute;list-style:none;columns:1}.toc li{display:flex;justify-content:space-between;font:12.4pt/17.2pt 'goudy'}
+.toc{position:absolute;list-style:none;columns:1}.toc li{display:flex;gap:.18in;break-inside:avoid;justify-content:space-between;font:12.4pt/17.2pt 'goudy'}
 #src{display:none}
