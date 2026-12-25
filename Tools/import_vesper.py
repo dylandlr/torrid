@@ -18,8 +18,11 @@ if not ED.does_directory_exist(dest): ED.make_directory(dest)
 
 
 def fbx(name, kind, skeleton=None):
-    path = dest+'/'+name; skin = kind == ue.SkeletalMesh
-    if not ED.does_asset_exist(path):
+    # A model that came from another file is read in again over itself, on the same skeleton. The clip is only read in once.
+    path = dest+'/'+name; skin = kind == ue.SkeletalMesh; digest = facts['sha256'][name+'.fbx']; old = ED.load_asset(path) if ED.does_asset_exist(path) else None
+    again = bool(old and skin and str(ED.get_metadata_tag(old, 'VesperFile')) != digest)
+    if again: skeleton = skeleton or old.get_editor_property('skeleton')
+    if not old or again:
         opt = props(ue.FbxImportUI(), skeleton=skeleton, automated_import_should_detect_type=False, import_as_skeletal=True, import_mesh=skin, import_animations=not skin,
             create_physics_asset=False, import_materials=False, import_textures=False, override_full_name=True,
             mesh_type_to_import=ue.FBXImportType.FBXIT_SKELETAL_MESH if skin else ue.FBXImportType.FBXIT_ANIMATION)
@@ -30,8 +33,10 @@ def fbx(name, kind, skeleton=None):
             props(opt.get_editor_property('anim_sequence_import_data'), use_default_sample_rate=False, custom_sample_rate=30, remove_redundant_keys=False,
                 import_bone_tracks=True, convert_scene=True, convert_scene_unit=True)
         TOOLS.import_asset_tasks([props(ue.AssetImportTask(), filename=(src/(name+'.fbx')).as_posix(), destination_path=dest, destination_name=name,
-            factory=ue.FbxFactory(), automated=True, replace_existing=False, save=True, options=opt)])
+            factory=ue.FbxFactory(), automated=True, replace_existing=again, save=True, options=opt)])
     asset = ED.load_asset(path); assert isinstance(asset, kind), (name, asset)
+    if skin: ED.set_metadata_tag(asset, 'VesperFile', digest)
+    if again: ue.log(f'VESPER_REPLACED {name}')
     return asset
 
 

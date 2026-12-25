@@ -42,6 +42,16 @@ python3 Tools/vesper/pack_vesper.py <HD-v4.glb> <Gameplay-v5.glb> <pack>
 python3 Tools/vesper/check_pack.py <HD-v4.glb> <Gameplay-v5.glb> <pack>
 ```
 
+Before packing, both files get their chin put right. In dyl's files the lower mask is tied up to a third to the spine and an eighth to the neck, so the stoop drags it sideways: up to 63 mm, in every frame of the stalk. `straighten_chin.py` ties it to the head alone and changes nothing but those weights. The prongs were also shorter and blunter than in dyl's pictures: `sharpen_chin.py` takes them from 7.1 to 9.5 cm below the lip and gives them points. Afterwards the lower mask stays within 0.1 mm of the head through the whole stalk, in both files. dyl's own files are left as they are.
+
+```
+python3 Tools/vesper/straighten_chin.py <HD-v4.glb> <HD-straight.glb>            # the same for v5
+python3 Tools/vesper/sharpen_chin.py <HD-straight.glb> <HD-straight.glb> <HD-chin.glb>
+python3 Tools/vesper/sharpen_chin.py <HD-straight.glb> <v5-straight.glb> <v5-chin.glb>
+```
+
+`import_vesper.py` replaces a model that was imported from another file, on the same skeleton. **The corrected models and that replacing step have not run in Unreal yet.**
+
 `check_pack.py` reads the FBX files back. On 25 December both kept every triangle, and every joint was within 0.001 mm of dyl's files through the whole stalk.
 
 On DylPC, with dyl's yes, free disk space and the `unreal` claim: unpack `vesper_pack_v4_v5.zip` into `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
