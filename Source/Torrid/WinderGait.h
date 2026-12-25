@@ -18,6 +18,9 @@ namespace WinderGait
     constexpr double Lurch=.17;            // share of the travel that comes in teeth
     constexpr double ArmSwing=15.,ElbowLock=24.;
 
+    // The cast against the packet it is drawn from: the whole body, the head about its neck pin, the shoe's length and width.
+    constexpr double Body=.95,Skull=.8,Shoe=.92;
+
     inline double Clamp(double V){return V<0.?0.:V>1.?1.:V;}
     inline double Part(double V){return V-floor(V);}
     // A tooth falls: quick, one small rebound, then dead still. X is in strides.
