@@ -88,7 +88,7 @@ def curve(F,t):
     return np.real((F*w)@np.exp(2j*np.pi*np.outer(k,t)))
 
 class Crowd:
-    def __init__(self,data,ridge=.5,characters=6):
+    def __init__(self,data,ridge=.5,characters=17):
         """data: {person: [(C, numbers, speed, lopsided), ...]}"""
         X,v,w,who,Y=[],[],[],[],[]
         for p,rows in data.items():
@@ -105,7 +105,7 @@ class Crowd:
             u,s,vt=np.linalg.svd(e,full_matrices=False);return vt[:k]*(s[:k]/np.sqrt(len(e)))[:,None]
         many=[p for p in data if (who==p).sum()>3];Y=np.array(Y)
         each=lambda Z:np.concatenate([(Z[who==p]-Z[who==p].mean(0))/np.sqrt((who==p).sum()/20) for p in many])
-        self.wobble=main(each(r),8);self.uneven=main(np.array([Y[who==p].mean(0) for p in many]),5);self.limp=main(each(Y),6)
+        self.wobble=main(each(r),16);self.uneven=main(np.array([Y[who==p].mean(0) for p in many]),17);self.limp=main(each(Y),12)
         # each person counts once, whatever number of strides they gave
         self.wobble*=np.sqrt(len(each(r))/(20*len(many)));self.limp*=np.sqrt(len(each(r))/(20*len(many)))
     def at(self,froude,character=None,person=None):
@@ -134,8 +134,10 @@ def bend(p):
     """least-jerk 0 to 1, and the two curves that carry a start and an end velocity"""
     p=np.clip(p,0,1);return p**3*(10+p*(-15+6*p)),p*(1-p)**3*(1+3*p),-(1-p)*p**3*(1+3*(1-p))
 
-DEFAULT=dict(stance=0.,width=1.,length=1.,lift=0.,knee=0.,crouch=.012,elbow=0.,arm_out=0.,heel=1.,push=1.,
-             wobble=0.,uneven=0.,step=0.,tempo=0.)
+DEFAULT=dict(stance=0.,width=1.,length=1.,lift=0.,knee=0.,crouch=.004,elbow=0.,arm_out=0.,heel=1.,push=1.,
+             wobble=0.,uneven=0.,step=0.,tempo=0.,steady=.45,calm=0.,upright=1.,height=0.,give=.5)
+PART=.48         # thigh as a part of the leg in the captures. A foot lands where it would on those legs, whatever this body's own split
+LATE=.035        # measure.py finds toe-off this much of a stride after the sole has let go
 def drift(rng,M,n,k=1):
     """k smooth random signals with spread 1 that change from stride to stride and close into a loop of M strides"""
     f=np.arange(1,max(2,M//2+1));t=np.arange(M*n)/(M*n)
@@ -160,24 +162,31 @@ def synth(crowd,body=OAKUM,mps=1.35,cycles=5,gain=None,shift=None,add=None,how=N
     even,odd=np.tile(curve(F,ph),M_),np.tile(curve(F,ph+.5),M_)
     lop,lod=np.zeros((2,len(NAMES),T));pace=np.zeros(T);prints=np.zeros((2,M_))
     if seed is not None:
-        rng=np.random.default_rng(seed)
+        rng=np.random.default_rng(seed);o['wobble']*=np.exp(o['steady']*np.clip(rng.normal(),-2,2))   # some people walk like clockwork, some don't
         for dirs,size,far in ((crowd.wobble,o['wobble'],1),(crowd.limp,o['wobble'],-1)):
             for w,a in zip(dirs,drift(rng,M_,n,len(dirs))*size):
-                Q=crowd.split(w)[0]*tune;x,y=np.tile(curve(Q,ph),M_)*a,np.tile(curve(Q,ph+.5),M_)*a
+                Q=crowd.split(w)[0]*tune*np.exp(-o['calm']*k);Q[[K[b+'_pitch'] for b in TRUNK]]*=o['upright'];x,y=np.tile(curve(Q,ph),M_)*a,np.tile(curve(Q,ph+.5),M_)*a
                 if far>0:even=even+x;odd=odd+y
                 else:lop+=x;lod+=y
         for w in crowd.uneven:
             Q=crowd.split(w)[0]*tune*rng.normal()*o['uneven'];lop+=np.tile(curve(Q,ph),M_);lod+=np.tile(curve(Q,ph+.5),M_)
         pace=drift(rng,M_,n)[0]*o['tempo'];pace-=pace.mean()
         prints=rng.normal(size=(2,M_))*o['step']*body.leg
-    trunk=even+lop
-    limb=[even+lop,odd-lod]                             # left, right
+    way=length*(t+np.cumsum(pace)/n)
+    trunk=even+lop;hips=np.stack([trunk[K['side']]*body.leg,trunk[K['rise']]*body.leg,trunk[K['surge']]*body.leg+way],1)
+    release=float(np.clip(num['stance']-LATE+o['stance'],.5,.74))
+    P,i=embody(trunk,[even+lop,odd-lod],hips,n,M_,release,.5*num['width']*o['width']*body.leg,length*M_,body,o,prints)
+    if M_==1:P=np.concatenate([P+[0,0,length*j] for j in range(cycles)])
+    i.update(stride=length,seconds=n/fps,mps=length/(n/fps),down=[np.tile(d,len(P)//T) for d in i['down']]);return P,i
+
+def embody(trunk,limb,hips,n,M_,release,half,far,body=OAKUM,o=DEFAULT,prints=None):
+    """Channels of M_ strides of n frames, each from left strike to left strike, onto a body with feet that hold the ground.
+    hips: path of the hips in metres. half: half the width between the feet. far: how far the whole walk goes."""
+    T=M_*n;ph=np.arange(n)/n;t=np.arange(T)/n;prints=np.zeros((2,M_)) if prints is None else prints
     c=lambda x,f=None:(trunk if f is None else limb[f])[K[x]]
     turn={b:rot(c(b+'_pitch'),c(b+'_yaw'),c(b+'_roll')) for b in TRUNK}
-    way=length*(t+np.cumsum(pace)/n)
-    hips=np.stack([c('side')*body.leg,c('rise')*body.leg,c('surge')*body.leg+way],1)
     out={};legs=[];s=body.sole
-    release=float(np.clip(num['stance']+o['stance'],.5,.74));down=ph<=release;e=np.where(down)[0][-1];dp=1/n;Ls=1-ph[e]
+    down=ph<=release;e=np.where(down)[0][-1];dp=1/n;Ls=1-ph[e]
     p=np.clip((ph-ph[e])/Ls,0,1);s0,s1,s2=bend(p)
     def carry(g):
         """g[stride, phase] is right while the foot is down; in the air it moves to the next print without a jolt."""
@@ -189,7 +198,7 @@ def synth(crowd,body=OAKUM,mps=1.35,cycles=5,gain=None,shift=None,add=None,how=N
         back=lambda x:np.roll(x.reshape((T,)+x.shape[2:]),r,0)
         hip=np.einsum('tij,j->ti',turn['pelvis'],body.hip*m-body.pelvis)
         d_th=direction(c('thigh',f),c('thigh_out',f)*sg);d_sh=direction(c('shank',f)-o['knee'],c('shank_out',f)*sg)
-        free=hip+body.thigh*d_th+body.shank*d_sh         # where the capture's leg would put the ankle, from the hips
+        free=hip+body.leg*(PART*d_th+(1-PART)*d_sh)         # where the capture's leg would put the ankle, from the hips
         pitch=c('foot',f)*1.;pitch=pitch*np.where(pitch>0,o['heel'],o['push'])      # + is toes up
         toe=np.clip(c('toe',f)-pitch,-.1,.7);yaw=c('foot_out',f).mean()
         # the sole: bend its front about the ball, then turn the foot about the ankle
@@ -203,11 +212,11 @@ def synth(crowd,body=OAKUM,mps=1.35,cycles=5,gain=None,shift=None,add=None,how=N
         # Roll: while the foot is down the pressed part of the sole stands still, so the ankle moves by the rest.
         X,W=own(qx),own(press);st=np.zeros((M_,n));st[:,1:]=-np.einsum('mij,mij->mi',.5*(W[:,1:]+W[:,:-1]),X[:,1:]-X[:,:-1])
         plan=np.cumsum(st,1);plan-=plan[:,[np.argmin(abs(ph-.25))]]
-        hz=np.roll(hips[:,2],-r);hz=hz+np.where(np.arange(T)>=T-r,length*M_,0);world=(own(free[:,2])+hz.reshape(M_,n))
+        hz=np.roll(hips[:,2],-r);hz=hz+np.where(np.arange(T)>=T-r,far,0);world=(own(free[:,2])+hz.reshape(M_,n))
         mid=(ph>.12)&(ph<.40);spot=np.median((world-plan)[:,mid],1,keepdims=True)
         L['z']=back(world+carry(plan+spot-world)-hz.reshape(M_,n))           # from the hips' own place
-        w=np.tile((sg*.5*num['width']*o['width']*body.leg+prints[f])[:,None],(1,n))
-        L['x']=back(carry(w)+sg*.35*max(0,body.hip[0]-.5*num['width']*body.leg)*np.sin(np.pi*np.clip((ph-release)/(1-release),0,1))**2)-hips[:,0]
+        w=np.tile((sg*half+prints[f])[:,None],(1,n))
+        L['x']=back(carry(w)+sg*.35*max(0,body.hip[0]-half)*np.sin(np.pi*np.clip((ph-release)/(1-release),0,1))**2)-hips[:,0]
         L['down']=back(np.tile(down,(M_,1)))
     # The hips stand as high as the standing legs allow, plus the capture's own rise and fall.
     base=np.full(T,1e9);reach=body.leg-o['crouch']
@@ -215,7 +224,13 @@ def synth(crowd,body=OAKUM,mps=1.35,cycles=5,gain=None,shift=None,add=None,how=N
         h=L['hip'];dx,dz=L['x']-h[:,0],L['z']-h[:,2]
         lim=L['floor']+np.sqrt(np.maximum(reach**2-dx**2-dz**2,.01))-h[:,1]-hips[:,1]
         base=np.minimum(base,np.where(L['down'],lim,1e9))
-    top=np.quantile(base,.04);over=np.minimum(0,base-top)
+    stand=[(L['floor']-L['free'][:,1]-hips[:,1])[L['back'](np.tile((ph>.1)&(ph<.45),(M_,1)))] for L in legs]
+    top=np.median(np.concatenate(stand))+o['height'];
+    # ...and let them give a little, frame by frame, so that a standing leg keeps the bend it had in the capture
+    w=np.stack([L['back'](np.tile(np.where(down,np.sin(np.pi*np.clip(ph/release,0,1))**2,0),(M_,1))) for L in legs])+1e-6
+    want=(w*np.stack([L['floor']-L['free'][:,1]-hips[:,1] for L in legs])).sum(0)/w.sum(0)-top
+    r=max(3,n//10);q=np.hanning(2*r+1);q/=q.sum();want=np.convolve(np.concatenate([want[-r:],want,want[:r]]),q,'valid')
+    hips=hips+np.outer(o['give']*want,[0,1,0]);base=base-o['give']*want;over=np.minimum(0,base-top)
     q=np.hanning(9);q/=q.sum();over=np.convolve(np.concatenate([over[-4:],over,over[:4]]),q,'valid')
     hipy=top+hips[:,1]+over
     for L in legs:
@@ -251,9 +266,52 @@ def synth(crowd,body=OAKUM,mps=1.35,cycles=5,gain=None,shift=None,add=None,how=N
         pos['hand_'+S]=wr+(wr-el)*.35
         out['collar_'+S]=col
     P=np.stack([pos[j] for j in capture.JOINTS],1)+np.stack([hips[:,0],0*t,hips[:,2]],1)[:,None]
-    if M_==1:P=np.concatenate([P+[0,0,length*i] for i in range(cycles)])
-    return P,dict(stride=length,seconds=T/fps/M_,frames=T,release=release,mps=length/(n/fps),turn=turn,parts=out,
-                  down=[np.tile(L['down'],len(P)//T) for L in legs])
+    return P,dict(frames=T,release=release,turn=turn,parts=out,down=[L['down'] for L in legs])
+
+SWAP=[J[n[:-1]+dict(L='R',R='L').get(n[-1],'')] if n[-2:] in('_L','_R') else J[n] for n in capture.JOINTS]
+def replay(P,R,ss,body=OAKUM,loops=3):
+    """A real person's own steps, as captured, on this body: the longest unbroken run of clean strides, closed into a loop."""
+    runs=[]
+    for side in 'LR':
+        for s in sorted([s for s in ss if s['side']==side],key=lambda s:s['start']):
+            if runs and runs[-1][-1]['side']==side and runs[-1][-1]['end']==s['start']:runs[-1].append(s)
+            else:runs.append([s])
+    run=max(runs,key=len);side=run[0]['side'];hit={s[k] for s in ss if s['side']!=side for k in('start','end')}
+    if side=='R':
+        P=P[:,SWAP]*[-1,1,1];Z=np.diag([-1.,1,1]);R=Z@R[:,[0,1,2,3,4,6,5]]@Z
+    at=[run[0]['start']]
+    for s in run:
+        m=[h for h in hit if s['start']<h<s['end']];at+=[m[0] if m else s['start']+s['scalars']['step_ratio']*(s['end']-s['start']),s['end']]
+    leg=np.median([s['leg'] for s in run]);k=body.leg/leg;M_=len(run);n=max(24,2*int(round(np.mean([s['end']-s['start'] for s in run])/2)))
+    P=smooth(P,10.);R=smooth(R.reshape(len(R),-1),10.).reshape(R.shape)
+    clock=np.interp(np.arange(M_*n+1)/(n/2),np.arange(len(at)),at);lo=np.minimum(np.floor(clock).astype(int),len(P)-2);f=clock-lo
+    hip=.5*(P[:,J['hip_L']]+P[:,J['hip_R']]);z=(hip[at[-1]]-hip[at[0]])*[1,0,1];far=np.linalg.norm(z);z/=far;F=np.stack([np.cross([0,1,0],z),[0,1,0],z])
+    p=(P[lo]*(1-f)[:,None,None]+P[lo+1]*f[:,None,None]-hip[at[0]]*[1,0,1])@F.T
+    r=F@(R[lo]*(1-f)[:,None,None,None]+R[lo+1]*f[:,None,None,None])
+    trunk=np.zeros((len(NAMES),len(clock)));limb=[trunk.copy(),trunk.copy()]
+    for b,q in dict(pelvis='root',spine='upperback',chest='thorax',neck='lowerneck',head='head').items():
+        trunk[K[b+'_pitch']],trunk[K[b+'_yaw']],trunk[K[b+'_roll']]=euler(r[:,TURNS.index(q)])
+    ph=(np.arange(len(clock))/n)%1
+    for i,(S,sg) in enumerate((('L',1),('R',-1))):
+        at_=lambda q:p[:,J[q+'_'+S]]
+        for q,(u,w) in dict(thigh=('hip','knee'),shank=('knee','ankle'),foot=('ankle','ball'),toe=('ball','tip'),arm=('shoulder','elbow'),fore=('elbow','wrist')).items():
+            x,y=swing(at_(w)-at_(u));limb[i][K[q]]=x
+            if q!='toe':limb[i][K[q+'_out']]=y*sg
+        x,y,w=euler(np.swapaxes(r[:,TURNS.index('thorax')],1,2)@r[:,TURNS.index(('l' if S=='L' else 'r')+'clavicle')])
+        limb[i][K['collar_pitch']],limb[i][K['collar_yaw']],limb[i][K['collar_roll']]=x,y*sg,w*sg
+        own=(ph-.5*i)%1;mid=(own>1/6)&(own<1/3)
+        for q in('foot','toe'):limb[i][K[q]]-=np.median(limb[i][K[q]][mid])
+    h=.5*(p[:,J['hip_L']]+p[:,J['hip_R']])*k;h[:,1]-=h[:,1].mean()
+    h[:,0]-=np.polyval(np.polyfit(clock,h[:,0],1),clock)
+    T=M_*n;ramp=np.arange(T+1)/T                       # spread the small gap between first and last frame over the run
+    for q in (trunk,*limb):q-=(q[:,[-1]]-q[:,[0]])*ramp
+    for q in(0,1):h[:,q]-=(h[-1,q]-h[0,q])*ramp
+    far=h[-1,2]-h[0,2]
+    stance=np.median([s['scalars']['stance'] for s in run]);half=.5*np.median([s['scalars']['width'] for s in run])*body.leg
+    Q,info=embody(trunk[:,:-1],[q[:,:-1] for q in limb],h[:-1],n,M_,float(np.clip(stance-LATE,.5,.74)),half,far,body)
+    time=clock-clock[0];even=np.arange(int(time[-1]))*time[-1]/int(time[-1]);j=np.interp(even,time,np.arange(T+1))
+    Q=np.concatenate([Q,Q[:1]+[0,0,far]]);lo=np.minimum(j.astype(int),T-1);f=(j-lo)[:,None,None];Q=Q[lo]*(1-f)+Q[lo+1]*f
+    info.update(strides=M_,at=j,mps=far/(time[-1]/FPS));return np.concatenate([Q+[0,0,far*i] for i in range(loops)]),info
 
 def slide(P,info,body=OAKUM):
     """Metres of sole travel per stride while pressed to the ground: ankle, against the rolling sole's own answer, at mid-stance."""

@@ -4,6 +4,7 @@
 #include "Misc/Parse.h"
 #include "TideAudio.h"
 #include "WinderSpring.h"
+#include "WinderGait.h"
 #include "ProceduralMeshComponent.h"
 
 // Each limb rotates around its anatomical joint. Segment origins use centimetres.
@@ -73,7 +74,7 @@ namespace VeyStreet
     constexpr double Centre=.258;
     FFoot Step(const FJobLeg& Leg,const FRoundPose& Pose,const FVector& Offset,
                double Scale,double Phase,double Stride,double Pace,int Side,
-               const FTurnStep& Pivot,double Pause)
+               const FTurnStep& Pivot,double Pause,bool Geared)
     {
         FVector Local(0.,Side*8.29,0.);
         double Heading=0.,Pitch=0.,ToePitch=0.;
@@ -84,14 +85,15 @@ namespace VeyStreet
             const double D=Pose.Travel+(Centre-Phase)*Stride;
             const bool Start=D<-.01;
             const bool End=D+Stride>Leg.Distances.Last()+.01;
-            const double SwingStart=Start?Centre+.5:.59;
+            const double SwingStart=Start?Centre+.5:Geared?WinderGait::Lift0:.59;
             const double SwingEnd=End?Centre+.5:1.;
             double U=FMath::Clamp((Phase-SwingStart)/(SwingEnd-SwingStart),0.,1.);
             // Travel is quadratic under acceleration. Restore a time-like
             // swing on the short first and last steps.
             if(Start)U=FMath::Sqrt(U);
             else if(End)U=1.-FMath::Sqrt(1.-U);
-            const double Blend=U*U*U*(10.+U*(-15.+6.*U));
+            const WinderGait::FSole Sole=WinderGait::Sole(U);
+            const double Blend=Geared?Sole.Across:U*U*U*(10.+U*(-15.+6.*U));
             FPlant Plant=Footprint(Leg,D,8.29*Scale,Side);
             if(U>0.)
             {
@@ -102,16 +104,17 @@ namespace VeyStreet
             const double Lift=FMath::Square(FMath::Sin(UE_PI*U));
             const double Drive=Pace*((Start || End)?.68:1.);
             Local=FRotator(0.,Pose.Yaw,0.).UnrotateVector(Plant.Point-Pose.Base+Offset)/Scale;
-            Local.Y+=Side*1.91*Lift;
-            Local.Z=Drive*Lift*(8.02+1.18*FMath::Sin(UE_PI*U*2.));
+            // A Dryhand's sole goes straight up, across and straight down, level all the way.
+            Local.Y+=Geared?0.:Side*1.91*Lift;
+            Local.Z=Geared?Sole.Lift:Drive*Lift*(8.02+1.18*FMath::Sin(UE_PI*U*2.));
             Heading=FMath::UnwindDegrees(Plant.Yaw-Pose.Yaw);
             // Roll over the heel and then the ball. The independent toe pad
             // lifts only once the supporting foot has left the pavement.
             const double Heel=(D>.01?1.-FMath::SmoothStep(0.,.115,Phase):0.)
                              +(End?0.:FMath::SmoothStep(.59,1.,U));
             const double Push=Start?0.:FMath::SmoothStep(.406,.598,Phase)*(1.-FMath::SmoothStep(.04,.604,U));
-            Pitch=Drive*(12.2*Heel-29.2*Push);
-            ToePitch=Drive*(12.2*Heel-13.5*Push*FMath::SmoothStep(0.,.439,U));
+            Pitch=Geared?0.:Drive*(12.2*Heel-29.2*Push);
+            ToePitch=Geared?0.:Drive*(12.2*Heel-13.5*Push*FMath::SmoothStep(0.,.439,U));
         }
 
         // A conversation can interrupt any phase. Gather the lifted foot
@@ -393,25 +396,30 @@ void ATidePawn::PoseCitizens(float Dt)
         StepPhase[I]=float(A);
         TaskPhase[I]=P.Stationary?float(Cycle):-1.f;
         const double Phase=2.*UE_PI*A;
-        const double Swing=FMath::Cos(Phase)*P.Walk;
-        const double Sway=FMath::Sin(Phase)*P.Walk;
+        // A Dryhand has none of a person's sway, counter-turn or follow-through. Its train sets the trunk and arms.
+        const double Supple=Clockwork?0.:P.Walk,Geared=Clockwork?P.Walk:0.;
+        const auto Gait=WinderGait::Trunk(A,Stride/S);
+        const double Swing=FMath::Cos(Phase)*Supple;
+        const double Sway=FMath::Sin(Phase)*Supple;
         const double Breath=FMath::Sin(Now*(1.633+.097*(I%5))+.17*FMath::Sin(.92*Now));
         // Pelvis advances on the swing side. The sternum and shoulder
         // girdle counter-rotate with a small delay during weight transfer.
-        const double WeightShift=FMath::Sin(Phase-.211)*P.Walk;
+        const double WeightShift=FMath::Sin(Phase-.211)*Supple;
         const double Idle=Now*(.648+.043*(I%4))+.461*FMath::Sin(.407*Now);
         const double Stand=(1.-P.Walk)*(.751*FMath::Sin(Idle)+.249*FMath::Sin(Idle*1.943));
         const double Rock=Pivots[0].Shift;
-        const double Compression=P.Walk*FMath::Square(FMath::Cos(Phase-.143));
-        const FVector Lateral(1.963*Swing+.32*Stand,8.16,-1.041*WeightShift+.505*Stand-.51*Rock);
+        const double Compression=Supple*FMath::Square(FMath::Cos(Phase-.143));
+        const FVector Lateral=FRotator(0,Gait.Yaw*Geared,Gait.Roll*Geared).RotateVector(
+            FVector(1.963*Swing+.32*Stand,8.16,-1.041*WeightShift+.505*Stand-.51*Rock));
         FVector Root(.39*Breath+.487*Sway+.61*Handling,
                      2.656*WeightShift+2.158*Stand+1.283*Rock+.825*Handling,
                      93.086-3.751*Compression*Pace-.271*Stand*Stand-.86*Contact-.55*FMath::Abs(Rock));
+        Root+=Geared*FVector(Gait.X,Gait.Y,Gait.Z);
         FFoot Feet[2];
         for(int32 Row=0;Row<2;++Row)
         {
             Feet[Row]=Step(Leg,Region?P:CurrentRounds[I],Region?FVector::ZeroVector:CrowdOffset[I],S,Row?A:FMath::Fmod(A+.5,1.),
-                           Stride,Pace,Row?1:-1,Pivots[Row],Pause);
+                           Stride,Pace,Row?1:-1,Pivots[Row],Pause,Clockwork);
             const FVector Delta=Feet[Row].Ankle-(Row?Lateral:-Lateral);
             const double FreeReach=86.11*86.11-(Delta-Root).SizeSquared2D();
             const double Ceiling=Delta.Z+FMath::Sqrt(FMath::Max(0.,FreeReach));
@@ -422,9 +430,9 @@ void ATidePawn::PoseCitizens(float Dt)
         const auto Spring=Clockwork?WinderSpring::At(Winders[I].Spring,Winders[I].T):WinderSpring::At(WinderSpring::Running,0.);
         // Everything above the hips leans together when the spring lets go.
         const FQuat Lean=FRotator(-Spring.Slump,Spring.Hum,0).Quaternion();
-        const FQuat Torso=Lean*FRotator(-2.35*P.Walk+.67*Breath-3.45*Handling,
-                                     6.34*Swing+.93*Sway+1.81*Stand+.83*Breath+5.13*Handling+1.97*Rock,
-                                     2.12*WeightShift-.92*Stand-1.73*Contact+1.14*Rock).Quaternion();
+        const FQuat Torso=Lean*FRotator(-2.35*Supple+Gait.Pitch*Geared+.67*Breath-3.45*Handling,
+                                     6.34*Swing+.93*Sway+Gait.Yaw*Geared+1.81*Stand+.83*Breath+5.13*Handling+1.97*Rock,
+                                     2.12*WeightShift+Gait.Roll*Geared-.92*Stand-1.73*Contact+1.14*Rock).Quaternion();
         Put(TEXT("T"),Root,Torso,FVector(.97,FrameWidth,1));
         if(Clockwork)
         {
@@ -584,21 +592,22 @@ void ATidePawn::PoseCitizens(float Dt)
             const double Fine=Handling*FMath::Sin(Cycle*UE_PI*(I%2?8.:6.));
             const double Flick=(I==0 || I==9 || I==7)?9.4*Fine:2.5*Fine;
             const double WorkLoad=Heavy?1.:.39;
-            const double Follow=P.Walk*FMath::Cos(Phase-.39);
-            const double Drift=P.Walk*FMath::Sin(Phase-.52);
+            const double Follow=Supple*FMath::Cos(Phase-.39);
+            const double Drift=Supple*FMath::Sin(Phase-.52);
+            const double Gear=Geared*WinderGait::Arm(A,Side);
             const double Weight=Carry?WorkLoad:0.;
             const FVector Shoulder=Root+Torso.RotateVector(FVector(
                 .59+LiftArm*.83+1.173*Handling-.53*Side*Swing,Side*Width,
                 44.52+.43*Breath+1.81*LiftArm-.91*Weight+.513*Side*WeightShift+.853*Offer));
             // Load on the carrying arm reduces the counter-swing. The elbow
             // follows the changing shoulder direction before the wrist does.
-            const double Pitch=Carry?-3.84-(10.41-4.73*Weight)*Follow+Offer*29.2-2.81*Prepare:
-                -7.63-16.31*Side*Follow+1.78*Breath+LiftArm*20.2+14.*Handling;
+            const double Pitch=Carry?-3.84-(10.41-4.73*Weight)*Follow+(.7-.3*Weight)*Gear+Offer*29.2-2.81*Prepare:
+                -7.63-16.31*Side*Follow+Gear+1.78*Breath+LiftArm*20.2+14.*Handling;
             const double Roll=Carry?-11.48-1.83*Weight+1.17*Drift:-Side*(7.36+LiftArm*5.72);
             FQuat Bicep=Torso*FRotator(Pitch,0,Roll).Quaternion();
             FVector Elbow=Shoulder+Bicep.RotateVector(FVector(0,0,-29.5));
             const double ElbowAngle=Carry?12.2+1.73*Drift+Offer*48.+2.24*Contact:
-                15.12+3.74*Side*Drift+Reach*55.63+Handling*51.76;
+                15.12+3.74*Side*Drift+(WinderGait::ElbowLock-15.12)*Geared+Reach*55.63+Handling*51.76;
             const double Fold=Carry?-4.1-Offer*26.:10.+Reach*24.+22.*Handling;
             FQuat Fore=Bicep*FRotator(ElbowAngle,Fold,Side*5.68).Quaternion();
             FVector Wrist=Elbow+Fore.RotateVector(FVector(0,0,-26.5));

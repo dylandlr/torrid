@@ -2,6 +2,8 @@
 
 Each round the critic is trained afresh on real strides against the walker's newest cast, and joins the critics of the
 last rounds. Then the walker's settings climb (CMA evolution) until those critics and the judge like it better.
+"Real" here means real people's own captured steps put on the same body by the same foot solver (walker.replay), so the critic
+has to find what is wrong with the movement, not that the body is Oakum's. The judge on raw captures keeps a smaller say.
 Only development people are used. The exam people are opened once, by exam.py.
     python selfplay.py ROUNDS OUT.json [START.json]"""
 import json,os,sys,time
@@ -29,31 +31,32 @@ def feel(P,ss):
     return np.array(out)
 
 def _real(a):
-    r,ss=a;P,R=capture.glb(people.path(r),turns=True);return people.person(r),[dict(s,feel=f) for s,f in zip(ss,feel(P,ss))],walker.channels(P,R,ss)
+    r,ss=a;P,R=capture.glb(people.path(r),turns=True);return people.person(r),ss,walker.channels(P,R,ss),[dict(s,clip=r['id']) for s in judged(walker.replay(P,R,ss)[0])]
 def gather(group):
-    """strides and movement channels of a group of people"""
+    """of a group of people: strides as captured, movement channels, strides on our body"""
     rows={r['id']:r for r in people.clips()};jobs={}
     for p,ss in group.items():
         for s in ss:jobs.setdefault(s['clip'],[]).append(s)
-    st,ch={},{}
+    st,ch,on={},{},{}
     with ProcessPoolExecutor(4) as x:
-        for p,s,c in x.map(_real,[(rows[k],v) for k,v in jobs.items()]):st.setdefault(p,[]).extend(s);ch.setdefault(p,[]).extend(c)
-    return st,ch
+        for p,s,c,o in x.map(_real,[(rows[k],v) for k,v in jobs.items()]):st.setdefault(p,[]).extend(s);ch.setdefault(p,[]).extend(c);on.setdefault(p,[]).extend(o)
+    return st,ch,on
 
 # ---- the walker's settings: one number each, 0 = straight from the captures
 KNOBS=[('gain',c,.10) for c in walker.NAMES if c not in('toe','foot_out')]
 KNOBS+=[('add',c,.05) for c in('pelvis_pitch','spine_pitch','chest_pitch','neck_pitch','head_pitch','thigh_out','arm','arm_out','fore','fore_out','foot','toe')]
 KNOBS+=[('shift',c,.012) for c in('thigh','shank','foot','toe','arm','fore','rise','side','surge','pelvis_yaw','pelvis_roll','chest_yaw')]
-KNOBS+=[('how',c,s) for c,s in dict(stance=.02,stance2=.02,width=.1,length=.02,lift=.01,knee=.05,crouch=.006,crouch2=.006,heel=.1,push=.1,
-                                    wobble=.25,uneven=.25,step=.005,tempo=.01,variety=.2).items()]
+KNOBS+=[('how',c,s) for c,s in dict(stance=.02,stance2=.02,width=.1,length=.02,lift=.01,knee=.05,crouch=.003,crouch2=.003,height=.006,give=.3,heel=.1,push=.1,
+                                    wobble=.25,uneven=.25,step=.005,tempo=.01,steady=.15,calm=.05,upright=.2,variety=.2).items()]
 def settings(x,mps):
     g={'gain':{},'add':{},'shift':{},'how':{}}
     for (k,c,s),v in zip(KNOBS,x):g[k][c]=float(np.exp(v*s) if k=='gain' else v*s)
     h=g['how'];f=(mps-1.35)/.4
-    h['stance']+=h.pop('stance2')*f;h['crouch']=.004+abs(.012+h['crouch']+h.pop('crouch2')*f)
+    h['stance']+=h.pop('stance2')*f;h['crouch']=.002+abs(.002+h['crouch']+h.pop('crouch2')*f)
     for n in('width','length','heel','push'):h[n]=float(np.exp(h[n]))
-    for n,b in dict(wobble=.7,uneven=.7,step=.008,tempo=.01).items():h[n]=abs(b+h[n])
-    return g,abs(.8+h.pop('variety'))
+    h['give']=float(np.clip(.5+h['give'],0,1))
+    for n,b in dict(wobble=.45,uneven=1.,step=.008,tempo=.01,steady=.5,calm=.08,upright=.7).items():h[n]=abs(b+h[n])
+    return g,abs(1+h.pop('variety'))
 def walk(crowd,x,mps,seed=None,plain=False,cycles=8,**k):
     g,var=settings(x,mps);z=None
     if plain:g['how'].update(wobble=0.,uneven=0.,step=0.,tempo=0.);seed=None;cycles=4
@@ -101,22 +104,22 @@ ST=None
 def _start(s):
     global ST;ST=s
 def price(a):
-    x,critics,seeds=a;crowd,judge,speeds=ST['crowd'],ST['judge'],ST['speeds'];d,w,sl=[],[],[]
+    x,critics,seeds=a;crowd,judge,speeds=ST['crowd'],ST['judge'],ST['speeds'];d,w,sl,raw=[],[],[],[]
     for v in SPEEDS:
         P,i=walk(crowd,x,v,plain=True);ss=judged(P)
         if not ss:return 99.,{}
-        q=np.median([judge.both(s) for s in ss],0);d.append(q[0]);w.append(q[1]);sl.append(walker.slide(P,i))
+        q=np.median([judge.both(s) for s in ss],0);d.append(q[0]);w.append(q[1]);raw.append(np.median([ST['raw'].of(s) for s in ss]));sl.append(walker.slide(P,i))
     look=Critic(judge);h=[]
     for s in seeds:
         ss=judged(walk(crowd,x,speeds[s%len(speeds)],seed=s)[0])
         if not ss:return 99.,{}
         X=look.see(ss);h.append(np.mean([np.median(c.score(X)) for c in critics]) if critics else 0.)
-    parts=dict(distance=float(np.mean(d)),worst=float(np.mean(w)),critic=float(np.mean(np.minimum(h,1.))),slide=float(max(sl)))
-    return parts['distance']+.3*parts['worst']-.6*parts['critic']+6*max(0,parts['slide']-.03)+.004*float(x@x),parts
+    parts=dict(distance=float(np.mean(d)),worst=float(np.mean(w)),critic=float(np.mean(np.minimum(h,1.))),slide=float(max(sl)),raw=float(np.mean(raw)))
+    return parts['distance']+.3*parts['raw']+.3*parts['worst']-.6*parts['critic']+6*max(0,parts['slide']-.03)+.004*float(x@x),parts
 def cast(a):
     x,seed=a;ss=judged(walk(ST['crowd'],x,ST['speeds'][seed%len(ST['speeds'])],seed=seed)[0]);return seed,ss
 
-def climb(pool,x,critics,rng,gens=40,pop=28,size=.35):
+def climb(pool,x,critics,rng,gens=36,pop=28,size=.35):
     """CMA-ES, all settings together"""
     n=len(x);mu=pop//2;w=np.log(mu+.5)-np.log(np.arange(1,mu+1));w/=w.sum();me=1/(w**2).sum()
     cs=(me+2)/(n+me+5);ds=1+cs+2*max(0,np.sqrt((me-1)/(n+1))-1);cc=(4+me/n)/(n+4+2*me/n);c1=2/((n+1.3)**2+me);cm=min(1-c1,2*(me-2+1/me)/((n+2)**2+me))
@@ -135,12 +138,13 @@ def climb(pool,x,critics,rng,gens=40,pop=28,size=.35):
 
 if __name__=='__main__':
     rounds=int(sys.argv[1]);out=sys.argv[2];rng=np.random.default_rng(7);t0=time.time()
-    dev,_=people.split(people.load());st,ch=gather(dev);judge=Judge(st);crowd=walker.Crowd(ch)
+    dev,_=people.split(people.load());st,ch,on=gather(dev);raw=Judge(st);judge=Judge(on);crowd=walker.Crowd(ch)
     G_=np.sqrt(9.81*walker.OAKUM.leg);speeds=[float(np.clip(np.median([s['scalars']['speed'] for s in ss])*G_,.75,1.85)) for ss in st.values()]
     x=np.zeros(len(KNOBS));log=[]
+    c=np.array(list(judge.crowd(True).values()));print('real people on this body, each judged by the others: middle',np.median(c,0).round(2),'95% under',np.percentile(c,95,axis=0).round(2),flush=True)
     if len(sys.argv)>3:q=json.load(open(sys.argv[3]));x=np.array(q['x']);log=q['log']
-    look=Critic(judge);real={p:look.see(ss) for p,ss in st.items()};critics=[]
-    with ProcessPoolExecutor(4,initializer=_start,initargs=(dict(crowd=crowd,judge=judge,speeds=speeds),)) as pool:
+    look=Critic(judge);real={p:look.see(ss) for p,ss in on.items()};critics=[]
+    with ProcessPoolExecutor(4,initializer=_start,initargs=(dict(raw=raw,crowd=crowd,judge=judge,speeds=speeds),)) as pool:
         for r in range(rounds+1):
             ours={s:look.see(ss) for s,ss in pool.map(cast,[(x,int(s)) for s in rng.integers(1,10**6,54)]) if ss}
             tell=caught(look,real,ours)
