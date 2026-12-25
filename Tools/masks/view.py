@@ -30,6 +30,8 @@ def build(K,helm=False,gear=True,head=True):
         me.polygons.foreach_set('material_index',[names.index(x) for x in q['slot']])
         if 'uv' in q: me.uv_layers.new(name='UVMap').data.foreach_set('uv',np.asarray(q['uv'],'f').ravel())
         me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.update()
+        if len(q.get('sharp',())):
+            ev=np.empty(len(me.edges)*2,'i4'); me.edges.foreach_get('vertices',ev); ev=np.sort(ev.reshape(-1,2),1); n_=len(me.vertices); sk=np.sort(q['sharp'],1); me.edges.foreach_set('use_edge_sharp',np.isin(ev[:,0]*n_+ev[:,1],sk[:,0]*n_+sk[:,1]))
         if 'n' in q: me.normals_split_custom_set(q['n'].tolist())
         o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o); O[n]=o
     return s,P,parts,O

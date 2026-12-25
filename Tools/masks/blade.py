@@ -7,21 +7,21 @@ K=sys.argv[1]; P=pickle.load(open(f'/root/w/wear_{K}.pkl','rb')); G0,TH,ZZ,CY,Z0
 EAR={'oakum':dict(L=(1.70,2.12,159.75,166.2),R=(1.68,2.12,159.6,166.2)),'nerys':dict(L=(1.50,1.97,151.8,157.6),R=(1.50,1.92,151.8,157.2))}[K]
 # outlines as (bearing, height), read off the unrolled mask and face
 if K=='oakum': EDGE=dict(
- lea=[(1.33,164.35),(1.2,164.55),(1.06,164.32),(.92,163.98),(.76,163.72),(.60,163.42),(.45,163.12),(.32,163.08),(.21,163.38),(.11,164.0),(0,164.35)],
- top=[(1.22,164.15),(1.10,163.95),(.97,163.30),(.80,162.78),(.60,162.15),(.40,161.55),(.22,161.12),(.10,161.35),(0,161.85)],
- sup=[(1.335,160.45),(1.2,160.12),(1.0,159.68),(.80,159.25),(.62,158.82),(.50,158.40),(.41,157.82),(.35,157.05),(.32,156.2),(.31,155.2),(.33,153.78)],
- slo=[(1.31,160.05),(1.15,159.36),(1.0,158.78),(.80,158.22),(.62,157.98),(.50,157.90),(.41,157.72),(.35,157.05),(.32,156.2),(.31,155.2),(.33,153.78)],
+ lea=[(1.33,164.95),(1.2,164.85),(1.1,164.52),(1.0,164.12),(.9,163.82),(.8,163.70),(.65,163.72),(.57,163.66),(.5,163.48),(.4,163.18),(.3,163.05),(.25,163.03),(.2,163.10),(.15,163.28),(.1,163.55),(.05,163.8),(0,163.95)],
+ top=[(1.22,164.55),(1.12,164.33),(1.06,163.92),(1.02,163.55),(.97,163.16),(.80,162.70),(.65,162.30),(.50,161.95),(.35,161.56),(.25,161.31),(.17,161.31),(.12,161.47),(.06,161.80),(0,161.97)],
+ sup=[(1.375,160.45),(1.2,159.96),(1.0,159.50),(.80,158.98),(.60,158.56),(.50,158.22),(.44,157.93),(.40,157.60),(.355,157.1),(.33,156.6),(.32,156.1),(.31,155.2),(.31,153.35)],
+ slo=[(1.335,160.32),(1.2,159.68),(1.0,158.86),(.80,158.20),(.60,157.99),(.50,157.90),(.44,157.74),(.40,157.55),(.355,157.1),(.33,156.6),(.32,156.1),(.31,155.2),(.31,153.35)],
  s1=[(1.25,162.15),(1.12,161.75),(.98,161.35),(.80,160.85),(.60,160.25),(.38,159.45),(.18,158.75),(0,158.45)],
- s2=[(1.315,161.75),(1.22,161.15),(1.08,160.75),(.85,160.18),(.62,159.62),(.46,159.0),(.33,158.1),(.20,156.9),(.08,155.9),(0,155.6)],
- low=[(1.335,162.6),(1.36,161.5),(1.32,160.15),(1.2,158.75),(1.0,157.2),(.80,156.0),(.60,154.95),(.33,153.78),(.17,153.2),(0,152.85)])
+ s2=[(1.315,161.45),(1.22,160.95),(1.08,160.52),(.85,159.95),(.62,159.42),(.46,158.8),(.33,157.9),(.20,156.7),(.08,155.7),(0,155.4)],
+ low=[(1.40,162.4),(1.425,161.6),(1.41,160.6),(1.37,159.75),(1.3,158.75),(1.2,157.75),(1.1,157.05),(1.0,156.6),(.80,155.55),(.60,154.6),(.40,153.7),(.31,153.35),(.2,153.03),(.1,152.86),(0,152.74)])
 else: EDGE=dict(
- lea=[(1.11,153.55),(1.0,153.7),(.90,153.62),(.80,153.50),(.68,153.34),(.55,153.16),(.42,152.98),(.30,152.92),(.20,153.12),(.11,153.6),(0,153.95)],
- top=[(1.02,153.35),(.93,153.15),(.82,152.62),(.70,152.25),(.52,151.72),(.36,151.28),(.20,151.02),(.10,151.2),(0,151.6)],
- sup=[(1.125,150.3),(1.0,150.02),(.85,149.72),(.70,149.42),(.54,149.05),(.43,148.72),(.35,148.3),(.30,147.7),(.28,147.0),(.275,146.3),(.29,145.32)],
- slo=[(1.095,149.95),(.97,149.4),(.85,148.95),(.70,148.52),(.54,148.33),(.43,148.28),(.35,148.2),(.30,147.7),(.28,147.0),(.275,146.3),(.29,145.32)],
+ lea=[(1.11,154.0),(1.0,153.95),(.92,153.75),(.80,153.38),(.70,153.06),(.58,152.98),(.48,152.90),(.38,152.68),(.28,152.50),(.22,152.50),(.16,152.68),(.10,152.95),(.05,153.18),(0,153.32)],
+ top=[(1.02,153.72),(.93,153.52),(.88,153.2),(.84,152.75),(.78,152.42),(.65,152.02),(.50,151.64),(.35,151.36),(.24,151.17),(.16,151.17),(.10,151.42),(.05,151.65),(0,151.78)],
+ sup=[(1.135,150.28),(1.0,149.93),(.80,149.48),(.60,149.05),(.50,148.85),(.40,148.55),(.35,148.27),(.31,147.88),(.285,147.4),(.27,146.9),(.262,146.3),(.262,145.35)],
+ slo=[(1.105,150.12),(1.0,149.58),(.90,149.05),(.80,148.78),(.70,148.55),(.60,148.38),(.50,148.33),(.42,148.33),(.35,148.17),(.31,147.84),(.285,147.4),(.27,146.9),(.262,146.3),(.262,145.35)],
  s1=[(1.05,151.6),(.95,151.25),(.84,150.98),(.70,150.65),(.52,150.2),(.33,149.55),(.16,149.0),(0,148.75)],
- s2=[(1.10,151.25),(1.03,150.8),(.92,150.52),(.72,150.12),(.54,149.68),(.40,149.2),(.29,148.5),(.18,147.6),(.07,146.95),(0,146.75)],
- low=[(1.12,152.0),(1.14,151.1),(1.108,150.0),(1.0,148.85),(.85,147.7),(.70,146.9),(.50,146.05),(.29,145.32),(.15,144.95),(0,144.65)])
+ s2=[(1.10,151.05),(1.03,150.7),(.92,150.40),(.72,149.98),(.54,149.52),(.40,149.02),(.29,148.3),(.18,147.4),(.07,146.75),(0,146.55)],
+ low=[(1.17,151.9),(1.19,151.1),(1.165,150.3),(1.12,149.7),(1.0,148.75),(.85,147.6),(.70,146.8),(.50,145.95),(.40,145.6),(.262,145.35),(.15,145.0),(0,144.85)])
 def noear(G,box):
     t,z=np.meshgrid(TH,ZZ,indexing='ij'); a0,a1,z0,z1=box; m=(abs((t-(a0+a1)/2)/((a1-a0)/2+.05))**3+abs((z-(z0+z1)/2)/((z1-z0)/2+.35))**3)<1; F=G.copy(); F[m]=G[~m&(abs(t-a0)<.2)].mean()
     for _ in range(900): F[m]=(.25*(np.roll(F,1,0)+np.roll(F,-1,0)+np.roll(F,1,1)+np.roll(F,-1,1)))[m]
@@ -44,7 +44,7 @@ for sd,sg in(('L',1),('R',-1)):
     def unpol(ro,ph): return roll(-ro*np.cos(np.radians(ph)),ro*np.sin(np.radians(ph)))
     # the steel's surface: the old mask's outside, smoothed on its own half so the centre stays a crisp ridge
     X=q0['co']*[sg,1,1.]; t_=np.arctan2(X[:,0],-(X[:,1]-CY)); F=fill(field(t_,X[:,2],np.hypot(X[:,0],X[:,1]-CY))); F[c0]=F[c0+1:c0+3].mean(0)
-    n_=60; E=np.concatenate([2*F[c0][None]-F[c0+1:c0+n_+1][::-1],F[c0:c0+n_+40]]); E=gaussian_filter(E,(2.6,3.2),mode='nearest'); R0=F.copy(); R0[c0:c0+n_+40]=E[n_:]
+    n_=60; E=np.concatenate([2*F[c0][None]-F[c0+1:c0+n_+1][::-1],F[c0:c0+n_+40]]); E=gaussian_filter(E,(1.1,1.3),mode='nearest'); R0=F.copy(); R0[c0:c0+n_+40]=E[n_:]
     for k in range(1,n_): R0[c0-k]=R0[c0+k]
     tt,zz_=np.meshgrid(TH,ZZ,indexing='ij'); near=smooth((np.hypot((tt-tp)*look(half,np.array([tp]),np.array([hz]))[0],zz_-hz)-1.3)/1.6); far=smooth((tt-tp-.05)/.25); R0=R0*near+(half+.30)*(1-near); R0=np.maximum(R0*(1-far)+(half+.28)*far,gaussian_filter(np.maximum(half,bare),1)+.24)
     lea=gaussian_filter(maximum_filter(bare,(1,1)),(.8,.8),mode=('wrap','nearest')); lea=np.maximum(lea,bare)   # what the leather is pressed against
@@ -55,7 +55,7 @@ for sd,sg in(('L',1),('R',-1)):
     lap=lambda k,v: v+[(-.045,2*v[-1][1]-v[-1][1]+(v[-2][1]-v[-1][1])*.045/v[-2][0])] if sg>0 and k in('lea','top') else v
     C={k:curve(lap(k,v)) for k,v in EDGE.items()}; LEA,TOP,SUP,SLO,LOW=[C[k][0] for k in('lea','top','sup','slo','low')]; rh=C['sup'][1]
     join=smooth((RG-(rh-.25))/.25); SUPm=np.minimum(SUP,LOW); SUPm=SUPm*(1-join)+LOW*join; arm=LOW-np.degrees(.85/np.maximum(RG,.8)); SLm=np.minimum(SLO,LOW); ARM=np.minimum(SLm,np.where(RG<rh*.62,arm,1e9)); SPLIT=[TOP+(SUPm-TOP)*(f*(1-w)+w*np.clip((C[k][0]-TOP)/np.maximum(SUPm-TOP,1),.08,.92)) for k,f in(('s1',.31),('s2',.64)) for w in [smooth((RG-1.0)/.7)]]
-    hair=.012                                    # half the width of the line between two blades
+    hair=0.                                      # half the width of the line between two blades
     dg=lambda w: np.degrees(w/np.maximum(RG,.5))
     BL=[('lea',LEA,TOP+dg(.45)),('m1',TOP,SPLIT[0]-dg(hair)),('m2',SPLIT[0]+dg(hair),SPLIT[1]-dg(hair)),('m3',SPLIT[1]+dg(hair),SUPm-dg(hair)),('ck',ARM+dg(hair),LOW)]
     a0,a1,z0,z1=EAR[sd]; eb=lambda t,z: look(run,np.array([t]),np.array([z]))[0]; zb_=z0+1.2; f_=eb(a0,zb_); k_=eb(a1-.1,zb_); low_=hz-z0
@@ -86,14 +86,13 @@ for sd,sg in(('L',1),('R',-1)):
         elif kind=='gr': r=np.maximum(r-.235,skin+.06); T=.03
         else:
             lip=lambda x,h,w: h*np.exp(-((x-.085)/w)**2)
-            if kind=='m1': r=r+lip(d0,.050,.075)+.02*smooth(1-d0/.35)
-            if kind=='m3': vis=smooth((ro-3.0)/.5)*smooth((rh-1.6-ro)/1.2); r=r+(lip(d1,.045,.07)+.05*smooth(1-d1/.5))*vis+lip(d1,.03,.06)*(1-vis)
-            if kind=='ck':
-                gapd=np.radians(np.interp(ro,RG,SLm-ARM))*ro; r=r-.135*smooth((gapd-d0+.15)/.2)*smooth(gapd/.12); vis=smooth(1-gapd/.2)*smooth((rh-1.6-ro)/1.2); r=r+lip(d0,.040,.07)*vis+lip(d1,.035,.065)
-            r=r+.028*np.exp(-((de-.07)/.06)**2)*(kind!='ck')   # the ridge along the centre
+            if kind=='m1': r=r+lip(d0,.025,.075)+.015*smooth(1-d0/.35)
+            if kind=='m3': vis=smooth((ro-3.0)/.5)*smooth((rh-1.6-ro)/1.2); r=r+lip(d1,.02,.07)*vis
+            if kind=='ck': gapd=np.radians(np.interp(ro,RG,SLm-ARM))*ro; vis=smooth(1-gapd/.2)*smooth((rh-1.6-ro)/1.2)*smooth((ro-3.)/.5); r=r+lip(d0,.02,.07)*vis-.09*smooth((gapd-d0+.15)/.2)*smooth(gapd/.12)
+            r=r+.010*np.exp(-((de-.07)/.06)**2)*(kind!='ck')   # the ridge along the centre
             r=np.maximum(r,skin+.13)
             T=np.minimum(T0,r-skin-.02)
-        rim=.05; T=np.broadcast_to(np.asarray(T,float),r.shape); soft0,soft1=(.3 if kind in('m2','m3') else 1),(.3 if kind in('m1','m2') else 1); drop=np.maximum.reduce([near(d0,rim)*soft0,near(d1,rim)*soft1,near(de,rim)*(kind not in('ck','gr'))])*np.minimum(T*.55,.055)
+        rim=.05; T=np.broadcast_to(np.asarray(T,float),r.shape); soft0,soft1=(0 if kind in('m2','m3') else 1 if kind!='ck' else smooth((ro-3.2)/.4)*smooth((9.6 if K=='oakum' else 7.4)-ro)),(0 if kind in('m1','m2') else 1 if kind!='m3' else smooth((ro-3.2)/.4)*smooth((9.6 if K=='oakum' else 7.4)-ro)); drop=np.maximum.reduce([near(d0,rim)*soft0,near(d1,rim)*soft1,near(de,rim)*(kind not in('ck','gr'))])*np.minimum(T*.55,.055)
         rt=r-drop; rb=r-T+drop*.5
         und=np.arange(na)[::-1][::2] if na%2 else np.r_[np.arange(na)[::-1][::2],0]; und=np.unique(und)[::-1]
         I=np.r_[np.arange(na),und]; top=np.r_[np.ones(na),np.zeros(len(und))].astype(bool)
@@ -169,7 +168,8 @@ for sd,sg in(('L',1),('R',-1)):
         gs=[g]+([gr] if i==4 else []); co=[];ks=[[] for _ in range(KEYS)];FF=[];CC=[];o=0
         for h in gs:
             co.append(h['pos0'].reshape(-1,3)); [ks[n].append(h['keys'][n+1].reshape(-1,3)) for n in range(KEYS)]; FF.append(h['F']+o); o+=len(co[-1])
-        out[g['name']]=dict(co=np.concatenate(co)*S_,faces=np.concatenate(FF),keys={f'Slide_{n+1:02d}':np.concatenate(ks[n])*S_ for n in range(KEYS)},pivot=piv,pivot0=piv,sg=sg)
+        nl=g['ro'].shape[1]; na=int(g['top'].sum()); nq=g['ro'].shape[0]; sh=[(a*nl+b,(a+1)*nl+b) for a in range(nq-1) for b in((0,) if g['kind'] in('m3','ck') else (na-1,) if g['kind']=='m1' else (0,na-1) if g['kind']=='m2' else ())]+([(a*nl+na-1,(a+1)*nl+na-1) for a in range(nq-1)] if g['kind']=='m3' else [])
+        out[g['name']]=dict(sharp=np.array(sh,int).reshape(-1,2),co=np.concatenate(co)*S_,faces=np.concatenate(FF),keys={f'Slide_{n+1:02d}':np.concatenate(ks[n])*S_ for n in range(KEYS)},pivot=piv,pivot0=piv,sg=sg)
     GRID[sd]=[{k:g[k] for k in('name','kind','pos0','top','d0','d1','de','q','a','F','C','ro','ph','Tm')} for g in order]
     cl=np.concatenate([g['pos0'].reshape(-1,3) for g in st]); op=np.concatenate([g['keys'][-1].reshape(-1,3) for g in st]); gp=lambda x: np.hypot(x[:,0],x[:,1]-CY)-look(bare,np.arctan2(x[:,0],-(x[:,1]-CY)),x[:,2])
     l=st[0]; lt=l['pos0'][:,l['top']]; lg=gp(l['pos0'][:,-1]); print('W',K,sd,'edges end',[f'{g["ro"].max():.1f}' for g in st],'centres',np.round(cs),'END %.0f'%END,'| closed min gap %.3f'%gp(cl).min(),'| leather edge outer face to skin mean %.2f max %.2f'%(gp(l['pos0'][:,2]).mean(),gp(l['pos0'][:,2]).max()),'| open outer face mean %.2f max %.2f, closest over slide %.3f'%(gp(op).mean(),gp(op).max(),low),'faces',[len(g['F']) for g in order]); low_all=min(low_all,low)

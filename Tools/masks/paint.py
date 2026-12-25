@@ -20,20 +20,21 @@ def scratches(shape,ppu,ppv,n,seed,L=(.3,2.2),ang=(-.5,.5)):
 def normal(h,su,sv):
     gy,gx=np.gradient(h); nx=-gx/su; ny=gy/sv; n=np.stack([nx,ny,np.ones_like(h)],-1); n/=np.linalg.norm(n,axis=-1)[...,None]; return n
 def srgb(c): c=np.clip(c,0,1); return np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)
-def steel(p,d0,d1,de,top,kind,shape,ppu,ppv,seed):
-    big=fbm(p,3.2,3,0); mid=fbm(p,1.25,3,1,.42); fin=noise(p,.10,2)*.6+noise(p,.05,3)*.4; edge=np.minimum(np.minimum(d0,d1),de); out_=np.minimum(np.minimum(d0 if kind in('m1','ck') else 9,d1 if kind in('m3','ck') else 9),de)
-    c=mix(col(.115,.134,.165),col(.255,.280,.315),sm(.5+.30*big)); c=mix(c,col(.098,.128,.185),sm(.45*fbm(p,2.1,3,2)+.05)*.75)        # blued steel, uneven
-    pat=sm((mid*.75+noise(p,.5,3,3)*.35-.30)/1.3)*.75; near=np.exp(-(np.maximum(edge-.12,0)/.32)**1.5)*sm((edge-.08)/.06)*sm(.55+.35*mid); pat=np.clip(np.maximum(pat,near*.85),0,1); c=mix(c,col(.185,.115,.062),pat*.80)             # brown where hands and rags don't reach
-    burn=sm((noise(p,.8,1,3)*.5+noise(p,.25,2)*.5-.75)/1.0)*(1-pat); c=mix(c,col(.44,.47,.51),burn*.45)
-    c=c*(1+.10*fin[...,None]); rough=.375+.07*mid*.6+.17*pat-.07*burn+.035*fin
-    h=.010*noise(p,1.5,1,3)+.0042*noise(p,.5,2,3)+.0007*fin
-    pv=noise(p,.105,0)+.6*noise(p,.05,1); pit=sm((pv-2.0)/.6)*sm(.6+.5*mid); h=h-.0045*pit; c=mix(c,col(.055,.042,.034),pit*.65); rough=rough+.22*pit
-    s=scratches(shape,ppu,ppv,int(shape[0]*shape[1]/2600),seed); h=h-.0010*s; c=mix(c,col(.36,.39,.43),s*.33); rough=rough+.05*s
-    w=.026+.020*noise(p,.6,3)+.008*noise(p,.12,1); line=sm((w-out_)/.030); lip=sm((.105+.02*mid-abs(out_-.03))/.06)*.38*sm(.25+.6*noise(p,.7,2)); c=mix(c,col(.045,.036,.032),sm((.022-edge)/.02)*(out_>edge+.001)*.8); br=np.clip(np.maximum(line*.92,lip),0,1); c=mix(c,mix(col(.50,.335,.175),col(.72,.56,.36),sm(.5+.5*fin)),br); rough=rough*(1-br)+(.30+.05*fin)*br
-    if kind=='m1':  # where the leather comes out from under the steel
-        pass
-    ao=1-.35*np.exp(-(edge/.05)**2)*(1-br)-.25*pit
-    un=~top; c=np.where(un[...,None],c*.55,c); rough=np.where(un,.5,rough); return c,rough,np.ones_like(rough)*(1-.25*pit),h,ao
+ORG={sd:np.load(f'orig_{sd}.npz')['A'].astype('f4') for sd in 'LR'}; S0,TOPZ,RR=200,166.,8.; CY=-1.5
+from scipy.ndimage import distance_transform_edt
+for sd,A in ORG.items():      # holes of the grille and everything outside take the nearest point of the mask
+    n=distance_transform_edt(A[...,8]<=0,return_distances=False,return_indices=True); EDG=globals().setdefault('LEAF',{}); v=A[...,8]>0; EDG[sd]=TOPZ-(v.argmax(0)+.5)/S0; ORG[sd]=A[tuple(n)]
+    # which part of the shell is metal: all of it but the black rim along the outline and the leather round the pearl
+    rough=sm((gaussian_filter(ORG[sd][...,3],4)-.485)/.06); rimd=distance_transform_edt(v); th=((np.arange(A.shape[1])+.5)/(RR*S0))[None]; zz=(TOPZ-(np.arange(A.shape[0])+.5)/S0)[:,None]
+    globals().setdefault('STEEL',{})[sd]=1-rough*np.maximum(1-sm((rimd-60)/30),sm((th-.98)/.06)*sm((zz-160.6)/.4))
+lin=lambda c: np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
+def orig(sd,t,z): return np.stack([map_coordinates(ORG[sd][...,k],[(TOPZ-z)*S0-.5,np.maximum(t,.003)*RR*S0-.5],order=1,mode='nearest') for k in range(8)],-1)
+def finish(o,shell):
+    "dyl's colours and wear stay; the painted shell becomes metal"
+    c=lin(np.clip(o[...,:3],0,1)); ro,me=o[...,3],o[...,4]; lum=c.mean(-1); st=shell; dark=st*(1-sm((lum-.10)/.25)); c=c*(1+GAIN*dark)[...,None]; m=me*(1-st)+st*np.maximum(me,METAL); r=ro*(1-st)+st*np.clip(ROUGH+(ro-.30)*.45+.05*(1-me)*0,.17,.6); return c,r,m
+GAIN,METAL,ROUGH=[float(x) for x in __import__('os').environ.get('FIN','3.4,1.0,.31').split(',')]
+def framed(n,T,B,N): v=np.stack([(n*T).sum(-1),(n*B).sum(-1),(n*N).sum(-1)],-1); v[...,2]=np.maximum(v[...,2],.15); return v/np.linalg.norm(v,axis=-1)[...,None]
+unit=lambda v: v/np.maximum(np.linalg.norm(v,axis=-1),1e-9)[...,None]
 def leather(p,d0,d1,top,shape,su,sv,s_cm):
     cells=abs(noise(p,.13,0))+.6*abs(noise(p,.07,1)); big=fbm(p,1.6,3,2); mid=fbm(p,.5,3,3); crease=sm((noise(p*np.array([1,1,.35]),.55,1)-.9)/.8)
     h=.0052*np.clip(cells,0,1.5)-.008*crease+.004*mid; c=mix(col(.0125,.0088,.0068),col(.032,.0215,.0150),sm(.45+.35*big)); worn=np.maximum(sm((.07+.03*mid-d0)/.05),sm((mid-1.1)/.9)*.5); c=mix(c,col(.080,.050,.031),worn*.7); c=c*(.72+.28*np.clip(cells,0,1.4))[...,None]; rough=.56+.06*big*.5-.10*worn+.08*(1-np.clip(cells,0,1)); 
@@ -50,10 +51,15 @@ def plate(job):
     p=np.stack([f(g['pos0'][...,k]*[1,1,1][k]) for k in range(3)],-1); p=p*np.array([1 if sd=='L' else -1,1,1],'f4')+(0 if sd=='L' else .0); d0,d1,de=f(g['d0']),f(g['d1']),f(g['de']); top=l<g['top'].sum()-.5
     su=np.maximum(np.linalg.norm(np.gradient(p,axis=1),axis=-1),1e-4); sv=np.maximum(np.linalg.norm(np.gradient(p,axis=0),axis=-1),8e-4); ppu,ppv=1/np.median(su),1/np.median(sv)
     s=np.cumsum(su,1); k=g['kind']
-    if k=='lea': c,r,m,h,ao=leather(p,d0,d1,top,X.shape,su,sv,s)
-    elif k=='gr': c,r,m,h,ao=mesh_(p,s,d0)
-    else: c,r,m,h,ao=steel(p,d0,d1,(de if k!='ck' else np.full_like(de,9)),top,k,X.shape,ppu,ppv,i*7+(sd=='R'))
-    n=normal(h.astype('f4'),su,sv); return (y0,x0),(srgb(c)*255+.5).clip(0,255).astype('u1'),(n*127.5+128).clip(0,255).astype('u1'),(np.stack([ao,np.clip(r,.12,1),m],-1)*255+.5).clip(0,255).astype('u1')
+    if k=='gr':
+        c,r,m,h,ao=mesh_(p,s*.68,d0*.68); c=c*np.array([.75,.95,1.3],'f4'); n=normal(h.astype('f4'),su,sv)
+    else:
+        G=g['pos0']; nt=int(g['top'].sum()); Tq=np.gradient(G[:,:nt],axis=0); Tl=np.gradient(G[:,:nt],axis=1); Nv=unit(np.cross(unit(Tq),unit(Tl))); Nv*=np.sign((Nv*(G[:,:nt]-[0,CY,0])*[1,1,0]).sum(-1).mean()); lt=np.clip(l,0,nt-1.001); f2=lambda A: np.stack([map_coordinates(A[...,k_],[q,lt],order=1,mode='nearest') for k_ in range(3)],-1); N=unit(f2(Nv)); pc=f2(G); T=f2(unit(Tq)); T=unit(T-N*(T*N).sum(-1)[...,None]); L_=f2(unit(Tl)); B=-unit(L_-N*(L_*N).sum(-1)[...,None]-T*(L_*T).sum(-1)[...,None])
+        t,z=np.arctan2(pc[...,0],-(pc[...,1]-CY)),pc[...,2]
+        if k=='lea':
+            t=np.where(t<.07,.14-np.clip(t,-.05,.07),t); t=np.where(t>.88,1.76-t,t); a=np.clip(d0/np.maximum(d0+d1-.45,.3),0,.97); lf=np.interp(np.maximum(t,0),(np.arange(len(LEAF[sd]))+.5)/(RR*S0),LEAF[sd]); tz=np.interp(np.maximum(t,0),[0,.06,.12,.17,.25,.35,.5,.65,.8,.97,1.02,1.06,1.12,1.22],[161.97,161.80,161.47,161.31,161.31,161.56,161.95,162.30,162.70,163.16,163.55,163.92,164.33,164.55]); z=lf-.012-a*np.maximum(lf-tz-.03,.05); zl=tz+.13; z=np.where(z<zl,zl+.22+(zl-z),z)
+        o=orig(sd,t,z); c,r,m=finish(o,0. if k=='lea' else map_coordinates(STEEL[sd],[(TOPZ-z)*S0-.5,np.maximum(t,.003)*RR*S0-.5],order=1,mode='nearest')); n=framed(unit(o[...,5:8]),T,B,N); w_=~top; c=np.where(w_[...,None],c*.45,c); r=np.where(w_,.5,r); n=np.where(w_[...,None],np.array([0,0,1.]),n); ao=np.ones_like(r)
+    return (y0,x0),(srgb(c)*255+.5).clip(0,255).astype('u1'),(n*127.5+128).clip(0,255).astype('u1'),(np.stack([ao,np.clip(r,.12,1),m],-1)*255+.5).clip(0,255).astype('u1')
 def compose(size,parts,base,name):
     W,H=size; B=np.zeros((H,W,3),'u1')+np.array(base,'u1'); N=np.zeros((H,W,3),'u1')+np.array([128,128,255],'u1'); O=np.zeros((H,W,3),'u1')+np.array([255,110,255],'u1')
     for (y,x),b,n,o in parts:
@@ -64,7 +70,7 @@ def kit():
     enc=lambda pos,c,r,m,h,ao,s: out.append((pos,(srgb(c)*255+.5).clip(0,255).astype('u1'),(normal(h.astype('f4'),s,s)*127.5+128).clip(0,255).astype('u1'),(np.stack([ao,np.clip(r,.06,1),m],-1)*255+.5).clip(0,255).astype('u1')))
     def hide(P2,W,c0,c1,s_cm,holes=()):
         p=np.stack([P2[...,0],P2[...,1],0*P2[...,0]],-1).astype('f4'); cells=abs(noise(p,.12,0))+.6*abs(noise(p,.06,1)); big=fbm(p,2.4,3,2); mid=fbm(p,.55,3,3); cr=sm((noise(p*np.array([.8,.25,1]),.35,1)-1.0)/.8); e=np.minimum(c0,c1)
-        h=.0050*np.clip(cells,0,1.5)-.010*cr+.004*mid; c=mix(col(.0145,.0095,.0066),col(.040,.0250,.0160),sm(.45+.38*big)); worn=np.maximum(sm((.055+.025*mid-abs(e-.02))/.05),sm((mid-1.0)/.8)*.55); c=mix(c,col(.095,.058,.034),worn*.75)*(.70+.30*np.clip(cells,0,1.4))[...,None]; r=.53+.05*big*.5-.10*worn+.08*(1-np.clip(cells,0,1))
+        h=.0050*np.clip(cells,0,1.5)-.010*cr+.004*mid; c=mix(col(.0135,.0140,.0145),col(.032,.033,.034),sm(.45+.38*big)); worn=np.maximum(sm((.055+.025*mid-abs(e-.02))/.05),sm((mid-1.0)/.8)*.55); c=mix(c,col(.105,.080,.052),worn*.65)*(.70+.30*np.clip(cells,0,1.4))[...,None]; r=.53+.05*big*.5-.10*worn+.08*(1-np.clip(cells,0,1))
         gr=np.exp(-((e-.13)/.045)**2); h=h-.012*gr; c=c*(1-.30*gr)[...,None]; h=h-.012*np.exp(-((e-.215)/.014)**2)
         for q in holes: d=np.hypot(P2[...,0]-q,(c0-c1)/2); k=sm((.085-d)/.02); c=mix(c,col(.004,.003,.003),k); h=h-.05*k+.012*np.exp(-((d-.12)/.03)**2); r=r*(1-k)+.9*k
         return c,r,np.zeros_like(r),h,1-.3*gr
@@ -75,7 +81,12 @@ def kit():
     x,y,s=D['patch']['AMBER']; Xp,Yp=np.meshgrid(np.linspace(-1.03,1.03,s),np.linspace(-1.03,1.03,s)); rr=np.hypot(Xp,Yp); p=np.stack([Xp,Yp,0*Xp],-1).astype('f4'); lvl=.10+.012*np.sin(Xp*5); liq=sm((Yp-lvl)/.02); glow=np.exp(-((Xp*.9)**2+(Yp-.55)**2)/.22); cl=mix(col(.30,.075,.006),col(.95,.40,.045),np.clip(glow*1.05,0,1)); cu=mix(col(.075,.040,.014),col(.21,.125,.050),np.clip(np.exp(-((Xp+.3)**2+(Yp+.45)**2)/.12)+.3*sm(Yp+.3),0,1)); c=mix(cu,cl,liq); men=np.exp(-((Yp-lvl)/.022)**2); c=mix(c,col(1.,.62,.20),men*.75*(rr<.93)); 
     for bx,by,br in((-.35,.32,.035),(-.28,.42,.022),(.22,.27,.028),(.42,.5,.018),(.05,.62,.02)): d=np.hypot(Xp-bx,Yp-by); c=mix(c,col(1,.72,.32),np.exp(-((d-br)/.010)**2)*.6)
     c=c*(1-.80*sm((rr-.70)/.28))[...,None]; enc((y,x),c,np.full_like(rr,.075),np.zeros_like(rr),0*rr,np.ones_like(rr),.01)
-    x,y,s=D['patch']['THREAD']; Xp,Yp=np.meshgrid(np.arange(s),np.arange(s)); tw=.5+.5*np.sin((Xp*.9+Yp*1.1)/3.1); c=col(.100,.062,.035)*(.6+.55*tw)[...,None]; enc((y,x),c,np.full(tw.shape,.75),np.zeros(tw.shape),.004*tw,.7+.3*tw,1/PX)
+    TD=pickle.load(open('tide_oakum.pkl','rb'))
+    for sd in 'LR':
+        x,y,s=D['patch']['PEARL'][sd]; hg=TD['hinge'][sd]; mir=np.array([1 if sd=='L' else -1,1,1]); c0,ax=hg['c']*mir,hg['ax']*mir; up=np.array([0,0,1.])-ax*ax[2]; up/=np.linalg.norm(up); fw=np.cross(ax,up); fw*=-np.sign(fw[1]); k=1.355/.97*2/s; Xp,Yp=np.meshgrid((np.arange(s)+.5-s/2)*k,-(np.arange(s)+.5-s/2)*k); q=c0+Xp[...,None]*fw+Yp[...,None]*up; R8=map_coordinates
+        for _ in range(3): t=np.arctan2(q[...,0],-(q[...,1]-CY)); rr=R8(ORG[sd][...,8],[(TOPZ-q[...,2])*S0-.5,t*RR*S0-.5],order=1,mode='nearest'); hh=((np.stack([rr*np.sin(t),CY-rr*np.cos(t),q[...,2]],-1)-c0)@ax); q=c0+Xp[...,None]*fw+Yp[...,None]*up+hh[...,None]*ax
+        o=orig(sd,t,q[...,2]); hs=gaussian_filter(hh,2.5); gy,gx=np.gradient(hs,k); N=unit(-gx[...,None]*fw+gy[...,None]*up+ax); T=unit(fw-N*(N@fw)[...,None]); B=unit(up-N*(N@up)[...,None]-T*(T@up)[...,None]); n=framed(unit(o[...,5:8]),T,B,N); w=sm((.86-np.hypot(Xp,Yp))/.08)[...,None]; n=unit(n*(1-w)+np.array([0,0,1.])*w); md=np.hypot(Xp,Yp)<.7; o[...,3:5]=o[...,3:5]*(1-w)+np.median(o[md][:,3:5],0)*w; c=lin(np.clip(o[...,:3],0,1)); out.append(((y,x),(srgb(c)*255+.5).clip(0,255).astype('u1'),(n*127.5+128).clip(0,255).astype('u1'),(np.stack([np.ones((s,s)),np.clip(o[...,3],.08,1),o[...,4]],-1)*255+.5).clip(0,255).astype('u1')))
+    x,y,s=D['patch']['THREAD']; Xp,Yp=np.meshgrid(np.arange(s),np.arange(s)); tw=.5+.5*np.sin((Xp*.9+Yp*1.1)/3.1); c=col(.230,.150,.080)*(.6+.55*tw)[...,None]; enc((y,x),c,np.full(tw.shape,.75),np.zeros(tw.shape),.004*tw,.7+.3*tw,1/PX)
     x,y,s=D['patch']['DARK']; Xp,Yp=np.meshgrid(np.arange(s)/PX,np.arange(s)/PX); c,r,m,h,ao=hide(np.stack([Xp,Yp+9],-1),1.,np.full_like(Xp,9),np.full_like(Xp,9),Xp); enc((y,x),c,r,m,h,ao,1/PX)
     compose((4096,2048),out,(38,28,22),'T_BlacktideStrap')
 if __name__=='__main__':

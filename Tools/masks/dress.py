@@ -4,7 +4,7 @@ from scipy.ndimage import gaussian_filter,maximum_filter,gaussian_filter1d,dista
 from scipy.interpolate import CubicSpline,PchipInterpolator
 K=sys.argv[1]; P=pickle.load(open(f'tide_{K}.pkl','rb')); GR=pickle.load(open(f'grid_{K}.pkl','rb')); G,TH,ZZ,CY,Z0=[P[k] for k in('G','TH','ZZ','CY','Z0')]; dth=np.radians(1.5)
 STEEL,KIT='Blacktide | Weathered steel, leather and amber','Blacktide | Strap, brass and amber'
-P['parts']={k:v for k,v in P['parts'].items() if k.startswith('Plate_')}
+P['parts']={k:v for k,v in P['parts'].items() if k.startswith('Plate_')}; WEAR=pickle.load(open(f'wear_{K}.pkl','rb'))
 # ---------- sheet 1: one straight strip for every plate, the same for both heads
 UVF='uv_plates.pkl'
 if K=='oakum':
@@ -33,6 +33,7 @@ for n,q in P['parts'].items():
     qf=np.array([len(set(f)) for f in q['faces']]); assert (qf==4).all()
 # ---------- sheet 2 (4096 x 2048): strap strips, then square patches
 SW,SH=4096,2048; PX=190.
+PEARL=dict(L=(1800,1050,900),R=(2720,1050,900))
 BRASS,AMBER,THREAD,DARK=(16,1040,980),(1040,1040,480),(1560,1040,200),(1560,1280,200)
 class Mesh:
     def __init__(s): s.v=[];s.f=[];s.uv=[];s.k=0
@@ -75,22 +76,23 @@ for sd in 'LR':
         n0=np.cross(o[1][0]-o[0][0],o[0][1]-o[0][0]); 
         if np.dot(n0,o[0][0]-(c+ax*np.dot(o[0][0]-c,ax)))<0: o=[x[::-1] for x in o]
         loft(M,o,BRASS,seed=seed,caps=caps)
-    m=Mesh(); lathe(m,[(1.00,-.16),(1.035,-.10),(1.035,-.02),(1.01,.035),(.965,.065),(.915,.055),(.885,.02),(.865,.005),(.845,.02),(.825,.075),(.79,.105),(.745,.11),(.71,.09),(.69,.04),(.685,-.08)],1 if sd=='L' else 2,.012)
-    for k in range(4):     # four small screws on the ring, so its turning can be seen
-        an=np.pi/4+k*np.pi/2; cc=c+ax*(hb+.055*sc)+.94*sc*(np.cos(an)*up+np.sin(an)*fw); t=np.linspace(0,2*np.pi,11)[:-1]; rg=[cc+ax*z*sc+r*sc*(np.cos(t)[:,None]*up+np.sin(t)[:,None]*fw) for r,z in((.052,-.03),(.052,.015),(.040,.030),(.012,.034))]; n0=np.cross(rg[1][0]-rg[0][0],rg[0][1]-rg[0][0]); rg=rg if np.dot(n0,rg[0][0]-cc)>0 else [x[::-1] for x in rg]; loft(m,rg,BRASS,seed=k+3)
-    P['parts']['Temple_'+sd]=m.part(pivot=c,pivot0=c)
-    m=Mesh(); R_=.70*sc; rows=[(R_*np.cos(b),(-.02+.27*np.sin(b))*sc) for b in np.linspace(0,np.pi/2*.985,11)]; rg=[e(r,hb+z) for r,z in rows]; x0,y0,s0=AMBER; pl=lambda p: (x0+s0/2+np.dot(p-c,fw)/R_*s0*.485,y0+s0/2-np.dot(p-c,up)/R_*s0*.485)
-    n0=np.cross(rg[1][0]-rg[0][0],rg[0][1]-rg[0][0]); rg=rg if np.dot(n0,rg[0][0]-c-ax*hb)>0 else [x[::-1] for x in rg]
-    A_=np.array(rg); loft(m,rg,AMBER,uvs=lambda i,j: pl(A_[i,j%72]))
-    m.uv[-72:]=[pl(p) for p in (A_[-1] if True else 0)][::-1] if False else m.uv[-72:]
-    lathe(m,[(.62,-hb/sc+.02),(.62,-.30),(.60,-.20),(.60,-.06)],5)            # the post the plates turn on
-    # small plate under the ring, down to a rivet
-    a2=np.array([.0,-1.42])*sc; t=np.linspace(0,2*np.pi,73)[:-1]; big=np.stack([np.cos(t)*1.075,np.sin(t)*1.075],1)*sc; sma=a2+np.stack([np.cos(t),np.sin(t)],1)*.27*sc
-    from scipy.spatial import ConvexHull
-    pts=np.r_[big,sma]; pts=pts[ConvexHull(pts).vertices]; d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[pts,pts[:1]],axis=0),axis=1))]; g_=np.linspace(0,d[-1],73)[:-1]; pts=np.stack([np.interp(g_,d,np.r_[pts[:,i],pts[0,i]]) for i in(0,1)],1); neck=np.clip((-pts[:,1]-.45*sc)/(.75*sc),0,1); pts[:,0]*=1-.30*np.sin(np.pi*neck)
-    cen=pts.mean(0); pr=[(1.,-.17),(1.,-.10),(.985,-.075),(.95,-.065),(.4,-.065)]; to=lambda q,z: c+ax*(hb+z*sc)+q[:,:1]*fw+q[:,1:]*up; bend=lambda q: 0
-    rg=[to(cen+(pts-cen)*k,z) for k,z in pr]; n0=np.cross(rg[1][0]-rg[0][0],rg[0][1]-rg[0][0]); rg=rg if np.dot(n0,rg[0][0]-to(cen[None],0)[0])>0 else [x[::-1] for x in rg]; loft(m,rg,BRASS,seed=6,caps=False)
-    cc=to(a2[None],0)[0]; t=np.linspace(0,2*np.pi,25)[:-1]; rg=[cc+ax*z*sc+r*sc*(np.cos(t)[:,None]*up+np.sin(t)[:,None]*fw) for r,z in((.20,-.07),(.20,-.035),(.185,-.02),(.15,-.015),(.145,.02),(.12,.055),(.07,.08),(.02,.088))]; n0=np.cross(rg[1][0]-rg[0][0],rg[0][1]-rg[0][0]); rg=rg if np.dot(n0,rg[0][0]-cc)>0 else [x[::-1] for x in rg]; loft(m,rg,BRASS,seed=7)
+    # dyl's own pearl and ring, cut from the fitted original and set over the plates
+    m=Mesh(); lathe(m,[(.62,-hb/sc+.02),(.62,-.30),(.60,-.20),(.60,-.06)],5); P['parts']['Temple_'+sd]=m.part(pivot=c,pivot0=c)      # the post the plates turn on
+    W0=WEAR['parts']['Faceplate_'+sd]; V=W0['co']; F=np.array(W0['faces']); D_=V-c; hh=D_@ax; u_,v_=D_@fw,D_@up; r_=np.hypot(u_,v_); RP=1.355 if K=='oakum' else 1.155; ok=(r_<RP)&(hh>-1.); T_=F[ok[F].all(1)]; n_=np.cross(V[T_[:,1]]-V[T_[:,0]],V[T_[:,2]]-V[T_[:,0]]); T_=T_[((n_@ax)>-.2*np.linalg.norm(n_,axis=1))|((r_[T_].max(1)<.8)&(hh[T_].min(1)>np.percentile(hh[ok&(r_<.8)],60)-.45))]
+    import collections; par=np.arange(len(V))
+    def root(x):
+        while par[x]!=x: par[x]=par[par[x]]; x=par[x]
+        return x
+    key=np.unique(np.round(V,4),axis=0,return_inverse=True)[1].ravel(); first={}; 
+    for x in np.unique(T_): first.setdefault(key[x],x)
+    wel=lambda x: first[key[x]]; T_=np.array([[wel(x) for x in t] for t in T_]); T_=T_[(T_[:,0]!=T_[:,1])&(T_[:,1]!=T_[:,2])&(T_[:,0]!=T_[:,2])]
+    for t in T_: par[root(t[0])]=root(t[1]); par[root(t[1])]=root(t[2])
+    lab=np.array([root(t[0]) for t in T_]); T_=T_[lab==collections.Counter(lab).most_common(1)[0][0]]
+    ids=np.unique(T_); re_=np.full(len(V),-1); re_[ids]=np.arange(len(ids)); T_=re_[T_]; X=V[ids]; u1,v1,h1=u_[ids],v_[ids],hh[ids]; r1=np.hypot(u1,v1); base_=np.median(h1[r1>RP*.93]); h1=h1-base_+hb+.035
+    E_=collections.Counter(tuple(sorted(e)) for t in T_.tolist() for e in((t[0],t[1]),(t[1],t[2]),(t[2],t[0]))); rim=sorted({x for e,k in E_.items() if k==1 for x in e if r1[x]>RP*.8}); k_=RP/np.maximum(r1[rim],1e-6); u1[rim]*=k_; v1[rim]*=k_; h1[rim]=hb+.0
+    X=c+h1[:,None]*ax+u1[:,None]*fw+v1[:,None]*up; x0,y0,s0=PEARL[sd]; pu=lambda t: (x0+s0/2+u1[t]/RP*s0*.485,y0+s0/2-v1[t]/RP*s0*.485); m=Mesh(); m.add(X,T_.tolist(),[[pu(x) for x in t] for t in T_])
+    rg=[e(RP/1.,hb+z) for z in(-.34,-.12,.012)]; n0=np.cross(rg[1][0]-rg[0][0],rg[0][1]-rg[0][0]); rg=rg if np.dot(n0,rg[0][0]-c-ax*hb)>0 else [x[::-1] for x in rg]; loft(m,rg,BRASS,seed=2,caps=False)
+    print('W pearl',K,sd,len(T_),'triangles, ring radius %.2f, dome stands %.2f above it, off centre by %.2f %.2f'%(RP,np.percentile(h1[r1<.6],95)-hb,u1[h1>np.percentile(h1,97)].mean(),v1[h1>np.percentile(h1,97)].mean()))
     P['parts']['Anchor_'+sd]=m.part(pivot=c,pivot0=c)
 # ---------- the strap
 WAY={'oakum':[(1.38,165.05),(1.52,166.1),(1.70,166.95),(1.95,167.35),(2.3,167.1),(2.7,166.45),(3.1416,166.1)],'nerys':[(1.17,154.6),(1.31,156.1),(1.47,157.5),(1.72,158.45),(2.1,158.3),(2.6,157.35),(3.1416,156.8)]}[K]; W=1.22*sc
@@ -109,11 +111,12 @@ RI=RegularGridInterpolator((sg,cg),RR,bounds_error=False,fill_value=None)
 def on(s,cr,h):
     s,cr,h=np.broadcast_arrays(np.asarray(s,float),np.asarray(cr,float),np.asarray(h,float)); t,z,*_=rawr(s,cr); r=RI(np.stack([np.clip(s,0,LEN),np.clip(cr/W,-.5,.5)],-1)); return pt(t,z,r+h)
 TK=.17*sc; ST={}
+wf=lambda s: 1+.42*(sm((3.1*sc-s)/1.5)+sm((3.1*sc-(LEN-s))/1.5))
 def strip(M,s0,s1,lift,row,point=False,name=''):
     n=int((s1-s0)/.11); s=np.linspace(s0,s1,n) if not callable(lift) or True else 0; w=np.full(n,W/2); 
     if point: e=np.clip((s1-s)/(.62*W),0,1); w=W/2*np.sqrt(np.clip(1-(1-e)**2.2,.02,1))
     e2=np.clip((s-s0)/.05,0,1); prof=[(-1.,.35),(-.985,.72),(-.95,.93),(-.88,1.),(-.6,1.03),(-.3,1.04),(0,1.04),(.3,1.04),(.6,1.03),(.88,1.),(.95,.93),(.985,.72),(1.,.35),(.98,.06),(.9,0),(.3,0),(-.3,0),(-.9,0),(-.98,.06)]
-    L_=lift(s) if callable(lift) else np.full(n,lift); rg=np.stack([on(s,a*w,L_+h*TK) for a,h in prof],1); g=np.r_[0,np.cumsum(np.linalg.norm(np.roll(rg,-1,1)-rg,axis=2)[n//3])]; g=np.where(np.arange(len(g))>13,g[13]+(g-g[13])*.35,g); ST[name]=dict(s0=s0,s1=s1,row=row,g=g,W=W,n=n); f=lambda i,j: (16+(s[min(i,n-1)]-s0)*PX*.95,row+8+g[j]*PX)
+    L_=lift(s) if callable(lift) else np.full(n,lift); rg=np.stack([on(s,a*w*wf(s),L_+h*TK) for a,h in prof],1); g=np.r_[0,np.cumsum(np.linalg.norm(np.roll(rg,-1,1)-rg,axis=2)[n//3])]; g=np.where(np.arange(len(g))>13,g[13]+(g-g[13])*.35,g); ST[name]=dict(s0=s0,s1=s1,row=row,g=g,W=W,n=n); f=lambda i,j: (16+(s[min(i,n-1)]-s0)*PX*.95,row+8+g[j]*PX)
     loft(M,rg[:,::-1] if False else rg,DARK,uvs=f); return s
 def orient(M):
     "each added shell outwards, by its signed volume"
@@ -125,9 +128,9 @@ def orient(M):
     for f in F:
         u=M.uv[o:o+len(f)]; o+=len(f); fl=vol[lab[f[0]]]<0; nf.append(tuple(f[::-1]) if fl else f); uv+=u[::-1] if fl else u
     M.f,M.uv=nf,uv; return M
-def stitch(M,s0,s1,cr,lift,seed):
+def stitch(M,s0,s1,cr0,lift,seed):
     for k,a in enumerate(np.arange(s0,s1,.36*sc)):
-        s=np.array([a,a+.05,a+.13,a+.21,a+.26])*1.; h=np.array([-.01,.022,.03,.022,-.01])*sc; r=np.array([.010,.020,.022,.020,.010])*sc; L_=lift(s) if callable(lift) else lift; t=np.linspace(0,2*np.pi,7)[:-1]; c0=on(s,cr,L_+TK+h); u=on(s,cr,L_+TK+h+.1)-c0; u/=np.linalg.norm(u,axis=1)[:,None]; v=on(s,cr+.1,L_+TK+h)-c0; v-=(v*u).sum(1)[:,None]*u; v/=np.linalg.norm(v,axis=1)[:,None]; loft(M,np.stack([c0+r[:,None]*(np.cos(x)*u*.8+np.sin(x)*v) for x in t],1),THREAD,seed=k+seed)
+        s=np.array([a,a+.05,a+.13,a+.21,a+.26])*1.; cr=np.sign(cr0)*(abs(cr0)+W/2*(wf(a)-1)); h=np.array([-.01,.022,.03,.022,-.01])*sc; r=np.array([.010,.020,.022,.020,.010])*sc; L_=lift(s) if callable(lift) else lift; t=np.linspace(0,2*np.pi,7)[:-1]; c0=on(s,cr,L_+TK+h); u=on(s,cr,L_+TK+h+.1)-c0; u/=np.linalg.norm(u,axis=1)[:,None]; v=on(s,cr+.1,L_+TK+h)-c0; v-=(v*u).sum(1)[:,None]*u; v/=np.linalg.norm(v,axis=1)[:,None]; loft(M,np.stack([c0+r[:,None]*(np.cos(x)*u*.8+np.sin(x)*v) for x in t],1),THREAD,seed=k+seed)
 def stud(M,s,cr,h,size,seed,washer=True):
     c0=on([s],cr,h)[0]; u=on([s],cr,h+.2)[0]-c0; u/=np.linalg.norm(u); a=on([s+.1],cr,h)[0]-c0; a-=u*np.dot(a,u); a/=np.linalg.norm(a); b=np.cross(u,a); t=np.linspace(0,2*np.pi,29)[:-1]; k=size*sc; pr=([(1.45,-.06),(1.45,.04),(1.38,.09),(1.22,.10),(1.08,.07)] if washer else [])+[(1.0,.04),(1.0,.16),(.94,.30),(.80,.44),(.58,.55),(.30,.62),(.04,.64)]; loft(M,[c0+u*z*k+r*k*(np.cos(t)[:,None]*a+np.sin(t)[:,None]*b) for r,z in pr],BRASS,seed=seed)
 def bar(M,pts,rad,seed,closed=False,k=12,flat=1.):
@@ -153,7 +156,7 @@ for s in(1.42*sc+.25,LEN-1.42*sc-.25): stud(m,s,0,TK,.155,int(s*7)%9)
 for s in(2.35*sc+.25,LEN-2.35*sc-.25): stud(m,s,0,TK,.125,int(s*5)%9)
 stud(m,mid+1.65*sc,0,TK,.10,4)
 P['parts']['Buckle']=orient(m).part(bare=True)
-ST['mid']=mid; ST['LEN']=LEN; ST['holes']=[mid-.62*sc-.35-k*.62*sc for k in range(-0,5)]; pickle.dump(dict(ST=ST,PX=PX,sc=sc,patch=dict(BRASS=BRASS,AMBER=AMBER,THREAD=THREAD,DARK=DARK)),open(f'kit_{K}.pkl','wb'))
+ST['mid']=mid; ST['LEN']=LEN; ST['holes']=[mid-.62*sc-.35-k*.62*sc for k in range(-0,5)]; pickle.dump(dict(ST=ST,PX=PX,sc=sc,patch=dict(PEARL=PEARL,BRASS=BRASS,AMBER=AMBER,THREAD=THREAD,DARK=DARK)),open(f'kit_{K}.pkl','wb'))
 V=P['parts']['Strap']['co']; t=np.arctan2(V[:,0],-(V[:,1]-CY)); gp=np.hypot(V[:,0],V[:,1]-CY)-look(SK,t,V[:,2]); print('W strap',K,'length %.1f'%LEN,'gap to head and hair: min %.3f median %.2f 95%% %.2f max %.2f'%(gp.min(),np.median(gp),np.percentile(gp,95),gp.max()))
 for q in P['parts'].values(): q.setdefault('pivot',P['hinge']['L']['c']*[0,1,1]); q['faces']=[tuple(int(x) for x in f) for f in q['faces']]
 pickle.dump(P,open(f'tide_{K}.pkl','wb')); g=f'gear_{K}.pkl'
