@@ -70,3 +70,5 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 - The oil shop's bay starts above its sign. The Playhouse sign stands in front of its columns.
 - Tea room lamps: 2300 for the first, 1150 for the others.
 - Known: view 15 (Court) has a blank panel over its left third, in both versions.
+- Kerbs near the lane lose the tiled granite and go grey. The dispensary, tap and tap house colours are darker, because
+  the game's grade pushes mid greens to lime. The Playhouse sign is larger.

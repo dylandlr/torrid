@@ -910,7 +910,7 @@ static void LaneMeter(const FLaneHouse& H)
 static void LaneDose(const FLaneHouse& H)
 {
     const FLaneWall W=H.On(0);const double G=4.2,T=G+.1+3.6*2.;
-    W.Bar(-3.8,-3.5,0,G,-.9,.09,0x2F5A4E,2);W.Bar(3.5,3.8,0,G,-.9,.09,0x2F5A4E,2);
+    W.Bar(-3.8,-3.5,0,G,-.9,.09,0x2B443F,2);W.Bar(3.5,3.8,0,G,-.9,.09,0x2B443F,2);
     W.Front(-3.5,3.5,G,-1.6,1.4,H.L.Number,0x23443F);
     W.Board(-3.7,3.7,G,.56,TEXT("DISPENSARY"),0x1B2F2C,0xBFD0B4);
     TArray<FLaneHole> Holes;
@@ -963,7 +963,7 @@ static void LaneSpout(const FLaneHouse& H)
         if(S==0)
         {
             // The tap: a tiled niche, a locked wheel, a trough and a cup measure.
-            W.Jambs(Holes[0],-.55,0,0x2F5A4E,2);W.Face(-.8,.8,0,2.9,-.55,0x2F5A4E,2);
+            W.Jambs(Holes[0],-.55,0,0x274039,2);W.Face(-.8,.8,0,2.9,-.55,0x274039,2);
             W.Bar(-.72,.72,0,.62,-.55,.34,H.C.Trim);W.Bar(-.6,.6,.62,.66,-.4,.24,0x1C2A2B,2);
             W.Tube(W.F.V(0,1.25,-.55),W.F.V(0,1.25,-.12),.07,FLaneWall::Copper,1);W.Tube(W.F.V(0,1.27,-.14),W.F.V(0,1.,-.14),.055,FLaneWall::Copper,1);
             W.Tube(W.F.V(0,1.72,-.5),W.F.V(0,1.72,-.42),.24,0x7C2F24,1,12);
@@ -1016,7 +1016,7 @@ static void LanePlayhouse(const FLaneHouse& H)
         W.Bar(D.X0-.42,D.X0-.05,0,G-.4,0,.3,H.C.Trim);
     }
     W.Bar(A-.42,A,0,G-.4,0,.3,H.C.Trim);
-    W.Bar(-A,A,5.02,5.54,0,.36,0x6E2A22,4);W.Write(TEXT("THE LANTERN PLAYHOUSE"),0,5.28,17.,.5,.375,0xEAD9AE,.4,0);
+    W.Bar(-A,A,4.94,5.84,0,.36,0x5A221C,4);W.Write(TEXT("THE LANTERN PLAYHOUSE"),0,5.39,2.*A-3.,.72,.375,0xEAD9AE,.4,0);
     for(int S=0;S<4;++S){const FLaneWall Q=H.On(S);const double B=Q.F.Width*.5;Q.Mould(-B,B,G-.5,{V(0,0),V(.3,.1),V(.3,.4),V(.8,.65),V(.8,.95),V(0,1.1)},H.C.Trim);}
     H.Plain(1,G,.6,4,H.C.Wall);H.Plain(2,G,.6,3,H.C.Wall);H.Plain(3,G,.6,4,H.C.Wall);
     const FLaneRoof R{H.P,H.C,Near};
@@ -1132,7 +1132,7 @@ static void LaneFront(FPen& P,const FLot& L,int Tier,double Alt)
         {0x9A7C56,0x55504A,0xC6B28A,0x3B4A3E,0x8E5B36},{0x6E3A2C,0x23443F,0xBFAA80,0x2A211B,0x8E5B36},
         {0x4C4640,0x38352F,0x8F8265,0x4A3324,0x8E5B36,1},{0x8A6847,0x4A453E,0xC6B28A,0x2C3E3B,0x8E5B36},
         {0xAE9A78,0x5B5750,0xD6C7A0,0x3C2A22,0x8E5B36},{0x4A4A46,0x5A5953,0x8B8672,0x23282A,0x8E5B36},
-        {0x9B967F,0x2F5A4E,0xC9C1A2,0x2F4A44,0x8E5B36,2},{0x7A4632,0x4C4841,0xB7A27A,0x33291F,0x8E5B36,1},
+        {0x8D8677,0x2B443F,0xB9AF93,0x2F4A44,0x8E5B36,2},{0x6A3D2E,0x4A443D,0xA8956F,0x33291F,0x8E5B36,1},
         {0xBBAA86,0x6A6459,0xDCCDA6,0x3C2A22,0x8E5B36}};
     P.Basis(L.Front,L.X,Alt);
     const FLaneHouse H(P,L,Tier,Coats[L.Lane],L.Lane==Crew?2.:0.,L.Lane==Spout?1.8:0.);

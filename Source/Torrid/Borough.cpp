@@ -710,7 +710,7 @@ static void BuildBlock(FPen& P,int I,int J)
             {
                 Block.Kerbs.Add(U);
                 Fan(P,U,T,Steps,Green?0x997357:((Salt%3)?0xb2734a:0xb28c6b),10,.14);
-                P.Quad(Z(U,-.064),Z(T,-.064),Z(T,.141),Z(U,.141),0xb1a287,7);
+                P.Quad(Z(U,-.064),Z(T,-.064),Z(T,.141),Z(U,.141),KerbPlain(Block.Site+U)?0x7D7666:0xb1a287,KerbPlain(Block.Site+U)?0:7);
             };
             V Last=A-Prev*L;
             for(int K=1;K<=6;K++)
