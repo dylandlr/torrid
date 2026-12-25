@@ -56,7 +56,7 @@ Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is th
 - The camera has not been checked with Dryhands: the filmed streets had the older citizens.
 - The boots showed holes from the side. The fix is in (PR 48), but each folder has to run `Tools\ImportBootSides.ps1` once to get its material.
 - In a run the step sound follows the first-person step length, not the body's own feet, so the two can drift apart.
-- It was last built and filmed on 24 December 2026, at c1fa764, with the blade. The boot fix, the longer run steps, the Dryhands' new walk, the new cicada and the refitted gun holds were merged after that. The refit moves the right hand on the gun by less than 5 mm. People, posts and the street's robot porter no longer fill the picture, and a Black Lacquer shot no longer rims the sleeve in cyan. The left hand's slower reach for the Capstan was filmed from the side at e417021 and is one continuous movement. The steam of a shot goes straight ahead of the gun in this view; first person's swing to the side looked wrong from behind. People and the porter still vanish at once; a fade needs their materials changed.
+- It was last built and filmed on 25 December 2026, at 38652a7, with the longer arms and Oakum's new walk. main at 8bee4e7, where that walk and the weight-shifting stand are the default, and the blade grip fitted to the coming thicker hand (#26) were merged after that and are not built. On today's thinner hand that grip is up to 2 mm loose. Without `-NewBuild` the coat covers part of the hand and the blade's handle on the back swing of the new walk. People, posts and the street's robot porter no longer fill the picture, and a Black Lacquer shot no longer rims the sleeve in cyan. The left hand's slower reach for the Capstan was filmed from the side at e417021 and is one continuous movement. The steam of a shot goes straight ahead of the gun in this view; first person's swing to the side looked wrong from behind. People and the porter still vanish at once; a fade needs their materials changed.
 - People in the camera's way go in a single frame, while they are still large. A fade needs a change to their materials.
 - Oakum's left arm may enter a wall when running close along it.
 - Nobody has played it by hand. Feet sliding has not been judged.
@@ -67,4 +67,5 @@ Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is th
 
 `python Tools/third_film.py walk NAME`, `lacquer NAME` and `capstan NAME` film the real game into Saved/ThirdFilm/NAME.
 `--more=-GunWalk` walks, sidesteps and runs during the gun test. `--more=-ThirdOrbit=90,-BareShots` looks at the body from its
-right side (180 is the front), because a bent arm can hide from the camera behind the shoulder. Both switches are left out of shipping builds.
+right side (180 is the front), because a bent arm can hide from the camera behind the shoulder. `-ThirdNear=110` puts that camera so many cm away, for a
+close-up. These switches are left out of shipping builds. `--more=-LegacyWalk,-LegacyStand` films the old walk and stand.
