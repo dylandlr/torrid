@@ -1,7 +1,7 @@
     // Films the story people at work, for holding the old movement against the new: the same run is made once plain and once
     // with -HumanStory (Tools/story_shots.py does both). -SpindleCheck -StoryFilm -MarketPhase=Morning -usefixedtimestep
     // -fps=30. Three parts: the ice porter's round with nobody in her way; the same with the player standing in her way as
-    // she pulls and as she carries; two neighbouring stallholders waiting and then turning to a customer who changes sides.
+    // she pulls and as she carries; two stallholders, one of each person, waiting, and one turning to a customer who changes sides.
     // Each picture is a thirtieth of a second for them (StoryNow). Each view logs a 'STORYFILM cut' line with its first picture.
     const bool StoryFilmReview=FParse::Param(FCommandLine::Get(),TEXT("StoryFilm"));
     static constexpr double StoryFrame=1./30.;
@@ -28,6 +28,8 @@
             StoryCut=Cut;StoryCutAt=StoryShots;
             UE_LOG(LogTemp,Display,TEXT("STORYFILM cut %s at %d"),Cut,StoryShots);
         }
+        // Where her clip is, so that the log alone shows whether she moves.
+        if(StoryShots%30==0 && Porter.IsValid()){UE_LOG(LogTemp,Display,TEXT("STORYFILM clip at %.3f rate %.2f picture %d"),Porter->GetPosition(),Porter->GetPlayRate(),StoryShots);}
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Story%05d.png"),StoryShots++),true,false);
     }
     // A new morning, as the porter's block test makes it, with the player out of her way.
@@ -132,7 +134,7 @@
             StoryNext();
             return;
         }
-        // Two neighbours, one of each person where there are any.
+        // Two neighbours, one of each person. The stalls stand 7 m apart, so each is seen alone.
         const FVendor *A=nullptr,*B=nullptr;
         double Best=1.e9;
         auto Is=[](const FVendor& Of){const auto* Asset=Of.Body.IsValid()?Of.Body->GetSkeletalMeshAsset():nullptr;return Asset && Asset->GetName().Contains(TEXT("Mara"));};
@@ -143,14 +145,15 @@
             if(Apart<Best){Best=Apart;A=&P;B=&Q;}
         }
         if(!A || !B){End(TEXT("no two stallholders"));return;}
-        const V Inward=Left(A->Pitch.Axis),Mid=(A->Foot+B->Foot)*.5,Eye=Mid-Inward*5.4;
+        // Ten seconds of each waiting, then a customer at Mara's counter: one end of it, the other end, gone.
+        const FVendor& Seen=Since>=10. && Since<20.?*B:*A;
+        const V Inward=Left(Seen.Pitch.Axis),Eye=Seen.Pitch.Centre-Inward*3.+Seen.Pitch.Axis*.6;
         auto World=[this](const V& Q,double H){return Anchor+Z(Q-Shift,PorterFloor(Q)+H)*100.;};
-        // Eleven seconds of waiting, then a customer at Mara's counter: one end of it, the other end, gone.
-        const double Along=Since<11.?0.:Since<15.?-1.2:Since<19.?1.2:0.;
-        Here=A->Pitch.Centre-Inward*(Along==0.?4.6:2.1)+A->Pitch.Axis*Along;
-        Look=FRotator(-6.,Z((A->Pitch.Centre-Here).GetSafeNormal(),0).Rotation().Yaw,0.);
-        StoryView(World(Eye,1.6),World(Mid,1.2),50.f);
+        const double Along=Since<20.?0.:Since<24.?-1.2:Since<28.?1.2:0.;
+        Here=Seen.Pitch.Centre-Inward*(Along==0.?4.6:2.1)+Seen.Pitch.Axis*Along;
+        Look=FRotator(-6.,Z((Seen.Pitch.Centre-Here).GetSafeNormal(),0).Rotation().Yaw,0.);
+        StoryView(World(Eye,1.6),World(Seen.Foot,1.2),42.f);
         if(Since<1.)return;    // the block settles and the textures come in
-        if(Since>22.){End(nullptr);return;}
-        StoryKeep(Since<11.?TEXT("stand"):TEXT("customer"));
+        if(Since>31.){End(nullptr);return;}
+        StoryKeep(Since<10.?TEXT("stand_mara"):Since<20.?TEXT("stand_sef"):TEXT("customer"));
     }

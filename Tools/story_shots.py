@@ -65,6 +65,10 @@ def film(run, out):
         raise RuntimeError('%s did not finish: %s, %d pictures' % (run, re.findall('STORYFILM fail.*', text) or done, n))
     cuts = [(m[1], int(m[2])) for m in re.finditer(r'STORYFILM cut (\w+) at (\d+)', text)]
     faults = sorted({l.split('] ')[-1][:240] for l in text.splitlines() if re.search('STORY clip|STORY porter|: Error:|Ensure condition failed|Fatal error', l)})
+    # Her clip has to move on from picture to picture; one that starts again on every frame looks like a statue on wheels.
+    clip = {m[1] for m in re.finditer(r'STORYFILM clip at ([\d.]+) rate (?!0\.00)', text)}
+    if len(clip) < 3:
+        faults.append(f'the porter stands still in her clip: {sorted(clip)}')
     record = dict(pictures=n, lost=int(done[4]), porterHuman=done[3] == '1', cuts=cuts, faults=faults, exit=play.returncode)
     (out / (run + '.json')).write_text(json.dumps(record, indent=1))
     print(run, json.dumps(record), flush=True)
