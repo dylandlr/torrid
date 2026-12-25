@@ -70,11 +70,17 @@ struct FSettleSteps
         const double Far=Most*Give;
         if(Lag.Level()>Far)Lag=Lag*(Far/Lag.Level());
         for(auto& F:Foot)F.Fell=false;
-        Lag.Z=0.;const V Next=Where-Lag;Speed=(Next-Body).Level()/Dt;Body=Next;End=Where+Step*(1./(Dt*Ease));End.Z=Where.Z;Yaw=Facing;
+        Lag.Z=0.;const V Next=Where-Lag;
+        // On a kerb the game raises the body over a few frames. The boots' heights are kept against the body's.
+        for(auto& F:Foot){const double Rose=Next.Z-Body.Z;F.Ball.Z+=Rose;F.From.Z+=F.Fly==Placing?Rose:0.;F.To.Z+=Rose;}
+        Speed=(Next-Body).Level()/Dt;Body=Next;End=Where+Step*(1./(Dt*Ease));End.Z=Where.Z;Yaw=Facing;
         // He is stopping as soon as the game's speed falls away, and going again when it rises or holds.
         const bool Before=Going;
         Steady=Pace>20.&&Pace>=.98*LastSpeed?Steady+1:0;
-        if(Pace<4.||Pace<.93*LastSpeed)Going=false;
+        // Slowing from a run to a walk is not stopping: the wanted speed can be told from how fast the speed falls.
+        const double Closing=Ease*Dt<1.?Ease*Dt:1.,Want=LastSpeed+(Pace-LastSpeed)/Closing;
+        // A runner stops by running slower first: planted at full speed, a leg would be dragged past its reach.
+        if(Pace<4.||(Pace<.93*LastSpeed&&Want<60.&&!(Loose&&Pace>200.)))Going=false;
         else if(Pace>8.&&(Pace>1.02*LastSpeed||Steady>2))Going=true;
         LastSpeed=Pace;
         if(Going&&!Before)Start();

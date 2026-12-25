@@ -66,7 +66,7 @@ struct FPlayerGround
         return Axis*Along+Pole*FMath::Sqrt(FMath::Max(0.,A*A-Along*Along));
     }
 
-    void Solve(ATidePawn* P,UPoseableMeshComponent* Legs,double Dt,double Move,double Run,double Phase,bool Reset)
+    void Solve(ATidePawn* P,UPoseableMeshComponent* Legs,double Dt,double Move,double Run,double Phase,bool Reset,FSettleSteps* Settle=nullptr)
     {
         if(!P||!Legs||!P->Region||!P->RiggerGrounded||!Legs->GetSkinnedAsset()){PreviousView=-1;return;}
         const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
@@ -85,6 +85,22 @@ struct FPlayerGround
             FQuat Tilt;
         } Steps[2];
         double Ceiling=20.,Low=20.,High=-20.;
+        FVector Ball[2];
+        FQuat Toes[2];
+        bool Free[2]={true,true};
+        if(Settle)
+        {
+            // The pose says where the boots would be; Settle says where they are.
+            FSettleSteps::V Pose[2];
+            for(int32 I=0;I<2;++I)
+            {
+                const FTransform Toe=Component(Local,Ref,Leg[I].Toe);
+                Ball[I]=Toe.GetTranslation();Toes[I]=Toe.GetRotation();
+                const FVector Q=World.TransformPosition(Ball[I]);
+                Pose[I]={Q.X,Q.Y,Q.Z};
+            }
+            Settle->Feet(Dt,Pose);
+        }
         for(int32 I=0;I<2;++I)
         {
             FChain& L=Leg[I];
@@ -97,13 +113,27 @@ struct FPlayerGround
             const double T=FMath::Fmod(Phase+I*.5,1.);
             const double Release=FMath::Lerp(.60,.29,Run);
             const double Plant=1.-FMath::SmoothStep(Release-.035,Release+.045,T)+FMath::SmoothStep(.93,1.,T);
+            const double Before=Weight[I];
             Weight[I]=1.-Move*(1.-Plant);
             // Hold only the flat middle of stance. Let the heel and toe roll,
             // and release on a sharp turn rather than dragging the boot.
             FVector Shift=FVector::ZeroVector;
             const double HeelOff=FMath::Lerp(.37,.15,Run);
             const FVector At=World.TransformPosition(Ankle);
-            if(Reset||Move<.93||T<.065||T>HeelOff)L.Locked=false;
+            const FSettleSteps::FFoot* Held=Settle?&Settle->Foot[I]:nullptr;
+            // Running or walking backwards, once the gap to the clip is closed, the clip and the lock below do it alone.
+            if(Held&&Settle->Loose&&Held->From.Level()<.3&&FMath::Abs(Held->YawFrom)<.01)Held=nullptr;
+            Free[I]=!Held;
+            FQuat Swivel=FQuat::Identity;
+            if(Held)
+            {
+                L.Locked=false;
+                if(!Settle->Loose)Weight[I]=FMath::FInterpTo(Before,Held->Down?1.:0.,H,18.);
+                Swivel=FQuat(Up,FSettleSteps::Turned(Held->Yaw-Settle->Yaw));
+                FVector Go=World.InverseTransformPosition(FVector(Held->Ball.X,Held->Ball.Y,Base.Z))-Ball[I];Go.Z=0.;
+                Shift=Go+Swivel.RotateVector(Ankle-Ball[I])-(Ankle-Ball[I]);
+            }
+            else if(Reset||Move<.93||T<.065||T>HeelOff)L.Locked=false;
             else
             {
                 if(!L.Locked){L.Pin=At;L.Locked=true;}
@@ -121,7 +151,7 @@ struct FPlayerGround
             const double GradeY=Grade(Height(Ankle+Along)-Height(Ankle-Along),18.);
             const double GradeX=Grade(Height(Ankle+Across)-Height(Ankle-Across),8.);
             const FVector Normal=FVector(-GradeX,-GradeY,1.).GetSafeNormal();
-            S.Tilt=FQuat::Slerp(FQuat::Identity,FQuat::FindBetweenNormals(Up,Normal),Weight[I]).GetNormalized();
+            S.Tilt=FQuat::Slerp(FQuat::Identity,FQuat::FindBetweenNormals(Up,Normal),Weight[I]).GetNormalized()*Swivel;
 
             // Contact envelope of the 30.5 cm boot, in bind-space cm relative
             // to the ankle. The two front points follow the articulated toe.
@@ -140,15 +170,38 @@ struct FPlayerGround
             // Keep swing clearance and authored sprint flight; close gaps
             // at stance without trying to flatten a deliberate toe-off.
             const double Clearance=FMath::Max(0.,Lowest-.6*Weight[I]);
-            const double Wanted=FMath::Clamp(Lift+Clearance,-16.,18.);
+            double Air=Clearance;
+            if(Held)
+            {
+                // On the ground the sole touches it; carried, it has its own height; walking, the clip's, less the gap still to close.
+                const double Rise=FMath::Max(0.,Held->Ball.Z-Settle->Body.Z-Settle->Stand[I].Z);
+                Air=Held->Down?0.:Held->Fly==FSettleSteps::Placing?Rise:FMath::Max(0.,Clearance+Held->Ball.Z-World.TransformPosition(Ball[I]).Z);
+            }
+            const double Wanted=FMath::Clamp(Lift+Air,-16.,18.);
             const double Ease=Reset?1.:1.-FMath::Exp(-34.*H);
             Offset[I]=FMath::Lerp(Offset[I],Wanted,Ease);
             Offset[I]=FMath::Max(Offset[I],FMath::Min(18.,Lift));
             S.Goal=Ankle+Shift+Up*Offset[I];
+            if(Held){const FVector Slip=(Swivel.RotateVector(Ball[I]-Ankle)-S.Tilt.RotateVector(Ball[I]-Ankle));S.Goal+=FVector(Slip.X,Slip.Y,0.);}
             Low=FMath::Min(Low,Offset[I]);High=FMath::Max(High,Offset[I]);
             const FVector Thigh=S.Knee.GetTranslation()-S.Hip.GetTranslation();
             const FVector Calf=Ankle-S.Knee.GetTranslation();
             const double MaxLength=Thigh.Size()+Calf.Size()-.08;
+            if(Held)
+            {
+                // A leg that can't reach lifts its heel over the ball of the foot, before the hips have to come down.
+                const FVector Pivot=S.Goal+S.Tilt.RotateVector(Ball[I]-Ankle);
+                const FVector Hinge=Swivel.RotateVector(FVector(1.,0.,0.));
+                const FVector From=S.Goal-Pivot;
+                Toes[I]=S.Tilt*Toes[I];
+                for(int32 Step=0;Step<110;++Step)
+                {
+                    const FQuat Heel(Hinge,FMath::DegreesToRadians(-.5*Step));
+                    const FVector Goal=Pivot+Heel.RotateVector(From);
+                    if((Goal-S.Hip.GetTranslation()).Size()>MaxLength&&Step<109)continue;
+                    S.Goal=Goal;S.Tilt=Heel*S.Tilt;break;
+                }
+            }
             const FVector Axis=S.Goal-S.Hip.GetTranslation();
             const double MaxVertical=FMath::Sqrt(FMath::Max(0.,MaxLength*MaxLength-Axis.SizeSquared2D()));
             Ceiling=FMath::Min(Ceiling,Axis.Z+MaxVertical);
@@ -183,6 +236,7 @@ struct FPlayerGround
             Local[L.Hip].SetRotation(ThighLocal);
             Local[L.Knee].SetRotation(CalfLocal);
             Local[L.Ankle].SetRotation(FootLocal);
+            if(!Free[I])Local[L.Toe].SetRotation((Foot.Inverse()*Toes[I]).GetNormalized());
         }
         if(Diagnostics&&Sample++%24==0)
             UE_LOG(LogTemp,Display,TEXT("GROUND sample %d pelvis %.3f feet %.3f %.3f load %.3f %.3f residual %.4f %.4f"),

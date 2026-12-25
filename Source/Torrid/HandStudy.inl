@@ -41,6 +41,7 @@ bool TorridThroughLoupe(const ATidePawn* P);
 void TorridFrameArcade(ATidePawn* P,int T);
 void TorridCheckSites(ATidePawn* P,int N);
 void TorridReviewProp(ATidePawn* P,int N);
+#include "SettleSteps.h"
 namespace VeyHands
 {
 #include "HandProps.inl"

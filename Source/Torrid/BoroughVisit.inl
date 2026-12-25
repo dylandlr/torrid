@@ -560,9 +560,9 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
         R.Step(R.CamMove*Dt);
     }
-    // A walk's step grows with the square root of the pace: .805 m at 1.5 m/s, half the walking clip's stride. The run keeps its 1.36 m.
-    R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
-    if(FMath::FloorToInt(R.Paces)!=Before)Sound->Cue(TEXT("Step"));
+    // A walk's step grows with the square root of the pace: .805 m at 1.5 m/s, half the walking clip's stride. The run's is 1.54 m, half the sprint clip's.
+    R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.54);
+    if(FMath::FloorToInt(R.Paces)!=Before&&!RiggerSteps)Sound->Cue(TEXT("Step"));
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
     return true;
 }
