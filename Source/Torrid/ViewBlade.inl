@@ -29,7 +29,11 @@ struct FViewBlade
         for(const TCHAR* Name:{TEXT("Mended"),TEXT("Heron"),TEXT("Reeds"),TEXT("Crescent"),TEXT("Tide")})Known|=Which==Name;
         if(!Known||!Load(Which,Path))
         {
-            if(Which==TEXT("Mended"))return false;
+            if(Which==TEXT("Mended"))
+            {
+                UE_LOG(LogTemp,Warning,TEXT("VIEW BLADE no model in this checkout, so no calm mode either: the empty fists stay up"));
+                return false;
+            }
             UE_LOG(LogTemp,Warning,TEXT("VIEW BLADE no %s here, taking Mended"),*Which);
             Which=TEXT("Mended");
             if(!Load(Which,Path))return false;
