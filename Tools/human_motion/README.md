@@ -26,6 +26,7 @@ and stay out of git.
 | `settle_steps.py` | setting off, stopping and turning with the game's formulas, now and with `Source/Torrid/SettleSteps.h`: slide, twist, speed and reach of the boots |
 | `settle_ground.py` | `PlayerGround.inl` with `SettleSteps.h`, the game's own files, outside Unreal on his real bones: do the boots slide, float or sink, do the hips jump, in set-off, stop, turn, kerb, run and stop from a run |
 | `settle_body.py` | the same on his real bones, as a run of poses for `film_body.py` |
+| `turning.py` | how captured people lean and look when they turn while walking, against the formulas Oakum uses now |
 | `split_book.py` | writes `Docs/HumanMotion/Book.md` into the skill's chapters |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
