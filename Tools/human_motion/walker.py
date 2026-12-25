@@ -135,7 +135,7 @@ def bend(p):
     """least-jerk 0 to 1, and the two curves that carry a start and an end velocity"""
     p=np.clip(p,0,1);return p**3*(10+p*(-15+6*p)),p*(1-p)**3*(1+3*p),-(1-p)*p**3*(1+3*(1-p))
 
-DEFAULT=dict(stance=0.,width=1.,length=1.,lift=0.,knee=0.,crouch=.004,elbow=0.,arm_out=0.,heel=1.,push=1.,
+DEFAULT=dict(stance=0.,width=1.,length=1.,lift=0.,knee=0.,crouch=.001,elbow=0.,arm_out=0.,heel=1.,push=1.,
              wobble=0.,uneven=0.,step=0.,tempo=0.,steady=.45,calm=0.,upright=1.,soft=0.,crisp=0.,height=0.,give=.5)
 PART=.48         # thigh as a part of the leg in the captures. A foot lands where it would on those legs, whatever this body's own split
 LATE=.035        # measure.py finds toe-off this much of a stride after the sole has let go
@@ -197,8 +197,8 @@ def embody(trunk,limb,hips,n,M_,release,half,far,body=OAKUM,o=DEFAULT,prints=Non
         return np.where(down,g,g[:,[e]]+(nx[:,[0]]-g[:,[e]])*s0+v0[:,None]*Ls*s1+v1[:,None]*Ls*s2)
     for f,sg in ((0,1),(1,-1)):
         m=np.array([sg,1,1.]);r=f*(n//2)
-        own=lambda x:np.roll(x,-r,0).reshape((M_,n)+x.shape[1:])            # from this foot's own strike
-        back=lambda x:np.roll(x.reshape((T,)+x.shape[2:]),r,0)
+        own=lambda x,r=r:np.roll(x,-r,0).reshape((M_,n)+x.shape[1:])            # from this foot's own strike; r is bound here, since the name is used again below
+        back=lambda x,r=r:np.roll(x.reshape((T,)+x.shape[2:]),r,0)
         hip=np.einsum('tij,j->ti',turn['pelvis'],body.hip*m-body.pelvis)
         d_th=direction(c('thigh',f),c('thigh_out',f)*sg);d_sh=direction(c('shank',f)-o['knee'],c('shank_out',f)*sg)
         free=hip+body.leg*(PART*d_th+(1-PART)*d_sh)         # where the capture's leg would put the ankle, from the hips

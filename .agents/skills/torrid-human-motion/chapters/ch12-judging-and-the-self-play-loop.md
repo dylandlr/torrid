@@ -24,9 +24,13 @@ people, then test on other people the same way. One walk against one walk, never
 
 **Keep the Steps Whole.** Our first walker rebuilt people from averages and a few main directions, and critics caught it
 about 90% of the time whatever we tuned. The next kept one person's captured steps whole and changed only their speed, by up
-to 0.3 m/s. Critics scored 50 to 52%. Mixing in a quarter of someone else's habits brought it to about 60%, a half to about
-65%. Tuning sixty joint settings against the critic only made walks *easier* to catch. So: pick the right person, move their
+to 0.3 m/s. Critics scored about 50%. Mixing in a quarter of someone else's habits brought it to 53 to 57%, a half to 57 to
+61%. Tuning sixty joint settings against the critic only made walks *easier* to catch. So: pick the right person, move their
 steps as little as possible, and let the feet be solved again on the new body (ours).
+
+**The Shared Blind Spot.** If the real walks reach the critic through your own tools, it can't see what those tools do wrong.
+Ours bent every standing knee 11 degrees too much, in both casts, and the critics said "can't tell". People saw it at once.
+Compare each capture with itself after every step of the pipeline, and show the raw capture to eyes too (ours).
 
 **The Sealed Exam.** Put some people aside before the first walk. Use them once, at the end. A result on people you tuned
 against proves nothing.

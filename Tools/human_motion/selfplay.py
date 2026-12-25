@@ -3,8 +3,8 @@
 "Real" means real people's own captured steps put on the same body by the same foot solver (walker.replay), so a critic has to
 find what is wrong with the movement, not that the body is Oakum's. Ours are walks by walker.like: one person's run of steps, moved up
 to REACH in speed and PUSH of the way to someone else's habits. What the loop found: climbing on 60 joint settings only made walks
-easier to catch (.61, .63, .68, .77 in four rounds). What counts is how little is mixed: with PUSH 0 the critics can't tell (.50, .52),
-at a quarter they start to (.57, .60), at a half .60 to .65. So best_walk.json is all zeros: the steps as they were captured.
+easier to catch (.61, .63, .68, .77 in four rounds). What counts is how little is mixed: with PUSH 0 the critics can't tell (.47, .51),
+at a quarter .53 to .57, at a half .57 to .61. So best_walk.json is all zeros: the steps as they were captured.
 The test keeps the cast the same on both sides. Critics learn on 12 people's walks against walks made from those 12, and are
 tested on 6 others the same way. Without that a critic only learns who is in the cast: untouched real walks were "caught" 90% of
 the time. With it they score .5 (python selfplay.py control), so anything above .5 is our fault.
@@ -60,7 +60,7 @@ KNOBS+=[('how',c,v) for c,v in dict(stance=.01,width=.05,length=.02,lift=.005,cr
 def settings(x):
     g={'gain':{},'add':{},'how':{}}
     for (k,c,s),v in zip(KNOBS,x):g[k][c]=float(np.exp(v*s) if k=='gain' else v*s)
-    h=g['how'];h['crouch']=.002+abs(.002+h['crouch']);h['give']=float(np.clip(.5+h['give'],0,1))
+    h=g['how'];h['crouch']=abs(.001+h['crouch']);h['give']=float(np.clip(.5+h['give'],0,1))
     for n in('width','length','heel','push'):h[n]=float(np.exp(h[n]))
     return dict(g,fade=abs(FADE+h.pop('fade')))
 PUSH=0.         # how far towards someone else's habits

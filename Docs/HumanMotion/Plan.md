@@ -36,17 +36,26 @@ Chance that a critic picks the real one. 50% means it can't tell.
 
 | | critic 1 | critic 2 |
 |---|---|---|
-| untouched real walks, the control | 47% | 49% |
+| untouched real walks, the control | 48% | 50% |
 | first walker, built from averages | 86 to 89% | 88 to 91% |
-| **now: one person's steps, moved up to 0.3 m/s** | **50%** | **52%** |
-| the same with a quarter of another person's habits | 57% | 60% |
-| now, on the 12 people of the first exam | 49% | 48% |
-| now, second exam, 11 people never opened before | 50% (45 to 56) | 57% (46 to 68) |
+| **now: one person's steps, moved up to 0.3 m/s** | **47%** | **51%** |
+| the same with a quarter of another person's habits | 53% | 57% |
+| the same with half | 57% | 61% |
+| now, on the 12 people of the first exam | 53% (48 to 60) | 51% (42 to 60) |
+| second exam, 11 people never opened before | 50% (45 to 56) | 57% (46 to 68) |
+| those 11 again, after the solver was repaired | 56% (50 to 63) | 54% (48 to 62) |
 
 The first exam, taken with the first walker, was failed (`exam_1_result.json`); its test was unsound too. The second was fixed
 and committed before it was opened (`exam_2_result.json`). It is the gentler one: those 11 walk between other actions, and only
 4% of their own walks look like plain walking to the judge. The 12 plain walkers of the first exam are the stronger evidence.
 Oakum's present walk is outside the human range on both scores at any speed.
+
+**What the critics missed.** Three blind judges looked at stills of our walk, a real person's and Oakum's present one. All
+three called ours made, two called the *real* one made, and both for knees that stay bent. They were right: a bug in the foot
+solver bent every standing knee 11 degrees too much. Both sides of the test went through it, so no critic could see it. It is
+fixed (`walker.py`), and `check_solver.py` now compares each capture with itself after the solver. The straightest standing
+knee is 12.6 degrees against 8.4 captured, and was 19.3. Left over: loading and swing bend 5 to 6 degrees more than captured,
+about as much as people differ from each other.
 
 ## Decision needed: the walking speed
 The game walks at 2.23 m/s. People prefer to run from about 2 m/s, so **no** human walk fits that speed. The present walk

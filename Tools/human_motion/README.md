@@ -12,7 +12,8 @@ and stay out of git.
 | `oakum.py` | plays Oakum's present walk through the same measure |
 | `walker.py` | puts a captured person's steps on any body, at another speed, with soles that roll (`take`, `perform`, `like`); `synth` is the older walker built from averages, which critics catch |
 | `selfplay.py` | our walks against critics trained to spot them. `selfplay.py control` must score about .5 |
-| `exam.py` | the final test, taken once, on people nothing was tuned on. Results: `exam_1_result.json` (failed), `exam_2_result.json` |
+| `check_solver.py` | each captured walk against itself after the foot solver. Run it after touching `walker.py` |
+| `exam.py` | the final test, taken once, on people nothing was tuned on. Results: `exam_1_result.json` (failed), `exam_2_result.json`, and the same people again after the solver was repaired, `exam_2_after_fix.json` |
 | `dryhand.py` | the Dryhands' geared walk, from the game's own `WinderGait.h`; checked by `Tools/test_winder_gait.py` |
 | `film.py` | films any of these on one plain figure (needs Blender's `bpy`) |
 | `split_book.py` | writes `Docs/HumanMotion/Book.md` into the skill's chapters |
