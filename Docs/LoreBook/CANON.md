@@ -89,3 +89,47 @@
 - He was Dryhand 318, one of Adair's, missing since 30 November. The shad in his chest copies Bet's heart and is worn out about the New Year; Con is to sell him another for a copper.
 - 318 winds himself on railings in Fare Street and punches his own card. He has kept the hole for the Arkle baby, 11 lb., upper well, Sarn Cross; Adair had cut it for fifteen years.
 - Idris Shaw has a sister, ten minutes a month at the Weigh House. Bet leaves her the mate of the bell ray behind his bed. Each blind adviser's bed has one.
+
+## The Lot
+
+- (Opens the book; written last.) The player was taken at six to The Open Door, Salt Court, at ten past two on the day, by Iona, who said six o'clock and did not come back.
+- The orphanage named the player Horse, after the brass ticket. The birthday by its rule is the 21st, the day of arrival. The real one is known only in the dock.
+- Matron Mrs. Pinnock; porter J. Sallis, who wrung 3 pints out of the coat; Miss E. Thrupp, sewing room. She unpicked Hessa's red sleeve pictures: mill, tree, sandbar, heron.
+- The coat lay under the mattress of bed 12 from year 13 on. The moths sat only on that bed (10). The player left at sixteen (7) with coat, ticket, handkerchief and letters.
+- Iona's envelopes: 28 coppers every Friday; once two short, the year of the bun (10). The surplus, 3,638 coppers, went to the roof. The player never learned who sent them.
+- Public story: line 44 was a child who was late and missed the boat, the luckiest in Vey. Locket, yellow curls, was chosen to be the Child and still plays it at the Black Iris, Velvet Quay. Horse wrote the answers.
+- The newspaper roll (16) had the name at line 44 inked out. On the original it can still be read.
+- Wm. Dyce, top gate on the lock, believes he drowned them. He was told a pin went; there was no inquiry. He shovels nights in a boiler house.
+- Miss Mabbott, who did miss the boat, saw the child get on. Stanley Garland, nineteen, was going to a dance; his mother found his collar stud.
+- The Board of Schools' play, The Child Who Was Late, is acted every year on the 21st. Its hymn is on the *Mercy* handkerchiefs.
+- The Silence of the Twenty-first, Bell Street, noon, four minutes. Warden, A. Speight. Mrs. Lomax says "It was only a hat" every year and pays 1 copper.
+- The Forty-Three, a bronze ferry on the Exchange landing, is oiled to look wet. There is a child-sized gap at the left rail; the pilot's arm is out over the side; the alderman (Fosk) is left out at his daughter's wish.
+- Sef cleans the spit off the bronze fare keeper late on Sundays.
+- The Exchange showed the dry sampling bucket, 2 coppers a breath, three days before the sale. The catalogue went out six weeks before.
+- The law is cut in the north wall of the hall, forty feet up.
+- Sister Amory sat with the hospital's silver and Col, eleven, with the growers' copper. The pans hung level at ten to nine on the third night, the eve of the sale.
+- They agreed that Col has the hospital's used basins and Peg the first melon, whoever wins. Mrs. Quill, Tess Marsh and Peg were gone from the window end by the third letter.
+- Summons served at 6.40 on the morning of the sale by T. Brill, beadle, on the player, just off nights. The player took the old coat, wears the three-legged horse on a string, and was told home by six.
+
+## The Last Hand
+
+- (Closes the book.) It ends before the signature. Treads is the last page.
+- Dorcas, dyer, has a cellar. Iri sent her the fifteen at six on the eve of the sale. Twelve arrived; Neve and two small ones turned back to Iri.
+- Iri's doorpost was chalked that day, rubbed off with bread, and chalked again by noon. A skipping girl gave Neve's name.
+- Rinn's letter, typed the day before, is to be handed over after signing. It admits the bluestone, the dock, the mother, the ninety houses and the rigged tie, and leaves out the ringing.
+- Rinn wants 3,960 people for two winters, taken by a lie, at four coppers a day. She reads their names aloud nightly, three hours. Her good night goes on ninety wax cylinders.
+- Rinn wrote that she will say the hidden line of the law to the player's face.
+- The clause is 70 letters. Five days before the sale 54 were gilded, as far as GOES, by Jo Marchbank, letter-cutter, Salt Court. The last sixteen were left black, by order of the president's office, and the comma waxed into a stop.
+- Annic Sorrel's case: the Dunmows and she claimed one water; Corrie Venn, next door, gave it to them across the salt pans. She lost 200 trees. His boots were dry.
+- The summons was already printed, saying the pans hung level, two days before the weighing began.
+- Ruck, sixty, has been head pruner fourteen years. The man before her used names and lost eleven in three years; she has lost thirteen. The Orchard Office has sixty staff.
+- Dock numbers match the certificates: Mind 9 (marked to winter), Arthur 12, Win 13, Cutler 22, Odo 31, Hessa 43. Six are marked to winter.
+- The paperless workers' 144 cups a day go to Ruck. The terms of sale were read in the dock five weeks before.
+- The night before the sale Ruck found two screws out of the lens plate and had them put back.
+- She has had a cup stamped NEVE, to fill tread 44 if the player will not sign.
+- Fosk's ninth version asks for half the rain in the dock, to float the boat to the old landing. Mrs. Orrin asks each time who goes without; it is never answered.
+- The Keeper's packet: one pear seed, the only one with living bloom, owed to the player, needs the whole of the rain on one day, first rain in the ninth winter. Shown to nobody.
+- Win was a night sister at the Charity Hospital. She believes Arthur voted Stay. The young tread for the old, and Win is not to be told.
+- The ringing: Ruck's ticked almanac leaf, nine days before. Rinn asked only if it would affect the result, and initialled it.
+- Iona read the blink, long, short, long, as a plea to be fetched. She means to go down once the player has signed. She never recorded which way Hessa's hands were going.
+- Tread 44 was oiled at ten to six the morning before the sale, set for a grown person, wanted by six next day. Hessa stood by.
