@@ -47,3 +47,7 @@ The loop's own limit is reached: five rounds, $3.98 of $4. More needs the owner'
 **Round 7 scores** (five-field mean): 7.55 and 6.79, reference 8.63 and 8.09. A step back from round 6 (7.89 and 7.73). All three judges say commercial palette-knife oil. Staging, story and light are better; the surface is not ours any more. Best picture: the cold face, 7.7.
 **Learned:** "loaded slabs" and "every form is a slab" ask for thick paint and a mosaic of equal tiles. The look is subtractive: black taken off, never colour put on.
 **Round 8 tests:** the colour is a stain under the tar and appears only where the blade pulls the black away. Round 7's scenes, thin dry surface, references s4_mono_face and s6_code_flats, plus a street.
+**Round 8 scores** (five-field mean): room, carriers and fish 8.20, the best set so far; street, crowd, mechanic and dyer 7.79. Reference scenes 8.51, reference portraits 7.77. Two of three judges ranked our 8.20 set first, one ranked it last. Best picture: the street, 8.1.
+**Learned:** "nothing is ever added on top, colour sits below the black" brings the surface back and keeps round 7's staging. Left to fix: near faces, hands, mugs and bottles are still drawn too finely; the porcelain head became a mask; the fish became a carp; the cuff is unclear.
+**LOCKED by the owner, 25 Dec 00:41Z:** round 8 is the look of the book. Wording: the first part of every prompt in style8.json. References: s4_mono_face, s8_street, s8_room.
+**Round 9:** the three faults, and one 2K double page to see whether the surface holds at print size.
