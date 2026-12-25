@@ -9,7 +9,7 @@ Turns recordings from ElevenLabs into the game's WAVs. The recordings and the WA
 | `build.py RAW OUT` | Cuts, cleans and levels the WAVs and writes `SoundBankTable.inl` (45 s). `--table` writes only the table |
 | `check.py [OUT]` | Checks the table, the names used in the game code, and with OUT the WAVs: format, level, clicks, loop seams, late hits, copies |
 | `scene.py OUT scene.wav` | Mixes 78 seconds of the city by the game's rules |
-| `page.py OUT scene.wav PAGE` | Makes the listening page |
+| `page.py OUT scene.wav PAGE [tapes.json]` | Makes the listening page, with recordings from the game if tapes.json names them |
 | `listing.py` | Writes `Docs/Sound/List.md` |
 
 Needs numpy, scipy and ffmpeg.
@@ -25,6 +25,10 @@ Model `eleven_text_to_sound_v3`, prompt influence .5 (.45 for loops).
 - Loops: name things that can be heard. "Steady" and mood words give flat noise.
 - Plain words work better than Torrid's own names.
 
+## What the first tape showed (25 December)
+
+The tape was compared with the WAVs by matching waveforms, with the old tape as the control. The tram hall's air, the street's air and the player's footsteps were in the new tape and not in the old. The far sounds could not be found: they were turned down for distance and muffled by the houses, though the recordings are far off already. The city's air lay 11 to 20 dB under the music. So, only with `-NewSounds`: far sounds keep their direction and lose the extra distance and muffling, the city's air is 5 to 6 dB louder (the Works 4, storm 3), and the music is 8 dB quieter.
+
 ## Recording the game's own mix
 
-`python -B Tools/OakumMotion/PlaySpeed.py --runs now+tape+newsounds,now+tape` walks the same 60 seconds of Greater Vey twice, with the new sounds and with the old, and writes `Game/.../CityTape.wav` for each run into `Saved/OakumMotion/<time>-speed`. `Speed.json` gives each run's errors, any sound that is not installed (`missing_sounds`) and the tape's length and peak (`tape`). A run with `+tape` is not a timing. The walk stays outdoors, so doors, lifts, trams and fights are not on the tape.
+`python -B Tools/OakumMotion/PlaySpeed.py --runs now+tape+newsounds,now+tape` walks the same 60 seconds of Greater Vey twice, with the new sounds and with the old, and writes `Game/.../CityTape.wav` for each run into `Saved/OakumMotion/<time>-speed`. `Speed.json` gives each run's errors, any sound that is not installed (`missing_sounds`) and the tape's length and peak (`tape`). `bank_sounds` counts every sound the bank was asked for, and `Torrid.log` has one line for each (`TORRID BANK play ...`, with volume, pitch and distance). A run with `+tape` is not a timing. The walk stays outdoors, so doors, lifts, trams and fights are not on the tape.

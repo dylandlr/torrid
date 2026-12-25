@@ -8,6 +8,7 @@ at 1600x900, without captures or sound. Only the outfit's options differ. After 
 again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
 """
 import argparse,csv,json,math,os,re,shutil,statistics,subprocess
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 PROJECT=Path(__file__).resolve().parents[2]
@@ -86,6 +87,7 @@ def read(name,folder,code,busy):
     if (lines:=[x[:240] for x in log.splitlines() if 'LogGarbage' in x]):out['garbage_log']=lines[-60:]
     out['tape']=next((x.split('CITYTAPE ')[1] for x in log.splitlines() if 'CITYTAPE saved' in x),None)
     out['missing_sounds']=sorted(set(re.findall(r'TORRID BANK (\w+) is not installed',log)))
+    out['bank_sounds']=dict(sorted(Counter(re.findall(r'TORRID BANK (?:play|bed) (\w+)',log)).items()))
     out['gc_at']=[float(x) for x in re.findall(r'PLAYSPEED gc at ([\d.]+)',log)]
     out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
     files=list(folder.rglob('PlaySpeed.csv'))

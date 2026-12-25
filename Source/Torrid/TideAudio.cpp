@@ -18,6 +18,7 @@
 #include "AudioDevice.h"
 #include "ISubmixBufferListener.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #endif
 
 namespace TidePcm
@@ -586,11 +587,18 @@ void UTideAudio::SetTrial(bool Active)
     Mix(.35f);
 }
 
+// The first tape of the walk had the city 11 to 20 dB under the music, so none of it could be made out.
+// With the new sounds the music gives way by 8 dB. Without them it is as it was.
+float UTideAudio::ScoreRoom()
+{
+    return NewSounds() ? .4f : 1.f;
+}
+
 float UTideAudio::ScoreLevel() const
 {
     if(bTrial) return .055f;
     // Match the separately mastered beds, then make room for voices.
-    const float Level = TidePcm::Locations[Area].Level;
+    const float Level = TidePcm::Locations[Area].Level * ScoreRoom();
     if (bEnding)
     {
         return Level * .28f;
@@ -603,12 +611,12 @@ void UTideAudio::Mix(float Duration)
     if (Orchestra)
     {
         Orchestra->Player.Set({unsigned(Area), Flight, bConversationPage, Speech.IsValid(),
-                               TrialVoice.IsValid(), bDialogueQuiet, bEnding, ScoreDuck});
+                               TrialVoice.IsValid(), bDialogueQuiet, bEnding, ScoreDuck * ScoreRoom()});
 #if !UE_BUILD_SHIPPING
         if (Orchestra->bTrace)
             UE_LOG(LogTemp, Display, TEXT("TORRID SCORE frame=%d area=%d flight=%d dialogue=%d speech=%d call=%d quiet=%d finale=%d mute=%d local=%.2f"),
                 Orchestra->Frames.load(), Area, Flight, bConversationPage, Speech.IsValid(), TrialVoice.IsValid(),
-                bDialogueQuiet, bEnding, bMasterMuted, ScoreDuck);
+                bDialogueQuiet, bEnding, bMasterMuted, ScoreDuck * ScoreRoom());
 #endif
         return;
     }
@@ -720,6 +728,7 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         {420, 4200, 4900}, // passing swarm
         {460, 2100, 7900}, // combat
         {420, 1900, 8500}, // in-world speech
+        {3000, 6000, 9000}, // the city out of sight: recorded far off already, so only its direction is added here
     };
     static_assert(UE_ARRAY_COUNT(Ranges) == int32(ESpace::Count));
     if (!Wave || Position.ContainsNaN() || (Parent && (!IsValid(Parent) || !Parent->IsRegistered())))
@@ -755,7 +764,8 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         A.LPFRadiusMax = Range.Outer;
         A.LPFFrequencyAtMin = 20000.f;
         A.LPFFrequencyAtMax = Range.Cutoff;
-        A.bEnableOcclusion = true;
+        // The street is always in the way of a sound two streets off, and its recording already has that in it.
+        A.bEnableOcclusion = Space != ESpace::Far;
         A.OcclusionTraceChannel = ECC_Visibility;
         A.bUseComplexCollisionForOcclusion = false;
         A.OcclusionLowPassFilterFrequency = 2400.f;

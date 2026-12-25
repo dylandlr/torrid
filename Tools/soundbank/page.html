@@ -28,6 +28,7 @@ button{cursor:pointer;border:0;border-radius:6px;min-height:44px;min-width:44px;
 .bar input[type=search]{flex:1 1 170px}.bar label{display:flex;gap:8px;align-items:center;min-height:44px}.bar label input{width:20px;height:20px;accent-color:var(--hot)}
 #state{flex:1 1 100%;font-size:14px;color:var(--soft)}
 section{padding:34px 0 6px}section>p{color:var(--soft);max-width:66ch;margin:6px 0 12px}
+#game{padding-bottom:18px}#heard{max-width:66ch;margin:14px 0 0;padding-left:20px}#heard li{margin:4px 0}
 .s{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) auto minmax(0,.8fr);gap:8px 18px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .s b{display:block;font-weight:600}.s small{font-size:13px;color:var(--soft)}
 .t,.v{display:flex;flex-wrap:wrap;gap:6px}.t button.on{background:var(--hot);color:#1c0c06}
@@ -44,7 +45,7 @@ footer{padding:34px 0 60px;color:var(--soft)}footer p{max-width:70ch}
 <div class="bar"><div class="in"><input type="search" id="find" placeholder="Find a sound" aria-label="Find a sound">
 <select id="show" aria-label="Which sounds to show"><option value="">All sounds</option><option value="now">Wired into the game</option><option value="new">Not judged yet</option><option value="redo">Marked Redo</option></select>
 <label><input type="checkbox" id="level">Volume as in the game</label><span id="state" role="status"></span></div></div>
-<main class="in" id="list"></main>
+<main class="in" id="list"><section id="game" hidden><h2>Recorded in the game</h2><p>The same 60-second walk through Greater Vey, recorded twice. Switch while it plays: the other recording carries on from the same moment.</p><div class="t" id="tapes"></div><ul id="heard"></ul></section></main>
 <footer class="in"><p>Every sound was generated with ElevenLabs, then cut, cleaned and levelled. Nobody has listened to them yet: they were chosen by measurement and by looking at pictures of the sound. The scene is a mix made outside Unreal, so distance and echo are only close to the game's. Here a loop may tick where it starts again, which the game files do not.</p></footer>
 <script>{
 const D=/*DATA*/null;
@@ -69,6 +70,8 @@ $('play').onclick=()=>street(0);
 const jump=at=>{if(scene&&au.duration)au.currentTime=at;else street(at)};
 $('wave').onclick=e=>{const r=$('wave').getBoundingClientRect();jump((e.clientX-r.left)/r.width*D.length)};
 $('cues').append(...D.cues.map(([t,n])=>el('button',{textContent:n,onclick:()=>jump(t)})));
+if(D.tapes){$('game').hidden=false;const on={};for(const[n,f]of D.tapes.play){const b=el('button',{textContent:n});b.onclick=()=>{const at=on.b&&cur===on.b&&cur!==b?au.currentTime:0;on.b=b;run(f,at,0,false,1,b)};$('tapes').append(b);fetchOne(f).catch(()=>{})}
+ $('heard').append(...D.tapes.heard.map(t=>el('li',{textContent:t})))}
 const all=D.groups.flatMap(g=>g.items);
 $('lead').textContent=`${all.length} sounds, ${all.reduce((n,s)=>n+s.takes.length,0)} takes. The scene walks from a wide street into a back street, a sword fight, the undercroft and a tea shop, mixed by the game's own rules. Mark what to keep and what to redo.`;
 let db=null;const tell=()=>{const n=all.filter(s=>J[s.id]?.v).length,r=all.filter(s=>J[s.id]?.v==='redo').length;$('state').textContent=`${n} of ${all.length} judged, ${r} to redo.`+(db?' Saved as you go.':db===null?' Connecting to saved marks.':' Marks cannot be saved here.')};

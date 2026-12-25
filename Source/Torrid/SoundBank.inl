@@ -67,16 +67,27 @@ bool UTideAudio::Shot(const FString& Name, const FVector* At, USceneComponent* P
     int32 Busy = 0;
     for (const auto& Item : Cues) if (Item.IsValid() && Item->ComponentHasTag(TideBank::ShotTag)) ++Busy;
     // The city gives up its voices first, then the player's own cloth and leather.
-    if (Busy >= (Entry.Rank == TideBank::ERank::City ? 8 : Entry.Rank == TideBank::ERank::Body ? 14 : 24)) return true;
+    if (Busy >= (Entry.Rank == TideBank::ERank::City ? 8 : Entry.Rank == TideBank::ERank::Body ? 14 : 24))
+    {
+        UE_LOG(LogTemp, Display, TEXT("TORRID BANK full %s busy=%d"), *Name, Busy);
+        return true;
+    }
     const bool InWorld = At || Parent;
-    USoundWaveProcedural* Wave = MakeWave(NextTake(Name, Entry.Takes), false, InWorld);
+    const FString Take = NextTake(Name, Entry.Takes);
+    USoundWaveProcedural* Wave = MakeWave(Take, false, InWorld);
     if (!Wave) return false;
     const float Pitch = FMath::FRandRange(1.f - Spread, 1.f + Spread);
     const float Volume = Entry.Level * Level * FMath::FRandRange(.9f, 1.f) * (Talk ? .5f : 1.f);
-    const ESpace Space = Entry.Rank == TideBank::ERank::City ? ESpace::Bell : Entry.Rank == TideBank::ERank::Body ? ESpace::Step :
+    const ESpace Space = Entry.Rank == TideBank::ERank::City ? ESpace::Far : Entry.Rank == TideBank::ERank::Body ? ESpace::Step :
         Entry.Rank == TideBank::ERank::Fight ? ESpace::Battle : ESpace::Machine;
     UAudioComponent* Voice = InWorld ? Emit(Wave, Space, At ? *At : FVector::ZeroVector, Parent, Volume, Pitch)
                                      : UGameplayStatics::SpawnSound2D(this, Wave, Volume, Pitch);
+    // One line for every sound asked for, so a tape can be checked against what the game meant to play.
+    FVector Ear = FVector::ZeroVector, Ahead, Right;
+    if (const APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr) Player->GetAudioListenerPosition(Ear, Ahead, Right);
+    const FVector Spot = Parent ? Parent->GetComponentLocation() : At ? *At : Ear;
+    UE_LOG(LogTemp, Display, TEXT("TORRID BANK play %s volume=%.3f pitch=%.3f metres=%.1f voice=%d busy=%d"),
+        *Take, Volume, Pitch, FVector::Dist(Spot, Ear) / 100., Voice != nullptr, Busy);
     if (!Voice) return true;
     Voice->ComponentTags.Add(TideBank::ShotTag);
     Voice->StopDelayed(Wave->Duration / Pitch + .08f);
@@ -118,6 +129,7 @@ void UTideAudio::Bed(const FString& Name, const FString& Under)
         {
             Fresh->ComponentTags.Add(TideBank::BedTag);
             Beds[I] = Fresh;
+            UE_LOG(LogTemp, Display, TEXT("TORRID BANK bed %s layer=%d volume=%.3f"), **Wanted[I], I, TideBank::Find(*Wanted[I])->Level * BedGain);
             BedReady = FPlatformTime::Seconds() + 2.6;
         }
     }

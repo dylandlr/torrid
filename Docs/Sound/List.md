@@ -240,20 +240,20 @@ The air of each place. These loop.
 
 | Sound | What it is | Takes | Level | In the game |
 |---|---|---|---|---|
-| `AM_BackStreet` | a quiet empty alley | loop | -39 | with `-NewSounds` |
-| `AM_Clock` | creaking metal in a large hollow building | loop | -38 | not yet |
-| `AM_Hotel` | a quiet room with a ticking clock | loop | -42 | with `-NewSounds` |
-| `AM_Market` | a crowd of people talking in a market | loop | -38 | with `-NewSounds` |
-| `AM_Playhouse` | a theatre audience murmuring | loop | -38 | not yet |
-| `AM_Quay` | water lapping at a dock | loop | -38 | not yet |
-| `AM_Roof` | wind blowing over a roof | loop | -38 | not yet |
-| `AM_Salt` | wind blowing in a desert | loop | -38 | not yet |
-| `AM_Street` | a quiet city street with distant people | loop | -38 | with `-NewSounds` |
-| `AM_TeaShop` | inside a small cafe with a kettle simmering | loop | -38 | not yet |
-| `AM_TramHall` | a large reverberant train station hall | loop | -38 | with `-NewSounds` |
-| `AM_Tunnel` | low rumble and hum of pipes in a tunnel | loop | -38 | with `-NewSounds` |
-| `AM_Undercroft` | water dripping in a cave | loop | -38 | with `-NewSounds` |
-| `AM_Works` | a factory with steam engines running | loop | -32 | not yet |
+| `AM_BackStreet` | a quiet empty alley | loop | -33 | with `-NewSounds` |
+| `AM_Clock` | creaking metal in a large hollow building | loop | -32 | not yet |
+| `AM_Hotel` | a quiet room with a ticking clock | loop | -36 | with `-NewSounds` |
+| `AM_Market` | a crowd of people talking in a market | loop | -32 | with `-NewSounds` |
+| `AM_Playhouse` | a theatre audience murmuring | loop | -32 | not yet |
+| `AM_Quay` | water lapping at a dock | loop | -32 | not yet |
+| `AM_Roof` | wind blowing over a roof | loop | -32 | not yet |
+| `AM_Salt` | wind blowing in a desert | loop | -32 | not yet |
+| `AM_Street` | a quiet city street with distant people | loop | -32 | with `-NewSounds` |
+| `AM_TeaShop` | inside a small cafe with a kettle simmering | loop | -32 | not yet |
+| `AM_TramHall` | a large reverberant train station hall | loop | -32 | with `-NewSounds` |
+| `AM_Tunnel` | low rumble and hum of pipes in a tunnel | loop | -32 | with `-NewSounds` |
+| `AM_Undercroft` | water dripping in a cave | loop | -32 | with `-NewSounds` |
+| `AM_Works` | a factory with steam engines running | loop | -28 | not yet |
 
 ### Weather
 
@@ -261,10 +261,10 @@ These loop.
 
 | Sound | What it is | Takes | Level | In the game |
 |---|---|---|---|---|
-| `WX_RainHood` | rain pattering on a hood | loop | -34 | not yet |
-| `WX_RainRoof` | rain on a roof heard from inside | loop | -34 | not yet |
-| `WX_RainStreet` | rain falling on a street | loop | -34 | not yet |
-| `WX_Storm` | a howling storm wind | loop | -28 | not yet |
+| `WX_RainHood` | rain pattering on a hood | loop | -29 | not yet |
+| `WX_RainRoof` | rain on a roof heard from inside | loop | -29 | not yet |
+| `WX_RainStreet` | rain falling on a street | loop | -29 | not yet |
+| `WX_Storm` | a howling storm wind | loop | -25 | not yet |
 
 ### Unease
 
@@ -272,9 +272,9 @@ Low layers laid under a place. These loop.
 
 | Sound | What it is | Takes | Level | In the game |
 |---|---|---|---|---|
-| `DR_Deep` | a dark deep drone | loop | -44 | with `-NewSounds` |
-| `DR_Glass` | an airy glass drone | loop | -44 | not yet |
-| `DR_Tense` | a tense scraping drone | loop | -44 | not yet |
+| `DR_Deep` | a dark deep drone | loop | -38 | with `-NewSounds` |
+| `DR_Glass` | an airy glass drone | loop | -38 | not yet |
+| `DR_Tense` | a tense scraping drone | loop | -38 | not yet |
 
 ### Machines and body, running
 

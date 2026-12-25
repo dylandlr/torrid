@@ -53,7 +53,7 @@ def get(d, name, default=None):
 
 
 # How loud each family is in the game: the loudest tenth of a second, in dBFS, before distance. Old steps play at -26, the tower bell at -17.
-HEARD = dict(FT=-26, FO=-36, BL=-20, DH=-27, CI=-24, VS=-25, AR=-19, MC=-20, OB=-22, UI=-25, PW=-18, SP=-24, AM=-38, WX=-34, DR=-44, LP=-32)
+HEARD = dict(FT=-26, FO=-36, BL=-20, DH=-27, CI=-24, VS=-25, AR=-19, MC=-20, OB=-22, UI=-25, PW=-18, SP=-24, AM=-32, WX=-29, DR=-38, LP=-32)
 HEARD1 = dict(FT_SneakStone=-38, FT_SneakWood=-37, FT_CobbleRun=-23, FT_FlagRun=-23, FT_WoodRun=-23, FT_IronRun=-22, FT_LandSoft=-24, FT_LandHard=-18,
               FT_Scuff=-34, FO_CoatRun=-33, FO_Buckle=-40, FO_Leather=-40, FO_MaskOpen=-26, FO_MaskClose=-26, FO_Pickup=-26, DH_Joint=-35, DH_Fall=-21,
               DH_Hit=-20, BL_Swing=-25, BL_SwingHeavy=-22, BL_ReedsRing=-32, BL_Brine=-30, AR_Step=-21, AR_Arm=-26, MC_Drip=-36, MC_TowerBell=-17, MC_Hoopoe=-26,
@@ -62,7 +62,7 @@ HEARD1 = dict(FT_SneakStone=-38, FT_SneakWood=-37, FT_CobbleRun=-23, FT_FlagRun=
               # Long sounds are heard as louder than a knock of the same height. A power used all day has to stay airy.
               PW_ListenIn=-29, PW_ListenOut=-31, PW_Slip=-24, PW_Still=-23, PW_Brine=-23, CI_Song=-28, OB_Awning=-28, SP_HornFar=-29, SP_IronGroan=-31,
               SP_TramFar=-31, SP_SteamFar=-29, SP_Gust=-29, SP_Thunder=-21, SP_Cough=-29, SP_Hum=-31, SP_Laugh=-30,
-              AM_Works=-32, AM_Hotel=-42, AM_BackStreet=-39, WX_Storm=-28, LP_Listen=-26, LP_LowLife=-24, LP_MaskBreath=-32, LP_DryhandIdle=-38)
+              AM_Works=-28, AM_Hotel=-36, AM_BackStreet=-33, WX_Storm=-25, LP_Listen=-26, LP_LowLife=-24, LP_MaskBreath=-32, LP_DryhandIdle=-38)
 SHOT, BED = -18, -25        # what the files themselves are mastered to
 RANK = dict(FT='Body', FO='Body', BL='Fight', DH='World', CI='World', VS='World', AR='World', MC='World', OB='World', UI='Signal', PW='Signal', SP='City',
             AM='City', WX='City', DR='City', LP='World')

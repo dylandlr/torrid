@@ -49,7 +49,7 @@ def mp3(x, out, rate='128k'):
 
 
 if __name__ == '__main__':
-    bank, scene, out = map(Path, sys.argv[1:])
+    bank, scene, out = map(Path, sys.argv[1:4])                              # and, if given, tapes.json: {play: [[name, mp3]], heard: [lines]}
     (out / 'a').mkdir(parents=True, exist_ok=True)
     B, now = build.bank(), wired()
 
@@ -72,5 +72,7 @@ if __name__ == '__main__':
     e = np.array([np.sqrt((p.astype(float) ** 2).mean()) for p in np.array_split(x, 240)]) / 32768
     wave_ = [round(float(v)) for v in np.clip((20 * np.log10(e + 1e-6) + 48) / 38 * 100, 2, 100)]
     data = dict(length=len(x) / 44100, wave=wave_, cues=CUES, groups=[dict(name=g, about=a, items=S[p]) for p, g, a in GROUPS])
+    if len(sys.argv) > 4:
+        data['tapes'] = json.loads(Path(sys.argv[4]).read_text(encoding='utf-8'))
     assert sum(len(g['items']) for g in data['groups']) == len(B)
     (out / 'index.html').write_text((HERE / 'page.html').read_text(encoding='utf-8').replace('/*DATA*/null', json.dumps(data).replace('<', '\\u003c')), encoding='utf-8')

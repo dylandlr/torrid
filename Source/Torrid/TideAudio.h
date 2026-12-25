@@ -66,13 +66,14 @@ private:
     float VolumePose(const FString& Node,float Seconds) const;
     USoundWaveProcedural* MakeWave(const FString& Name, bool bRepeat, bool bPointSource = false);
     void PlayCue(const FString& Name, const FVector* Position, USceneComponent* Parent);
-    enum class ESpace : uint8 { Step, Work, Machine, Bell, Swarm, Battle, Voice, Count };
+    enum class ESpace : uint8 { Step, Work, Machine, Bell, Swarm, Battle, Voice, Far, Count };
     UAudioComponent* Emit(USoundWaveProcedural* Wave, ESpace Space, const FVector& Position,
                           USceneComponent* Parent, float Level, float Pitch = 1.f);
     UPROPERTY(Transient) TArray<TObjectPtr<USoundAttenuation>> Profiles;
     UPROPERTY(Transient) TArray<TObjectPtr<UReverbEffect>> Rooms;
     UAudioComponent* StartLoop(const FString& Name, float Level, float Duration);
     void RetireLoop(TWeakObjectPtr<UAudioComponent>& Loop, float Duration);
+    static float ScoreRoom();
     float ScoreLevel() const;
     bool StartOrchestra();
     TSharedPtr<class FTideOrchestra, ESPMode::ThreadSafe> Orchestra;
