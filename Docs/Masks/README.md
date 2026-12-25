@@ -29,7 +29,7 @@ The Escapement: `wear.py esc`, `gear.py esc`, `export.py esc`, then `pack.py`. `
 ## Bringing them into Unreal
 Copy the packed folder to `Saved\Incoming\Escapement`, claim `unreal`, then run `Tools\ImportMasks.ps1`. It writes only to `Content\Workshop\Escapement`, and stops if that folder is a link to another checkout.
 
-With `-To /OakumClockHelmet/Blacktide -Only SK_Blacktide_Oakum` it puts Oakum's Blacktide alone, with its clips, textures and materials, into that plugin instead.
+With `-To /OakumClockHelmet/Blacktide -Only SK_Blacktide_Oakum` it puts Oakum's Blacktide alone, with its clips, textures and materials, into that plugin instead. `-From <folder>` reads the unpacked files from another folder.
 
 Then `Tools\ImportMasks.ps1 -Pictures` takes six pictures of each mask on its wearer, into `Saved\Masks`.
 

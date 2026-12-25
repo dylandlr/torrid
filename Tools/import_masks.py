@@ -9,10 +9,11 @@ import hashlib, json, re, sys, unreal as ue
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import materials as mat
 from materials import ED, GRAPH, MP, TC, TOOLS, props, save
-root = Path(__file__).resolve().parents[1]; src = root/'Saved/Incoming/Escapement'
+root = Path(__file__).resolve().parents[1]
 words = ue.SystemLibrary.get_command_line()
-# -MasksTo= puts the assets somewhere else, such as a plugin; -MasksOnly= takes only these models, their clips and their pictures.
+# -MasksFrom= is the folder with the packed files; -MasksTo= puts the assets somewhere else, such as a plugin; -MasksOnly= takes only these models, their clips and their pictures.
 asked = lambda key: next(iter(re.findall(key+r'=([^\s"]+)', words)), '')
+src = Path(asked('-MasksFrom') or root/'Saved/Incoming/Escapement')
 mat.DEST = dest = asked('-MasksTo') or '/Game/Workshop/Escapement'; mat.ART = src; only = [n for n in asked('-MasksOnly').split(',') if n]
 facts = json.loads((src/'facts.json').read_text())
 if only:
