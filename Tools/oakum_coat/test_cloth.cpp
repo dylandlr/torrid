@@ -193,9 +193,11 @@ int main()
             {{0,0,92},{0,0,104},{0,0,125},{-4,0,142},{-16,0,140},{-40,0,120},{4,0,142},{16,0,140},{40,0,120},{-9,0,92},{-9,0,50},{9,0,92},{9,0,50}}};
         USkeletalMesh* Him=Mesh(H);Him->N="SK_Rigger_Legs";UPoseableMeshComponent Lead;Lead.SetSkinnedAssetAndUpdate(Him);
         const auto File=[](int In,int Seed){std::string F("OFLD");const int N=6,K=4,Head[5]={1,In,N,K,2};F.append((const char*)Head,20);auto Put=[&F](float X){F.append((const char*)&X,4);};
-            for(int I=0;I<In*6;++I)Put(I<In*3?0.f:1.f);unsigned R=unsigned(Seed);const auto Next=[&R]{R=R*1103515245u+12345u;return float((R>>16)%2000)/1000.f-1.f;};
+            for(int I=0;I<In*6;++I)Put(I<In*3?0.f:1.f);
+            unsigned R=unsigned(Seed);const auto Next=[&R]{R=R*1103515245u+12345u;return float((R>>16)%2000)/1000.f-1.f;};
             for(int S=0;S<2;++S){Put(1);for(int I=0;I<In*3*N+N+N*N+N+N*K+K;++I)Put(Next()*.5f);for(int I=0;I<K;++I)Put(4);}return F;};
-        FOLDS[0]=File(24,1);FOLDS[1]=File(12,2);OUTFIT[0]=new USkeletalMesh;OUTFIT[1]=new USkeletalMesh;
+        FOLDS[0]=File(24,1);FOLDS[1]=File(12,2);{std::string Kept;std::swap(Kept,FOLDS[1]);FPlayerOutfit Half;OUTFIT[0]=OUTFIT[1]=new USkeletalMesh;Check(!Half.Init(&Owner,&Lead)&&!Half.Worn(),"with one garment's folds missing, none is worn",0);std::swap(Kept,FOLDS[1]);}
+        OUTFIT[0]=new USkeletalMesh;OUTFIT[1]=new USkeletalMesh;
         FPlayerOutfit Fit;Check(Fit.Init(&Owner,&Lead),"the new outfit takes its meshes and folds",Fit.Coat.Amount.Num());Fit.Show(true,true,true);
         OakumFolds::FGarment Same[2];Same[0].Load(FOLDS[0].data(),FOLDS[0].size());Same[1].Load(FOLDS[1].data(),FOLDS[1].size());double Off=0,Moved=0;
         for(int k=0;k<120;++k)

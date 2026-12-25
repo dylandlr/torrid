@@ -1,6 +1,6 @@
-"""Import Oakum's new upper coat and trousers to /OakumClockHelmet/Outfit. Run Tools/ImportCoatCloth.ps1 -Outfit <folder>.
+"""Import Oakum's new upper coat, trousers and the skirt that goes with them to /OakumClockHelmet/Outfit. Run Tools/ImportCoatCloth.ps1 -Outfit <folder>.
 
-Both garments get skeletons of their own and no /Game package is ever saved. Lining and strap textures come from the cloth coat,
+All three get skeletons of their own and no /Game package is ever saved. Lining and strap textures come from the cloth coat,
 which must be imported first. PlayerOutfit.inl wears the result; the *.ofld files beside it say how the fold shapes are mixed.
 """
 import os
@@ -10,7 +10,8 @@ SRC = os.environ.get('TORRID_COAT_FROM', '')
 DEST = '/OakumClockHelmet/Outfit'
 COAT = '/OakumClockHelmet/Coat/T_Coat_'
 LIFT = float(os.environ.get('TORRID_COAT_LIFT') or 1.)
-MESHES = {'SK_Rigger_CoatUpper': 8, 'SK_Rigger_Trousers': 3}    # name: material slots
+MESHES = {'SK_Rigger_CoatUpper': 8, 'SK_Rigger_Trousers': 3, 'SK_Rigger_CoatSkirt': 0}    # name: material slots, 0 = the cloth coat's own
+CLOTH = 303     # the skirt's cloth bones
 SHAPES = ['F%d_%02d' % (s, k) for s in range(2) for k in range(40)]
 SHARED = ('Lining_Color', 'Lining_Normal', 'Strap_Color', 'Strap_Normal')
 MAPS = ('T_Coat_Color', 'T_Coat_Normal', 'T_Coat_Wrinkle', 'T_Coat_WrinkleMask', 'T_Leather_Color', 'T_Leather_Normal', 'T_Twill_Color',
@@ -170,25 +171,32 @@ for name, slots in MESHES.items():
               mesh_type_to_import=unreal.FBXImportType.FBXIT_SKELETAL_MESH, import_materials=False, import_textures=False,
               import_animations=False, create_physics_asset=False)
     # The file holds no normals for the shapes. Computed here, base and shapes get theirs the same way.
-    setp(ui.get_editor_property('skeletal_mesh_import_data'), import_morph_targets=True, convert_scene=True, convert_scene_unit=True,
-         normal_import_method=unreal.FBXNormalImportMethod.FBXNIM_COMPUTE_NORMALS)
+    setp(ui.get_editor_property('skeletal_mesh_import_data'), import_morph_targets=slots > 0, convert_scene=True, convert_scene_unit=True,
+         normal_import_method=unreal.FBXNormalImportMethod.FBXNIM_COMPUTE_NORMALS if slots
+         else unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
     mesh = bring(name + '.fbx', name, options=ui, factory=unreal.FbxFactory())
     need(isinstance(mesh, unreal.SkeletalMesh), name + ' made no skinned mesh')
     need(mesh.get_editor_property('skeleton').get_path_name().startswith(DEST + '/'), name + ' took a shared skeleton')
     bones = {str(b.get_editor_property('name')): b.get_editor_property('component_transform').translation for b in sms.list_bones(mesh)}
+    cloth = {n for n in bones if n.startswith('coat_')}
+    need(len(cloth) == (0 if slots else CLOTH), '%s: %d cloth bones' % (name, len(cloth)))
+    for n in cloth:
+        del bones[n]
     need(set(bones) <= set(body), 'bones the body lacks: %s' % sorted(set(bones) - set(body)))
     worst = max((bones[n] - body[n]).length() for n in bones)
     need(worst < .05, '%s: the bones lie %.3f cm off the body' % (name, worst))
     shapes = {str(s) for s in mesh.get_all_morph_target_names()}
-    need(shapes == set(SHAPES), '%s: %d fold shapes, expected %d' % (name, len(shapes), len(SHAPES)))
+    need(shapes == (set(SHAPES) if slots else set()), '%s: %d fold shapes, expected %d' % (name, len(shapes), len(SHAPES)))
     build = sms.get_lod_build_settings(mesh, 0)
     setp(build, use_full_precision_u_vs=True)      # half precision would shift the weave by two texels
     sms.set_lod_build_settings(mesh, 0, build)
     filled = []
     for slot in mesh.get_editor_property('materials'):
         c = slot.copy()
-        filled.append(setp(c, material_interface=materials[str(c.get_editor_property('material_slot_name'))]))
-    need(len(filled) == slots, '%s: %d slots' % (name, len(filled)))
+        name_ = str(c.get_editor_property('material_slot_name'))
+        filled.append(setp(c, material_interface=materials.get(name_) or unreal.load_asset('/OakumClockHelmet/Coat/M_' + name_)))
+        need(filled[-1].get_editor_property('material_interface'), 'no material for ' + name_)
+    need(not slots or len(filled) == slots, '%s: %d slots' % (name, len(filled)))
     setp(mesh, materials=filled)
     unreal.log('COATCLOTH %s: %d bones, worst %.4f cm off, sections %s' % (name, len(bones), worst, [
         (str(x.get_editor_property('material_slot_name')), x.get_editor_property('num_triangles')) for x in sms.list_sections(mesh, 0)]))

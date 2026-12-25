@@ -33,20 +33,22 @@ struct FPlayerCoat
     bool Init(AActor* Owner,UPoseableMeshComponent* Legs)
     {
         if(!Asked()||!Legs)return false;
-        const TCHAR* Path=TEXT("/OakumClockHelmet/Coat/SK_Rigger_CoatCloth");
+        const bool New=Outfit.Init(Owner,Legs);
+        const TCHAR* Path=New?FPlayerOutfit::Skirt():TEXT("/OakumClockHelmet/Coat/SK_Rigger_CoatCloth");
         const FString Cage=FPaths::ProjectPluginsDir()/TEXT("OakumClockHelmet/Content/Coat/OakumCoat.cage");
         FString Text;
-        auto* Mesh=FPackageName::DoesPackageExist(Path)?LoadObject<USkeletalMesh>(nullptr,*(FString(Path)+TEXT(".SK_Rigger_CoatCloth"))):nullptr;
+        auto* Mesh=FPackageName::DoesPackageExist(Path)?LoadObject<USkeletalMesh>(nullptr,*(FString(Path)+(New?TEXT(".SK_Rigger_CoatSkirt"):TEXT(".SK_Rigger_CoatCloth")))):nullptr;
         if(!Mesh||!FFileHelper::LoadFileToString(Text,*Cage))
         {
             UE_LOG(LogTemp,Error,TEXT("COAT cloth asked for, but its mesh or cage is missing. Keeping the old coat."));
+            Outfit.Drop();
             return false;
         }
         Cloth=MakeUnique<OakumCoat::Cloth>();
         if(!Cloth->Load(TCHAR_TO_ANSI(*Text))||!Bind(Mesh->GetRefSkeleton(),Legs->GetSkinnedAsset()->GetRefSkeleton()))
         {
             UE_LOG(LogTemp,Error,TEXT("COAT cage doesn't fit its mesh or the body. Keeping the old coat."));
-            Cloth.Reset();return false;
+            Cloth.Reset();Outfit.Drop();return false;
         }
         auto* Piece=NewObject<UPoseableMeshComponent>(Owner);
         Piece->SetupAttachment(Legs);
@@ -57,7 +59,6 @@ struct FPlayerCoat
         Skirt=Piece;
         const TCHAR* Belly=TEXT("/OakumClockHelmet/Coat/M_CC_Waist");
         if(FPackageName::DoesPackageExist(Belly))Waist.Reset(LoadObject<UMaterialInterface>(nullptr,*(FString(Belly)+TEXT(".M_CC_Waist"))));
-        Outfit.Init(Owner,Legs);
         UE_LOG(LogTemp,Display,TEXT("COAT cloth on, %d particles, %d bones"),Particle.Num(),Body.Num());
         return true;
     }

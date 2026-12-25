@@ -63,15 +63,17 @@ struct FPlayerOutfit
             if(Bone[I]<0)return false;
             Bind[I]=Turned(Ref.GetRefBonePose(),Ref,Bone[I]);
         }
-        const bool Both=Wear(Coat,Owner,Legs,TEXT("SK_Rigger_CoatUpper"),TEXT("OakumCoatFolds.ofld"))
+        // The skirt that goes with it leaves out the supplied parts, so without it nothing of the outfit is worn.
+        const bool Both=FPackageName::DoesPackageExist(Skirt())&&Wear(Coat,Owner,Legs,TEXT("SK_Rigger_CoatUpper"),TEXT("OakumCoatFolds.ofld"))
             &&Wear(Trousers,Owner,Legs,TEXT("SK_Rigger_Trousers"),TEXT("OakumTrouserFolds.ofld"))&&Coat.Folds.Inputs==24&&Trousers.Folds.Inputs==12;
-        if(!Both)
-        {
-            for(FPiece* Piece:{&Coat,&Trousers})if(Piece->Mesh.IsValid()){Piece->Mesh->DestroyComponent();Piece->Mesh=nullptr;}
-            return false;
-        }
+        if(!Both){Drop();return false;}
         UE_LOG(LogTemp,Display,TEXT("OUTFIT new coat and trousers worn, %d and %d fold shapes"),Coat.Amount.Num(),Trousers.Amount.Num());
         return true;
+    }
+    static const TCHAR* Skirt(){return TEXT("/OakumClockHelmet/Outfit/SK_Rigger_CoatSkirt");}
+    void Drop()
+    {
+        for(FPiece* Piece:{&Coat,&Trousers})if(Piece->Mesh.IsValid()){Piece->Mesh->DestroyComponent();Piece->Mesh=nullptr;}
     }
     static FQuat Turned(const TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,int32 I)
     {
