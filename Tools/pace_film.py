@@ -1,6 +1,6 @@
 """Film Oakum walking in the real game, 1280x720 at 30 pictures a second, with the game's own step sound.
 
-python Tools/pace_film.py walk|stand|body|eye NAME --more=-HumanWalk,-HumanStand
+python Tools/pace_film.py walk|stand|body|eye|down NAME --more=-HumanWalk,-HumanStand
 Writes Saved/PaceFilm/NAME/ with the pictures, the log, film.mp4 and pace.json. Never overwrites a folder.
 pace.json compares each step sound with the moment a boot comes down."""
 import argparse, array, json, re, shutil, subprocess, sys, wave
@@ -103,7 +103,7 @@ def film(kind, name, more):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('kind', choices=['walk', 'stand', 'body', 'eye'])
+    p.add_argument('kind', choices=['walk', 'stand', 'body', 'eye', 'down'])
     p.add_argument('name')
     p.add_argument('--more', default='', help='further game switches, separated by commas')
     a = p.parse_args()
