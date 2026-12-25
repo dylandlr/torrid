@@ -50,6 +50,34 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtSpindle"))){R.Ride(1);R.FindPitch(0);}
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtCarillon")))R.ToBell(0);
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtMercer")))R.CabinetFilm(2);
+    if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("PaceStreet")))
+    {
+        // The walking film needs 27 m of level street with room for its cameras on his left. Take the clearest line near the stop.
+        const V Mid=R.Here;
+        double Best=-1.;V From=Mid;double Way=R.Look.Yaw;
+        for(int32 I=-14;I<=14;++I)for(int32 J=-14;J<=14;++J)
+        {
+            const V At=Mid+V(I,J)*3.;
+            if(!R.Allowed(At,false))continue;
+            const bool Kerb=R.OnWalk(At);
+            for(int32 K=0;K<24;++K)
+            {
+                const V Go=V(1,0).GetRotated(K*15.),Side=V(1,0).GetRotated(K*15.-90.);
+                double Far=-3.5;
+                for(;Far<31.;Far+=.5)
+                {
+                    bool Clear=true;
+                    for(double Out=-1.;Clear&&Out<=3.6;Out+=.5)Clear=R.Allowed(At+Go*Far+Side*Out,false);
+                    if(!Clear||(Far>=-.5&&Far<=27.5&&R.OnWalk(At+Go*Far)!=Kerb))break;
+                }
+                // Then the brighter side for the cameras. The first film headed 90 degrees and showed him from his dark side.
+                const double Score=Far+6.*FMath::Cos(FMath::DegreesToRadians(K*15.-270.))-.03*(At-Mid).Size();
+                if(Far>=27.&&Score>Best){Best=Score;From=At;Way=K*15.;}
+            }
+        }
+        if(Best>0.){R.Here=From;R.Look=FRotator(0.,Way,0.);R.CamMove=V::ZeroVector;R.Stream(true);}
+        UE_LOG(LogTemp,Display,TEXT("PACEFILM street %s at %.1f %.1f, %.1f m from the stop, heading %.0f, kerb %d"),Best>0.?TEXT("found"):TEXT("NOT FOUND"),From.X,From.Y,(From-Mid).Size(),Way,int32(R.OnWalk(From)));
+    }
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtDunborne")))
     {
         R.HallTick=16*43;
