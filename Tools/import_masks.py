@@ -1,6 +1,6 @@
 """Import the fitted masks into /Game/Workshop/Escapement: Blacktide for Oakum, Blacktide for Nerys, Nerys's Escapement, and Nerys herself.
 
-Reads Saved/Incoming/Escapement, made by Tools/masks/pack.py. Touches nothing outside /Game/Workshop/Escapement.
+Reads Saved/Incoming/Escapement, made by Tools/masks/pack.py. Touches nothing outside /Game/Workshop/Escapement, or the folder given with -MasksTo.
 Each mask has its own small skeleton, with the wearer's head joint as its origin: attach it to that joint.
 The plates of Blacktide and the leaves of the Escapement open by morph targets, so Nanite stays off for the masks.
 """
@@ -10,8 +10,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import materials as mat
 from materials import ED, GRAPH, MP, TC, TOOLS, props, save
 root = Path(__file__).resolve().parents[1]; src = root/'Saved/Incoming/Escapement'
-mat.DEST = dest = '/Game/Workshop/Escapement'; mat.ART = src
+words = ue.SystemLibrary.get_command_line()
+# -MasksTo= puts the assets somewhere else, such as a plugin; -MasksOnly= takes only these models, their clips and their pictures.
+asked = lambda key: next(iter(re.findall(key+r'=([^\s"]+)', words)), '')
+mat.DEST = dest = asked('-MasksTo') or '/Game/Workshop/Escapement'; mat.ART = src; only = [n for n in asked('-MasksOnly').split(',') if n]
 facts = json.loads((src/'facts.json').read_text())
+if only:
+    unknown = set(only)-set(facts['meshes'])-set(facts['bodies']); assert not unknown, unknown
+    for group in ('meshes', 'bodies'): facts[group] = {k: v for k, v in facts[group].items() if k in only}
 for name, digest in facts['sha256'].items(): assert hashlib.sha256((src/name).read_bytes()).hexdigest() == digest, name+' is not the packed file'
 if not ED.does_directory_exist(dest): ED.make_directory(dest)
 ST = ue.MaterialSamplerType
@@ -60,7 +66,9 @@ def picture(name, kind):
     props(t, srgb=name.endswith('_B'), flip_green_channel=name.endswith('_N')); save(t); return t
 
 
-sheets = {n: (picture(n+'_B', TC.TC_BC7), picture(n+'_N', TC.TC_NORMALMAP), picture(n+'_ORM', TC.TC_MASKS)) for n in ('T_Blacktide', 'T_Escapement')}
+plain_slots = {plain(x) for f in facts['meshes'].values() for x in f['slots']}
+facts['looks'] = {k: v for k, v in facts['looks'].items() if plain(k) in plain_slots}
+sheets = {n: (picture(n+'_B', TC.TC_BC7), picture(n+'_N', TC.TC_NORMALMAP), picture(n+'_ORM', TC.TC_MASKS)) for n in sorted({v['sheet'] for v in facts['looks'].values() if v['sheet']})}
 
 
 def finish(name, look):
@@ -111,4 +119,4 @@ for name, f in facts['bodies'].items():
     if bind is None: bind = mesh.get_editor_property('skeleton'); save(bind)
     tall = mesh.get_bounds().box_extent.z*2; assert abs(tall-f['tall']) < 6, f'{name} is {tall} cm tall, {f["tall"]} expected'
     ue.log(f'MASKS_BODY {name}: {tall:.0f} cm tall')
-ue.log('MASKS_OK 3 masks and Nerys')
+ue.log(f'MASKS_OK {len(facts["meshes"])} masks and {len(facts["bodies"])} bodies in {dest}')
