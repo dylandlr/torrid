@@ -19,8 +19,8 @@
         T.Motor(J.Kind,FMath::Min(.25,Dt),J.Work,Motion);
         if(Close && !T.Failed && T.Links.IsEmpty())
         {
-            // -SpreadMachine: a machine the player walks up to comes in over several frames. Its plain body stays until then.
-            static const bool Spread=FParse::Param(FCommandLine::Get(),TEXT("SpreadMachine"));
+            // A machine the player walks up to comes in over several frames. Its plain body stays until then. -NoSpreadMachine: at once.
+            static const bool Spread=!FParse::Param(FCommandLine::Get(),TEXT("NoSpreadMachine"));
             bool AtOnce=!Spread || Bench;
 #if !UE_BUILD_SHIPPING
             AtOnce|=ServiceTest;
