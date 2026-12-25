@@ -140,7 +140,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
     RiggerGrounded=false;
 #endif
     static const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
-    double Bob=OldView&&!Prefs[3]?.019*FMath::Sin(R.Walk*4.62):0.;
+    double Bob=OldView&&!Prefs[3]?.019*FMath::Sin(R.Paces*2.*PI):0.;
     // In world space the upper floors are instanced at the same reference.
     At=Anchor+Z(R.Floor<0?R.Here-R.Shift:R.In,1.64+Bob+(R.Floor<0?R.Ground:0.))*100.;
     Angle=R.Look; Fov=OldView?78+4*Prefs[1]:ViewHands::WorldFov(Prefs[1]);
@@ -538,7 +538,7 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     D=D.GetClampedToMaxSize(1.).GetRotated(R.Look.Yaw);
     double Pace=Held(EKeys::LeftShift)||Held(EKeys::Gamepad_RightShoulder)?5.96:1.5;       // metres a second. People run from about 2, so no human walk fits a quicker one
     static const bool OldSteps=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
-    int Before=FMath::FloorToInt(R.Walk/1.36);
+    const int Before=FMath::FloorToInt(R.Paces);const double Begun=R.Walk;
     bool Walked=false;
 #if !UE_BUILD_SHIPPING
     if(GPlaySpeedFixed)
@@ -573,8 +573,10 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
         R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
         R.Step(R.CamMove*Dt);
     }
-    // The eye and the arms count the footsteps, so the sound falls as the foot lands.
-    if(OldSteps?FMath::FloorToInt(R.Walk/1.36)!=Before:ViewHands::Player().Footfall())Sound->Cue(TEXT("Step"));
+    // A walk's step grows with the square root of the pace: .805 m at 1.5 m/s, half the walking clip's stride. The run keeps its 1.36 m.
+    R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
+    // The eye and the arms count the footsteps themselves, so the sound falls as the foot lands. The old view counts paces.
+    if(OldSteps?FMath::FloorToInt(R.Paces)!=Before:ViewHands::Player().Footfall())Sound->Cue(TEXT("Step"));
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
 }
 
