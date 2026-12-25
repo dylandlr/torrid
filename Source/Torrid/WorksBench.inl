@@ -19,7 +19,13 @@
         T.Motor(J.Kind,FMath::Min(.25,Dt),J.Work,Motion);
         if(Close && !T.Failed && T.Links.IsEmpty())
         {
-            if(!T.Read(Pawn,J.Body,J.Kind,J.Body->GetMaterial(0)))
+            // A machine the player walks up to comes in over several frames. Its plain body stays until then. -NoSpreadMachine: at once.
+            static const bool Spread=!FParse::Param(FCommandLine::Get(),TEXT("NoSpreadMachine"));
+            bool AtOnce=!Spread || Bench;
+#if !UE_BUILD_SHIPPING
+            AtOnce|=ServiceTest;
+#endif
+            if(!T.Read(Pawn,J.Body,J.Kind,J.Body->GetMaterial(0),AtOnce))
             {
                 T.Release();T.Failed=true;
                 UE_LOG(LogTemp,Error,TEXT("VEY movement read failed %d"),J.Kind);
@@ -30,7 +36,9 @@
         {
             // Procedural links have no baked UV density. Keep the three housing
             // maps resident when animated, then let the streamer reclaim them.
-            J.Body->PrestreamTextures(12.f,false);
+            // -NoMachineTextures: only to find out whether this request causes the long render frames just after a load.
+            static const bool Keep=!FParse::Param(FCommandLine::Get(),TEXT("NoMachineTextures"));
+            if(Keep)J.Body->PrestreamTextures(12.f,false);
             HoldDetail[J.Kind]=6.;
         }
         T.Pose(Close,Bench && CutAway);
