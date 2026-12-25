@@ -211,13 +211,14 @@ namespace VeyStreet
     }
 
     // A thigh pushes the cloth ahead of it when it swings forward and the cloth
-    // behind it when it swings back. The other side mostly hangs. Angles in radians.
+    // behind it when it swings back. The other side mostly hangs, and the back hangs straight
+    // however high the knee goes. Angles in radians. Tools/dryhand_view.py draws the same rule.
     void SwingCoat(UProceduralMeshComponent* Coat,const TArray<ATidePawn::FCoatPoint>& Rest,double Right,double Left)
     {
         auto* Mesh=Coat?Coat->GetProcMeshSection(0):nullptr;
         if(!Mesh || Rest.IsEmpty() || Mesh->ProcVertexBuffer.Num()!=Rest.Num())return;
         const double Ahead[]={FMath::Max(Left,0.)+.3*FMath::Min(Left,0.),FMath::Max(Right,0.)+.3*FMath::Min(Right,0.)};
-        const double Behind[]={FMath::Min(Left,0.)+.3*FMath::Max(Left,0.),FMath::Min(Right,0.)+.3*FMath::Max(Right,0.)};
+        const double Behind[]={FMath::Min(Left,0.)+FMath::Min(.3*FMath::Max(Left,0.),.12),FMath::Min(Right,0.)+FMath::Min(.3*FMath::Max(Right,0.),.12)};
         TArray<FVector> At,Normal;
         TArray<FProcMeshTangent> Tangent;
         At.Reserve(Rest.Num());
@@ -225,7 +226,10 @@ namespace VeyStreet
         Tangent.Reserve(Rest.Num());
         for(const auto& R:Rest)
         {
-            const double Angle=R.Down*FMath::Lerp(FMath::Lerp(Behind[0],Ahead[0],R.Fore),FMath::Lerp(Behind[1],Ahead[1],R.Fore),R.Side);
+            // Past the outside of the thigh nothing holds the front up, so it falls a little down the side.
+            double Front=FMath::Lerp(Ahead[0],Ahead[1],R.Side);
+            if(Front>0.)Front*=1.-.12*FMath::SmoothStep(13.,20.,FMath::Abs(R.P.Y))*FMath::SmoothStep(2.,30.,-R.P.Z);
+            const double Angle=R.Down*FMath::Lerp(FMath::Lerp(Behind[0],Behind[1],R.Side),Front,R.Fore);
             double S,C;
             FMath::SinCos(&S,&C,Angle);
             auto Turn=[S,C](const FVector& V){return FVector(V.X*C-V.Z*S,V.Y,V.X*S+V.Z*C);};
