@@ -12,6 +12,9 @@ and stay out of git.
 | `oakum.py` | plays Oakum's present walk through the same measure |
 | `walker.py` | builds a walk from what the captures teach, on any body, with soles that roll |
 | `selfplay.py` | the walker against a critic that is trained to spot it |
+| `exam.py` | the final test, taken once, against 12 people nothing was tuned on |
+| `dryhand.py` | the Dryhands' geared walk, from the game's own `WinderGait.h`; checked by `Tools/test_winder_gait.py` |
+| `film.py` | films any of these on one plain figure (needs Blender's `bpy`) |
 | `split_book.py` | writes `Docs/HumanMotion/Book.md` into the skill's chapters |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF

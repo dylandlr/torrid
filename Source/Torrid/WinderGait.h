@@ -9,11 +9,12 @@
 // Phase 0 is the right foot's strike and .5 the left's. X ahead, Y right, Z up; centimetres and degrees.
 namespace WinderGait
 {
-    constexpr double Lift0=.60;            // the sole leaves the ground
+    constexpr double Lift0=.54;            // the sole leaves the ground, before a flat foot can pull the hips down
+    constexpr double Low=6.6;              // the hips ride this far below a person's, so the knees never lock
     constexpr double Up=.24,Down=.78;      // parts of the swing: straight up, across, straight down
     constexpr double Knee=11.5;            // how high the sole is carried, level all the way
     constexpr int Teeth=2;                 // of the travel wheel, for each step
-    constexpr double Lurch=.24;            // share of the travel that comes in teeth
+    constexpr double Lurch=.17;            // share of the travel that comes in teeth
     constexpr double ArmSwing=15.,ElbowLock=24.;
 
     inline double Clamp(double V){return V<0.?0.:V>1.?1.:V;}
@@ -40,7 +41,7 @@ namespace WinderGait
     {
         const double R=Rocker(A);
         // Hips and shoulders are one casting: they turn together, with the leg that swings.
-        return {Lurch*Stride*Wheel(A,2*Teeth),2.7*R,-1.7*Click(.5*Part(2.*A))*(1.-Part(2.*A)),-1.2,4.6*R,2.4*R};
+        return {Lurch*Stride*(Wheel(A,2*Teeth)-.018),2.7*R,-Low-1.2*Click(.5*Part(2.*A))*(1.-Part(2.*A)),-1.2,4.6*R,2.4*R};
     }
     struct FSole{double Across,Lift;};     // 0 at the last print, 1 at the next
     inline FSole Sole(double U)
