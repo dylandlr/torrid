@@ -46,16 +46,23 @@ with tempfile.TemporaryDirectory() as t:
     if a.base:
         subprocess.run(['git','-C',str(ROOT),'worktree','add','--detach',t+'/base',a.base],check=True,capture_output=True)
         # The base has no preview tool of its own, so today's is laid over it.
-        subprocess.run(['cp','-r',str(HERE.parent),t+'/base/Tools/'],check=True); Path(t,'base/Source/Torrid/FirstStreet.inl').unlink(missing_ok=True)
+        subprocess.run(['cp','-r',str(HERE.parent),t+'/base/Tools/'],check=True)
         b=Path(t,'base/Source/Torrid/Borough.cpp'); x=b.read_text(encoding='utf-8-sig')
-        if 'int Lane=0;' not in x: b.write_text(x.replace('    int Arcade=0;\n','    int Arcade=0;\n    int Lane=0;\n',1))
+        lane='FirstStreet.inl' in x     # a base that already has the lane must match with the switch on too
+        if not lane: Path(t,'base/Source/Torrid/FirstStreet.inl').unlink(missing_ok=True)
+        more='' if 'int Lane=0;' in x else '    int Lane=0;\n'
+        if 'int Row=0;' not in x: more+='    int Row=0;double Arm=0.,Turn=0.;\n'
+        b.write_text(x.replace('    int Arcade=0;\n','    int Arcade=0;\n'+more,1))
         jobs+=[('b_off',[],t+'/base/Tools/streets/preview/draw_street.py'),('b_ash',['AshStairs'],t+'/base/Tools/streets/preview/draw_street.py')]
+        if lane: jobs+=[('b_on',['VeyStreets'],t+'/base/Tools/streets/preview/draw_street.py'),('b_ashon',['AshStairs','VeyStreets'],t+'/base/Tools/streets/preview/draw_street.py')]
     try:
         with ThreadPoolExecutor(3) as pool: got=dict(zip([j[0] for j in jobs],pool.map(run,jobs)))
     finally:
         if a.base: subprocess.run(['git','-C',str(ROOT),'worktree','remove','--force',t+'/base'],capture_output=True)
 if a.base:
     for n in('off','ash'): ok(f'switch off is the same mesh as {a.base} ({n})',got[n][0]==got['b_'+n][0])
+    for n in('on','ashon'):
+        if 'b_'+n in got: ok(f'-VeyStreets is the same mesh as {a.base} ({n})',got[n][0]==got['b_'+n][0])
 for n,m in(('off','on'),('ash','ashon')):
     (A,SA,_),(B,SB,K)=got[n][1],got[m][1]; print(f'-- {n} against {m}')
     other=[b for b in A if b not in LANE]
@@ -78,7 +85,7 @@ for n,m in(('off','on'),('ash','ashon')):
         room.append(min(pts)); print(f'      number {int(L[9])}: at least {min(pts):.2f} m of pavement in front')
     ok('at least 1.2 m of pavement before every front',min(room)>=1.2,f'least {min(room):.2f} m')
 # The sixteen filmed places have to be open ground in every layout.
-print('-- the filmed places'); spots=re.findall(r'\{TEXT\("(\w+)"\),([-\d.]+),([-\d.]+),',(ROOT/'Source/Torrid/StreetViews.inl').read_text())
+print('-- the filmed places'); spots=re.findall(r'\{TEXT\("(\w+)"\),([-\d.]+),([-\d.]+),',(ROOT/'Source/Torrid/StreetViews.inl').read_text().split('RowViews()')[0])
 ok('sixteen places',len(spots)==16)
 def stands(x,y,solid): return all(not(abs((x-m[0])*c+(y-m[1])*s)<=m[2] and abs(-(x-m[0])*s+(y-m[1])*c)<=m[3]) for v in solid.values() for m in v for c,s in[m[4:6]])
 for n,x,y in spots[:-1]:

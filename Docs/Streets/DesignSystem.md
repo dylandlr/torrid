@@ -2,7 +2,7 @@
 
 The shared parts and rules for Vey's streets. The generator and the hand-made streets use the same parts, so the city behind a composed street does not look like another game.
 
-Status: **proposed, nothing built**. Numbers are starting values to test, not findings. This extends [ArtDirection.md](../ArtDirection.md) and [CityKits.md](../CityKits.md). Where they disagree with this page, they win until dyl says otherwise.
+Status: used on [Hall Lane](FirstStreet.md), filmed in Unreal, and in the [twelve blocks round it](Rows.md), not filmed yet. Both are off by default. Numbers are starting values, not findings. This extends [ArtDirection.md](../ArtDirection.md) and [CityKits.md](../CityKits.md). Where they disagree with this page, they win until dyl says otherwise.
 
 ## What stays, what changes, what goes
 

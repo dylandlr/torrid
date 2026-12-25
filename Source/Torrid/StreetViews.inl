@@ -24,12 +24,28 @@
             {TEXT("Shop"),0.,.55,-3.,82.}};
         return Views;
     }
+    // -LaneFilm -RowFilm: eight places in the twelve blocks round the lane, with and without -VeyRows.
+    // Saved/Screenshots/Rows_{old,new}_NN_Name.png
+    static const TArray<FStreetView>& RowViews()
+    {
+        static const TArray<FStreetView> Views={
+            {TEXT("RowOne"),117.82,213.13,9.,101.09},
+            {TEXT("RowTwo"),-20.18,272.84,9.,-108.58},
+            {TEXT("RowThree"),244.35,125.35,9.,108.35},
+            {TEXT("RowFour"),-72.66,243.59,9.,-165.18},
+            {TEXT("RowWay"),27.95,57.07,8.,103.6},
+            {TEXT("RowCornerSouth"),53.13,49.81,12.,100.9},
+            {TEXT("RowCornerEast"),90.24,160.43,12.,-123.1},
+            {TEXT("RowWayEast"),77.41,84.36,8.,165.3}};
+        return Views;
+    }
     int FilmTick=0,FilmCut=0;
     void LaneFilm()
     {
         static double Prior=0.,Opened=0.,Sum[4]={},Worst=0.;
         if(FScreenshotRequest::IsScreenshotRequested())return;
-        const auto& Views=StreetViews();
+        const bool Rows=FParse::Param(FCommandLine::Get(),TEXT("RowFilm"));
+        const auto& Views=Rows?RowViews():StreetViews();
         constexpr int Timed=300;
         if(FilmCut>=Views.Num()){UE_LOG(LogTemp,Display,TEXT("VEY LANE FILM PASS %d views"),FilmCut);FPlatformMisc::RequestExit(false);return;}
         const FStreetView& W=Views[FilmCut];
@@ -44,7 +60,7 @@
         {
             if(!FilmCut)Ride(0);
             ClearRoom();ReviewFov=0;   // the live street camera at Here
-            const bool Indoors=FilmCut+1==Views.Num();
+            const bool Indoors=!Rows && FilmCut+1==Views.Num();
             // The shop is whatever opens nearest to number 23, so today's room is filmed when the lane is off.
             const V Shop=HallLane::At(75.3,3.4);
             Here=Indoors?Shop:V(W.X,W.Y);CamMove=V::ZeroVector;
@@ -77,7 +93,7 @@
         }
         if(FilmTick==2+Timed)
         {
-            const FString Name=FString::Printf(TEXT("Streets_%s_%02d_%s"),VeyStreets()?TEXT("new"):TEXT("old"),FilmCut+1,W.Name);
+            const FString Name=FString::Printf(TEXT("%s_%s_%02d_%s"),Rows?TEXT("Rows"):TEXT("Streets"),(Rows?VeyRows():VeyStreets())?TEXT("new"):TEXT("old"),FilmCut+1,W.Name);
             UE_LOG(LogTemp,Display,TEXT("VEY LANE FILM %s here %.2f %.2f look %.1f %.1f frame %.2f worst %.2f game %.2f render %.2f gpu %.2f ms"),
                 *Name,Here.X,Here.Y,Look.Pitch,Look.Yaw,Sum[0]/Timed,Worst,Sum[1]/Timed,Sum[2]/Timed,Sum[3]/Timed);
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/(Name+TEXT(".png")),false,false);

@@ -91,6 +91,7 @@ struct FLaneWall
     const FLaneCoat& C;
     int Seed;
     bool Near;
+    mutable bool Burns=true;   // its lamps light the street, not only themselves
     static constexpr uint32 Dark=0x17191A,Glass=0x2B3A3C,Lamp=0xF2B566,Iron=0x23282A,Copper=0x8E5B36,Verdigris=0x4C7A6C;
     int Dice(int N,int Of)const{return Key(Seed,N,611)%Of;}
     void Face(double X0,double X1,double Z0,double Z1,double D,uint32 Tint,int Mat=0,double Glow=0.)const
@@ -308,14 +309,14 @@ struct FLaneWall
         }
     }
     // A bill pasted over older bills. Three short lines, the lowest torn or not.
-    void Bill(double X,double Zc,double W,double T,const TCHAR* A,const TCHAR* B,const TCHAR* D,int Id)const
+    void Bill(double X,double Zc,double W,double T,const TCHAR* A,const TCHAR* B,const TCHAR* D,int Id,int Font=0)const
     {
         if(!Near)return;
         const uint32 Paper=Dice(Id+2800,3)?0xB9AA84:0x9E8D68,Ink=Dice(Id+2801,2)?0x2A1C14:0x5A1F18;const double Tip=(Dice(Id+2802,9)-4)*.006;
         Face(X-W*.5-.05,X+W*.44,Zc-T*.55,Zc+T*.42,.013,LaneTone(Paper,0x3A3024,.35),5);
         F.P.Quad(F.V(X-W*.5,Zc-T*.5+Tip,.018),F.V(X+W*.3,Zc-T*.5-Tip,.018),F.V(X+W*.5,Zc+T*.5-Tip,.018),F.V(X-W*.5,Zc+T*.5+Tip,.018),Paper,5);
         F.P.Quad(F.V(X+W*.3,Zc-T*.5-Tip,.018),F.V(X+W*.5,Zc-T*.32,.018),F.V(X+W*.5,Zc+T*.5-Tip,.018),F.V(X+W*.3,Zc-T*.5-Tip,.018),Paper,5);
-        Write(A,X,Zc+T*.3,W*.86,T*.24,.022,Ink);Write(B,X,Zc+T*.02,W*.86,T*.24,.022,Ink);Write(D,X-W*.03,Zc-T*.26,W*.74,T*.2,.022,Ink);
+        Write(A,X,Zc+T*.3,W*.86,T*.24,.022,Ink,0.,Font);Write(B,X,Zc+T*.02,W*.86,T*.24,.022,Ink,0.,Font);Write(D,X-W*.03,Zc-T*.26,W*.74,T*.2,.022,Ink,0.,Font);
     }
     // An iron grille in the plinth with the dark of the cellar behind it.
     void Vent(double X,double Zc,double W,double T,double D=.09)const
@@ -486,7 +487,7 @@ struct FLaneWall
         F.P.Beam(F.V(X,Z-.16,Reach),F.V(X,Z+.12,Reach),.16,Lamp,2,2.2);
         F.P.Beam(F.V(X,Z+.12,Reach),F.V(X,Z+.2,Reach),.23,Iron,1);
         F.P.Beam(F.V(X,Z-.2,Reach),F.V(X,Z-.16,Reach),.19,Iron,1);
-        F.P.BlockData.Lanterns.Add(F.P.World(At));
+        if(Burns)F.P.BlockData.Lanterns.Add(F.P.World(At));
     }
     // Sagging cloth on two arms. Shade is bought, so a poor house patches it.
     void Awning(double X0,double X1,double Z,double Out,uint32 A,uint32 B,int Patch)const
@@ -557,7 +558,7 @@ struct FLaneWall
         P.Base=Base;P.XAxis=Axis;
     }
     // Hanging sign, square to the wall, read at 25 m from both ends of the lane.
-    void Blade(double X,double Z,double W,double T,const TCHAR* Word,uint32 Back,uint32 Ink)const
+    void Blade(double X,double Z,double W,double T,const TCHAR* Word,uint32 Back,uint32 Ink,int Font=0)const
     {
         const FVector Foot=F.V(X,0,.32);
         F.P.Beam(F.V(X,Z+T*.5+.12,0),F.V(X,Z+T*.5+.12,W+.42),.05,Iron,1);
@@ -574,7 +575,7 @@ struct FLaneWall
             for(int K=0;K<N;++K)
             {
                 TCHAR One[2]={Word[K],0};
-                G.Write(One,0,Z+T*.5-.1-(T-.2)*(K+.5)/N,W*.86,(T-.2)/N*1.05,.012,Ink,.25,0);
+                G.Write(One,0,Z+T*.5-.1-(T-.2)*(K+.5)/N,W*.86,(T-.2)/N*1.05,.012,Ink,.25,Font);
             }
         }
     }
@@ -723,7 +724,11 @@ struct FLaneHouse
         const double A=L.Width*.5,D=L.Depth;
         if(CutLeft>0.){Ring.Add(V(-A,CutLeft));Ring.Add(V(-A+CutLeft,0));}else Ring.Add(V(-A,0));
         if(CutRight>0.){Ring.Add(V(A-CutRight,0));Ring.Add(V(A,CutRight));}else Ring.Add(V(A,0));
-        Ring.Add(V(A,D));Ring.Add(V(-A,D));
+        Ring.Add(V(A,D));Ring.Add(V(-A,D));Walls();
+    }
+    FLaneHouse(FPen& Pen,const FLot& Lot,int Detail,FLaneCoat Coat,const TArray<V>& Shape):P(Pen),L(Lot),Tier(Detail),C(Coat),Ring(Shape){Walls();}
+    void Walls()
+    {
         for(int K=0;K<Ring.Num();++K)
         {
             const V S=Ring[K],E=Ring[(K+1)%Ring.Num()],X=(E-S).GetSafeNormal();
@@ -1424,7 +1429,8 @@ static void LaneFront(FPen& P,const FLot& L,int Tier){LaneFront(P,L,Tier,.14+Hei
 // ---- Behind the doors. ----
 // A front is either a room you can walk into or a locked house. Only the tea shop and the
 // Playhouse open. The other seven are homes and workplaces, not empty halls behind a sign.
-static bool LaneShut(const FLot& L){return L.Lane && L.Lane!=HallLane::Tea && L.Lane!=HallLane::Playhouse;}
+// In the Kettle Mile rows homes and workshops are locked, and shops, offices and corner houses open.
+static bool LaneShut(const FLot& L){return (L.Lane && L.Lane!=HallLane::Tea && L.Lane!=HallLane::Playhouse) || (L.Row&7)==2 || (L.Row&7)==3;}
 static const TCHAR* LaneName(const FLot& L)
 {
     static const TCHAR* Names[]={TEXT(""),TEXT("21 Hall Lane"),TEXT("Tea by the Cup"),TEXT("Valves Seated"),TEXT("Oil and Candles"),TEXT("Crew Beds"),

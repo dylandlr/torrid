@@ -590,6 +590,10 @@ void Kerb(FPen& P,double Length,double Road,double Walk,int Seed,int Rank,bool C
     if(Walk<1.99) return;
     bool Crossing=Corner && Rank>0;
     bool Post=Crossing || D.R.FRand()<.402f;
+    // The Kettle Mile rows set their doors after the posts were planned. A post gives way to a door.
+    const V Foot=P.Map(V(-Length*.5+(Crossing?2.45:1.018),.34));
+    for(const auto& L:P.BlockData.Lots)
+        if(L.Row && (RowStep(L)-Foot).SizeSquared()<.81)Post=false;
     if(Post) D.Signal(-Length*.5+(Crossing?2.45:1.018),Crossing,Rank);
     const double X=D.Pick(Post?.035:-.19,.132)*Length;
     const double Lot=D.R.FRand();

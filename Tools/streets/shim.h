@@ -33,7 +33,7 @@ inline const FVector2D FVector2D::ZeroVector{0,0};
 inline FVector2D operator*(double s,FVector2D v){return v*s;}
 typedef FVector2D V;
 template<class T>struct TArray{std::vector<T>a;TArray(){}TArray(std::initializer_list<T>l):a(l){}
- int Num()const{return(int)a.size();}T&Last(){return a.back();}int Add(const T&t){a.push_back(t);return Num()-1;}
+ int Num()const{return(int)a.size();}T&Last(){return a.back();}void Sort(){std::sort(a.begin(),a.end());}template<class F>void Sort(F f){std::stable_sort(a.begin(),a.end(),f);}void SetNumZeroed(int n){a.assign(n,T());}int Add(const T&t){a.push_back(t);return Num()-1;}
  T&operator[](int i){return a[i];}const T&operator[](int i)const{return a[i];}void RemoveAt(int i){a.erase(a.begin()+i);}
  template<class...U>int Emplace(U&&...u){a.push_back(T(std::forward<U>(u)...));return Num()-1;}void Append(std::initializer_list<T>l){a.insert(a.end(),l);}void Append(const TArray&o){a.insert(a.end(),o.a.begin(),o.a.end());}
  T&AddDefaulted_GetRef(){a.emplace_back();return a.back();}bool IsEmpty()const{return a.empty();}void Reserve(int n){a.reserve(n);}void Reset(){a.clear();}

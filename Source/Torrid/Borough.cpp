@@ -73,6 +73,8 @@ struct FLot
     int Floors,Kind,Seed,Number,Directory;
     int Arcade=0;
     int Lane=0;     // which hand-made front of FirstStreet.inl, or none
+    int Row=0;      // front, roof and coat of a house in KettleRows.inl, or none
+    double Arm=0.,Turn=0.;   // the two street walls and half the bend of a corner house there
 };
 struct FInside
 {
@@ -398,6 +400,7 @@ struct FPen
 #include "BoroughFacades.inl"
 #include "BoroughRooms.inl"
 #include "BoroughBelow.inl"
+static V RowStep(const FLot& L);
 #include "BoroughKerbs.inl"
 #include "BoroughParks.inl"
 #include "BoroughCourts.inl"
@@ -633,6 +636,7 @@ static bool HasTram(int I,int J);
 #include "Spindle.inl"
 #include "BoroughSands.inl"
 #include "FirstStreet.inl"
+#include "KettleRows.inl"
 #if !UE_BUILD_SHIPPING
 #include "AshMarket.inl"
 #include "AshCivic.inl"
@@ -663,6 +667,7 @@ static void BuildBlock(FPen& P,int I,int J)
 #endif
     if(!Green)Subdivide(Block,R,Plan,Salt);
     ComposeLane(Block,I,J);
+    if(!Green)ComposeRows(Block,R,Plan,I,J,Salt);
     int Plot=((I+310)*640+(J+320))*48;
     for(auto& L:Block.Lots)L.Directory=Plot++;
     if(Tier==0)
@@ -744,7 +749,9 @@ static void BuildBlock(FPen& P,int I,int J)
                     P.Basis(Site+(U+T)*.5,X,0,true);
                     if(K==Portal)
                     {
-                        Block.Gates.Emplace(Site+(U+T)*.5-Y*Way.Road,X);
+                        const double Move=RowGate(Block,Site+(U+T)*.5+Y*.35,X);
+                        P.Basis(Site+(U+T)*.5+X*Move,X,0,true);
+                        Block.Gates.Emplace(Site+(U+T)*.5+X*Move-Y*Way.Road,X);
                         WaterGate(P,Way.Road,Way.Id,Tier);
                     }
                     else Kerb(P,Len,Way.Road,Way.Walk,Key(Salt,S,K),Way.Rank,K==0 && Panels>1);
@@ -813,6 +820,7 @@ static void BuildBlock(FPen& P,int I,int J)
 #endif
         P.Basis(Lot.Front,Lot.X,.14+Height(Lot.Front));
         if(Lot.Lane){LaneFront(P,Lot,Tier);continue;}
+        if(Lot.Row){RowFront(P,Lot,Tier);continue;}
         if(Tier>=1)P.Box(0,Lot.Depth*.5,-1.045,Lot.Width,Lot.Depth,2.11,0x545050,7);
         Facade(P,Lot,Tier);
     }
