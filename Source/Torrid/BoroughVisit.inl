@@ -624,7 +624,8 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     // The eye and the arms count the footsteps, so the sound falls as the foot lands. The old view counts its own: a walk's step grows with
     // the square root of the pace, .805 m at 1.5 m/s, half the walking clip's stride, and the run keeps its 1.36 m.
     R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
-    if(OldSteps?FMath::FloorToInt(R.Paces)!=Before:ViewHands::Player().Footfall())Sound->Cue(TEXT("Step"));
+    const bool Fell=OldSteps?FMath::FloorToInt(R.Paces)!=Before:ViewHands::Player().Footfall();
+    if(Fell&&!RiggerSteps)Sound->Cue(TEXT("Step"));       // seen from outside, his own boots give the sound
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
 }
 

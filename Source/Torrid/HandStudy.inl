@@ -1,5 +1,6 @@
 // Opt-in movement and contact study. No saved progress or story events.
 #include "Tide.h"
+#include "SettleSteps.h"
 #include "Misc/PackageName.h"
 #include "GroomComponent.h"
 #include "GroomAsset.h"
@@ -158,6 +159,17 @@ struct FTake
 
 #include "PlayerRigger.inl"
 #include "WristTwist.inl"
+// At rest the hands lie some 40 cm under the eye, and the engine leaves out whatever has its box outside the view. A lens narrower
+// than about 65 degrees, such as the street magnifier, passes over that box and drops the hands although they are raised in front of it.
+// This makes the box reach past the eye on every side, so the hands are always drawn. They are always in the picture, so nothing was gained by the check.
+static float ReachEye(const USkinnedAsset* Mesh)
+{
+    if(!Mesh)return 3.f;
+    const FBoxSphereBounds Rest=Mesh->GetBounds();
+    double Scale=3.;
+    for(int32 A=0;A<3;++A)Scale=FMath::Max(Scale,(FMath::Abs(Rest.Origin[A])+20.)/FMath::Max(Rest.BoxExtent[A],1.));
+    return float(FMath::Min(Scale,80.));
+}
 #if __has_include("FlexHand.inl")
 #include "FlexHand.inl"
 #define TORRID_FLEX 1
@@ -358,7 +370,7 @@ struct FViewer
         Rig->SetupAttachment(P->Eye);
         Rig->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Rig->SetCastShadow(false);
-        Rig->SetBoundsScale(3.f);
+        Rig->SetBoundsScale(ReachEye(Mesh)); // the sleeve goes by this box too
         Rig->SetRelativeLocationAndRotation(Shift,Facing);
         Rig->SetGenerateOverlapEvents(false);
         Rig->RegisterComponent();
