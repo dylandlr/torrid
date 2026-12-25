@@ -217,7 +217,7 @@ namespace ViewHands
 #include "ViewFlow.h"
 namespace ViewHands
 {
-    // The time at which an action's clip is read. The seed's gives only the fingers' pose at the touch; FSeed moves them and the hands.
+    // The time at which an action's clip is read. FSeed moves the hands and the fingers; the seed's clip gives only the size of the seed.
     inline double ClipTime(int Action,double T){return Action==Seed?FSeed::Key:T;}
     // The second set of finger motion, behind -TendonHands and the semicolon key. Its model is a tendon-driven robot hand, 1X's NEO hand
     // (www.1x.tech/discover/neos-hands): every joint is pulled by its own cord, gives way when something pushes it, and stops
@@ -445,7 +445,7 @@ namespace ViewHands
         // Out of sight and staying there. Only then are the first-person arms not drawn, and only then do the body's come back.
         bool Sunk()const
         {
-            if(!Calm()||Up.X>.02||Swap>=0||Blade)return false;
+            if(!Calm()||Up.X>.06||Swap>=0||Blade)return false;
             for(const FHold& H:Hold)if(H.What!=-1||H.Fade<1||(H.Direct&&H.Glide.Age<H.Glide.Length))return false;
             return true;
         }
@@ -478,7 +478,7 @@ namespace ViewHands
             Roll.Step(Action==Slip&&S<.4?1:0,13,.75,Dt);
             Own=Clamp(Own+(Sunk()?Dt/.3:-Dt/.14),0,1);
             // Up from the first moment, and they stay for as long as there may be a fight. The body's arms get out of the way first.
-            if(Eased())Up.Step(0,13,.95,Dt);else if(Own<.4)Up.Step(1,11,.78,Dt);
+            if(Eased())Up.Step(0,6.5,.95,Dt);else if(Own<.4)Up.Step(1,11,.78,Dt);
             // Down at once, up only when the wall has been gone for a while, and slowly. Along a row of posts the hand stays down.
             for(int I=0;I<2;++I)
             {
@@ -499,8 +499,8 @@ namespace ViewHands
             Eye.Yaw=Mix(.10,.12,Rush)*Go*std::sin(Foot*.5-.5);
             Eye.Roll=Mix(.10,.38,Rush)*Go*std::sin(Foot*.5)+.24*Lean.X+1.6*Roll.X;
             Eye.Fov=4*Rush+3*Kick.X;
-            // The head goes to the seed a little before the finger, and nods as it presses.
-            if(Action==Seed)Eye.Pitch-=1.4*Smooth(Age,.05,.6)*(1-Smooth(Age,FSeed::Free+.05,1.6))+.35*FSeed::Press(Age);
+            // The head goes to the seed a little before the hand, nods as the fingers take it, and comes up with it.
+            if(Action==Seed)Eye.Pitch-=1.4*Smooth(Age,.05,.6)*(1-Smooth(Age,FSeed::Free,FSeed::Free+.6))+.3*FSeed::Press(Age);
             return Eye;
         }
         // True once for each footstep: the step sound asks.
@@ -563,7 +563,7 @@ namespace ViewHands
             if(Up.X<.05&&(Swap<0||Eased())){Blade=Want;Swap=-1;return;} // the hand is out of sight already
             if(Swap<0){if(Want!=Blade)Swap=0;return;}
             const bool Low=Swap<Dipped;
-            Swap+=Dt*(!Owns(Action,true)||Action==Seed?Leisure:1); // the seed gives it the time
+            Swap+=Dt*(!Owns(Action,true)||Action==Seed?Leisure:1)*(Eased()&&Low&&!Owns(Action,true)?.65:1); // the seed gives it the time. Put away for good it goes slower still
             if(Low){if(Swap>=Dipped){Blade=Want;Hold[1].Grip=1;}} // nobody sees the fingers change down there
             else if(Want!=Blade)Swap=std::fmin(Undip(Dip(Swap)),Dipped-1e-6); // still on the way down, or at the lowest point it would never change hands
             if(Swap>=Risen)Swap=-1;
@@ -581,10 +581,20 @@ namespace ViewHands
             if(I==0){A.X+=Show.X;A.Y+=Show.Y;A.Z+=Show.Z;A.Pitch+=Show.Pitch;A.Yaw+=Show.Yaw;A.Roll+=Show.Roll;}
             return A;
         }
+        // How far each hand's fingers are in FSeed's own poses, 0 to 1, and the time these are read at. They outlast the action while the hand is carried off.
+        double Taking[2]={},Taken=0;
+        FJointPose Take(int Arm,int Digit,int Joint)const{return FSeed::Joint(Arm==1,Digit,Joint,Taken);}
         void Hands(double Dt,bool Snap=false,bool Running=false)
         {
             Running=Running&&!Eased();
             Carry(Dt,Snap);
+            Taken=Action==Seed?Age:Taken+Dt;
+            for(int I=0;I<2;++I)
+            {
+                // Round a handle they stay as they are. The blade changes hands out of sight.
+                if(I==1&&Blade)Taking[I]=0;
+                else Taking[I]=Snap?Action==Seed:Clamp(Taking[I]+(Action==Seed?Dt/.2:-Dt/.4),0,1);
+            }
             Tick=Dt;Cutting=Snap;Strode=Running?Strode+Dt:0;Both=Snap?Action==Seed:Clamp(Both+(Action==Seed?Dt:-Dt)/.4,0,1);
             for(int I=0;I<2;++I)
             {
@@ -613,7 +623,7 @@ namespace ViewHands
                 if(Flow)
                 {
                     H.At=Busy?(I?FSeed::Right(Age):FSeed::Left(Age)):ViewHands::Running(Steps,I==1,Sword,Smooth(Strode,-.12,.4),Rush);
-                    for(int D=0;D<5;++D)Goal.Finger[D]+=Busy?FSeed::Finger(I==1,D,Age):(Sword?.3:1.)*Gripping(Steps,I==1,D);
+                    for(int D=0;D<5;++D)Goal.Finger[D]+=Busy?0.:(Sword?.3:1.)*Gripping(Steps,I==1,D);
                 }
                 // An action gives way to a wall as well, or the wall cuts the hand. Two hands on one seed go down together.
                 const double Post=Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,Low=Clamp(I==1?std::fmax(Post,Dip(Swap)):Post,0,1);

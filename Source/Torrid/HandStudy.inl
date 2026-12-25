@@ -487,13 +487,15 @@ struct FViewer
         if(Rigger.Review&&Rigger.Frame%2==0)
             UE_LOG(LogTemp,Display,TEXT("FOLIO wrist %d key %.3f pitch %.3f"),Rigger.Frame,Key,30.*Weight);
     }
+    // How long an action takes. The seed's own motion is longer than its clip.
+    double Lasts(int32 Action) const {return !OldView&&Action==ViewHands::Seed?ViewHands::FSeed::End:Takes[Action].End();}
     void Draw(int Action,double Seconds,float Dt)
     {
         auto& Pose=Body->BoneSpaceTransforms;
         if(!OldView)
         {
             auto& View=ViewHands::Player();
-            View.Play(Action,Seconds,Takes[Action].End());
+            View.Play(Action,Seconds,Lasts(Action));
             // A walk holds the resting pose and only bobs. The stride clip swings each hand through a third of the picture.
             const int32 Under=View.Eased()?ViewHands::Rest:ViewHands::Carried(Loco);
             View.Hands(Dt,Check,Under==ViewHands::Run);
@@ -580,14 +582,22 @@ struct FViewer
         FVector Centre=FVector::ZeroVector,Axis=FVector::UpVector;
         double Radius=0,Half=0;
         bool Show=Action<11 && SampleHandProp(Action,FMath::RoundToInt((OldView?Seconds:ViewHands::ClipTime(Action,Seconds))*60.),Centre,Axis,Radius,Half) && Blend>=.95;
-        // It comes up in the closed hand and goes away in it.
-        if(!OldView&&Action==6)Show=Show&&Seconds>ViewHands::FSeed::Shown&&Seconds<ViewHands::FSeed::Gone;
+        // It comes up in the closed left hand and leaves in the right one's fingers.
+        const bool Taking=!OldView&&Action==6;
+        if(Taking)Show=Show&&Seconds>ViewHands::FSeed::Shown&&Seconds<ViewHands::FSeed::End;
         Seed->SetVisibility(Show && Action==6);
         Bead->SetVisibility(Show && Action!=6);
         if(Show)
         {
             auto* Obj=Action==6?Seed.Get():Bead.Get();
-            Obj->SetRelativeLocationAndRotation(Tilt.RotateVector(LeftMove.TransformPosition(Centre))+Shift,Tilt*LeftMove.GetRotation()*FQuat::FindBetweenNormals(FVector::UpVector,Axis.GetSafeNormal()));
+            if(Taking)
+            {
+                const FTransform Held=Body->GetRelativeTransform();
+                const FTransform Hands[2]={Body->GetBoneTransformByName(TEXT("hand_L"),EBoneSpaces::ComponentSpace)*Held,Body->GetBoneTransformByName(TEXT("hand_R"),EBoneSpaces::ComponentSpace)*Held};
+                Arms.Carry(Hands,ViewHands::FSeed::Taken(Seconds),Centre,Axis);
+                Obj->SetRelativeLocationAndRotation(Centre,FQuat::FindBetweenNormals(FVector::UpVector,Axis));
+            }
+            else Obj->SetRelativeLocationAndRotation(Tilt.RotateVector(LeftMove.TransformPosition(Centre))+Shift,Tilt*LeftMove.GetRotation()*FQuat::FindBetweenNormals(FVector::UpVector,Axis.GetSafeNormal()));
             Obj->SetRelativeScale3D(FVector(Radius,Radius,Half)*.02);
         }
     }
@@ -757,7 +767,7 @@ struct FViewer
         else if(Trial(EKeys::Eight))Play(9);
         else if(Trial(EKeys::Nine))Play(10);
         else if(Trial(EKeys::Zero))Play(7);
-        else if(Which>=6 && Age<Takes[Which].End() && !Listen){}
+        else if(Which>=6 && Age<Lasts(Which) && !Listen){}
         else if(Listen)
         {
             if(Which!=3 && Which!=4)Play(3);

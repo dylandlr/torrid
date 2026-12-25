@@ -45,18 +45,19 @@ and forth over one low arc, thumb up, fist drawn in, elbow bent, and comes up in
 It lingers at the ends. The hand with the blade swings four fifths as far and is jolted harder, and the blade lies back along the forearm.
 The run builds up over four tenths of a second. The eye moves 1.7 cm.
 
-**The seed** (`FSeed`). 1.6 s as before:
+**The seed** (`FSeed`). Rebuilt on 25 December 2026, see the last section. It lasts 2.3 s, which was 1.6 s:
 
 | s | left hand | right hand | eye |
 |---|---|---|---|
-| 0 to .1 | dips and draws in | starts to open | |
-| .1 to .5 | rises and turns; opens from the little finger to the index; comes up a little too far | comes in, wrist first, index still bent | goes to the seed |
-| .5 to .8 | leans to meet the finger | crosses the palm above the seed without a stop, index out | |
-| .88 to 1.08 | gives, palm and fingers | presses and turns a little about the fingertip | nods |
-| 1.08 to 1.6 | springs up, closes over the seed from the little finger, then draws it in | lets go upwards, hand loose | returns |
+| 0 to .3 | comes up half on its side, loosely closed round the seed | starts out, wrist first | goes to the seed |
+| .3 to .7 | rolls open from the little finger to the index | turns over on the way; thumb and index open to two thirds of their reach | |
+| .7 to 1.01 | gives a little as it is touched | comes down on the seed from above the palm, slowly; thumb there first, then the index; holds before it lifts | nods |
+| 1.01 to 1.7 | springs up, loosens, half closes and goes | lifts the seed in an arc and turns its flat side to the eye; thumb and index rub it once | comes up with it |
+| 1.7 to 2.3 | out of the picture | takes the seed away, down to the right | |
 
-The clip now gives only the fingers' pose at the touch (`FSeed::Key`). The right hand's place is worked out from the left palm, so the
-finger stays on the seed whatever the palm does. The seed appears and disappears inside the closed hand.
+The clip gives only the seed's size (`FSeed::Key`). Every finger joint has whole poses of its own (`FSeed::Whole`), so the empty fist and the clip leave
+nothing in them. The right hand's place is worked out from the left palm until it lifts, and the seed hangs on the bones (`FViewArms::Carry`): in
+the left palm, then between the right hand's fingers.
 
 **Between motions** (`FGlide`). Into and out of a run and a seed nothing is cross-faded: the hand keeps the speed it had, less the new
 motion's own, and both the distance and the speed die away on the least-jerk curve in 0.3 to 0.46 s. Other actions still cross over in
@@ -128,3 +129,30 @@ The shoulders stay where the torso has them, and that decides the rest: a forear
 | Wrist, against its limit | 1.03 at most |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. No capture is in this repository.
+
+## The study of taking an item, 25 December 2026
+
+dyl, on a picture of the finger pressing the seed: "i dont like this item selection animation. it looks very robotic."
+
+**What was robotic.** One stiff finger pointed at a thing in a flat palm, pressed it like a button, and left. All fingers of a hand turned by one number,
+both hands stopped at the same moment, and nothing was taken.
+
+**Read.**
+
+- The hand moves fastest at some 41 % of the way, and thumb and index are furthest apart at some 60 %. Towards small things the last part is slower
+  (Smeets and Brenner 1999, "A new view on grasping"). The fingers begin to close at about three quarters of the time (Jeannerod 1984).
+- Thumb and index each go to their own place on the thing, on their own path; the opening between them follows from that (Smeets, van der Kooij and Brenner 2019).
+- First-person animators say the same from the other side: overlap, so that no two parts start or stop together; an arc for every path; a hand that is never
+  quite still; and the thing itself shown plainly, near the middle, for long enough to read (Duffin, GDC 2013, and others).
+
+**So** the seed is taken. The pinch was fitted on the hand's own skin by `Tools/fit_pinch.py`: the pads of thumb and index at the seed's rim, the middle finger
+behind it, ring and little finger following. The left fingers open wider while the right hand is among them.
+
+| Preview in Blender | |
+|---|---|
+| Fastest, left and right hand | 54 and 88 cm/s |
+| Fastest joint | 267 degrees a second |
+| Seed between palm and fingers while both have it | in one place within .3 cm |
+| Deepest that one hand goes into the other | .32 cm for a tenth of a second, .15 cm after .90 s |
+
+**Known.** The wrists would have to turn further than they can (1.6 times the limit) while the left hand is at the lower edge of the picture. Not yet built in Unreal.

@@ -36,18 +36,18 @@ static void SlowFist()
         CHECK(O.Hold[1].Now.Fist>.98);
         for(int F=1;F<=96;++F)
         {
-            O.Step(Q);O.Play(Seed,F/60.,1.6);O.Hands(1/60.);
+            O.Step(Q);O.Play(Seed,F/60.,FSeed::End);O.Hands(1/60.);
             const double G=O.Hold[1].Now.Fist;CHECK(G<=Shut&&Shut-G<.08);Shut=G;
             if(F==11)CHECK(G>.3);
             if(F==23)CHECK(G<1e-9);
         }
         // A post on the left takes both hands down in the middle of it, and they come back.
         Q.Room[0]=.04;double Drop[2]={};
-        for(int F=1;F<=70;++F){O.Step(Q);O.Play(Seed,.8,1.6);O.Hands(1/60.);}
+        for(int F=1;F<=70;++F){O.Step(Q);O.Play(Seed,.8,FSeed::End);O.Hands(1/60.);}
         for(int J:{0,1})Drop[J]=O.Hold[J].At.P[2]-(J?FSeed::Right(.8):FSeed::Left(.8)).P[2];
         CHECK(Drop[0]<-33&&Drop[1]<-33&&std::fabs(Drop[0]-Drop[1])<1e-9);
-        Q.Room[0]=9;for(int F=1;F<=240;++F){O.Step(Q);O.Play(Seed,1.6,1.6);O.Hands(1/60.);}
-        CHECK(std::fabs(O.Hold[0].At.P[2]-FSeed::Left(1.6).P[2])<.05);
+        Q.Room[0]=9;for(int F=1;F<=240;++F){O.Step(Q);O.Play(Seed,FSeed::End,FSeed::End);O.Hands(1/60.);}
+        CHECK(std::fabs(O.Hold[0].At.P[2]-FSeed::Left(FSeed::End).P[2])<.05);
     }
 }
 // The second set of finger motion: -TendonHands.
@@ -121,22 +121,37 @@ static void Flow()
     }
     CHECK(Same>.8&&Same<7&&Wide>12);
     CHECK(Running(10,true,false,1,1).P[2]>Running(11,true,false,1,1).P[2]+7&&Running(11,false,false,1,1).P[2]>Running(10,false,false,1,1).P[2]+7);
-    // The seed. The finger stays on the palm while it presses, wherever that goes, and is off it before and after.
-    const auto Off=[](double T)
+    // The seed. While both hands have it, it is in one place for both, and it is in one hand only before and after.
+    const auto At=[](const FPlace& A,const double(&In)[3]){double E[3];A.Q.Rotate(In,E);FPlace P;for(int K=0;K<3;++K)P.P[K]=A.P[K]+E[K];return P;};
+    const auto Off=[&](double T){return Gap(At(FSeed::Left(T),FSeed::InLeft),At(FSeed::Right(T),FSeed::InRight));};
+    for(double T=FSeed::Touch+.02;T<FSeed::Free+.03;T+=.01)CHECK(Off(T)<.35);
+    CHECK(Off(.6)>2&&Off(FSeed::Free+.3)>4);
+    CHECK(FSeed::Taken(FSeed::Touch-.03)==0&&FSeed::Taken(FSeed::Free+.05)==1);
+    double Fast[2]={},Bends=0;
+    for(double T=0;T<FSeed::End;T+=1/240.)for(int Hand=0;Hand<2;++Hand)
     {
-        const FPlace L=FSeed::Left(T),A=FSeed::Right(T);double E[3];(A.Q*FSeed::Pointing.Back()).Rotate(FSeed::Tip,E);
-        const double D[3]={A.P[0]+E[0]-L.P[0],A.P[1]+E[1]-L.P[1],A.P[2]+E[2]-L.P[2]};
-        FPlace Seen;L.Q.Back().Rotate(D,Seen.P);return Seen;
-    };
-    for(double T=FSeed::Touch+.05;T<FSeed::Free-.05;T+=.01)CHECK(Gap(Off(T),Off(FSeed::Touch+.05))<.35);
-    CHECK(Gap(Off(.65),Off(FSeed::Touch+.05))>1&&Gap(Off(FSeed::Free+.2),Off(FSeed::Touch+.05))>1.5);
-    for(double T=0;T<1.6;T+=1/240.)for(int Hand=0;Hand<2;++Hand)
-    {
-        CHECK(Gap(Hand?FSeed::Right(T):FSeed::Left(T),Hand?FSeed::Right(T+1/240.):FSeed::Left(T+1/240.))<.5);
-        for(int D=0;D<5;++D)CHECK(std::fabs(FSeed::Finger(Hand==1,D,T)-FSeed::Finger(Hand==1,D,T+1/240.))<3);
+        const double Step=Gap(Hand?FSeed::Right(T):FSeed::Left(T),Hand?FSeed::Right(T+1/240.):FSeed::Left(T+1/240.));
+        CHECK(Step<.5);Fast[Hand]=std::fmax(Fast[Hand],Step*240);
+        for(int D=0;D<5;++D)for(int J=0;J<3;++J)
+        {
+            const FJointPose A=FSeed::Joint(Hand==1,D,J,T),B=FSeed::Joint(Hand==1,D,J,T+1/240.);
+            Bends=std::fmax(Bends,std::fmax(std::fabs(A.Flex-B.Flex),std::fmax(std::fabs(A.Turn-B.Turn),std::fabs(A.Lean-B.Lean))));
+        }
     }
-    // The palm opens from the little finger to the index.
-    for(int D=1;D<4;++D)CHECK(FSeed::Finger(false,D,.35)>FSeed::Finger(false,D+1,.35));
+    CHECK(Bends<1.5);
+    // The hand that takes it goes fastest before the middle of its way, and slowly at the seed.
+    CHECK(Gap(FSeed::Right(FSeed::Touch-.02),FSeed::Right(FSeed::Touch))/.02<.35*Fast[1]);
+    // The palm opens from the little finger to the index: each is further along the way to its own open pose.
+    const auto Along=[](int D,double T){const double A=FSeed::Joint(false,D,1,0).Flex,B=FSeed::Joint(false,D,1,.72).Flex;return (FSeed::Joint(false,D,1,T).Flex-A)/(B-A);};
+    for(int D=1;D<4;++D)CHECK(Along(D,.32)<Along(D+1,.32));
+    // The fingers go into the seed's poses and out of them without a jump, and a hand round a handle keeps its grip.
+    {
+        FView O;FWalk Q;Q.Dt=1/60.;double Last=0;
+        const auto Go=[&](int What,int Frames,double From){for(int F=0;F<Frames;++F){O.Step(Q);O.Play(What,What==Seed?From+F/60.:0,FSeed::End);O.Hands(Q.Dt);CHECK(std::fabs(O.Taking[0]-Last)<.09);Last=O.Taking[0];if(O.Blade)CHECK(O.Taking[1]==0);}};
+        Go(Rest,30,0);CHECK(Last==0);Go(Seed,30,0);CHECK(Last==1&&O.Taking[1]==1);Go(Rest,30,0);CHECK(Last==0&&O.Taking[1]==0);
+        O.Armed=true;Go(Rest,90,0);CHECK(O.Blade);Go(Seed,int(FSeed::End*60),0);CHECK(!O.Blade&&O.Taking[1]==1);Go(Rest,90,0);CHECK(O.Blade);
+    }
+    std::printf("seed: the left hand moves up to %.0f cm/s, the right %.0f, a joint %.0f degrees a second\n",Fast[0],Fast[1],Bends*240);
     // A glide starts where the hand was, at the speed it had, and ends exactly where it should.
     FGlide G;FPlace Goal;double X=0;
     for(int I=0;I<30;++I){Goal.P[0]=X=I*.5;G.Step(Goal,1/60.,false,0,false);}
@@ -209,8 +224,8 @@ static void Calm()
     // Without the body to look at, putting the blade away leaves the fists where they were.
     V.Armed=false;Go(120);CHECK(!V.Eased()&&!V.Sunk()&&V.Own==0&&V.Up.X>.99);
     V.Peace=V.Armed=true;Go(120);CHECK(V.Blade&&!V.Calm()&&V.Own==0);
-    // The hands are gone in half a second and the body's arms are back in another third.
-    V.Armed=false;int Gone=0;while(!V.Sunk()&&Gone<99){Go(1);++Gone;}CHECK(Gone>8&&Gone<36&&V.Calm()&&!V.Blade);Go(20);CHECK(V.Own==1);
+    // The hands are gone in two thirds of a second, not at once, and the body's arms are back in another third.
+    V.Armed=false;int Gone=0;while(!V.Sunk()&&Gone<99){Go(1);++Gone;}CHECK(Gone>30&&Gone<48&&V.Calm()&&!V.Blade);Go(20);CHECK(V.Own==1);
     // A walk and a run don't bring them up.
     W.Ahead=1.5;Go(120);CHECK(V.Sunk());W.Ahead=5.96;Quick=true;for(int F=0;F<120;++F){Go(1);CHECK(V.Sunk()&&!V.Hold[0].Flow&&!V.Hold[1].Flow);}W.Ahead=0;Quick=false;Go(60);
     // An action brings up its own hand, the seed both, and they go down again after it.
@@ -436,7 +451,7 @@ ARMS=r'''
 using int32=int;using TCHAR=char;
 #define TEXT(s) s
 constexpr int32 INDEX_NONE=-1;
-struct FMath{static double DegreesToRadians(double D){return D*3.14159265358979323846/180;}static double Min(double A,double B){return A<B?A:B;}static double Atan2(double Y,double X){return std::atan2(Y,X);}static double Sqrt(double A){return std::sqrt(A);}static double Cos(double A){return std::cos(A);}static double Sin(double A){return std::sin(A);}};
+struct FVector;struct FMath{static FVector Lerp(const FVector& A,const FVector& B,double K);static double DegreesToRadians(double D){return D*3.14159265358979323846/180;}static double Min(double A,double B){return A<B?A:B;}static double Atan2(double Y,double X){return std::atan2(Y,X);}static double Sqrt(double A){return std::sqrt(A);}static double Cos(double A){return std::cos(A);}static double Sin(double A){return std::sin(A);}};
 struct FVector
 {
     double X,Y,Z;
@@ -454,6 +469,7 @@ struct FVector
     static double DotProduct(const FVector& A,const FVector& B){return A.X*B.X+A.Y*B.Y+A.Z*B.Z;}
 };
 const FVector FVector::UpVector(0,0,1),FVector::RightVector(0,1,0),FVector::ForwardVector(1,0,0),FVector::ZeroVector(0,0,0);
+FVector FMath::Lerp(const FVector& A,const FVector& B,double K){return A+(B-A)*K;}
 static FVector Cross(const FVector& A,const FVector& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
 struct FQuat
 {
@@ -472,6 +488,7 @@ struct FQuat
         const double P=S<1e-6?1-K:std::sin((1-K)*O)/S,Q=(D<0?-1:1)*(S<1e-6?K:std::sin(K*O)/S);
         return FQuat(A.X*P+B.X*Q,A.Y*P+B.Y*Q,A.Z*P+B.Z*Q,A.W*P+B.W*Q).GetNormalized();
     }
+    FVector UnrotateVector(const FVector& V)const{return Inverse().RotateVector(V);}
     FVector RotateVector(const FVector& V)const{const FVector Q(X,Y,Z),T=::Cross(Q,V)*2;return V+T*W+::Cross(Q,T);}
 };
 const FQuat FQuat::Identity(0,0,0,1);
@@ -552,7 +569,7 @@ template<class TSeen> static void Glide(FViewArms& Arms,const FReferenceSkeleton
             const double T=double(F)/Hz;const bool Runs=(T>1&&T<2.5)||(T>3&&T<3.6)||(T>4.4&&T<6);
             const int What=T>3.6&&T<4.4?ViewHands::Seed:T>6&&T<6.55?ViewHands::Toll:ViewHands::Rest;
             W.Ahead=Runs?5.96:0;W.Walked+=W.Ahead*W.Dt;V.Step(W);
-            V.Play(What,What==ViewHands::Seed?T-3.6:What==ViewHands::Toll?T-6:0,What==ViewHands::Seed?1.6:.55);V.Hands(W.Dt,false,Runs);
+            V.Play(What,What==ViewHands::Seed?T-3.6:What==ViewHands::Toll?T-6:0,What==ViewHands::Seed?ViewHands::FSeed::End:.55);V.Hands(W.Dt,false,Runs);
             Arms.Play(Pose,What,Runs?2:0,W.Dt,false,Clip);Arms.Place(Pose,Ref,V);
             for(int S=0;S<2;++S)
             {
@@ -717,6 +734,21 @@ int main()
     CHECK(std::fabs(Apart(Seen(Pose,Wrist[0]),Seen(Pose,Wrist[1]))-Apart({Sent.P[0],Sent.P[1],Sent.P[2]},{V.Hold[1].At.P[0],V.Hold[1].At.P[1],V.Hold[1].At.P[2]}))<1e-6);
     CHECK(Apart(Prop.TransformPosition(Seen(Ref.Rest,Knuckle[0])),Seen(Pose,Knuckle[0]))<1e-5);
     CHECK(Apart(Seen(Pose,Tip[0]),Seen(Ref.Rest,Tip[0]))>1);
+    // The seed goes with the bones: in the left palm, then in both hands at once, then in the right one's fingers.
+    for(double T:{.5,.95,1.02,1.6})
+    {
+        ViewHands::FView M;M.In.Still=true;ViewHands::FWalk Quiet;Quiet.Dt=1/60.;
+        for(int I=0;I<60;++I){M.Play(ViewHands::Seed,T,ViewHands::FSeed::End);M.Step(Quiet);M.Play(ViewHands::Seed,T,ViewHands::FSeed::End);M.Hands(1/60.);}
+        TArray<FTransform> P=Ref.Rest;Arms.Place(P,Ref,M);
+        const auto Hand=[&](int S){FTransform K=P[Wrist[S]];for(int32 I=Ref.GetParentIndex(Wrist[S]);I!=INDEX_NONE;I=Ref.GetParentIndex(I))K=K*P[I];return K*FTransform(Facing);};
+        const FTransform Two[2]={Hand(0),Hand(1)};FVector At,Flat;Arms.Carry(Two,ViewHands::FSeed::Taken(T),At,Flat);
+        const bool Right=T>1.;const auto& H=M.Hold[Right].At;double E[3];H.Q.Rotate(Right?ViewHands::FSeed::InRight:ViewHands::FSeed::InLeft,E);
+        CHECK(Apart(At,{H.P[0]+E[0],H.P[1]+E[1],H.P[2]+E[2]})<.35);CHECK(std::fabs(Flat.Size()-1)<1e-6);
+        if(T==1.6)CHECK(std::fabs(Flat.X)>.8); // its flat side is to the eye
+        // The fingers are in the seed's own pose, whatever the clip had them do.
+        TArray<FTransform> Other=Ref.Rest;for(int S=0;S<2;++S)Other[Knuckle[S]].Q=FQuat(FVector(0,0,1),.4)*Other[Knuckle[S]].Q;
+        Arms.Place(Other,Ref,M);for(int S=0;S<2;++S)CHECK(Apart(Seen(Other,Tip[S]),Seen(P,Tip[S]))<1e-6);
+    }
     // The arms play different clips and cross over in .18 s. Clip K raises every bone by K.
     auto Clip=[&](int32 K,int32 I){FTransform M=Ref.Rest[I];M.T.Z+=K;return M;};
     TArray<FTransform> Out=Ref.Rest;
