@@ -1,4 +1,5 @@
 #include "Moth.inl"
+#include "StoryMotion.inl"
 #include "Vendors.inl"
 #include "Porter.inl"
 #include "Exchange.inl"

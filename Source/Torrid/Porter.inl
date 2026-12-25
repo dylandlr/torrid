@@ -410,6 +410,15 @@
         PorterWalkHeld.Reset(PorterWalk);PorterGestureHeld.Reset(PorterGesture);
         // Mara's hurry covers 1.0028 m a cycle in the gait register.
         PorterSpeed=1.0028/FMath::Max(.3,double(PorterWalk->GetPlayLength()));
+        PorterHuman=HumanStory && LoadPorterClips(Body);PorterStopped=0.;
+        // Her gloves are partly tied to her thighs in SK_EX_Mara, which pulls her fingers off what she holds. The import
+        // makes a copy without that.
+        if(PorterHuman)
+        {
+            auto* Free=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Human/SK_EX_Mara_Hands.SK_EX_Mara_Hands"));
+            if(Free && Free->GetSkeleton()==Body->GetSkeleton())Body=Free;
+            else UE_LOG(LogTemp,Error,TEXT("STORY porter without SK_EX_Mara_Hands: her fingers will follow her legs"));
+        }
         auto* C=NewObject<USkeletalMeshComponent>(Pawn);
         C->SetupAttachment(B->Mesh);
         C->SetRelativeTransform(PorterGround(SeatX,WalkY,-90.));
@@ -423,6 +432,7 @@
         Porter=C;
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
+        if(PorterHuman)HangIce(C,IceCarried,PorterClip[StoryCarry].Get());
         // Seated further along her haul, her clock starts as if she had walked there from her seat.
         PorterLast=FPlatformTime::Seconds();PorterStart=PorterLast-(SeatX-FarX)/PorterSpeed;PorterStage=0;
         PorterHeld=0.;PorterParkSince=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterCounted=MAX_uint64;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*SeatX+Left(Stall->Axis)*WalkY;
@@ -1038,7 +1048,14 @@
         }
         PorterWaiting=Waiting;
         PorterLast=Now;
-        Walking(Stride && !Waiting);
+        if(PorterHuman && Porter.IsValid())
+        {
+            // The pace of the stage she walks (PorterScheduled), of her step round someone, or none.
+            const double Pace=Waiting?0.:Stepping?PorterSpeed*PorterRoundPace:Stage==0 || Stage==5?PorterSpeed:Stage==1?(WalkY-1.95)/1.5:Stage==2 || Stage==4?PorterSpeed/1.2:0.;
+            const FPorterPose& Drawn=Waiting?PorterPose:Pose;
+            PorterMoves(Porter.Get(),Pace,Drawn.Pulls,Drawn.Carries && !(Waiting && PorterResting),Now);
+        }
+        else Walking(Stride && !Waiting);
         if(!Waiting)
         {
             if(Stage!=PorterStage)
