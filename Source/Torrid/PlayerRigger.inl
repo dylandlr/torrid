@@ -281,7 +281,7 @@ struct FRigger
                 UE_LOG(LogTemp,Display,TEXT("RIGGER WALK human, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
                 return true;
             }
-            UE_LOG(LogTemp,Error,TEXT("RIGGER WALK human clip missing or unreadable, keeping the old walk"));
+            UE_LOG(LogTemp,Warning,TEXT("RIGGER WALK human clip missing or unreadable, keeping the old walk"));
         }
         if(!Loc[1].Read(Mesh,TEXT("Walk"),true))return false;
         UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
@@ -302,7 +302,7 @@ struct FRigger
                 UE_LOG(LogTemp,Display,TEXT("RIGGER RUN human, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
                 return true;
             }
-            UE_LOG(LogTemp,Error,TEXT("RIGGER RUN human clip missing or unreadable, keeping the old run"));
+            UE_LOG(LogTemp,Warning,TEXT("RIGGER RUN human clip missing or unreadable, keeping the old run"));
         }
         if(!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
         UE_LOG(LogTemp,Display,TEXT("RIGGER RUN old, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
@@ -324,7 +324,7 @@ struct FRigger
                 UE_LOG(LogTemp,Display,TEXT("RIGGER STAND shifting, %d frames"),Loc[0].Frames);
                 return true;
             }
-            UE_LOG(LogTemp,Error,TEXT("RIGGER STAND shifting clip missing or unreadable, keeping the old stand"));
+            UE_LOG(LogTemp,Warning,TEXT("RIGGER STAND shifting clip missing or unreadable, keeping the old stand"));
         }
         return Loc[0].Read(Mesh,TEXT("Stand"),true);
     }
