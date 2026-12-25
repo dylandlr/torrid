@@ -19,7 +19,13 @@
         T.Motor(J.Kind,FMath::Min(.25,Dt),J.Work,Motion);
         if(Close && !T.Failed && T.Links.IsEmpty())
         {
-            if(!T.Read(Pawn,J.Body,J.Kind,J.Body->GetMaterial(0)))
+            // -SpreadMachine: a machine the player walks up to comes in over several frames. Its plain body stays until then.
+            static const bool Spread=FParse::Param(FCommandLine::Get(),TEXT("SpreadMachine"));
+            bool AtOnce=!Spread || Bench;
+#if !UE_BUILD_SHIPPING
+            AtOnce|=ServiceTest;
+#endif
+            if(!T.Read(Pawn,J.Body,J.Kind,J.Body->GetMaterial(0),AtOnce))
             {
                 T.Release();T.Failed=true;
                 UE_LOG(LogTemp,Error,TEXT("VEY movement read failed %d"),J.Kind);
