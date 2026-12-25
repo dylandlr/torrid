@@ -226,8 +226,9 @@ like a bug. A machine that never varies looks like a machine.
 - **Carry over angles, not positions.** Then rebuild the feet, because other bones give other foot positions.
 - **Compare at equal effort.** Divide lengths by leg length and speed by √(g·leg), or a tall body looks odd to the measure
   for being tall.
-- **Low harmonics carry a walk.** One stride of a joint is described well by a few sine waves, nine in our walker. What
-  is left over is mostly noise.
+- **Low harmonics carry a walk's outline, not its life.** Nine sine waves draw a stride closely enough for the eye and for
+  a distance score. Critics still caught walks rebuilt that way: how the small quick parts of all joints belong together is
+  what goes missing. Use the waves to *change* a captured stride, not to replace it (ours).
 - **Averages shrink.** People peak at slightly different moments, so the mean curve is too flat. Give the size back.
 - **Changing clips.** *Inertialization* cuts at once to the new clip and lets the old difference fade, instead of
   blending two clips; it was made for Gears of War 4 [22]. Change clips when the same foot is in the same phase.
@@ -255,6 +256,21 @@ bends 60% as far as it should, know that before you trust it.
 4. Change the settings until the critic and the judge are fooled.
 5. Train a new critic. Keep the old ones too, or the walker goes round in circles.
 6. Stop when new critics are guessing.
+
+**The Untouched Control.** Before trusting a critic, give it real walks and call them ours. It must score 50%. Our first
+critic "caught" untouched real people 90% of the time, so nobody could have passed it. It had learnt who was in the cast,
+not what was fake. The cure is the same people on both sides: learn on some people's walks against ours made from those
+people, then test on other people the same way. One walk against one walk, never against an average of many (ours).
+
+**Keep the Steps Whole.** Our first walker rebuilt people from averages and a few main directions, and critics caught it
+about 90% of the time whatever we tuned. The next kept one person's captured steps whole and changed only their speed, by up
+to 0.3 m/s. Critics scored about 50%. Mixing in a quarter of someone else's habits brought it to 53 to 57%, a half to 57 to
+61%. Tuning sixty joint settings against the critic only made walks *easier* to catch. So: pick the right person, move their
+steps as little as possible, and let the feet be solved again on the new body (ours).
+
+**The Shared Blind Spot.** If the real walks reach the critic through your own tools, it can't see what those tools do wrong.
+Ours bent every standing knee 11 degrees too much, in both casts, and the critics said "can't tell". People saw it at once.
+Compare each capture with itself after every step of the pipeline, and show the raw capture to eyes too (ours).
 
 **The Sealed Exam.** Put some people aside before the first walk. Use them once, at the end. A result on people you tuned
 against proves nothing.

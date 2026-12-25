@@ -535,7 +535,7 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     V Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY),PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX));
     if(Stick.Size()>.18)D+=Stick;
     D=D.GetClampedToMaxSize(1.).GetRotated(R.Look.Yaw);
-    double Pace=Held(EKeys::LeftShift)||Held(EKeys::Gamepad_RightShoulder)?5.96:2.23;
+    double Pace=Held(EKeys::LeftShift)||Held(EKeys::Gamepad_RightShoulder)?5.96:1.5;       // metres a second. People run from about 2, so no human walk fits a quicker one
     R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
     static const bool OldSteps=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
     int Before=FMath::FloorToInt(R.Walk/1.36);
