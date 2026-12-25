@@ -61,6 +61,7 @@ struct FRigger
     TWeakObjectPtr<UGroomComponent> Groom;
     // -ClockHelmet (off by default): the rebuilt clockwork helmet from the content-only plugin /OakumClockHelmet/, worn in the helmet fit.
     TWeakObjectPtr<USkeletalMeshComponent> ClockHelmet;
+    TWeakObjectPtr<USkeletalMeshComponent> OuterBracer; // the striped cuff and strapped bracer of the first-person arms, seen from outside
     // The old helmet's layer also holds the trimmed head and the leather nape cushion. Those stay under the new helmet; its
     // shell is not drawn, and its pads take the plugin's copies of their materials, which draw only the nape.
     TArray<TStrongObjectPtr<UMaterialInterface>> ClockNape,ClockPads;
@@ -413,6 +414,19 @@ struct FRigger
                     }
                 UE_LOG(LogTemp,Display,TEXT("CLOCKHELMET %s"),ClockHelmet.IsValid()?TEXT("worn"):TEXT("requested but not loaded (skeleton mismatch or missing)"));
             }
+            // Off by default. Tools/ImportOuterBracer.ps1 makes the mesh; it goes over the sleeve, so nothing has to be hidden.
+            if(FParse::Param(FCommandLine::Get(),TEXT("OuterBracer"))&&PlayerEdition()==TEXT("OakumLeather"))
+            {
+                if(FPackageName::DoesPackageExist(TEXT("/OakumClockHelmet/Bracer/SK_Rigger_CuffOut")))
+                    if(auto* BracerMesh=LoadObject<USkeletalMesh>(nullptr,TEXT("/OakumClockHelmet/Bracer/SK_Rigger_CuffOut.SK_Rigger_CuffOut")))
+                        if(auto* Worn=Garment(P,Base,TEXT("OuterBracer"),BracerMesh))
+                        {
+                            Worn->bUseAttachParentBound=true; // as for the hands: a raised arm leaves the mesh's own bounds
+                            Worn->UpdateBounds();
+                            OuterBracer=Worn;
+                        }
+                UE_LOG(LogTemp,Display,TEXT("RIGGER BRACER %s"),OuterBracer.IsValid()?TEXT("worn"):TEXT("requested but not loaded (skeleton mismatch or missing)"));
+            }
             if(HasFace&&Portrait.IsValid())Expression.Init(Portrait.Get());
             UE_LOG(LogTemp,Display,TEXT("BELL adaptive apron with IK clearance active"));
             if(!Foundation.IsValid()||!Portrait.IsValid())return false;
@@ -543,6 +557,7 @@ struct FRigger
                 Legs->SetCastShadow(!Fitting);
             }
         }
+        if(OuterBracer.IsValid()){OuterBracer->SetVisibility(Full&&Dress!=2);OuterBracer->SetCastShadow(Full&&Dress!=2);}
         if(ClockHelmet.IsValid())
         {
             // Helmet fit only, third person only; the old shell is hidden while it is worn, and the head inside it
