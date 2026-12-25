@@ -116,6 +116,7 @@ hands go down together while they hold the seed: the film of f2c2750 showed a po
 in Blender. dyl chose the design called Mended. `ViewBlade.inl` puts it in the game when `SK_Mended` is in
 `/ThenarHands/Mended` or `/Game/Workshop/Armoury/Mended`, and sets `FView::Armed`; without them the hand is the plain fist it was. Caps Lock puts it away and takes it
 out, `-NoBlade` leaves it out, `view_film.py --blade` films it. Built and filmed in Unreal on 24 December.
+The grip was refitted to the thicker hand and filmed with it in Unreal on 25 December: the fingers close cleanly on Mended.
 
 Four more blades share Mended's handle: Heron, Reeds, Crescent and Tide. `-Blade=Heron` puts that one in the hand if it is installed, and
 Mended if it isn't. For a film: `view_film.py heron1 --blade --stairs --more=-Blade=Heron`. In Blender, on the posed skin, Heron, Reeds and
