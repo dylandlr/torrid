@@ -1,6 +1,6 @@
 # Vesper
 
-Status, 25 December 2026: a robot model from dyl (`Vesper-Gilded-Scar-HD-v4.glb`). Lighter versions and the import script are made. **Nothing has been imported or run in Unreal.**
+Status, 25 December 2026: a robot model from dyl, in an HD and a light version. The packed files and the import script are made. **Nothing has been imported or run in Unreal.**
 
 Not the mask that Oakum wears, and not the steam hammer in the lore book. Both are also called Vesper, and *vespers* is the name of the steam.
 
@@ -23,25 +23,29 @@ There is one clip, the stalk, made for 0.36 m/s. Standing, turning, stopping and
 
 ## The files
 
-The original has 1,782,458 triangles, 115 MB, 39 joints, a 2.8 s stalk on the spot that loops exactly. Too heavy for the game as it is.
+dyl, 25 December 2026, chose the two to use. Both come from dyl's Meshy project folder, `Moonclaw`.
 
-| Version | Triangles | Use |
-|---|---|---|
-| LOD0 | 168,756 | close up |
-| LOD1 | 56,754 | across a room |
-| LOD2 | 18,156 | far |
+| dyl's file | In Unreal | Triangles | Pictures | Use |
+|---|---|---|---|---|
+| `Vesper-Gilded-Scar-HD-v4.glb` | `SK_Vesper` | 1,782,458 | 4096 | the main Vesper |
+| `Vesper-Gilded-Scar-Gameplay-v5.glb` | `SK_VesperGameplay` | 74,038 | 2048 | when a lot is happening on screen |
 
-LOD0 has a new normal map made from the original's surface. The old one dented the brass hoops once there were fewer triangles.
+- The HD file goes in with every triangle and is drawn by Nanite. Nanite doesn't support morph targets, and Vesper has none.
+- Both have the same 39 joints and the same 2.8 s stalk, so they share one skeleton and one clip, and any new clip works on both.
+- v5 draws the claws' five metals with one small picture instead of five materials: four materials instead of eight.
+- Nothing chooses between them yet. That belongs to whatever places Vesper.
 
-The repo is public, so the model, the light versions and the pictures are **not** in it. The packed files are in the project's files as `vesper/vesper_pack.zip`. Keep them zipped there: that folder adds data to loose PNGs, and the import then refuses them.
+The repo is public, so the models and the pictures are **not** in it. The packed files are in the project's files as `vesper/vesper_pack_v4_v5.zip`. Keep them zipped there: that folder adds data to loose PNGs, and the import then refuses them.
 
 ```
-python3 Tools/vesper/build_vesper.py <original.glb> <out> 150000    # and 50000, 15000
-python3 Tools/vesper/bake_normal.py <original.glb> <out>/Vesper_150k.glb <T_Vesper_N.png> 4096
-python3 Tools/vesper/pack_vesper.py <out> <original.glb> <T_Vesper_N.png> <pack>
-python3 Tools/vesper/check_pack.py <original.glb> <pack>
+python3 Tools/vesper/pack_vesper.py <HD-v4.glb> <Gameplay-v5.glb> <pack>
+python3 Tools/vesper/check_pack.py <HD-v4.glb> <Gameplay-v5.glb> <pack>
 ```
 
-`check_pack.py` reads the FBX files back. On 25 December every joint was within 0.002 mm of the original through the whole stalk, and each version was within 0.7 mm of the original's size.
+`check_pack.py` reads the FBX files back. On 25 December both kept every triangle, and every joint was within 0.001 mm of dyl's files through the whole stalk.
 
-On DylPC, with dyl's yes, free disk space and the `unreal` claim: unpack `vesper_pack.zip` (70 MB) into `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
+On DylPC, with dyl's yes, free disk space and the `unreal` claim: unpack `vesper_pack_v4_v5.zip` into `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
+
+## How it should look
+
+dyl's own pictures are the target: warm red-brown walnut, clearly copper pot, bright steel rods, cream porcelain, and eyes that stay blue. In Blender use the `Khronos PBR Neutral` view and light that surrounds the model, because most of it is metal and only shows what it reflects. The first renders used a contrasty AgX view, which turned the walnut nearly black and the eyes white.
