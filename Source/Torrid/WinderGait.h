@@ -9,8 +9,9 @@
 // Phase 0 is the right foot's strike and .5 the left's. X ahead, Y right, Z up; centimetres and degrees.
 namespace WinderGait
 {
+    constexpr double Short=.84;            // of a person's stride: a stiff leg can't reach far, and a longer step made it creep
     constexpr double Lift0=.54;            // the sole leaves the ground, before a flat foot can pull the hips down
-    constexpr double Low=6.6;              // the hips ride this far below a person's, so the knees never lock
+    constexpr double Low=3.5;              // the hips ride this far below a person's, so the knees never lock
     constexpr double Up=.24,Down=.78;      // parts of the swing: straight up, across, straight down
     constexpr double Knee=11.5;            // how high the sole is carried, level all the way
     constexpr int Teeth=2;                 // of the travel wheel, for each step
