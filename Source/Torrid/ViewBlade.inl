@@ -19,7 +19,8 @@ struct FViewBlade
         return false;
     }
     // Facing turns the arms' mesh so that it points ahead of the eye.
-    bool Begin(ATidePawn* P,USceneComponent* Arms,const FReferenceSkeleton& Ref,const FQuat& Facing)
+    // Body says that the player's own body has arms to show.
+    bool Begin(ATidePawn* P,USceneComponent* Arms,const FReferenceSkeleton& Ref,const FQuat& Facing,bool Body)
     {
         if(FParse::Param(FCommandLine::Get(),TEXT("NoBlade")))return false;
         FString Path,Which=TEXT("Mended");
@@ -70,7 +71,9 @@ struct FViewBlade
         Made->SetComponentTickEnabled(false); // nothing on it moves; Tick below carries it with the arm
         Made->PrestreamTextures(30.f,false);
         Part=Made;
-        ViewHands::Player().Armed=true;
+        ViewHands::Player().Armed=!FParse::Param(FCommandLine::Get(),TEXT("Calm")); // -Calm starts with the blade put away
+        // Without the player's body there is nothing to see below, so the empty fists stay up, as they do with -NoCalm.
+        ViewHands::Player().Peace=Body&&!FParse::Param(FCommandLine::Get(),TEXT("NoCalm"));
         UE_LOG(LogTemp,Display,TEXT("VIEW BLADE %s, %.1f cm, tip along %s"),*Which,Long,*Tip.ToString());
         return true;
     }
