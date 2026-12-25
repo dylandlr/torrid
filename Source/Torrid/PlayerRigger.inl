@@ -605,7 +605,8 @@ struct FRigger
                 Legs->SetCastShadow(!Fitting);
             }
         }
-        if(OuterBracer.IsValid()){OuterBracer->SetVisibility(Full&&Dress!=2);OuterBracer->SetCastShadow(Full&&Dress!=2);}
+        // The bracer goes with the body's own arms, also in first person when the player looks down at them.
+        if(OuterBracer.IsValid()){OuterBracer->SetVisibility(Full?Dress!=2:World&&Arms);OuterBracer->SetCastShadow(Full&&Dress!=2);}
         if(ClockHelmet.IsValid())
         {
             // Helmet fit only, third person only; the old shell is hidden while it is worn, and the head inside it
