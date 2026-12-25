@@ -14,6 +14,7 @@ LIVE = '/Game/Workshop/Player/OakumLeather/'
 GARMENTS = ('Live/SK_Rigger_Base', 'SK_Rigger_Legs', 'SK_Rigger_Boot', 'SK_Rigger_Belt', 'SK_Rigger_Hide', 'SK_Rigger_Coat', 'SK_Rigger_Trim',
             'SK_Rigger_Mantle', 'SK_Rigger_Sleeves', 'SK_Rigger_Hood', 'SK_Rigger_Seams')
 BONES = 64 + 303
+WHOLE = 69609       # more means the garments repeat parts, less means a part is drawn elsewhere
 # slot: colour, normal, roughness map or value, metal, plain colour
 LOOKS = {
     'CC_Rope': ('Rope', .85, 0.), 'CC_Skirt': ('Skirt', None, 0.), 'CC_Binding': ('Binding', .62, 0.), 'CC_Lining': ('Lining', .8, 0.),
@@ -49,7 +50,7 @@ def bring(filename, name, **more):
 
 
 # Who draws the supplied coat today: these are the sections to hide while the new coat is worn.
-supplied = None
+supplied, total = None, 0
 for key in GARMENTS:
     path = LIVE + key + '.' + key.rsplit('/', 1)[-1]
     mesh = unreal.load_asset(path)
@@ -59,10 +60,13 @@ for key in GARMENTS:
     slots = {str(m.get_editor_property('material_slot_name')): m.get_editor_property('material_interface') for m in mesh.get_editor_property('materials')}
     rows = [(str(x.get_editor_property('material_slot_name')), x.get_editor_property('num_triangles')) for x in sms.list_sections(mesh, 0)]
     say('garment %s %s' % (key, rows))
+    if key != 'Live/SK_Rigger_Base':
+        total += sum(n for name, n in rows if name.startswith('OL_Sable'))
     for name, material in slots.items():
         if name.startswith('OL_Sable') and material:
             supplied = supplied or material
             say('  %s is drawn with %s' % (name, material.get_path_name()))
+say('the garments without the base draw %d triangles of the supplied coat; the whole coat has %d' % (total, WHOLE))
 if LOOK:
     unreal.log('COATCLOTH_OK looked only')
 else:
@@ -79,7 +83,7 @@ else:
                 setp(tex, compression_settings=unreal.TextureCompressionSettings.TC_MASKS)
             maps[look, kind] = tex
 
-    materials = {'CC_Supplied': supplied}
+    materials = {'CC_Supplied': supplied, 'CC_Upper': supplied}   # CC_Upper: torso and sleeves, left out when looking down
     for slot, (look, rough, metal) in LOOKS.items():
         m = tools.create_asset('M_' + slot, DEST, unreal.Material, unreal.MaterialFactoryNew())
         P = unreal.MaterialProperty

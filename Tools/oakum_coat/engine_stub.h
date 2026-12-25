@@ -37,6 +37,6 @@ struct USkinnedMeshComponent{TArray<FName>GetMaterialSlotNames()const{return{};}
 struct UPoseableMeshComponent:USkinnedMeshComponent{USkeletalMesh*M=nullptr;TArray<FTransform>BoneSpaceTransforms;FQuat Q;FQuat GetComponentQuat(){return Q;}USkeletalMesh*GetSkinnedAsset(){return M;}void SetSkinnedAssetAndUpdate(USkeletalMesh*m){M=m;BoneSpaceTransforms=m->S.r;}
  void SetupAttachment(void*){}void SetCollisionEnabled(int){}void SetGenerateOverlapEvents(bool){}void SetCanEverAffectNavigation(bool){}void SetBoundsScale(float){}void SetCastShadow(bool){}void RegisterComponent(){}void SetVisibility(bool){}void MarkRefreshTransformDirty(){}void RefreshBoneTransforms(){}void MarkRenderDynamicDataDirty(){}};
 template<class T>T*NewObject(AActor*){return new T;}
-template<class T>struct TWeakObjectPtr{T*p=nullptr;TWeakObjectPtr&operator=(T*q){p=q;return*this;}bool IsValid()const{return p;}T*operator->()const{return p;}};
+template<class T>struct TWeakObjectPtr{T*Get()const{return p;}T*p=nullptr;TWeakObjectPtr&operator=(T*q){p=q;return*this;}bool IsValid()const{return p;}T*operator->()const{return p;}};
 template<class T>struct TUniquePtr:std::unique_ptr<T>{using std::unique_ptr<T>::unique_ptr;TUniquePtr&operator=(std::unique_ptr<T>&&o){std::unique_ptr<T>::operator=(std::move(o));return*this;}void Reset(){this->reset();}};
 template<class T>std::unique_ptr<T>MakeUnique(){return std::make_unique<T>();}

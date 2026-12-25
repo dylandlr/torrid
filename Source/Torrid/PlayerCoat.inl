@@ -132,17 +132,19 @@ struct FPlayerCoat
         Micros+=((FPlatformTime::Seconds()-Start)*1.e6-Micros)*.05;
     }
     // The supplied coat is drawn in parts by several garments, all under the slot OL_Sable. Those parts give way to this coat, which
-    // holds them all. Pass only the garments that are worn in the same view: the first-person arms keep theirs.
-    void Dress(const TArray<USkinnedMeshComponent*>& Garments,bool On)
+    // holds them all. Pass the garments worn in the same view, and call it when the view changes, not every frame.
+    // Upper false leaves out torso and sleeves (slot CC_Upper), for looking down in first person, where they'd sit at the camera.
+    void Dress(const TArray<USkinnedMeshComponent*>& Garments,bool On,bool Upper=true)
     {
         if(!Skirt.IsValid())return;
-        for(auto* Piece:Garments)
+        const auto Draw=[](USkinnedMeshComponent* Piece,const TCHAR* Slot,bool Drawn)
         {
-            if(!Piece)continue;
             const auto Slots=Piece->GetMaterialSlotNames();
-            for(int32 I=0;I<Slots.Num();++I)if(Slots[I].ToString().StartsWith(TEXT("OL_Sable")))
-                for(int32 Lod=0;Lod<Piece->GetNumLODs();++Lod)Piece->ShowMaterialSection(I,0,!On,Lod);
-        }
+            for(int32 I=0;I<Slots.Num();++I)if(Slots[I].ToString().StartsWith(Slot))
+                for(int32 Lod=0;Lod<Piece->GetNumLODs();++Lod)Piece->ShowMaterialSection(I,0,Drawn,Lod);
+        };
+        for(auto* Piece:Garments)if(Piece)Draw(Piece,TEXT("OL_Sable"),!On);
+        Draw(Skirt.Get(),TEXT("CC_Upper"),Upper);
         Show(On);
     }
     void Show(bool On){if(Skirt.IsValid()){Skirt->SetVisibility(On);Skirt->SetCastShadow(On);}}

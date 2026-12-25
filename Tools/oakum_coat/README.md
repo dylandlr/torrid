@@ -32,9 +32,16 @@ repository and travel with the content.
     Coat.Init(P,Base);                             // in Init, after the layers; does nothing without -CoatCloth
     Coat.Solve(Legs.Get(),P->RiggerOrigin,Dt,Rebase);  // in Pose, after every solver and after Build.Apply and Refit
 
-The old coat is drawn in parts by several garments, all under the slot `OL_Sable`. `Coat.Dress({...},true)` hides those parts and
-shows the cloth coat, which holds the whole supplied piece. Which garments to pass is still open: run the look-only step
-below first. The first-person arms must keep their sleeves.
+The old coat is drawn in parts by several garments, all under the slot `OL_Sable`. `Coat.Dress({...},On,Upper)` hides those
+parts and shows the cloth coat, which holds the whole supplied piece. Call it when the view changes:
+
+| View | Call |
+|---|---|
+| Whole body | `Dress({...},true)` |
+| Looking down in first person | `Dress({...},true,false)`: without torso and sleeves |
+| Fitting view, body hidden | `Dress({...},false)` |
+
+Which garments to pass is still open: run the look-only step below first.
 
 ## Importing it (`Tools/ImportCoatCloth.ps1`, never run yet)
 
