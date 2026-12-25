@@ -377,6 +377,35 @@ static void RowFan(const FLaneWall& W,const FLaneHole& O,uint32 Paint)
     for(int K=-2;K<=2;++K)W.F.Stroke(X+.05*K,B,X+A*.48*K,B+1.06-.07*K*K,.035,.1,Paint,1);
     W.Bar(X-A,X+A,B-.03,B+.03,.02,.13,Paint,1);
 }
+// The splayed bay window of Vey's old houses, one or two floors high, on a corbel and under a copper cap.
+static void RowOriel(const FLaneWall& W,double X,double Half,double Z0,int Floors,uint32 Paint,bool On,int Id)
+{
+    const auto& F=W.F;auto& P=F.P;constexpr double D=.62;const double In=Half-.34,Top=Z0+3.6*Floors-.5;
+    const double Xs[]={X-Half,X-In,X+In,X+Half},Ds[]={0.,D,D,0.};
+    auto Band=[&](int K,double A,double B,double Pad,uint32 Tint,int M,double Glow=0.)
+    {
+        const double U0=Xs[K]+(K==0?-Pad:K==1?-Pad*.5:Pad*.5),U1=Xs[K+1]+(K==0?-Pad*.5:K==1?Pad*.5:Pad);
+        P.Quad(F.V(U0,A,Ds[K]+(K?Pad:0.)),F.V(U1,A,Ds[K+1]+(K<2?Pad:0.)),F.V(U1,B,Ds[K+1]+(K<2?Pad:0.)),F.V(U0,B,Ds[K]+(K?Pad:0.)),Tint,M,Glow);
+    };
+    for(int K=0;K<3;++K)
+    {
+        P.Quad(F.V(X+(K-1.5)*.2,Z0-.75,.02),F.V(X+(K-.5)*.2,Z0-.75,.02),F.V(Xs[K+1],Z0,Ds[K+1]),F.V(Xs[K],Z0,Ds[K]),Paint,4);
+        Band(K,Top,Top+.16,.07,W.C.Trim,4);
+        P.Quad(F.V(Xs[K]+(K==0?-.07:0.),Top+.16,Ds[K]+(K?.07:0.)),F.V(Xs[K+1]+(K==2?.07:0.),Top+.16,Ds[K+1]+(K<2?.07:0.)),F.V(X+(K-.5)*In*.7,Top+.62,.02),F.V(X+(K-1.5)*In*.7,Top+.62,.02),0x4C7A6C,1);
+        for(int S=0;S<Floors;++S)
+        {
+            const double Q=Z0+3.6*S,G0=Q+.85,G1=S==Floors-1?Top:Q+2.95;
+            Band(K,Q,G0,0.,Paint,4);
+            if(G1<Q+3.)Band(K,G1,Q+3.6,0.,Paint,4);
+            const bool Lamp=On && S==Id%Floors;
+            if(K==1)F.Lantern(X,(G0+G1)*.5,2.*In,G1-G0,D,Lamp?FLaneWall::Lamp:FLaneWall::Glass,Lamp?.6:0.,Id+S);
+            else Band(K,G0,G1,0.,Lamp?FLaneWall::Lamp:FLaneWall::Glass,2,Lamp?.45:0.);
+            Band(K,G0-.05,G0+.03,.05,W.C.Trim,4);Band(K,G1-.62,G1-.56,.02,W.C.Trim,4);
+        }
+    }
+    for(int S:{-1,1})W.Face(X+S*In-.05,X+S*In+.05,Z0,Top,D+.03,W.C.Trim,4);
+    W.Face(X-.03,X+.03,Z0+.85,Top,D+.025,W.C.Trim,4);
+}
 // The floors above the street door: one bay width to a house, one odd bay in five, one lit window in six at most.
 static void RowUpper(const FLaneHouse& H,const FLaneWall& W,double A,double G,int Floors,TArray<FLaneHole>& Holes,int Salt,bool Main)
 {
@@ -396,17 +425,25 @@ static void RowUpper(const FLaneHouse& H,const FLaneWall& W,double A,double G,in
         }
     }
     W.Wall(-A,A,G,G+3.6*Floors,Holes,H.C.Wall,What==Office?7:0);
+    // Every other house has a bay window in its odd column instead. Not where a balcony or a blade sign is.
+    const int Foot=What==Shop?1:0,High=FMath::Min(2,Floors-1-Foot);
+    const bool Oriel=Odd>=0 && Id%2==0 && Bay>1.7 && High>0 && (What==Home?Odd!=(Id/7)%N:What==Shop && Odd>0 && Odd<N-1);
     // One column of louvred boxes to a house, painted, and never the same paint as the wall.
     static constexpr uint32 Paints[]={0x2E6154,0x7A2E22,0x2E6F68,0x8A4A24};const uint32 Paint=Paints[(Id/3+Coat(H.L))%4];
     for(int K=From;K<Holes.Num();++K)
     {
         const bool Tallest=Holes[K].Z1-Holes[K].Z0>2.3;
+        if(Oriel && (K-From)%(N*Per)/Per==Odd && (K-From)/(N*Per)>=Foot && (K-From)/(N*Per)<Foot+High)
+        {
+            if((K-From)/(N*Per)==Foot && (K-From)%Per==0)RowOriel(W,(Odd+.5)*Bay-A,FMath::Min(Bay*.5-.12,1.35),G+3.6*Foot+.12,High,Paint,Id%3==0 || (H.L.Row&Shade)!=0,Id);
+            continue;
+        }
         if((K-From)%(N*Per)/Per==Odd && What!=Office && !Tallest)
         {
             if(Per==1 || (K-From)%2==0)RowLouvre(W,Per==1?Holes[K]:FLaneHole{Holes[K].X0,Holes[K+1].X1,Holes[K].Z0,Holes[K].Z1},Paint,Id+(K-From)/(N*Per));
             continue;
         }
-        if(W.Near && Form==Lofty && !Tallest)RowPoint(W,Holes[K]);
+        if(W.Near && (Form==Lofty || (What==Office && K-From<N*Per)) && !Tallest)RowPoint(W,Holes[K]);
         if(W.Near && What==Home && Main && Id%3==1 && (K-From)/(N*Per)==0)RowFan(W,Holes[K],Paint==0x7A2E22?0x8E5B36:0x3C8A7C);
         const int F=(K-From)/(N*Per),C=(K-From)%(N*Per)/Per,D=W.Dice(K+Salt,17);const double Glow=D==8 || D==13 || (D==16 && H.L.Row&Shade)?.6:0.;
         const FLaneWall::EPane Pane=What==Office?FLaneWall::Casement:D<5?FLaneWall::Blind:D==5?FLaneWall::Boarded:Id%2?FLaneWall::Casement:FLaneWall::Sash;
@@ -536,25 +573,30 @@ static void RowBridge(const FLaneHouse& H,double T)
 }
 
 // ---- The fronts. ----
-// What stands on the shelves says the trade when the sign is hidden: tins, jars, loaves, books or cloth.
-static void RowGoods(const FLaneHouse& H,const FLaneWall& W,double X0,double X1)
+// What stands on the shelves says the trade when the sign is hidden. The wares are the city's own: bottles, books,
+// pears, loaves, candles, casks, cloth and tea. They are drawn with the block's other shelves and fill in close up.
+static FShopCounter::EKind RowWare(const FLot& L)
+{
+    const int T=TradeOf(L);
+    if(L.Kind==4)return FShopCounter::Clinic;
+    if(L.Kind==6)return T==1 || T==3 || T==5?FShopCounter::Fruit:T==15?FShopCounter::Bread:T==0 || T==4 || T==6 || T==8 || T==14?FShopCounter::Casks:FShopCounter::Tea;
+    if(L.Kind!=1)return FShopCounter::Tea;
+    return T==2?FShopCounter::Candles:T==4 || T==5 || T==12?FShopCounter::Cloth:T==0 || T==3 || T==9?FShopCounter::Tea:FShopCounter::Library;
+}
+static void RowGoods(const FLaneHouse& H,const FLaneWall& W,double X0,double X1,double Sill)
 {
     if(!H.Near() || X1-X0<.9)return;
-    const int K=H.L.Kind,T=TradeOf(H.L);
-    const int Ware=K==4?1:K==6?(T==1 || T==3 || T==5 || T==15?2:T==2 || T==10 || T==12 || T==14?1:0):T==1 || T==6 || T==7 || T==8 || T==10 || T==11 || T>12?3:T==5?4:T==3?1:0;
-    static constexpr uint32 Hues[5][3]={{0x4C7A6C,0x8E5B36,0x9C8F70},{0x6E8A7A,0xA8743C,0xC9BFA6},{0xA9713C,0xB98A4C,0x7A8A48},{0x6E3A2C,0x2E4A44,0x8A744C},{0x8C3B2A,0xB9A47C,0x3E5560}};
+    auto& P=H.P;const FShopCounter::EKind Ware=RowWare(H.L);const double Wide=X1-X0,Mid=(X0+X1)*.5;
+    // The shelves keep a place and a direction of their own: the back of the window, looking out.
+    const V Foot=P.Map(V(W.F.V(Mid,0,-.62))),Along=P.XAxis*W.F.Across.X+Left(P.XAxis)*W.F.Across.Y;
     for(int S=0;S<2;++S)
     {
-        const double Q=.66+S*.78;if(S)W.Bar(X0,X1,Q-.05,Q,-1.,-.62,0x4B3524,4);
-        const double Pitch=Ware==3?.13:Ware==4?.4:.3;const int N=FMath::Min(12,int((X1-X0-.1)/Pitch)),Gap=W.Dice(S+610,N+3);
-        for(int M=0;M<N;++M)
-        {
-            if(S && M>=Gap && M<Gap+3)continue;       // today's delivery was short
-            const double X=X0+.05+(M+.5)*Pitch;const uint32 Hue=Hues[Ware][W.Dice(M*3+S+620,3)];
-            const double Tall=Ware==3?.3+.03*W.Dice(M+S*20+630,4):Ware==4?.2+.12*W.Dice(M+S*20+630,3):Ware==1?.34:.2+.06*W.Dice(M+S*20+630,3);
-            if(Ware==1)W.Tube(W.F.V(X,Q,-.8),W.F.V(X,Q+Tall,-.8),.09,Hue,2,6);
-            else W.Bar(X-Pitch*.42,X+Pitch*.42,Q,Q+Tall,-.95,-.66,Hue,Ware==4?5:0);
-        }
+        const double Q=Sill+S*.98;if(S)W.Bar(X0,X1,Q-.05,Q,-.95,-.36,0x4B3524,4);
+        const bool Heavy=Ware==FShopCounter::Casks || Ware==FShopCounter::Fruit || Ware==FShopCounter::Bread;
+        const FShopCounter::EKind Kind=S && Heavy?FShopCounter::Tea:Ware;
+        // Books and candles stand close together, so a wide window takes two lots of them.
+        const int N=Wide>2.1 && (Kind==FShopCounter::Library || Kind==FShopCounter::Candles)?2:1;
+        for(int K=0;K<N;++K)P.BlockData.Counters.Add(FShopCounter{Foot,Along,P.Alt,N==2?(K-.5)*Wide*.5:0.,Q,Wide/N,H.L.Seed%997+S*3+K*5+(Mid>0.?11:0),Kind,P.Contour,false});
     }
 }
 static void RowShop(const FLaneHouse& H)
@@ -564,7 +606,7 @@ static void RowShop(const FLaneHouse& H)
     const uint32 Back=Backs[Id%5];const FString Word=RowTrade(L);
     for(int S:{-1,1})W.Bar(S*(A-Post*.5)-Post*.5,S*(A-Post*.5)+Post*.5,0,G,-.9,.09,H.C.Trim);
     W.Front(-A+Post,A-Post,G,0,1.6,L.Number,Back);
-    for(int S:{-1,1})RowGoods(H,W,S<0?-A+Post+.06:1.02,S<0?-1.02:A-Post-.06);
+    for(int S:{-1,1})RowGoods(H,W,S<0?-A+Post+.06:1.02,S<0?-1.02:A-Post-.06,.63);
     const uint32 C0=Cloths[(Id/5)%5][0],C1=Cloths[(Id/5)%5][1];
     if(Id%3==0)W.Awning(-A+.35,A-.35,4.12,1.35,C0,C1,Id%7);
     else{W.Awning(-A+.32,-1.24,3.62,1.4,C0,C1,Id%5);if(Id%3==1)W.Awning(1.24,A-.32,3.62,1.4,C0,C1,-1);}
@@ -592,8 +634,11 @@ static void RowHome(const FLaneHouse& H)
     W.Door(Dx,1.2,3.05,.95,H.C.Wood,3,false,L.Number);
     for(int K=1;K<Low.Num();++K)W.Window(Low[K],.35,(Id+K)%3?FLaneWall::Barred:FLaneWall::Blind,(Dim?K==1+Id%(Low.Num()-1):(Id+K)%7==0)?.55:0.,K);
     TArray<FLaneHole> Holes;RowUpper(H,W,A,G,L.Floors-1,Holes,40,true);
-    // The one balcony stands before the one tall window.
-    for(const auto& O:Holes)if(O.Z1-O.Z0>2.3){const double Bx=(O.X0+O.X1)*.5;W.Balcony(Bx,O.Z0-.05,FMath::Min(2.1,2.*(A-FMath::Abs(Bx)-.38)),.9);}
+    // The one balcony stands before the one tall window. Half the houses have the long gallery, with washing on the rail.
+    const double Bay=2.*A/KettleRow::Across(L,A);const FStreetLivery Vey{H.C.Wall,H.C.Trim,H.C.Wood,FLaneWall::Glass,FLaneWall::Lamp};
+    for(const auto& O:Holes)if(O.Z1-O.Z0>2.3){const double Bx=(O.X0+O.X1)*.5;
+        if(Id%2){const double Long=FMath::Min(2.*Bay-.3,2.*A-.8);VeyGallery(W.F,L,Vey,FMath::Clamp(Bx,-A+.4+Long*.5,A-.4-Long*.5),Long,O.Z0-.14,H.Near(),Id/2);}
+        else W.Balcony(Bx,O.Z0-.05,FMath::Min(FMath::Min(2.1,Bay-.1),2.*(A-FMath::Abs(Bx)-.38)),.9);}
     if(H.Near())
     {
         const double L0=S>0?-A:Dx+.8,L1=S>0?Dx-.8:A;
@@ -647,9 +692,15 @@ static void RowWorks(const FLaneHouse& H)
         W.Bar(S>0?-A:X1+.3,S>0?X0-.3:A,0,.9,0,.1,H.C.Base);
         W.Write(*RowTrade(L).ToUpper(),0,4.42,2.*A-1.,.46,.02,LaneTone(H.C.Wall,0xE6D8B0,.7),0.,2);
         W.Soot(-A,A,T-.12,1.,H.C.Wall);W.Soot(-A,A,3.7,.35,H.C.Wall);W.Age(-A,A,4.95,T-.4,Holes,0,2,2);
-        W.Down(-S*(A-.2),.2,T,.06,FLaneWall::Copper);
+        BoroughRiser(F,L,T,S>0?1:0);        // the hot and cold mains, with their leaking union
     }
-    if(H.Near() || H.Tier==1)
+    if(Id%3==0 && H.Near())
+    {
+        // One works in three shows the pressure instead of a wheel, on the city's own dial.
+        auto& P=H.P;const V Base=P.Base,Axis=P.XAxis;P.Basis(P.Map(V((From+To)*.5,0)),Axis,P.Alt);
+        BoroughDial(FStreetElevation{P,FVector(0,0,0),FVector(1,0,0),FVector(0,-1,0),1.6},G+3.69,.72,L.Number);P.Basis(Base,Axis,P.Alt);
+    }
+    else if(H.Near() || H.Tier==1)
     {
         // The wheel over the gate says works before the letters can be read.
         const double Wx=(From+To)*.5,Wz=G+3.69,R=.66;const int M=16;const uint32 Paint=Id%2?0x2E6F54:0x8A4A24;
@@ -718,7 +769,7 @@ static void RowCorner(const FLaneHouse& H)
                 if(H.Near())for(int M=0;M<=3;++M){const double X=O.X0+(O.X1-O.X0)*M/3.;W.Bar(X-.03,X+.03,O.Z0,O.Z1,-.2,-.1,H.C.Wood,4);}
                 if(H.Near()){W.Bar(O.X0,O.X1,2.6,2.68,-.2,-.09,H.C.Wood,4);W.Bar(O.X0-.12,O.X1+.12,O.Z0-.12,O.Z0,0,.16,H.C.Trim);W.Bar(O.X0-.1,O.X1+.1,O.Z1,O.Z1+.2,0,.08,H.C.Trim);}
             }
-            if(Pane)RowGoods(H,W,Near0+.06,Near1-.06);
+            if(Pane)RowGoods(H,W,Near0+.06,Near1-.06,.76);
             RowUpper(H,W,A,G,L.Floors-1,Holes,100+S*40,false);
             if(Pane)W.Awning(Near0-.15,Near1+.15,3.75,1.2,Id%2?0x8C3B2A:0x5F6B4E,0xB3A27E,Id%5);
             if(H.Near())
@@ -731,10 +782,7 @@ static void RowCorner(const FLaneHouse& H)
         W.Mould(-A,A,T-.4,{V(0,0),V(.12,.08),V(.12,.28),V(.46,.42),V(.46,.58),V(0,.68)},H.C.Trim);
         if(S==1 && Mark==0 && L.Floors>2)
         {
-            const double Q=G+5.4;const int N=H.Near()?20:8;W.Tube(W.F.V(0,Q,0),W.F.V(0,Q,.2),.78,FLaneWall::Copper,1,N);
-            for(int K=0;K<N;++K){const double O=UE_TWO_PI*K/N,E=UE_TWO_PI*(K+1)/N;H.P.Quad(W.F.V(0,Q,.19),W.F.V(.75*FMath::Cos(O),Q+.75*FMath::Sin(O),.19),W.F.V(.75*FMath::Cos(E),Q+.75*FMath::Sin(E),.19),W.F.V(0,Q,.19),0xE6D6AE,2,.45);}
-            if(H.Near()){for(int K=0;K<12;++K){const double O=UE_TWO_PI*K/12.;W.F.Stroke(.56*FMath::Cos(O),Q+.56*FMath::Sin(O),.67*FMath::Cos(O),Q+.67*FMath::Sin(O),.04,.2,FLaneWall::Iron);}
-                W.F.Stroke(0,Q,.34,Q+.22,.06,.21,FLaneWall::Iron);W.F.Stroke(0,Q,-.1,Q+.56,.04,.215,FLaneWall::Iron);}
+            BoroughDial(W.F,G+5.4,.78,L.Number);        // the tide dial that hangs on today's streets
         }
         // It hangs from the solid wall beside the corner, never across the window over the door.
         if(S==0 && Mark==2 && H.Near()){const FString Lead=Word.Left(FMath::Max(0,Word.Find(TEXT(" "))));const FString Say=(Lead.Len()?Lead:Word).ToUpper();if(Say.Len()<9)W.Blade(A-.16,G+4.5,.6,.36*Say.Len()+.3,*Say,Back,0xEAD9AE,3);}

@@ -45,7 +45,7 @@ guard='#if !UE_BUILD_SHIPPING\n    if(I==0 && J==0 && AshVisit())'; assert src.c
 for s in [n for n in('static bool BuildGround(','static bool BuildLots(') if n in src]+['static void BuildBlock(','struct FStop','static const FStop Stops[]=']: out.append(cut(s))
 out.append('constexpr int NumStops=UE_ARRAY_COUNT(Stops);\n')
 for s in ['static bool HasTram(int I,int J)\n','static V Landing(int I,int J)\n','static int Closest(']: out.append(cut(s))
-code=''.join(out)+'static void Goods(FPen&P){FBrick&Block=P.BlockData;const auto All=Block.Counters;'+goods.replace('Block.Counters','All')+'}\n'+(HERE/'draw.cpp').read_text()
+code=''.join(out)+'static void Goods(FPen&P){FBrick&Block=P.BlockData;const bool Full=FCommandLine::On().count("Shelves")>0;const auto All=Block.Counters;'+goods.replace('Block.Counters','All').replace('!S.Close','!(S.Close || Full)')+'}\n'+(HERE/'draw.cpp').read_text()
 with tempfile.TemporaryDirectory() as t:
     Path(t,'street.cpp').write_text(code)
     for n in SRC.glob('*.inl'):

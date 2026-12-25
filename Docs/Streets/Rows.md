@@ -82,3 +82,18 @@ dyl chose this direction on 25 Dec: "New streets, Vey's character back".
 | Louvred boxes flat, each with the same white slot | Tilted slats, one box in three with a slat out |
 
 Open: a harsh spot of light beside the street lamp in view 7, source not found.
+
+## Today's pieces in the new houses, the fourth round
+
+dyl, 25 Dec: "keep the new dj wall versions and incorporate the color and already made stuff into them, but with final textures using FAL". Read as: keep these houses, build the city's existing pieces into them, then give them final textures.
+
+| Piece | Where it is now |
+|---|---|
+| Shop goods (bottles, books, fruit, loaves, candles, casks, cloth, tea jars) | Two shelves in every show window, chosen by the trade on the sign. They replace plain boxes. The city's own shelf code draws them, so they fill in within 28 m |
+| Splayed bay window | The odd column of half the homes and some shops, one or two floors high, with a copper cap |
+| Gallery with washing on the rail | The other half of the homes, where the small balcony was |
+| Copper water mains | One edge of every works |
+| Tide dial | The clock on one corner house in three, and a pressure dial in place of the cast wheel on one works in three |
+| Pointed heads | First floor of every office too |
+
+Most triangles at any stop: 1.588 M with the shelves in their plain form. Near shelves add to that: a whole block of them is about 94,000, and only the shops within 28 m fill in. Today's streets carry the same kind of cost. Checked in preview only; not compiled in Unreal.
