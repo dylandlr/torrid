@@ -147,7 +147,7 @@
     // -ClockSet=walk, stand, body or eye: a continuous film, 30 pictures a second, instead of stills.
     // walk: his left side, front quarter and back, then a stop. stand: one full turn of the standing clip, then he sets off.
     // body: a short stand and the walk. eye: first person, walking, running and stopping.
-    // down: first person, looking as far down as the game allows, standing and walking. Tools/pace_film.py runs it and adds the sound.
+    // down: first person, looking as far down as the game allows, standing, walking and running. Tools/pace_film.py runs it and adds the sound.
     struct FPaceCut{int32 View;double Around;int32 Frames,Walk;};
     TArray<FPaceCut> PaceCuts;
     TWeakObjectPtr<UPointLightComponent> PaceLamp; // -PaceLamp=11500: a lamp beside the camera, for judging cloth and hands. Not the game's light.
@@ -162,7 +162,7 @@
         else if(Set==TEXT("stand"))PaceCuts={{2,-25,900,0},{2,-90,240,1},{2,-90,120,0}};
         else if(Set==TEXT("body")){PaceCuts={{2,-25,240,0},{2,0,120,0}};PaceCuts.Append(March);}
         else if(Set==TEXT("eye"))PaceCuts={{0,0,60,0},{0,0,360,1},{0,0,150,2},{0,0,90,0}};
-        else if(Set==TEXT("down")){PaceCuts={{0,0,90,0},{0,0,240,1},{0,0,60,0}};PaceDown=true;}
+        else if(Set==TEXT("down")){PaceCuts={{0,0,90,0},{0,0,240,1},{0,0,180,2},{0,0,90,0}};PaceDown=true;}
         return PaceCuts.Num()>0;
     }
     void RecordPace(ATidePawn* P,APlayerController* PC)
