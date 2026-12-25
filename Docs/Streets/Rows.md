@@ -67,7 +67,7 @@ Frame time is unchanged: 3.39 ms on average with the rows, 3.43 without. The eig
 | A hanging sign across an upstairs window, a notice cut off by a door frame | Both moved onto solid wall |
 | Hard outline round bare brick | Thinner, in the wall's own tone, no bright edge |
 
-Whether the rows should keep this stronger Vey character is dyl's choice (asked on 25 Dec).
+dyl chose this direction on 25 Dec: "New streets, Vey's character back".
 
 ## What the second film showed, and the third round
 
