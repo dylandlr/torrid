@@ -86,7 +86,8 @@ struct FRigger
     }
     bool ClockWorn=false;
     FPlayerCoat Coat;
-    int32 CoatView=-1; // 0 the old coat, 1 the cloth coat whole, 2 the cloth coat without torso and sleeves
+    int32 CoatView=-1; // 0 the old coat, 1 the cloth coat whole, 2 without its sleeves
+    bool CoatFull=false; // seen from outside
     // The collar band's UVs stretch its leather grain into streaks. The plugin's copy of that material spaces the grain by height.
     // -LegacyCollar keeps the original.
     TArray<TPair<TWeakObjectPtr<USkeletalMeshComponent>,int32>> CollarSlots;
@@ -602,12 +603,13 @@ struct FRigger
         }
         if(Tailored&&Leather.Live)Locks.Show(Legs.Get(),Full&&Dress!=0);
         // The fitting view wears the base, which has a coat of its own. Looking down in first person, torso and sleeves would sit at the camera.
-        const int32 View=!World||(Full&&Dress==2)?0:Full?1:2;
-        if(Coat.Skirt.IsValid()&&View!=CoatView)
+        // His sleeves come back with his own arms, once the first-person ones are out of sight.
+        const int32 Worn=!World||(Full&&Dress==2)?0:Full||Arms?1:2;
+        if(Coat.Skirt.IsValid()&&(Worn!=CoatView||Full!=CoatFull))
         {
-            CoatView=View;
-            Coat.Dress({Legs.Get(),Layers[1].Get(),Layers[2].Get(),Layers[3].Get(),Layers[5].Get(),Layers[6].Get()},View!=0,View==1,Full); // Legs, Belt, Hide, Coat, Mantle, Sleeves
-            Coat.Skirt->SetCastShadow(View==1);
+            CoatView=Worn;CoatFull=Full;
+            Coat.Dress({Legs.Get(),Layers[1].Get(),Layers[2].Get(),Layers[3].Get(),Layers[5].Get(),Layers[6].Get()},Worn!=0,Worn==1,Full); // Legs, Belt, Hide, Coat, Mantle, Sleeves
+            Coat.Skirt->SetCastShadow(Full&&Worn==1);
         }
         if(!World){Located=false;Move=0.;Run=0.;LastGesture=0;GestureWeight=0.;return 0.;}
         FVector D=P->RiggerOrigin-LastFoot;LastFoot=P->RiggerOrigin;D.Z=0;
