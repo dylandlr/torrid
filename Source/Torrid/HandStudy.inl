@@ -2,6 +2,7 @@
 #include "Tide.h"
 #include "SettleSteps.h"
 #include "ReachEye.h"
+#include "BodyTurn.h"
 #include "Misc/PackageName.h"
 #include "GroomComponent.h"
 #include "GroomAsset.h"
