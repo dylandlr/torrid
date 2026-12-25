@@ -59,8 +59,8 @@
         auto End=[this](const TCHAR* Why)
         {
             StoryDone=true;
-            if(Why)UE_LOG(LogTemp,Error,TEXT("STORYFILM fail %s"),Why);
-            else UE_LOG(LogTemp,Display,TEXT("STORYFILM complete %d pictures human %d porter %d lost %d"),StoryShots,int(HumanStory),int(PorterHuman),StoryLost);
+            if(Why){UE_LOG(LogTemp,Error,TEXT("STORYFILM fail %s"),Why);}
+            else {UE_LOG(LogTemp,Display,TEXT("STORYFILM complete %d pictures human %d porter %d lost %d"),StoryShots,int(HumanStory),int(PorterHuman),StoryLost);}
             FPlatformMisc::RequestExit(false);
         };
         // A picture still being taken: this frame moved the bodies but not their clock. Counted, as it should not happen.
@@ -143,11 +143,11 @@
             if(Apart<Best){Best=Apart;A=&P;B=&Q;}
         }
         if(!A || !B){End(TEXT("no two stallholders"));return;}
-        const V In=Left(A->Pitch.Axis),Mid=(A->Foot+B->Foot)*.5,Eye=Mid-In*5.4;
+        const V Inward=Left(A->Pitch.Axis),Mid=(A->Foot+B->Foot)*.5,Eye=Mid-Inward*5.4;
         auto World=[this](const V& Q,double H){return Anchor+Z(Q-Shift,PorterFloor(Q)+H)*100.;};
         // Eleven seconds of waiting, then a customer at Mara's counter: one end of it, the other end, gone.
         const double Along=Since<11.?0.:Since<15.?-1.2:Since<19.?1.2:0.;
-        Here=A->Pitch.Centre-In*(Along==0.?4.6:2.1)+A->Pitch.Axis*Along;
+        Here=A->Pitch.Centre-Inward*(Along==0.?4.6:2.1)+A->Pitch.Axis*Along;
         Look=FRotator(-6.,Z((A->Pitch.Centre-Here).GetSafeNormal(),0).Rotation().Yaw,0.);
         StoryView(World(Eye,1.6),World(Mid,1.2),50.f);
         if(Since<1.)return;    // the block settles and the textures come in

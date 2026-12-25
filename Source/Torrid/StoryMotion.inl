@@ -15,14 +15,14 @@
         return nullptr;
     }
     // A stallholder comes round to a customer the way a body does, gathering speed and losing it, instead of at one speed
-    // from the first frame to the last. Spin is in degrees a second.
-    static double StoryTurn(double Yaw,double Want,double& Spin,double Dt)
+    // from the first frame to the last. Rate is in degrees a second.
+    static double StoryTurn(double Yaw,double Want,double& Rate,double Dt)
     {
         constexpr double Ease=3.;    // 90 degrees take about 1.3 s, at most 100 degrees a second
-        const double Off=FMath::FindDeltaAngleDegrees(Want,Yaw),Go=(Spin+Ease*Off)*Dt,Fade=FMath::Exp(-Ease*Dt);
+        const double Off=FMath::FindDeltaAngleDegrees(Want,Yaw),Go=(Rate+Ease*Off)*Dt,Fade=FMath::Exp(-Ease*Dt);
         const double Left_=(Off+Go)*Fade;
-        Spin=(Spin-Ease*Go)*Fade;
-        if(FMath::Abs(Left_)<.05 && FMath::Abs(Spin)<.5){Spin=0.;return Want;}
+        Rate=(Rate-Ease*Go)*Fade;
+        if(FMath::Abs(Left_)<.05 && FMath::Abs(Rate)<.5){Rate=0.;return Want;}
         return Want+Left_;
     }
     // The ice porter's clips: walking empty, pulling the cart with both hands on its bar (DrawCart), carrying the ice on
@@ -57,14 +57,14 @@
         if(Walks)PorterStopped=0.;
         else if(PorterStopped<=0.)PorterStopped=Now;
         if(!Walks && Now-PorterStopped<.15){C->SetPlayRate(0.f);return;}
-        const int Pick=Walks?(Pulls?StoryPull:Carries?StoryCarry:StoryWalk):(Pulls?StoryWaitPull:Carries?StoryWaitCarry:StoryStand);
-        auto* Want=PorterClip[Pick].Get();
+        const int Chosen=Walks?(Pulls?StoryPull:Carries?StoryCarry:StoryWalk):(Pulls?StoryWaitPull:Carries?StoryWaitCarry:StoryStand);
+        auto* Want=PorterClip[Chosen].Get();
         if(C->AnimationData.AnimToPlay!=Want)
         {
             C->PlayAnimation(Want,true);
             // At the counter she shows Orso the block soon after she has come to a stop: the gesture begins at 7 s.
-            if(Pick==StoryStand)C->SetPosition(6.4f,false);
+            if(Chosen==StoryStand)C->SetPosition(6.4f,false);
         }
-        const double Stride=Pick==StoryCarry?1.0916:1.1945;    // metres a clip
+        const double Stride=Chosen==StoryCarry?1.0916:1.1945;    // metres a clip
         C->SetPlayRate(Walks?float(Pace*Want->GetPlayLength()/Stride):1.f);
     }
