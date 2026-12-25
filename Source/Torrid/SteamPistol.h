@@ -84,6 +84,8 @@ namespace SteamGun
         V From,Side;            // cm. Where the left hand comes from: below first, then this far to the side of the hold
         const M (*Open)[FingerCount]; // the left fingers let go by thirds, so that they close round what they take. Null: they stay as they are
         double LoadSeconds()const{return ClipSeconds+Reach;}
+        // Still in the click of an empty gun, before its reload. Bell.Load is a float, and 2.15f is a little more than 2.15.
+        bool Dry(double Load)const{return Load>LoadSeconds()+.001;}
     };
     // Six ampoules. Solver: frame kick 12.7 mm.
     static const FGun BlackLacquer{6,.215,1.9,.25,.22,.05,1.27,15.,11,.72,{0,-5,-7},
@@ -123,7 +125,7 @@ namespace SteamGun
     inline double Leaning(const FGun& G,double Load)
     {
         const double T=ClipTime(G,Load);
-        return Load<=0||Load>G.LoadSeconds()?0:Ease(T,-G.Reach,.1)*(1-Ease(T,G.LeanFrom,G.LeanTo));
+        return Load<=0||G.Dry(Load)?0:Ease(T,-G.Reach,.1)*(1-Ease(T,G.LeanFrom,G.LeanTo));
     }
     inline double Elbow(const FGun& G,double Load){return G.Elbow+(G.ElbowLean-G.Elbow)*Leaning(G,Load);}
     // Gun frame in eye space: X right, Y down the barrel, Z up, origin at the chamber or, for

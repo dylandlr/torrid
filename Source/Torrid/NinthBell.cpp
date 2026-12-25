@@ -269,8 +269,8 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     auto Load=[&](double Seconds)
     {
         B.Load=float(Seconds);
-        Say(Seconds>SteamGun::Kit(B.Weapon).LoadSeconds()?BakerVoice::EEvent::Dry:BakerVoice::EEvent::Reload);
-        if(!Parts() && Seconds>SteamGun::Kit(B.Weapon).LoadSeconds())BellSound(*Cue(B.Weapon?TEXT("CapstanDry"):TEXT("LacquerDry"),TEXT("Chamber")));
+        Say(SteamGun::Kit(B.Weapon).Dry(Seconds)?BakerVoice::EEvent::Dry:BakerVoice::EEvent::Reload);
+        if(!Parts() && SteamGun::Kit(B.Weapon).Dry(Seconds))BellSound(*Cue(B.Weapon?TEXT("CapstanDry"):TEXT("LacquerDry"),TEXT("Chamber")));
     };
     if(B.Load>0)
     {

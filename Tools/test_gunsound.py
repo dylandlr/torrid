@@ -25,12 +25,12 @@ int Count(const char* N,double From=-1,double To=1e9){int K=0;for(auto& H:All)K+
 double When(const char* N){for(auto& H:All)if(!std::strcmp(H.C->Name,N))return H.At;return -99;}};
 bool Ok=true;void Check(const char* W,bool V){if(!V){std::printf("FAIL %s\n",W);Ok=false;}}
 // The rules of BellStep that matter here, for one gun.
-struct Game{const SteamGun::FGun& Kit;bool Rotary;FHands H;Sink S;double T=0,Shot=9,Load=0,Lock=0;int Rounds;bool On=true,Fired=false,Filled=false;
+struct Game{const SteamGun::FGun& Kit;bool Rotary;FHands H;Sink S;double T=0,Shot=9,Lock=0;float Load=0;int Rounds;bool On=true,Fired=false,Filled=false;
 Game(bool R):Kit(R?SteamGun::Rotary:SteamGun::BlackLacquer),Rotary(R),Rounds(Kit.Shots){}
 void Step(double Dt,bool Pull=false,int Do=0){T+=Dt;Shot=std::fmin(9,Shot+Dt);Lock=std::fmax(0,Lock-Dt);Fired=Filled=false;
-if(Load>0){Load=std::fmax(0,Load-Dt);if(Load==0){Rounds=Kit.Shots;Filled=true;}}
-if(Do==1&&Load==0)Load=Kit.LoadSeconds();if(Do==2)Load=0;if(Do==3){On=!On;Load=0;}
-if(Pull&&On&&Lock==0&&Load==0){if(Rounds){Rounds--;Lock=Kit.Interval;Fired=true;Shot=0;}else Load=Kit.LoadSeconds()+Kit.ClickSeconds;}
+if(Load>0){Load=std::fmax(0.f,Load-float(Dt));if(Load==0){Rounds=Kit.Shots;Filled=true;}}
+if(Do==1&&Load==0)Load=float(Kit.LoadSeconds());if(Do==2)Load=0;if(Do==3){On=!On;Load=0;}
+if(Pull&&On&&Lock==0&&Load==0){if(Rounds){Rounds--;Lock=Kit.Interval;Fired=true;Shot=0;}else Load=float(Kit.LoadSeconds()+Kit.ClickSeconds);}
 S.Now=T;H.Step(S,Kit,Rotary,On,true,Fired,Filled,Dt,Shot,Load);}
 void Run(double Seconds,double Dt,bool Pull=false){for(double E=T+Seconds-1e-9;T<E;)Step(Dt,Pull);}};
 int main(){for(int R=0;R<2;R++){const FVoice& V=Voice(R);const char* G=R?"Capstan":"Lacquer";auto N=[&](const char* A){static std::string Keep[64];static int I=0;auto& K=Keep[I++%64];K=std::string(G)+A;return K.c_str();};
@@ -39,7 +39,7 @@ for(const FList& L:{V.Fire,V.Dry,V.Reload,V.Equip,V.Holster})for(int I=1;I<L.Cou
 for(double Dt:{1/240.,1/60.,1/30.}){Game A(R);A.Run(1,Dt);A.S.All.clear();A.Step(Dt,true);const double T0=A.T;A.Run(1,Dt);
 for(int I=0;I<V.Fire.Count;I++){auto& C=V.Fire.Cues[I];Check("each part of a shot once",A.S.Count(C.Name)==1);Check("on time",std::fabs(A.S.When(C.Name)-T0-C.At)<1e-6);}
 A.Step(Dt,false,1);const double T1=A.T+A.Kit.Reach;A.Run(3,Dt);
-for(int I=0;I<V.Reload.Count;I++){auto& C=V.Reload.Cues[I];Check("each part of a reload once",A.S.Count(C.Name)==1);if(std::fabs(A.S.When(C.Name)-T1-C.At)>1e-6){std::printf("%s %.4f %.4f\n",C.Name,A.S.When(C.Name)-T1,C.At);Check("reload on time",false);}}
+for(int I=0;I<V.Reload.Count;I++){auto& C=V.Reload.Cues[I];Check("each part of a reload once",A.S.Count(C.Name)==1);if(std::fabs(A.S.When(C.Name)-T1-C.At)>2e-4){std::printf("%s %.4f %.4f\n",C.Name,A.S.When(C.Name)-T1,C.At);Check("reload on time",false);}}
 for(auto& H:A.S.All)Check("a finished reload rings out",H.C->Group!=EGroup::Work||H.Cut>1e8);}
 // A frame of 0.3 s plays all it crossed, once.
 {Game A(R);A.Run(1,1/60.);A.S.All.clear();A.Step(1/60.,true);A.Step(.3);A.Run(.5,1/60.);for(int I=0;I<V.Fire.Count;I++)Check("slow frame",A.S.Count(V.Fire.Cues[I].Name)==1);
@@ -52,6 +52,8 @@ Check("one reload",A.S.Count(V.Reload.Cues[2].Name)==1);Check("full again",A.Rou
 std::map<std::string,int> Was;double Last=-1;for(auto& H:A.S.All){auto& K=Was[H.C->Name];if(H.C->Takes>1)Check("no take twice running",K!=H.Take);K=H.Take;Check("take in range",H.Take>=1&&H.Take<=H.C->Takes);
 if(!std::strcmp(H.C->Name,N("Fire_muzzle_blast"))){for(auto& O:A.S.All)if(O.C->Group==EGroup::Mech&&O.At<H.At-1e-9&&O.At>=Last&&Last>=0&&O.C>=V.Fire.Cues&&O.C<V.Fire.Cues+V.Fire.Count)Check("a new shot cuts the last one's works",O.Cut<=H.At+.021);Last=H.At;}}
 for(auto& H:A.S.All)Check("the shot itself is never cut",H.C->Group!=EGroup::Shot||H.Cut>1e8);}
+// The game keeps the reload clock as a float, and 2.15f is more than 2.15: a reload with shots left must not start with the dry click.
+{Game A(R);A.Run(1,1/60.);A.Step(1/60.,true);A.Run(.5,1/60.);A.S.All.clear();A.Step(1/60.,false,1);Check("a plain reload is not a dry click",!A.H.Clicked);A.Run(3,1/60.);for(int I=0;I<V.Dry.Count;I++)Check("no dry click in a plain reload",A.S.Count(V.Dry.Cues[I].Name)==0);}
 // Giving up a reload is silent within 50 ms, and nothing of it comes later.
 for(int Way=2;Way<4;Way++){Game A(R);A.Run(1,1/60.);A.Step(1/60.,true);A.Run(.5,1/60.);A.Step(1/60.,false,1);A.Run(.9,1/60.);A.Step(1/60.,false,Way);const double T0=A.T;A.Run(3,1/60.);
 for(auto& H:A.S.All)if(H.C>=V.Reload.Cues&&H.C<V.Reload.Cues+V.Reload.Count){Check("nothing of a stopped reload starts later",H.At<T0||H.Cut<=T0+.05);Check("and it stops",H.Cut<=T0+.05);}

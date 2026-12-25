@@ -95,7 +95,7 @@ Checks for step 1: the numbers in the flight table to 1%, the same answer at 30,
 - It leaves the muzzle toward whatever the eye is looking at. The sights allow for drop out to 25 m; past that the shot falls below them.
 - Streak, hit, sound and damage all happen on arrival. Damage is full while the shot keeps 80% of its energy (18 m for Black Lacquer, 11 m for the Capstan) and falls with the energy after that.
 - A moving target is met by the exact first touch of two moving balls, so nothing is passed through between frames.
-- Walls: `SteamShot.cpp` looks at the triangles of the visible procedural meshes. Static props, such as lamps and machines, are not in it yet, so shots pass through those.
+- Walls: `SteamShot.cpp` looks at the triangles of the visible procedural meshes. The cicadas' copper roost is in it as a ball of 46 cm radius. Other static props, such as lamps, machines and the gilded cicadas beside the roost, are not in it yet, so shots pass through those.
 - The clock trial is as hard as before: a simulated win takes the same number of shots and 0.1 s longer.
 - `FBellRun::Shots` and `Strikes` hold what effects and sounds need. `Splash()` gives the capsule's drops, with its mass kept and at most a third of its energy.
 

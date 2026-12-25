@@ -95,6 +95,20 @@ bool ATidePawn::ShotWall(const FVector& From,const FVector& To,FVector& At,FVect
             }
         }
     }
+    // The cicadas' roost is a cast static mesh, not one of the street's own. Its copper globe is 46 cm in radius, just inside the skin
+    // that a resting cicada clings to, so one on the near side can still be hit and one behind it cannot.
+    TArray<UStaticMeshComponent*> Castings;GetComponents(Castings);
+    static const FName Globe(TEXT("SM_Vey_Roost"));
+    for(auto* C:Castings)
+    {
+        if(!C->GetStaticMesh() || C->GetStaticMesh()->GetFName()!=Globe || !C->IsVisible())continue;
+        const FVector Middle=C->Bounds.Origin,Way=To-From,Off=From-Middle;
+        const double Long=Way.SizeSquared(),Half=FVector::DotProduct(Off,Way),Root=Half*Half-Long*(Off.SizeSquared()-46.*46.);
+        if(Long<1e-9 || Root<0)continue;
+        const double T=(-Half-FMath::Sqrt(Root))/Long;
+        if(T<0 || T>=FMath::Min(Best,1.))continue;
+        Best=T;Face=(Off+Way*T).GetSafeNormal();
+    }
     if(Best>1)return false;
     At=From+(To-From)*Best;
     return true;
