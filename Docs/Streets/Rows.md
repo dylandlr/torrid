@@ -116,3 +116,18 @@ Build c3675eb, 25 Dec: 0 errors. 4.17 ms on average with the rows, 3.61 without;
 | 0.56 ms slower | Door lamps past 65 m no longer cast light, only glow. Effect not measured yet |
 
 Open: small signs break up at a distance. Preview only so far.
+
+## What the fourth film showed, and the sixth round
+
+Film nine (89561f9, main merged in, `-LegacyView`) built without errors. The 12 blocks take 3.47 and 3.50 ms a frame with the new houses, 3.36 and 3.41 without: about 0.1 ms, in the order new, old, old, new. The same view differs by up to 0.5 ms between two identical runs, so single runs prove nothing here.
+
+Gone since the third film: blank bay window sides, awnings over doors, one kind of goods everywhere, brown reds, flat pipes, the white spot in view 7, the bracket through a window.
+
+| Still wrong | Now |
+|---|---|
+| The trade painted on a works wall faded once the shaded walls were lightened | Painted on a dark band |
+| Both sides of a bay window show the same room | Each side has its own |
+| Red walls glow beside a lamp | The two red coats are lightened less than the others |
+| Shop names break up along the street | Trade larger, owner smaller and quieter. At that angle a letter is two or three pixels wide, so the hanging signs do the work |
+
+Left alone: goods look pushed to one side of a deep window when seen at an angle. That is parallax, and the lots are centred. Not compiled or filmed yet.

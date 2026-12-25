@@ -335,7 +335,8 @@ static void RowBoard(const FLaneWall& W,double X0,double X1,double H,const FStri
     static constexpr uint32 Gilt=0xC98F3E;
     W.Face(X0+.06,X1-.06,H+.05,H+.08,.133,Gilt,1);W.Face(X0+.06,X1-.06,H+.72,H+.75,.133,Gilt,1);W.Face(X0+.06,X0+.09,H+.08,H+.72,.133,Gilt,1);W.Face(X1-.09,X1-.06,H+.08,H+.72,.133,Gilt,1);
     W.Mould(X0-.05,X1+.05,H+.8,{V(.13,0),V(.34,.06),V(.34,.13),V(0,.2)},W.C.Trim,4);
-    W.Write(*Word.ToUpper(),(X0+X1)*.5,H+.52,X1-X0-.5,.42,.145,0xF0DDB0,Glow,3);W.Write(*Owner,(X0+X1)*.5,H+.18,X1-X0-.8,.23,.145,Gilt,Glow,1);
+    // The owner's name is for whoever stands at the door: quieter, so that it doesn't break into gold specks down the street.
+    W.Write(*Word.ToUpper(),(X0+X1)*.5,H+.5,X1-X0-.44,.47,.145,0xF0DDB0,Glow,3);W.Write(*Owner,(X0+X1)*.5,H+.155,X1-X0-.8,.2,.145,LaneTone(Gilt,Back,.45),Glow*.5,1);
 }
 // The guild's pierced sign and the number under it, lit from inside, on both sides of a hanging box.
 static void RowStamp(const FLaneWall& W,double X,double Zc,int Kind,int Number,uint32 Back)
@@ -409,7 +410,7 @@ static void RowOriel(const FLaneWall& W,double X,double Half,double Z0,int Floor
                 // The splayed sides are windows like the front, not lit boards.
                 const FVector A0=F.V(Xs[K],0,Ds[K]),B0=F.V(Xs[K+1],0,Ds[K+1]);const double DX=Xs[K+1]-Xs[K],DD=Ds[K+1]-Ds[K],Long=FMath::Sqrt(DX*DX+DD*DD);
                 const FStreetElevation E{P,(A0+B0)*.5,(F.Across*DX+F.Out*DD)*(1./Long),(F.Out*DX-F.Across*DD)*(1./Long),Long};
-                E.Lantern(0,(G0+G1)*.5,Long,G1-G0,0,Lamp?FLaneWall::Lamp:FLaneWall::Glass,Lamp?.6:0.,Id+S);
+                E.Lantern(0,(G0+G1)*.5,Long,G1-G0,0,Lamp?FLaneWall::Lamp:FLaneWall::Glass,Lamp?.6:0.,Id+S+(K?407:211));
             }
             Band(K,G0-.05,G0+.03,.05,W.C.Trim,4);Band(K,G1-.62,G1-.56,.02,W.C.Trim,4);
         }
@@ -703,7 +704,8 @@ static void RowWorks(const FLaneHouse& H)
     {
         for(int S0:{-1,1})W.Bar(Cx+S0*1.75-.13,Cx+S0*1.75+.13,0,.8,0,.3,H.C.Base);      // wheel guards
         W.Bar(S>0?-A:X1+.3,S>0?X0-.3:A,0,.9,0,.1,H.C.Base);
-        W.Write(*RowTrade(L).ToUpper(),0,4.42,2.*A-1.,.46,.02,LaneTone(H.C.Wall,0xE6D8B0,.7),0.,2);
+        // Painted on a dark band: straight on the render the letters fade as soon as the wall is a light one.
+        W.Face(-A+.3,A-.3,4.15,4.72,.014,LaneTone(H.C.Base,0x14110E,.35),0);W.Write(*RowTrade(L).ToUpper(),0,4.42,2.*A-1.,.46,.03,0xD9C9A0,0.,2);
         W.Soot(-A,A,T-.12,1.,H.C.Wall);W.Soot(-A,A,3.7,.35,H.C.Wall);W.Age(-A,A,4.95,T-.4,Holes,0,2,2);
         // The hot and the cold main, copper and gone green, side by side up the edge.
         W.Down(-S*(A-.17),.1,T,.08,0x99512A);W.Tube(F.V(-S*(A-.38),.1,.1),F.V(-S*(A-.38),G+3.2,.1),.045,FLaneWall::Verdigris,1,5);
@@ -852,7 +854,9 @@ static void RowFront(FPen& P,const FLot& L,int Tier)
     FLaneCoat Mine=Coats[Coat(L)];if(L.Row&Shade)
     {
         // Lighter in its own colour. Mixed with lime, the reds and rusts turned brown.
-        uint32 Own=0;for(int K=0;K<24;K+=8)Own|=uint32(FMath::Min(225.,((Mine.Wall>>K)&255)*1.34+4.))<<K;
+        // The two reds take less, or a lamp beside the door makes them glow.
+        const double More=((Mine.Wall>>16)&255)>1.9*((Mine.Wall>>8)&255)?1.14:1.34;
+        uint32 Own=0;for(int K=0;K<24;K+=8)Own|=uint32(FMath::Min(225.,((Mine.Wall>>K)&255)*More+4.))<<K;
         Mine.Wall=Own;
     }
     const FLaneHouse H=What==Corner?FLaneHouse(P,L,Tier,Mine,CornerRing(L)):FLaneHouse(P,L,Tier,Mine);
