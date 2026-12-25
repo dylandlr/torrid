@@ -56,4 +56,6 @@ for k,F in P['frames'].items():
         for n,v in W.items():
             for i,x in enumerate(v): kb=sk.key_blocks[f'{n}_{i+1:02d}']; kb.value=x; kb.keyframe_insert('value',frame=f)
     s.frame_start,s.frame_end=0,len(F)-1; export(OUT+'A_'+NAME[3:]+'_'+k+'.fbx',True)
-mesh.data.calc_loop_triangles(); co=np.array([v.co for v in mesh.data.vertices]); R=dict(size=np.ptp(co,0).round(2).tolist(),name=NAME,tris=len(mesh.data.loop_triangles),bones=len(names)+1,morphs=len(sk.key_blocks)-1,frames=CL,slots=[m.name for m in mesh.data.materials]); json.dump(R,open(OUT+NAME+'.json','w')); print('RESULT',json.dumps(R))
+# Unreal drops a morph target that moves nothing visible, so count those that move less than 0.02 cm.
+g_=lambda k:np.array([v.co for v in k.data]); b_=g_(sk.key_blocks[0]); still=sum(bool(np.linalg.norm(g_(k)-b_,axis=1).max()<.02) for k in sk.key_blocks[1:])
+mesh.data.calc_loop_triangles(); co=np.array([v.co for v in mesh.data.vertices]); R=dict(size=np.ptp(co,0).round(2).tolist(),name=NAME,tris=len(mesh.data.loop_triangles),bones=len(names)+1,morphs=len(sk.key_blocks)-1,still=still,frames=CL,slots=[m.name for m in mesh.data.materials]); json.dump(R,open(OUT+NAME+'.json','w')); print('RESULT',json.dumps(R))

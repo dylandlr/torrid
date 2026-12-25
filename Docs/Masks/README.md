@@ -41,5 +41,6 @@ The import never replaces what is already there. Give a newer pack a folder with
 - Oakum's head joint is at (0, -1, 157) in Blender at rest, which is (0, 1, 157) in Unreal. Put the mask's origin exactly there. His standing clip carries the joint another centimetre forward, so a file saved in that pose shows 2 instead of 1.
 - Worn by itself on his bare head, looking ahead, Blacktide's plates clear the collar and coat by at least 4.9 cm through the whole slide. With the head turned only the earlier version was measured (2.8 cm).
 - Plates and leaves move by morph targets, so Nanite must stay off for the masks.
+- Unreal drops morph targets that move nothing visible. Oakum's Blacktide arrives with 114 of its 120. `still` in facts.json says how many may go missing.
 - Every clip is at 60 frames a second: `Retract`, `Deploy` and `Cycle`.
 - Blacktide needs Oakum's helmet without its brass mouthpiece. The two take up the same space.

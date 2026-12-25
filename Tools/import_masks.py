@@ -97,7 +97,8 @@ for name, f in facts['meshes'].items():
     for i, s in enumerate(slots):
         s = s.copy(); key = plain(str(s.get_editor_property('material_slot_name'))); assert key in looks, (name, key); props(s, material_interface=looks[key]); slots[i] = s
     props(mesh, materials=slots); save(mesh); bind = mesh.get_editor_property('skeleton'); save(bind)
-    morphs = len(mesh.get_all_morph_target_names() if hasattr(mesh, 'get_all_morph_target_names') else mesh.get_editor_property('morph_targets')); assert morphs == f['morphs'], (name, morphs, 'morph targets,', f['morphs'], 'expected')
+    morphs = len(mesh.get_all_morph_target_names() if hasattr(mesh, 'get_all_morph_target_names') else mesh.get_editor_property('morph_targets')); still = f.get('still', 0)  # Unreal may drop the ones that move nothing visible.
+    assert f['morphs']-still <= morphs <= f['morphs'], (name, morphs, 'morph targets,', f['morphs']-still, 'to', f['morphs'], 'expected. The model is already saved in', dest)
     e = mesh.get_bounds().box_extent; size = [2*e.x, 2*e.y, 2*e.z]; assert all(abs(a-b) < .15*b+1 for a, b in zip(sorted(size), sorted(f['size']))), (name, size, 'cm,', f['size'], 'expected')
     part = ue.SkeletalMeshComponent(); part.set_skinned_asset_and_update(mesh); bones = [str(part.get_bone_name(i)) for i in range(part.get_num_bones())]
     for clip, frames in f['frames'].items():
