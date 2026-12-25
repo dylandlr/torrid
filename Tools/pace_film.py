@@ -1,6 +1,6 @@
 """Film Oakum walking in the real game, 1280x720 at 30 pictures a second, with the game's own step sound.
 
-python Tools/pace_film.py walk|stand|body|eye|down NAME --more=-HumanWalk,-HumanStand
+python Tools/pace_film.py walk|stand|body|turn|eye|down NAME --more=-HumanWalk,-HumanStand
 Writes Saved/PaceFilm/NAME/ with the pictures, the log, film.mp4 and pace.json. Never overwrites a folder.
 pace.json compares each step sound with the moment a boot comes down."""
 import argparse, array, json, re, shutil, subprocess, sys, wave
@@ -31,6 +31,14 @@ def read(text):
             elif a[4] < .5 <= b[4]:
                 lands.append((b[0] / RATE, 1))
     return rows, steps, sorted(lands)
+
+
+def hips(text):
+    """The lowest and highest his hips stand above the ground in each cut, cm."""
+    cuts = {}
+    for m in re.finditer(r'PACEFILM \d+ frame \d+ cut (\d+) .* hip (\S+) heading', text):
+        cuts.setdefault(int(m[1]), []).append(float(m[2]))
+    return [(min(h), max(h)) for _, h in sorted(cuts.items())]
 
 
 def check(rows, steps, lands):
@@ -92,18 +100,20 @@ def film(kind, name, more):
     pictures = sorted(dest.rglob('Pace*.jpg'))
     assert len(pictures) == (len(rows) + 1) // 2, (len(pictures), len(rows))
     result = check(rows, steps, lands)
+    result['hip_lowest_and_highest'] = hips(text)
     (dest / 'pace.json').write_text(json.dumps(result, indent=1))
     sound = track(steps, len(pictures) / 30, dest / 'steps.wav')
     real([str(executable()), '-v', 'error', '-nostdin', '-framerate', '30', '-i', str(pictures[0].parent / 'Pace%04d.jpg'),
           *(['-i', str(dest / 'steps.wav'), '-c:a', 'aac', '-b:a', '160k', '-shortest'] if sound else []),
           '-vf', 'scale=in_range=full:out_range=tv', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(dest / 'film.mp4')], check=True)
     print('steps a minute', result['walking_steps_a_minute'], 'top speed in each cut', result['speeds'], 'step sound', sound)
+    print('hips, lowest and highest in each cut', result['hip_lowest_and_highest'])
     print(dest / 'film.mp4')
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('kind', choices=['walk', 'stand', 'body', 'eye', 'down'])
+    p.add_argument('kind', choices=['walk', 'stand', 'body', 'turn', 'eye', 'down'])
     p.add_argument('name')
     p.add_argument('--more', default='', help='further game switches, separated by commas')
     a = p.parse_args()
