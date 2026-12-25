@@ -236,3 +236,39 @@
 {"id": "c2b_stair", "request_id": "01a2aad7-ffbc-7943-9212-4f9d5b4e564a", "cost": -0.018335033, "state": "done", "usage": {"input_tokens": 3841, "output_text_tokens": 2901, "output_image_tokens": 1680, "cost": 0.091664967}}
 {"id": "c2b_tramnight", "request_id": "01a2aad8-aa68-7b92-8317-ba326b40e294", "cost": 0.11, "state": "submitted"}
 {"id": "c2b_tramnight", "request_id": "01a2aad8-aa68-7b92-8317-ba326b40e294", "cost": -0.013332383000000003, "state": "done", "usage": {"input_tokens": 3826, "output_text_tokens": 3471, "output_image_tokens": 1680, "cost": 0.096667617}}
+{"id": "c3_pip", "request_id": "01a2ab04-c8e5-75f0-a93f-4e96d81a7bdc", "cost": 0.11, "state": "submitted"}
+{"id": "c3_pip", "request_id": "01a2ab04-c8e5-75f0-a93f-4e96d81a7bdc", "cost": -0.014775827000000005, "state": "done", "usage": {"input_tokens": 3828, "output_text_tokens": 3307, "output_image_tokens": 1680, "cost": 0.095224173}}
+{"id": "c3_gloves", "request_id": "01a2ab05-52da-7830-824b-81ad0812de71", "cost": 0.11, "state": "submitted"}
+{"id": "c3_gloves", "request_id": "01a2ab05-52da-7830-824b-81ad0812de71", "cost": -0.024349708999999997, "state": "done", "usage": {"input_tokens": 2432, "output_text_tokens": 2501, "output_image_tokens": 1680, "cost": 0.085650291}}
+{"id": "c3_tull", "request_id": "01a2ab05-db26-7bd1-9e30-a9c4572a4169", "cost": 0.11, "state": "submitted"}
+{"id": "c3_tull", "request_id": "01a2ab05-db26-7bd1-9e30-a9c4572a4169", "cost": -0.018728524999999996, "state": "done", "usage": {"input_tokens": 3818, "output_text_tokens": 2861, "output_image_tokens": 1680, "cost": 0.091271475}}
+{"id": "c3_berrin", "request_id": "01a2ab06-5466-77f0-b64e-a17c3edbd597", "cost": 0.11, "state": "submitted"}
+{"id": "c3_berrin", "request_id": "01a2ab06-5466-77f0-b64e-a17c3edbd597", "cost": -0.038372014999999995, "state": "done", "usage": {"input_tokens": 3756, "output_text_tokens": 647, "output_image_tokens": 1680, "cost": 0.071627985}}
+{"id": "c3_sef", "request_id": "01a2ab06-cd56-7873-8910-8f0ffe0fb0d1", "cost": 0.11, "state": "submitted"}
+{"id": "c3_sef", "request_id": "01a2ab06-cd56-7873-8910-8f0ffe0fb0d1", "cost": -0.032677690999999995, "state": "done", "usage": {"input_tokens": 3823, "output_text_tokens": 1279, "output_image_tokens": 1680, "cost": 0.077322309}}
+{"id": "c3_bunch", "request_id": "01a2ab07-388d-7e23-bdb4-f5fee2cced1e", "cost": 0.11, "state": "submitted"}
+{"id": "c3_bunch", "request_id": "01a2ab07-388d-7e23-bdb4-f5fee2cced1e", "cost": -0.029122945999999997, "state": "done", "usage": {"input_tokens": 2422, "output_text_tokens": 1962, "output_image_tokens": 1680, "cost": 0.080877054}}
+{"id": "c3_blanket", "request_id": "01a2ab07-ad53-7b82-aa5e-42dacecbf9bb", "cost": 0.11, "state": "submitted"}
+{"id": "c3_blanket", "request_id": "01a2ab07-ad53-7b82-aa5e-42dacecbf9bb", "cost": -0.007020397999999997, "state": "done", "usage": {"input_tokens": 3808, "output_text_tokens": 4190, "output_image_tokens": 1680, "cost": 0.102979602}}
+{"id": "c3_pipes", "request_id": "01a2ab08-5a9a-7311-b45a-15f4a75d34f5", "cost": 0.11, "state": "submitted"}
+{"id": "c3_pipes", "request_id": "01a2ab08-5a9a-7311-b45a-15f4a75d34f5", "cost": -0.007484504000000003, "state": "done", "usage": {"input_tokens": 3835, "output_text_tokens": 4132, "output_image_tokens": 1680, "cost": 0.102515496}}
+{"id": "c3_keeper", "request_id": "01a2ab09-0e58-7c32-9549-2cccda550fba", "cost": 0.11, "state": "submitted"}
+{"id": "c3_keeper", "request_id": "01a2ab09-0e58-7c32-9549-2cccda550fba", "cost": -0.022698739999999995, "state": "done", "usage": {"input_tokens": 3593, "output_text_tokens": 2456, "output_image_tokens": 1680, "cost": 0.08730126}}
+{"id": "c3_heron4", "request_id": "01a2ab09-8d2f-7352-8f08-12e7fc4f6a57", "cost": 0.11, "state": "submitted"}
+{"id": "c3_heron4", "request_id": "01a2ab09-8d2f-7352-8f08-12e7fc4f6a57", "cost": -0.034105253, "state": "done", "usage": {"input_tokens": 3824, "output_text_tokens": 1117, "output_image_tokens": 1680, "cost": 0.075894747}}
+{"id": "c3_odo", "request_id": "01a2ab09-faf8-7172-b153-e76325494de9", "cost": 0.11, "state": "submitted"}
+{"id": "c3_odo", "request_id": "01a2ab09-faf8-7172-b153-e76325494de9", "cost": -0.023132969000000003, "state": "done", "usage": {"input_tokens": 3822, "output_text_tokens": 2361, "output_image_tokens": 1680, "cost": 0.086867031}}
+{"id": "c3_mind", "request_id": "01a2ab0a-838b-7e42-970d-3a07c1dfbe6c", "cost": 0.11, "state": "submitted"}
+{"id": "c3_mind", "request_id": "01a2ab0a-838b-7e42-970d-3a07c1dfbe6c", "cost": -0.019628437999999998, "state": "done", "usage": {"input_tokens": 3763, "output_text_tokens": 2770, "output_image_tokens": 1680, "cost": 0.090371562}}
+{"id": "c3_supper", "request_id": "01a2ab0b-16d6-7e51-87cb-6c9bf0bf4c0e", "cost": 0.11, "state": "submitted"}
+{"id": "c3_supper", "request_id": "01a2ab0b-16d6-7e51-87cb-6c9bf0bf4c0e", "cost": -0.032751802999999996, "state": "done", "usage": {"input_tokens": 3821, "output_text_tokens": 1271, "output_image_tokens": 1680, "cost": 0.077248197}}
+{"id": "c3_pension", "request_id": "01a2ab0b-7d57-7650-a05f-b554f757d79a", "cost": 0.11, "state": "submitted"}
+{"id": "c3_pension", "request_id": "01a2ab0b-7d57-7650-a05f-b554f757d79a", "cost": -0.016441619000000005, "state": "done", "usage": {"input_tokens": 3844, "output_text_tokens": 3115, "output_image_tokens": 1680, "cost": 0.093558381}}
+{"id": "c3_baines", "request_id": "01a2ab0c-1339-7ee1-87c7-d168ab943c73", "cost": 0.11, "state": "submitted"}
+{"id": "c3_baines", "request_id": "01a2ab0c-1339-7ee1-87c7-d168ab943c73", "cost": -0.009836716999999995, "state": "done", "usage": {"input_tokens": 3837, "output_text_tokens": 3865, "output_image_tokens": 1680, "cost": 0.100163283}}
+{"id": "c3_wedding", "request_id": "01a2ab0c-d3ab-73f1-8b6a-ba373a3b16d7", "cost": 0.11, "state": "submitted"}
+{"id": "c3_wedding", "request_id": "01a2ab0c-d3ab-73f1-8b6a-ba373a3b16d7", "cost": -0.010997822000000004, "state": "done", "usage": {"input_tokens": 3834, "output_text_tokens": 3734, "output_image_tokens": 1680, "cost": 0.099002178}}
+{"id": "c3_egg", "request_id": "01a2ab0d-866c-7670-9fa7-c003010c5528", "cost": 0.11, "state": "submitted"}
+{"id": "c3_egg", "request_id": "01a2ab0d-866c-7670-9fa7-c003010c5528", "cost": -0.016093982000000007, "state": "done", "usage": {"input_tokens": 3826, "output_text_tokens": 3158, "output_image_tokens": 1680, "cost": 0.093906018}}
+{"id": "c3_president", "request_id": "01a2ab0e-4f48-7802-8e03-7cf2bf1e48a3", "cost": 0.11, "state": "submitted"}
+{"id": "c3_president", "request_id": "01a2ab0e-4f48-7802-8e03-7cf2bf1e48a3", "cost": -0.017839169000000002, "state": "done", "usage": {"input_tokens": 3822, "output_text_tokens": 2961, "output_image_tokens": 1680, "cost": 0.092160831}}
