@@ -21,7 +21,7 @@ static double Far(const FArm& A,const FArm& B)
 static FWalk Player(double T,double Dt,double& Walked)
 {
     FWalk W;W.Dt=Dt;
-    W.Ahead=2.23*Ease(T,.5,.8)+3.73*Ease(T,2,2.3)-5.96*Ease(T,4,4.3);
+    W.Ahead=1.5*Ease(T,.5,.8)+4.46*Ease(T,2,2.3)-5.96*Ease(T,4,4.3);
     W.Right=2*(Ease(T,3,3.2)-Ease(T,3.6,3.8));
     W.Yaw=170*Ease(T,1.2,1.5)+30*std::sin(T*2);W.Pitch=35*std::sin(T*1.3);
     Walked+=std::hypot(W.Ahead,W.Right)*Dt;W.Walked=Walked;W.Ground=.4*Ease(T,2.5,3.5);
@@ -79,7 +79,7 @@ static void Tendons()
         double Low[2]={9,9},High[2]={-9,-9};
         for(int F=0;F<4*Hz;++F)
         {
-            W.Ahead=2.23;W.Walked+=2.23*W.Dt;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
+            W.Ahead=1.5;W.Walked+=1.5*W.Dt;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);
             if(F>Hz)for(int I=0;I<2;++I){Low[I]=std::fmin(Low[I],V.Bent(I,1,2));High[I]=std::fmax(High[I],V.Bent(I,1,2));}
         }
         CHECK(High[0]-Low[0]>5&&High[0]-Low[0]<24&&High[1]-Low[1]<.8);
@@ -100,15 +100,15 @@ static void Tendons()
         }
         CHECK(First[4]>60&&First[3]>First[4]&&First[2]>First[3]&&First[1]>First[2]&&Peak>35);
         for(int D=0;D<5;++D)CHECK(std::fabs(V.Cord[0].Curl[D][1].X)<.5);
-        W.Ahead=2.23;for(int F=0;F<600;++F){W.Walked+=2.23/60;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);if(F>60)CHECK(std::fabs(V.Cord[0].Curl[4][1].X)<.5);}
+        W.Ahead=1.5;for(int F=0;F<600;++F){W.Walked+=1.5/60;V.Step(W);V.Play(Rest,0,1);V.Hands(W.Dt);if(F>60)CHECK(std::fabs(V.Cord[0].Curl[4][1].X)<.5);}
     }
     std::printf("cords: a walk moves the open fingertip %.1f to %.1f degrees\n",Ends[1][1],Ends[1][0]);
 }
 static void Flow()
 {
     const auto Gap=[](const FPlace& A,const FPlace& B){return std::sqrt((A.P[0]-B.P[0])*(A.P[0]-B.P[0])+(A.P[1]-B.P[1])*(A.P[1]-B.P[1])+(A.P[2]-B.P[2])*(A.P[2]-B.P[2]));};
-    // The step: 1.36 m in a walk, near 1.9 m in the game's run, as people do.
-    CHECK(StepLength(0)==1.36&&StepLength(2.23)==1.36&&StepLength(5.96)>1.85&&StepLength(5.96)<2);
+    // The step: .76 m and two a second in the game's walk, near 1.9 m in its run, as people do.
+    CHECK(StepLength(0)==.45&&std::fabs(StepLength(1.5)-Stride)<.001&&std::fabs(1.5/StepLength(1.5)-1.96)<.02&&StepLength(5.96)>1.85&&StepLength(5.96)<2);
     for(double V=0;V<8;V+=.1)CHECK(StepLength(V+.1)>=StepLength(V)&&StepLength(V+.1)-StepLength(V)<.05);
     // The arms go round loops, in turn, never quite the same way twice, and each comes back to its own side.
     double Same=0,Wide=0;
@@ -299,9 +299,9 @@ int main()
 
     // The eye is lowest on the step sound and highest between two of them.
     FView W;double Walked=0;
-    for(int I=0;I<480;++I){FWalk N;N.Dt=1/240.;N.Ahead=2.23;Walked+=2.23/240;N.Walked=Walked;W.Step(N);}
+    for(int I=0;I<480;++I){FWalk N;N.Dt=1/240.;N.Ahead=1.5;Walked+=1.5/240;N.Walked=Walked;W.Step(N);}
     auto At=[&](double M){FView V=W;FWalk N=W.In;N.Dt=1e-5;N.Walked=M;N.Step=Stride;return V.Step(N);};
-    CHECK(At(10*Stride).Up<-1.2&&At(10.5*Stride).Up>1.2);
+    CHECK(At(10*Stride).Up<-1&&At(10.5*Stride).Up>1);
     CHECK(At(10.5*Stride).Right*At(11.5*Stride).Right<0);
 
     // Still means still, for the eye and for the hands.

@@ -28,8 +28,15 @@ Measured on the first-person arms at 60 frames a second, with the clips the game
 
 ## What it does now
 
-**One step for eye, arms and ear.** `FView::Steps` counts footfalls and is whole as a foot lands. `StepLength` gives a walk 1.36 m and
-the run 1.92 m. The step sound asks `Footfall`. The Court's step is fixed at 152 cm by its own sound, so there `FWalk::Step` says so.
+**One step for eye, arms and ear.** `FView::Steps` counts footfalls and is whole as a foot lands. `StepLength` gives the walk
+(1.5 m/s) .76 m, 118 steps a minute, and the run 1.92 m, 186. The step sound asks `Footfall`. The Court's step is fixed at 152 cm by its own sound, so there `FWalk::Step` says so.
+
+**The walk.** 1.36 m a step was a run's step at a walking pace. People walk with a step in proportion to how often they take one, about .0065 m
+for each step a minute at any comfortable speed (Int J Rehabil Res 34:265, 2011; Sekiya and others, J Hum Mov Stud 30, 1996; Murakami and
+Otaka, J Phys Ther Sci 2017). So step = sqrt(.0065 x 60 v), never under .45 m; from 3 m/s the run's rule gives the longer step and takes over.
+At 1.5 m/s the head of a walker moves close to twice a second (Hirasaki and others 1999), and now the eye does. Because the steps come faster,
+eye and arms move about 15 % less in each: the eye goes up and down 2.2 cm at 13.6 cm/s, as fast as before at 2.23 m/s and 1.36 m.
+Not filmed in Unreal yet.
 
 **The run** (`Running`). Each fist goes round a loop: up on the outside, across at the top, down on the inside. It lingers at the ends. The
 wrist trails the forearm and falls over at the top; the hand rolls; the fingers ease on the way down and squeeze at the footfall, which also
@@ -85,6 +92,7 @@ all the way to the touch, the finger is clear before the palm closes, and the cl
 it now wins all five.
 
 That judge saw the fist open again at the edge of the picture, without the seed, and the left fingers close against the finger that was
-still leaving. Since then the palm closes a little later and the fist goes out of sight before it opens. This last step is not filmed in Unreal yet.
+still leaving. Since then the palm closes a little later and the fist goes out of sight before it opens. This last step was built and filmed in Unreal
+on 25 December.
 
 These numbers show smoothness, not looks. Looks were judged from frames and films.
