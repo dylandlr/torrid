@@ -35,7 +35,7 @@
     void StartExchange()
     {
         if(!CheckExchange() || !Orso.IsValid() || !Porter.IsValid() || !Pawn->Sound)return;
-        ExchangeLine=-1;ExchangeStart=FPlatformTime::Seconds();ExchangeLineStart=ExchangeStart-ExchangeGap;ExchangeSpoken=false;
+        ExchangeLine=-1;ExchangeStart=StoryNow();ExchangeLineStart=ExchangeStart-ExchangeGap;ExchangeSpoken=false;
         ++ExchangeMornings;
         UE_LOG(LogTemp,Display,TEXT("MOTH exchange starts, morning %d"),ExchangeMornings);
     }
@@ -54,7 +54,7 @@
     void TendExchange()
     {
         if(ExchangeLine<-1 || ExchangeStart<=0. || !Orso.IsValid() || !Pawn->Sound)return;
-        const double Now=FPlatformTime::Seconds();
+        const double Now=StoryNow();
         const int Current=ExchangeLine;
         const double Spoken=Current>=0?Now-ExchangeLineStart:0.;
         if(Current<0 || Spoken>ExchangeLength[Current]+ExchangeGap)

@@ -1,4 +1,4 @@
-"""Import the story people's captured movement to /Game/Workshop/Motion/Editions/Human. Run Tools/ImportStoryClips.ps1 -Folder <folder>
+"""Import the story people's captured movement to the plugin StoryMotion. Run Tools/ImportStoryClips.ps1 -Folder <folder>
 
 Nine clips for Sef and Mara (made by Tools/human_motion/story_walk.py, story_stand.py and story_fbx.py) and SK_EX_Mara_Hands, a copy
 of SK_EX_Mara whose gloves no longer follow her thighs. Nothing that exists is changed. What is there already is kept, so a stopped
@@ -8,7 +8,7 @@ import hashlib, os
 import unreal
 
 FOLDER = os.environ['TORRID_STORY_FBX'].replace('\\', '/').rstrip('/')
-GAIT, DEST = '/Game/Workshop/Motion/Editions/Gait/', '/Game/Workshop/Motion/Editions/Human'
+GAIT, DEST = '/Game/Workshop/Motion/Editions/Gait/', '/StoryMotion'
 # Clip: the file's hash, the clip whose joints it must match, its frames at 60 a second (the last is the first again).
 CLIPS = {
     'A_EX_Mara_human_walk': ('a86720baef6bc5e22e56debd1ff72414a570348e31a64e2926525e35582e598e', 'A_EX_Mara_hurry', 65),
@@ -37,9 +37,10 @@ def setp(obj, **values):
     return obj
 
 
-# Some worktrees link their content folders to the main checkout: writing there would change every other one.
+# Some worktrees link Content to the main checkout, and an import there would write into the main game. So the clips go to a plugin
+# of their own, and its real path, with every link on the way resolved, must lie in this checkout.
 root = os.path.realpath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
-there = os.path.realpath(os.path.join(root, 'Content', *DEST.split('/')[2:]))
+there = os.path.realpath(os.path.join(root, 'Plugins', 'StoryMotion', 'Content'))
 need(os.path.normcase(there).startswith(os.path.normcase(root) + os.sep), 'the target folder is a link out of this checkout: ' + there)
 
 
@@ -129,6 +130,7 @@ def hands():
     unreal.log('STORYCLIPS SK_EX_Mara_Hands %d of %d points freed, %d levels of detail' % (changed, points, lods))
 
 
+need(eal.does_directory_exist(DEST), 'the plugin StoryMotion is not mounted')
 for name, (sha, like, frames) in CLIPS.items():
     clip(name, sha, like, frames)
 try:

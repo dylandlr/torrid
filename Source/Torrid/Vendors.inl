@@ -144,7 +144,7 @@
             ++Count;
         }
         VendorStand=B->Mesh;
-        VendorLast=FPlatformTime::Seconds();
+        VendorLast=StoryNow();
         int64 Bytes=0;
         for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
         {
@@ -179,7 +179,7 @@
     {
         SeatVendors();
         if(Vendors.IsEmpty())return;
-        const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-VendorLast,.25);
+        const double Now=StoryNow(),Dt=FMath::Min(Now-VendorLast,.25);
         VendorLast=Now;
         const FSpindle* Near=NearPitch();
         for(auto& Vendor:Vendors)

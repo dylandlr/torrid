@@ -3,9 +3,13 @@
     // made by Tools/human_motion (story_walk.py, story_stand.py) and imported by Tools/ImportStoryClips.ps1. Her route,
     // stages and times stay as they are: only what she plays on the way changes.
     const bool HumanStory=FParse::Param(FCommandLine::Get(),TEXT("HumanStory"));
+    // The clock of the ice porter, the stallholders and the exchange: the computer's, except while StoryFilm.inl films
+    // them, when every frame of the film is a thirtieth of a second for them however long it takes to draw.
+    double StoryClock=0.;
+    double StoryNow()const{return StoryClock>0.?StoryClock:FPlatformTime::Seconds();}
     static UAnimSequence* StoryClip(const TCHAR* Name,const USkeletalMesh* Body)
     {
-        auto* Clip=LoadObject<UAnimSequence>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Motion/Editions/Human/A_EX_%s.A_EX_%s"),Name,Name));
+        auto* Clip=LoadObject<UAnimSequence>(nullptr,*FString::Printf(TEXT("/StoryMotion/A_EX_%s.A_EX_%s"),Name,Name));
         if(Clip && Body && Clip->GetSkeleton()==Body->GetSkeleton())return Clip;
         UE_LOG(LogTemp,Error,TEXT("STORY clip %s is missing or on another skeleton: the old one plays"),Name);
         return nullptr;
