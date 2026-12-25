@@ -38,7 +38,7 @@ void VesperFilm()
     {
         const V Dir=V(Look.Vector()).GetSafeNormal();
         constexpr double Span=PerFrame*(Warm+Length);
-        // Paved paving for the whole walk, half a metre to each side, and out of the walkers' way.
+        // Clear paving for the whole walk, half a metre to each side, and out of the walkers' way.
         auto Paved=[&](V Q)
         {
             for(double Ahead=0.;Ahead<=Span+.6;Ahead+=.3)
