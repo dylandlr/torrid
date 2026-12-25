@@ -30,7 +30,7 @@ repository and travel with the content.
     #include "PlayerCoat.inl"                      // beside the other solvers
     FPlayerCoat Coat;                              // a member of FRigger
     Coat.Init(P,Base);                             // in Init, after the layers; does nothing without -CoatCloth
-    Coat.Solve(Legs.Get(),P->RiggerOrigin,Dt,Rebase);  // in Pose, after every solver and after Build.Apply and Refit
+    Coat.Solve(Legs.Get(),P->RiggerOrigin+Drape.Trail,Dt,Rebase);  // in Pose, after every solver and after Build.Apply and Refit
 
 The old coat is drawn in parts by several garments, all under the slot `OL_Sable`. `Coat.Dress({...},On,Upper)` hides those
 parts and shows the cloth coat, which holds the whole supplied piece. Call it when the view changes:

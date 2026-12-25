@@ -14,6 +14,7 @@ struct FPlayerCoat
     TArray<FTransform> Rest;      // component space, the pose the coat was cut in
     int32 Part[6]={-1,-1,-1,-1,-1,-1},Lower[2]={-1,-1},Hand[2]={-1,-1},Tip[2]={-1,-1};
     FTransform Cut[6];
+    bool Outside=false,Fresh=false;   // Fresh: the view went in or out of him, where the body jumps to the game's position
     double Spent=0.,Worst=0.,Told=0.;int32 Frames=0;   // seconds, for speed runs
 
     static bool Asked(){return FParse::Param(FCommandLine::Get(),TEXT("CoatCloth"));}
@@ -89,7 +90,8 @@ struct FPlayerCoat
         }
         return true;
     }
-    // After every solver that moves the body, and after the build has resized it. Origin and Turn place the body in the world.
+    // After every solver that moves the body, and after the build has resized it. Origin is where the body
+    // stands in the world, which may trail the game's position (SettleSteps.h).
     void Solve(UPoseableMeshComponent* Legs,const FVector& Origin,double Dt,bool Reset,const FVector& Wind=FVector(0.,0.,0.))
     {
         if(!Cloth||!Skirt.IsValid()||!Legs)return;
@@ -115,7 +117,8 @@ struct FPlayerCoat
             A[I*2+1]=In(Wrist+(End-Wrist)*.2);B[I*2+1]=In(End);Radius[I*2+1]=Wide[I*2+1]=2.7;
         }
         Cloth->Arms(4,A,B,Radius,Wide);
-        if(Reset)Cloth->Reset(Now);else Cloth->Advance(Now,Dt,In(Wind));
+        if(Reset||Fresh)Cloth->Reset(Now);else Cloth->Advance(Now,Dt,In(Wind));
+        Fresh=false;
 
         auto& To=Skirt->BoneSpaceTransforms;
         const auto& Own=Skirt->GetSkinnedAsset()->GetRefSkeleton();
@@ -147,6 +150,7 @@ struct FPlayerCoat
     void Dress(const TArray<USkinnedMeshComponent*>& Garments,bool On,bool Upper=true)
     {
         if(!Skirt.IsValid())return;
+        Fresh=Fresh||Upper!=Outside;Outside=Upper;
         const auto Draw=[](USkinnedMeshComponent* Piece,const TCHAR* Slot,bool Drawn)
         {
             const auto Slots=Piece->GetMaterialSlotNames();

@@ -737,7 +737,7 @@ struct FRigger
         // Last of all: it changes the bones' sizes, and the solvers above measure with the original ones.
         Build.Apply(Poses,Legs->GetSkinnedAsset()->GetRefSkeleton(),HumanWalk?Move*(1.-Run):0.);
         Legs->MarkRefreshTransformDirty();Legs->RefreshBoneTransforms();Legs->MarkRenderDynamicDataDirty();
-        Coat.Solve(Legs.Get(),P->RiggerOrigin,Dt,Rebase); // last: it hangs from the finished body and changes only itself
+        Coat.Solve(Legs.Get(),P->RiggerOrigin+Drape.Trail,Dt,Rebase); // last: it hangs from the finished body and changes only itself
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);
         if(Tailored&&Leather.Live)Leather.Apply(Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get());
         if(Tailored&&Leather.Live)Locks.Pose(Legs.Get(),Rebase,Dt);
