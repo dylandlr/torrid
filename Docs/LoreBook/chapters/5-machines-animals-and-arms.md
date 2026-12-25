@@ -182,7 +182,7 @@ Mrs. Aldous,
 
 It is ready. I'm writing because you always have the money counted out in your glove, and then you are gone.
 
-The boiler sits up against the hand, so the army gave every one of this pattern eleven coats of lacquer, to stop it burning whoever holds it. When the black cracks, the heat gets out. Lead would fill it cheaper, but there is a reed in there that has to ring, and lead deadens it. Gold doesn't.
+The boiler sits up against the hand, so the army gave every one of this pattern twenty coats of lacquer, to stop it burning whoever holds it. When the black cracks, the heat gets out. Lead would fill it cheaper, but there is a reed in there that has to ring, and lead deadens it. Gold doesn't.
 
 I have drawn you the cracks.
 

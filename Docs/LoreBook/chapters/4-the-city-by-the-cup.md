@@ -45,7 +45,7 @@ Cross to the LOW GARDENS for the tomatoes. Each has four cups a day and its own 
 
 **4.45** Walk south, the BRASSWORKS on your right, DYERS' CLOSE on your left. Read the gutter to see what colour has work.
 
-**5.20** Look up at PILOTS' ROW, right, where every front door is ten feet above a river that has gone. Button your coat for SALT COURT, left, and its eleven pawnbrokers.
+**5.20** Look up at PILOTS' ROW, right, where every front door is ten feet above a river that has gone. Button your coat for SALT COURT, left, and its fourteen pawnbrokers.
 
 **6.00 THE EXCHANGE.** Turn round. Under the street you have just walked lies the last rain, sealed, with the forty-three who drowned the day it fell. Gentlemen, uncover. Then hold on to the hat. On each quarter-hour a wind blows up the street to the great clock, and all the doors go at once.
 
