@@ -2,6 +2,7 @@
 
 The folder holds OakumHands.fbx and SkinAlbedo, SkinNormal and SkinRoughness.png. Only that plugin folder is written. The old
 gloves, their materials and the shared skeleton are read, never saved. Everything is checked before the first save.
+With -SkinOnly it rebuilds M_BodyHand on hands that are already imported, and touches nothing else.
 """
 import hashlib, math, os, sys
 from pathlib import Path
@@ -13,6 +14,7 @@ from materials import ED, GRAPH, MP, TC, TOOLS, props
 SRC = Path(os.environ['TORRID_HAND_FOLDER'])
 DEST = '/OakumClockHelmet/Hands'
 NAME = 'SK_Rigger_BodyHands'
+SKIN_ONLY = os.environ.get('TORRID_HAND_SKIN_ONLY') == '1'
 BASE = '/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_Base'
 FILES = {'OakumHands.fbx': '5fb31c3880db7cf44ac579d93f5dad358cfdf35cef9084af353b8a3d57759ec5',
          'SkinAlbedo.png': '4b96229e7f76f4769ac9aa15b7fcdce3c2bad8ea69812b8fad6351ca6a2f811a',
@@ -39,23 +41,9 @@ for name, digest in FILES.items():
 # A commandlet may not have scanned these yet, and does_asset_exist then answers no for assets that are there.
 ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/OakumClockHelmet', '/Game/Workshop/Player'], True)
 for name in (NAME, 'M_BodyHand', 'SkinAlbedo', 'SkinNormal', 'SkinRoughness'):
-    need(not ED.does_asset_exist(DEST + '/' + name), DEST + '/' + name + ' exists already; move it aside to import again')
-base = load(BASE, ue.SkeletalMesh)
-skeleton = base.get_editor_property('skeleton')
-
-# 1. the mesh, on the body's own skeleton
-options = props(ue.FbxImportUI(), automated_import_should_detect_type=False, import_as_skeletal=True, import_mesh=True,
-                import_animations=False, create_physics_asset=False, import_materials=False, import_textures=False,
-                override_full_name=True, mesh_type_to_import=ue.FBXImportType.FBXIT_SKELETAL_MESH, skeleton=skeleton)
-props(options.get_editor_property('skeletal_mesh_import_data'), import_morph_targets=False, convert_scene=True,
-      convert_scene_unit=True, use_t0_as_ref_pose=False, update_skeleton_reference_pose=False,
-      normal_import_method=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS)
-TOOLS.import_asset_tasks([props(ue.AssetImportTask(), filename=(SRC / 'OakumHands.fbx').as_posix(), destination_path=DEST,
-                                destination_name=NAME, factory=ue.FbxFactory(), automated=True, replace_existing=False,
-                                save=False, options=options)])
-mesh = load(DEST + '/' + NAME, ue.SkeletalMesh)
-need(mesh.get_editor_property('skeleton') == skeleton, 'the hands are on another skeleton')
-editor = ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
+    here = ED.does_asset_exist(DEST + '/' + name)
+    need(here or not SKIN_ONLY, DEST + '/' + name + ' is missing; import the hands first')
+    need(SKIN_ONLY or not here, DEST + '/' + name + ' exists already; move it aside to import again')
 
 
 def pose(m):
@@ -63,29 +51,50 @@ def pose(m):
                                                  b.get_editor_property('component_transform')) for b in editor.list_bones(m)}
 
 
-ref, got = pose(base), pose(mesh)
-need(set(ref) == set(got), 'bones differ: %s' % sorted(set(ref) ^ set(got)))
-far = turn = 0.
-for bone, (parent, x) in got.items():
-    need(parent == ref[bone][0], bone + ' hangs from ' + parent)
-    y = ref[bone][1]
-    q, r = x.rotation, y.rotation
-    far = max(far, (x.translation - y.translation).length())
-    turn = max(turn, math.degrees(2 * math.acos(min(1., abs(q.x * r.x + q.y * r.y + q.z * r.z + q.w * r.w)))))
-need(far < .05 and turn < .1, 'the bind pose is off by %.4f cm and %.4f degrees' % (far, turn))
-count = sum(s.get_editor_property('num_triangles') for s in editor.list_sections(mesh, 0))
-need(count == TRIANGLES, '%d triangles, not %d' % (count, TRIANGLES))
-e = mesh.get_imported_bounds().box_extent
-size = sorted((2 * e.x, 2 * e.y, 2 * e.z))
-need(all(abs(a - b) < .1 for a, b in zip(size, SIZE)), 'the hands measure %s cm' % [round(x, 2) for x in size])
-slots = mesh.get_editor_property('materials')
-need(len(slots) == 1, '%d material slots, not 1' % len(slots))
-ue.log('BODYHAND mesh %d triangles, %d bones, bind pose within %.4f cm and %.4f degrees' % (count, len(got), far, turn))
+if not SKIN_ONLY:
+    base = load(BASE, ue.SkeletalMesh)
+    skeleton = base.get_editor_property('skeleton')
 
-# 2. the skin of the first-person hand (Tools/import_nacre.py), so both views show the same man
+    # 1. the mesh, on the body's own skeleton
+    options = props(ue.FbxImportUI(), automated_import_should_detect_type=False, import_as_skeletal=True, import_mesh=True,
+                    import_animations=False, create_physics_asset=False, import_materials=False, import_textures=False,
+                    override_full_name=True, mesh_type_to_import=ue.FBXImportType.FBXIT_SKELETAL_MESH, skeleton=skeleton)
+    props(options.get_editor_property('skeletal_mesh_import_data'), import_morph_targets=False, convert_scene=True,
+          convert_scene_unit=True, use_t0_as_ref_pose=False, update_skeleton_reference_pose=False,
+          normal_import_method=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS)
+    TOOLS.import_asset_tasks([props(ue.AssetImportTask(), filename=(SRC / 'OakumHands.fbx').as_posix(), destination_path=DEST,
+                                    destination_name=NAME, factory=ue.FbxFactory(), automated=True, replace_existing=False,
+                                    save=False, options=options)])
+    mesh = load(DEST + '/' + NAME, ue.SkeletalMesh)
+    need(mesh.get_editor_property('skeleton') == skeleton, 'the hands are on another skeleton')
+    editor = ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
+    ref, got = pose(base), pose(mesh)
+    need(set(ref) == set(got), 'bones differ: %s' % sorted(set(ref) ^ set(got)))
+    far = turn = 0.
+    for bone, (parent, x) in got.items():
+        need(parent == ref[bone][0], bone + ' hangs from ' + parent)
+        y = ref[bone][1]
+        q, r = x.rotation, y.rotation
+        far = max(far, (x.translation - y.translation).length())
+        turn = max(turn, math.degrees(2 * math.acos(min(1., abs(q.x * r.x + q.y * r.y + q.z * r.z + q.w * r.w)))))
+    need(far < .05 and turn < .1, 'the bind pose is off by %.4f cm and %.4f degrees' % (far, turn))
+    count = sum(s.get_editor_property('num_triangles') for s in editor.list_sections(mesh, 0))
+    need(count == TRIANGLES, '%d triangles, not %d' % (count, TRIANGLES))
+    e = mesh.get_imported_bounds().box_extent
+    size = sorted((2 * e.x, 2 * e.y, 2 * e.z))
+    need(all(abs(a - b) < .1 for a, b in zip(size, SIZE)), 'the hands measure %s cm' % [round(x, 2) for x in size])
+    slots = mesh.get_editor_property('materials')
+    need(len(slots) == 1, '%d material slots, not 1' % len(slots))
+    ue.log('BODYHAND mesh %d triangles, %d bones, bind pose within %.4f cm and %.4f degrees' % (count, len(got), far, turn))
+
+# 2. the skin of the first-person hand (Tools/import_nacre.py), so both views show the same man. Its tints are set for the
+# light at the camera; in the street they turned the hands purple. These give the colour of the old gloves, by film.
 mat.DEST, mat.ART = DEST, SRC
 tex = {}
 for tag, kind in (('Albedo', TC.TC_BC7), ('Normal', TC.TC_NORMALMAP), ('Roughness', TC.TC_MASKS)):
+    if SKIN_ONLY:
+        tex[tag] = load(DEST + '/Skin' + tag, ue.Texture2D)
+        continue
     t = mat.texture('Skin' + tag + '.png', kind)
     props(t, srgb=tag == 'Albedo', max_texture_size=2048, lod_bias=0)      # never as close as in first person
     if tag == 'Normal':
@@ -97,21 +106,21 @@ props(m.asset, shading_model=ue.MaterialShadingModel.MSM_SUBSURFACE)
 albedo = m.node('TextureSample', -1400, -600, texture=tex['Albedo'])
 # The first-person hand carries this tint in its vertex colours; here it is their mean.
 rgb = m.binary('Multiply', -970, -620, albedo, m.rgb(-1400, -890, (.972, .958, .951)))
-dermis = m.binary('Multiply', -618, -730, rgb, m.rgb(-984, -854, (.715, .695, 1.02)))
+dermis = m.binary('Multiply', -618, -730, rgb, m.rgb(-984, -854, (.51, .50, .44)))
 m.outputs[MP.MP_NORMAL] = m.node('TextureSample', -980, 510, texture=tex['Normal'], sampler_type=mode.SAMPLERTYPE_NORMAL)
 rough = m.channel(m.node('TextureSample', -1410, -154, texture=tex['Roughness'], sampler_type=mode.SAMPLERTYPE_MASKS), -990, -19, 'r')
 m.outputs[MP.MP_ROUGHNESS] = rough
 m.outputs[MP.MP_SPECULAR] = m.node('Constant', -318, -164, r=.375)
 skin = m.node('Saturate', -420, 179)
 mat.wire(m.binary('Multiply', -620, 179, m.binary('Subtract', -838, 179, rough, .37), 10), skin)      # 0 on the nails
-plate = m.binary('Multiply', -610, -1001, rgb, m.rgb(-915, -1137, (.85, .85, 1.18)))
+plate = m.binary('Multiply', -610, -1001, rgb, m.rgb(-915, -1137, (.60, .61, .50)))
 m.outputs[MP.MP_BASE_COLOR] = m.binary('LinearInterpolate', -285, -682, plate, dermis)
 mat.wire(skin, m.outputs[MP.MP_BASE_COLOR], 'Alpha')
 scatter = m.binary('Multiply', -661, -427, dermis, m.rgb(-961, -348, (.27, .16, .12)))
 m.outputs[MP.MP_SUBSURFACE_COLOR] = m.binary('Multiply', -311, -403, scatter, skin)
 m.outputs[MP.MP_OPACITY] = m.binary('LinearInterpolate', -221, 191, m.node('Constant', -477, 318, r=1.), .88)
 mat.wire(skin, m.outputs[MP.MP_OPACITY], 'Alpha')
-for t in tex.values():
+for t in () if SKIN_ONLY else tex.values():
     mat.save(t)
 m.commit()
 GRAPH.set_base_material_usage(m.asset, ue.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
@@ -119,10 +128,11 @@ props(m.asset, two_sided=False)
 mat.save(m.asset)
 
 # 3. put the skin on, and save the mesh last: the game wears the new hands only when this file exists
-slots[0] = props(slots[0].copy(), material_interface=m.asset)
-props(mesh, materials=slots)
-mat.save(mesh)
+if not SKIN_ONLY:
+    slots[0] = props(slots[0].copy(), material_interface=m.asset)
+    props(mesh, materials=slots)
+    mat.save(mesh)
 dirty = [p.get_name() for p in ue.EditorLoadingAndSavingUtils.get_dirty_content_packages()]
 if dirty:
     ue.log_warning('BODYHAND left unsaved: ' + ', '.join(dirty))
-ue.log('BODYHAND OK %s/%s' % (DEST, NAME))
+ue.log('BODYHAND OK %s/%s' % (DEST, 'M_BodyHand' if SKIN_ONLY else NAME))

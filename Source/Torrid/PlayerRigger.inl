@@ -166,9 +166,8 @@ struct FRigger
     uint32 Seen=0;
     static USkeletalMesh* Asset(const TCHAR* Key)
     {
-        // The thicker hands made from the first-person ones (Tools/ImportBodyHand.ps1), worn with -NewBuild. -OldHands keeps the gloves.
-        static const bool Thick=PlayerEdition()==TEXT("OakumLeather")&&FParse::Param(FCommandLine::Get(),TEXT("NewBuild"))&&
-            !FParse::Param(FCommandLine::Get(),TEXT("OldBuild"))&&!FParse::Param(FCommandLine::Get(),TEXT("OldHands"));
+        // The thicker hands made from the first-person ones (Tools/ImportBodyHand.ps1), worn with the new build. -OldHands keeps the gloves.
+        static const bool Thick=NewBuild()&&!FParse::Param(FCommandLine::Get(),TEXT("OldHands"));
         const TCHAR* Hands=TEXT("/OakumClockHelmet/Hands/SK_Rigger_BodyHands");
         if(Thick&&!FCString::Strcmp(Key,TEXT("Gloves"))&&FPackageName::DoesPackageExist(Hands))
             if(auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("%s.SK_Rigger_BodyHands"),Hands)))
@@ -242,12 +241,11 @@ struct FRigger
         }
         return true;
     }
-    // Oakum's longer arms and narrower chest (PlayerBuild.inl). -NewBuild wears them, -OldBuild never does. Set BuildByDefault once a film from the game has passed.
+    // Oakum's longer arms and narrower chest (PlayerBuild.inl). The default; -OldBuild keeps the old body.
+    static bool NewBuild(){return PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("OldBuild"));}
     void ReadBuild(USkeletalMesh* Mesh)
     {
-        constexpr bool BuildByDefault=false;
-        const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("NewBuild"));
-        if(!(Asked||BuildByDefault)||PlayerEdition()!=TEXT("OakumLeather")||FParse::Param(FCommandLine::Get(),TEXT("OldBuild")))return;
+        if(!NewBuild())return;
         const bool Bound=Build.Bind(Mesh->GetRefSkeleton());
         if(!Bound)Build.Bones.Reset();
         if(Bound)UE_LOG(LogTemp,Display,TEXT("RIGGER BUILD new, %d bones resized"),Build.Bones.Num());
