@@ -1,0 +1,18 @@
+{
+ "about": "Final surfaces for the new Vey houses (-VeyStreets, -VeyRows). The game tints each one with the house's own paint, so colours stay pale and neutral unless stated. Vey is dry, salty and dusty: ochre dust, salt bloom, soot, sun-cracked paint. No moss, no puddles.",
+ "every": "Flat, evenly lit, straight-on surface scan for a game texture. No shadows, no lighting direction, no text, no objects, no frame, no single eye-catching mark that would show when repeated.",
+ "surfaces": [
+  {"id":"Render","style":0,"metres":2.65,"on":"house walls","prompt":"Old limewashed render on a town house wall, pale warm grey, many thin brushed coats, hairline cracks, faint trowel sweeps, fine salt bloom, soft ochre dust in the pits"},
+  {"id":"RenderWorn","style":0,"metres":2.65,"on":"walls of workshops and the oldest houses","prompt":"Badly worn limewashed render, pale warm grey, layers of old limewash worn through to the coarse sandy coat beneath in broad soft areas, fine crazing, salt crust"},
+  {"id":"Brick","style":0,"metres":1.8,"on":"bare brick, chimneys, passage walls","prompt":"Narrow handmade bricks in English bond, muted dark clay red and brown, uneven edges, recessed crumbling lime mortar, coal soot and salt bloom"},
+  {"id":"Stone","style":0,"metres":2.0,"on":"plinths, window surrounds, cornices","prompt":"Smooth sawn limestone without joints, pale neutral grey, small fossils and pits, rubbed edges, soot settled in the pores, faint tooling marks"},
+  {"id":"PaintedWood","style":4,"metres":1.4,"on":"shopfronts, doors, shutters","prompt":"Thickly painted joinery timber, pale neutral grey oil paint, vertical grain showing through, sun-cracked alligatored paint in places, small chips down to older coats and bare wood"},
+  {"id":"BareWood","style":4,"metres":1.4,"on":"works gates, passage beams, stalls","prompt":"Weathered softwood boards, vertical, pale silver brown, raised grain, small knots, old nail stains, narrow gaps packed with dust"},
+  {"id":"Iron","style":1,"metres":1.22,"on":"lamps, brackets, balconies, bars, wheels","prompt":"Painted cast iron plate, dark neutral grey gloss paint over a pebbled casting skin, paint worn on high spots, small rust blooms and streaks"},
+  {"id":"Copper","style":1,"metres":2.4,"on":"mansards, domes, pipes","prompt":"Old copper roofing sheet, vertical standing seams evenly spaced, brown and verdigris patina, pale salt runs, dents from footfall"},
+  {"id":"Slate","style":0,"metres":2.65,"on":"steep roofs","prompt":"Small roof slates in regular overlapping courses, blue grey with a few brown ones, chipped lower edges, ochre dust along the laps"},
+  {"id":"Canvas","style":5,"metres":1.74,"on":"awnings, shade cloth","prompt":"Heavy plain-weave cotton canvas, pale undyed, coarse threads clearly visible, sun-faded, faint salt tide marks, a few darned threads"},
+  {"id":"Setts","style":9,"metres":3.6,"on":"roads","prompt":"Street of worn dark basalt setts in straight staggered courses, rounded polished tops, joints packed with ochre dust and grit"},
+  {"id":"Flags","style":10,"metres":2.0,"on":"pavements","prompt":"Large rectangular sandstone paving flags in staggered courses, muted buff and grey, worn hollows, tight dusty joints, old soot stains"}
+ ]
+}
