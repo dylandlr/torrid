@@ -85,9 +85,9 @@ namespace VeyMetro::LanePeople
             if(Place)return Stand(Line.At(B),Is,Is,Is,Held,99.,0.);
             return Stand(Line.At(B),Is,Is,Off.Yaw(0.),Held,Hold,1.);
         }
-        const double Out=Takes(Off.Length()),Home=Takes(Round.Length()),Rest=Turn-Out-Home,To=Off.Yaw(Off.Length());
+        const double Out=Takes(Off.Length()),Home=Takes(Round.Length()),Rest=Turn-Out-Home,AwayYaw=Off.Yaw(Off.Length());
         if(T<Out)return Walk(Off,0.,Off.Length(),T);
-        if(T<Out+Rest)return Stand(Off.At(99.),To,To,Round.Yaw(0.),T-Out,Rest,.8);
+        if(T<Out+Rest)return Stand(Off.At(99.),AwayYaw,AwayYaw,Round.Yaw(0.),T-Out,Rest,.8);
         return Walk(Round,0.,Round.Length(),T-Out-Rest);
     }
     // Room metres, the floor of LaneTeaRoom: the counter is at X 1.95 and the door at Y 0.
@@ -99,15 +99,15 @@ namespace VeyMetro::LanePeople
         if(I!=Keeper)return false;
         // Urn, middle of the counter, till, and back again.
         static const FTrack Up({V(2.92,4.2),V(2.92,7.35)}),Down({V(2.92,7.35),V(2.92,4.2)});
-        constexpr double Stops[]={0.,1.6,3.15};constexpr double Holds[]={9.,5.5,10.};
-        const double A=Takes(Stops[1]),B=Takes(Stops[2]-Stops[1]),C=Takes(Stops[2]);
+        constexpr double KeeperStops[]={0.,1.6,3.15};constexpr double Holds[]={9.,5.5,10.};
+        const double A=Takes(KeeperStops[1]),B=Takes(KeeperStops[2]-KeeperStops[1]),C=Takes(KeeperStops[2]);
         double T=FMath::Fmod(Clock,Holds[0]+A+Holds[1]+B+Holds[2]+C);
         if(T<Holds[0]){Out=Stand(Up.At(0.),-90.,180.,90.,T,Holds[0],1.);return true;}T-=Holds[0];
-        if(T<A){Out=Walk(Up,0.,Stops[1],T);return true;}T-=A;
-        if(T<Holds[1]){Out=Stand(Up.At(Stops[1]),90.,180.,90.,T,Holds[1],.6);return true;}T-=Holds[1];
-        if(T<B){Out=Walk(Up,Stops[1],Stops[2],T);return true;}T-=B;
-        if(T<Holds[2]){Out=Stand(Up.At(Stops[2]),90.,180.,-90.,T,Holds[2],1.);return true;}T-=Holds[2];
-        Out=Walk(Down,0.,Stops[2],T);return true;
+        if(T<A){Out=Walk(Up,0.,KeeperStops[1],T);return true;}T-=A;
+        if(T<Holds[1]){Out=Stand(Up.At(KeeperStops[1]),90.,180.,90.,T,Holds[1],.6);return true;}T-=Holds[1];
+        if(T<B){Out=Walk(Up,KeeperStops[1],KeeperStops[2],T);return true;}T-=B;
+        if(T<Holds[2]){Out=Stand(Up.At(KeeperStops[2]),90.,180.,-90.,T,Holds[2],1.);return true;}T-=Holds[2];
+        Out=Walk(Down,0.,KeeperStops[2],T);return true;
     }
     // Into what PoseCitizens reads. World turns a point of the act into centimetres.
     template<class F> static void Give(const FAct& Act,FJobLeg& Leg,FRoundPose& Pose,F World)
