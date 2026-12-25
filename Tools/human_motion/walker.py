@@ -21,6 +21,7 @@ CH.update(rise=1,side=-1,surge=1)
 for c in ('thigh','thigh_out','shank','shank_out','foot','foot_out','toe','collar_pitch','collar_yaw','collar_roll','arm','arm_out','fore','fore_out'):CH[c]=0
 NAMES=list(CH);K={c:i for i,c in enumerate(NAMES)}
 LIMB=[c for c in NAMES if CH[c]==0]
+LEGS={'rise','side','surge','thigh','thigh_out','shank','shank_out','foot','foot_out','toe'}
 NUMBERS=['length','stance','width']
 
 def euler(R):
@@ -135,7 +136,7 @@ def bend(p):
     p=np.clip(p,0,1);return p**3*(10+p*(-15+6*p)),p*(1-p)**3*(1+3*p),-(1-p)*p**3*(1+3*(1-p))
 
 DEFAULT=dict(stance=0.,width=1.,length=1.,lift=0.,knee=0.,crouch=.004,elbow=0.,arm_out=0.,heel=1.,push=1.,
-             wobble=0.,uneven=0.,step=0.,tempo=0.,steady=.45,calm=0.,upright=1.,height=0.,give=.5)
+             wobble=0.,uneven=0.,step=0.,tempo=0.,steady=.45,calm=0.,upright=1.,soft=0.,crisp=0.,height=0.,give=.5)
 PART=.48         # thigh as a part of the leg in the captures. A foot lands where it would on those legs, whatever this body's own split
 LATE=.035        # measure.py finds toe-off this much of a stride after the sole has let go
 def drift(rng,M,n,k=1):
@@ -154,6 +155,8 @@ def synth(crowd,body=OAKUM,mps=1.35,cycles=5,gain=None,shift=None,add=None,how=N
     for c,g in gain.items():gn[K[c]]=g
     for c,s in shift.items():sh[K[c]]=s
     tune=np.exp(2j*np.pi*np.outer(sh,k));tune[:,1:]*=gn[:,None]
+    top=[i for i,c in enumerate(NAMES) if c not in LEGS];tune[top]*=np.exp(-o['soft']*np.maximum(0,k-3))
+    hip=[K[c] for c in('pelvis_roll','side','surge')];tune[hip]*=np.exp(o['crisp']*np.clip(k-2,0,4))      # averaging people blurs the hips' quick parts
     F=F*tune
     for c,a in add.items():F[K[c],0]+=a
     length=num['length']*o['length']*body.leg

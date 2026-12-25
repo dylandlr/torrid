@@ -19,7 +19,7 @@ def rot(pitch,yaw,roll):
     p,y,r=np.radians([pitch,yaw,roll]);c,s=np.cos,np.sin
     return np.array([[c(y),-s(y),0],[s(y),c(y),0],[0,0,1]])@np.array([[c(p),0,s(p)],[0,1,0],[-s(p),0,c(p)]])@np.array([[1,0,0],[0,c(r),s(r)],[0,-s(r),c(r)]])
 CENTRE=.258      # Citizens.cpp: how far ahead of the hips a foot lands, in strides
-def walk(mps=1.12,stride=112.5,cycles=8,fps=60.):
+def walk(mps=1.12,stride=94.5,cycles=8,fps=60.):
     pose=gait();n=stride/100/mps*fps;T=int(cycles*n);out=np.zeros((T,len(capture.JOINTS),3))
     for t in range(T):
         A=t/n;o=pose(A,stride);R=rot(-o[3],o[4],o[5]);way=A*stride

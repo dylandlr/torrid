@@ -332,7 +332,7 @@ void ATidePawn::PoseCitizens(float Dt)
         const double Pace=FMath::Clamp(Route.Speed/(118.*S),.77,1.16);
         // An integer number of steps on each route puts both feet on the
         // floor at the destination without scaling the stance by speed.
-        const double NaturalStride=S*(112.5+34.*(Pace-1.)+1.46*(I%4));
+        const double NaturalStride=S*(Clockwork?WinderGait::Short:1.)*(112.5+34.*(Pace-1.)+1.46*(I%4));
         const int Steps=FMath::Max(2,int32(FMath::RoundToInt(2.*RouteLength/NaturalStride)));
         const double Stride=2.*RouteLength/Steps;
         const double A=FMath::Fmod(Centre+P.Travel/Stride,1.);
