@@ -462,3 +462,9 @@
 {"id": "m9_tickets", "request_id": "01a2ac98-dbef-77f3-bd3f-6a74b1267c73", "cost": -0.04022211800000001, "state": "done", "usage": {"input_tokens": 305, "output_text_tokens": 2234, "output_image_tokens": 1120, "cost": 0.059777882}}
 {"id": "m10_folding", "request_id": "01a2ac99-61dd-7120-8baf-900459b5145c", "cost": 0.1, "state": "submitted"}
 {"id": "m10_folding", "request_id": "01a2ac99-61dd-7120-8baf-900459b5145c", "cost": -0.035752403, "state": "done", "usage": {"input_tokens": 333, "output_text_tokens": 2735, "output_image_tokens": 1120, "cost": 0.064247597}}
+{"id": "p1_city_called", "request_id": "01a2ae8d-7555-7760-bcc2-58df111eccc6", "cost": 0.14, "state": "submitted"}
+{"id": "p1_city_called", "request_id": "01a2ae8d-7555-7760-bcc2-58df111eccc6", "cost": -0.04858561400000001, "state": "done", "usage": {"input_tokens": 3854, "output_text_tokens": 2870, "output_image_tokens": 1680, "cost": 0.091414386}}
+{"id": "p1_pears_dust", "request_id": "01a2ae8e-18c6-76f0-8de4-e06f8e4dbbef", "cost": 0.14, "state": "submitted"}
+{"id": "p1_pears_dust", "request_id": "01a2ae8e-18c6-76f0-8de4-e06f8e4dbbef", "cost": -0.05189423600000001, "state": "done", "usage": {"input_tokens": 3849, "output_text_tokens": 2496, "output_image_tokens": 1680, "cost": 0.088105764}}
+{"id": "p1_dry_order", "request_id": "01a2ae8e-b8f7-7380-8b71-7301de657a7e", "cost": 0.14, "state": "submitted"}
+{"id": "p1_dry_order", "request_id": "01a2ae8e-b8f7-7380-8b71-7301de657a7e", "cost": -0.04017551900000001, "state": "done", "usage": {"input_tokens": 3835, "output_text_tokens": 3827, "output_image_tokens": 1680, "cost": 0.099824481}}
