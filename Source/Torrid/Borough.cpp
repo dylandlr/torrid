@@ -18,6 +18,7 @@ extern int32 GPlaySpeedBurst;
 extern bool GPlaySpeedReturn;
 #endif
 #include "UObject/StrongObjectPtr.h"
+#include "Async/Async.h"
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"

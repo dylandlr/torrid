@@ -546,6 +546,26 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         }
         GPlaySpeedSteps.Reset();
         if(R.Floor<0)R.Stream(false);
+        // -PlaySpeedPorter, picture runs only: watch the porter's machine from close by, with a burst of pictures as it loads.
+        // The player still walks the same route, so it loads at the same moment.
+        static const bool Porter=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedShots")) &&
+            FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedPorter"));
+        if(Porter)
+        {
+            const auto& J=R.Jobs[2];
+            R.ReviewFov=0;
+            if(J.Active && J.Root && !GPlaySpeedReturn)
+            {
+                static bool Seen=false;
+                if(!Seen && (J.Drive.Reading || J.Drive.Links.Num())){Seen=true;GPlaySpeedBurst=30;}
+                const Z Spot=J.Root->GetComponentLocation();
+                Z Side=Z(R.Here-J.Position,0.).GetSafeNormal();
+                if(Side.IsNearlyZero())Side=Z(1.,0.,0.);
+                R.ReviewEye=Spot+Side*260.+Z(0.,0.,140.);
+                R.ReviewAim=(Spot+Z(0.,0.,55.)-R.ReviewEye).Rotation();
+                R.ReviewFov=60.f;
+            }
+        }
     }
 #endif
     if(!Walked)
