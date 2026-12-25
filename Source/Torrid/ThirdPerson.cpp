@@ -468,7 +468,7 @@ namespace ThirdPerson
         auto* Edge=S.Knife.Get();
         const bool Bare=Edge&&S.Sheath.Has&&S.Worn==GFrameCounter&&S.Fits&&Showing(P);
         if(Edge&&Edge->IsVisible()!=Bare)Edge->SetVisibility(Bare);
-        if(!Aimed&&!Bare&&S.Grasp[1].Own<=0)return; // an arm on its way back from the gun is still held
+        if(!S.Fits||(!Aimed&&!Bare&&S.Grasp[1].Own<=0))return; // an arm on its way back from the gun is still held
         TArray<FTransform> Now;Whole(Body,Now);
         for(int32 Side=0;Side<2;++Side)
         {
@@ -486,7 +486,7 @@ namespace ThirdPerson
     void Refit(ATidePawn* P,UPoseableMeshComponent* Body)
     {
         FState& S=State(P);
-        if(S.Settled!=GFrameCounter||!Body)return;
+        if(!S.Fits||S.Settled!=GFrameCounter||!Body)return; // the first frame is number 0, before anything is fitted
         TArray<FTransform> Now;Whole(Body,Now);
         const auto& Right=S.Rig.Side[1];
         const FVector Moved=Now[Right.Hand].GetTranslation()-S.Grasp[1].Wrist;

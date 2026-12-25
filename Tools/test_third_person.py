@@ -327,6 +327,9 @@ struct FTransform
 };
 template<class T>struct TArray:std::vector<T>
 {
+    // The engine stops on a bad index, so this does too.
+    decltype(auto) operator[](int32 I){if(I<0||I>=Num()){std::puts("array index out of bounds");std::exit(1);}return std::vector<T>::operator[](size_t(I));}
+    decltype(auto) operator[](int32 I)const{if(I<0||I>=Num()){std::puts("array index out of bounds");std::exit(1);}return std::vector<T>::operator[](size_t(I));}
     int32 Num()const{return int32(this->size());}void Add(const T& A){this->push_back(A);}void SetNumZeroed(int32 N){this->resize(size_t(N));}void SetNum(int32 N){this->resize(size_t(N));}void Reset(){this->clear();}
     template<class F>void RemoveAll(F&& Which){std::erase_if(*this,Which);}
     template<class F>bool ContainsByPredicate(F&& Which)const{for(const T& A:*this)if(Which(A))return true;return false;}
@@ -432,6 +435,9 @@ int main()
         if(Longer)Build.Apply(Body.BoneSpaceTransforms,Mesh.Ref,.5);
         ThirdPerson::Refit(&P,&Body);
     };
+    // The game's very first frame is number 0, and the body is posed before anything has been fitted to it.
+    GFrameCounter=0;Body.BoneSpaceTransforms=Mesh.Ref.Pose;ThirdPerson::Refit(&P,&Body);ThirdPerson::Settle(&P,&Body);ThirdPerson::Refit(&P,&Body);
+    for(int I=0;I<Mesh.Ref.GetNum();++I)CHECK(Gap(Whole(I),Rest[I])<1e-6);
     // No body loaded: the key says so and nothing changes.
     PC.F2=true;Frame();CHECK(!On&&P.RiggerView==0&&P.NotifyTime>0);
     ThirdPerson::Ready(&P);Frame();CHECK(!On);
