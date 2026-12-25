@@ -96,4 +96,4 @@ dyl, 25 Dec: "keep the new dj wall versions and incorporate the color and alread
 | Tide dial | The clock on one corner house in three, and a pressure dial in place of the cast wheel on one works in three |
 | Pointed heads | First floor of every office too |
 
-Most triangles at any stop: 1.588 M with the shelves in their plain form. Near shelves add to that: a whole block of them is about 94,000, and only the shops within 28 m fill in. Today's streets carry the same kind of cost. Checked in preview only; not compiled in Unreal.
+Most triangles at any stop: 1.590 M with the shelves in their plain form. Near shelves add to that: a whole block of them is about 94,000, and only the shops within 28 m fill in. Today's streets carry the same kind of cost. Checked in preview only; not compiled in Unreal.

@@ -315,6 +315,11 @@ static void RowPane(const FLaneWall& W,const FLaneHole& O,double Deep,double Dra
     if(O.Z0<6.6)for(int S:{-1,1})W.Face(X+S*(O.X1-X-.03)-.03,X+S*(O.X1-X-.03)+.03,O.Z0,O.Z1,-Deep+.05,W.C.Wood,4);
     if(Drawn>0.)W.Face(O.X0+.05,O.X1-.05,O.Z0+(O.Z1-O.Z0)*Drawn,O.Z1,-Deep+.03,0xA8997A,5);
 }
+// A worn stone threshold. The street slopes and a porch floor doesn't, so without it the paving cuts across the step.
+static void RowSill(const FLaneWall& W,double X,double Wide,double Reveal)
+{
+    if(W.Near)W.Bar(X-Wide*.5,X+Wide*.5,-.14,.055,-Reveal,.03,0x7A6E5C,0);
+}
 // Whose shop it is: the same person as in the Directory, by the same arithmetic as TradingName.
 static FString RowOwner(const FLot& L)
 {
@@ -605,7 +610,7 @@ static void RowShop(const FLaneHouse& H)
     static constexpr uint32 Backs[]={0x1D3532,0x3A2A1C,0x3B1F1A,0x20303A,0x2E3322},Cloths[5][2]={{0x8C3B2A,0xB9A47C},{0x5F6B4E,0xA8946B},{0x4A5A60,0xB3A27E},{0x9A6B3C,0x6E3A2C},{0x7F715A,0xA08A60}};
     const uint32 Back=Backs[Id%5];const FString Word=RowTrade(L);
     for(int S:{-1,1})W.Bar(S*(A-Post*.5)-Post*.5,S*(A-Post*.5)+Post*.5,0,G,-.9,.09,H.C.Trim);
-    W.Front(-A+Post,A-Post,G,0,1.6,L.Number,Back);
+    W.Front(-A+Post,A-Post,G,0,1.6,L.Number,Back);RowSill(W,0,1.6,.95);
     for(int S:{-1,1})RowGoods(H,W,S<0?-A+Post+.06:1.02,S<0?-1.02:A-Post-.06,.63);
     const uint32 C0=Cloths[(Id/5)%5][0],C1=Cloths[(Id/5)%5][1];
     if(Id%3==0)W.Awning(-A+.35,A-.35,4.12,1.35,C0,C1,Id%7);
@@ -631,7 +636,7 @@ static void RowHome(const FLaneHouse& H)
     const double From=S>0?-A+.6:Dx+1.35,To=S>0?Dx-1.35:A-.6;const int N=To-From>3.1?2:1;
     for(int K=0;K<N;++K){const double X=From+(To-From)*(K+.5)/N;Low.Add({X-.55,X+.55,1.2,2.85});}
     W.Wall(-A,A,0,G,Low,H.C.Wall);
-    W.Door(Dx,1.2,3.05,.95,H.C.Wood,3,false,L.Number);
+    W.Door(Dx,1.2,3.05,.95,H.C.Wood,3,false,L.Number);RowSill(W,Dx,1.2,.95);
     for(int K=1;K<Low.Num();++K)W.Window(Low[K],.35,(Id+K)%3?FLaneWall::Barred:FLaneWall::Blind,(Dim?K==1+Id%(Low.Num()-1):(Id+K)%7==0)?.55:0.,K);
     TArray<FLaneHole> Holes;RowUpper(H,W,A,G,L.Floors-1,Holes,40,true);
     // The one balcony stands before the one tall window. Half the houses have the long gallery, with washing on the rail.
@@ -725,7 +730,7 @@ static void RowOffice(const FLaneHouse& H)
     const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=5.,T=RowTop(L);
     TArray<FLaneHole> Low;Low.Add({-.85,.85,0,3.5});
     for(int S:{-1,1})for(int K=0;K<(A>5.2?2:1);++K){const double X=S*(A>5.2?2.35+K*1.9:(A+1.25)*.5);Low.Add({X-.32,X+.32,1.9,3.7});}
-    W.Wall(-A,A,0,G,Low,H.C.Base,7);W.Door(0,1.7,3.5,1.15,0x23282A,2,true,L.Number);
+    W.Wall(-A,A,0,G,Low,H.C.Base,7);W.Door(0,1.7,3.5,1.15,0x23282A,2,true,L.Number);RowSill(W,0,1.7,1.15);
     for(int K=1;K<Low.Num();++K)W.Window(Low[K],.5,FLaneWall::Barred,0.,K);
     TArray<FLaneHole> Holes;RowUpper(H,W,A,G,L.Floors-1,Holes,60,true);
     W.Mould(-A,A,G-.1,{V(0,0),V(.2,.05),V(.42,.2),V(.42,.36),V(0,.46)},H.C.Trim);
@@ -750,7 +755,7 @@ static void RowCorner(const FLaneHouse& H)
         if(S==1)
         {
             TArray<FLaneHole> Low;Low.Add({-.68,.68,0,3.1});W.Wall(-A,A,0,G,Low,H.C.Wall);
-            W.Burns=(L.Row&Lit)!=0;W.Door(0,1.36,3.1,.8,Back,2,true,L.Number);
+            W.Burns=(L.Row&Lit)!=0;W.Door(0,1.36,3.1,.8,Back,2,true,L.Number);RowSill(W,0,1.36,.8);
             for(int F=0;F<L.Floors-1;++F)if(!(Mark==0 && F==1))Holes.Add({-.5,.5,G+3.6*F+.85,G+3.6*F+2.75});
             W.Wall(-A,A,G,T,Holes,H.C.Wall);for(int K=0;K<Holes.Num();++K)W.Window(Holes[K],.3,FLaneWall::Sash,K==0?.6:0.,K+80,K==0);
         }
