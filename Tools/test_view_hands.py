@@ -201,6 +201,32 @@ static void Blade()
     const auto Dot=[](const double* A,const double* B){return A[0]*B[0]+A[1]*B[1]+A[2]*B[2];};
     CHECK(std::fabs(Dot(HiltAlong,HiltAlong)-1)<.003&&std::fabs(Dot(HiltBack,HiltBack)-1)<.003&&std::fabs(Dot(HiltAlong,HiltBack))<.003);
 }
+static void Calm()
+{
+    FView V;FWalk W;W.Room[0]=W.Room[1]=9;W.Dt=1/60.;int What=Rest;double T=0;bool Quick=false;
+    // One frame. The body's own arms and the first-person ones are never both in the picture.
+    const auto Go=[&](int Frames){for(int F=0;F<Frames;++F){W.Walked+=W.Ahead*W.Dt;V.Step(W);V.Play(What,T+=W.Dt,1.6);V.Hands(W.Dt,false,Quick);if(V.Own>0)CHECK(V.Up.X<.45);if(V.Sunk())CHECK(V.Hold[0].Now.Z<RestL.Z-15&&V.Hold[1].Now.Z<RestR.Z-15);}};
+    // Without the body to look at, putting the blade away leaves the fists where they were.
+    V.Armed=false;Go(120);CHECK(!V.Eased()&&!V.Sunk()&&V.Own==0&&V.Up.X>.99);
+    V.Peace=V.Armed=true;Go(120);CHECK(V.Blade&&!V.Calm()&&V.Own==0);
+    // The hands are gone in half a second and the body's arms are back in another third.
+    V.Armed=false;int Gone=0;while(!V.Sunk()&&Gone<99){Go(1);++Gone;}CHECK(Gone>8&&Gone<36&&V.Calm()&&!V.Blade);Go(20);CHECK(V.Own==1);
+    // A walk and a run don't bring them up.
+    W.Ahead=1.5;Go(120);CHECK(V.Sunk());W.Ahead=5.96;Quick=true;for(int F=0;F<120;++F){Go(1);CHECK(V.Sunk()&&!V.Hold[0].Flow&&!V.Hold[1].Flow);}W.Ahead=0;Quick=false;Go(60);
+    // An action brings up its own hand, the seed both, and they go down again after it.
+    What=Reach;T=0;Go(40);CHECK(!V.Calm()&&V.Eased()&&!V.Sunk()&&V.Own==0&&V.Hold[1].What==Reach&&V.Hold[0].Now.Z<RestL.Z-15);
+    What=Rest;Go(60);CHECK(V.Sunk()&&V.Own>.5);
+    What=Seed;T=0;Go(60);CHECK(V.Hold[0].Flow&&V.Hold[1].Flow&&V.Own==0);What=Rest;Go(75);CHECK(V.Sunk()&&V.Own>.3);
+    // Taken out, the blade is in the hand before the hand is in sight, standing or in a run.
+    for(int Pass=0;Pass<2;++Pass)
+    {
+        W.Ahead=Pass?5.96:0;Quick=Pass==1;Go(90);V.Armed=true;
+        for(int F=0;F<60;++F){Go(1);if(V.Up.X>.1)CHECK(V.Blade);}
+        CHECK(V.Up.X>.95&&V.Own==0&&V.Hold[1].Flow==Quick&&V.Hold[1].Now.Hilt==1);V.Armed=false;
+    }
+    // Changing one's mind every few frames does no harm.
+    for(int F=0;F<40;++F){V.Armed=!V.Armed;Go(3+F%7);}V.Armed=false;Go(90);CHECK(V.Sunk()&&V.Own==1);
+}
 static void LongIdle()
 {
     // Ten minutes of standing still. Nothing jumps, nothing goes far, the fist only opens, and one hand fidgets at a time.
@@ -391,7 +417,7 @@ int main()
     CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);
     for(int D=0;D<5;++D){CHECK(Closing(D,0)==0&&Closing(D,1)==1);if(D)CHECK(Closing(0,.5)<Closing(D,.5));}
     LongIdle();
-    Tendons();Flow();Blade();SlowFist();
+    Tendons();Flow();Blade();Calm();SlowFist();
     CHECK(WorldFov(2)==75&&WorldFov(0)==67&&WorldFov(6)==91&&WorldFov(99)==91);
     std::printf("motion passed\n");
 }

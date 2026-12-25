@@ -146,7 +146,7 @@ namespace ViewHands
     // The two resting hands differ, as in Dishonored: the right forearm lies across the lower right corner with the back of the
     // hand up, the left hand is half open in the lower left. Measured from screenshots; see Docs/ViewHands.md.
     //                                X     Y     Z   Pitch  Yaw  Roll  Curl  Fist Lay
-    static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture, only before the hands first come up
+    static constexpr FArm Away   { -2.,  4.,  -9.,  -30.,   0.,  -70.,  40.}; // under the picture: before the hands first come up, and while there is nothing to fight
     static constexpr FArm RestR  {-5., -5.,  13., -25., -75.,  -145.,  72.,  1.};
     static constexpr FArm RestL  {-4.6,  0.,  8.5,    8.,  22.,   95.,  14.,  0., 1.};
     static constexpr FArm Sprint {  0.,  0.,   0.,    0.,   0.,    0.,  62.,  1., 0., 0., {}, 0., 1.}; // fists. Running says where they are
@@ -436,6 +436,19 @@ namespace ViewHands
         FIdle Idle;bool Lively=true;
 
         // Once a frame, before the eye is placed.
+        // Nothing to fight. Once the blade is put away the hands sink out of the picture and stay out, and the player's own body has the
+        // arms: they are seen by looking down. An action still brings up the hand it needs. Only where there is a blade to put away.
+        bool Peace=false;                // whether putting the blade away does that. The blade's model sets it
+        double Own=0;                    // how far the body's own arms are back from behind the player, 0 to 1. They are drawn above 0
+        bool Eased()const{return Peace&&!Armed;}
+        bool Calm()const{return Eased()&&!Owns(Action,true)&&!Owns(Action,false);}
+        // Out of sight and staying there. Only then are the first-person arms not drawn, and only then do the body's come back.
+        bool Sunk()const
+        {
+            if(!Calm()||Up.X>.02||Swap>=0||Blade)return false;
+            for(const FHold& H:Hold)if(H.What!=-1||H.Fade<1||(H.Direct&&H.Glide.Age<H.Glide.Length))return false;
+            return true;
+        }
         const FEye& Step(const FWalk& Now)
         {
             const double Dt=Clamp(Now.Dt,0,.1);
@@ -463,7 +476,9 @@ namespace ViewHands
             const double S=Age;
             Kick.Step(Action==Toll&&S>.12&&S<.24?1:0,26,.6,Dt);
             Roll.Step(Action==Slip&&S<.4?1:0,13,.75,Dt);
-            Up.Step(1,11,.78,Dt); // up from the first moment, and they stay
+            Own=Clamp(Own+(Sunk()?Dt/.3:-Dt/.14),0,1);
+            // Up from the first moment, and they stay for as long as there may be a fight. The body's arms get out of the way first.
+            if(Eased())Up.Step(0,13,.95,Dt);else if(Own<.4)Up.Step(1,11,.78,Dt);
             // Down at once, up only when the wall has been gone for a while, and slowly. Along a row of posts the hand stays down.
             for(int I=0;I<2;++I)
             {
@@ -545,6 +560,7 @@ namespace ViewHands
         {
             const bool Want=Armed&&!Owns(Action,true);
             if(Snap){Blade=Want;Swap=-1;return;}
+            if(Up.X<.05&&(Swap<0||Eased())){Blade=Want;Swap=-1;return;} // the hand is out of sight already
             if(Swap<0){if(Want!=Blade)Swap=0;return;}
             const bool Low=Swap<Dipped;
             Swap+=Dt*(!Owns(Action,true)||Action==Seed?Leisure:1); // the seed gives it the time
@@ -567,6 +583,7 @@ namespace ViewHands
         }
         void Hands(double Dt,bool Snap=false,bool Running=false)
         {
+            Running=Running&&!Eased();
             Carry(Dt,Snap);
             Tick=Dt;Cutting=Snap;Strode=Running?Strode+Dt:0;Both=Snap?Action==Seed:Clamp(Both+(Action==Seed?Dt:-Dt)/.4,0,1);
             for(int I=0;I<2;++I)

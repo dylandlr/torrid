@@ -120,27 +120,32 @@ namespace ViewHands
     };
 
     // One arm of a run. Steps counts footfalls; the right hand is furthest ahead as the left foot lands, on the even ones.
-    // The hand goes round a loop, not up and down a line: up on the outside, across at the top, down on the inside, and the wrist last of all.
+    // The shape is that of a captured runner (CMU 127_06, 4.2 m/s, 185 steps a minute) and holds for five others: the arm is a pendulum
+    // that hangs from the shoulder. The hand goes back and forth over one low arc, with its lowest point in the middle, the elbow
+    // closes as it comes up in front. Thumb up, fist drawn in towards the middle.
+    // A real runner sees next to nothing of this, so the arc is lifted and shortened until the front half of it is in the picture.
+    // The forearm stands up more than a runner's and swings less: with the shoulders where they are, the wrist would have to break otherwise.
     // Share is how far the run has got going, Rush how fast it is, 0 to 1 each.
     inline FPlace Running(double Steps,bool Right,bool Blade,double Share,double Rush)
     {
         const double M=Right?1:-1,U=Pi*(Steps+(Right?0:1)),Round=Steps*.5;
         // It lingers at the ends and hurries through the middle. No two strides carry equally far.
-        const double Own=Drift(Round*.9,Right?401:402),Far=Share*Mix(.7,1,Rush)*(1+.13*Own)*(Blade?.74:Right?.82:.88);
+        const double Own=Drift(Round*.9,Right?401:402),Far=Share*Mix(.7,1,Rush)*(1+.13*Own)*(Blade?.8:Right?.95:1);
         const double W=U-.15*std::sin(2*U)-(Blade?.12:0);
         const double Fall=Steps-std::floor(Steps); // since the last foot landed
         const double Jolt=Share*Mix(.5,1,Rush)*(Blade?1.35:1)*Smooth(Fall,0,.2)*(1-Smooth(Fall,.2,.85));
+        const double Front=std::cos(W),Arc=std::cos(2*W);
         FPlace A;
-        A.P[0]=(Right?32.2:32.6)+Far*5.8*std::cos(W+.2);
-        A.P[1]=M*((Blade?22.6:19.)-Far*(4.7*std::cos(W-1.4)+.5*std::cos(2*W-.6))+.6*Drift(Round*.7,Right?411:412));
-        A.P[2]=(Blade?-13.7:-12.)+Far*(5.5*std::cos(W+.1)+.7*std::cos(2*W-1.1))-1.15*Jolt+.5*Drift(Round*.8,Right?421:422);
-        static constexpr FTurn Left{.14970212,-.89971277,-.00120002,-.41000582},Fist{.18704413,.89191045,.00990234,.41159712},Sword{.03660058,.91641456,.02270036,.39790632};
+        A.P[0]=22.5+Far*8*Front;
+        A.P[1]=M*(17-Far*3.5*std::cos(W-.35)+.6*Drift(Round*.7,Right?411:412));
+        A.P[2]=(Blade?-12.2:-12.5)+Far*(4.2*std::cos(W+.1)+1.8*Arc)-1.15*Jolt+.5*Drift(Round*.8,Right?421:422);
         // The hand trails the forearm: it tips back while it is pulled up and falls over at the top.
-        const double Pitch=Far*(8*std::cos(W-.95)+2.5*std::cos(2*W-1.5))-2.4*Jolt,Yaw=-M*Far*6*std::cos(W-1.1),Roll=M*Far*9*std::cos(W-.7);
-        A.Q=FTurn::Tilt(Pitch,Yaw,0)*(Blade?Sword:Right?Fist:Left);
-        const double Along[3]={1,0,0},Turn=Roll;
-        double Axis[3];A.Q.Rotate(Along,Axis);for(double& V:Axis)V*=-Turn;
-        A.Q=FTurn::From(Axis)*A.Q;
+        const double Pitch=48+Far*(4*std::cos(W-.2)+5*std::cos(2*W-.5))-3*Jolt;
+        const double Yaw=-M*(24+Far*4*std::cos(W-.45));
+        // From palm up: 90 is thumb up. The fist turns a little further over, most at the back.
+        const double Roll=M*((Blade?180.:90.)-Far*10*std::cos(W-.7));
+        const double About[3]={Roll,0,0};
+        A.Q=FTurn::Tilt(Pitch,Yaw,0)*FTurn::From(About);
         return A;
     }
     // The run's fingers are not a stone: they ease as the arm swings down and squeeze as the foot lands. Degrees, 0 or less.

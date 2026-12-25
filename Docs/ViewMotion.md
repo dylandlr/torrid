@@ -40,10 +40,10 @@ eye and arms move about 15 % less in each: the eye goes up and down 2.2 cm, abou
 Built and filmed in Unreal on 25 December: with .0065, .76 m a step; in the film the street moves 1.9 times a second.
 The change to .805 m is not filmed.
 
-**The run** (`Running`). Each fist goes round a loop: up on the outside, across at the top, down on the inside. It lingers at the ends. The
-wrist trails the forearm and falls over at the top; the hand rolls; the fingers ease on the way down and squeeze at the footfall, which also
-jolts both arms. The left swings a little further than the right, and strides differ by up to 13 %. A fist with a blade
-swings four fifths as far and is jolted harder. The run builds up over four tenths of a second. The eye moves 1.7 cm.
+**The run** (`Running`). Rebuilt on 25 December 2026 from captured runners, see the last section. Each arm is a pendulum: the hand goes back
+and forth over one low arc, thumb up, fist drawn in, elbow bent, and comes up into the lower corner of the picture in turn with the other.
+It lingers at the ends. The hand with the blade swings four fifths as far and is jolted harder, and the blade lies back along the forearm.
+The run builds up over four tenths of a second. The eye moves 1.7 cm.
 
 **The seed** (`FSeed`). 1.6 s as before:
 
@@ -98,3 +98,33 @@ still leaving. Since then the palm closes a little later and the fist goes out o
 on 25 December.
 
 These numbers show smoothness, not looks. Looks were judged from frames and films.
+
+## The second study of the run, 25 December 2026
+
+dyl: "study some running running animations for first person and get them implemented".
+
+**Measured.** Six people running at 2.7 to 4.2 m/s in the CMU motion capture database (subjects 2, 9, 35, 104, 127 and 128).
+
+- The wrist travels 25 to 52 cm forwards and back over a low arc, 17 to 18 cm either way in the first harmonic. It rises 3.6 to 6.4 cm twice in a stride,
+  lowest in the middle, and 2.5 to 4 cm once. So a swing over one arc, not a loop: our first version was an ellipse with the back of the hand up.
+- The forearm swings by some 70 degrees. The elbow is tightest in front, 41 to 72 degrees between the bones, with the fist 20 to 30 degrees in towards the middle.
+- One stride differs from the next by 12 to 13 %, left from right by up to 25 %.
+- The hands stay 28 to 60 cm under the eyes. A real runner looking ahead doesn't see them.
+
+**Read.** At a sprint the shoulder goes 34 degrees forwards and 76 back (Lusby and Atwater 1983). The arms follow the trunk like weights on springs
+(Pontzer and others 2009). DICE put motion capture on the head for Mirror's Edge and dropped it, because the arms were hardly in the picture; every clip
+was then worked over by hand and the camera kept as still as it would go. On Destiny the camera shifts but doesn't turn, and the middle of the picture stays clear.
+
+**So** the arc is that of a runner (127_06: 4.2 m/s, 185 steps a minute; ours is 186), lifted and shortened until its front half is in the picture.
+The shoulders stay where the torso has them, and that decides the rest: a forearm swinging as far as a runner's would break the wrist
+(2.8 times its limit in the first try), so it stands at 48 degrees and swings by 4.
+
+| In a run, preview in Blender | Now |
+|---|---|
+| Left hand in the picture | 64 % of the time |
+| Right hand, with the blade and without | 65 %, 54 % |
+| Neither hand | never |
+| Highest point of a hand's middle knuckle, from the bottom of the picture | .59 |
+| Wrist, against its limit | 1.03 at most |
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. No capture is in this repository.

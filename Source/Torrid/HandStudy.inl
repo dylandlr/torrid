@@ -423,7 +423,7 @@ struct FViewer
             SkylightBounce=Sky;
             UE_LOG(LogTemp,Display,TEXT("FOLIO sky %.3f"),SkyStrength);
         }
-        if(!OldView&&Rigger.Active)Sword.Begin(P,Rig,Ref,Facing);
+        if(!OldView&&Rigger.Active)Sword.Begin(P,Rig,Ref,Facing,Rigger.Tailored&&Rigger.Layers.Num()>7);
         // The hands keep one lens whatever the player sets for the city, so they never stretch or shrink.
         if(!OldView&&!FParse::Param(FCommandLine::Get(),TEXT("WorldHandFov")))
         {
@@ -495,7 +495,7 @@ struct FViewer
             auto& View=ViewHands::Player();
             View.Play(Action,Seconds,Takes[Action].End());
             // A walk holds the resting pose and only bobs. The stride clip swings each hand through a third of the picture.
-            const int32 Under=ViewHands::Carried(Loco);
+            const int32 Under=View.Eased()?ViewHands::Rest:ViewHands::Carried(Loco);
             View.Hands(Dt,Check,Under==ViewHands::Run);
             Arms.Play(Pose,Action,Under,Dt,Check,[&](int32 Clip,int32 Bone){return Takes[Clip].At(Bone,Clip==0&&!Check?0.: /* its first pose only: the clip is a 3.6 s loop, the same for both hands. ViewHands::FIdle moves them */ Clip==Action?ViewHands::ClipTime(Action,Seconds):LocoAge);});
             Blend=FMath::Min(1.,Blend+double(Dt)/ViewHands::Cross);
@@ -737,8 +737,10 @@ struct FViewer
             if(P->Region&&P->RiggerGrounded)Speed=Feet;
             Full=Rigger.Located&&P->RiggerView!=0;
         }
-        Body->SetVisibility(Visible&&!Full);if(!Visible)Sword.Hide();Fill->SetVisibility(Visible&&!Full);
-        if(SkylightBounce.IsValid())SkylightBounce->SetVisibility(Visible&&!Full);
+        // With the blade put away the hands are under the picture, and the body's own arms are the ones to be seen.
+        const bool Shown=Visible&&!Full&&!ViewHands::Player().Sunk();
+        Body->SetVisibility(Shown);if(!Visible)Sword.Hide();Fill->SetVisibility(Shown);
+        if(SkylightBounce.IsValid())SkylightBounce->SetVisibility(Shown);
         if(!Visible){Seed->SetVisibility(false);Bead->SetVisibility(false);Which=0;Age=0;Blend=1;return;}
         if(Check){Test(P,Dt);return;}
         // Puts the blade away and takes it out again.
