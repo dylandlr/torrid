@@ -8,7 +8,7 @@ triple A studio level crosshairs". All three are in the game's code. The Last Dr
 `Tools/test_vey_sight.py` checks both the motion and the triangles without Unreal; `--picture FILE.png` draws every state.
 
 **Compare them in play:** the slash key goes through the three in any build but the shipping one. `-Sight=Water` or `-Sight=Mended` starts with another.
-`-SightTour=2` goes through them by itself every two seconds, for films.
+`-SightTour=2` goes through them by itself every two seconds; `Tools/sight_film.py` films it.
 
 ## The three
 
