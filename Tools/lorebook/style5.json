@@ -1,0 +1,75 @@
+{
+ "endpoint": "google/nano-banana-3/edit",
+ "defaults": {
+  "resolution": "1K",
+  "output_format": "png",
+  "thinking_level": "medium",
+  "num_images": 1
+ },
+ "items": [
+  {
+   "id": "s5_machine",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the standard. Learn how it is made, never what it shows: broad flat blade planes with broken gritty edges, each plane one decision; form turned by a change of plane, never by blending; huge dead black around it; warm scorched brown only between black and salt. Make a completely new picture with that hand. Do not repeat her face, her braid or the pose.\nOne hand, one tool, no brush: a limewashed board crusted with salt, smoked black, flooded with hot tar, and the picture drawn by pulling the black off with a steel blade three fingers wide. A form is a handful of pulls. Drag marks follow the direction of the form. At least half the picture is one unbroken black mass with nothing in it. Light falls from one place only and makes one clear shape. Far things are fewer, larger, flatter marks, never smaller detail; windows, bricks and folds are left out unless the blade made them by skipping. One spot is described closely; everything else is only stated. No outlines, no grey middle mud over the whole surface, no scattered salt dots, no sparkles, no drips as decoration, no fine lines. One colour rule: only bare working hands carry colour, pressed on as raw wax in liver red, plum and bone. Faces stay salt and tar. Nothing else has colour.\nSubject: A tall wind-up errand-runner in a dead man's overcoat stands stooped in a stairwell, turned three-quarters away; its head is turned back over its shoulder toward us, so its smooth white porcelain face, one long crack and one round shuttered lamp for an eye, just lit, are plainly a made thing with no ears, nose or mouth. A small tired woman behind it winds the big two-ring iron key that stands straight out from between its shoulder blades, both hands on the rings, her forehead resting on its coat. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s5_crowd",
+   "aspect_ratio": "3:2",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the standard. Learn how it is made, never what it shows: broad flat blade planes with broken gritty edges, each plane one decision; form turned by a change of plane, never by blending; huge dead black around it; warm scorched brown only between black and salt. Make a completely new picture with that hand. Do not repeat her face, her braid or the pose.\nOne hand, one tool, no brush: a limewashed board crusted with salt, smoked black, flooded with hot tar, and the picture drawn by pulling the black off with a steel blade three fingers wide. A form is a handful of pulls. Drag marks follow the direction of the form. At least half the picture is one unbroken black mass with nothing in it. Light falls from one place only and makes one clear shape. Far things are fewer, larger, flatter marks, never smaller detail; windows, bricks and folds are left out unless the blade made them by skipping. One spot is described closely; everything else is only stated. No outlines, no grey middle mud over the whole surface, no scattered salt dots, no sparkles, no drips as decoration, no fine lines. No colour at all: tar black, scorch brown, salt white.\nSubject: The auction hall at the moment the light goes: some two hundred people packed on steep benches, all looking up out of the picture at the same thing. Only eight or nine faces are caught by the light, each a different particular person made of five or six pulls; the rest are the backs of heads and shoulders merging into one black mass. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s5_night",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the standard. Learn how it is made, never what it shows: broad flat blade planes with broken gritty edges, each plane one decision; form turned by a change of plane, never by blending; huge dead black around it; warm scorched brown only between black and salt. Make a completely new picture with that hand. Do not repeat her face, her braid or the pose.\nOne hand, one tool, no brush: a limewashed board crusted with salt, smoked black, flooded with hot tar, and the picture drawn by pulling the black off with a steel blade three fingers wide. A form is a handful of pulls. Drag marks follow the direction of the form. At least half the picture is one unbroken black mass with nothing in it. Light falls from one place only and makes one clear shape. Far things are fewer, larger, flatter marks, never smaller detail; windows, bricks and folds are left out unless the blade made them by skipping. One spot is described closely; everything else is only stated. No outlines, no grey middle mud over the whole surface, no scattered salt dots, no sparkles, no drips as decoration, no fine lines. No colour at all: tar black, scorch brown, salt white.\nSubject: Night in a deep dry canal street. One lamp low in a doorway throws a hard wedge of light across the cracked bed; two men carry a long covered thing between them through the wedge and do not look at it. Above, eight storeys of tenement are only black against slightly less black, with one lit window. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s5_fish",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the standard. Learn how it is made, never what it shows: broad flat blade planes with broken gritty edges, each plane one decision; form turned by a change of plane, never by blending; huge dead black around it; warm scorched brown only between black and salt. Make a completely new picture with that hand. Do not repeat her face, her braid or the pose.\nOne hand, one tool, no brush: a limewashed board crusted with salt, smoked black, flooded with hot tar, and the picture drawn by pulling the black off with a steel blade three fingers wide. A form is a handful of pulls. Drag marks follow the direction of the form. At least half the picture is one unbroken black mass with nothing in it. Light falls from one place only and makes one clear shape. Far things are fewer, larger, flatter marks, never smaller detail; windows, bricks and folds are left out unless the blade made them by skipping. One spot is described closely; everything else is only stated. No outlines, no grey middle mud over the whole surface, no scattered salt dots, no sparkles, no drips as decoration, no fine lines. No colour at all: tar black, scorch brown, salt white.\nSubject: A riveted iron tank taller than a house; through one thick round porthole hangs a pale blind fish as long as a man, no eyes, two clear swollen sacs under its jaw. A worker in a rubber apron stands with one ear pressed flat against the iron, listening. He is small, low and to one side. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s5_hands",
+   "aspect_ratio": "5:4",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the standard. Learn how it is made, never what it shows: broad flat blade planes with broken gritty edges, each plane one decision; form turned by a change of plane, never by blending; huge dead black around it; warm scorched brown only between black and salt. Make a completely new picture with that hand. Do not repeat her face, her braid or the pose.\nOne hand, one tool, no brush: a limewashed board crusted with salt, smoked black, flooded with hot tar, and the picture drawn by pulling the black off with a steel blade three fingers wide. A form is a handful of pulls. Drag marks follow the direction of the form. At least half the picture is one unbroken black mass with nothing in it. Light falls from one place only and makes one clear shape. Far things are fewer, larger, flatter marks, never smaller detail; windows, bricks and folds are left out unless the blade made them by skipping. One spot is described closely; everything else is only stated. No outlines, no grey middle mud over the whole surface, no scattered salt dots, no sparkles, no drips as decoration, no fine lines. One colour rule: only bare working hands carry colour, pressed on as raw wax in liver red, plum and bone. Faces stay salt and tar. Nothing else has colour.\nSubject: Close view of an old dyer's two hands stitching a name into the inside of a small child's cuff by lamplight. The hands fill the frame, strong, cracked, stained, exactly observed, five fingers each, the needle held just as it goes through. The cuff is the only bright shape. The letters are not readable. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s5_rinn",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the standard. Learn how it is made, never what it shows: broad flat blade planes with broken gritty edges, each plane one decision; form turned by a change of plane, never by blending; huge dead black around it; warm scorched brown only between black and salt. Make a completely new picture with that hand. Do not repeat her face, her braid or the pose.\nOne hand, one tool, no brush: a limewashed board crusted with salt, smoked black, flooded with hot tar, and the picture drawn by pulling the black off with a steel blade three fingers wide. A form is a handful of pulls. Drag marks follow the direction of the form. At least half the picture is one unbroken black mass with nothing in it. Light falls from one place only and makes one clear shape. Far things are fewer, larger, flatter marks, never smaller detail; windows, bricks and folds are left out unless the blade made them by skipping. One spot is described closely; everything else is only stated. No outlines, no grey middle mud over the whole surface, no scattered salt dots, no sparkles, no drips as decoration, no fine lines. No colour at all: tar black, scorch brown, salt white.\nSubject: State portrait of President Avel Rinn, a composed woman of about fifty with cropped hair and a long intelligent face, standing three-quarter length in a plain severe coat with one hand on a brass valve wheel as another ruler would rest it on a sword. She looks straight at us, kind and completely certain. Behind her a tall black doorway. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s5_clock",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the standard. Learn how it is made, never what it shows: broad flat blade planes with broken gritty edges, each plane one decision; form turned by a change of plane, never by blending; huge dead black around it; warm scorched brown only between black and salt. Make a completely new picture with that hand. Do not repeat her face, her braid or the pose.\nOne hand, one tool, no brush: a limewashed board crusted with salt, smoked black, flooded with hot tar, and the picture drawn by pulling the black off with a steel blade three fingers wide. A form is a handful of pulls. Drag marks follow the direction of the form. At least half the picture is one unbroken black mass with nothing in it. Light falls from one place only and makes one clear shape. Far things are fewer, larger, flatter marks, never smaller detail; windows, bricks and folds are left out unless the blade made them by skipping. One spot is described closely; everything else is only stated. No outlines, no grey middle mud over the whole surface, no scattered salt dots, no sparkles, no drips as decoration, no fine lines. No colour at all: tar black, scorch brown, salt white.\nSubject: Inside the great clock tower, looking up from the floor: a leather bellows nine storeys high hangs in the dark like a ribbed animal, half drawn in, with iron rods and one enormous pendulum. A single shaft of daylight from a louvre crosses it. A keeper on a ladder, tiny, oils a joint. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s5_flats",
+   "aspect_ratio": "21:9",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the standard. Learn how it is made, never what it shows: broad flat blade planes with broken gritty edges, each plane one decision; form turned by a change of plane, never by blending; huge dead black around it; warm scorched brown only between black and salt. Make a completely new picture with that hand. Do not repeat her face, her braid or the pose.\nOne hand, one tool, no brush: a limewashed board crusted with salt, smoked black, flooded with hot tar, and the picture drawn by pulling the black off with a steel blade three fingers wide. A form is a handful of pulls. Drag marks follow the direction of the form. At least half the picture is one unbroken black mass with nothing in it. Light falls from one place only and makes one clear shape. Far things are fewer, larger, flatter marks, never smaller detail; windows, bricks and folds are left out unless the blade made them by skipping. One spot is described closely; everything else is only stated. No outlines, no grey middle mud over the whole surface, no scattered salt dots, no sparkles, no drips as decoration, no fine lines. No colour at all: tar black, scorch brown, salt white.\nSubject: Noon on the salt flats at the edge of the retreating sea, the one bright picture of the set: bare salt fills most of the board, almost untouched, under a pale empty sky. A narrow slot of tar-black water cuts across it. A long line of people with handcarts walks along the slot, each one single vertical mark with a hard black shadow. Edge to edge, no border, no text, no signature, an original style."
+  }
+ ]
+}
