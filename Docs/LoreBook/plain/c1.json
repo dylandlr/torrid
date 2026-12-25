@@ -1,0 +1,525 @@
+{
+ "n": 1,
+ "title": "What Happened to the Rain",
+ "intro": "This is the whole story from the beginning, with the secrets left in. Vey is a city where it has not rained for seventeen years. People there believe the weather did it. The government did it, on purpose, to win a war, and has kept forty-three people in a cellar ever since in case it should need the rain back. Today the last of that rain is up for auction. The person who has to choose the winner has not been told any of this.",
+ "entries": [
+  {
+   "title": "A City Called Vey",
+   "kind": "big",
+   "text": [
+    "Vey is a steam city of 256 million people, built of brick on a hot plain beside a dying sea. It covers 6,400 square kilometres, and a wall runs round it. The old canals have dried out, and people have built homes down their sides to get out of the sun, so many streets are eight floors deep.",
+    "No rain has fallen for seventeen years. All the water is sea water, boiled at the shore and pumped inland. Anyone entitled to it gets six cups a day, a litre and a half, for drinking, cooking and washing.",
+    "The right to water is a tin cup with your name stamped in it. The Water Office issues one a week after a birth, if somebody can show papers for the child. A person with no cup has no lawful water anywhere in the city. When the rain had stopped and every last person with papers had to be counted, tinplate ran short, so the Water Office stripped the gutters off the houses. Most of Vey now drinks from its own guttering.",
+    "Clouds still come. Sea wind and chimney soot make a brown lid over the city by noon, and it is gone by dusk. Children think that is all a cloud does. They also think that pear is the name of a grey."
+   ],
+   "pic": {
+    "new": "A vast brick city seen from its wall at white noon, black tenements eight storeys deep dropping down both sides of a bone-dry canal bed that runs out to a far salt shore; strong ochre light on one side only. In the black, tiny doors, ladders and hung washing. A flat brown cloud covers the top of the sky and no rain falls.",
+    "aspect": "3:2",
+    "id": "p1_city_called"
+   },
+   "caption": "Vey at noon. The cloud will be gone by dusk."
+  },
+  {
+   "title": "Pears, Dust, Breath, Rain",
+   "kind": "big",
+   "text": [
+    "It used to rain in Vey because of a fruit tree, and the rain had to pass through people’s lungs to happen.",
+    "Under the streets there was an orchard. Pear trees stood in brick vaults, out of the heat, below shafts that let down the daylight. They carried a fine grey dust, called bloom. Warm air took the bloom up the shafts and into the houses, where people breathed it in. It did them no harm. They coughed a little on waking and smelled of fruit.",
+    "Bloom lives in a chest for one season. Then it dies out, unless more comes in from pear wood or from the breath of somebody else who has it. In a crowded city people kept each other supplied without knowing.",
+    "The rest happened overhead. The drops in Vey’s daily cloud are too small to fall, and dry up on the way down. A speck of bloom, carried up on somebody’s breath, turns those drops to ice around it. The ice grows heavy, falls, melts, and lands as rain. A wet street was the previous few mornings’ coughing, come back down.",
+    "Pear growers knew what bloom was and how to kill it. Clerks at the Gauge Office, who measured rainfall, knew when it rained and where. The government put the two together, because it wanted the rain to stop."
+   ],
+   "pic": {
+    "new": "A cutaway of one narrow house and the brick vault beneath it at dawn. Above, a woman sits up in bed coughing gently into her fist and a pale grey dust drifts from her mouth out of the open window. Below the floor, in the black, a pear tree in leaf reaches toward a square light shaft; one strong pear green.",
+    "aspect": "4:5",
+    "id": "p1_pears_dust"
+   },
+   "caption": "The orchard, the shaft, the sleeper and the window."
+  },
+  {
+   "title": "The Headwater War",
+   "kind": "big",
+   "text": [
+    "The Headwater War was fought between Vey and the Sarn League, the hill towns that owned the springs of Vey’s river. It ran for eight years and ended eleven years ago. Vey won by drying out the League, and dried itself out in the process.",
+    "Twenty years ago the League doubled its charge for the river, then shut it. The minister responsible in Vey, Josse Arden, reasoned that springs are only last year’s rain. Stop the rain, and in a few seasons the League would beg. Vey had stills on the coast that made drinking water out of the sea, so it could wait longer.",
+    "Then he dealt with the League’s wells. Eighteen years ago four hundred Dryhands went up the hill road under a truce flag. Dryhands are wind-up errand servants with blank china heads. Officially they were inspecting the water. They stood in the queues at the town wells and dropped in bluestone, a poison for bloom. A Dryhand drinks nothing, so no one thought to ask one to taste first. Hill people still test a tap with a wooden spoon and look for blue.",
+    "The springs sank. The cold came next. Under those towns lay pools of old salt water that still held heat, and Vey had found a way to draw it off for its boilers; what it left behind froze. At Sarn Cross the town well turned to ice in August. The townspeople came out with picks to break the ice. Vey’s soldiers fired on them. After that came the white flag, and the river, which by then had no water in it."
+   ],
+   "pic": {
+    "reuse": "c2_queue"
+   },
+   "caption": "A Dryhand in the queue at Sarn Cross, holding somebody’s baby."
+  },
+  {
+   "title": "The Dry Order",
+   "kind": "big",
+   "text": [
+    "The Dry Order is the law that stopped the rain. Arden signed it nineteen years ago and it is still in force.",
+    "It let harbour brine into the pear orchard, which killed the trees where they stood. It also put bluestone into every pipe in the city, to kill the bloom people already carried. Bluestone is the blue copper salt that growers paint on fruit. The dose is one grain to the bucket, two and a half tons a day for the whole of Vey. Schoolchildren get a blue lozenge as well.",
+    "The public was told that the bluestone was for worms and that a drought was coming by itself. The government even sold insurance against it. A Dry Loan certificate cost 25 silver, and paid 3 coppers for every quarter of the year in which no rain fell. The money bought the war.",
+    "There have now been sixty-eight dry quarters. A family with one certificate has had 204 coppers back on the 300 it spent, and needs eight more years without rain to break even. The city has water for about three.",
+    "Arden meant the order to last two years. Every year since he retired he has written to the government asking for it to be ended. The letters are filed under Weather, the heading for things nobody wants to explain."
+   ],
+   "pic": {
+    "new": "Close view of a worn hand holding one small bright bluestone crystal over a plain iron bucket of clear water; a thread of strong blue is already sinking from it. Lamplight from the left. In the black behind stand many more buckets in a row, waiting.",
+    "aspect": "1:1",
+    "id": "p1_dry_order"
+   },
+   "caption": "One grain to the bucket."
+  },
+  {
+   "title": "The Last Wet Boat",
+   "kind": "small",
+   "text": [
+    "Before the drought Vey got about by ferry, at 2 coppers a crossing. The ticket was a small brass horse with one leg filed short, so you could find the homeward end with your thumb.",
+    "One ferry, the Little Mercy, was built of pear wood, and her regular passengers caught bloom from the hull. A drink came with the fare. It was rain off her red canopy, so on board they never touched the dosed water. While the rest of the city was being cured, forty-odd people went on coughing.",
+    "In her last month it rained on the Mercy and nowhere else. An umbrella stall on Pilots’ Row did well out of it, until a gentleman from the Gauge Office came to ask which boat the umbrellas were for."
+   ],
+   "pic": {
+    "reuse": "c2_noonboat"
+   },
+   "caption": "The Little Mercy in her last month."
+  },
+  {
+   "title": "The Day of the Mercy",
+   "kind": "big",
+   "text": [
+    "Seventeen years ago, on the 21st of the month, the government stole the Little Mercy with everyone aboard. It wanted the passengers.",
+    "A clerk at the Gauge Office, Ada Pell, had been asked how the rain could be got back once the war was won. She had shut people with bloom in closed rooms and counted. With twelve the bloom dies. It dies with twenty-six. With forty it holds, because there are enough of them to keep breathing it back into one another. Her answer was to keep at least forty undosed people together in one closed place. The Mercy was the last such place, and she was licensed for forty-four.",
+    "The noon boat left with forty-four names on its roll, crew included, one of them a child of six. It was raining hard on her, as usual. Her pilot, Hessa Reed, steered for the lamp on the landing. The lamp was a false one. It drew the boat into a culvert, a brick tunnel under the great clock in Bell Street, and Hessa knew only when she saw brick where there should have been a pear tree.",
+    "In the last few seconds the child, who was Hessa’s own, went over the rail. Whether it fell or she threw it, only Hessa could say, and she will not.",
+    "The roll clerk at the landing, a woman named Iona, pulled the child out and was bitten on the wrist for it. Then the cloud that had followed the Mercy burst over the roofs, two inches in a day, and people ran into the road and danced. It was the last rain Vey has had."
+   ],
+   "pic": {
+    "new": "A small wooden steam ferry with a red canopy, crowded, sliding bow first into the black mouth of a brick tunnel at the foot of an enormous clock tower, under hard falling rain. One false yellow lamp hangs inside the arch. At her stern rail a woman pilot’s arm is stretched out over the side; a clerk on the landing hauls a small child out of the water. Strong red canopy, everything in the tunnel black.",
+    "aspect": "3:2",
+    "id": "p1_day_of"
+   },
+   "caption": "The lamp had been moved."
+  },
+  {
+   "title": "Forty-Three Certificates",
+   "kind": "small",
+   "text": [
+    "At supper Iona was told that a lock had failed and the ferry had sunk with all hands. Her live witness was now a difficulty. A wreck with a survivor goes to an inquiry, and no pension is paid until the inquiry closes.",
+    "She had already left the child at an orphanage. She drew a purple line through its name on the roll and signed forty-three certificates of drowning, so that forty-three households could eat. She kept one thing back. The child had been coughing, which meant it still carried bloom. The people on the certificates were alive, under the street she walked home by."
+   ],
+   "pic": {
+    "reuse": "c3_supper"
+   },
+   "caption": "Iona’s table, the evening of the 21st."
+  },
+  {
+   "title": "Under the Clock",
+   "kind": "big",
+   "text": [
+    "The great clock in Bell Street is a bellows, nine storeys high, built to push fresh air through the pear orchard. Beneath it is a brick dock. The Little Mercy stands there on wooden blocks, with bunks under her canopy and wet sheets hung round her, since bloom likes the damp. Forty-three people live on her.",
+    "Their work is to keep bloom alive by breathing it. The bellows are driven by forty-four wooden treads. On every quarter-hour, day and night, a shift climbs on and treads for four minutes, and the hard breathing brings the bloom up. Steam could do the job, but steam kills bloom. Forty-three of the treads are worn hollow. Nobody has ever used the other one.",
+    "Upstairs, all that anyone noticed was a draught. On the quarter a wind ran up Bell Street towards the clock, slamming doors and taking hats. That was the clock drawing breath. Nine days ago the wind stopped, and hardly anyone has asked why.",
+    "Nineteen of the forty-three came with the boat. The other twenty-four passengers have died. The Orchard Office, which runs the dock, filled each empty tread with a child who had no papers. They were easy to find. A blue ring chalked on a doorpost looks like a street game, and it means that someone in the house has no cup and will not be missed. Those children are grown now. They have bunks and dinners, and the staff call them stock."
+   ],
+   "pic": {
+    "new": "A small wooden ferry with a red canopy standing dry on timber blocks inside a black brick vault, seen from the side, its deck fitted with narrow bunks and wet white sheets hung all round it. One lamp under the canopy makes the red glow. A few worn people in nightshirts sit on the bunks with bare feet hanging. In the black above, the underside of a huge leather bellows.",
+    "aspect": "3:2",
+    "id": "p1_under_the"
+   },
+   "caption": "Home to forty-three. The sheets are changed nightly."
+  },
+  {
+   "title": "Why Nobody Leaves",
+   "kind": "big",
+   "text": [
+    "The dock door opens from the inside. The passengers stay because their deaths are worth money to their families.",
+    "The household of a drowned person gets 4 coppers a day. It is the wage for the work, though the families think it is a pension. If the dead come home the pension stops, and every copper paid has to be given back. Today that is 24,820 coppers, seven and a half years of a docker’s pay.",
+    "It has been tried. On the ninth night the fare keeper, Odo Linn, walked home barefoot with the ferry’s takings. His wife Berrin wrote to the pensions tribunal, overjoyed, to say there had been a mistake. The tribunal refused her the pension and called him a thief. He had already gone back. Anyone missing is replaced from a list, and the next name on it was his son Sef, who was ten. He has never told anybody that was the reason.",
+    "Every autumn the passengers vote on whether to go on for another year. The first time, Arden came down in person and asked for a single season. One year it passed by one vote.",
+    "The workers taken as children have no pension to lose and no vote. Each was given a cup with a name on it, the first they ever owned, and told that it does not count upstairs. It does. Tamsin Ruck, the head pruner who runs the dock, registered the cups and draws the water on them herself."
+   ],
+   "pic": {
+    "reuse": "c3_pension"
+   },
+   "caption": "Above, the widows are paid. Below, the drowned earn it."
+  },
+  {
+   "title": "Vespers and the Beds",
+   "kind": "big",
+   "text": [
+    "Vespers is government steam, and it runs the city. A vespers boiler gets a thousand times more out of a pound of coal than an ordinary one. The extra heat comes from the brine beds, pools of salt water that an old sea left underground with its warmth still in them.",
+    "What joins a bed to a boiler is a fish, and nobody in Vey knows why it works, only that it does. The choir shad is long, pale and blind. One that hatches in the spring above a bed stays linked to that bed for life, at any distance. A boiler tuned to that fish gets that bed’s heat.",
+    "The rest is known only as a set of rules. One live fish joins one boiler to one bed. The tuning is done with a reed, a thin strip of steel filed to the fish’s note. Heat that arrives in the boiler has left the bed, so the rock down there grows frost. A fish is worn out in thirty days. A keeper sits beside each tank, and within minutes her heart is beating in time with the fish. When the fish is changed, her heart misses once.",
+    "Vey built its first such engine in secret thirteen years ago, with fish from the League’s springs. That was how it warmed itself from under its enemy’s feet, and why the well at Sarn Cross froze. After the peace it opened the beds beneath its own streets. Eight years ago the public was shown a tram driven straight up the city wall.",
+    "A bed gives up its heat once. There were thirty and seven are left, about three years’ worth. When they are cold the stills and the pumps stop, and the coal that used to do the work has all been mined.",
+    "The beds are also why no one in office will let the rain back. The dead orchard’s roots lead down into them like open pipes. A little rain would run in and ruin the beds years before there was enough to drink."
+   ],
+   "facts": [
+    [
+     "Boilers",
+     "2,200"
+    ],
+    [
+     "Fish to each",
+     "three, in turn"
+    ],
+    [
+     "Beds left",
+     "seven of thirty"
+    ]
+   ],
+   "pic": {
+    "reuse": "c2_stair"
+   },
+   "caption": "A keeper to every tank, a hand to every heart."
+  },
+  {
+   "title": "How a Cup of Water Is Made",
+   "kind": "small",
+   "text": [
+    "Sea water comes in at the Salt Apron, the white shore at the city’s edge. It is black, cold and too bitter to swallow. The sea stills, long sheds of vespers boilers, turn it to steam, and the steam cools in pipes and drips out clean. A wooden wheel at the outfall of each still drops in the bluestone, one grain to the bucket. The men who fill its hopper have hands blue to the wrist. Then the pumps send the water inland. At the far side of Vey people drink what was sea four days ago.",
+    "It ends at a street tap with a guard and a tally board. You hold out your cup, the guard reads the name and marks a stroke, and you get a level cupful. The usual cheat is his thumb. Held inside the cup, a large one is worth a mouthful, and he sells the mouthfuls after hours."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "What It Costs to Live",
+   "kind": "table",
+   "text": [
+    "There are 12 coppers to a silver. A docker with a wife and two children earns 63 coppers a week if he works all seven days. Water takes 28 and one room takes 10. A widow with one child has a pension of 28. After water and rent she can buy four loaves."
+   ],
+   "table": [
+    [
+     "What",
+     "Price"
+    ],
+    [
+     "Water, one name, one day",
+     "1 copper"
+    ],
+    [
+     "One cup, black market",
+     "1 copper"
+    ],
+    [
+     "Loaf of bread",
+     "1 copper"
+    ],
+    [
+     "Room, a week",
+     "10 coppers"
+    ],
+    [
+     "Docker’s pay, a day",
+     "9 coppers"
+    ],
+    [
+     "Lost fingertip, paid to the worker",
+     "4 silver"
+    ],
+    [
+     "Dry Loan certificate",
+     "25 silver"
+    ],
+    [
+     "Forged cup with a name on it",
+     "20 silver"
+    ],
+    [
+     "Live choir shad",
+     "90 silver"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "Who Owns the Valves",
+   "kind": "small",
+   "text": [
+    "Whoever holds a valve decides who drinks. The president holds most of the street valves in Vey, and nearly all of those in the poor districts. She owns them personally and got them cheaply. Avel Rinn, 64, took office five years ago and was handed a folder with the whole story in it: the bluestone, the dock, the number of beds. She started none of it. She has kept all of it going.",
+    "Water is charged by the day, and a household that cannot pay falls into arrears. By two years ago there were millions of these small debts, secured on the pipes themselves, and nobody expected to collect them. Rinn bought them, district by district, and the valves came with the debts. A widow in Kettle Mile who owes 6 coppers has a part in this. Her debt, added to her neighbours’, lets the president shut off most streets in Vey with a note."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "What the City Believes",
+   "kind": "table",
+   "text": [
+    "A well-read shopkeeper in Vey would tell you the left-hand column."
+   ],
+   "table": [
+    [
+     "What people are told",
+     "What is so"
+    ],
+    [
+     "The drought is natural",
+     "It was ordered, and is topped up daily"
+    ],
+    [
+     "Bluestone is for worms",
+     "It kills the dust that makes rain"
+    ],
+    [
+     "The Mercy sank with forty-three",
+     "She is in a dock under Bell Street"
+    ],
+    [
+     "Odo Linn ran off with the fares",
+     "He came home, and went back for his son"
+    ],
+    [
+     "The child was late and missed the boat",
+     "The child was aboard, and is now 23"
+    ],
+    [
+     "Vespers will last for ever",
+     "About three years"
+    ]
+   ],
+   "pic": {
+    "reuse": "c0_bronze"
+   },
+   "caption": "The memorial ferry. A rigger cleans the fare keeper’s face."
+  },
+  {
+   "title": "The Years in Order",
+   "kind": "table",
+   "text": [
+    "Counted back from the day of the sale."
+   ],
+   "table": [
+    [
+     "Years ago",
+     "What happened"
+    ],
+    [
+     "20",
+     "The Sarn League shuts the river."
+    ],
+    [
+     "19",
+     "War. The Dry Order. Bluestone in the taps, brine in the orchard."
+    ],
+    [
+     "18",
+     "Four hundred Dryhands poison the League’s wells."
+    ],
+    [
+     "17",
+     "The last rain. The Mercy is taken."
+    ],
+    [
+     "13",
+     "The first vespers engine, in secret, on the League’s heat."
+    ],
+    [
+     "11",
+     "The League surrenders. Vey starts on the beds under itself."
+    ],
+    [
+     "8",
+     "A tram climbs the wall. The public meets vespers."
+    ],
+    [
+     "5",
+     "Rinn becomes president and is handed the folder."
+    ],
+    [
+     "2",
+     "Rinn buys the water debts."
+    ],
+    [
+     "Today",
+     "The sale, under an eclipse."
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Last Rain for Sale",
+   "kind": "big",
+   "text": [
+    "The rain that fell on the day the Mercy was taken was saved. It drained off the roofs into the emergency basin, a sealed tank seven floors under Bell Street. The gauge reads 10,000 tons. It is the only water lawfully for sale without bluestone in it, and today it goes in one lot.",
+    "The Charity Hospital wants it for 2,200 fever patients, whose kidneys cannot clear bluestone. It would nurse them for ninety days. The growers of the Low Gardens want to flood ten hectares of seed beds, once, because seed soaked in dosed water will not sprout.",
+    "The gauge is wrong. The dock has been drinking from the tank for seventeen years, and more than a thousand tons are gone. To keep the float up, clerks have sunk kerbstones, cracked bells and about nine hundred dead people who had no papers, sewn in tarred canvas. The hospital has not been told.",
+    "The catalogue calls the lot “one rain, entire, with its seed and stock”. Lawyers for both sides asked about the last word and were told it was an old form. The seed is bloom. The stock is the forty-three.",
+    "The lot comes with a trial. For one hour, from the moment the sun is covered, the forty-three will try to make it rain on one district. That hour is what President Rinn is after. If it works, she means to build ninety windowless houses along the wall and shut forty-four people in each, 3,960 in all, before the beds run out. The first will come from Net Wharf, where families are filling in a form for what they are told is a move to safety.",
+    "Nine days ago Tamsin Ruck began starving and overworking the forty-three, because exhausted people breathe out more dust. She took away their blankets, halved the broth, doubled the treading and has kept the lamps burning day and night. The top of the clock was shut to save their breath for the trial. Growers do the same to a pear tree: cut a ring in its bark, and it thinks it is dying and gives its heaviest crop. They call it ringing. Ruck expects six of the forty-three to live through next winter. She told Rinn, who asked only whether it would affect the result."
+   ],
+   "facts": [
+    [
+     "Lot",
+     "10,000 tons, on paper"
+    ],
+    [
+     "Hospital’s bid",
+     "600,000 silver"
+    ],
+    [
+     "Growers’ bid",
+     "7,200,000 coppers"
+    ]
+   ],
+   "pic": {
+    "reuse": "c0_weighing"
+   },
+   "caption": "The hall on the third night. Copper left, silver right."
+  },
+  {
+   "title": "The Tie and the Vote",
+   "kind": "big",
+   "text": [
+    "The auction was fixed to end in a tie, because a tie can be settled only by one living person signing for the lot. President Rinn wants that signature. In Vey whatever has been openly sold and signed for is lawfully owned, and nobody has ever had lawful title to the forty-three.",
+    "The loans came first. On Rinn’s orders the Relief Bank lent the hospital and the growers exactly what each was short, so that their bids were worth the same.",
+    "Next came the weighing. The Exchange, Vey’s auction house, weighs its bids on an iron beam. The hospital bid in silver and the growers in copper. A silver is worth 12 coppers, so the beam is cut twelve to one, and equal bids hang level. After three days of loading, the pans hung level at ten to nine last night. The summons saying so had been printed two days before the weighing began.",
+    "A tie brings in an old law. It was written 140 years ago by a pear grafter named Annic Sorrel, and the summons prints it like this: “When two claim the wet, the last hand upon it shall say where it goes.”",
+    "A hand is a name on the roll of the boat the rain came by. That boat was the Mercy, and her roll had forty-four names. Forty-three are legally dead, and the dead cannot sign. The forty-fourth has a purple line through it but can still be read, so it counts. It belongs to an orphan called Horse, who must decide freely, since a forced signature cancels the sale.",
+    "The choice is made at the orrery, a giant brass model of the planets that also works the sluices of the basin. It has four handles. The summons mentions the first two."
+   ],
+   "pic": {
+    "new": "Close view of a huge iron balance beam seen from below, perfectly level, crossing the whole board; from its left end hangs a broad pan heaped with copper coins, from its right a small pan of bright silver. Hard light from one high window. In the black beneath, hundreds of tiny upturned hats. One strong copper red.",
+    "aspect": "16:9",
+    "id": "p1_tie_and"
+   },
+   "caption": "Level, as ordered.",
+   "table": [
+    [
+     "Handle",
+     "Who gets the water",
+     "What happens to the forty-three"
+    ],
+    [
+     "High",
+     "The hospital, for its fever patients",
+     "They stay under the clock and the hospital owns them"
+    ],
+    [
+     "Low",
+     "The growers, for their seed beds",
+     "They stay under the clock and the growers own them"
+    ],
+    [
+     "Third, labelled this month",
+     "Half floods the dock and is spoiled by salt. One of the two bidders gets the rest",
+     "The ferry floats up to her old landing with everyone aboard"
+    ],
+    [
+     "Fourth, green with age",
+     "The drowned orchard, to grow the last live pear seed. Nobody drinks it, and rain returns in the ninth winter",
+     "The terms of sale do not say"
+    ]
+   ]
+  },
+  {
+   "title": "The Child Called Horse",
+   "kind": "big",
+   "text": [
+    "The last hand upon the water belongs to Horse, who is 23. Horse is the child who went over the rail, and the person you play.",
+    "Iona left the child at The Open Door, an orphanage in Salt Court, at ten past two on the day of the Mercy. She said she would be back at six and did not come. The child had a tarred coat and a brass ferry ticket shaped like a horse, so the orphanage used that for a name. Every Friday 28 coppers came in an envelope with no sender. It was Hessa’s pension, which Iona drew and passed on. Horse never found out who sent it.",
+    "Horse is sure of three things: the bite, the coat and the ticket. The rest has been supplied by other people. Every year schoolchildren act a play about the lucky child who missed the boat, and a man at the Black Iris music hall earns his living pretending to be that child. Horse wrote his answers for him.",
+    "The brass moths that Vey takes for pests are government instruments, and they settle on people who still carry bloom. After seventeen years of dosed water they still settle on Horse. Nobody can explain it.",
+    "Hessa is 48 and alive. Yesterday Iona looked down the terrestrial lens, a great telescope said to show the ferry’s grave, and a grey eye with a brown wedge in it blinked at her. She has not told Horse."
+   ],
+   "pic": {
+    "reuse": "c0_horse"
+   },
+   "caption": "Horse at sixteen, leaving The Open Door. The moths came too."
+  },
+  {
+   "title": "Words You Will Need",
+   "kind": "table",
+   "text": [
+    "The first eleven turn up all through this book. The last five are how people in Vey talk."
+   ],
+   "table": [
+    [
+     "Word",
+     "Meaning"
+    ],
+    [
+     "Bloom",
+     "The grey dust from pear trees that lives in people’s chests and makes rain"
+    ],
+    [
+     "Bluestone",
+     "The blue copper salt put in the water to kill bloom"
+    ],
+    [
+     "Vespers",
+     "Government steam, heated from the brine beds"
+    ],
+    [
+     "Brine bed",
+     "A buried pool of old salt water that still holds heat, which it gives up once"
+    ],
+    [
+     "Choir shad",
+     "The blind fish that links a brine bed to a boiler"
+    ],
+    [
+     "Dryhand",
+     "A wind-up errand servant with a blank china head"
+    ],
+    [
+     "Cup",
+     "A tin cup with your name in it. It is your right to water, and holds a quarter of a litre"
+    ],
+    [
+     "Paperless",
+     "Having no papers, so no cup and no lawful water"
+    ],
+    [
+     "The dock",
+     "The brick vault under the great clock where the forty-three are kept"
+    ],
+    [
+     "The Institute",
+     "The Institute of Dry Medicine, at the shore, which does the government’s experiments"
+    ],
+    [
+     "The Undertow",
+     "The black market, held at night in the old ferry tunnels under Pilots’ Row"
+    ],
+    [
+     "Lapsed",
+     "Dead, on a pension form"
+    ],
+    [
+     "Stock",
+     "People, when they are being sold"
+    ],
+    [
+     "Sweet",
+     "Of water: free of bluestone"
+    ],
+    [
+     "Dressed",
+     "Of water: dosed with bluestone"
+    ],
+    [
+     "To Linn it",
+     "To come home and ruin everyone, as Odo Linn did"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Morning of the Sale",
+   "kind": "big",
+   "text": [
+    "It is the middle of March. At twenty to seven a court messenger named Brill finds Horse coming off a night’s work and hands over the summons. It says that the pans hang level, that the last hand is wanted at the Exchange, and that the business will be over by six.",
+    "At the Charity Hospital Dr. Mara has 212 patients in 200 beds. In Dyers’ Close a woman named Iri Vale has fifteen children to hide who all drink on one dead baby’s cup, and there is a blue ring on her doorpost.",
+    "Families are walking out to the dry canal with buckets. They turn them over and sit on them, and pass round squares of dark glass to watch the eclipse through. One old woman has set hers the right way up.",
+    "In Bell Street the shopkeepers have propped their doors open. With no wind on the quarter there is nothing to slam them. Horse has put on the old tarred coat, hung the brass horse round their neck on a string, and is walking to the Exchange.",
+    "The wind is off the sea. There will be cloud by noon."
+   ],
+   "pic": {
+    "reuse": "c8_buckets"
+   },
+   "caption": "Buckets make good seats. Hers is the only one waiting."
+  }
+ ]
+}

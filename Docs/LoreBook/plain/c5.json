@@ -1,0 +1,560 @@
+{
+ "n": 5,
+ "title": "The Experiments",
+ "intro": "Vey is a dry steam city of 256 million people, where water is rationed by the cup. Its government stopped the rain nineteen years ago to win a war, and has been studying the consequences ever since. This chapter goes through the state’s experiments in the order they were made. Every one of them had a sensible purpose, and most of them worked. The people who took part were usually asked, and were always thanked. Where one of them is still alive, you will be told where to find them.",
+ "entries": [
+  {
+   "title": "The White Still",
+   "kind": "big",
+   "text": [
+    "The Institute of Dry Medicine stands among the salt pans at the Salt Apron, on the harbour edge of Vey, six floors high and painted white against the heat. It was founded nineteen years ago to answer one question about drinking water. It now does all the state’s research, with a staff of 340. The district calls it the White Still.",
+    "It never has to look for subjects. Water in Vey is rationed at six cups a day, and nobody may draw it without a stamped cup bearing their name. The Institute pays its volunteers two extra cups a day. Anyone without papers who finishes ninety days gets a cup with a name on it, and the taps honour it. The queue starts at four in the morning.",
+    "The director is Dr. Lucan Hale, 58, who holds doors for people and remembers what their children are called. He believes that a result pays for whatever was spent getting it. So a trial without a result would be a crime, and he has never allowed one to end that way.",
+    "The windows facing the city are bricked up. Visitors are told this is for the glare. In the early trials the volunteers counted the night trams, worked out how long they had been inside, and asked to go home."
+   ],
+   "table": [
+    [
+     "Floor",
+     "What is done there"
+    ],
+    [
+     "First",
+     "Counter, scales, suit workshop, live fish"
+    ],
+    [
+     "Second",
+     "Water: what is in it and how little will do"
+    ],
+    [
+     "Third",
+     "Breath"
+    ],
+    [
+     "Fourth",
+     "The closed ward"
+    ],
+    [
+     "Fifth",
+     "Reeds, hearing and words"
+    ],
+    [
+     "Sixth",
+     "Dr. Hale, the files, and trays on the roof for catching rain"
+    ]
+   ],
+   "pic": {
+    "new": "A tall plain white six-storey building alone on glaring salt flats, seen from the city side, every window on this face bricked up; along its foot a long thin black queue of ordinary people. Strong colour: hard white against a burnt ochre sky. In the black: the near salt pans and the backs of the queue.",
+    "aspect": "4:5",
+    "id": "p5_white_still"
+   },
+   "caption": "The city side. The queue is there before the staff."
+  },
+  {
+   "title": "How Much Blue",
+   "kind": "big",
+   "text": [
+    "Rain in Vey used to be started by people. A grey dust called bloom came up from the pear orchard under the city, settled harmlessly in their chests, and went up on their breath into the clouds, where it made the drops freeze and fall. Nineteen years ago the minister, Josse Arden, wanted the rain stopped, to dry up an enemy’s rivers. Growers kill bloom with bluestone, a copper salt. The Institute was founded to find out how much of it a city could drink.",
+    "A hundred and fifty volunteers lived on the second floor, thirty to a table, each table with its own strength of water. They were told it was a cure for worms, and later so was everyone else. One grain to the bucket was chosen because it was the most that nobody noticed.",
+    "The report said that one adult in four thousand would be unable to pass the copper out again and would sicken in the kidneys. It called this negligible. The city had 256 million people. In the margin of the file copy somebody has done the division in pencil: 64,000."
+   ],
+   "table": [
+    [
+     "Grains to the bucket",
+     "Bloom",
+     "Drinkers"
+    ],
+    [
+     "Half",
+     "Dead in two seasons",
+     "Well"
+    ],
+    [
+     "One",
+     "Dead in one season",
+     "Well, bar one in 4,000"
+    ],
+    [
+     "Two",
+     "Dead in a month",
+     "Well, and suspicious"
+    ],
+    [
+     "Three",
+     "Dead in a fortnight",
+     "Vomiting"
+    ],
+    [
+     "Six",
+     "Not recorded",
+     "Trial closed on the fifth day"
+    ]
+   ],
+   "pic": {
+    "new": "A long institutional room: five long tables, thirty ordinary worn people at each, all lifting the same tin cup, seen from one end of the nearest table. On the nearest table the water jugs are pale; on each table farther back the jugs are bluer, and on the last people have their heads down on their arms. A clerk stands with a slate. One strong bluestone blue. The ceiling black.",
+    "aspect": "3:2",
+    "id": "p5_much_blue"
+   },
+   "caption": "Thirty to a table. The farthest table went home on the fifth day."
+  },
+  {
+   "title": "Why It Tastes of Pears",
+   "kind": "small",
+   "text": [
+    "Schoolchildren get an extra dose of bluestone in a blue lozenge. The first batch was plain, and caretakers found it behind the radiators. The Institute tried thirteen flavours, and pear won easily. The real orchard was being drowned in brine that same month, so the flavour is made from vinegar and the oily dregs of distilled spirits.",
+    "Few people in Vey under twenty-five have seen a pear. A child given clean water with a trace of the orchard in it will usually say that it tastes of school."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Sixth Cup",
+   "kind": "big",
+   "text": [
+    "The ration of six cups, a litre and a half, was set eighteen years ago. The Institute put 240 dockers in four sheds to shift the same sacks back and forth on four, five, six and eight cups a day. The shed on eight did a full day’s work and the shed on six did nearly as much. On four, men began falling ill in the fifth week. Then the men on six were told that the others were getting five, and they matched the eight-cup shed sack for sack. The city adopted six cups, and a poster saying that the enemy got five.",
+    "Both trials were sound. The mistake lies between them. Everybody in the bluestone trial had been drinking eight cups. A kidney that can wash the blue out on eight cannot always do it on six, and what stays in builds up for years. Dr. Hale put the two reports side by side twelve years ago and found that the true number falling ill was four times the printed one, about a quarter of a million a year.",
+    "Many of them are in the fever wards, where a fever that a sound kidney would get over finishes a spoiled one. The Charity Hospital is bidding at today’s sale for the last water without bluestone because its patients cannot live on any other kind. The doctors know that the blue is killing them. They don’t know that it was weighed out for people who drank more.",
+    "Percy Lowe, 61, was in the four-cup shed and got a medal for it. He is now in bed 140 of the hospital’s fever ward, and both his kidneys have failed."
+   ],
+   "facts": [
+    [
+     "Aim",
+     "The least water a worker needs"
+    ],
+    [
+     "Subjects",
+     "240 dockers, 90 days"
+    ],
+    [
+     "Result",
+     "Six cups, if someone else has five"
+    ],
+    [
+     "Cost",
+     "About 256,000 ill a year"
+    ]
+   ],
+   "pic": {
+    "new": "Two sheds side by side in cutaway, a wall between them. In each a line of worn dockers carries sacks from left to right under one hanging lamp. In the left shed they stride; in the right shed one man has knelt down under his sack and another stands leaning on the wall. A row of tin cups hangs on each wall. The sacks and floor are one strong mustard yellow. Black roof.",
+    "aspect": "3:2",
+    "id": "p5_sixth_cup"
+   },
+   "caption": "The same sacks went back the other way at night."
+  },
+  {
+   "title": "Forty",
+   "kind": "big",
+   "text": [
+    "The most important number in Vey was found seventeen years ago by a gauge clerk called Ada Pell. The minister’s office had asked her how the rain could be got back once the war was over. Her idea was to keep a few people off the blue water and shut them up together, so that they went on giving the bloom to one another. She needed to know how many.",
+    "She used four closed places: a lodging house with 12 people in it, a ropewalk with 26, a choir in a loft, 38, and a prison ship called the Patience, 41. All had clean water from harvest to spring. By then the first two had stopped coughing. Three of the choir still coughed. On the prison ship every man did.",
+    "She had asked everyone’s consent, convicts included. But two of the convicts were due for release in November, which would have left thirty-nine. Her assistant, who carried in the meals and counted the coughs, went to see the governor on his own account, and the two were kept until April. One of them, Jonah Firth, was to have been married that November. He sells bootlaces at Freight Cut and lives alone.",
+    "Ada Pell wrote that forty would hold, that forty-four would be safer, that two years was the limit, and that people must be asked first. The same week she was posted to the Institute’s grinding room, where bluestone is milled. That powder settles in the chest too, and it stays there. She was dead in three years.",
+    "Her assistant was Lucan Hale. He published the number as his own and was made director. It is called Hale’s Forty. He left out the two years, and the asking, as opinion."
+   ],
+   "pic": {
+    "new": "The low lower deck of an old prison ship in winter: a long row of ordinary worn men in hammocks, all coughing white breath at once, while one tidy man of forty with a notebook stands among them counting. Light from a single hatch above. Strong colour: pear grey-green breath. In the black: the ship’s ribs and more hammocks.",
+    "aspect": "3:2",
+    "id": "p5_forty"
+   },
+   "caption": "The Patience. Two of these men should have gone home."
+  },
+  {
+   "title": "The Ninth Bell",
+   "kind": "big",
+   "text": [
+    "Every school in Vey holds a drill called the Ninth Bell. Brass moths are let out, and the children get under their desks and shout if one lands on them. They are told that the moths are pests. The moths belong to the Institute, and the drill is a census.",
+    "Each clockwork moth has a fair hair inside it that stretches in damp breath and lets the wings open. Its feet are tacky with pear gum, which holds to bloom. Set loose, it will settle on somebody who still has the rain in their chest. The survey started fourteen years ago. Contractors now let moths out in the streets as well, and pay small children to follow them home.",
+    "What happens next depends on papers. A person with a named cup is prescribed lozenges until the bloom is gone. A person without one can disappear and no inquiry is held. Under the great clock on Bell Street the state keeps forty-three people on clean water, treading a bellows, so that the last of the bloom stays alive in their chests. When one of them has died, the survey has supplied the next, and the next has usually been a child.",
+    "The first year’s count was 5,100 people. Last year’s was 31, nearly all of them customers of one laundress on Bell Street, who sells the water she wrings out of sheets from under the clock.",
+    "One file belongs to Horse, a foundling of 23, whom you play in the game and who has the deciding vote in today’s sale. Moths have settled on Horse since the age of six. Horse has drunk blue water for the seventeen years since then and has no cough. By everything the Institute knows, there should be no bloom left to find, and nobody there can explain it."
+   ],
+   "pic": {
+    "reuse": "c5_mothman"
+   },
+   "caption": "He is paid by the landing. The net has no bottom."
+  },
+  {
+   "title": "The Pressure Coffin",
+   "kind": "small",
+   "text": [
+    "The choir shad is a blind fish that lets a government boiler draw heat from ancient brine buried under the ground. It hatches in hill springs and lives under enormous pressure. The first six sent to Vey arrived as a kind of soup. For the seventh, thirteen years ago, the Institute built an iron drum that was bolted shut at the spring with the pressure still inside. The railwaymen called it the coffin.",
+    "Dr. Hale laid his left ear against the lid to hear whether the fish was alive. A fitter named Marian Stope took the bolts off in the order she had been given, which was wrong. The lid went through a wall. Hale’s first words were that the fish was well, and it was. All the city’s strong steam comes from that afternoon.",
+    "He has heard nothing on the left since. He mentions it to visitors, charmingly. People with complaints are given the chair on that side. Marian Stope lost the hearing of both ears, and the report does not mention her."
+   ],
+   "pic": {
+    "new": "A stout riveted iron drum on a railway trolley in a white workshop, its round lid just burst off, a jet of black water and ice; a neat man in a pale coat reeling back with a hand to his left ear, a woman fitter thrown down on the other side. Strong colour: ice blue. In the black: a wall with a round hole through it.",
+    "aspect": "3:2",
+    "id": "p5_pressure_coffin"
+   },
+   "caption": "Six fish had come before this one."
+  },
+  {
+   "title": "Wardens 01, 02 and 04",
+   "kind": "big",
+   "text": [
+    "The last of the deep sea stands in Vey’s harbour channels, black, only ankle high, and heavy enough to crush a copper ball. When it comes up into a street, somebody has to stand in it and hold the flood door shut. The Institute was asked for a suit of armour that would let them. It took six tries, about one a year, beginning twelve years ago.",
+    "The first two suits were moved by muscle and by clockwork. From the third on, the strength came from steam, and a live choir shad carried on the wearer’s back set the time for every joint. These are three of the five that failed. Warden 03 and Warden 05 came closer, and have entries of their own."
+   ],
+   "pic": {
+    "new": "A plain empty kitchen chair standing on a white salt bank beside a narrow black channel that runs out to the horizon; a line of heavy square bootprints goes down the bank into the water. An old woman in a dark shawl, small, walks up along the bank toward the chair. Strong colour: salt white and one rust-red seat. In the black: the channel.",
+    "aspect": "3:2",
+    "id": "p5_wardens_and"
+   },
+   "caption": "Eight thousand steps from Ten Rings, by his mother’s count.",
+   "table": [
+    [
+     "Suit",
+     "Fault",
+     "Who was inside",
+     "What is left of them"
+    ],
+    [
+     "01, plate iron",
+     "It moved by the wearer’s own strength, and nobody is strong enough",
+     "Joe Cazalet, the biggest docker anyone could find. He stuck on his fifteenth step into the channel at Ten Rings, with the tide coming in",
+     "He lost both legs at the knee. He keeps the Institute’s gate from a stool with wheels, and tells the queue which floors to avoid"
+    ],
+    [
+     "02, clockwork legs",
+     "The wearer had to go where the legs went",
+     "Lewis Penn, 28. He fainted from the heat, and the suit walked all the eight thousand steps it was wound for, down the channel and out to sea",
+     "His mother paced out the same number along the dry bank. She keeps a kitchen chair at the place, and sits there on Sundays"
+    ],
+    [
+     "04, a fish that copied the man",
+     "If he was frightened it sped up, and that frightened him more",
+     "Peter Lusk, 22, picked because nobody had ever seen him hurry. It ran up the Institute’s stairs with him, still getting faster",
+     "He was dead when it stopped, on the third landing. The dents are still in the stairs"
+    ]
+   ]
+  },
+  {
+   "title": "Warden 03",
+   "kind": "big",
+   "text": [
+    "The third suit, ten years ago, was the first to use a choir shad. The live fish rode in a tank behind the wearer’s shoulder, beside a humming metal reed that held it to its own steady pulse, and the joints moved to that. It was strong and smooth and never tired. The Institute was delighted with it for six hours.",
+    "A shad’s beat is catching. Boiler keepers who sit beside the tanks find that their hearts fall in with it. The wearer, Cyril Boon, had the fish bolted against his spine. When it was lifted out, his heart stopped. Somebody had the sense to put it back.",
+    "His heart has never kept time by itself since. He is 34 and lives in two rooms over the tram office at the Salt Apron with a lit tank at the head of the bed, and a reed in it to keep the fish on its beat. A shad lasts about thirty days. When it is changed a nurse comes in, and both fish hang in the tank together until the new one has him.",
+    "They must all be from one spring, because a shad knows only the brine bed it hatched over, and Boon’s come from the bed called Kettle Mile. It is one of seven, out of thirty, that still have heat in them. When a bed is spent, the young that hatch there have no beat. Kettle Mile and the other six have about three years left, and so has he."
+   ],
+   "facts": [
+    [
+     "Subject",
+     "Cyril Boon, then 24"
+    ],
+    [
+     "Time in the suit",
+     "Six hours"
+    ],
+    [
+     "Yearly cost",
+     "1,080 silver"
+    ],
+    [
+     "Safe distance",
+     "Forty paces"
+    ]
+   ],
+   "pic": {
+    "new": "A poor tidy bedroom at night: a thin man of thirty-four in shirt and braces sits on the edge of an iron bed, one hand flat on his own chest, beside a riveted glass tank in which one pale eyeless fish hangs. The tank is the only light. Strong colour: lamp green. In the black: a door standing open that he does not look at.",
+    "aspect": "4:5",
+    "id": "p5_warden"
+   },
+   "caption": "Cyril Boon at home. The nurse comes on the thirtieth."
+  },
+  {
+   "title": "Warden 05",
+   "kind": "big",
+   "text": [
+    "A choir shad with no reed beside it takes up the beat of the nearest heart. In Warden 05, eight years ago, the fish learnt the wearer’s beat in the first four minutes and then held it, whatever the wearer felt. A needle on the chest showed the beat to the crew outside.",
+    "Grace Teale, 31, was a harbour diver. When the brine came up at Net Wharf she shut the flood door at the end of the street and stood against it for five hours, in the dark, with the water leaning on the other side. The suit did not tire, and she did. The crew told her through the glass that the pumps were nearly there. So she opened the suit from the inside, as the design allowed, and sat down on the stairs behind it to get her breath.",
+    "It stood there without her for seven minutes, holding the door. Then the fish lost her beat, the needle dropped to nothing and the arms let go. Fourteen people drowned in their kitchens. The water stopped two steps below where she was sitting. She is 39 now and still lives on that street, and she sleeps sitting up.",
+    "The next wearer, Owen Birch, suffocated in the workshop when an air valve stuck. The needle went on reading 68, and the arms stayed locked, for thirty days, until the fish wore out. The engineers now had their answer. A shad needs a chest against it, and it can’t tell a dead one from a living one. The only thing that spoils the grip is the wearer getting out.",
+    "Warden 06 is the same suit with the handle moved to the outside. It has been in service for seven years. The present wearer, Albert Hobday, died in December, and the suit has gone on standing at its post with his pulse."
+   ],
+   "pic": {
+    "new": "A huge riveted iron armoured suit, half as tall again as a man, stands with both arms braced against a heavy iron flood door at the end of a street, black water creeping in under it. Its chest hangs open and is empty. Behind it on a stone stair a tired woman of thirty-one in a sweat-soaked shirt sits with her elbows on her knees. One strong rust red on the door. The rest black. Plain old boiler work, round shoulders, one round window, no emblems.",
+    "aspect": "4:5",
+    "id": "p5_wardenb"
+   },
+   "caption": "Seven minutes. Nobody is inside."
+  },
+  {
+   "title": "The Free Beds",
+   "kind": "big",
+   "text": [
+    "A sleeping person gives off about a cup of water in a night, through breath and skin. Eight years ago the Institute opened a dormitory at Kettle Mile to collect it: 120 beds, free to anyone, no papers asked for, under a tin ceiling chilled by the frozen brine galleries below. The sleepers’ breath freezes on the tin and is melted off at five in the morning, dosed with bluestone, and sold back to them at the door for a copper a cup. There are now fourteen such houses, and the charities praise them warmly. Landlords who copy the idea are prosecuted, if they have forty beds or more.",
+    "The cold is hard on the old. The matron at Kettle Mile, Ida Moss, walks the rows at four every morning with a covered lamp, looking up. Where the frost is thin above a bed, she stops and feels for a hand. She has asked for a warmer ceiling every winter, and is told each time that it would not work.",
+    "The Institute has no column for deaths in the Free Beds. It has one headed “made up again by six”. Last winter’s figure for the fourteen houses was 412, or about one bed in each house every four nights. It is used for ordering sheets. The bodies are buried in the worked-out salt pans before the first tram. When a son or a sister comes asking, the clerk at the door says that the person left early. He has been told that this is accurate.",
+    "Ida Moss asks everyone’s name when she hands out the blanket. It is not in her instructions. If the bed has to be made up again, she sews the name inside the mattress cover, where the next sleeper will lie on it and the inspectors won’t look. Bed 58, under the coldest part of the tin, has ten."
+   ],
+   "pic": {
+    "new": "A long low dormitory at night, two rows of narrow beds with bundled sleepers; the whole ceiling is sheet tin furred white with frost, except for one dark bare patch above one bed. A stout matron with a covered lamp stands beneath the bare patch looking up. Strong colour: frost blue-white. In the black: the far beds.",
+    "aspect": "3:2",
+    "id": "p5_free_beds"
+   },
+   "caption": "Ida Moss at four in the morning, reading the ceiling."
+  },
+  {
+   "title": "Every Other Chest",
+   "kind": "big",
+   "text": [
+    "Keeping people under a clock is expensive, so six years ago the Institute looked for something else that could carry the bloom. It tried wet leather bellows, dogs, pigs, two tram horses and seven goats. The leather went mouldy. The animals coughed for a week and stopped. The orchard had been tended and slept beside by people for centuries, and the bloom had grown used to them.",
+    "One goat coughed until spring. There was great excitement, until somebody noticed that the sound came from the straw behind her, where the goat-boy slept.",
+    "He was eight, and his name was Samuel Garth. He had never drunk bluestone, because he lived on goats’ milk, and a goat gives milk without any. He ate his porridge with a pear-wood spoon, one of thousands called in from the shops three years before. The wood still had bloom in its grain, and he had been breathing it in every morning.",
+    "The goat was sold. Bluestone licks were made compulsory for every herd in the Low Gardens, at a strength few goats survived, and no goats’ milk has been sold in Vey since.",
+    "Samuel is fourteen and lives on the third floor. He has a tutor, a view of the sea and a good coat. His mother gets four coppers a day and a monthly letter, which he writes himself, about boarding school. He has been told that he has a rare illness and that people outside would catch it. The second half is true. They let him keep the spoon, because without it he would be cured."
+   ],
+   "pic": {
+    "new": "A boy of fourteen in a good dark coat sits at a table by a tall window full of glaring white sea, eating porridge with a dull grey wooden spoon, looking straight at us. A slate with sums beside his bowl. Strong colour: glare white and one patch of mustard wall. In the black: a man’s hand holding the door from outside.",
+    "aspect": "4:5",
+    "id": "p5_every_other"
+   },
+   "caption": "Samuel Garth, third floor, at breakfast."
+  },
+  {
+   "title": "The Word Room",
+   "kind": "big",
+   "text": [
+    "Government boilers have a thin metal reed in them that must be tuned to the fish. The people who tune the reeds go deaf to the note they work on, and sometimes to a few ordinary words. One tuner could no longer hear his daughter’s name. The Steam Office called this an injury. Five years ago Dr. Hale asked whether it could be aimed.",
+    "It can. The subject sits in a felt-lined room for eight days, tuning a reed to one word, spoken over and over from behind a screen. Afterwards he hears everything else as well as before. When that word is said, whoever says it, he sees a mouth move.",
+    "The first course was given to the 22 attendants of the fourth floor, where the long trials are run. They had been leaving within the month, and several had interrupted treatments. They signed for “some loss of hearing” and were paid seven silver each. The word was “stop”.",
+    "None has resigned since. They are kind to the patients and puzzled by some of them. Last summer the granddaughter of Martha Voss, the senior attendant, had to be lifted off her lap by an uncle. Martha had been tickling her and thought she was enjoying it.",
+    "The patients have learnt to say “enough”. A second course, for that word, was offered to the attendants in January."
+   ],
+   "facts": [
+    [
+     "Aim",
+     "To keep staff"
+    ],
+    [
+     "Method",
+     "Eight days, one reed, one word"
+    ],
+    [
+     "Result",
+     "No resignations in five years"
+    ],
+    [
+     "Fee",
+     "7 silver"
+    ]
+   ],
+   "pic": {
+    "new": "A small room padded all over in thick quilted felt. A stout nurse of fifty in a plain apron sits at a table bent over one thin strip of steel with a file. On the other side of a folding screen a second person's mouth, only the mouth and chin, is lit in the gap, open, saying one word. The felt is one strong plum violet. The rest black.",
+    "aspect": "4:5",
+    "id": "p5_word_room"
+   },
+   "caption": "The same word, for eight days."
+  },
+  {
+   "title": "The Unlocked Door",
+   "kind": "big",
+   "text": [
+    "The forty-three people under the great clock could walk out. The door opens from their side. Four years ago President Avel Rinn, who was thinking of building ninety more places like it, asked the Institute why they stay.",
+    "Dr. Hale built three identical houses on the salt pans, put 44 paid volunteers in each, and gave them a wooden treadmill to walk, four minutes in every quarter-hour, at four coppers a day. They were told that it pumped seawater.",
+    "House A was locked, and the people in it had the door off in six days. House B was left open, and the workers were paid on Saturdays. The last one left on the thirty-third day. House C was open too, but there the wages went straight to the workers’ families, and would stop the day the worker came home. After a year House C had lost nobody. The government has begun moving streets “to safety”, as it calls it, and the form that each household signs has a line asking to whom relief should be paid. That line comes from House C.",
+    "The trial ended three years ago and House C is still going. To close it, somebody would have to stop the money of 44 families, and Dr. Hale could not bring himself to write the letters. The treadmill was uncoupled in the second month, to see whether anyone would notice. A carpenter named Edgar Pine crawled behind the wall and found the shaft sawn through. He has a son at the apprentice school. He came out, brushed off his knees and got back on the wheel. The night clerk has watched six others do the same, on different nights. None has mentioned it to the rest."
+   ],
+   "table": [
+    [
+     "House",
+     "Door",
+     "Wage paid to",
+     "Still there after a year"
+    ],
+    [
+     "A",
+     "Locked",
+     "Worker",
+     "None. Door broken, day 6"
+    ],
+    [
+     "B",
+     "Open",
+     "Worker",
+     "None. Last left, day 33"
+    ],
+    [
+     "C",
+     "Open",
+     "Family",
+     "44 of 44"
+    ]
+   ],
+   "pic": {
+    "new": "A cutaway view: on one side of a plank wall, a row of worn ordinary people in shirtsleeves walk a great wooden treadmill by lamplight; on the other side a man on hands and knees with a candle looks at the end of its thick axle, sawn clean through and joined to nothing. Behind the walkers a door stands wide open on daylight. Strong colour: lamp yellow. In the black: the empty space where a pump should be.",
+    "aspect": "3:2",
+    "id": "p5_unlocked_door"
+   },
+   "caption": "House C, this winter. The door has never had a lock."
+  },
+  {
+   "title": "The Kind Forecast",
+   "kind": "small",
+   "text": [
+    "Three years ago the Institute measured hope. Thirty paid gossips joined thirty tap queues and said that it was going to rain. For a fortnight the factories turned out more and fewer people were arrested. The president was told this, and was touched.",
+    "She was not told the rest. People had stopped saving. They drank their spare cups and washed their curtains, and when no rain came they bought water on credit. The city’s water debts rose by a fifth that quarter. A year later she bought up those debts to help the people who owed them, which is how she came to own most of the valves.",
+    "The rumour is now started every autumn, because the factories ask for it. Hubert Sayer, umbrella maker, believed the first one. He borrowed forty silver for cloth and has 580 umbrellas left."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "Four Thousand Throats",
+   "kind": "big",
+   "text": [
+    "The widow lantern is a blind harbour fish as long as a finger. Give it one sharp knock and its throat will give the same knock back, once, when it is next warmed. A row of them can pass one signal down thousands of pipes in the same instant. Two years ago the Institute laid such a row under the city wall. If a main burst, one stroke could shut every valve in a district and save its water. It could also shut off a district that had nothing wrong with it.",
+    "The plan needed four thousand fish, and the channels could not supply them. The kitchens on the harbour stairs could. Before a diver went out on the black water he rapped on a lantern’s jar, and if he didn’t come back his wife had one knock left of him. The Institute sent buyers round, two silver a fish, in a week when rent was due.",
+    "At the first test the row was warmed, to make it ready. Before any signal had been sent, 611 dead men knocked. The valves under Old Chimes took it for orders, slammed, opened, slammed again, and burst the main. The district was dry for two days.",
+    "Dora Lyle was scrubbing the gallery that afternoon. She had sold hers for the rent. She says she heard it, about halfway along on the left: two quick and one slow.",
+    "Every fish is now warmed on arrival and left to knock in an empty room. The row works perfectly. The first district on its list is Net Wharf, whose people are also the first due to be moved into the president’s ninety houses."
+   ],
+   "pic": {
+    "new": "A low brick gallery under a city wall, shelved on both sides with hundreds of small blue glass jars, each holding one finger-long eyeless fish with a tiny rose light on a stalk; every light is lit. A cleaning woman of fifty on her knees with a scrubbing brush has turned her head to one jar on the left. Strong colour: rose light on bottle blue. In the black: the gallery’s far end and iron valve rods.",
+    "aspect": "4:5",
+    "id": "p5_four_thousand"
+   },
+   "caption": "Dora Lyle, under the wall at Old Chimes."
+  },
+  {
+   "title": "Nine Days in a Bag",
+   "kind": "big",
+   "text": [
+    "The great clock on Bell Street is a hollow tower nine storeys high, and it works as a bellows. Usually it sends the treaders’ breath up a little at a time, which does nothing, because the roofs are so hot that any drop dries before it lands. To wet even one part of the city, many days’ breath must be saved up and let go at once. Two years ago the Institute set out to learn how long breath keeps.",
+    "It was carried from the dock in forty waxed silk bags and hung in a disused chimney. Each day some were opened over a tray of chilled fog. If the bloom was alive, the fog turned to ice and pattered down. It fell on every day up to the ninth. On the tenth, nothing fell.",
+    "That is why the clock’s top louvres were shut exactly nine days ago, and why Bell Street has had no wind since. It has to be let go today, while the eclipse covers the sun and the roofs can cool. By tomorrow it will be worth nothing.",
+    "The bags were opened by an assistant, Oriel Dunn, 31, who had to put her face close to see the ice. She has woken with a small cough ever since and smells faintly of fruit. She buys school lozenges at three different shops, eats them by the handful, and stands well back when the moths are being boxed."
+   ],
+   "facts": [
+    [
+     "Bags",
+     "Forty"
+    ],
+    [
+     "Breath keeps",
+     "Nine days"
+    ],
+    [
+     "Banked since",
+     "Nine days ago"
+    ],
+    [
+     "Good until",
+     "Tonight"
+    ]
+   ],
+   "pic": {
+    "new": "Inside a disused brick chimney seen from below: dozens of big pale waxed silk bags, swollen full, hang on cords one above another up into the dark like fruit. At the bottom a woman of thirty-one stands on a stool holding one bag's neck over a flat tray of white fog, her face very close to it. The bags are one strong pear green. The brick black.",
+    "aspect": "4:5",
+    "id": "p5_nine_days"
+   },
+   "caption": "The ninth day. It still falls."
+  },
+  {
+   "title": "Coming Off the Blue",
+   "kind": "big",
+   "text": [
+    "If today’s attempt at rain succeeds, President Rinn means to shut 3,960 people in ninety houses, on clean water, to breathe for the city. The people under the clock had never drunk much bluestone when they were put there. These would be grown men and women with nineteen years of it inside them. Last autumn Dr. Hale tested what taking it away would do.",
+    "Thirty-six healthy volunteers were given clean water and a treadmill. For three weeks they felt better than they had in years. But the copper that a body can’t pass is stored in the liver, and in the fourth week, in four of the thirty-six, all of it came out into the blood at once. They turned yellow overnight. It took them four days to die.",
+    "That is one in nine, and in ninety houses it would be 440 people. Dr. Hale did the sum in January. He has not told the president, because one trial is only an indication. A second thirty-six started on the treadmill three weeks ago today. They were told that the first group had gone home, and thirty-two of them had."
+   ],
+   "facts": [
+    [
+     "Subjects",
+     "36, all healthy"
+    ],
+    [
+     "Dead",
+     "Four"
+    ],
+    [
+     "In ninety houses",
+     "440"
+    ],
+    [
+     "Reported",
+     "No"
+    ]
+   ],
+   "pic": {
+    "new": "A row of iron beds in a clean white ward by a window full of hard daylight. In the four nearest beds lie still, ordinary, sunken people whose faces and hands are bright yellow; two attendants fold a sheet between them. Through the open door behind, other people walk on a wooden treadmill. One strong sulphur yellow. The far wall black.",
+    "aspect": "3:2",
+    "id": "p5_coming_off"
+   },
+   "caption": "Four of the thirty-six. The other thirty-two went home well."
+  },
+  {
+   "title": "The Ringing",
+   "kind": "small",
+   "text": [
+    "If you cut a ring of bark from a pear tree, it takes itself to be dying and puts everything into one enormous crop. Tamsin Ruck, who runs the dock under the clock, is doing this to forty-three people. Nine days ago she took away their blankets, halved their broth, left the lamps burning all night and doubled their time on the treads. A cold, hungry, tired person breathes harder and coughs deeper, and gives up more bloom.",
+    "She learnt it from trees. The Institute already had it on paper. Fifteen years ago the coke ran out in the dock for most of a winter, and the gauge books recorded the breath rising as the people weakened. Dr. Hale copied out the curve. It climbs for nine days, stays level for four, and then drops below where it began.",
+    "Ruck expects six of the forty-three to live through next winter. It takes forty to keep the bloom alive."
+   ],
+   "pic": {
+    "reuse": "c7_ringed"
+   },
+   "caption": "Ringed. The crop is always the best it ever had."
+  },
+  {
+   "title": "The Other Half",
+   "kind": "table",
+   "text": [
+    "Dr. Hale reports to the president on the first Monday of the month, over tea. He gives her the result. If she does not ask what it cost, he makes a note that she did not ask. This is what she has been told, and what he is saving for a better moment."
+   ],
+   "table": [
+    [
+     "Subject",
+     "What Rinn knows",
+     "What she has not been told"
+    ],
+    [
+     "Bluestone",
+     "One in 4,000 falls ill",
+     "On six cups it is one in 1,000"
+    ],
+    [
+     "Hale’s Forty",
+     "Forty people will hold the bloom",
+     "Ada Pell found it, and set a limit of two years"
+    ],
+    [
+     "House C",
+     "All 44 stayed",
+     "They are still there, and it pumps nothing"
+    ],
+    [
+     "The forecast",
+     "Rumours of rain are good for work",
+     "They made part of the debt she bought"
+    ],
+    [
+     "The animals",
+     "None can carry the bloom",
+     "A boy on the third floor does"
+    ],
+    [
+     "The ninety houses",
+     "Forty-four to a house will be enough",
+     "One in nine of them will die"
+    ],
+    [
+     "The ringing",
+     "Breath rises for nine days",
+     "From the fourteenth day it falls below where it began, and most of them die"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "Noon on the Roof",
+   "kind": "small",
+   "text": [
+    "There is one experiment left to run today. If the vote is signed, the clock will let go its nine days of breath when the eclipse covers the sun, and a part of Vey may get an hour of rain. Dr. Hale has put on a clean coat for it. He will be on the roof of the Institute with a white enamel tray, his good ear to the city, to see whether anything falls in it."
+   ],
+   "pic": null,
+   "caption": ""
+  }
+ ]
+}

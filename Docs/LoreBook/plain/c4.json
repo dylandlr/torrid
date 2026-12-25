@@ -1,0 +1,587 @@
+{
+ "n": 4,
+ "title": "The Machinery",
+ "intro": "Vey is a steam city of 256 million people where it has not rained for seventeen years. Water is rationed by the cup and most of the sea has gone. This chapter takes its machines one at a time, starting at the shore and following the water inland and then down under the streets. It says what each is made of, how it works, and what it is really for. Almost all of them do exactly what they were built to do. One has forty-three people living in it, and another has a dead man.",
+ "entries": [
+  {
+   "title": "The Sea Stills",
+   "kind": "big",
+   "text": [
+    "Every drop of tap water in Vey is boiled out of the sea at the Salt Apron, the white flats on the coast. There are 192 stills, in two rows, each in an iron shed as long as a street. Together they make 384,000 tons a day, which is six cups for each of 256 million people and nothing over.",
+    "The sea comes in through pipes that have to be lengthened every spring, because it keeps going away. The mouth of each pipe hangs under a raft so that it sips only the warm top of the channel. Below that lies black brine from the old ocean floor, which carries its crushing pressure with it even in the shallows. Seven years ago the raft at No. 112 leaked and sank an arm’s length, and the pipe behind it folded flat for half a mile, like a drinking straw.",
+    "Inside the shed are eight closed pans, one after another. Government steam heats the first. The steam that rises off that pan is led through coils in the second and boils that, and so on down the line. This works because pumps draw the air out of each pan a little harder than the last, and water under thin air boils cooler. In the eighth pan it boils at the heat of a bath. New hands are told to put an arm in, and come out unhurt and slightly offended.",
+    "One fire has then done the work of eight. The steam turns to water on cold pipes and runs out clean, tasting of nothing.",
+    "The stills use 1,344 of the government’s 2,200 boilers. Those boilers run on buried heat that will be gone in about three years, and the coal that used to do the job is mined out."
+   ],
+   "facts": [
+    [
+     "Stills",
+     "192"
+    ],
+    [
+     "Each makes",
+     "2,000 tons a day"
+    ],
+    [
+     "Boilers",
+     "seven to a still"
+    ],
+    [
+     "City’s reserve",
+     "two days"
+    ]
+   ],
+   "labels": [
+    "1. Raft and pipe mouth, kept in the warm top water",
+    "2. Strainer, cleared by hand of weed, shrimp and blind fish",
+    "3. First pan, heated by government steam",
+    "4. Pans two to eight, each boiled by the one before",
+    "5. Air pump, one to a pan, working harder down the line",
+    "6. Cold pipes, where steam turns to water",
+    "7. Clean water out, to the Blue Wheel",
+    "8. Salt chute, to the Stacker"
+   ],
+   "pic": {
+    "new": "Cutaway of one enormous iron shed seen from the side: eight fat riveted pans in a row, joined by looping pipes, the first glowing fierce orange underneath and each one after it dimmer until the eighth is dark. One tiny worker with his bare arm in the last pan. White salt ground, black sky, black sheds behind.",
+    "aspect": "3:2",
+    "id": "p4_sea_stills"
+   },
+   "caption": "Eight pans on one fire. The last boils no hotter than a bath."
+  },
+  {
+   "title": "The Stacker",
+   "kind": "small",
+   "text": [
+    "Boiling the sea leaves about 14,000 tons of salt a day. The Stacker piles it up. It is an iron boom ninety metres long on forty wheels. A belt runs up it, salt falls off the end, and every few days the machine rolls back a few paces from what it has made.",
+    "In nineteen years it has made a ridge twenty metres high and eight kilometres long, between the city and the water. The drivers are paid a cup a day extra, because the air up there takes that much out of them. Men have gone off the end. The salt closes in minutes, so the crew drives in an iron stake at the place and goes on. There are fourteen stakes."
+   ],
+   "pic": {
+    "new": "A colossal black iron boom on many wheels leans out over a mountain ridge of blinding white salt, a thin stream of salt pouring from its tip. On the slope a short crooked line of iron stakes. One tiny driver on the boom. The strong colour is hot white under a black sky.",
+    "aspect": "16:9",
+    "id": "p4_stacker"
+   },
+   "caption": "Fourteen thousand tons a day, and a stake for each man lost."
+  },
+  {
+   "title": "The Blue Wheel",
+   "kind": "big",
+   "text": [
+    "At the outfall of each still stands a wooden wheel as tall as a door. It puts poison in the water, and it was built so that nobody working beside it could decide to stop.",
+    "The poison is bluestone, a copper salt that growers use against mould. Rain in Vey depended on a grey dust called bloom. It came off the pear trees in the vaults under the city, settled in people’s chests and went up again on their breath, and it made the clouds let go. Bluestone kills bloom. Nineteen years ago, in a war with the hill towns that owned the river’s springs, Minister Arden ordered it into all of Vey’s drinking water. Springs are only old rain, so with the rain ended the enemy’s river would fail too. The public was told it was for worms.",
+    "The clean water turns the wheel. Round the rim are small cups, and each one lifts a single grain from a hopper and drops it in for every bucket that goes by. Across the city that comes to two and a half tons a day. The hopper sits on one end of a balance, and its weight holds the water gate open. As it empties it rises, and the gate comes down. A still without bluestone is a still without water.",
+    "Arden’s engineers did this because the men at the stills had children, and might have let a hopper run dry. When the war ended, eleven years ago, a fitter pointed out in writing that the wheel would turn just as well on grains of chalk. The note was lost, and he was moved to the Stacker."
+   ],
+   "pic": {
+    "new": "A tall wet wooden wheel in a dark brick channel, small cups round its rim, each dropping one grain of piercing bluestone blue into rushing black water. Above it a hopper heaped with bright blue crystals on one end of an iron balance arm; the other end holds up a heavy gate. Blue is the only colour. Nobody there.",
+    "aspect": "4:5",
+    "id": "p4_blue_wheel"
+   },
+   "caption": "When the hopper is empty, the gate falls and the water stops."
+  },
+  {
+   "title": "The Street Main and the Public Tap",
+   "kind": "big",
+   "text": [
+    "Most people in Vey get their water at an iron post in the street. It comes down from the city wall in the street main, a pipe a child could crawl through. A valve at the head of each street can close it. Two years ago the president, Avel Rinn, bought up the city’s unpaid water debts, and the valves came with them. She now owns most of the street valves in Vey, and nearly all of those in the poor districts.",
+    "To drink, a person must own a tin cup with a name stamped on it and notches cut round its foot. No cup means no water and, in law, no person. The cup is set in a cradle on the post and turned until its notches catch. Then the handle is free for six pulls. Each pull empties a brass chamber holding exactly a quarter of a litre, and lets the chamber fill again.",
+    "Each pull also punches a paper roll inside the post. Each roll goes to its own street office, and no clerk is paid to compare two. That is why fifteen children in Dyers’ Close can live on one dead baby’s cup, drawn at three taps.",
+    "A busy tap serves a thousand names at a minute each, from five in the morning until it is locked at ten at night. A guard reads the names, and a dishonest one steadies the cup with his thumb inside. A thumb takes up a twelfth of a cup, and the water that will not fit runs over into his own pail. Over a day that is five hundred cups to sell."
+   ],
+   "facts": [
+    [
+     "Ration",
+     "six cups, a litre and a half"
+    ],
+    [
+     "Price",
+     "1 copper a day"
+    ],
+    [
+     "Forged cup",
+     "20 silver"
+    ],
+    [
+     "Copper to silver",
+     "12 to 1"
+    ]
+   ],
+   "labels": [
+    "1. Cradle, which feels the notches on the cup",
+    "2. Handle, six pulls to a name",
+    "3. Measuring chamber, brass, a quarter of a litre",
+    "4. Paper roll and punch",
+    "5. Lock, turned at ten at night",
+    "6. Lead pipe from the main",
+    "7. Street valve, the president’s, worked by the Arrears Arm",
+    "8. Steam main, for the city’s heating, laid alongside"
+   ],
+   "pic": {
+    "new": "Cutaway of a cast iron street tap post and the ground beneath it: inside the post a gleaming brass chamber full of water, a paper roll, a lever; below the paving a fat black main and a second lagged steam pipe. A worn woman sets a tin cup in the cradle while a guard’s thumb hooks over its rim. Strong rust red wall; the queue is lost in the black.",
+    "aspect": "4:5",
+    "id": "p4_street_main"
+   },
+   "caption": "The guard is steadying the cup. What runs over is his."
+  },
+  {
+   "title": "The Arrears Arm",
+   "kind": "big",
+   "text": [
+    "At the head of every poor street in Vey stands an iron cabinet with a glass door. Inside is a long iron arm with brass rings hanging on it. Each ring is one copper that somebody in the street owes for water, and each one closes the street’s valve a little further, for everybody.",
+    "It works like a shop scale. The arm is hinged at the back of the cabinet and held up by a spring. A rod runs from it down through the pavement to the valve. At noon a clerk comes with a satchel, hangs the new rings and lifts off the ones that have been paid. As the arm sinks, the valve turns.",
+    "With the arm empty, the measuring chamber in the public tap refills in four seconds. Tallow Steps, in Kettle Mile, has 340 rings on its arm this morning, and there a refill takes ten. Every person still gets a full quarter of a litre at each pull. But the queue moves at a crawl, and the people at the end of it are still standing there when the tap is locked at ten.",
+    "The glass is so that the street can count the rings. The clerk won’t say whose they are, because that would be unkind. So the neighbours go from door to door and find out. A household that owes has its washing cut down first, and later its windows broken. Sometimes the street pays the debt between them, and mentions it for years. The Water Office no longer needs debt collectors and has sacked them all.",
+    "President Rinn had the arms fitted two years ago, when she bought the debts. Before that, a street that owed too much was shut off completely, and people died of it. She regards the arm as a kindness. A ring stays on when the debtor dies. It comes off the same day if the household signs to be moved “to safety”, on a form that does not say where. Lately it is the neighbours who bring the form round."
+   ],
+   "facts": [
+    [
+     "One ring",
+     "1 copper owed"
+    ],
+    [
+     "Tallow Steps today",
+     "340 rings, about 28 silver"
+    ],
+    [
+     "Valve shuts completely",
+     "at 600 rings"
+    ],
+    [
+     "Collectors employed",
+     "none"
+    ]
+   ],
+   "labels": [
+    "1. Glass door, locked, always clean",
+    "2. Iron arm, hinged at the back",
+    "3. Brass rings, one for each copper owed",
+    "4. Spring, which lifts the arm as rings come off",
+    "5. Rod, down through the pavement",
+    "6. Street valve",
+    "7. Main, on its way to the tap"
+   ],
+   "pic": {
+    "new": "Cutaway of a street corner. Above the pavement an iron cabinet with a glass door holds a long iron arm, dragged low by a dense row of brass rings. A thin rod runs from the arm through the paving to a heavy valve on a black pipe, nearly shut. Three worn neighbours stand counting the rings. Brass yellow is the one strong colour; the queue behind them is lost in black.",
+    "aspect": "4:5",
+    "id": "p4_arrears_arm"
+   },
+   "caption": "Nobody is told whose rings they are. Everybody is told how many."
+  },
+  {
+   "title": "A Vespers Boiler",
+   "kind": "big",
+   "text": [
+    "Vey runs on buried heat, and a blind fish fetches it. The steam is called vespers, and the government has 2,200 boilers making it.",
+    "A vanished sea left thirty beds of brine deep under the city, still holding its warmth. A choir shad, a pale eyeless fish as long as a man’s arm, hatches in a spring above one of these beds. It has two clear pouches under its jaw. One feels the water round it. The other keeps the slow beat of that one bed, for as long as its reed is beside it.",
+    "The boiler stands at the top of an iron stair shaft and the fish lives in a tank at the bottom. An ordinary coal fire raises the first steam. Bolted to the boiler is the reed, a strip of steel as long as a hand, filed to one note. When reed and fish fall into time, heat leaves the bed and arrives in the boiler without crossing the space between. A silver line like a fishbone shows in a small window. After that a shovel of coal does the work of a thousand.",
+    "The keeper sits by the tank for eight hours at 15 coppers a watch. Within minutes her heart has taken up the fish’s beat. When the fish is changed the pipes go quiet through the whole district, and her heart misses once. In an emergency she raps on the glass, and the startled fish loses the beat.",
+    "The rock beside the bed frosts over, and the hands who chip the galleries clear lose fingertips, at 4 silver a joint. Each bed gives its heat once. Twenty-three are finished, and the other seven have about three years in them.",
+    "Rain would finish them sooner, since the dead pear trees under the streets have left roots like open pipes, running down into the beds. This is why the government of a thirsty city is afraid of a wet day."
+   ],
+   "facts": [
+    [
+     "Fish to a boiler",
+     "three, working in turn"
+    ],
+    [
+     "A fish lasts",
+     "about ninety watches"
+    ],
+    [
+     "Live shad, black market",
+     "90 silver"
+    ],
+    [
+     "Beds left",
+     "seven of thirty"
+    ]
+   ],
+   "labels": [
+    "1. Coal door, used once a shift",
+    "2. Boiler",
+    "3. Reed, one steel strip, one note",
+    "4. Fishbone glass, silver while the link holds",
+    "5. Stair shaft, seven floors",
+    "6. Tank, green lamp, one choir shad",
+    "7. Keeper’s stool, bolted down",
+    "8. Ice gallery beside the brine bed"
+   ],
+   "pic": {
+    "new": "Tall cutaway of a brick shaft underground. At the top a squat black boiler with a small orange fire. An iron stair winds down seven floors to one square tank glowing lamp green, a pale eyeless fish inside, a woman on a stool beside it with a hand flat on her chest. Under the floor, rock furred with white frost. All else black.",
+    "aspect": "4:5",
+    "id": "p4_vespers_boiler"
+   },
+   "caption": "The fire only starts it. The heat comes from below."
+  },
+  {
+   "title": "The Jacks",
+   "kind": "big",
+   "text": [
+    "About a fifth of the houses in Vey stand on iron screws, and every night men go down to the cellars and turn them, so that nobody will notice that the ground is rising.",
+    "It rises because it is freezing. When a brine bed has given up its heat, the wet earth above it turns to ice, and ice takes up more room than water. A street over a finished bed comes up by about the thickness of a thumb each year. Floors tilt and pipes crack. So each house was cut from its footings and set on jacks as thick as a man’s thigh. The ground climbs and the jackman winds the screw down to match. Each house is seen once a month, and a quarter turn is usual.",
+    "The jackmen belong to the Office of Levels. They tell tenants they have come about the damp, and the rent goes up by 1 copper a month for it. Children in Kettle Mile test the floor with a marble before and after.",
+    "Every turn is written in the Level Book. Anyone who read it beside a map would see the ground rising over twenty-three beds and level over seven, and would know how long the city has left. There are two copies, and the president has one.",
+    "A screw has only so much thread. When a house reaches the end of it the tenants are moved out, and the form gives the reason as subsidence. The foundations now being dug along the city wall, for ninety new houses, have been ordered with extra long jacks."
+   ],
+   "pic": {
+    "new": "A low brick cellar where a whole house rests on rows of huge greased iron screws. One stooped worn man in shirtsleeves leans on a long bar through the nearest screw, a hand lamp on the floor beside him. White frost bulges up between the paving stones. Lamp yellow is the one strong colour; the rows of screws go back into black.",
+    "aspect": "3:2",
+    "id": "p4_jacks"
+   },
+   "caption": "The jackman lowers the house by exactly what the ice has raised."
+  },
+  {
+   "title": "The Great Clock",
+   "kind": "big",
+   "text": [
+    "The clock at the top of Bell Street is a pair of lungs with a clock on the front. The part that tells the time is the size of a wardrobe. The other nine storeys are bellows.",
+    "Growers built it to air an orchard that stood in vaults under the street. It draws air in at the great doors, pulls it through the cellars and lets it out at the top through copper shutters. Seventeen years ago the state found a new use for it. By then the last people in Vey with bloom in their chests were the regular passengers of one ferry, the Little Mercy. So the state stole the ferry, declared forty-three people drowned, and shut them in a brick dock under the clock to keep the dust alive by breathing it into one another. When one dies, a child without papers is brought in to make up the number. The door is not locked. Their families upstairs live on pensions, which stop if the dead come home.",
+    "They work the bellows on foot, since steam kills bloom, and since hard breathing is what they are kept for. Forty-four wooden treads stand in two rows. Hessa Reed, who was the ferry’s pilot, calls the time. For four minutes in every quarter-hour a shift climbs, the treads wind a chain, and the chain drags the lung open. A wind blows up Bell Street and slams every door on the way.",
+    "Then a catch lets go and the lung comes down under its own weight. The sound starts as a creak nine storeys up and gets to the dock as a groan that can be felt through the floor. Ears pop. The wet sheets hung round the ferry all swing the same way, the lamp flames lean after them, and a warm gust comes back down the passage, smelling of feet, lamp vinegar and pears.",
+    "Each tread is a pear-wood plank on an iron strap. If a strap snaps, the plank falls, the person on it drops through to the hip, and every other plank kicks. Nobody may step off. Their weight on the chain is all that holds the lung open. If they let go before the four minutes are up, nine storeys of hide come down at once and tear loose from the roof. So they stand still and hang on to the rail while Hessa drives an iron pin through the drum. The plank has to be replaced before the next quarter-hour. Spares are sawn from the ferry’s own benches, and there is one bench left.",
+    "For nine days the top shutters have been closed and the treading has been doubled. The lung no longer drops, and Bell Street has no wind. The tower is being packed with breath. At the eclipse it will be let go in one push, to see whether forty-three people can still make it rain on one district for part of an hour."
+   ],
+   "labels": [
+    "1. Clockwork, about the size of a wardrobe",
+    "2. Top shutters, copper, now closed",
+    "3. The lung, ox hide on pear-wood hoops, nine storeys",
+    "4. Chain and winding drum, with a hole for the pin",
+    "5. Doors on Bell Street, where the air comes in",
+    "6. The dock, with the ferry on blocks",
+    "7. Treads, forty-four, one of them never used",
+    "8. Air passage to the drowned orchard"
+   ],
+   "pic": {
+    "new": "A tall black clock tower cut open from top to cellar. Nearly all of it is one gigantic pleated leather bellows on wooden hoops, swollen full, with tiny clockwork behind the pale dial. In the brick cellar below, lit strong yellow, two rows of small people in white nightshirts tread boards beside a little ferry propped on blocks. Black street either side.",
+    "aspect": "4:5",
+    "id": "p4_great_clock"
+   },
+   "caption": "The clock face is real. It is the smallest thing in the building."
+  },
+  {
+   "title": "The Orrery",
+   "kind": "big",
+   "text": [
+    "In the hall behind the clock stands a moving model of the sun and planets, with brass worlds as big as carts. Visitors take it for an ornament. It works the clock’s shutters and the city’s last water.",
+    "The growers wanted to know months ahead how much light the orchard would get, so they built a machine to reckon it, and joined it to the shutters by rods. Today the moon’s arm will meet the sun’s, and a peg on it will knock the top shutters open.",
+    "Low on the side are four handles for the water in the basin below, the last rain Vey ever had. Pulling one locks the rest. The first is High, to the hospitals on the hill. The second is Low, to the growers’ gardens. Both are bright, since clerks have been rehearsing. The third sends half the water into the dock under the clock, and got its paper label this month. The fourth opens the lowest sluice, into the drowned orchard, and is green with tarnish because nobody has touched it for nineteen years.",
+    "The Keeper, a clockwork woman built to wash the growers’ fruit, dusts all four."
+   ],
+   "pic": {
+    "reuse": "c7_handles"
+   },
+   "caption": "High, Low, the dock, and the one nobody pulls."
+  },
+  {
+   "title": "The Terrestrial Lens",
+   "kind": "big",
+   "text": [
+    "Set in the floor of the Exchange, the city’s auction hall, is a brass telescope that points straight down. For 2 coppers the public may look through it at the place where the ferry Little Mercy went to the bottom. What they see is a plate of painted iron.",
+    "It was made so that a grower in the hall could inspect a tree nine floors below. Light from a ring of lamps came up a shaft through six lenses. The shaft now ends above the dock, where the ferry’s people are alive and at work. So an iron plate was screwed across and painted as black water. Above it sits a glass tray with two fingers of real water in it, stirred by a clockwork paddle the size of a spoon. Widows have come for seventeen years to watch the ripple.",
+    "The plate has eight screws, and their heads are on the dock side. Five weeks ago the pilot, Hessa Reed, began on them with a spoon handle. Yesterday the auctioneer, Iona, made her official inspection. The plate had been turned aside by a finger’s width and there was a living eye at the gap. It blinked long, short, long. That is pilots’ code for “one still to board”. Iona signed Hessa’s death certificate seventeen years ago. She takes the message for a call for help."
+   ],
+   "labels": [
+    "1. Eyepiece, in the Exchange floor",
+    "2. Brass tube and six lenses",
+    "3. Lamp ring",
+    "4. Glass tray, two fingers of water",
+    "5. Paddle, wound on Mondays",
+    "6. Painted plate, eight screws",
+    "7. The dock"
+   ],
+   "pic": {
+    "new": "Cutaway of a long narrow vertical shaft. At the top an old woman in a good coat bends to a brass eyepiece in a floor. Far down, a shallow glass tray of water glows verdigris green above a round black plate turned slightly aside; under the gap, a woman of forty-eight in a nightshirt on an upturned bucket looks up. Everything else black.",
+    "aspect": "4:5",
+    "id": "p4_terrestrial_lens"
+   },
+   "caption": "Two fingers of water, a paddle, and a painted plate."
+  },
+  {
+   "title": "The Emergency Basin",
+   "kind": "big",
+   "text": [
+    "Seven floors under Bell Street is a brick tank holding the last rain that fell on Vey. It is for sale today as 10,000 tons. There are about 8,930 tons in it.",
+    "The gauge is a brass ball on the water, with a chain over a wheel to a pointer. The pointer has said 10,000 for seventeen years, because a float can report only how high the water stands. The basin measures fifty metres by forty. The people in the dock, two floors below, must drink water without bluestone, so 172 litres a day run down to them through a pipe. That lowers the surface by two fingers’ width a year, and by now it would be more than half a metre.",
+    "So the clerks sink things in it, to lift the water back to its mark. They use kerbstones, about three a day and some sixteen thousand so far, with cracked bells and people who had died without papers. An undertaker, Mr. Stote, sews the dead into pitched canvas and is paid 6 coppers for a grown body. There are about nine hundred.",
+    "Amos Tull, the basin’s gauger, measures the loss honestly each morning and is fined for it. It is the same in August as in January, so he knows it cannot be the heat.",
+    "Dr. Mara, who is bidding for the hospitals, has planned for ninety days of water. She would get eighty, and nobody has told her what else is in the tank."
+   ],
+   "facts": [
+    [
+     "Depth",
+     "five metres"
+    ],
+    [
+     "Loss",
+     "172 litres, 688 cups, a day"
+    ],
+    [
+     "Missing since the start",
+     "1,067 tons"
+    ],
+    [
+     "Water",
+     "cold, clear, smells of pears"
+    ]
+   ],
+   "pic": {
+    "reuse": "c0_section"
+   },
+   "caption": "The brass ball reports the height. It cannot report the kerbstones."
+  },
+  {
+   "title": "The Wall Tram",
+   "kind": "small",
+   "text": [
+    "Eight years ago the government showed the public its new steam by sending a tram straight up the city wall. The wall is seventy metres high. The tram grips a toothed rail with two cogwheels, and carries one cupful of water, which it boils, cools and boils again all day. Seats are slung on pins, so passengers stay upright while the floor becomes a wall in front of them.",
+    "The fish that drives it lives behind a small iron door at the foot of the track, where there is frost on the frame in every season. On the first night the crowd’s cheering startled it. The heat stopped halfway up, iron claws bit into the rail, and forty guests sat facing the sky for nine minutes while the band played on. The papers called it a pause to admire the view."
+   ],
+   "facts": [
+    [
+     "Fare, day",
+     "1 copper"
+    ],
+    [
+     "Fare, night",
+     "2 coppers"
+    ]
+   ],
+   "pic": {
+    "reuse": "c5_tramnight"
+   },
+   "caption": "The first ascent. The frosted door is where the work is done."
+  },
+  {
+   "title": "Dryhands and the Asking",
+   "kind": "big",
+   "text": [
+    "A Dryhand is a clockwork servant in a dead man’s coat. It carries parcels and stands in queues, and is called a Dryhand because it runs on a spring and drinks nothing.",
+    "The key is in the middle of the back. A full winding lasts 8,000 steps, and then the knees lock and it waits. It cannot wind itself, because its arms are built too short to reach. One Dryhand cannot wind another either. The catch on the spring opens only when it feels a living pulse come down the key.",
+    "It learns by punching holes in a paper roll behind the key plate. So before each winding a trained winder, called a Turnkey, does the asking. He hums a set of questions down the brace: where it has been, what it carried, who wound it last. It hums back. If the answers are true he winds it, then cuts anything stray out of the roll. If one is false he takes his hand away and lets it run down.",
+    "People are told that this keeps the machines safe. It was invented fifteen years ago to hide a crime. During the war four hundred Dryhands went up to the enemy’s hill towns under a flag of truce, stood in the queues at the wells, and put bluestone in the water, the poison that ends rain. Nobody asked them to taste it first, since they do not drink. Every well was punched in their rolls, and the asking finds those holes so they can be cut out.",
+    "At a well in Sarn Cross somebody gave one of them, number 318, a baby to hold in its left arm. Its Turnkey cut that out every night for fifteen years, and every morning it was back. Last November it stopped coming in. It bought a live shad, packed it in ice inside its own chest to lend it a pulse, and winds itself at night on the railings in Fare Street."
+   ],
+   "facts": [
+    [
+     "Winding",
+     "2 coppers"
+    ],
+    [
+     "Winding, no asking",
+     "6 coppers"
+    ],
+    [
+     "Full wind",
+     "133 turns"
+    ]
+   ],
+   "pic": {
+    "reuse": "c5_dryback"
+   },
+   "caption": "The arms stop short of the key. This was done on purpose."
+  },
+  {
+   "title": "The Brass Animals",
+   "kind": "table",
+   "text": [
+    "Small brass machines look after the city’s pipes, roofs and drains. A machine that looks for water will find people, so each kind also learns something it was not sent to learn. Here are three of them. The cicada, the moth and the mole have entries of their own."
+   ],
+   "table": [
+    [
+     "Machine",
+     "Its job",
+     "How it works",
+     "What it has found"
+    ],
+    [
+     "Rain heron, tall as a person",
+     "Watches roofs for rain",
+     "One drop on its tongue makes the neck bow",
+     "One shower, over a loft of people avoiding the tap"
+    ],
+    [
+     "Brass gleaner, a boot brush",
+     "Saves spilt water, and reports the house",
+     "Crawls towards damp and fills a cup",
+     "Salt in the cup, where somebody cried all night"
+    ],
+    [
+     "Parcel owl, an owl",
+     "Delivers to windowsills",
+     "Lets go only when the string is pulled",
+     "An emptied street, and a birthday present nobody took"
+    ]
+   ],
+   "pic": {
+    "reuse": "fx_animals"
+   },
+   "caption": "A fitter’s boot, a cicada, a gleaner, a mole and a heron."
+  },
+  {
+   "title": "The Mains Cicada",
+   "kind": "small",
+   "text": [
+    "The mains cicada finds leaks in the steam pipes. It is as long as a hand and it runs on what it guards. It pushes a hollow beak into a valve on the main, fills its glass belly with scalding water, and has ten seconds of flight before it must drink again.",
+    "While it flies it hums one steady note through two flaps of ox gut. Escaping steam makes the note drop. A brass plate on its back then snaps down and up, which makes two clicks, and a fitter comes with a wrench.",
+    "Under many of those leaks is a cellar where families keep a pan to catch the drip. For them two clicks mean the end of free water. On Shuttle Row last winter somebody stamped on the same cicada eleven nights running. The fitter who kept mending it, Bert Ansty, knew exactly why. He wished they would use a sock, which muffles it and does no damage."
+   ],
+   "labels": [
+    "1. Hollow beak",
+    "2. Glass belly, full of scalding water",
+    "3. Two flaps of ox gut, the voice",
+    "4. Back plate, one click down and one up",
+    "5. Wings, driven by the steam"
+   ],
+   "pic": {
+    "new": "A brass cicada as long as a hand clings to a fat riveted steam pipe in a cellar, its hollow beak pushed into a small valve, its round glass belly half full of scalding water, thin metal wings folded, a back plate lifted. Seen very close and large. Behind it in the black a woman holds a pan under a drip and looks up. The pipe is one strong copper orange.",
+    "aspect": "4:5",
+    "id": "p4_mains_cicada"
+   },
+   "caption": "Ten seconds of flight to the bellyful."
+  },
+  {
+   "title": "The Ninth Bell Moth",
+   "kind": "small",
+   "text": [
+    "The government says these moths are pests, and lets them out itself, four hundred a month in Kettle Mile alone. Each is a machine the size of the top joint of a thumb, and it finds people who still have bloom, the rain dust, in their chests. The office that runs them is called the Ninth Bell.",
+    "A single human hair holds the wings shut. In dry air it stays tight. In damp breath it grows longer, a peg slips, and the spring beats the wings, so the moth keeps moving where people are breathing. Its six feet are coated in pear gum, which sticks to bloom and to little else. On most coats it slides off. If it cannot be brushed off, a child who has been following it notes the address.",
+    "The hair must be fair, because fair hair feels damp soonest. Poor families sell it at 3 coppers a head. If the child it came from has had a fever there is a thin place in it, and the moth breaks there."
+   ],
+   "labels": [
+    "1. Back plate",
+    "2. Hair, which holds the wings shut",
+    "3. Peg",
+    "4. Mainspring",
+    "5. Six feet, coated in pear gum"
+   ],
+   "pic": {
+    "reuse": "c5_mothplate"
+   },
+   "caption": "The hair runs the machine. A schoolboy opened this one with a spoon."
+  },
+  {
+   "title": "The Sluice Mole",
+   "kind": "small",
+   "text": [
+    "The sluice mole clears the drains. It is an iron barrel on wheels, the size of a terrier and quite blind, and it shoves the muck along in a tray on its front. When its spring is half run down the wheels reverse and it comes home.",
+    "It also turns back if it meets anything warm. There is a plug of tallow in its nose, and body heat softens the plug and lets a pin through. This was meant to protect the drain men. It means that a mole which comes home early three nights together has found somebody sleeping down there. A decent fitter puts in fresh tallow and says nothing to the foreman.",
+    "Cold bodies do not stop it. Under Bell Street its tray comes back with sailmaker’s needles, five or six at a time, sticky with pitch. No sailmaker works there. They are dropped by Mr. Stote’s people, who sew up the dead for the emergency basin."
+   ],
+   "labels": [
+    "1. Tray",
+    "2. Tallow plug in the nose",
+    "3. Pin, which reverses the wheels",
+    "4. Spring, half for going and half for coming home",
+    "5. Iron wheels"
+   ],
+   "pic": {
+    "new": "A low round brick drain seen end on: a blind iron barrel on four wheels, the size of a terrier, pushes a tray heaped with black muck towards us, and several long steel needles stick up out of the muck and catch the light. Behind it, on a dry ledge, a man asleep under a coat, one hand hanging. One strong slime green on the brick. The rest black.",
+    "aspect": "16:9",
+    "id": "p4_sluice_mole"
+   },
+   "caption": "It turned back at the hand. It is warm."
+  },
+  {
+   "title": "Warden 06",
+   "kind": "big",
+   "text": [
+    "Warden 06 is a rescue suit, and there is a dead man in it who has been at work since December.",
+    "It is a boiler with legs, half as tall again as a man. It was made to walk into deep brine, the black water at the harbour that lies ankle high and can flatten a copper ball. Its lead boots can stand that. The hinges above the ankle cannot, so the wearer must never kneel.",
+    "Behind the wearer’s left shoulder is a small tank with a choir shad in it, the blind fish that works the boilers. Away from its boiler a shad copies the nearest heart. In four minutes it has the wearer’s, and the beat opens and shuts the steam to every joint. A needle on the chest shows the pulse to the crew outside. The door opens only from their side, and the rule is never to open it while the needle swings.",
+    "The fault is that the fish goes on copying after the heart has stopped, for as long as it lives, about ninety watches. If the wearer dies, the joints lock on whatever he was holding and the crew see a man standing firm. Last November Bob Haddow held a flood door at Salt Court for thirty days with a perfect pulse of 71, and nobody can say for how many of them he was alive. His wife was charged for his water.",
+    "The next man was Albert Hobday. In December he knelt in the brine at Ten Rings to reach a small boy on a ledge. The boy lived. He did not. His daughter Queenie, sixteen, has not been told. She brings him dinner and is pleased with how steady his pulse is. At night Dryhands, the city’s clockwork servants, queue up to wind themselves on his shut glove. The depot knows. When the fish wears out it puts in another, and somebody holds a wrist to the glass for the new one to copy."
+   ],
+   "labels": [
+    "1. Window, green glass",
+    "2. Fish tank, behind the left shoulder",
+    "3. Breast door, no handle inside",
+    "4. Pulse needle, facing out",
+    "5. Gloves, which lock when he stops moving",
+    "6. Hinges above the ankle",
+    "7. Lead boots, proof against deep brine"
+   ],
+   "pic": {
+    "reuse": "fx_suit"
+   },
+   "caption": "The door, the needle and the fish. Nobody inside can reach any of them."
+  },
+  {
+   "title": "Oakum",
+   "kind": "big",
+   "text": [
+    "Oakum is a rigger’s climbing suit, and it is the one the player wears. It is a leather coat and breeches with a round clockwork helmet and a folding blade. It came from an army surplus shop at 4 silver, and five people had owned it before. Each name is inked in the collar with whatever killed them: a strap, another strap, a ladder, new straps that were never put on, the wind.",
+    "Salt dust blows off the dry seabed and will blind a climber in a minute, so the helmet closes by itself. A small fan on the back turns in the wind. When it spins fast enough it trips a spring, and eight thin steel leaves slide shut over the face, leaving one round window. Air comes in through a wet felt pad at the neck. The spring is wound each morning and is good for thirty closings.",
+    "The blade lies along the forearm. It is there so that a rigger hanging by a fouled rope can cut free. Bend the wrist back and make a fist, and a hook lifts and the blade swings out past the knuckles. A hand gripping a rung never makes that shape, so it cannot open during a climb.",
+    "The back had rotted. It was patched with leather from the great clock’s bellows, which is made to fold every quarter of an hour for a lifetime without cracking. It opens in pleats between the shoulders when the arms go up. It smells faintly of pears.",
+    "The player did not pay for that. Two years ago somebody who knew the player’s size, and knew that the player would be needing such a suit, sent the order by post to E. Ives, a saddler in Pilots’ Row, with the money in loose coppers. There was no signature. Ives has kept the coins, and has never found out whose they were. The note asked him to leave room for growing. The player was twenty-one. Whoever wrote it was still thinking of a child."
+   ],
+   "pic": {
+    "reuse": "c5_eleventh"
+   },
+   "caption": "A rigger in leathers on the city’s steam pipes at night.",
+   "labels": [
+    "1. Wind fan, which trips the helmet",
+    "2. Eight steel leaves and a round window",
+    "3. Felt pad, wetted before a climb",
+    "4. Collar, with five names",
+    "5. Pleated back, from the clock’s bellows",
+    "6. Folding blade and wrist hook"
+   ]
+  },
+  {
+   "title": "Steam Arms",
+   "kind": "table",
+   "text": [
+    "The army’s guns use no powder. Each has a boiler the size of an egg or a bucket, and gets its heat from charged brine, which is brine out of a deep bed sealed in a brass thimble. It gives up all its heat at once and the steam throws the shot. A thimble costs 5 silver and cannot be refilled. In the plain service pistol it is good for two shots, so each one costs more than three days of a docker’s pay.",
+    "After the war one firm, Dunnage & Son of Freight Cut, sold the lot to housewives."
+   ],
+   "table": [
+    [
+     "Arm",
+     "What it does",
+     "Sold for",
+     "What is wrong with it"
+    ],
+    [
+     "Starling",
+     "Service pistol. Five thimbles in a fan, two steel tines that ring",
+     "Hired by the hour",
+     "Hold the tines and it goes feeble"
+    ],
+    [
+     "Black Lacquer",
+     "Officer’s pistol, boiler against the hand, twenty coats of lacquer",
+     "Officers keep theirs",
+     "Cracks from heat. Mended in gold, because lead deadens the reed"
+    ],
+    [
+     "Vesper",
+     "Two-handed steam hammer. The head is a bell and sounds the note of what it strikes",
+     "12 silver",
+     "The Water Office bought two hundred to knock on walls. A wall with people behind it rings rounder"
+    ],
+    [
+     "Sunbell",
+     "Three barrels opening in one brass flower",
+     "9 silver",
+     "Bend a petal and it loses a third of its heat"
+    ],
+    [
+     "Longshore",
+     "Throws a barbed iron on eighty feet of cord, then reels it in",
+     "14 silver",
+     "While the cord is tight you feel the target’s heartbeat, and it feels yours"
+    ],
+    [
+     "Capstan",
+     "Rotary gun as long as a cart, turned by two men walking",
+     "20 silver, as a mangle",
+     "15 silver a second. Its cooling jacket held nine cups and its crew got six each"
+    ]
+   ],
+   "pic": {
+    "reuse": "c5_shopnails"
+   },
+   "caption": "Vesper, Sunbell, Longshore, and an Oakum suit on its nail."
+  }
+ ]
+}

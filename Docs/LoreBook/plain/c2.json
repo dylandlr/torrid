@@ -1,0 +1,438 @@
+{
+ "n": 2,
+ "title": "The Main Players",
+ "intro": "Vey is a dry steam city of 256 million people, where water is rationed by the cup. No rain has fallen for seventeen years. This morning the last of it, a tank said to hold 10,000 tons, goes up for sale, and the two bids are equal. Forty-three people who were declared drowned are alive under the great clock, kept there by the state for their breath, and they are included in the lot. Almost everyone in this chapter knows one piece of that. Here is who they are, what they want from today, and what they would rather you did not know.",
+ "entries": [
+  {
+   "title": "Avel Rinn",
+   "kind": "big",
+   "text": [
+    "Avel Rinn, 64, has been president of Vey for five years. She is motherly and plain-spoken, learns people’s names and uses them, and intends to lock up 3,960 of them.",
+    "Her reason is a sum. All the water in Vey is boiled out of the sea with heat drawn from old brine beds under the streets. A bed gives its heat once. Seven are left of thirty, about three years’ worth, and then 256 million people have nothing to drink. Rain would save them. It used to be started by a harmless dust from the pear trees, which lived in people’s chests and rose on their breath. The forty-three under the clock are the last group big enough to keep it alive. If they can wet one ward during today’s eclipse, Rinn will build ninety houses without windows along the city wall and shut forty-four people in each, to breathe for two winters. They will be told some other reason. She has the names already, and reads them aloud every night. It takes three hours.",
+    "Two years ago she bought the city’s unpaid water bills. Each street’s were secured on that street’s valve, so she now owns most of the valves. On Monday mornings she sees debtors in person and cancels the smallest bills on the spot. People go home and light a candle for her. It says on the back of the receipt that she keeps the valve.",
+    "Today’s sale is rigged, by her. The state’s own Relief Bank secretly lent each bidder exactly what it was short, so that the bids would tie. A tie calls up an old law by which a living person must sign, and that signature turns forty-three stolen people into lawful property. The ninety houses can then be filled the same way.",
+    "On her desk is a small brass weight. Her father ran a scale on the docks, and used to hide it on one side to teach her to catch a cheat."
+   ],
+   "facts": [
+    [
+     "Wants",
+     "To learn if people can make rain"
+    ],
+    [
+     "Could lose today",
+     "The only plan she has"
+    ],
+    [
+     "Trusts",
+     "Two engineers who hate each other"
+    ],
+    [
+     "Doubts",
+     "Dr. Hale, without proof"
+    ]
+   ],
+   "pic": {
+    "reuse": "fx_president"
+   },
+   "caption": "The president knits a sock for one of her prisoners."
+  },
+  {
+   "title": "Josse Arden",
+   "kind": "small",
+   "text": [
+    "Josse Arden, 71, is the retired minister who stopped the rain. Nineteen years ago, to win a war, he signed the Dry Order, which put bluestone in the tap water and killed the dust that made clouds let go. He meant it to last two years.",
+    "The war was paid for by the Dry Loan, sold as insurance against drought. A certificate pays three coppers for every quarter of a year without rain. Arden bought two hundred to set an example, and they bring him fifty silver a quarter. He can’t bring himself to spend it, so he sends it back to the Treasury without a name. The Treasury enters nameless money under Weather, its heading for anything it would rather not explain. Weather is also the fund that pays the Dry Loan. So the fifty silver comes back to him, and it has now gone round sixty-eight times.",
+    "In the second year he nicked the rim of one coin with a penknife. It has turned up in the packet every quarter since.",
+    "One hour of rain today, on any roof in Vey, would make this a wet quarter, and the loan would not pay. Arden has had his chair moved to the window."
+   ],
+   "pic": {
+    "new": "An old man of 71 in a worn good dressing gown sits at a small table and pushes a neat stack of silver coins into a plain envelope, not looking at it. One green-shaded lamp gives a strong bottle-green light; in the black behind him hangs a wall of framed certificates, all blank.",
+    "aspect": "4:5",
+    "id": "p2_josse_arden"
+   },
+   "caption": "Fifty silver, on its way round again."
+  },
+  {
+   "title": "Iona",
+   "kind": "big",
+   "text": [
+    "Iona, 70, is the auctioneer who will sell the last rain today. Seventeen years ago she was the clerk who kept the passenger list at the ferry landing, and her signature made forty-three living people dead. She did it so that their families could draw a pension.",
+    "The forty-fourth name was a child of six, whom she had pulled out of the water herself. A live witness would have held up every pension, so she struck the child off. How she did it matters more today than anything else she has done. Clerks of her training cancel a name with one thin line, so that a checker can see what was there. The newspaper copied the same list and blotted the name out solid. By law a struck name still counts for as long as it can be read. Because Iona was neat, somebody alive has the right to vote.",
+    "She also kept something back. The child had the old rain cough, and a coughing child would have been collected. She told nobody. For the next fifteen years she posted the pilot’s pension to the child in plain envelopes, and never said whose money it was.",
+    "Yesterday she looked down the terrestrial lens, a brass inspection glass that points under the city, and an eye she had certified as drowned blinked at her. She has put a pair of flat shoes under her desk at the Exchange. When the vote is signed she means to go down there."
+   ],
+   "facts": [
+    [
+     "Wants",
+     "The families to have eaten"
+    ],
+    [
+     "Hides",
+     "The cough, the envelopes, the eye"
+    ],
+    [
+     "Fears",
+     "Mrs. Linn, who once wrote to correct her"
+    ]
+   ],
+   "pic": {
+    "reuse": "c7_eye"
+   },
+   "caption": "Ten past four, yesterday. The wreck looked back."
+  },
+  {
+   "title": "Hessa Reed",
+   "kind": "big",
+   "text": [
+    "Hessa Reed, 48, was pilot of the Little Mercy and is officially drowned. She lives in the dock, a brick chamber under the great clock where the stolen ferry stands on blocks. She is the mother of the child who got out.",
+    "The clock is really a bellows nine storeys high, and the forty-three work it with their feet. They tread for four minutes in every quarter of an hour, day and night, because hard breathing is what the state wants from them. Hessa calls the step. A plain count drove people to counting other things, so she calls the old noon crossing: mill, sandbar, heron, pear tree. She always stops before the landing.",
+    "She learned that her child was alive from a pension slip. It was payable to a guardian, and only a living child has one. Two years ago the payments ended because the child had come of age.",
+    "The dock door is not locked. Hessa stays because anyone missing is replaced from a list, and the name after hers is her child’s. She has looked after her health for seventeen years on that account.",
+    "Yesterday she shifted the plate that blocks the lens, using a spoon, and blinked in pilots’ code: “one still to board”. Iona took it for a plea to be fetched. It was a warning to keep the child away.",
+    "There is one question she refuses to answer: whether the child fell over the rail that day or she threw it. This book does not know."
+   ],
+   "facts": [
+    [
+     "Wants",
+     "Her child kept out"
+    ],
+    [
+     "Could lose today",
+     "The one person she saved"
+    ],
+    [
+     "Trusts",
+     "Odo Linn, who never asks"
+    ]
+   ],
+   "pic": {
+    "reuse": "c8_behind"
+   },
+   "caption": "Hessa Reed at the foot of the lens shaft, with her spoon."
+  },
+  {
+   "title": "Odo and Berrin Linn",
+   "kind": "big",
+   "text": [
+    "Odo Linn, 55, took the fares on the Little Mercy. He is the one prisoner who ever went home, for a few hours on the ninth night, and he went back because the next name to be fetched in his place was his son’s.",
+    "That visit cost his wife Berrin her pension. A tribunal ruled that she was no widow, because he was alive, and that his death certificate should stand, because it was signed. She has lived between the two for seventeen years. Every wage book in Vey has a column marked Wife or Widow, since the Water Office has to know who answers for a woman’s water debts. Berrin can’t truthfully sign either, so she can only do work that is paid in the hand.",
+    "She breaks in boots. People in High Ward, who can afford new leather and dislike blisters, send their boots down to her, and she walks in them until they are soft. She does ten miles a day in three pairs of socks. A pair takes a day and earns four coppers, exactly what the pension would have paid.",
+    "The one pair she never walked in was Odo’s. Every Friday she pawned them to get through the week, and every Thursday she got them out for the night, because it was a Thursday night when he came. That has cost her 442 coppers, on boots that were 36 new. Six weeks ago she paid off the ticket and left them on the counter for her son.",
+    "Below the clock the passengers voted last autumn on whether to stay another year. It stood at nine against nine when Odo, who was counting, came to his own slip. He said Stay, and that his reason was private. If today’s vote brings the forty-three up, he comes home owing nothing. Berrin has somebody’s tan walking boots to do this morning, and is taking them round by the Exchange."
+   ],
+   "pic": {
+    "reuse": "c3_odo"
+   },
+   "caption": "Odo reads out the votes. He keeps his own for last."
+  },
+  {
+   "title": "Sef Linn",
+   "kind": "small",
+   "text": [
+    "Sef Linn, 27, is a rigger, a climber who mends pipes and cranes. Today he speaks for the growers, who bid 7,200,000 coppers, thirty-six tons of them, to flood ten hectares of seed beds once. Seed wetted with bluestone will not sprout.",
+    "He also wants his father’s name cleared. He was ten when he saw Odo in the kitchen doorway, soaked and coughing, and his mother has always told him that it was a dream. He has twice taken the tribunal’s door off its hinges, and kept the screws. Six weeks ago he found a pawn ticket in her tea tin, for a pair of boots she had said went down with the ferry.",
+    "There is a word in the sale catalogue that he took for old legal form. The buyer gets the rain and its “stock”, and the stock is the people in the dock. If Sef wins, the growers will own his father."
+   ],
+   "pic": {
+    "reuse": "c3_sef"
+   },
+   "caption": "Boots that drowned with his father, by his mother’s account."
+  },
+  {
+   "title": "Dr. Mara",
+   "kind": "big",
+   "text": [
+    "Dr. Mara, 46, runs one of the eleven fever wards at the Charity Hospital. She has 200 beds, 212 patients and a little over three deaths a day. The hospital bids 600,000 silver, three tons of it.",
+    "Fever ruins the kidneys, and ruined kidneys cannot pass bluestone. The tap water she gives her patients is slowly killing them. The rain has none in it, and on paper would last the wards ninety days.",
+    "Nine of her patients have no cup. A cup, stamped with its owner’s name, is what entitles a person to six fills of water a day. So she reports each death three days late, which keeps about ten dead people’s cups alive for the nine. One ration, six fills, is left over. She drinks that herself.",
+    "Each October a department called the Orchard Office borrows forty-three blankets from her and pays in coke for the ward stove. They come back in April, clean, worn through at the heel. She has understood that forty-three healthy people somewhere are on their feet all night, and that if she asks about them the stove will go out. This year they came back nine days ago, weeks early, with a card of thanks.",
+    "This morning she counted the beds once more, chalked the number on the ward door and set off for the Exchange. She is walking, because the tram costs as much as a loaf."
+   ],
+   "facts": [
+    [
+     "Wants",
+     "Ninety days of clean water"
+    ],
+    [
+     "Hides",
+     "Whose water she drinks"
+    ],
+    [
+     "Fears",
+     "The answer about the blankets"
+    ]
+   ],
+   "pic": {
+    "new": "A tired woman of 46 in gold spectacles and a mustard yellow shawl, small glass vials on her belt, stands holding a grey blanket up to a window so that light comes through two worn holes. The yellow of the shawl is the one strong colour; in the black behind her stretch the ends of many iron beds.",
+    "aspect": "4:5",
+    "id": "p2_dr_mara"
+   },
+   "caption": "Two holes, one for each heel."
+  },
+  {
+   "title": "Iri Vale and the Fifteen",
+   "kind": "big",
+   "text": [
+    "Iri Vale is a dyer in Dyers’ Close. Seventeen years ago her daughter Pip lived for six days. The water office issued Pip’s cup too late and never heard that she had died. Fifteen children without papers now drink on it.",
+    "They take turns at being Pip. The cup is good at three public taps whose guards never compare tallies, which makes eighteen fills on a day when they dare to draw them all. Iri’s price for the name is one fill in six.",
+    "A fill is a quarter of a litre, and one a day will not keep a child alive. The rest is steam from the dye vats, caught under a tin lid. It keeps them going, and it turns all fifteen tongues the colour of the week’s order.",
+    "Neve, eleven, does the sharing out. Lio, seven, is only sent to the tap where the guard does not lean over. Each of them would like a cup with the right name on it.",
+    "Yesterday they drew all eighteen, and somebody added up. A blue chalk ring appeared on Iri’s doorpost, the mark for a child who will not be missed. She rubbed it off with bread, and by noon it was back. She sent the fifteen to a friend’s cellar, but Neve and two small ones turned back. Neve is next on the list for the dock. Her cup has already been stamped."
+   ],
+   "pic": {
+    "reuse": "c3_pip"
+   },
+   "caption": "Lio, seven, being Pip."
+  },
+  {
+   "title": "Tamsin Ruck",
+   "kind": "big",
+   "text": [
+    "Tamsin Ruck, 60, is head pruner to the Orchard Office, which has sixty staff and no trees. What it keeps is the forty-three. She has looked after them for fourteen years and calls them stock. The man before her used their names and lost eleven in three years. She has lost thirteen, and would like that noticed.",
+    "When one dies she fills the place with a child who has no papers. Each is given a cup with a name on it, and told that it is worthless upstairs. In truth all twenty-four are registered, and Ruck draws the water herself, 144 fills a day. She sells it for twelve silver, the wages of sixteen dockers.",
+    "Nine days ago she began what growers call ringing. Cut a ring of bark from a pear tree and it fruits as if it were dying. Ruck halved the food, took away the blankets, kept the lamps lit and doubled the work, to get one great breath for the eclipse. She expects six of the forty-three to see another winter. The president has her note about it, and initialled it.",
+    "An outgoing farm tenant in Vey may claim for improvements. Ruck has put in for forty-three pairs of lungs, at two silver a pair.",
+    "Last week the stock, on half rations, saved her an onion. She has not known what to do about it."
+   ],
+   "pic": {
+    "reuse": "c7_ruck"
+   },
+   "caption": "Tamsin Ruck with a present from the people she is starving."
+  },
+  {
+   "title": "The Keeper",
+   "kind": "small",
+   "text": [
+    "The Keeper is a clockwork woman of blue enamel and porcelain who winds herself with a key behind her ear. She was built to wash fruit. Now she sits under the Exchange, the hall where water is sold, and writes the Book of Losses, which records all water lost in Vey, sweat and breath included.",
+    "She answers any question truthfully and volunteers nothing. Nineteen people certified as drowned lose water in her book every day. Clerks consult it each morning about leaking pipes, and none has asked about that page.",
+    "She owns the last pear seed with living dust on its coat, and considers that she owes it to Hessa Reed’s child. If the whole of the last rain went to that seed, in the drowned orchard under the city, there would be rain again in the ninth winter and nobody would have to be shut up to make it. She has written this on the packet and put the packet in a drawer."
+   ],
+   "pic": {
+    "reuse": "c3_keeper"
+   },
+   "caption": "She will tell you, if you ask."
+  },
+  {
+   "title": "Wick Adair",
+   "kind": "small",
+   "text": [
+    "Wick Adair, 61, is a Turnkey. He winds Dryhands, the clockwork errand men who carry the city’s parcels. A Dryhand records its day as holes in a paper roll, and Adair cuts out whatever it has no business remembering. Some of his machines carry baskets to and from the dock, so for years he has been cutting out the dock without being told what it is.",
+    "One evening Dryhand 212 handed him a child’s milk tooth in a scrap of red canvas and asked the going rate. The tooth belonged to Hessa Reed’s child, who lost it aboard the ferry. Hessa has kept it for seventeen years. That day the bunks were being searched, and she had hidden it at the bottom of an empty bread basket, which was sent up before she could get back to it.",
+    "Adair knew none of this. He gave the machine a copper, which is what a child in Vey gets for a tooth, and sent the tooth down again with the morning bread. He was supposed to cut that evening out of the machine’s memory. He left it in.",
+    "What he does cut he is supposed to burn. He has kept it all, sorted by date, in forty-one tea tins. Laid end to end, the strips show every errand to the forty-three. This morning he wound 212 as usual and lifted its basket on to its arm. For nine days there has been half as much bread in it."
+   ],
+   "pic": {
+    "new": "A thin, careful man of 61 with rolled sleeves and a key brace hung round his neck holds one narrow curl of punched paper up to a lamp. Oxblood red is the one strong colour, on the old tea tins stacked to the ceiling around him; in the black stands the smooth egg-shaped porcelain head of a clockwork man in an overcoat, waiting.",
+    "aspect": "4:5",
+    "id": "p2_wick_adair"
+   },
+   "caption": "Adair with one evening of a machine’s memory."
+  },
+  {
+   "title": "Ossa",
+   "kind": "small",
+   "text": [
+    "Ossa, 57, is a laundress on Bell Street. Every night she washes forty-three sheets on a government contract, at a copper each. They are hung wet round the stolen ferry, because the dust likes damp. She has never been told whose they are.",
+    "Her profit is in the wringings. That water has no bluestone in it and a little of the dust. She sells it at two coppers a cup, tasting of pears, and it gives people a cough.",
+    "It also gives them away. The government lets out brass moths that settle on anyone who has the dust, and has them followed home. Ossa has noticed that she loses her youngest customers, and puts it down to the price.",
+    "This morning she is pegging out the forty-three on her roof in Bell Street, to drip until they are collected. They used to flap every quarter of an hour, when the clock drew breath. For nine days they have hung straight down."
+   ],
+   "pic": {
+    "new": "A heavy, strong-armed woman of 57 twists a wet white sheet over a tin jug, and the thin stream of water catches the light. One pear-green lamp glow is the only strong colour; in the black behind her hang rows of wet sheets, and four small brass moths sit on the rim of the jug.",
+    "aspect": "4:5",
+    "id": "p2_ossa"
+   },
+   "caption": "Two coppers the cup. Children the same price."
+  },
+  {
+   "title": "Bess Corren and Idris Shaw",
+   "kind": "small",
+   "text": [
+    "Bess Corren, an upholsterer, is blind. Idris Shaw, a railway switchman, very nearly is. They are Sages, people with little sight who have learned to see threads. The president keeps twelve as advisers, in locked rooms at the Railway Weigh House.",
+    "Corren sees the thread that runs to each living thing. Fourteen months ago she told Rinn that forty-three went down through the floor of the Exchange. She was given a blue shawl and moved to a far wing. Shaw sees choices, for as long as they can still be made.",
+    "Behind each Sage’s bed is a tank holding a bell ray. These fish live in pairs, and a pair keeps one heartbeat through any thickness of stone. The ray takes up the sleeper’s pulse, and its mate in the guardroom shows whether the prisoner is in bed.",
+    "Rinn has had a seat kept for Shaw at the sale. He is to raise his hand when the voter’s choice closes."
+   ],
+   "pic": {
+    "new": "A blind woman and a gaunt man with clouded eyes, both in plain dark clothes, sit back to back on either side of one thick wall seen edge on, each with an ear to the same iron pipe. Her deep blue shawl is the one strong colour; the lamp is on her side, and his room is in the black.",
+    "aspect": "4:5",
+    "id": "p2_bess_corren"
+   },
+   "caption": "They used to talk by tapping on one pipe."
+  },
+  {
+   "title": "Dr. Lucan Hale",
+   "kind": "big",
+   "text": [
+    "Dr. Lucan Hale, 58, directs the Institute of Dry Medicine, six white floors beside the sea stills at the Salt Apron, where the state does its research on people. He is courteous, and believes that a result makes the cost worth it, so a trial that ends without one troubles him very much.",
+    "His name rests on a number. Forty people, shut in together, can keep the rain dust alive between them, and fewer cannot. The work was done by his senior, a gauge clerk named Ada Pell, who was sent to the salt pans and died of it. Her note ends with the advice to ask the people first. Hale published the number as his own and left that out. The original is tied round a bunch of mint in her sister’s shop.",
+    "He tells the president about half of what he finds. The half he is holding now concerns people who have drunk bluestone for years, as everyone in Vey has. The copper collects in the liver. Take the bluestone away, work the person hard, and in one case out of nine it all comes out into the blood at once. They turn yellow, and are dead in four days. In ninety houses that is 440 people.",
+    "Rinn says that she has checked her sum every morning for five years and cannot find the mistake. Hale found it in January. He will mention it when he has a second result."
+   ],
+   "facts": [
+    [
+     "Wants",
+     "A second result"
+    ],
+    [
+     "Hides",
+     "One in nine, and whose number it was"
+    ],
+    [
+     "Fears",
+     "The word “inconclusive”"
+    ]
+   ],
+   "pic": {
+    "new": "A tidy man of 58 in a spotless white coat, one ear turned towards us and slightly scarred, squares a single sheet of blank paper face down on a bare desk. A sick sulphur yellow lamp is the one strong colour; in the black beyond the open door runs a long corridor of closed white doors.",
+    "aspect": "4:5",
+    "id": "p2_dr_lucan"
+   },
+   "caption": "Dr. Hale puts away a result."
+  },
+  {
+   "title": "Mother Culver",
+   "kind": "small",
+   "text": [
+    "Mother Culver, 66, owns the Undertow, the black market in the drained ferry tunnels under Pilots’ Row, and the only full register of everyone struck off the water roll. Rain would finish her, because nobody would pay for a cup of water that falls on the street for nothing.",
+    "Air is the nearer worry. The great clock used to pull a fresh draught through her tunnels on every quarter-hour. It stopped nine days ago, and seven people have died at the Low End, the deepest part.",
+    "Last night she got four bricks out of the end wall before she had to breathe. This morning she is down there again, tapping along it with the crowbar to find where it is thinnest. She holds her breath for each stretch, walks back up to the lamps, breathes, and goes down again."
+   ],
+   "pic": {
+    "new": "A stout, upright woman of 66 in a black hat and an old clerk's coat sits with one hand flat on a huge closed ledger. A single oil lamp burns with a hard bluestone-blue flame, the one strong colour; in the black brick tunnel behind her a line of smaller blue lamps recedes, the farthest ones dead.",
+    "aspect": "4:5",
+    "id": "p2_mother_culver"
+   },
+   "caption": "The only complete list of who no longer exists."
+  },
+  {
+   "title": "Red Anselm",
+   "kind": "small",
+   "text": [
+    "Red Anselm, 44, runs the Kerbers, the worst gang in Vey and the only one with a government contract. He was a paving mason, and the brick dust never came out of his skin.",
+    "The last rain lies in a basin seven floors under Bell Street, where a gauge must read 10,000 tons. The forty-three have been drinking it for seventeen years. Anselm is paid to bring the level back up with kerbstones, cracked bells, and the bodies of people without papers, some nine hundred so far. The poor wards have almost no kerbs left.",
+    "He is paid by volume, so he lowers every load into a marked barrel, the dead included, and writes down the rise. His notebook shows that the city is about to sell 10,000 tons of water and deliver 8,933. He means to sell the notebook tonight, to whichever side loses.",
+    "For today he has lent the barrel to the children of his street. They want to see the eclipse reflected in dark water. He has told them what it is used for, and they don’t believe him."
+   ],
+   "pic": {
+    "new": "A thickset man of 44 with brick-red dust ground into his face and forearms leans over a tall marked barrel, reading the water line, as a heavy grey kerbstone hangs half lowered into it on a chain. The brick red is the one strong colour, under one hanging lamp; in the black stand stacked kerbstones and one large cracked bell.",
+    "aspect": "4:5",
+    "id": "p2_red_anselm"
+   },
+   "caption": "Everything is measured the same way."
+  },
+  {
+   "title": "Sister Isolde Marrow",
+   "kind": "small",
+   "text": [
+    "Sister Isolde Marrow, 39, leads the Pale Kin, the city’s largest cult, perhaps 9,000 people. They believe that the sea is coming to fetch them, and they stand barefoot to meet it at Ten Rings, the old harbour stair. The brine there has welled up from the sea floor and kept its pressure. It is ankle deep and will crush a copper kettle.",
+    "Marrow was a diver, and has no feeling below the knee. She has twice walked out of brine that should have killed her. The first time was luck. The Harbourmaster, the huge blind animal that lives in the channel, rolled across the foot of the stair and kept the brine off her until she could climb out. People had seen it, and by the evening they were kneeling to her.",
+    "The second time she came prepared. There is a worm in the channel that builds a hard white crust on anything that keeps still, and the crust carries the pressure. Marrow’s two dressers sink plaster casts of her legs for a day, then chisel off a pair of stone stockings. She wears them under a long shift. They crack within the month, so there is always a new pair growing.",
+    "She tells the Kin that it is faith, and they walk in beside her on bare skin. The Kin lost twenty-six last year. Today she will stand at noon, under the eclipse, in front of the largest crowd she has had. The dressers put the new pair on her before it was light."
+   ],
+   "pic": {
+    "new": "A gaunt woman of 39 in a soaked pale shift stands upright in flat black water that only reaches her ankles, lifting the hem a little; both legs are cased to the knee in a rough white limestone crust, like stockings of stone. A cold sea-green light rises from the water, the one strong colour; in the black behind her many bare feet wait on a stone stair.",
+    "aspect": "4:5",
+    "id": "p2_sister_isolde"
+   },
+   "caption": "Stone to the knee. The people behind her have only feet."
+  },
+  {
+   "title": "Horse",
+   "kind": "big",
+   "text": [
+    "Horse is 23 and has the deciding vote. If you are playing the game, Horse is you, and may have grown up to be a clerk, a rigger or a medic.",
+    "The name comes from a brass ferry ticket, a horse with one leg filed off, that was in the child’s pocket when Iona left it at The Open Door, an orphanage in Salt Court. Horse left there at sixteen with a box. In it were the ticket, a tarred canvas coat and a printed handkerchief in memory of the Little Mercy, one of a dozen that Horse had been made to hem.",
+    "Horse works nights and rents one room, at ten coppers a week. The coat is there, though it would not fit a child of ten now. The ticket goes to work on a string under Horse’s shirt. In the pockets are a tin cup, the night tram fare and the heel of a loaf. Supper is at six in the morning, standing at a stall by the tram stop, usually beside a conductor named Cropper, who describes what people have left on his seats.",
+    "Brass moths sit round the keyhole of that room and no other in the house. They settle on people who carry the rain dust. A season of tap water should have ended that, and it has been seventeen years. No one can say why.",
+    "When two bids for water weigh the same, an old law gives the choice to the last hand upon it. The Little Mercy brought in the last rain, and Horse’s is the only name on her roll that is not certified dead. The summons came at 6.40 this morning, before Horse’s boots were off.",
+    "Horse wants to know which bank of the river home was on. Iona could say, and so could the president. But anyone who leans on the voter before the signature voids the sale, so everybody who knows something has a proper reason to keep quiet. Horse has washed, picked up the old coat and gone out to vote."
+   ],
+   "facts": [
+    [
+     "Has",
+     "A coat, a ticket, a vote"
+    ],
+    [
+     "Has not been told",
+     "That the pilot is alive"
+    ],
+    [
+     "Could lose today",
+     "The mother nobody has mentioned"
+    ]
+   ],
+   "pic": {
+    "reuse": "c0_coat"
+   },
+   "caption": "Horse’s coat, inside out. The stitches in the sleeves were a map."
+  },
+  {
+   "title": "Who Holds What over Whom",
+   "kind": "table",
+   "text": [
+    "One debt holds up all the others. The families of the forty-three draw a pension for as long as their dead stay dead. If one comes home, the family must repay every copper, which is now 24,820, or seven and a half years of a docker’s pay. Seventeen families are still being paid. So the people who most want the forty-three back are the people it would ruin. The forty-three know that, and the door needs no lock.",
+    "The two bidders have each had a secret loan from the same bank. Each believes that it was the only one helped, and is a little ashamed. If Sef and Mara compared notes for one minute, the sale would be over.",
+    "Eight other people could each change the day with a few words."
+   ],
+   "table": [
+    [
+     "Who",
+     "What they hold",
+     "Why they have kept quiet",
+     "What happens if they speak"
+    ],
+    [
+     "Avel Rinn",
+     "She owns the water valves of most streets in Vey.",
+     "She prefers to be liked.",
+     "Any street she names is dry by the evening."
+    ],
+    [
+     "Berrin Linn",
+     "She knows that a man Iona certified as drowned came home alive.",
+     "She did report it once, and it made him a thief.",
+     "If she were believed, the certificates would be worthless and forty-three more people would have a say in the vote."
+    ],
+    [
+     "Dr. Hale",
+     "He knows that Rinn’s ninety houses would kill about 440 people.",
+     "He wants a second result first.",
+     "Rinn would have to do her sum again with the dead in it."
+    ],
+    [
+     "Nessa Pell, apothecary",
+     "She has her sister’s original note, which proves that Hale stole the number. It is tied round her mint.",
+     "She thinks it is a keepsake, and has never read the back.",
+     "If she reads the back of it, he is finished."
+    ],
+    [
+     "Mother Culver",
+     "She knows that 144 fills of water reach her market every night from Tamsin Ruck.",
+     "Ruck’s agent pays double rent.",
+     "Somebody would ask whose cups they were drawn on, and find twenty-four prisoners on the water roll."
+    ],
+    [
+     "Red Anselm",
+     "He can prove that the basin is more than a thousand tons short, and what is lying in it.",
+     "He will get a better price tonight.",
+     "The sale would be a fraud, and he would have to explain the nine hundred bodies."
+    ],
+    [
+     "Wick Adair",
+     "He has a record of every basket carried to the dock.",
+     "He broke a rule by keeping it.",
+     "Anybody could follow the errands, one by one, to the dock door."
+    ],
+    [
+     "The Keeper",
+     "She has written down nearly everything in this chapter.",
+     "Nobody has asked her.",
+     "She would answer in full, and every word would be true."
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  }
+ ]
+}

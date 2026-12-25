@@ -10,17 +10,17 @@ Years before the sale, then ages.
 
 Year | What happened | Iona | Hessa | Child | Odo | Sef | Rinn | Arden
 |---|---|---|---|---|---|---|---|---|
-23 | The child is born. Half the orchard is already ferry slips. | 47 | 25 | 0 | 32 | 4 | 26 | 48
-19 | War. Minister Arden signs the Dry Order. The orchard is drowned. | 51 | 29 | 4 | 36 | 8 | 30 | 52
-18 | Dryhands dress the enemy's wells. | 52 | 30 | 5 | 37 | 9 | 31 | 53
-17 | Last rain. The *Mercy* is taken. Pip Vale lives six days. | 53 | 31 | 6 | 38 | 10 | 32 | 54
-15 | The asking begins. | 55 | 33 | 8 | 40 | 12 | 34 | 56
-13 | First vespers engine, secret. | 57 | 35 | 10 | 42 | 14 | 36 | 58
-11 | Peace. Arden retires. Vey opens the beds under itself. | 59 | 37 | 12 | 44 | 16 | 38 | 60
-8 | Vespers shown to the public: a tram climbs the wall. | 62 | 40 | 15 | 47 | 19 | 41 | 63
-5 | Rinn becomes president and is handed the folder. | 65 | 43 | 18 | 50 | 22 | 44 | 66
-2 | Rinn buys the water debts. Hessa's pension ends: her child is of age. | 68 | 46 | 21 | 53 | 25 | 47 | 69
-0 | The sale, under an eclipse. | 70 | 48 | 23 | 55 | 27 | 49 | 71
+23 | The child is born. Half the orchard is already ferry slips. | 47 | 25 | 0 | 32 | 4 | 41 | 48
+19 | War. Minister Arden signs the Dry Order. The orchard is drowned. | 51 | 29 | 4 | 36 | 8 | 45 | 52
+18 | Dryhands dress the enemy's wells. | 52 | 30 | 5 | 37 | 9 | 46 | 53
+17 | Last rain. The *Mercy* is taken. Pip Vale lives six days. | 53 | 31 | 6 | 38 | 10 | 47 | 54
+15 | The asking begins. | 55 | 33 | 8 | 40 | 12 | 49 | 56
+13 | First vespers engine, secret. | 57 | 35 | 10 | 42 | 14 | 51 | 58
+11 | Peace. Arden retires. Vey opens the beds under itself. | 59 | 37 | 12 | 44 | 16 | 53 | 60
+8 | Vespers shown to the public: a tram climbs the wall. | 62 | 40 | 15 | 47 | 19 | 56 | 63
+5 | Rinn becomes president and is handed the folder. | 65 | 43 | 18 | 50 | 22 | 59 | 66
+2 | Rinn buys the water debts. Hessa's pension ends: her child is of age. | 68 | 46 | 21 | 53 | 25 | 62 | 69
+0 | The sale, under an eclipse. | 70 | 48 | 23 | 55 | 27 | 64 | 71
 
 **The day of the *Mercy*.** Noon boat. A false landing lamp turns her into the culvert under the clock. Hessa sees brick where there should be a pear tree. The child goes over the rail. Iona, then roll clerk at the landing, pulls the child out and is bitten. At supper she is told a lock failed. A wreck with a living witness goes to inquiry, and no pension is paid until it closes. So she strikes the child off the roll in purple, tells nobody about the cough, and signs forty-three certificates so the households can eat.
 

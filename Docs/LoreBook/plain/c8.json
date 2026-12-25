@@ -1,0 +1,529 @@
+{
+ "n": 8,
+ "title": "The Black Market",
+ "intro": "Water is money in Vey. Each person may buy six small cups a day, on a tin cup stamped with their name, and may not buy more, lend it or lose it. A city of 256 million people can’t live like that, so it also has a market where everything the law counts can be bought uncounted: water, names, medicine, weapons, fish, kidneys and other people’s debts. This chapter says where it is, how to use it, what things cost and who really runs it. Part of the answer to the last is the government.",
+ "entries": [
+  {
+   "title": "The Undertow",
+   "kind": "big",
+   "text": [
+    "The black market is called the Undertow. It fills a drained ferry tunnel under Pilots’ Row, a street of old boatmen’s houses in the lower city. The tunnel is brick, 340 metres long and eight wide. Boats used it as a short cut until the river went. Three of them still lie on the floor, and people sell out of the cabins.",
+    "It runs downhill. The top, by the stairs, is First Landing, where the water sellers are. Next comes Middle Water, for cups, papers and debts. The bottom is the Low End, for weapons, fish and flesh, which like the cold. There are 214 pitches. Some 3,000 people come on an ordinary night.",
+    "The lamps are blue. Bluestone, the poison the government puts in the tap water, burns with a blue flame, and it is the cheapest thing in Vey to steal. A pinch goes in every wick.",
+    "The tunnel is dry only because one steam pump works day and night to keep it so. Under the floor is brine from the deep sea, cold and heavy enough to crush a boot. Without the pump it would be over the ankles in eleven hours. The pump belongs to the woman who owns the market, and she alone knows how it is packed and primed. Two gangs have thought of taking the Undertow from her. Both looked at the pump and went home."
+   ],
+   "facts": [
+    [
+     "Opens",
+     "the last quarter before midnight"
+    ],
+    [
+     "Shuts",
+     "the first tram bell, ten past five"
+    ],
+    [
+     "Way in",
+     "Fare Street, by the old ticket hall"
+    ],
+    [
+     "Pitches",
+     "214"
+    ],
+    [
+     "Owner",
+     "Mother Culver"
+    ]
+   ],
+   "pic": {
+    "new": "A long brick tunnel sloping down away from us, three small wooden ferries stranded on its dry floor with stalls in their cabins, crowds of worn people in hats between them. The only light is dozens of small lamps burning strong cold blue. The far low end is black.",
+    "aspect": "3:2",
+    "id": "p8_undertow"
+   },
+   "caption": "The Undertow at one in the morning, seen from the stairs."
+  },
+  {
+   "title": "Mother Culver",
+   "kind": "big",
+   "text": [
+    "Mother Culver is 66 and owns the market’s floor, its drains and its lamp oil. She sells nothing. She rents each pitch by the night, and the rent includes the lamp.",
+    "The lamp is how she governs. Two winters ago a water seller called Cornelius Batt kept back a night’s rent, 6 coppers, and swore that he had paid. She didn’t argue. The next night the lamp boy filled every wick on First Landing except his. Nobody buys from a dark stall, because in the dark you can’t test the water and he can’t test your coins. Batt sat behind forty full jars for six nights. On the seventh he offered her a silver, and she said that the rent was 6 coppers and that she had been paid by the new man. A month later he was on a borrowed stool in Middle Water, under somebody else’s lamp, selling his own cup with his own name on it. It fetched 15 silver.",
+    "In Vey a person drinks on a named tin cup, stamped by the Water Office. Until nineteen years ago she was chief clerk of the lost cups counter there. A lost cup meant a small fine and a new one within the week. Then came the Dry Order, the wartime law that put bluestone in the water. Everyone had to be counted so that everyone took the dose, and replacement cups spoiled the count. She was told that from Monday a lost cup would close the name for good, and that she should serve out the day and burn her register.",
+    "That Monday there were 312 people in her queue. She gave every one of them a new cup, put on her hat and left with the register. She has kept it up ever since, from the Office’s old returns. They are thrown out as waste paper, and she holds the contract for the waste paper.",
+    "So she knows every struck name in the city and roughly why it was struck. Anyone may read the register. As she sells nothing, she charges for the light to read it by, 1 silver the quarter hour. Some readers are looking for a person who stopped writing home. Others are forgers, who want a dead name that is safe to use.",
+    "The last name she entered at her old desk was her own. In law there is no such person, and so she can’t be summoned, fined or taxed. She can’t draw water either. She buys her six cups a night from her own tenants, at the full price."
+   ],
+   "facts": [
+    [
+     "Pitch, by the stairs",
+     "6 coppers a night"
+    ],
+    [
+     "Pitch, Low End",
+     "2 coppers a night"
+    ],
+    [
+     "Her own ration",
+     "6 coppers a day; yours is 1"
+    ]
+   ],
+   "pic": {
+    "new": "A stout, tired, plain woman of 66 in a black hat and an old clerk’s coat, full face, both forearms resting on one enormous shut ledger. A single lamp lights her from below in strong cold blue. Behind her in the black, faint shelves of more ledgers.",
+    "aspect": "4:5",
+    "id": "p8_mother_culver"
+   },
+   "caption": "The book has every struck name in Vey, hers included."
+  },
+  {
+   "title": "Getting In, and What Never to Say",
+   "kind": "big",
+   "text": [
+    "The door is the back wall of the ticket hall on Fare Street. You drop 2 coppers in the old brass fare box. It is what a ferry crossing used to cost.",
+    "Coins are tested in the crush cup, an iron bowl holding two fingers of deep brine. The brine presses as hard as the bottom of the sea. A solid copper lies in it unharmed. A false one, a thin shell over clay, folds up like a leaf. You pay the stallholder in the hand, in coppers and silver, before you touch the goods. Nobody gives credit.",
+    "Never read out the name on a cup. The person whose name it is may be standing behind you, or his widow may. Never ask where a thing came from; ask how old it is. Never say that you are thirsty, for the price will go up.",
+    "Never kneel or sit. The air has gone bad since the great clock in Bell Street stopped drawing it through the tunnel nine days ago. The bad air lies along the floor, and seven people have died of sitting down.",
+    "If you are caught coming out, the law hangs up your cup for nine days and you go without. Most people have just bought a spare."
+   ],
+   "pic": {
+    "new": "An iron bowl of black water on a wooden ledge seen from above, one round copper coin lying whole in it and one beside it crumpled like a dead leaf, a rough hand drawing back. Light is one hard cold blue from the left; all round it is black.",
+    "aspect": "1:1",
+    "id": "p8_getting_in"
+   },
+   "caption": "The good coin and the bad, after a second in deep brine."
+  },
+  {
+   "title": "The White Lamp",
+   "kind": "small",
+   "text": [
+    "There is one white flame in the Undertow. It stands on an upturned crate halfway down, and an old man called Tibb guards it.",
+    "Honest water has no blue in it. The test is a spoon of pear wood, which turns blue in tap water and stays pale in clean. The spoons were once given away with a clockwork nursemaid. Mothers saw the colour and complained, the maker called the spoons in, and a real one is now worth 4 silver.",
+    "The trouble is that under a blue lamp a blue spoon looks clean. So you carry your cup to the crate, give Tibb a copper and look at your spoon under his flame."
+   ],
+   "pic": {
+    "new": "One small white candle flame in a glass on an upturned crate, and a ring of worn hands and faces leaning in around it, each hand holding a wooden spoon; the bowls of the spoons are stained vivid blue except one pale one. Beyond the ring, black, with a few tiny blue lamps.",
+    "aspect": "4:5",
+    "id": "p8_white_lamp"
+   },
+   "caption": "One clean spoon in the whole ring."
+  },
+  {
+   "title": "Sweet Water",
+   "kind": "big",
+   "text": [
+    "Two waters are sold. “Dressed” water has bluestone in it and comes from the public taps, where each name may buy six small cups a day for a copper. In the Undertow it costs a copper for one. People pay because they have drunk their six or have no name. Much of it was skimmed at the taps by guards who fill your cup with a thumb inside.",
+    "“Sweet” water is undressed, and against the law. It costs 2 coppers a cup. The sick want it because a failing kidney can’t pass bluestone. Gardeners want it because seed won’t sprout in the other.",
+    "Nearly all of it leaves the Salt Apron, the shore works where the sea is boiled into fresh water, before the bluestone goes in. The guards there weigh every worker in and out. So the workers come in heavy. Each wears three kilos of lead in the boots, leaves it behind under a floor plate, and walks out with three litres in a belt of ox bladder, weighing exactly the same. They are called heavies. Three litres is twelve cups, worth 24 coppers here. A docker earns 9 a day.",
+    "After six years of this the floor of Number Four still house had sunk by the width of a hand. An engineer found forty tons of lead. It was sold as scrap to a dealer in Brassworks, and he sells it back to the workers for their boots.",
+    "A third kind comes from a laundress, Ossa, who sells what she wrings from her sheets. It has no blue and it tastes of pears. She doesn’t know whose sheets they are. They belong to the forty-three people the state keeps under the great clock, so the pear taste is the dust that used to make rain."
+   ],
+   "facts": [
+    [
+     "Dressed",
+     "1 copper the cup"
+    ],
+    [
+     "Sweet",
+     "2 coppers the cup"
+    ],
+    [
+     "Wringings",
+     "2 coppers the cup"
+    ]
+   ],
+   "pic": {
+    "new": "A shore worker sits on a crate in a cellar with his shirt open while another man unties a wide belt of swollen ox bladders from round his waist and lets it run into a tin jug. Beside his bare feet stands a pair of heavy boots with thick grey lead plates lying next to them. The jug water and lamp are one strong cold blue-green. The rest black.",
+    "aspect": "4:5",
+    "id": "p8_sweet_water"
+   },
+   "caption": "Three litres in the belt, three kilos left at work."
+  },
+  {
+   "title": "Forged Cups and Dead Men’s",
+   "kind": "big",
+   "text": [
+    "If you have no cup, or need to stop being yourself, you go to Middle Water and buy a dead person’s name. The dealer asks your age, which district you come from and where your face is known. Then she finds somebody of about your age who drew water at the far end of the city. A forged cup costs 20 silver, close to a month of a docker’s pay. A dead man’s own cup, never tampered with, costs 25.",
+    "With the cup comes a card giving the dead person’s birthday, street and trade. You learn it at the stall and hand it back. The tap guard checks the name on the cup against his tally, and on a slow morning he may ask you something. People know their street at once and have to think about their birthday, so do the same. When the name is called, don’t jump. Practise first: have a friend call it across a room for an evening until you turn your head without meaning to.",
+    "To see what you have bought, press a thumbnail into the base. Most forged cups were hung on a chain by the Hanging Court and never collected, and the hangman sells them to a tinsmith in Brassworks, who stops the hole with pewter and strikes a name on it, the dead owner’s again or any other dead person’s to order. Pewter is soft and takes the mark of the nail. No test will tell you how many people have bought the name.",
+    "Last year two men bought Leonard Askew, a packer who had died in his sleep. A name is good for one ration a day, so one was told to draw on odd dates and the other on even. They met through Askew’s sister. She knew about the cup, and asked for a Leonard to dinner on Sundays, so as to hear somebody answer to it. Whoever had the date went. The even man was putting up a shelf for her.",
+    "The 31st of December is odd, and so is the 1st of January. The odd man drew on both and wouldn’t share. They fought on New Year’s morning in the dry lock behind Brassworks, at twenty paces, with two hired steam pistols. One was an army Starling. The other was an officer’s gun that had already burst twice, and the even man won the toss and left it to his opponent. A barber called out “Mr. Askew”. Both said “Here”, and both fired.",
+    "The bad gun held together. The even man sat down and asked to be buried under his own name. One of the seconds, a tram cleaner, wrote it on his cuff for want of paper, and his wife washed the shirt that afternoon. The odd man has the whole month now. That Sunday he took the brackets round to the sister, who had laid for three, and finished the shelf."
+   ],
+   "pic": {
+    "reuse": "c4_cup"
+   },
+   "caption": "Hung for nine days, then sold by the hangman.",
+   "facts": [
+    [
+     "Forged cup",
+     "20 silver"
+    ],
+    [
+     "Dead man’s own cup",
+     "25 silver"
+    ],
+    [
+     "Good for",
+     "one ration a day, however many own it"
+    ]
+   ]
+  },
+  {
+   "title": "Charged Brine",
+   "kind": "small",
+   "text": [
+    "Charged brine is salt water from the hot beds under the city, sealed in a brass thimble. It gives up all its heat at once, enough to fire a steam pistol twice. Burglars use one to crack the hinge of a safe. Pipe fitters use one to clear a main that has frozen solid. In High Ward, where people have baths, one has been dropped in with the bather. A thimble costs 5 silver and can’t be tested without being used up.",
+    "So the seller holds it between his teeth while you count your money. A cracked thimble would take off his jaw. A full one makes a man sweat, and a man biting on a dud forgets to. The most trusted dealer is Crispin Noake, who has done this for fourteen years and lacks his left ear and most of that cheek. A brine man with a whole face is either new or lying."
+   ],
+   "pic": {
+    "new": "Full face of a gaunt man of fifty with his left cheek badly scarred and his left ear missing, a small brass thimble gripped between his front teeth, sweat running, eyes on us. Lit from below by one strong cold blue lamp; black all round.",
+    "aspect": "4:5",
+    "id": "p8_charged_brine"
+   },
+   "caption": "Crispin Noake proves his goods."
+  },
+  {
+   "title": "The Cold Cases",
+   "kind": "big",
+   "text": [
+    "The Low End sells kidneys. They are human, and most come from the living, who have two.",
+    "The reason is the bluestone. Healthy people pass it. In a bad fever the kidneys tire, the poison stays, and the patient is killed by what he drinks. Somebody found that a borrowed kidney can be stitched to the vessels inside the elbow and worn outside the arm in a wet cloth. It works for about a week, which is often long enough for the fever to break. Agnes Bligh of Salt Court does the stitching. She learned it on horses.",
+    "The seller gets 12 silver. The case costs the buyer 30. It is a small box lined with plum velvet, over a brick of frost stolen from the steam works. A true case sweats. Set it down for a minute and it leaves a wet ring on the stone. Cheats sell a pig’s kidney in a dry box and dab a ring round it with a sponge.",
+    "By four in the morning there is a trail of rings from the ticket hall to the better streets, and anyone could follow it to a sickbed. A porter named Silas Mudd is paid 3 coppers a night to walk the route with a cloth.",
+    "Dealers grade the goods by pressing a pear-wood spoon to the cut. All show some blue. Four times in seventeen years a case has come in that left the spoon white and smelled of pears. Each fetched 200 silver. All four came from Red Anselm, whose gang sells the dead to the undertaker Mr. Stote, and who buys back a piece now and then. They had belonged to people the state keeps under the great clock, who drink from the last tank of rain."
+   ],
+   "facts": [
+    [
+     "Paid to the seller",
+     "12 silver"
+    ],
+    [
+     "Paid by the buyer",
+     "30 silver"
+    ],
+    [
+     "Lasts",
+     "about a week"
+    ],
+    [
+     "True sign",
+     "a wet ring"
+    ]
+   ],
+   "pic": {
+    "new": "A night street of wet stone seen low: a line of dark wet circles leads away up the empty paving, and a stooped old porter on his knees wipes one out with a cloth. Beside him a small open box lined with bright plum velvet, frost on its brass corners. One gas lamp; the houses are black.",
+    "aspect": "4:5",
+    "id": "p8_cold_cases"
+   },
+   "caption": "Silas Mudd wipes away the trail before the trams start."
+  },
+  {
+   "title": "Medicine, Twice Through",
+   "kind": "small",
+   "text": [
+    "The one drug that helps in fever is a bitter powder called whitebark, 3 silver a dose. Most of it goes out in the patient’s water within six hours, unharmed.",
+    "Night porters at the Charity Hospital noticed this first. They carry the pots down, boil them dry on the laundry stove and sell the crust in twists of paper, at 6 coppers. It is called twice-through and it works.",
+    "Dr. Mara, who runs the fever ward, has 212 patients in 200 beds and gets drug enough for 90. She knows about the porters. She says nothing, and has the pots from the treated beds left in a row by the back stairs, each with its hour chalked on it, so that nobody is sold a weak one."
+   ],
+   "facts": [
+    [
+     "Whitebark, new",
+     "3 silver the dose"
+    ],
+    [
+     "Twice-through",
+     "6 coppers"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "Weapons",
+   "kind": "small",
+   "text": [
+    "When the war with the Sarn League ended eleven years ago, the army sold its steam arms to the public. The Undertow has that same stock on its fourth or fifth owner. A Starling, the common army pistol, costs 18 silver. A Sunbell, with three short barrels, costs 30.",
+    "They are dear to fire, since a 5 silver thimble gives two shots. So most are hired out empty, at a silver a night, to be pointed.",
+    "Every steam gun rings a note as it fires, and no two ring quite alike. A witness who never saw your face can still pick out your pistol by ear. For 4 silver Jemima Orde will file the reed and give the gun another voice. She is an old army tuner and has gone deaf to the Starling’s note. She files until she can hear it."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "Debts, Pensions and Places in the Queue",
+   "kind": "big",
+   "text": [
+    "Water debts go at 3 coppers for each silver owed. Landlords used to buy them, and neighbours with a grudge, because whoever holds your debt may ask to have your tap shut. For the last two years almost every debt has gone to one customer, who always bids a copper more than the last man. He buys for the president. That is how she came to own the valves.",
+    "Pensions are sold by widows who need the money at once. A state pension pays 4 coppers a day. A dealer gives 90 silver for it, which is 270 days’ money, and draws it for as long as she lives.",
+    "Gideon Skerry has made that bet for twelve years and generally wins. His losses all came from one group: the pensions granted after the ferry Little Mercy went down seventeen years ago with forty-three aboard. He bought six. Four stopped without notice while the widow was in good health. He wrote down the dates of all the Mercy pensions that have lapsed, twenty-four of them, and set them against the families. Nothing fitted until he supposed that a pension stops when the drowned person dies.",
+    "He is right. The forty-three never drowned, and the state stops the money on the day one really dies. Skerry showed his sheet of dates to Mother Culver. She told him to put it in the stove. He keeps it in his boot and hasn’t bought a Mercy pension since.",
+    "Places are the cheapest thing here. Two coppers buys a week near the front of your street’s tap queue, kept warm by a man on a stool. Five silver moves a name up the list for a hospital bed."
+   ],
+   "facts": [
+    [
+     "Debt",
+     "3 coppers per silver owed"
+    ],
+    [
+     "Pension",
+     "90 silver"
+    ],
+    [
+     "Queue place, a week",
+     "2 coppers"
+    ],
+    [
+     "Hospital place",
+     "5 silver"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "Pawned Secrets",
+   "kind": "small",
+   "text": [
+    "Miss Honor Tew lends money on what people know. You whisper it, she writes it down and seals it in a tobacco tin, and you get 1 to 10 silver. You pay interest every quarter. If you miss, she sells the tin. The person it concerns has first refusal.",
+    "One has been renewed sixty-eight times. The owner of the umbrella stall on Pilots’ Row pawned it for 3 silver, a month after the Mercy was lost. He had hired umbrella number 7 to Odo Linn, the fare keeper, who was certified drowned with her. Nine days later number 7 was back on its hook, rolled and dry. He has told nobody else. He has never had 3 silver to spare, so he pays his 2 coppers a quarter, and has by now paid for the tin nearly four times over."
+   ],
+   "pic": {
+    "reuse": "c2_umbrella7"
+   },
+   "caption": "Number 7, returned by a drowned man."
+  },
+  {
+   "title": "The Rain Box",
+   "kind": "small",
+   "text": [
+    "In Middle Water stands a wardrobe with a tin roof. For a copper you are shut inside it, in the dark, while a drum of dried peas is cranked round overhead and a wet cloth is fanned at a slot by your face. It sounds and smells like a shower on a roof. Hester Pring built it. She used to do the thunder at a theatre.",
+    "It hasn’t rained for seventeen years, so customers under twenty come out asking what it was. The over-thirties turn up their collars. They hold out a hand, palm up, and then most of them cry.",
+    "In the first week she let people stay as long as they liked. A cooper, Walter Gedge, stayed forty minutes. He went home, tipped his family’s water for the day into the gutter to make room for fresh, and stood the empty jugs in the yard. Two more customers did the same that week. Now everyone is let out after five minutes, while they still know that it is peas."
+   ],
+   "pic": {
+    "new": "A tall plain wardrobe with a tin roof stands among market stalls in a dark tunnel. Its door is just open: inside an old man in an overcoat stands with collar turned up and one hand held out flat, palm up, eyes shut. A stout woman on a stool beside it cranks a round drum. One strong wet slate blue inside the wardrobe. The rest black.",
+    "aspect": "4:5",
+    "id": "p8_rain_box"
+   },
+   "caption": "Five minutes of peas for a copper."
+  },
+  {
+   "title": "What Things Cost",
+   "kind": "table",
+   "text": [
+    "Twelve coppers make a silver. A docker earns 9 coppers a day. These are the prices on the morning of the sale."
+   ],
+   "table": [
+    [
+     "Goods",
+     "Price",
+     "What to know"
+    ],
+    [
+     "Entry",
+     "2 coppers",
+     "The old ferry fare"
+    ],
+    [
+     "Dressed water, a cup",
+     "1 copper",
+     "Six times the tap price"
+    ],
+    [
+     "Sweet water, a cup",
+     "2 coppers",
+     "Test it under the white lamp"
+    ],
+    [
+     "Pear-wood spoon",
+     "4 silver",
+     "Many are lime wood, which never turns blue"
+    ],
+    [
+     "Bladder of street air",
+     "1 copper",
+     "Ten breaths"
+    ],
+    [
+     "Forged cup",
+     "20 silver",
+     "May have another owner"
+    ],
+    [
+     "Dead man’s own cup",
+     "25 silver",
+     "Learn the birthday, then hesitate over it"
+    ],
+    [
+     "Thimble of charged brine",
+     "5 silver",
+     "Watch him sweat"
+    ],
+    [
+     "Starling, bought",
+     "18 silver",
+     "Hire, 1 silver a night"
+    ],
+    [
+     "Sunbell",
+     "30 silver",
+     "A bent barrel loses a third of its heat"
+    ],
+    [
+     "New voice for a gun",
+     "4 silver",
+     "Ready in an hour"
+    ],
+    [
+     "Live choir shad",
+     "90 silver",
+     "Hold your wrist to the glass; a live one takes up your pulse within four minutes"
+    ],
+    [
+     "Kidney, in its case",
+     "30 silver",
+     "A true case leaves a wet ring"
+    ],
+    [
+     "Frost brick",
+     "2 coppers",
+     "Lasts till noon"
+    ],
+    [
+     "Whitebark",
+     "3 silver",
+     "Twice-through, 6 coppers"
+    ],
+    [
+     "Lucky linen, a strip",
+     "5 coppers",
+     "Cut from the bed sheets of the forty-three under the clock, so it draws the state’s brass moths, which people think lucky and which lead the state to the buyer"
+    ],
+    [
+     "Dryhand trimmings, a yard",
+     "2 coppers",
+     "Punched paper cut from the memories of the state’s errand machines; put through a street organ, it plays a tune"
+    ],
+    [
+     "Dry Loan certificate",
+     "25 silver",
+     "Pays 3 coppers each quarter without rain"
+    ],
+    [
+     "Seat to safety, Net Wharf",
+     "12 silver",
+     "A place on the list for new homes inland, which are sealed houses"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "First Deal: The Bought Leak",
+   "kind": "small",
+   "text": [
+    "Last summer the sixty-two households of Tallow Steps, in Kettle Mile, clubbed together 9 silver, under 2 coppers each. They paid a mains fitter named Ned Coker to leave a joint loose for one night.",
+    "The city’s steam and water mains are watched by brass cicadas, which click twice when they feel a leak. Coker packed the nearest one in a child’s mitten. From one o’clock until five the street filled baths, boots, drawers lined with pitch and a piano. They got 11,160 cups, a month’s water for one person in every house.",
+    "Nobody was caught. The Water Office measured the loss, priced it at the tap rate and spread it over the ward: 1,860 coppers, one on each of 1,860 accounts. About two hundred families couldn’t find the copper, and it went down as debt. Three of them lived on Tallow Steps."
+   ],
+   "pic": {
+    "new": "A steep poor street at two in the morning: neighbours in nightclothes run a line of buckets from a gushing broken joint in the road, filling tin baths, boots, a long drawer, and an upright piano with its lid off, water brimming over the keys. Everybody silent, one man with a finger to his lips. The wet street is one strong emerald green under one lamp. The house fronts black.",
+    "aspect": "3:2",
+    "id": "p8_first_deal"
+   },
+   "caption": "Tallow Steps, a quarter to three. The piano held forty cups."
+  },
+  {
+   "title": "Second Deal: The Runner’s Heart",
+   "kind": "big",
+   "text": [
+    "This one went wrong. The choir shad is a blind fish that takes up the rhythm of whatever heart is nearest and holds it. A failing heart, in turn, kept beside a steady fish will often fall into step with it, so the rich buy them.",
+    "Augustin Merrow, 71, a judge of the Hanging Court, had a heart that dropped every fifth beat. In January he paid Harriet Grice 90 silver for a fresh shad that had not yet heard anyone. She sent it up by Cal Dunning, who was eighteen and her quickest boy. No night tram goes to High Ward. Cal strapped the tank to his chest and ran it up six hundred steps in twenty minutes, so that it shouldn’t get warm.",
+    "They stood the tank by the judge’s pillow at two in the morning. His heart found the fish and followed it. By three it was going at 170, the pace of a boy running upstairs. He died a little before five. Cal, waiting in the hall for his tip, was perfectly well.",
+    "Mrs. Grice had the fish back by breakfast and kept it until its month was out, still racing. Every shad that leaves the Undertow now goes in the middle of a four-metre pole. The two walkers at the ends change every hundred paces."
+   ],
+   "pic": {
+    "new": "Night, a steep stone stair between black houses. Two worn walkers in felt shoes carry a long pole between them, and from its middle, well away from both, hangs a small square glass tank glowing strong green with one pale eyeless eel-tailed fish. The tank is the only light.",
+    "aspect": "3:2",
+    "id": "p8_second_deal"
+   },
+   "caption": "How a shad is carried now, out of reach of any heart."
+  },
+  {
+   "title": "How the President’s Office Uses the Market",
+   "kind": "big",
+   "text": [
+    "President Avel Rinn could shut the Undertow in a morning by breaking the pump. She keeps it because it is useful.",
+    "It tells her how thirsty the city is. A clerk named Everard Coates goes down every night in grey gloves and writes the price of a cup on a card, which is on her desk by seven. Officials flatter her and gauges stick. If a cup goes above 1 copper, the taps are failing somewhere and there will be trouble within the week.",
+    "It also lets her act on what it tells her. In the roof of First Landing is an old fire main, four inches wide, that every inspector has reported capped. It runs. On a dear night Coates has a valve opened and the water sellers find three tons more to sell. About a third of the illegal dressed water in Vey is supplied by the government. This is why the price has been a copper for five years.",
+    "Coates buys the debts too. A household that owes must do as the Office says or lose its tap. When a debtor brings the whole sum in coins, the cashier is always at lunch.",
+    "There are four raids a year. Mother Culver has the dates in advance and the traders take turns at being arrested. It pays a silver, and the cell is warm."
+   ],
+   "facts": [
+    [
+     "Price card",
+     "on the president’s desk by seven"
+    ],
+    [
+     "Fire main",
+     "twelve thousand cups on a dear night"
+    ],
+    [
+     "Raids",
+     "four a year, by appointment"
+    ]
+   ],
+   "pic": {
+    "new": "A neat small clerk in grey gloves stands in a black brick market tunnel among tired water sellers and writes on a small blank card without looking at any of them. Above his head a man on a ladder opens an iron valve in the roof and a rope of water falls into a barrel. A sheet of strong cherry red cloth hangs behind the stalls. The rest black.",
+    "aspect": "4:5",
+    "id": "p8_the_presidents"
+   },
+   "caption": "Coates takes the price, then changes it."
+  },
+  {
+   "title": "Third Deal: The Seat",
+   "kind": "big",
+   "text": [
+    "The state says that it is moving people from Net Wharf, by the harbour, to new homes inland, away from the brine. The first list has four thousand names and allows one seat to a household. In January somebody inside the Water Office began to sell places on it in the Undertow, at 12 silver. Four hundred have gone.",
+    "The seller is Coates, on orders. The new homes are to be ninety houses along the city wall, each holding forty-four people, shut in and kept breathing hard, in the hope that their breath will bring rain. Rinn can’t ask for volunteers without saying who stopped the rain. A free seat made people suspicious. A stolen one makes them queue. The 4,800 silver was entered in the state’s accounts as fares.",
+    "Jack Penhale works in the frozen galleries beside the brine beds. He lost three fingertips this winter. The state pays 4 silver for each, so he had exactly the price of one seat. He and his wife Rose bought it for their daughter Ivy, who is nineteen and has a weak chest. The form asked if she was used to sleeping in a closed room, and to whom relief should be paid. Rose thought these were kind questions.",
+    "This deal went as the seller intended. Ivy packed last night. She has given her bed to a cousin."
+   ],
+   "pic": {
+    "new": "A bare rented room at dusk: a girl of nineteen folds a blanket into a small case on the bed while her mother, sitting, holds a paper form up to the window. Her father stands at the door with his bandaged hand held in the other. The evening window and the wall it lights are one strong madder red. The corners black.",
+    "aspect": "3:2",
+    "id": "p8_third_deal"
+   },
+   "caption": "Ivy Penhale has given her bed to a cousin."
+  },
+  {
+   "title": "The Air Since the Clock Stopped",
+   "kind": "big",
+   "text": [
+    "Until this month nobody in the Undertow thought about air. A draught came down the stairs from Fare Street every quarter of an hour and went out through the chinks in the brick wall at the Low End. That wall is seventeen years old. It was built to close off a side channel, the one down which the Little Mercy was lured under the great clock. The clock is a bellows, trodden by the people who were taken from her. For seventeen years, each time they made it draw breath, it pulled fresh air through the length of the black market.",
+    "Nine days ago the clock’s keepers shut its top, to store the breath for the sale. The draught stopped. Three thousand people and their lamps soon used up what was there. Bad air is heavy, so it lies along the floor and runs downhill. Seven people have died, all at the Low End, and all of them had sat down.",
+    "Mother Culver has had a row of lamps set at the height of a shin. When those go out you walk up the slope. Nobody may kneel, sit or bring a child. She lets in eight hundred at a time, and a man sells ox bladders of street air at the door.",
+    "The Low End itself is kept by Dryhands, the wind-up errand machines, which don’t breathe. Dealers stand on the stairs and shout orders down a tin pipe. Customers hold their breath, walk down, point, pay and walk back. The Dryhands give exact change and tell the truth about the goods when asked, and takings at that end have fallen by half.",
+    "Mother Culver has guessed that the wind came through the wall. Last night she went down to it with a crowbar, holding her breath. The bricks had been laid from the other side: the mortar was squeezed out towards her, and nobody had smoothed it. Behind them is a culvert, a brick channel wide enough for a ferry. At the end of the culvert is the dock, where the forty-three people from the Little Mercy, certified drowned, are treading a double shift. Their door opens from the inside and has never been locked. She knows none of that. She had four bricks out before she had to breathe."
+   ],
+   "facts": [
+    [
+     "Dead so far",
+     "seven"
+    ],
+    [
+     "Let in at once",
+     "800, down from 3,000"
+    ],
+    [
+     "Safe while",
+     "the shin lamps burn"
+    ]
+   ],
+   "pic": {
+    "new": "The low end of a brick tunnel. Three tall clockwork figures in dead men’s overcoats, with smooth white egg-shaped porcelain heads and one round lens each, stand behind stalls with no other person near. Along the wall at shin height runs a row of small lamps, the nearest burning strong blue, the farthest gone out. Black above and beyond.",
+    "aspect": "3:2",
+    "id": "p8_air_since"
+   },
+   "caption": "The Low End, kept by the only staff who don’t breathe."
+  }
+ ]
+}

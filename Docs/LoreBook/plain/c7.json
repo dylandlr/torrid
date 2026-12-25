@@ -1,0 +1,536 @@
+{
+ "n": 7,
+ "title": "The Gangs",
+ "intro": "Vey is a desert city that lives on rationed water, and its gangs grew in the gaps of the ration. This chapter describes eleven of them. Two are docking crews who share a crane, one is made up of schoolgirls, one collects its debts by coming to supper, and one collects by serving it. For most of them you will find what they do, who leads them, how they began, and what becomes of people who get in their way. The city is so large that most of it has never heard of any of them. Several are helping to keep its worst secret, and only a few of those know it.",
+ "entries": [
+  {
+   "title": "Why Nobody Stops Them",
+   "kind": "small",
+   "text": [
+    "Vey is a dry steam city of 256 million people. Each registered person has a tin cup stamped with a name, and may fill it six times a day at a guarded tap for one copper. A docker earns nine coppers a day, and twelve coppers make a silver. A person with no cup is called paperless and in law isn’t there.",
+    "The Water Office runs the taps and could close most of these gangs in a week. It leaves them alone because they do work that no department could admit to needing. One of them is putting dead people into a sealed reservoir, on a contract, so that a gauge will read the right number."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Gilt Crows",
+   "kind": "big",
+   "text": [
+    "The Gilt Crows are the day dockers. They work Freight Cut, the harbour’s cargo quay, and nothing legal comes ashore without them: coke, salt fish, lamp oil and crab, brought in by barge up the last deep channel. A man pays a copper a day for his place and wears a small brass crow inside his jacket.",
+    "They began about forty years ago as an honest union, upriver at Quay Twelve, when the inland canals still had water. Their winch had a brass crow on it whose gilded beak turned with the drum. A boy on the platform saw a man’s sleeve go into the gears and stopped the lift. The foreman docked him a day’s pay for spoiling a load of ice. The men took up a collection, and with what was left over they printed a charter. Its first line gives the smallest hand on the floor the right to stop the winch. New members still press a thumb against that line.",
+    "When the canals dried, the Crows carried their crane down to the harbour in pieces and set it up again. It is the only one there. The Crows’ quarrel with the night dockers comes from that.",
+    "Their foreman, Garside, is thought to be rich because he carries the money. He hands most of it on, for reasons given under the Hook War. The Crows say that they have never hit a merchant. If one crosses them, his goods go up on the hook and hang in the sun until they rot, and he is billed for the hook.",
+    "The summer before last a crab merchant named Conrad Bray wouldn’t pay the Crows’ rate, and brought in four men off the street to unload his barge. The crane is worked by a winch, a drum that winds in the chain. The Crows took the four into the winch house and used it to lift Bray’s crab in four stages. At each stage one man’s hand was held against the turning drum. Any member may stop the winch, and about forty were watching. The Crows explained afterwards that the four weren’t members.",
+    "Three tons of crab hung over the quay from Monday, coming down each night for the Hounds and going up again at six. No other cargo could move by day, and the other merchants were told whose fault that was. By the Friday Bray had lost the crab, the barge, which was sold to pay for the hook, and every customer he had. He now pays a copper a day for a place on the quay, and carries coke."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "Freight Cut and Pilots’ Row, six to six"
+    ],
+    [
+     "Members",
+     "about 1,100"
+    ],
+    [
+     "Leader",
+     "Garside, foreman"
+    ],
+    [
+     "Rule",
+     "the smallest hand may stop the winch"
+    ],
+    [
+     "Pays",
+     "the Harbour Office, 40 silver a month, and one other"
+    ]
+   ],
+   "pic": {
+    "new": "A great iron dock crane in full sun with a dripping net of crabs hanging from its hook far too high, gulls gone, dockers in waistcoats standing in its shade with folded arms and looking anywhere but up. In front a stout merchant in a good coat, alone, hat in hand, looks up at it. The sky is one strong burnt orange. The crane and the men are black.",
+    "aspect": "3:2",
+    "id": "p7_gilt_crows"
+   },
+   "caption": "Bray's crab, Wednesday."
+  },
+  {
+   "title": "The Tide Hounds",
+   "kind": "big",
+   "text": [
+    "The Tide Hounds work the same quay and the same crane by night. Their barges don’t appear in the harbour book. They carry stolen fish, army guns and sweet water, which is water without bluestone, the blue salt the government puts in every tap. Selling it is a crime. Most of it goes to the Undertow, the black market in the old ferry tunnels nearby.",
+    "They started as an escort. On the inland canals, night crews walked the towpath in pairs, one with a lamp and one calling out the depth, so that a boat could follow the voices home. Pilots left scraps of meat at the last post, supposedly for the dogs. The first page of the gang’s ledger divides one sausage into seven equal shares.",
+    "The calling matters more now. As the sea shrank, the deep ocean’s brine rose into the last channels. It is black, ankle deep, and presses as hard as it did four kilometres down. A bare foot can bear it for a count of ninety. A boot holds air, so the water shuts it on the foot in an instant and breaks every bone inside, and nobody carries coke over stone all night without boots. A man who falls full length is dead in a second. So Tobias Stent, the night-caller, stands on the quay from six until six and calls the depth at each plank, then the name of a man, who answers. If three calls get no answer, Stent leaves that name out of the next round and a share is sent to the house.",
+    "The Hounds’ one punishment is to have your name dropped while you are still alive. The work goes on around you, and nobody tells you where the edge is.",
+    "It was last done three winters ago, to a carrier named Ephraim Gale, who had sold the hour of a sweet-water barge to the Water Office for 5 silver. At nine in the evening Stent called the man before him and then the man after him. Gale answered anyway. He was out on the barge, with eleven planks between him and the quay, and the men had taken the lamps in with them. He went on stacking crates by feel, perhaps hoping that it was only a warning. He worked for four hours and called his own name twice. Soon after one he tried to walk in, and put a boot over the side of the seventh plank, which has a join in the middle and dips. A full share went to his widow in the morning.",
+    "Stent is forty-six and his voice is failing. He has told his wife it is dust."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "Freight Cut and the tunnels, six to six by night"
+    ],
+    [
+     "Members",
+     "about 400"
+    ],
+    [
+     "Leader",
+     "Tobias Stent, night-caller"
+    ],
+    [
+     "Rule",
+     "always answer to your name"
+    ],
+    [
+     "Pays",
+     "Mother Culver, who owns the market, for a back tunnel"
+    ]
+   ],
+   "pic": {
+    "new": "Night. A worn man of forty-six in a long oilskin stands alone on a narrow plank above flat black water, one hand cupped to his mouth, calling, a lamp held low in the other. One strong colour: deep sea blue in the lamp’s reflection. In the black behind him, a few small lamps held by men who are listening.",
+    "aspect": "4:5",
+    "id": "p7_tide_hounds"
+   },
+   "caption": "Stent calls the depth, then a name, then waits."
+  },
+  {
+   "title": "The Two Houses",
+   "kind": "big",
+   "text": [
+    "The Crows and the Hounds each hold a child of the other’s as a hostage, and have done for nine years. The Hounds’ child sleeps at a Crow’s house while the Hounds have the crane. The Crows’ child spends the day at a Hound’s house while the Crows have it. At six in the morning and six at night both children cross the empty quay between the shifts, usually hand in hand.",
+    "Whoever has the crane could cripple it for the next shift, so each side holds something the other will not risk. If any tackle is missing at the handover, the child stays. If the loss isn’t made good by the Friday, the child is to be hung from the hook and swung out over the brine with both gangs watching. It has been done once, six years ago. The girl was brought down unhurt. She is fifteen now and won’t use any street with a view of the harbour.",
+    "Last autumn a brass shackle pin went missing and Stent’s son Jem, aged seven, was kept. The fine was nine silver, twelve days’ pay, payable to the Crows’ foreman. Garside had hidden the pin himself, in a sock, because he needed nine silver that week. His wife found it. She sent it across in a girl’s hem to Mrs. Stent, whom she has never met, and it was handed in twenty minutes before the hour.",
+    "The pledges were changed the next Monday, because the children had become friends. Jem’s brother now sleeps at the Garsides’. He is four, and he bites. Under the Crows’ own charter his is the smallest hand on the floor, and if he held it up the crane would have to stop. Nobody has told him."
+   ],
+   "pic": {
+    "reuse": "c4_freight"
+   },
+   "caption": "Six in the evening. The two pledges change houses."
+  },
+  {
+   "title": "The Burial and Benefit",
+   "kind": "small",
+   "text": [
+    "The Crows run a burial club in the old mine past Kettle Mile, a district of boiler houses. They rent out shelves in the coal galleries, for the dead, at two coppers a week. Seven years ago they found a tenant’s widow and daughter asleep on the shelf below him, having given up their room. The Crows let them stay and set a rate for the living. It is four coppers, because the living use the steps.",
+    "There are now about 250 dead tenants and 700 living ones. A room above ground costs ten coppers, so there is a waiting list. A dead tenant who falls behind is sold to the undertaker to clear the rent."
+   ],
+   "pic": {
+    "reuse": "c4_shelves"
+   },
+   "caption": "The old mine. The dead pay two coppers, the living four."
+  },
+  {
+   "title": "The Hook War",
+   "kind": "big",
+   "text": [
+    "One winter nine years ago the Crows and the Hounds fought for forty days. Twenty-six people died. The two sides hardly ever met, because one was always asleep.",
+    "It began with a brass shackle pin. A Crow lost it one afternoon and was ashamed to say so. At ten past six that evening the chain parted and a net of coke came down on Abel Stent, the caller’s elder brother. The Hounds searched with lamps, found no pin, and decided that it had been taken out. They said nothing. In the morning they handed over the crane with its brake drum greased, and two Crows were killed before breakfast.",
+    "From then on each shift fought by what it left for the next. Gangplanks were sawn half through from below. The white marks that showed where the brine began were painted again one pace out.",
+    "In the third week it reached the beds. Lodgings in Pilots’ Row are let twice, to a day man and a night man who split the rent and lie down in each other’s warmth. Men began to find things in the sheets. The worst was the blue frill of the lace mussel, which numbs whatever rests on it. One Hound slept with his face on a frill and has not felt that side since.",
+    "The landladies ended it. On the thirty-sixth day Mrs. Dorothea Kemp, who let sixty beds twice a day, went round to fourteen other houses, and together they locked up nine hundred. Neither gang had anywhere to sleep. Four dawns later both came down to the quay at once, with hooks and boat poles, to finish it. Most of them sat down. Some slept on the shoulders of men they had come to kill. The craneman slept too, with his hand on the lever, and the load came down on eleven men, six from one side and five from the other.",
+    "Peace was made that day in Mrs. Kemp’s kitchen. She would unlock the beds when each side had left with the other something it couldn’t bear to damage. She was thinking of a month.",
+    "The gangs borrowed 20,000 silver from the Relief Bank, half each, for a new crane arm and the funerals. Two years ago President Avel Rinn bought up the city’s bad debts, and that one was among them. She owns the crane. Garside and Stent are each too ashamed to tell the other, and each thinks that he alone is paying."
+   ],
+   "pic": {
+    "new": "First light on a dock quay under a single crane. Dozens of dockers with boat hooks and iron bars have sat down where they stood and fallen asleep, leaning on one another’s shoulders, mouths open. One strong colour: cold dawn yellow along the stone. In the black above, a loaded net hangs from the crane hook.",
+    "aspect": "16:9",
+    "id": "p7_hook_war"
+   },
+   "caption": "The last battle of the Hook War. Nobody had slept for three days."
+  },
+  {
+   "title": "The Thumbs",
+   "kind": "big",
+   "text": [
+    "The Thumbs are tap guards who steal by putting a thumb in your cup. The guard steadies it under the spout with his thumb inside, down to the first joint. A thumb that size takes up a twelfth of the cup. The cup looks full, and the water that won’t fit runs over into a pail at his feet. A busy tap such as Shuttle Row serves a thousand names, which is 6,000 cups a day, so by closing time the pail has had 500 cups in it. He sells them at a copper each and makes over 41 silver. A docker needs eight weeks to earn as much.",
+    "The habit comes from an order. When the street taps were new, long before the drought, people brought cups of all sizes, and guards were told to fill “to the thumb”. Stamped cups came in later. The order was never withdrawn.",
+    "Every tap has a meter, which shows how much water went out, and a board, on which the guard marks each cup he fills. At night the two must agree. Take a small tap. The meter says that 500 litres went out. The board says that 2,000 cups were filled, and 2,000 quarter-litre cups come to 500 litres. The books balance. They don’t show that about forty of those litres went into the pail, because only the people who drank know that their cups were short, and they think they were full.",
+    "An honest guard has no pail. He spills a little, tops up the cup, and by night his meter shows more water than his board can explain. He is fined and moved. In this way the busiest taps have filled up with Thumbs, and the Water Office has the best readings in its history.",
+    "Their leader is Alma Reddick, the Inspector of Measures, whose job is to catch them. She sells the posts. Shuttle Row cost its present guard 600 silver, most of it borrowed from her, and she takes a third of his pail.",
+    "Anyone who complains gets the slow pour. The guard takes his thumb out and follows the rules. He reads your papers aloud, rinses the cup, and fills it a drop at a time to the exact line. Taps open at five in the morning and are locked at ten at night. There may be forty people behind you who will now go thirsty, and they know whose fault it is."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "about one tap in four"
+    ],
+    [
+     "Leader",
+     "Inspector Alma Reddick"
+    ],
+    [
+     "Rule",
+     "the same thumb for everybody, friends included, so that no queue ever sees a full cup"
+    ],
+    [
+     "Pays",
+     "Reddick, who pays nobody"
+    ]
+   ],
+   "pic": {
+    "new": "Very close: a thick male hand holding a plain dented tin cup under a brass spout, the thumb hooked inside the rim into the water, its nail and first joint stained deep blue. One strong colour: bluestone blue. In the black behind, the blurred shapes of people waiting in line.",
+    "aspect": "4:5",
+    "id": "p7_thumbs"
+   },
+   "caption": "A twelfth of a cup short. Nobody in the queue has ever seen it full."
+  },
+  {
+   "title": "The Skipping League",
+   "kind": "big",
+   "text": [
+    "The Skipping League is a children’s game that finds other children. Its members are girls of about seven to twelve. A girl picks a child her own size, skips along behind and sings a rhyme that ends, “How many cups in your house? SHOUT!” One who goes quiet has none. The girl sees which door the child goes in at and chalks a round blue nought on the post. Twelve doors wins a pair of shoes.",
+    "The prizes come from the Orchard Office, which the public thinks looks after some parks. Its real charge is forty-three people hidden under the great clock, kept there because their breath can make rain. There must always be forty-three. When one dies, the office takes a paperless child from a chalked door to fill the place. It has done so twenty-four times in seventeen years.",
+    "Last year the League won thirty-one pairs of shoes, which is 372 doors. The office needs one or two. The other marks stay on their posts and tell anyone who can read them that somebody in the house cannot go to a constable. Several gangs work from them, the Kerbers among them.",
+    "A Miss P. marks the cards. Nine years ago a girl called Tace, of Tallow Steps in Kettle Mile, had eleven doors and wasn’t allowed to cross the tram lines to look for more. She chalked her own. On the card, under size of shoe, she asked for them too big, so that they would last. She is eighteen now, and works under the clock."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "any street with children in it"
+    ],
+    [
+     "Leader",
+     "Miss P., for the Orchard Office"
+    ],
+    [
+     "Started",
+     "about fifteen years ago"
+    ],
+    [
+     "Rule",
+     "never knock"
+    ],
+    [
+     "If you complain",
+     "your own door gets a nought"
+    ]
+   ],
+   "pic": {
+    "reuse": "c4_shoes"
+   },
+   "caption": "The prize shelf at the Orchard Office. Size asked for: too big."
+  },
+  {
+   "title": "The Hangman’s Cup Ring",
+   "kind": "big",
+   "text": [
+    "If you would like to be a woman of forty from Salt Court, this ring will find one and take her name away for you. It has four members, and it steals names to order.",
+    "A name is worth stealing because it is stamped on a cup, and only a stamped cup is served at the taps. The way to get one is through the courts. Vey no longer hangs anybody. The Hanging Court, an iron courthouse slung on chains over a dry canal, hangs the offender’s cup instead, with a hole punched in it, for nine days. During that time no tap will serve you, and anybody who gives you water loses their own cup. A cup that nobody collects afterwards belongs to the hangman, Jasper Crail. He used to be allowed the clothes and the rope of those he hanged, and he asked for something in their place. The court thought it was giving him scrap tin. A cup is left uncollected when its owner has lasted less than nine days.",
+    "Last November the order was for a woman of about forty, living alone, from a street where people keep to themselves. The ring’s finder is Tilda Frayne, a rent collector, who knows everybody’s age. She chose Constance Webb, forty-one, a collar starcher on the third floor at Salt Court, and reported her for giving water to a man whose cup was hanging. It was true. The man was her brother. The Water Office paid Frayne its usual 5 silver for the information, so the order had cost the ring nothing.",
+    "Webb’s cup went up on a Tuesday. Her neighbours left wet washing on the landing, which is as much as anyone dares, and she sucked the sleeves. She died on the eighth day. On the tenth Crail sold the cup for 3 silver to Lemuel Fitch, a tinsmith in the Brassworks, who plugged the hole with pewter and struck the name again. A name is good only while its owner is thought to be alive, so her brother was given 2 silver to say nothing, and a Registry clerk was given 1 to lose the certificate.",
+    "Fitch then sold her for 20 silver, twice. There are two Constance Webbs now, at taps an hour’s walk apart. One draws water on odd dates and one on even. Each has been told that there is another, and which days are hers. The one who placed the order asked only whether the name was clean.",
+    "About six in ten of the people Frayne reports live through the nine days and collect their cups. They never learn that they were an order. She waits a month and picks somebody else. A buyer who makes trouble has his death reported. The certificate turns up, the taps are told, and he is left with a dead man’s cup and no name to go back to."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "the court’s back door and the Brassworks"
+    ],
+    [
+     "Leader",
+     "Jasper Crail, hangman"
+    ],
+    [
+     "Rule",
+     "never sell a name in the street where its face is known"
+    ],
+    [
+     "Takings",
+     "40 silver a name, less 3 in hush money"
+    ],
+    [
+     "Pays",
+     "one Registry clerk, a silver a name"
+    ]
+   ],
+   "pic": {
+    "reuse": "c4_hangingcourt"
+   },
+   "caption": "Nine days on the thread. After that they belong to the hangman."
+  },
+  {
+   "title": "The Kerbers",
+   "kind": "big",
+   "text": [
+    "The Kerbers steal kerbstones, cracked bells and dead bodies and sell them to the city by volume. They are the worst gang in Vey and the only one with a government contract.",
+    "The city’s last rain lies in the emergency basin, a sealed reservoir deep under Bell Street. It is being sold today, and its gauge must show 10,000 tons. But 172 litres leave it every day, because the forty-three people under the clock drink from it. The clerks who mind it aren’t allowed to say so. They hold the water at its mark by sinking things in it, and they buy whatever takes up room.",
+    "The supplier is Red Anselm, forty-four, once a city paviour, named for the brick dust that has never come out of his skin. Fourteen years ago he was sent to lift the kerb from an abandoned street, and saw that the clerks who took it didn’t weigh the stones. They measured them. He went back for the next street. A kerbstone takes up sixty litres and earns five coppers, and he has now sunk about fifteen kilometres of kerb.",
+    "A cracked bell pays better. Lowered mouth down, it holds its air and measures six times its own metal. The air leaks out through the crack within a week, the gauge drops, and the clerks have to order again. Bodies come last. A grown one takes up seventy litres, and Mr. Stote, the undertaker, pays four coppers for any that never had a cup. About nine hundred lie on the bottom, sewn in canvas.",
+    "All of this earns perhaps fifteen coppers a day. Anselm’s power comes from the permit that goes with it, which lets his carts move after midnight and dig up any street in Vey. He rents it to thieves. He also calls on streets that would prefer not to be dug up. A street that refuses to pay loses its kerb, then its paving, then its steam pipe, and all the work is stamped and lawful."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "any street, midnight to four"
+    ],
+    [
+     "Leader",
+     "Red Anselm, 44"
+    ],
+    [
+     "Members",
+     "about 60, and 22 carts"
+    ],
+    [
+     "Rule",
+     "Stote takes nobody warm, so nobody is delivered warm"
+    ],
+    [
+     "Pays",
+     "the basin clerks, one copper in five"
+    ]
+   ],
+   "pic": {
+    "new": "Night street of poor houses. A broad man of forty-four with hands and forearms stained deep red with old brick dust prises a long kerbstone out of the road with an iron bar; behind him a flat cart holds more stones and one cracked bell. One strong colour: brick red. In the black, a raw trench runs away where the kerb used to be.",
+    "aspect": "3:2",
+    "id": "p7_kerbers"
+   },
+   "caption": "Sixty litres, five coppers. Anselm lifts another yard of Kettle Mile."
+  },
+  {
+   "title": "The Rest",
+   "kind": "small",
+   "text": [
+    "The Kerbers run a free hostel in Kettle Mile, called the Rest, for sick people who have no cup. It has fourteen beds and gives soup. Nobody is asked for a name.",
+    "Its back wall is shared with a gallery of the government’s steam works, which draw heat out of old salt beds and leave everything near them freezing. Frost stands on the plaster all year. The seven beds along that wall are kept for bad coughs, and the blankets are thin. A cart calls on Tuesdays and Saturdays.",
+    "Nobody is killed at the Rest, and Anselm takes offence at the word. He has had thank-you letters."
+   ],
+   "pic": {
+    "new": "A long bare dormitory with two facing rows of seven iron beds, thin blankets on them, one low lamp. The whole back wall behind one row is thick with white frost that has crept on to the bedheads. One strong colour: ice blue. In the black at the open door, the wheel of a waiting handcart.",
+    "aspect": "3:2",
+    "id": "p7_rest"
+   },
+   "caption": "Seven beds on the warm side, seven on the other."
+  },
+  {
+   "title": "The Homecomers",
+   "kind": "big",
+   "text": [
+    "The Homecomers send dead husbands home. A widow whose man died on state service, or in the war that ended eleven years ago, draws a pension of four coppers a day. By law, if he turns out to be alive, she owes back every copper she has ever had. For a widow of eleven years that is over 16,000. In Salt Court, coming home and ruining everyone is called Linning it, after a ferryman who did.",
+    "So a man knocks at noon, when the neighbours are at work, and says that he is her husband. He is an actor, and she knows at once that he is lying. That doesn’t help her. If he gives the name at the pension office there must be an inquiry. It takes nine months, and nothing is paid until it closes. For one copper a day he will stay dead.",
+    "The gang’s head is Florian Dace, fifty-one, who once toured in a play about a shipwreck. He pays burial clubs for old addresses and coaches his men in what each husband called his wife. About 300 women pay him. Some of them, after a year or so, ask the man in. Dace fines him for it.",
+    "Three years ago he sent a man to a widow from the Little Mercy, the lost ferry in that same play. By evening the actor had vanished, and Dace had a courteous letter from the president’s office asking him to leave those families alone. He supposes that the president is sentimental. Those husbands are the people under the clock, and an inquiry would have to count them."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "Salt Court, and any street of widows"
+    ],
+    [
+     "Leader",
+     "Florian Dace"
+    ],
+    [
+     "Rule",
+     "one copper a day, never two"
+    ],
+    [
+     "If refused",
+     "the inquiry is opened"
+    ],
+    [
+     "Pays",
+     "a pensions clerk, for the list"
+    ]
+   ],
+   "pic": {
+    "new": "Hard noon on a tenement landing seen from inside a dark room: a thin actor of about forty in an old army coat stands smiling in the open doorway, cap in hand, while a tired woman of fifty in the foreground, back half turned, holds the door’s edge and does not let go. One strong colour: burning ochre daylight behind him. The room is black.",
+    "aspect": "4:5",
+    "id": "p7_homecomers"
+   },
+   "caption": "He isn’t her husband, and they both know that it makes no difference."
+  },
+  {
+   "title": "The Diners",
+   "kind": "big",
+   "text": [
+    "The Diners collect debts by eating. When President Rinn bought the city’s unpaid water bills, the smallest weren’t worth her office’s postage. Mrs. Lavinia Cope, a boarding-house keeper, bought 9,000 of them for the price of the paper.",
+    "Taking a person’s cup for debt is a serious crime. Coming to supper is not. The debtor signs an invitation, and every evening a Diner sits down, eats one full share, says thank you and leaves. Each supper takes half a copper off the bill, and interest is a copper a week. Twelve coppers is cleared in five weeks.",
+    "The bill falls, and somebody at the table goes without. The Sturts of Dyers’ Close owe 14 coppers. There are five of them and bread for four, so with a guest it is bread for three. The parents each gave up a share in the first week, until the mother fainted at the dye vat and lost two days’ pay. Since then the Diner has eaten the youngest child’s supper. She is six. She is put to bed at a quarter past six so that she needn’t watch, and her teacher has twice sent her home for falling asleep. The Diner knows whose plate it is. He leaves her the crust, which is against the rules, and he could lose his place for it.",
+    "Mrs. Cope pays no wages. Her 300 Diners are hungry people, who pay her two coppers a week for the work. In Glass Hill there are two families whose fathers have eaten at each other’s tables since August, and she draws interest from both. If a door is barred the Diner eats next door, on your bill, and the neighbours see that it is open the following night."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "Glass Hill and Dyers’ Close"
+    ],
+    [
+     "Leader",
+     "Mrs. Lavinia Cope, 58"
+    ],
+    [
+     "Rule",
+     "no second helpings, and always say thank you"
+    ],
+    [
+     "Pays",
+     "nobody; the invitation is a legal document"
+    ]
+   ],
+   "pic": {
+    "new": "A poor supper table under one hanging lamp. A neat, thin stranger in a buttoned coat and clean collar eats steadily from a full plate; round him a mother, a grandfather and a grown son sit with small helpings and watch his fork. One strong colour: mustard yellow lamplight. In the black behind him, the door he came in by.",
+    "aspect": "3:2",
+    "id": "p7_diners"
+   },
+   "caption": "Supper, half past six. Half a copper off the bill."
+  },
+  {
+   "title": "The Salters",
+   "kind": "big",
+   "text": [
+    "The Salters collect debts by making people thirsty. They have never laid a hand on anybody. Pawnbrokers and landlords bring them the debts they have given up on, and the Salters pay back the sum that was owed and keep whatever they get above it.",
+    "Two polite men call for the debtor and walk him to an old lock-keeper’s house on the bed of the Tanners’ Canal, which has been dry for seventeen years. They bolt the door behind him. He is given a chair, a clean napkin and a very good meal of salt fish, as much as he likes, and most people who owe money are hungry. When the plate has been cleared, a full cup of water is put on the table in front of him. A clerk sits down on the other side with a ledger. Every hour the clerk asks what he would give for the cup, and writes down the answer. At the thirtieth hour he may drink. Whatever he bid at that hour is what he owes.",
+    "The ledger for Martin Penrose, a cobbler who owed 11 silver, is typical. For the first six hours he bid 11 silver, and was angry. At the tenth he bid 20. At the seventeenth he bid his shop, and at the twenty-second the shop and his wife’s wedding things. At the thirtieth he bid the wages of his grown son until the son is forty. He drank the cup, signed the page and was walked home by the same two polite men. His son is twenty-six.",
+    "The gang’s head is Ambrose Kell, sixty-three, who was an army cook in the war against the hill towns. He was told to feed the prisoners well before they were questioned, and noticed that after his salt fish nobody needed to ask them anything. A magistrate has read the ledger and found no threat in it, and no price that the debtor hadn’t named himself.",
+    "Two people have died in the chair. Their last bids were collected from their families. A debtor who goes home and won’t pay is invited again, and the second time there is no clerk in the room."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "the lock-keeper’s house, Tanners’ Canal"
+    ],
+    [
+     "Leader",
+     "Ambrose Kell, 63"
+    ],
+    [
+     "Members",
+     "eight"
+    ],
+    [
+     "Rule",
+     "never touch the guest, and never suggest a figure"
+    ],
+    [
+     "Pays",
+     "the canal constable, in fish"
+    ]
+   ],
+   "pic": {
+    "new": "A bare whitewashed room at night, one lamp over a small table. A heavy man of about fifty in a cobbler’s leather apron sits with cracked lips and both hands flat on the wood, staring at one full tin cup just out of his reach. Opposite, a neat clerk waits with his pen over an open ledger. A plate of picked fish bones is pushed aside. One strong colour: salt white, with the wall behind them glaring. In the black, a bolted door.",
+    "aspect": "3:2",
+    "id": "p7_salters"
+   },
+   "caption": "The twenty-second hour. The clerk has just asked him again."
+  },
+  {
+   "title": "The Slow Hearts",
+   "kind": "big",
+   "text": [
+    "The Slow Hearts steal fish, and none of them is under sixty. The city’s steam is raised with the choir shad, a pale blind fish that can draw heat out of salt beds far below. Taken out of its tank, a shad copies the beat of the nearest heart, and works at that pace until it wears out, after about ninety watches. A fresh one fetches 90 silver, a silver for every watch.",
+    "Young thieves used to arrive with a dead fish. A frightened heart runs at twice its proper speed, and the shad ran with it and burned itself out on the way home. Eleven years ago Enid Larch, a retired boiler keeper with a pulse of forty-eight, walked out with one in a bread crock and lost nothing. She takes only people who can climb six flights beside an armed guard without their pulse going over sixty. The keeper on duty gets 10 silver. He is left a worn-out shad, and writes that it went early.",
+    "They work in threes. On the third landing Larch, or whoever is leading, takes each wrist between two fingers and counts. A racing heart will ruin the fish, and a guard can see it in the face. Anybody over sixty beats a minute is told to sit down on the step and rest, and is handed a flask. It holds enough poppy to stop the heart. Every member knows what is in it, and has agreed to it in Larch’s kitchen before being let on the stairs.",
+    "It has been used four times. The other two walk on and leave the sitter there. When the guard finds an old person dead on the stairs he calls for help and stands by the body, and the bread crock goes out past him. The doctor writes that the climb was too much. The family gets a third of the 90 silver. The last was Larch’s husband, two years ago. She counted his pulse twice."
+   ],
+   "facts": [
+    [
+     "Ground",
+     "the boiler stairs, and Larch’s kitchen in Old Chimes"
+    ],
+    [
+     "Leader",
+     "Enid Larch, 74"
+    ],
+    [
+     "Members",
+     "19"
+    ],
+    [
+     "Rule",
+     "never run, and never refuse the flask"
+    ],
+    [
+     "Pays",
+     "keepers, 10 silver a fish"
+    ]
+   ],
+   "pic": {
+    "new": "A very calm old woman of seventy-four in a headscarf and worn coat climbs an iron stair towards us with a lidded stoneware bread crock held against her chest; a pale rose-coloured light leaks from under the lid on to her chin. One strong colour: that rose. In the black behind her, one young guard, not looking.",
+    "aspect": "4:5",
+    "id": "p7_slow_hearts"
+   },
+   "caption": "Pulse, fifty-one. The guard has just wished her good evening."
+  },
+  {
+   "title": "Whose Hour It Is",
+   "kind": "table",
+   "text": [
+    "The gangs share the city by the clock as much as by the street. An ordinary day runs like this."
+   ],
+   "table": [
+    [
+     "Hour",
+     "Who has the city"
+    ],
+    [
+     "First tram bell",
+     "The Undertow shuts. Stolen goods must be off the street."
+    ],
+    [
+     "5 a.m.",
+     "Taps open. The Thumbs begin."
+    ],
+    [
+     "6 a.m.",
+     "The crane passes to the Gilt Crows. The two children cross."
+    ],
+    [
+     "9 a.m.",
+     "The Hanging Court sits. Crail opens his back door."
+    ],
+    [
+     "Noon",
+     "White heat, streets empty. The Homecomers knock."
+    ],
+    [
+     "4 p.m.",
+     "Schools are out. The Skipping League."
+    ],
+    [
+     "6 p.m.",
+     "The crane passes to the Tide Hounds. The children cross back."
+    ],
+    [
+     "6.30 p.m.",
+     "The Diners sit down to supper."
+    ],
+    [
+     "9 p.m.",
+     "The Salters lay the table. Their guest will drink at three in the morning, the day after tomorrow."
+    ],
+    [
+     "10 p.m.",
+     "Taps are locked. The Thumbs sell what is in the pail."
+    ],
+    [
+     "11.45 p.m.",
+     "The Undertow opens."
+    ],
+    [
+     "Midnight",
+     "The Kerbers’ permit begins. Stay off the road."
+    ],
+    [
+     "2 a.m.",
+     "The boiler watch changes. The Slow Hearts are on the stairs."
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Morning of the Sale",
+   "kind": "small",
+   "text": [
+    "The Crows and the Hounds will both be on the quay today, for the first time since the war, because an eclipse makes a second night and neither will give up its claim to it. Dace has sent his men out early. Everyone will be in the street looking up, and widows will be at home.",
+    "One gang is out of work already. The Hat Boys are eight children who waited by the doors of the great clock. The clock is really a bellows, and for years its breath pulled a hard wind up Bell Street on every quarter-hour, which took people’s hats. The boys sold them back at a copper each. Nine days ago the wind stopped. They are the only gang that has asked why. Their leader, Nib, who is twelve, has spent three nights with his ear to the grating, and says that he can hear feet.",
+    "Red Anselm has the most to lose. Whoever buys the rain will drain the basin, and then the bottom can be seen, with nine hundred people on it in canvas. He has a notebook that proves how short the water is, and he had hoped to sell it tonight to whichever side loses. The clerks have told him not to worry, because the basin is to be bricked up as soon as it is dry. He asked who was supplying the bricks, since all such work comes to him, and they said it had gone to another firm.",
+    "He has sent his sons out of the city. As of seven this morning his carts are standing loaded in the yard, and he hasn’t told the drivers where to go."
+   ],
+   "pic": {
+    "reuse": "c4_hats"
+   },
+   "caption": "The clock doors, when there was still a wind."
+  }
+ ]
+}
