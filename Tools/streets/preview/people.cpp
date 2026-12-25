@@ -2,15 +2,18 @@
 //   g++ -std=c++20 -w -O1 -I Tools/streets/preview -I Source/Torrid Tools/streets/preview/people.cpp -o people && ./people
 #include "unreal.h"
 #include <cassert>
+// In the game these two sit inside VeyMetro and LanePeople.inl is included after it closes. Keep it so here.
+namespace VeyMetro{
 using V=FVector2D;using Z=FVector;
 static V Left(V D){return V(-D.Y,D.X);}
 struct FJobLeg{TArray<Z> Points;TArray<double> Distances;double Facing=0,Hold=0,Run=0,Ease=0,Start=0;};
 struct FRoundPose{Z Base;double Yaw=0,Travel=0,Walk=0,Work=0,Seconds=0;bool Stationary=false;double Chat=0;};
 namespace HallLane{static const V From(52.72,56.56),To(-48.97,71.28);static V Run(){return (To-From).GetSafeNormal();}static V At(double U,double R){return From+Run()*U+Left(Run())*R;}}
+}
 #include "LanePeople.inl"
 int main()
 {
-    using namespace LanePeople;feenableexcept(FE_INVALID);constexpr double Dt=1/60.;int Bad=0;
+    using namespace VeyMetro;using namespace LanePeople;feenableexcept(FE_INVALID);constexpr double Dt=1/60.;int Bad=0;
     for(int Shop=0;Shop<2;++Shop)
     {
         double Near=9.,Fast=0.,Spin=0.,Off=0.;V Was[22];double Yaw[22];bool Has[22]={};

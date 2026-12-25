@@ -1333,7 +1333,7 @@ static void LaneFloor(FPen& P,int Tier)
         for(int K=0;K<34;++K)
         {
             // Paper, straw and rag: half of it in the gutter, half against the walls.
-            const int Q=Key(K,S+5,811);const bool Wall=K%2;const double Go=62.+(S>0?37.5:30.)*(Q%1000)/1000.,Y=S*(Wall?4.62-.25*(Q/1000%10)/10.:2.5-.3*(Q/1000%10)/10.),H=Wall?.162:.034,A=Q/7%628*.01,L=.04+.05*(Q/13%10)/10.,B=L*(K%3?.6:.16);
+            const int Q=Key(K,S+5,811);const bool Wall=K%2!=0;const double Go=62.+(S>0?37.5:30.)*(Q%1000)/1000.,Y=S*(Wall?4.62-.25*(Q/1000%10)/10.:2.5-.3*(Q/1000%10)/10.),H=Wall?.162:.034,A=Q/7%628*.01,L=.04+.05*(Q/13%10)/10.,B=L*(K%3?.6:.16);
             const V X(FMath::Cos(A)*L,FMath::Sin(A)*L),W=Left(X.GetSafeNormal())*B,O(Go,Y);static constexpr uint32 Tints[]={0xA8997A,0x8C7A54,0x5E4A38,0x9A8F78};
             P.Quad(Z(O-X-W,H),Z(O+X-W,H+.012),Z(O+X+W,H+.02),Z(O-X+W,H),Tints[Q%4],5);
         }

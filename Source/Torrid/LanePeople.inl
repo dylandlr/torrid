@@ -1,7 +1,7 @@
 // Who is on Hall Lane when -VeyStreets is on: a queue at the public tap, and the keeper and customers of the tea shop.
 // One cup each, so whoever has drunk walks round and joins the end again.
 // Every pose comes from the clock alone, so a film, a pause and a reload all show the same thing.
-namespace LanePeople
+namespace VeyMetro::LanePeople
 {
     using namespace HallLane;
     // None of these is half of a delivery pair or a service attendant (15, 18 and 6).
