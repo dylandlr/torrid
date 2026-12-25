@@ -50,7 +50,7 @@ python3 Tools/vesper/sharpen_chin.py <HD-straight.glb> <HD-straight.glb> <HD-chi
 python3 Tools/vesper/sharpen_chin.py <HD-straight.glb> <v5-straight.glb> <v5-chin.glb>
 ```
 
-`import_vesper.py` replaces a model that was imported from another file, on the same skeleton. **The corrected models and that replacing step have not run in Unreal yet.**
+`import_vesper.py` replaces a model that was imported from another file, on the same skeleton. Both corrected models went in that way on 25 December with no errors, and the chin is straight in the film from the street.
 
 `check_pack.py` reads the FBX files back. On 25 December both kept every triangle, and every joint was within 0.001 mm of dyl's files through the whole stalk.
 
