@@ -103,15 +103,15 @@ struct FPlayerCoat
             const FQuat Q=(T.GetRotation()*Cut[I].GetRotation().Inverse()).GetNormalized();
             Now[I].Q=In(Q);Now[I].T=In(T.GetTranslation()-Q.RotateVector(Cut[I].GetTranslation()));
         }
-        OakumCoat::V3 A[4],B[4];double Radius[4];
+        OakumCoat::V3 A[4],B[4];double Radius[4],Wide[4];
         for(int32 I=0;I<2;++I)
         {
             const FVector Elbow=(Component(Pose,Lead,Lower[I])*World).GetTranslation(),Wrist=(Component(Pose,Lead,Hand[I])*World).GetTranslation(),
                 End=(Component(Pose,Lead,Tip[I])*World).GetTranslation();
-            A[I*2]=In((Elbow+Wrist*2.)*(1./3.));B[I*2]=In(Wrist);Radius[I*2]=4.;
-            A[I*2+1]=In(Wrist+(End-Wrist)*.2);B[I*2+1]=In(End);Radius[I*2+1]=2.7;
+            A[I*2]=In((Elbow+Wrist*2.)*(1./3.));B[I*2]=In(Wrist);Radius[I*2]=7.;Wide[I*2]=5.;   // cuff and bracer narrow towards the wrist
+            A[I*2+1]=In(Wrist+(End-Wrist)*.2);B[I*2+1]=In(End);Radius[I*2+1]=Wide[I*2+1]=2.7;
         }
-        Cloth->Arms(4,A,B,Radius);
+        Cloth->Arms(4,A,B,Radius,Wide);
         if(Reset)Cloth->Reset(Now);else Cloth->Advance(Now,Dt,In(Wind));
 
         auto& To=Skirt->BoneSpaceTransforms;

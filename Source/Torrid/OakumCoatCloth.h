@@ -178,12 +178,12 @@ public:
         }
         Ready=true;Contacts=0;Deepest=0.;
     }
-    // Hands and forearms that may brush the coat, as capsules in world space. Call before each Advance.
-    void Arms(int n,const V3* A,const V3* B,const double* Radius)
+    // Hands and forearms that may brush the coat, as capsules in world space. Call before each Advance. End, if given, is the radius at B.
+    void Arms(int n,const V3* A,const V3* B,const double* Radius,const double* End=nullptr)
     {
         n=n<0?0:n>MaxArms?int(MaxArms):n;
         const bool Same=n==NArm;NArm=n;
-        for(int k=0;k<n;++k){ArmA0[k]=Same?ArmA1[k]:A[k];ArmB0[k]=Same?ArmB1[k]:B[k];ArmA1[k]=A[k];ArmB1[k]=B[k];ArmR[k]=Radius[k];}
+        for(int k=0;k<n;++k){ArmA0[k]=Same?ArmA1[k]:A[k];ArmB0[k]=Same?ArmB1[k]:B[k];ArmA1[k]=A[k];ArmB1[k]=B[k];ArmR[k]=Radius[k];ArmS[k]=(End?End[k]:Radius[k])-Radius[k];}
     }
     // Wind is the air's own velocity. A long hitch is cut short, never blown up.
     void Advance(const Pose* Now,double Dt,const V3& Wind)
@@ -236,7 +236,7 @@ private:
     FRope Rope[MaxRopes];
     int NRope=0,Beside[MaxNodes]={},Axis[MaxNodes]={},NTouch[MaxNodes]={},Touch[MaxNodes][MaxTouch]={};
     Pose Last[Bodies];
-    int NArm=0;V3 ArmA0[MaxArms],ArmB0[MaxArms],ArmA1[MaxArms],ArmB1[MaxArms],ArmA[MaxArms],ArmB[MaxArms];double ArmR[MaxArms]={};
+    int NArm=0;V3 ArmA0[MaxArms],ArmB0[MaxArms],ArmA1[MaxArms],ArmB1[MaxArms],ArmA[MaxArms],ArmB[MaxArms];double ArmR[MaxArms]={},ArmS[MaxArms]={};
     int NStr=0,NShr=0,NBnd=0,NOrd=0,NEdg=0,NLimb=0,Rows=0,Ring=0;
     bool Ready=false;
 
@@ -370,10 +370,10 @@ private:
         // A passing hand presses the coat aside, and the leg behind has the last word.
         for(int k=0;k<NArm;++k)
         {
-            const V3 e=ArmB[k]-ArmA[k];const double ee=Dot(e,e),R=ArmR[k];
+            const V3 e=ArmB[k]-ArmA[k];const double ee=Dot(e,e);
             for(int i=0;i<Count;++i)if(Inv[i]>0.)
             {
-                double t=ee>1.e-9?Dot(X[i]-ArmA[k],e)/ee:0.;t=t<0.?0.:t>1.?1.:t;
+                double t=ee>1.e-9?Dot(X[i]-ArmA[k],e)/ee:0.;t=t<0.?0.:t>1.?1.:t;const double R=ArmR[k]+ArmS[k]*t;
                 const V3 d=X[i]-(ArmA[k]+e*t);const double u=Dot(d,Now_[i].C),Side=Dot(d,d)-u*u;
                 if(Side>=R*R)continue;
                 // Beside the hand on whichever side it already is, so a raised flap can swing over an arm.
