@@ -87,23 +87,24 @@ namespace ViewHands
         const double* P=Pose[Digit][Joint];
         return {P[0],P[1],Snug&&Digit==0&&Joint==0?P[2]-18:P[2]};
     }
-    // The right hand closed round a handle 2.7 cm thick and 3.4 cm deep. Fitted on the same skin by Tools/fit_grip.py, axes as above.
+    // The right hand closed round a handle 2.7 cm thick and 3.4 cm deep. Fitted by Tools/fit_grip.py on the hand with a
+    // man's thickness (index 6.2 cm round), axes as above.
     inline FJointPose Hilt(int Digit,int Joint)
     {
         static constexpr double Pose[5][3][3]=
         {
-            {{4,1,-34},{28,-5,-9},{11,26,-13}},
-            {{52,0,-14},{68,0,1},{35,0,0}},
-            {{64,0,-8},{82,0,2},{35,0,0}},
-            {{66,0,-1},{80,0,4},{34,0,0}},
-            {{60,0,9},{69,0,-1},{30,0,0}},
+            {{7,0,-37},{29,-3,-12},{10,30,-13}},
+            {{45,0,-15},{67,0,1},{36,0,0}},
+            {{60,0,-6},{81,0,3},{33,0,0}},
+            {{65,0,0},{77,0,4},{34,0,0}},
+            {{59,0,9},{65,0,-1},{30,0,0}},
         };
         const double* P=Pose[Digit][Joint];
         return {P[0],P[1],P[2]};
     }
     // Where that handle's middle lies from the wrist, with the open hand ahead and its palm up: ahead, right, up in cm. Then the way the
     // blade leaves the fist, on the little finger's side, and the way its back faces, which is towards the wrist. The edge faces out.
-    static constexpr double HiltAt[3]={7.222,0.000,3.026},HiltAlong[3]={-0.229,-0.972,-0.058},HiltBack[3]={-0.973,0.231,-0.020};
+    static constexpr double HiltAt[3]={7.154,0.000,3.182},HiltAlong[3]={-0.241,-0.969,-0.062},HiltBack[3]={-0.970,0.242,-0.006};
     // The open hand's thumb beside the index with its nail in sight, on top of the clip and its curl. Same axes as the fist.
     inline FJointPose Lay(int Joint)
     {

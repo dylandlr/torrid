@@ -119,14 +119,18 @@ out, `-NoBlade` leaves it out, `view_film.py --blade` films it. Built and filmed
 
 Four more blades share Mended's handle: Heron, Reeds, Crescent and Tide. `-Blade=Heron` puts that one in the hand if it is installed, and
 Mended if it isn't. For a film: `view_film.py heron1 --blade --stairs --more=-Blade=Heron`. In Blender, on the posed skin, Heron, Reeds and
-Tide press in no deeper than Mended (1.4 mm at rest, 2.3 in the run). Crescent's handle widens sooner towards the pommel, so there the index
-goes 3.6 to 4.3 mm in on the hand with real sizes and 2.6 to 3.2 on the plain one, on the side away from the eye. At rest Crescent's tip
+Tide pressed in no deeper than Mended (1.4 mm at rest, 2.3 in the run). Crescent's handle widens sooner towards the pommel, so there the index
+went 3.6 to 4.3 mm in on the hand with real sizes and 2.6 to 3.2 on the plain one, on the side away from the eye. Those are
+the numbers of the grip before 25 December; the other blades aren't measured in the new one. At rest Crescent's tip
 stands 5 cm further ahead of the eye than Mended's, which is under 2 cm at the size the hands are drawn, so the distance kept from walls stays.
 
 - Hold: reversed, read off four Dishonored screenshots. The pommel points to the middle of the lower edge, the blade leaves on the little
   finger's side and runs out of the picture at the right. The hand itself stays where the fist was (`RestB`).
 - Grip: `Hilt`, fitted on the skin by `Tools/fit_grip.py` round a handle 2.7 by 3.4 cm. Every finger, the thumb and the palm touch it, and
-  nothing goes more than .15 cm in. `HiltAt`, `HiltAlong` and `HiltBack` say where the handle lies in the hand. Another handle size
+  nothing goes more than .17 cm in. Fitted again on 25 December 2026 for the hand with a man's thickness, index 6.2 cm round: in the
+  grip before, that hand sank .54 cm into the handle. The skin is measured as the game poses it, bent-joint shapes and all. On Mended's own
+  mesh it goes .20 cm in at most (.17 before) and the index stands .08 clear. This grip belongs to that hand: round the thinner one the
+  handle sits loosely, the index .2 cm off it. `HiltAt`, `HiltAlong` and `HiltBack` say where the handle lies in the hand. Another handle size
   needs another fit.
 - Idle: the same movement as the fist, but the fingers open only .3 as far.
 - Run: `RunB` turns the back of the hand up. With the fist's own pose the pommel swung to .57 of the picture's width; now it stays past .61.
