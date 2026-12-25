@@ -40,7 +40,7 @@ The canvas has no smoothing, so each line carries its own soft edge of one pixel
 (the screen is 900 high), so 1080p and 4K get the same mark with the same one-pixel edge. Springs take fixed steps of 1/240 s: the motion is
 the same at any frame rate. A reaction starts when one of the game's countdowns goes up, never from what happened before the sight was on.
 
-## With the steam guns (PR 24, and PR 29 on top of it)
+## With the steam guns (PR 24 from 95e7175, and PR 29 on top of it)
 
 Main has no ammunition yet, so there the glass is always full. Where PR 24's `BellHUD` draws the old cross, keep this branch's block and put this in place of its `Aim.Held` line, after `Aim.Focus`:
 
@@ -61,16 +61,14 @@ if(SteamGun::Loads(B.Weapon))
 {
     const auto& Kit=SteamGun::Kit(B.Weapon);
     Aim.Ammo=double(B.Weapon?B.Drum:B.Clip)/Kit.Shots;
-    // B.Load is a float: a plain reload starts a hair above the pistol's 2.15 s, which is not yet an empty trigger.
-    const double Full=Kit.LoadSeconds();const bool Dry=B.Load>Full+.01;
-    Aim.Reload=B.Load>0&&!Dry?FMath::Max(0.,1-B.Load/Full):-1;
-    Aim.Dry=Dry?1:0; // the wait between an empty trigger and the reload
+    Aim.Reload=B.Load>0&&!Kit.Dry(B.Load)?FMath::Max(0.,1-B.Load/Kit.LoadSeconds()):-1;
+    Aim.Dry=Kit.Dry(B.Load)?1:0; // the wait between an empty trigger and the reload
 }
 ```
 
 In the first film the sight lit up on the copper globe the cicadas roost on. A cicada was clinging to its far side, and the shot really would
 have reached it: `ShotWall` looks only at the street's own procedural meshes, and the globe (`SM_Vey_Roost`) is a static mesh. So the block above
-is not enough by itself. `ShotWall` has to know the globe, and then both the shot and the sight stop at it. On main nothing needs this: there a
+is not enough by itself. Since 95e7175 on PR 24 `ShotWall` knows the globe, so both the shot and the sight should stop at it. On main nothing needs this: there a
 Starling's shot always reaches the moth it is on.
 
 ## Seen in the game
@@ -81,7 +79,8 @@ from 3671544 the same day: the wall check above (still without the roost), the l
 Still Water, a pale line on the red marks, a paler ring for things to use, and "will land" keeps the gun's colour on the last shot.
 
 These second films show the four changes to the marks. They also show the red "empty" mark at the start of a pistol reload with two shots left:
-`float(2.15)` is above 2.15. The block above now allows for that; this and the paler ring have not been filmed.
+`float(2.15)` is above 2.15. PR 24's `Kit.Dry`, used in the block above, allows for
+that since 95e7175. This, the roost and the paler ring have not been filmed.
 
 ## Not checked
 
