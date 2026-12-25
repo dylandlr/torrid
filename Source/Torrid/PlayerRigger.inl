@@ -56,7 +56,7 @@ struct FRigger
     // A cut built on the anatomical foundation says so with Models/<Edition>Tailored.txt,
     // so the base body, body gestures and cloth are used without the -Weave switch.
     bool Tailored=FParse::Param(FCommandLine::Get(),TEXT("Weave"))||FPaths::FileExists(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt")));
-    // A masked cut never shows its head: the hood stays on in every fitting view.
+    // A masked cut never shows its head: the hood stays on in every fitting view. Oakum's leather cut is marked so too, but wears a whole head.
     bool Masked=[](){FString Marker;return FFileHelper::LoadFileToString(Marker,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt"))))&&Marker.Contains(TEXT("masked"));}();
     TWeakObjectPtr<USkeletalMeshComponent> Foundation,Portrait;
     TWeakObjectPtr<UGroomComponent> Groom;
@@ -599,7 +599,8 @@ struct FRigger
                 for(int j=0;j<Layers.Num();++j)
                 {
                     // Hands remain visible in all three fits. The last layer is the hood.
-                    bool On=Fitting?(j==7||(Masked&&j==8)):(j!=8||Dress==0||Masked);
+                    // Oakum's own Face layer is a whole head with hair, so his old hood comes off with the helmet, whatever the cut says.
+                    bool On=Fitting?(j==7||(Masked&&j==8)):(j!=8||Dress==0||(Masked&&!(Leather.Live&&Portrait.IsValid())));
                     Layers[j]->SetVisibility(On);Layers[j]->SetCastShadow(On);
                 }
                 Legs->SetCastShadow(!Fitting);
