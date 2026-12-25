@@ -1,7 +1,6 @@
 # Vesper
 
-Status, 25 December 2026: the model is dyl's (`Vesper-Gilded-Scar-HD-v4.glb`). Everything under "Proposal" is a proposal until dyl says yes.
-Lighter versions and the import script are made. **Nothing has been imported or run in Unreal.**
+Status, 25 December 2026: a robot model from dyl (`Vesper-Gilded-Scar-HD-v4.glb`). Lighter versions and the import script are made. **Nothing has been imported or run in Unreal.**
 
 Not the mask that Oakum wears, and not the steam hammer in the lore book. Both are also called Vesper, and *vespers* is the name of the steam.
 
@@ -12,37 +11,15 @@ Not the mask that Oakum wears, and not the steam hammer in the lore book. Both a
 - Seven hooked blades. The third finger of the left hand ends in a bare stump.
 - One crack in the cheek is mended with gold. The eyes glow ice blue.
 
-## Proposal: the pruner of the old orchard
+## What it is in Vey
 
-Built long ago for the pear orchard under Vey, by whoever built the Keeper. They share the porcelain. The Keeper washed the fruit; Vesper cut the wood.
+dyl, 25 December 2026: "vesper will just be the name for a robot model right now--lore still needs to be developed but likely the machines were used for a variety of utility."
 
-- **The blades are pruning hooks.** She was let out in the evening, after the pickers went up, which is where the name comes from. It is older than the steam.
-- **The pot held bluestone wash,** the growers' cure for the grey bloom on the pears. It was never a boiler, because no steam may be used near bloom. The Dry Order's measure, one grain to the bucket, was copied from the mark inside her lid. Nobody told her what it was used for.
-- **She is a winder.** The two wheels wind her, one for each arm, and like any winder she can only be wound by a living hand.
-- **She stopped nineteen years ago,** when the orchard was drowned and there was nothing left to cut. She was left standing in the dry end of it.
-- **Nine days before the sale the dead orchard came into leaf, and she began to work again.** Nobody has owned up to winding her.
-- **What she hunts.** A pruner takes out water shoots, the straight growth that drinks and bears no fruit. She knows living wood by the bloom on it. The orchard is under brine, so the only bloom she can find now walks about and coughs.
-- **The missing blade** is Tamsin Ruck's pruning knife. It has been handed down with the post of head pruner.
-- **The gold** is a careful repair, and the Orchard Office never paid for gold. The Keeper has no entry for it, which is odd, because she enters everything.
+So Vesper is a model of machine, not one character, and there can be many. Its work, maker, history and place in the city are open. Don't write any of them as fact, here or in the lore book.
 
-### Leave open
+## What the file can't do yet
 
-Who wound her. Whether she knows the player. Who told the orchard to come into leaf, which the story bible says is never answered.
-
-### Checked against the story bible
-
-`SPINE.md` and the machines chapter, read 25 December 2026. She is not a jailer: the dock has no lock and no guard, and that must stay true. She never goes near the dock. New facts here that the lore book does not have yet: the shared maker, the mark in the lid, Ruck's knife. The lore book thread decides whether to take them.
-
-## Proposal: where she stands
-
-Room four under the Exchange, **"The forgotten pear cut"** (`Zone==4` in `Source/Torrid/BoroughBelow.inl`). It already has a pear stump five metres wide, salt reefs, teal and amber lamps, and a clue about children's heights scratched into a root. She fits: the passage beside the stump is 3.3 m wide and she needs 1.4 m.
-
-1. You come in and she is standing by the stump, eyes out. She looks like a statue.
-2. Go past her and the eyes light. She starts to stalk, at 0.36 m/s, which is the speed the feet were animated for. You can always walk away. She does not stop.
-3. She keeps the stump between you and the far cage. You have to lead her round it.
-4. If she reaches you she does one clean cut and takes something you carry that holds water. She does not kill.
-
-Needed for this and not in the file: standing still, waking, turning, the cut, stopping. There is one clip now, the stalk.
+There is one clip, the stalk, made for 0.36 m/s. Standing, turning, stopping and any kind of work still need animating.
 
 ## The files
 
