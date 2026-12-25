@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "ViewHands.h"
 #include "TideAudio.h"
 #include "Misc/ConfigCacheIni.h"
 
@@ -27,7 +28,7 @@ void ATidePawn::PreferenceRows()
     const TCHAR* Guides[]={TEXT("Full"),TEXT("Compass only"),TEXT("Minimal")};
     Options={
         FString::Printf(TEXT("Look sensitivity|%d%%"),50+Prefs[0]*25),
-        FString::Printf(TEXT("Field of view|%d degrees"),70+6*Prefs[1]),
+        FString::Printf(TEXT("Field of view|%d degrees"),ViewHands::WorldFov(Prefs[1])),
         FString::Printf(TEXT("Vertical look|%s"),Prefs[2]?TEXT("Inverted"):TEXT("Standard")),
         FString::Printf(TEXT("Head movement|%s"),Prefs[3]?TEXT("Still"):TEXT("Natural")),
         FString::Printf(TEXT("Audio|%s"),Prefs[4]?TEXT("Off"):TEXT("On")),
