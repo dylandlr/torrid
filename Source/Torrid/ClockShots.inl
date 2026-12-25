@@ -144,6 +144,57 @@
     {
         PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
     }
+    // -ClockSet=walk, stand, body or eye: a continuous film, 30 pictures a second, instead of stills.
+    // walk: his left side, front quarter and back, then a stop. stand: one full turn of the standing clip, then he sets off.
+    // body: a short stand and the walk. eye: first person, walking, running and stopping. Tools/pace_film.py runs it and adds the sound.
+    struct FPaceCut{int32 View;double Around;int32 Frames,Walk;};
+    TArray<FPaceCut> PaceCuts;
+    int32 PaceTickNow=-120,PaceCutNow=0,PaceCutTick=0,PaceTotal=0;
+    bool PaceFilm()
+    {
+        if(PaceCuts.Num())return true;
+        FString Set;FParse::Value(FCommandLine::Get(),TEXT("ClockSet="),Set);
+        const TArray<FPaceCut> March={{2,-90,300,1},{2,-32,240,1},{2,180,240,1},{2,-60,120,0}};
+        if(Set==TEXT("walk"))PaceCuts=March;
+        else if(Set==TEXT("stand"))PaceCuts={{2,-25,900,0},{2,-90,240,1},{2,-90,120,0}};
+        else if(Set==TEXT("body")){PaceCuts={{2,-25,240,0},{2,0,120,0}};PaceCuts.Append(March);}
+        else if(Set==TEXT("eye"))PaceCuts={{0,0,60,0},{0,0,360,1},{0,0,150,2},{0,0,90,0}};
+        return PaceCuts.Num()>0;
+    }
+    void RecordPace(ATidePawn* P,APlayerController* PC)
+    {
+        if(PaceCutNow>=PaceCuts.Num())
+        {
+            if(!FScreenshotRequest::IsScreenshotRequested()){UE_LOG(LogTemp,Display,TEXT("PACEFILM complete %d"),PaceTotal);FPlatformMisc::RequestExit(false);}
+            return;
+        }
+        const bool Rolling=PaceTickNow>=0;
+        const FPaceCut& Cut=PaceCuts[PaceCutNow];
+        Dress=0;P->RiggerView=Cut.View;Leather.ProofPose=false;
+        const int32 Keys=Rolling?Cut.Walk:0;
+        if((Keys>0)!=(ClockKeys>0))ClockKey(PC,EKeys::W,Keys>0);
+        if((Keys==2)!=(ClockKeys==2))ClockKey(PC,EKeys::LeftShift,Keys==2);
+        ClockKeys=Keys;
+        if(Cut.View==2)
+        {
+            // Aimed from the ground under him, so the camera doesn't bob with his head.
+            const FVector Aim=P->RiggerOrigin+FVector(0,0,94);
+            const FVector From=Aim+FRotator(4.,Heading+Cut.Around,0).Vector()*270.;
+            P->Eye->SetWorldLocationAndRotation(From,(Aim-From).Rotation());
+            P->Eye->SetFieldOfView(FMath::RadiansToDegrees(2.*FMath::Atan(216.*8./9./270.)));
+            PC->UpdateCameraManager(0.f);
+        }
+        if(Rolling)
+        {
+            auto At=[&](const TCHAR* Bone){return Legs->GetBoneLocationByName(Bone,EBoneSpaces::ComponentSpace);};
+            const FVector L=At(TEXT("foot_L")),R=At(TEXT("foot_R")),HL=At(TEXT("hand_L")),HR=At(TEXT("hand_R"));
+            UE_LOG(LogTemp,Display,TEXT("PACEFILM %d frame %llu cut %d speed %.1f phase %.4f foot %.2f %.2f %.2f %.2f hand %.1f %.1f %.1f %.1f %.1f %.1f"),
+                PaceTickNow,GFrameCounter,PaceCutNow,CurrentSpeed,Phase,L.Y,L.Z,R.Y,R.Z,HL.X,HL.Y,HL.Z,HR.X,HR.Y,HR.Z);
+            if(PaceTickNow%2==0)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Pace%04d.jpg"),PaceTotal++),false,false);
+            if(++PaceCutTick>=Cut.Frames){++PaceCutNow;PaceCutTick=0;}
+        }
+        ++PaceTickNow;
+    }
     void RecordClock(ATidePawn* P,APlayerController* PC)
     {
         if(!ClockList.Num())
@@ -425,6 +476,7 @@
             }
             return;
         }
+        if(PaceFilm()){RecordPace(P,PC);return;}
         if(ClockClip&&ClockTick>=ClipFrames+40){ClockClip=false;ClockTick=0;}
         const bool Clip=ClockClip;
         if(!Clip&&ClockAt>=ClockList.Num())
