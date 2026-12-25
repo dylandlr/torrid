@@ -40,6 +40,8 @@ Tram halls, hand-made fronts, any building over seven storeys (there is one, a 6
 
 `python3 Tools/streets/preview/check_rows.py` draws both layouts with and without the rows, about a minute. It fails if a building outside the twelve blocks moves, a named place goes, a house stands in another, a wall can be walked through, a door is blocked or cannot be reached from the street, or a camera of the film stands in a wall.
 
+`python3 Tools/streets/preview/draw_street.py x --lint` reports what Unreal's compiler refuses and g++ lets through, such as a local name that hides another. Run it before asking for a build: one missed name cost a turn on 25 Dec.
+
 It has already found: unseen walls before 33 corner doors, corner houses that were hollow at the back, a lamp post and a meter bridge before shop doors, and a tram hall column before a home.
 
 Film: `-WideCity -LaneFilm -RowFilm -VeyStreets -VeyRows`, and once more without `-VeyRows` to compare. Eight places, `Saved/Screenshots/Rows_{new,old}_NN_Name.png`.

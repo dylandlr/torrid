@@ -9,7 +9,7 @@ does not replace a film made in Unreal.
 """
 import argparse, re, subprocess, sys, tempfile
 from pathlib import Path
-a=argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--on',nargs='*',default=[]); a.add_argument('--near',nargs='*',default=['0,0','0,1','-1,1','-1,0','1,0','1,1']); a.add_argument('--tiers',action='store_true'); a.add_argument('--ring',type=int,default=2); a.add_argument('--room',action='store_true',help='draw the shop you can enter instead of the city'); a.add_argument('--lots',action='store_true',help='write every building and kerb to OUT.lots as well'); a.add_argument('--cxx',default='-O1')
+a=argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--on',nargs='*',default=[]); a.add_argument('--near',nargs='*',default=['0,0','0,1','-1,1','-1,0','1,0','1,1']); a.add_argument('--tiers',action='store_true'); a.add_argument('--ring',type=int,default=2); a.add_argument('--room',action='store_true',help='draw the shop you can enter instead of the city'); a.add_argument('--lots',action='store_true',help='write every building and kerb to OUT.lots as well'); a.add_argument('--cxx',default='-O1'); a.add_argument('--lint',action='store_true',help='no drawing: report what Unreal\'s compiler refuses and g++ lets through (hidden names, unset values)')
 a=a.parse_args()
 HERE=Path(__file__).resolve().parent; SRC=HERE.parents[2]/'Source/Torrid'
 src=(SRC/'Borough.cpp').read_text(encoding='utf-8-sig')
@@ -50,6 +50,10 @@ with tempfile.TemporaryDirectory() as t:
     Path(t,'street.cpp').write_text(code)
     for n in SRC.glob('*.inl'):
         x=n.read_text(encoding='utf-8-sig'); Path(t,n.name).write_text(PATCH.get(n.name,lambda y:y)(x))
+    if a.lint:
+        said=subprocess.run(['clang++','-std=c++20','-fsyntax-only','-Wno-everything','-Wshadow-all','-Wuninitialized','-Wsometimes-uninitialized','-Wconditional-uninitialized','-I',str(HERE),t+'/street.cpp'],capture_output=True,text=True).stderr.replace(t+'/','')
+        mine=[x for x in said.splitlines() if ' error: ' in x or (' warning: ' in x and re.match(r'(Lane|FirstStreet|KettleRows|BoroughFinishes|BoroughKerbs)',x))]
+        print('\n'.join(mine) or 'lint ok'); sys.exit(bool(mine))
     subprocess.run(['g++','-std=c++20',a.cxx,'-w','-fmax-errors=25','-ffp-contract=off','-I',str(HERE),t+'/street.cpp','-o',t+'/street'],check=True)
     said=subprocess.run([t+'/street',a.out,str(a.ring),','.join(a.on+['Lots']*a.lots+['Tiers']*a.tiers+['Room']*a.room),*a.near],check=True,capture_output=True,text=True).stdout.splitlines()
     Path(a.out+'.lamps').write_text('\n'.join(x[5:] for x in said if x.startswith('lamp')))

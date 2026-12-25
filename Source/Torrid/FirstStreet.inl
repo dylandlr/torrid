@@ -1355,9 +1355,9 @@ static void LaneFloor(FPen& P,int Tier)
     for(int S:{-1,1})
     {
         static constexpr double Ends[]={72.6,75.67,76.73,86.87,87.93,96.47,97.53,101.},Taps[]={72.6,75.67,76.73,86.87,87.93,88.56,89.,96.47,97.53,101.};
-        for(int R=0;R<(S<0?10:8);R+=2)
+        for(int Span=0;Span<(S<0?10:8);Span+=2)
         {
-            const double A=S<0?Taps[R]:Ends[R],Long=(S<0?Taps[R+1]:Ends[R+1])-A;const int N=FMath::Max(1,FMath::RoundToInt(Long/1.42));
+            const double A=S<0?Taps[Span]:Ends[Span],Long=(S<0?Taps[Span+1]:Ends[Span+1])-A;const int N=FMath::Max(1,FMath::RoundToInt(Long/1.42));
             for(int K=0;K<N;++K)P.Box(A+Long*(K+.5)/N,S*.31,-.012,Long/N-.025,.17,.05,LaneTone(0x7A7061,0x4A4238,.55*(Key(int(A*10.)+K,S+5,733)%100)/100.),0);
         }
     }
