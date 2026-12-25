@@ -36,6 +36,24 @@ def fbx(name, kind, skeleton=None):
     return asset
 
 
+POSE = ue.AnimPoseExtensions; LOCAL = ue.AnimPoseSpaces.LOCAL
+
+
+def same_scale(clip, bind, bones):
+    """Vesper's clip came in with 1 on the root and her mesh with 100, so she played 1.5 cm tall. Give a clip the root scale of its skeleton, then check every joint."""
+    rest = {b: POSE.get_bone_pose(POSE.get_reference_pose(bind), b, LOCAL).scale3d for b in bones}
+    joint = lambda at, b: POSE.get_bone_pose(POSE.get_anim_pose_at_time(clip, at, ue.AnimPoseEvaluationOptions()), b, LOCAL)
+    away = lambda at, b: max(abs(getattr(joint(at, b).scale3d, k)-getattr(rest[b], k)) for k in 'xyz')
+    top = bones[0]
+    if away(0., top) > .001:
+        keys = ue.AnimationLibrary.get_num_keys(clip); rate = (keys-1)/clip.get_play_length(); track = [joint(k/rate, top) for k in range(keys)]
+        assert clip.get_editor_property('controller').set_bone_track_keys(top, [t.translation for t in track], [t.rotation for t in track], [rest[top]]*keys)
+        save(clip); ue.log_warning(f'MASKS_SCALE {clip.get_name()}: root scale set to {rest[top].x:g}')
+    for at in (0., clip.get_play_length()/2, clip.get_play_length()):
+        off = [b for b in bones if away(at, b) > .01]; assert not off, f'{clip.get_name()} plays {off[:4]} at another scale than the model'
+    return rest[top].x
+
+
 def picture(name, kind):
     t = mat.texture(name+'.png', kind)
     # The normal maps are green-up. Unreal reads green-down.
@@ -71,11 +89,13 @@ for name, f in facts['meshes'].items():
     props(mesh, materials=slots); save(mesh); bind = mesh.get_editor_property('skeleton'); save(bind)
     morphs = len(mesh.get_all_morph_target_names() if hasattr(mesh, 'get_all_morph_target_names') else mesh.get_editor_property('morph_targets')); assert morphs == f['morphs'], (name, morphs, 'morph targets,', f['morphs'], 'expected')
     e = mesh.get_bounds().box_extent; size = [2*e.x, 2*e.y, 2*e.z]; assert all(abs(a-b) < .15*b+1 for a, b in zip(sorted(size), sorted(f['size']))), (name, size, 'cm,', f['size'], 'expected')
+    part = ue.SkeletalMeshComponent(); part.set_skinned_asset_and_update(mesh); bones = [str(part.get_bone_name(i)) for i in range(part.get_num_bones())]
     for clip, frames in f['frames'].items():
         a = fbx(f'A_{name[3:]}_{clip}', ue.AnimSequence, bind); assert abs(a.get_play_length()-frames/60) < .02, (clip, a.get_play_length())
         # Without these curves the mask would never open.
         curves = ue.AnimationLibrary.get_animation_curve_names(a, ue.RawCurveTrackTypes.RCT_FLOAT); assert len(curves) >= f['morphs']*.9, (name, clip, len(curves), 'curves')
-    ue.log(f'MASKS_MESH {name}: {morphs} morph targets, {size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f} cm, {len(f["frames"])} clips')
+        scale = same_scale(a, bind, bones)
+    ue.log(f'MASKS_MESH {name}: root scale {scale:g}, {morphs} morph targets, {size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f} cm, {len(f["frames"])} clips')
 bind = None
 for name, f in facts['bodies'].items():
     m = mat.Material('M_'+name[3:]); one = m.node; b, n, o = f['sheet']
