@@ -66,16 +66,17 @@ if(SteamGun::Loads(B.Weapon))
 }
 ```
 
-In the first build the sight lit up on a hanging copper globe with a cicada far behind it; the first lines above are for that. They change only
-what the sight shows. The aim itself still leads a hidden cicada, and so does the shot. On main nothing needs this: there a Starling's shot
-always reaches the moth it is on.
+In the first film the sight lit up on the copper globe the cicadas roost on. A cicada was clinging to its far side, and the shot really would
+have reached it: `ShotWall` looks only at the street's own procedural meshes, and the globe (`SM_Vey_Roost`) is a static mesh. So the block above
+is not enough by itself. `ShotWall` has to know the globe, and then both the shot and the sight stop at it. On main nothing needs this: there a
+Starling's shot always reaches the moth it is on.
 
 ## Seen in the game
 
 Built with both steam guns and filmed on 25 December 2026 (39519e4 on PR 29's 12df614, no errors): exactly in the middle, soft edges, load and
-reload shown, the old cross gone, nothing in a quiet street, the ring at a prompt. Changed because of those films, and **not built since**:
-the wall check above, the load stays longer in view after a kill, a stronger nearly empty Still Water, a pale line on the red marks, a paler ring
-for things to use, and "will land" keeps the gun's colour on the last shot.
+reload shown, the old cross gone, nothing in a quiet street, the ring at a prompt. Changed because of those films, then built and filmed again
+from 3671544 the same day: the wall check above (still without the roost), the load stays longer in view after a kill, a stronger nearly empty
+Still Water, a pale line on the red marks, a paler ring for things to use, and "will land" keeps the gun's colour on the last shot.
 
 ## Not checked
 
