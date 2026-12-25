@@ -778,6 +778,9 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
 
 void UTideAudio::Cue(const FString& Name)
 {
+    // For the walking film, which is recorded without sound: Tools/pace_film.py puts the steps back where they fell.
+    static const bool bFilm = FParse::Param(FCommandLine::Get(), TEXT("ClockShots"));
+    if (bFilm) UE_LOG(LogTemp, Display, TEXT("PACEFILM cue %s frame %llu"), *Name, GFrameCounter);
     PlayCue(Name, nullptr, nullptr);
 }
 
