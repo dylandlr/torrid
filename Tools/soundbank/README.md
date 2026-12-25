@@ -27,7 +27,7 @@ Model `eleven_text_to_sound_v3`, prompt influence .5 (.45 for loops).
 
 ## What the first tape showed (25 December)
 
-The tape was compared with the WAVs by matching waveforms, with the old tape as the control. The tram hall's air, the street's air and the player's footsteps were in the new tape and not in the old. The far sounds could not be found: they were turned down for distance and muffled by the houses, though the recordings are far off already. The city's air lay 11 to 20 dB under the music. So, only with `-NewSounds`: far sounds keep their direction and lose the extra distance and muffling, the city's air is 5 to 6 dB louder (the Works 4, storm 3), and the music is 8 dB quieter.
+The tape was compared with the WAVs by matching waveforms, with the old tape as the control. The tram hall's air, the street's air and the player's footsteps were in the new tape and not in the old. The far sounds could not be found. By the code about five were played, but 4 to 19 dB down for distance and another 5 dB down and cut above 2.4 kHz behind houses, though the recordings are far off already. No Dryhand could be heard because none was there: that test folder had no `Models/Winders.tide`, so the streets stayed human (`TORRID WINDERS missing` in the log). The city's air lay 11 to 20 dB under the music. So, only with `-NewSounds`: far sounds keep their direction, lose the extra distance and muffling, and start 2 to 4 dB lower, the city's air is 5 to 6 dB louder (the Works 4, storm 3), and the music is 8 dB quieter.
 
 ## Recording the game's own mix
 

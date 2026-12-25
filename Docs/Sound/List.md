@@ -216,23 +216,23 @@ Single sounds from somewhere out of sight. None could be mistaken for somebody c
 
 | Sound | What it is | Takes | Level | In the game |
 |---|---|---|---|---|
-| `SP_BellFar` | a distant bell tolling | 2 | -24 | with `-NewSounds` |
-| `SP_BirdBig` | a large bird calling | 4 | -24 | with `-NewSounds` |
-| `SP_BirdSmall` | small birds chirping | 4 | -24 | with `-NewSounds` |
-| `SP_Cough` | people coughing | 4 | -29 | with `-NewSounds` |
-| `SP_DoorFar` | a door slamming in the distance | 4 | -24 | with `-NewSounds` |
-| `SP_Gust` | a gust of wind | 4 | -29 | with `-NewSounds` |
-| `SP_HammerFar` | a distant hammer on an anvil | 4 | -24 | with `-NewSounds` |
-| `SP_HornFar` | a distant ship horn | 2 | -29 | with `-NewSounds` |
-| `SP_Hum` | a person humming | 4 | -31 | with `-NewSounds` |
-| `SP_IronGroan` | metal groaning | 3 | -31 | with `-NewSounds` |
-| `SP_Laugh` | muffled people laughing | 4 | -30 | with `-NewSounds` |
-| `SP_PipeKnock` | knocking on metal pipes | 4 | -24 | with `-NewSounds` |
-| `SP_ShoutFar` | people shouting in the distance | 4 | -24 | with `-NewSounds` |
-| `SP_Speaker` | a distant loudspeaker announcement | 3 | -24 | with `-NewSounds` |
-| `SP_SteamFar` | distant steam release | 3 | -29 | with `-NewSounds` |
+| `SP_BellFar` | a distant bell tolling | 2 | -28 | with `-NewSounds` |
+| `SP_BirdBig` | a large bird calling | 4 | -28 | with `-NewSounds` |
+| `SP_BirdSmall` | small birds chirping | 4 | -28 | with `-NewSounds` |
+| `SP_Cough` | people coughing | 4 | -32 | with `-NewSounds` |
+| `SP_DoorFar` | a door slamming in the distance | 4 | -28 | with `-NewSounds` |
+| `SP_Gust` | a gust of wind | 4 | -32 | with `-NewSounds` |
+| `SP_HammerFar` | a distant hammer on an anvil | 4 | -28 | with `-NewSounds` |
+| `SP_HornFar` | a distant ship horn | 2 | -32 | with `-NewSounds` |
+| `SP_Hum` | a person humming | 4 | -33 | with `-NewSounds` |
+| `SP_IronGroan` | metal groaning | 3 | -33 | with `-NewSounds` |
+| `SP_Laugh` | muffled people laughing | 4 | -32 | with `-NewSounds` |
+| `SP_PipeKnock` | knocking on metal pipes | 4 | -28 | with `-NewSounds` |
+| `SP_ShoutFar` | people shouting in the distance | 4 | -28 | with `-NewSounds` |
+| `SP_Speaker` | a distant loudspeaker announcement | 3 | -28 | with `-NewSounds` |
+| `SP_SteamFar` | distant steam release | 3 | -32 | with `-NewSounds` |
 | `SP_Thunder` | distant thunder | 3 | -21 | not yet |
-| `SP_TramFar` | a distant train passing | 2 | -31 | with `-NewSounds` |
+| `SP_TramFar` | a distant train passing | 2 | -33 | with `-NewSounds` |
 
 ### Places
 
