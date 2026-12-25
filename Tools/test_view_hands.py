@@ -385,7 +385,7 @@ int main()
             if(I<60)Most=std::fmax(Most,Aside(Arm));else if(I<120)Opens=std::fmax(Opens,Aside(Arm)-Arm.Lay);
             Leap=std::fmax(Leap,std::fabs(Aside(Arm)-Was));
         }
-        CHECK(Most>2&&Opens<1e-9&&Leap<.75);
+        CHECK(Most>1.05&&Opens<1e-9&&Leap<.75);
     }
     // The right hand is shut at rest and in a run, and the left opens again after one. The thumb is last to close.
     CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);
@@ -634,7 +634,7 @@ int main()
         ViewHands::FArm H;const FVector O=Seen(Try(H),Thumb[S]);H.Finger[0]=30;const FVector C=Seen(Try(H),Thumb[S]);
         CHECK(M*(O.Y-C.Y)>.8&&M*(O.Y-C.Y)>std::fabs(C.Z-O.Z));
         H=ViewHands::FArm();H.Lay=1;const FVector L=Seen(Try(H),Thumb[S]);CHECK(M*(L.Y-O.Y)>1);
-        H.Lay=0;H.Fist=.1;const FVector Opens=Seen(Try(H),Thumb[S]);H.Shutting=1;CHECK(M*(Seen(Try(H),Thumb[S]).Y-O.Y)>.6&&Apart(Opens,O)<1e-9);
+        H.Lay=0;H.Fist=.05;const FVector Opens=Seen(Try(H),Thumb[S]);H.Shutting=1;CHECK(M*(Seen(Try(H),Thumb[S]).Y-O.Y)>.1&&Apart(Opens,O)<1e-9);
     }
     // The open hand's little finger, by the same share: its knuckle goes back and its other joints close, the same on both sides. A fist takes no part in it.
     {

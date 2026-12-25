@@ -115,7 +115,7 @@ namespace ViewHands
     inline double Crook(int Joint){static constexpr double Pose[3]={-15,10,4};return Pose[Joint];}
     // The little finger closes first and the thumb last, so that it folds over the others and not through them. The thumb must not be
     // later than this: the hand turns over while it closes, and a thumb that is still out then hangs under the fist.
-    inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.2,.7):Ease(Share,.03*(4-Digit),.56+.03*(4-Digit));}
+    inline double Closing(int Digit,double Share){return Digit==0?Ease(Share,.05,.72):Ease(Share,.03*(4-Digit),.56+.03*(4-Digit));}
     // How far a hand is lowered out of the way of a wall. Drawn at HandScale, a hand reaches some 16 cm from the eye, and trim and
     // posts stand up to 20 cm out from where the map says the wall begins.
     inline double Tucked(double Room){return 1-Ease(Room,.08,.26);}
@@ -160,9 +160,9 @@ namespace ViewHands
         for(int D=0;D<5;++D)C.Finger[D]=Mix(A.Finger[D],B.Finger[D],K);
         return C;
     }
-    // How far the thumb lies aside. While the fist closes it swings out of the fingers' way, further than it rests. While the fist
+    // How far the thumb lies aside. While the fist closes it stays aside until the fingers are past it. More than this looks like a thumbs-up. While the fist
     // opens it leaves first and nothing is in its way: a swing there looks like a thumbs-up.
-    inline double Aside(const FArm& A){return A.Lay+8*A.Fist*(1-A.Fist)*A.Shutting;}
+    inline double Aside(const FArm& A){return A.Lay+3*A.Fist*(1-A.Fist)*A.Shutting;}
     inline FArm Side(FArm A,bool Right){if(!Right){A.Y=-A.Y;A.Yaw=-A.Yaw;A.Roll=-A.Roll;}return A;}
     inline FArm Free(double Up,double Rush,bool Right,bool Blade=false)
     {
@@ -380,12 +380,13 @@ namespace ViewHands
                 for(int D=1;D<5;++D)A.Finger[D]-=30*Vary*Ease(T,.14+.07*(4-D),.6+.07*(4-D))*(1-Ease(T,.75+.09*(4-D),1.15+.09*(4-D)));
                 A.Pitch+=2*All;break;
             case Rock:A.Roll+=11*Vary*All*std::sin(2*Pi*T/L);A.Yaw+=4*All;break;
-            case Tap:A.Finger[0]-=9*(Pulse(0,.2,.18)+Pulse(.45,.2,.2));break;
+            case Tap:A.Pitch-=3.5*(Pulse(0,.2,.18)+.7*Pulse(.45,.2,.2));A.Z-=.25*(Pulse(0,.2,.18)+.7*Pulse(.45,.2,.2));break; // the fist beats twice
             default:break;
             }
         }
-        // What to add to a free arm. A fist only ever opens, because it is already shut.
-        FArm Add(bool Right,double Go)const
+        // What to add to a free arm. The right hand's fingers ease round what they hold. An empty fist stays shut but for a fidget: one
+        // degree is enough to lift the thumb off the index, and the player sees a dark hole.
+        FArm Add(bool Right,double Go,bool Holds=false)const
         {
             const int I=Right,S=100+50*I;const double T=Clock,K=1-.45*Go,M=Right?1:-1;
             FArm A;
@@ -396,9 +397,9 @@ namespace ViewHands
             for(int D=1;D<5;++D)
             {
                 const double Own=.6*Drift(T*.37-.09*(4-D),S+6)+.7*Drift(T*.52,S+10+D);
-                A.Finger[D]=K*(Right?-2.8*(1+Own):8*Own);
+                A.Finger[D]=K*(Right?(Holds?-2.8*(1+Own):0):8*Own);
             }
-            A.Finger[0]=K*(Right?-2*(1+Drift(T*.41,S+8)):5*Drift(T*.41,S+8));
+            A.Finger[0]=K*(Right?(Holds?-2*(1+Drift(T*.41,S+8)):0):5*Drift(T*.41,S+8));
             A.Spread=Right?0:K*2.5*Whole;
             const FHand& H=Hand[I];
             if(H.Kind)
@@ -586,7 +587,7 @@ namespace ViewHands
                 Idle.Hand[I].Free=!Busy;
                 if(!Busy&&!Running&&!Snap&&Lively)
                 {
-                    const FArm L=Idle.Add(I==1,Go);
+                    const FArm L=Idle.Add(I==1,Go,Sword);
                     // Head movement: Still holds the arms too, but not the fingers.
                     if(!In.Still){Goal.X+=L.X;Goal.Y+=L.Y;Goal.Z+=L.Z;Goal.Pitch+=L.Pitch;Goal.Yaw+=L.Yaw;Goal.Roll+=L.Roll;}
                     Goal.Spread+=L.Spread;for(int D=0;D<5;++D)Goal.Finger[D]+=(Sword?.3:1.)*L.Finger[D]; // round a handle they only ease
@@ -605,7 +606,7 @@ namespace ViewHands
                 // Fingers take longer than the arm to close, and longer still to open. The left hand's fast actions don't wait for them.
                 const bool Slow=!Busy||Action==Seed||Action==Reach;
                 const bool Kept=Sword&&Swap>=0&&Swap<Dipped; // the fingers stay round the handle until it is out of sight
-                const double Takes=!Slow?Cross:Goal.Fist<H.From.Fist||(H.Direct&&!Flow)?.38:.26;
+                const double Takes=!Slow?Cross:Goal.Fist<H.From.Fist||(H.Direct&&!Flow)?.38:Flow?.36:.26;
                 if(Kept)H.Grip=0;
                 else H.Grip=Snap?1:Clamp(H.Grip+Dt/Takes,0,1);
                 H.Now.Fist=Kept?1:Mix(H.From.Fist,Goal.Fist,Ease(H.Grip,0,1));

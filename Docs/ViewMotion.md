@@ -42,7 +42,7 @@ swings three quarters as far and is jolted harder. The run builds up over half a
 |---|---|---|---|
 | 0 to .1 | dips and draws in | starts to open | |
 | .1 to .5 | rises and turns; opens from the little finger to the index; comes up a little too far | comes in, wrist first, index still bent | goes to the seed |
-| .5 to .8 | leans to meet the finger | over the edge of the palm, index out, waits 4 cm above the seed | |
+| .5 to .8 | leans to meet the finger | over the edge of the palm, index out, waits 3 cm above the seed | |
 | .88 to 1.08 | gives, palm and fingers | presses and turns a little about the fingertip | nods |
 | 1.08 to 1.6 | springs up, closes round the seed, draws it in | lets go upwards, hand loose | returns |
 
@@ -61,8 +61,12 @@ Preview in Blender, same input for both, wrists at 60 frames a second. "Change" 
 |---|---|---|
 | Steps a minute in a run | 263 | 186 |
 | Stop: change, left / right (cm/s) | 33 / 44 | 7 / 11 |
-| Seed: peak speed, left / right (cm/s) | 143 / 119 | 65 / 67 |
-| Seed: change, left / right (cm/s) | 51 / 36 | 14 / 24 |
+| Seed: peak speed, left / right (cm/s) | 143 / 119 | 65 / 48 |
+| Seed: change, left / right (cm/s) | 51 / 36 | 14 / 12 |
 | Fingertip to seed at the press | 2.4 cm beside it | on it |
+
+The first build in Unreal (24 December) showed two faults that the numbers had missed. The thumb stood out like a thumbs-up for a tenth of a
+second as the fist closed for a run; now it folds with the fingers. And the finger crossed the seed on its way in, rose, and came down again; now
+it comes in above the palm. The bare right fist also looked open while he stood, because the idle motion lifted the thumb off the index. It stays shut now.
 
 These numbers show smoothness, not looks. Looks were judged from frames and films.

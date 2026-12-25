@@ -39,11 +39,11 @@ matches any other from 2 to 120 seconds later (highest correlation 0.19), and th
 - Breath: about 13 a minute, each one of its own depth, in faster than out, with a rest after it. After a run it is faster and
   deeper, and settles over about 10 seconds.
 - Drift: each arm wanders by less than a centimetre and a few degrees, and each finger bends by its own few degrees. Neighbouring
-  fingers follow one another a little late. A closed hand only loosens, because it is already shut.
+  fingers follow one another a little late. A hand round a handle only loosens. An empty fist stays shut: one degree lifts the thumb off the index.
 - Stance: every 4 to 10 seconds the weight shifts and both arms lean the same way, by unequal amounts.
 - Fidgets: a hand makes one every 7 to 18 seconds, never both at once and never the same one twice running. The open hand
   stretches, ripples its fingers, rubs the thumb, turns its palm or twitches a finger. The fist re-grips from the little finger,
-  rocks, or taps the thumb. An action takes the arm over in 0.18 s as before and ends the fidget; walking off fades it out.
+  rocks, or beats twice from the wrist. An action takes the arm over in 0.18 s as before and ends the fidget; walking off fades it out.
 
 The two fingers above the resting thumb stop softly before they reach it. On the posed skin the left hand keeps 0.4 cm between
 thumb and index at the worst of the poses checked, and the fist's fingers press at most 0.2 cm into each other. With

@@ -144,7 +144,7 @@ namespace ViewHands
     inline double Gripping(double Steps,bool Right,int Digit)
     {
         const double U=Pi*(Steps+(Right?0:1));
-        return -(2.2+.5*Digit)*(1+std::sin(U-.25*Digit));
+        return -.5*Digit*(1+std::sin(U-.25*Digit)); // not the thumb: a degree lifts it off the index, and the fist looks open
     }
 
     // The seed, 1.6 s: the left hand brings it up closed and opens on it, the right forefinger comes over, waits, presses and lets go,
@@ -183,10 +183,11 @@ namespace ViewHands
             const double Bound=Smooth(T,.5,Touch-.05)*(1-Smooth(T,Free,Free+.3));
             const double Side=1-Smooth(T,.26,.84,.85),Rise=1-Smooth(T,.1,.5,.85),Reach=1-Smooth(T,.18,.76,.8),Turn=1-Smooth(T,.24,.9,.85);
             const double Hover=Smooth(T,.24,.56)*(1-Smooth(T,Touch-.13,Touch+.01));
+            const double Over=Swell(T,.16,.5,.8); // it comes in above the palm: from below, it crossed the seed, rose and came down again
             const double Off=Swell(T,Free-.02,Free+.2,Free+.6),Out=Smooth(T,Free+.05,Free+.75),Drop=Smooth(T,Free+.16,Free+.85),Loose=Swell(T,Free,Free+.24,Free+.7);
             FPlace A;
             const double Way[3]={-7*Far*Reach-5*Out,18*Far*Side+8*Out,-5*Far*Rise-9*Drop};
-            for(int K=0;K<3;++K)A.P[K]=At[K]+Bound*(L.P[K]+Rel[K]-At[K])+Way[K]+Lift[K]*(3.*Hover+2.*Off);
+            for(int K=0;K<3;++K)A.P[K]=At[K]+Bound*(L.P[K]+Rel[K]-At[K])+Way[K]+Lift[K]*(1.2*Hover+5.*Over+2.*Off);
             const double Twist=5*Swell(T,Touch,Touch+.11,Free+.12);
 
             double V[3];Moved.Vector(V);for(double& W:V)W*=Bound;
