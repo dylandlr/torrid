@@ -20,10 +20,10 @@ Push the .webp files and ledger.jsonl to `claude/lorebook-art`, adding to what i
 | Chapter 4 | chapter4.json | 14.60 | 18 at 2K | 18 of 18, running total $11.6125 |
 | Chapter 5 | chapter5.json | 14.60 | 19 at 2K, and the tram again (c5_tramnight) | 20 of 20, running total $13.3444 |
 | Fixes | fixes.json | 16.40 | 13 at 2K (fx_*) | 13 of 13, running total $14.4915 |
-| Opening | opening.json | 16.40 | 12 at 2K for the opening chapter, 2 covers | done, running total $15.6940 |
+| Opening | opening.json | 16.40 | 12 at 2K for the opening chapter, 2 covers | done, running total $15.69 |
 | Ending | ending.json | 18.30 | 16 at 2K for the closing chapter and the depot again | done, running total $17.06 |
 | Redos | redos.json | 18.30 | 4 at 2K | done, running total $17.4182. All book paintings finished |
-| Masks | masks.json | 18.40 | 10 at 1K: steampunk masquerade masks, ten different art treatments, asked for by the owner on 25 Dec | to run |
+| Masks | masks.json | 18.40 | 10 at 1K: steampunk masquerade masks, ten different art treatments, asked for by the owner on 25 Dec | 10 of 10, running total $18.0830 |
 
 For round 2: look up the image-input endpoint of google/nano-banana-3 (fields, image limit, price) without spending. References are only our own pictures, from raw.githubusercontent.com on `claude/lorebook-art`.
 
