@@ -93,6 +93,22 @@ int main()
     double Jump=0;for(int i=0;i<Points;++i)Jump=std::fmax(Jump,Len(C->X[i]-P[0].At(C->RestAt(i))));
     Check(Jump<12.,"a door 50 m away brings the coat along",Jump);
 
+    // He faces about in .13 s while walking. How far out does the hem go?
+    double Up[3]={};
+    for(int Way=0;Way<3;++Way)
+    {
+        C->Load(CAGE.c_str());if(Way==1)C->Set.Whirl=C->Set.Lurch=1.e9;Stride(P,0,0);C->Reset(P);
+        for(int k=1;k<240;++k)
+        {
+            Stride(P,k/60.,150.);const double a=Way==2?0.:3.14159265*std::fmin(1.,std::fmax(0.,(k-120)/8.));const Quat R{0,0,std::sin(a/2),std::cos(a/2)};
+            for(auto& p:P){const Quat q=p.Q;p.Q={R.w*q.x+R.x*q.w+R.y*q.z-R.z*q.y,R.w*q.y-R.x*q.z+R.y*q.w+R.z*q.x,R.w*q.z+R.x*q.y-R.y*q.x+R.z*q.w,R.w*q.w-R.x*q.x-R.y*q.y-R.z*q.z};p.T=R.Turn(p.T-V3(0,-300,0))+V3(0,-300,0);}
+            C->Advance(P,1./60,{});if(k>120)for(int i=0;i<Around;++i){const V3 d=C->X[(Down-1)*Around+i]-P[0].At({0,0,91});Up[Way]=std::fmax(Up[Way],std::sqrt(d.x*d.x+d.y*d.y));}
+        }
+    }
+    C->Set=Settings();
+    Check(Up[0]<Up[2]+6.&&Up[1]>Up[0]+4.,"facing about at once throws the hem little further than walking: cm further out",Up[0]-Up[2]);
+    printf("      (felt in full it would be %.1f)\n",Up[1]-Up[2]);
+
     // A hand pressed against the side of the coat.
     double In[2]={};
     for(int Hands=0;Hands<2;++Hands){C->Load(CAGE.c_str());Stride(P,0,0);C->Reset(P);

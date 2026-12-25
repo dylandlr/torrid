@@ -79,6 +79,8 @@ struct Settings
     double Hold=1.5e-5;        // pull toward the waist's own skin where Hold is under 1
     double Damp=9.;            // 1/s, relative movement between neighbours
     double Drag=.25;           // 1/s, movement against the wearer
+    double Whirl=2.6;          // rad/s, fastest turn of the hips the cloth feels; what goes beyond carries it along
+    double Lurch=900.;         // cm/s2, the same for a change of speed along the ground
     double Friction=.35;
     double Push=420.;          // cm/s, fastest a contact may move the cloth
     double Ease=1.0;           // cm the fit is loosened where the coat was cut touching the leg
@@ -176,7 +178,7 @@ public:
         {
             const int i=Rope[q].First+k;X[i]=Riding(i);V[i]=V3();
         }
-        Ready=true;Contacts=0;Deepest=0.;
+        Gone=V3();Ready=true;Contacts=0;Deepest=0.;
     }
     // Hands and forearms that may brush the coat, as capsules in world space. Call before each Advance. End, if given, is the radius at B.
     void Arms(int n,const V3* A,const V3* B,const double* Radius,const double* End=nullptr)
@@ -198,6 +200,15 @@ public:
         const double h=Span/Steps;Contacts=0;Deepest=0.;
         Move Prev[Bodies],Mid[Bodies];
         for(int b=0;b<Bodies;++b)Mid[b]=Move(Last[b]);
+        // He can face about in a tenth of a second. Felt in full, that would throw the hem out level.
+        const Quat &A=Last[Pelvis].Q,&B=Now[Pelvis].Q;
+        const double tz=B.w*-A.z+B.z*A.w+B.y*A.x-B.x*A.y,tw=B.w*A.w+B.x*A.x+B.y*A.y+B.z*A.z;
+        double Spin=2.*std::atan2(tw<0.?-tz:tz,std::fabs(tw));const double Felt=Set.Whirl*Dt;
+        Spin=Spin>Felt?Spin-Felt:Spin<-Felt?Spin+Felt:0.;
+        const double sn=std::sin(Spin/Steps),cs=std::cos(Spin/Steps);const V3 Mark(0,0,Rest[0].z);
+        // The same for a sudden change of course: only so much of it reaches the cloth.
+        V3 Go=(Now[Pelvis].At(Mark)-Last[Pelvis].At(Mark))*(1./Dt),Kick=Go-Gone;Kick.z=0.;Gone=Go;
+        const double Sharp=Len(Kick);Kick=Sharp>Set.Lurch*Dt?Kick*((1.-Set.Lurch*Dt/Sharp)/Steps):V3();
         for(int s=1;s<=Steps;++s)
         {
             const double t=double(s)/Steps;
@@ -207,6 +218,16 @@ public:
                 P.Q=Blend(Last[b].Q,Now[b].Q,t);P.T=Last[b].T+(Now[b].T-Last[b].T)*t;Mid[b]=Move(P);
             }
             for(int k=0;k<NArm;++k){ArmA[k]=ArmA0[k]+(ArmA1[k]-ArmA0[k])*t;ArmB[k]=ArmB0[k]+(ArmB1[k]-ArmB0[k])*t;}
+            if(Kick.x!=0.||Kick.y!=0.)for(int i=0;i<Count;++i)V[i]+=Kick;
+            if(Spin!=0.)
+            {
+                const V3 O=Prev[Pelvis].At(Mark);
+                for(int i=0;i<Count;++i)
+                {
+                    const V3 d=X[i]-O,v=V[i]-Go;
+                    X[i]=O+V3(d.x*cs-d.y*sn,d.x*sn+d.y*cs,d.z);V[i]=Go+V3(v.x*cs-v.y*sn,v.x*sn+v.y*cs,v.z);
+                }
+            }
             Step(Prev,Mid,h,Wind,s==Steps);
         }
         for(int b=0;b<Bodies;++b)Last[b]=Now[b];
@@ -235,7 +256,7 @@ private:
     struct FRope{int First=0,Count=0;double Thick=1,Weight=4;};
     FRope Rope[MaxRopes];
     int NRope=0,Beside[MaxNodes]={},Axis[MaxNodes]={},NTouch[MaxNodes]={},Touch[MaxNodes][MaxTouch]={};
-    Pose Last[Bodies];
+    Pose Last[Bodies];V3 Gone;   // and how fast the hips went over the ground
     int NArm=0;V3 ArmA0[MaxArms],ArmB0[MaxArms],ArmA1[MaxArms],ArmB1[MaxArms],ArmA[MaxArms],ArmB[MaxArms];double ArmR[MaxArms]={},ArmS[MaxArms]={};
     int NStr=0,NShr=0,NBnd=0,NOrd=0,NEdg=0,NLimb=0,Rows=0,Ring=0;
     bool Ready=false;
