@@ -74,7 +74,7 @@ def film(kind, name, more):
     def run(cmd, **k):
         # Level ground: the stair start would hide what the feet do.
         cmd = [x for x in cmd if x not in ('-OakumCheck', '-OakumGeometry', '-AshStairs')]
-        return real(cmd + ['-ClockShots', '-ClockHelmet', '-ClockSet=' + kind] + [x for x in more.split(',') if x], **{**k, 'timeout': 1200})
+        return real(cmd + ['-PaceStreet', '-ClockShots', '-ClockHelmet', '-ClockSet=' + kind] + [x for x in more.split(',') if x], **{**k, 'timeout': 1200})
     Verify.subprocess.run = run
     try:
         dest = Verify.run_game(name, 'expressions', RATE, 1280, 'cycle')
@@ -82,9 +82,10 @@ def film(kind, name, more):
         Verify.subprocess.run = real
     text = (dest / 'Torrid.log').read_text(errors='replace')
     for line in text.splitlines():
-        if any(k in line for k in ('RIGGER WALK', 'RIGGER STAND', 'RIGGER BUILD', 'CLOCKHELMET', 'PACEFILM complete', 'Error:', 'Ensure condition failed')):
+        if any(k in line for k in ('RIGGER WALK', 'RIGGER STAND', 'RIGGER BUILD', 'CLOCKHELMET', 'PACEFILM complete', 'PACEFILM street', 'Error:', 'Ensure condition failed')):
             print(line[-220:])
     assert 'PACEFILM complete' in text, 'The run did not finish'
+    assert 'PACEFILM street found' in text, 'No clear street: he would walk into something'
     rows, steps, lands = read(text)
     pictures = sorted(dest.rglob('Pace*.jpg'))
     assert len(pictures) == (len(rows) + 1) // 2, (len(pictures), len(rows))

@@ -171,6 +171,7 @@
         const bool Rolling=PaceTickNow>=0;
         const FPaceCut& Cut=PaceCuts[PaceCutNow];
         Dress=0;P->RiggerView=Cut.View;Leather.ProofPose=false;
+        P->HideWalkers(); // passers-by step in front of the camera
         const int32 Keys=Rolling?Cut.Walk:0;
         if((Keys>0)!=(ClockKeys>0))ClockKey(PC,EKeys::W,Keys>0);
         if((Keys==2)!=(ClockKeys==2))ClockKey(PC,EKeys::LeftShift,Keys==2);
