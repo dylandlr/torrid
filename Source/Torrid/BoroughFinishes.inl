@@ -57,34 +57,34 @@
             P.Quad({L0,-.015,.108},{R0,-.015,.108},{R0,.042,.158},{L0,.042,.158},Plain?0x8A8272:Edge,Plain?0:7);
             P.Quad({L0,.042,.158},{R0,.042,.158},{R0,.233,.158},{L0,.233,.158},Plain?0x8F8776:0xae9576,Plain?0:7);
             P.Quad({L0,-.196,.012},{R0,-.196,.012},{R0,-.009,.061},{L0,-.009,.061},
-                   Plain?0x5A4C41:J%3?0x766253:0x685a50,Plain?9:7);
+                   Plain?0x605246:J%3?0x766253:0x685a50,Plain?9:7);
         }
         // Interrupted wheel wear, tarred seams and patches of windblown dust.
         // Each panel owns only its half of the carriageway. No road crown step.
         double Track=FMath::Min(Road*.81,Rank>1?1.737:1.036);
-        for(int J=0;J<3;++J)
+        for(int J=0;J<3 && !Plain;++J)      // their straight edges show on Hall Lane; LaneFloor lays its own dirt
         {
             const double U=A+(B-A)*J/3.,T=A+(B-A)*(J+1)/3.;
             const double V0=-Track+.084*(Wear.FRand()-.5);
             double W=.062+.133*Wear.FRand();
             P.Quad({U,V0-W,.009},{T-.089,V0-.027-W*.71,.009},{T-.015,V0+.061,.009},
-                   {U+.04,V0+.047,.009},Plain?0x4F4339:J==1?0x514842:0x4c4440,Plain?9:6);
+                   {U+.04,V0+.047,.009},J==1?0x514842:0x4c4440,6);
             if(Wear.FRand()<.64f)
             {
                 const double Y=Rank?-.686:-.323;
                 const double Run=.087+.369*Wear.FRand();
                 P.Quad({U,Y-.043,.015},{T-.19,Y-Run,.014},{T,Y-.013,.016},
-                       {U+.253,Y-.005,.014},Plain?0x5A4C41:J%2?0x805c42:0x745742,Plain?9:6);
+                       {U+.253,Y-.005,.014},J%2?0x805c42:0x745742,6);
                 P.Quad({T-.73,Y-Run*.86,.016},{T-.19,Y-Run,.016},
-                       {T-.094,Y-.044,.017},{T-.094,Y-.044,.017},Plain?0x4F4339:0x967452,Plain?9:6);
+                       {T-.094,Y-.044,.017},{T-.094,Y-.044,.017},0x967452,6);
             }
         }
         if(!Crossing && (Mark%5)==1)
         {
             // A patch over a lifted line, with three rusted iron dogs.
             const double U=L*.203;
-            Tile(U,-Track,.018,1.617,.684,0x433e39,6);
-            Tile(U-.018,-Track,.022,1.542,.616,0x62564a,7);
+            Tile(U,-Track,.018,1.617,.684,Plain?0x564A3F:0x433e39,Plain?9:6);
+            Tile(U-.018,-Track,.022,1.542,.616,Plain?0x5F5246:0x62564a,Plain?9:7);
             for(int J=-1;J<=1;++J)
                 Tile(U+.536*J,-Track-.306,.024,.035,.14,0x9f7046,7);
         }

@@ -1,8 +1,9 @@
 // Local metres. The kerb runs along X, the carriageway is at negative Y.
 // Ground inlays are individual polygons so long runs follow the street grade.
 static bool VeyStreets();
+static bool VeyRows();
 // Painted crossings go where Hall Lane is: this city has no cars to stop.
-static bool KerbPlain(const FVector2D& At){return VeyStreets() && (At-FVector2D(-20.,69.)).SizeSquared()<120.*120.;}
+static bool KerbPlain(const FVector2D& At){static const double Far=VeyRows()?340.:120.;return VeyStreets() && (At-FVector2D(-20.,69.)).SizeSquared()<Far*Far;}
 struct FKerbDetail
 {
     FPen& P;
@@ -31,10 +32,11 @@ struct FKerbDetail
         const uint32 Chalk=R.RandRange(0,2)?0xb09369:0x9c8361;
         // A stone gutter with inset iron slots. Drain covers and repairs occur
         // independently of the utility or stall occupying this stretch.
-        Tile(0,-.144,.009,L-.035,.272,0x424d51,7);
+        const bool Plain=KerbPlain(P.Base);
+        Tile(0,-.144,.009,L-.035,.272,Plain?0x67584B:0x424d51,Plain?9:7);
         int Cuts=FMath::Max(1,FMath::RoundToInt(L/1.35));
         for(int I=0;I<Cuts;++I)
-            Tile(Left+(I+.5)*L/Cuts,-.157,.013,.026,.242,Dark,7);
+            Tile(Left+(I+.5)*L/Cuts,-.157,.013,.026,.242,Plain?0x3A322B:Dark,Plain?9:7);
         double X=Pick(-.21,.37)*L;
         Sump(X);
         const double Seam=Pick(-.12,.23)*L;
@@ -55,7 +57,7 @@ struct FKerbDetail
         {
             // Two pressure mains rise out of a dark rebate. The pale clips are
             // proud by less than a thumb, flush enough for cart wheels.
-            Tile(0,-.536,.014,L-.02,.269,Dark,7);
+            Tile(0,-.536,.014,L-.02,.269,Plain?0x3A322B:Dark,Plain?9:7);
             // Roll the exposed crown into the trench. Saddles follow the
             // actual copper profile and return into the rebate at both feet.
             auto Shell=[&](double Vane,double U,double W,bool Saddle)

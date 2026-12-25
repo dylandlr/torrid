@@ -93,13 +93,13 @@ namespace VeyMetro::LanePeople
     // Room metres, the floor of LaneTeaRoom: the counter is at X 1.95 and the door at Y 0.
     static bool InShop(int I,double Clock,FAct& Out)
     {
-        if(I==Payer){Out=Stand(V(1.16,7.0),0.,0.,0.,FMath::Fmod(Clock,900.)+Pivot,2000.,.7);return true;}
-        if(I==Waiter){Out=Stand(V(.3,5.9),52.,52.,52.,FMath::Fmod(Clock+3.,900.)+Pivot,2000.,0.);return true;}
+        if(I==Payer){Out=Stand(V(1.16,4.1),0.,0.,0.,FMath::Fmod(Clock,900.)+Pivot,2000.,.7);return true;}
+        if(I==Waiter){Out=Stand(V(.3,5.9),-62.,-62.,-62.,FMath::Fmod(Clock+3.,900.)+Pivot,2000.,0.);return true;}
         if(I==Drinker){Out=Stand(V(-2.1,5.2),180.,180.,180.,FMath::Fmod(Clock+7.,900.)+Pivot,2000.,.75);return true;}
         if(I!=Keeper)return false;
-        // He stands at the near end most of the time, in view of the door: the cups, the first urn, the till, and back again.
-        static const FTrack Up({V(2.92,3.45),V(2.92,7.35)}),Down({V(2.92,7.35),V(2.92,3.45)});
-        constexpr double KeeperStops[]={0.,1.05,3.9};constexpr double Holds[]={11.,9.,4.5};
+        // He never goes behind the urns, which would hide him from the door: the cups, the till, the first urn, and back.
+        static const FTrack Up({V(2.92,3.3),V(2.92,4.55)}),Down({V(2.92,4.55),V(2.92,3.3)});
+        constexpr double KeeperStops[]={0.,.6,1.25};constexpr double Holds[]={7.,11.,6.};
         const double A=Takes(KeeperStops[1]),B=Takes(KeeperStops[2]-KeeperStops[1]),C=Takes(KeeperStops[2]);
         double T=FMath::Fmod(Clock,Holds[0]+A+Holds[1]+B+Holds[2]+C);
         if(T<Holds[0]){Out=Stand(Up.At(0.),-90.,180.,90.,T,Holds[0],1.);return true;}T-=Holds[0];

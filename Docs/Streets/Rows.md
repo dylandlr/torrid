@@ -2,7 +2,7 @@
 
 Hall Lane's rules laid over the twelve blocks round it: blocks I -1 to 1, J 0 to 3. Approved by dyl on 25 Dec ("Yes, once the faults are fixed"). Off unless the game starts with `-VeyStreets -VeyRows`. `-VeyStreets` alone still gives Hall Lane and nothing else, so the lane can be judged first from the same build.
 
-Status: **written and checked without Unreal, not yet compiled or filmed there.**
+Status: **compiled in Unreal on 25 Dec, not yet filmed there.**
 
 Code: `Source/Torrid/KettleRows.inl`. Parts come from `FirstStreet.inl`, rules from [DesignSystem.md](DesignSystem.md).
 

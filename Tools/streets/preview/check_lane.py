@@ -101,7 +101,7 @@ while todo:
     for p in((i+1,j),(i-1,j),(i,j+1),(i,j-1)):
         if p not in seen and free(p[0]*G,p[1]*G): seen.add(p); todo.append(p)
 near=lambda x,y,r: any(math.hypot(i*G-x,j*G-y)<=r for i,j in seen)
-for n,x,y,r in(('the door',0,.13,.3),('the counter at the urns',1.3,5.2,.3),('the till',1.3,7.5,.3),('the bench tables',-2.4,2.9,.3),('the notice',-3.2,5.3,.6),('the chained stair',-3.0,5.4,.5),('the boiler',1.6,11.3,.5),('the locked tap',.7,12.6,.5)): ok(f'you can reach {n}',near(x,y,r))
+for n,x,y,r in(('the door',0,.13,.3),('the counter at the urns',1.3,5.2,.3),('the till',1.3,3.6,.3),('the bench tables',-2.4,2.9,.3),('the notice',-3.2,5.3,.6),('the chained stair',-3.0,5.4,.5),('the boiler',1.6,11.3,.5),('the locked tap',.7,12.6,.5)): ok(f'you can reach {n}',near(x,y,r))
 with tempfile.TemporaryDirectory() as t:     # the queue and the shop's people
     subprocess.run(['g++','-std=c++20','-w','-O1','-I',str(HERE),'-I',str(ROOT/'Source/Torrid'),str(HERE/'people.cpp'),'-o',t+'/people'],check=True)
     said=subprocess.run([t+'/people'],capture_output=True,text=True); print('-- the people'); ok('nobody jumps, spins, overlaps or leaves the pavement',not said.returncode,said.stdout.replace('\n','  '))

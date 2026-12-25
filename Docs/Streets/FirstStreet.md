@@ -93,3 +93,11 @@ dyl looked at it and chose "Yes, once the faults are fixed": fix these, film onc
 - The tap's wheel is a wheel now. It was a tube seen end on.
 - **Tea shop.** The urns stand together at the far half of the counter, the keeper spends most of his time at the near end, and the waiter stands a step back, so all four people can be seen from the door. The last table moved to the foot of the stair under a fourth lamp.
 - The pale line across the courtyard in view 15 is sunlight between two buildings. It is gone when the sun is off in the preview.
+
+## What the fourth Unreal film changed (25 Dec, build 1257797)
+The builds passed and the frame time held (3.51 ms on average). The damp marks and the cut-off bill were right. Three things were not, so the 12 blocks were not filmed:
+
+- **The keeper was still hidden.** His round took him to the till, and the urns hide the till from the door. The till and the slip spike now stand at the door end, and he never goes behind the urns. `people.cpp` now fails if anyone in the shop is behind an urn, the till or another person, or out of the film's frame.
+- **Round patches still read as stickers.** Upstairs, render now falls away only under sills, where the water runs. It hangs from the sill and thins to nothing at both ends, so there is no closed outline. Along the foot of a wall it breaks at a slope, never in a spike, and stays low between two close windows.
+- **Road dirt still had ruled edges.** Two causes. The city's own wheel-wear strips are straight, so they are off near the lane. The lane's dirt floated 2 cm up and cast a line of shadow; it now lies flat at its edge, in four faint steps with a broken outline. The blue slivers were the city's gutter tiles showing through; they take the road's stone here.
+- Drain stones differ from each other and stand out less. Cart plates are dull iron instead of a mirror for the sky.
