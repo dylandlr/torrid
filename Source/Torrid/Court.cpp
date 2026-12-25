@@ -84,7 +84,7 @@ namespace Court
             A->WinderCoat.Reset(V.Num());
             for(int32 I=0;I<V.Num();++I)
                 A->WinderCoat.Add({V[I],Normals[I],Tangents[I].TangentX,FMath::SmoothStep(-11.,3.,V[I].X),
-                    FMath::SmoothStep(-6.,6.,V[I].Y),1.-FMath::SmoothStep(-16.,5.,V[I].Z)});
+                    FMath::SmoothStep(-9.,9.,V[I].Y),1.-FMath::SmoothStep(-16.,5.,V[I].Z)});
         }
         TArray<FLinearColor> Colors;
         Colors.SetNum(V.Num());

@@ -5,7 +5,8 @@
   --spring STATE:SECONDS shows the mainspring's life as the game plays it (Source/Torrid/WinderSpring.h, built with g++)
   --jaw 0..1, --lid 0..1, --glow 0..2 set the face by hand
 
-Poses come from winder_view.pose, a copy of PoseCitizens. The skirt rule here is the one the game needs.
+Poses come from winder_view.pose, the walk of the people in PoseCitizens; the Dryhands' own geared walk is in WinderGait.h.
+The skirt rule here is the one the game needs.
 """
 import argparse, math, sys
 from pathlib import Path
@@ -21,9 +22,12 @@ ease = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 def skirt(v, n, right, left):
     """Swing the coat below the waist. Angles are the thighs' against the trunk, forward positive, in radians.
     Cloth ahead of a thigh is pushed by it, cloth behind mostly hangs."""
-    fore, side, down = ease(-11, 3, v[:, 0]), ease(-6, 6, v[:, 1]), ease(5, -16, v[:, 2])
-    def push(a): return fore*(max(a, 0)+.3*min(a, 0))+(1-fore)*(min(a, 0)+.3*max(a, 0))
-    a = down*(side*push(right)+(1-side)*push(left))
+    fore, side, down = ease(-11, 3, v[:, 0]), ease(-9, 9, v[:, 1]), ease(5, -16, v[:, 2])
+    def ahead(a): return max(a, 0)+.3*min(a, 0)
+    def behind(a): return min(a, 0)+min(.3*max(a, 0), .12)
+    front = side*ahead(right)+(1-side)*ahead(left)
+    front = np.where(front > 0, front*(1-.12*ease(13, 20, abs(v[:, 1]))*ease(-2, -30, v[:, 2])), front)
+    a = down*(fore*front+(1-fore)*(side*behind(right)+(1-side)*behind(left)))
     c, s = np.cos(a), np.sin(a); v, n = v.copy(), n.copy()
     for q in (v, n): q[:, 0], q[:, 2] = q[:, 0]*c-q[:, 2]*s, q[:, 0]*s+q[:, 2]*c
     return v, n
