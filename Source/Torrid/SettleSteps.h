@@ -15,6 +15,8 @@ struct FSettleSteps
     static constexpr double Flat=.10,Gone=.55;     // between these phases the ball of the walking boot is still
     static constexpr double Landed=.965;           // so late in the swing the heel is as good as down
     static constexpr double Near=16.,Spin=.49;     // how far off its standing place a boot may stay
+    static constexpr double Close=11.,Wait=.12,Far=50.;     // once he has stood still so long, s, no boot stays farther off than this
+    static constexpr double Over=12.;              // he may come to rest so far ahead of the game's position, over the boot in front
     static constexpr double Place=.36,Rise=5.;     // one placing step: seconds, height
     static constexpr double Trail=9.,Most=17.;     // the body closes on the game's position at this rate, 1/s; at most so far behind
     static constexpr double Ease=13.;              // the game's speed closes on the wanted speed at this rate (BoroughVisit.inl)
@@ -41,8 +43,9 @@ struct FSettleSteps
     V Body,Stand[2];                               // the body's place; the balls when standing: across, ahead
     double Phase=0.,Speed=0.,LastSpeed=0.,Yaw=0.;  // Speed: the body's own
     bool Going=false,Loose=false;                  // Loose: running or walking backwards, where only the gaps are closed
+    V Rest;                                        // how far ahead of the game's position he comes to rest
     V End;                                         // where the body comes to rest if he stops now
-    int LastFoot=1,Steady=0;
+    int LastFoot=1,Steady=0;double Quiet=0.;        // Quiet: how long he has stood on both boots
     bool Held=false,Reverse=false;                 // Held: a weapon is out, so the body stays on the game's position
     double Give=1.;                                // how much of the trailing is allowed now
 
@@ -57,7 +60,7 @@ struct FSettleSteps
 
     void Reset(V Where,double Facing)
     {
-        Body=End=Where;Yaw=Facing;Speed=LastSpeed=0.;Going=Loose=false;Steady=0;
+        Body=End=Where;Yaw=Facing;Speed=LastSpeed=0.;Going=Loose=false;Steady=0;Quiet=0.;Rest=V();
         for(int I=0;I<2;++I){Foot[I]=FFoot();Foot[I].Ball=Home(I);Foot[I].Yaw=Yaw;}
     }
     // Where: the game's position. Length: of a stride now. Free: running or backwards; then Back turns the phase round.
@@ -65,15 +68,17 @@ struct FSettleSteps
     {
         Dt=Dt>1.e-4?Dt:1.e-4;
         const V Step=Where-Was;const double Pace=Step.Level()/Dt;
-        V Lag=(Where-Body)*exp(-Trail*Dt);
+        if(Going)Rest=Rest*exp(-Trail*Dt);
+        const V Goal=Where+Rest*Give;
+        V Lag=(Goal-Body)*exp(-Trail*Dt);
         Give=Held?(Give>4.*Dt?Give-4.*Dt:0.):(Give<1.-4.*Dt?Give+4.*Dt:1.);Reverse=Back;
-        const double Far=Most*Give;
-        if(Lag.Level()>Far)Lag=Lag*(Far/Lag.Level());
+        const double Limit=Most*Give;
+        if(Lag.Level()>Limit)Lag=Lag*(Limit/Lag.Level());
         for(auto& F:Foot)F.Fell=false;
-        Lag.Z=0.;const V Next=Where-Lag;
+        Lag.Z=0.;const V Next=Goal-Lag;
         // On a kerb the game raises the body over a few frames. The boots' heights are kept against the body's.
         for(auto& F:Foot){const double Rose=Next.Z-Body.Z;F.Ball.Z+=Rose;F.From.Z+=F.Fly==Placing?Rose:0.;F.To.Z+=Rose;}
-        Speed=(Next-Body).Level()/Dt;Body=Next;End=Where+Step*(1./(Dt*Ease));End.Z=Where.Z;Yaw=Facing;
+        Speed=(Next-Body).Level()/Dt;Body=Next;End=Goal+Step*(1./(Dt*Ease));End.Z=Where.Z;Yaw=Facing;
         // He is stopping as soon as the game's speed falls away, and going again when it rises or holds.
         const bool Before=Going;
         Steady=Pace>20.&&Pace>=.98*LastSpeed?Steady+1:0;
@@ -106,6 +111,15 @@ struct FSettleSteps
     }
     void Stop(double Length,double Pace)
     {
+        // He stops over the boot in front, so the other one comes up beside it instead of the front one going back.
+        const V Ahead=Turn(Yaw,{0.,Reverse?-1.:1.,0.});double Lead=0.,Room=Over;
+        for(int I=0;I<2;++I)
+        {
+            const V G=Foot[I].Ball+(Foot[I].Fly==Ground||At(I)<=Flat||At(I)>Landed?V():Foot[I].Pace*.1)-Home(I);const double D=G.X*Ahead.X+G.Y*Ahead.Y;
+            if(D>Lead)Lead=D;
+            if(Foot[I].Fly==Ground&&Far+D<Room)Room=Far+D>0.?Far+D:0.;     // not so far that the boot behind can't be reached
+        }
+        const V More=Ahead*((Lead<Room?Lead:Room)*Give)-Rest*Give;Rest=Rest+More;End=End+More;
         for(int I=0;I<2;++I)
         {
             const double T=At(I);
@@ -113,7 +127,7 @@ struct FSettleSteps
             double Left=(1.-T)*Length/(Pace>60.?Pace:60.)*.88+.06;Left=Left<.15?.15:Left>.5?.5:Left;
             // It comes down as near to where it was going as standing allows.
             const V H=Home(I);V Gap=Foot[I].Ball+Foot[I].Pace*(Left*.35)-H;Gap.Z=0.;
-            const double Far=Gap.Level(),Keep=Far>.8*Near?.8*Near/Far:1.;
+            const double Off=Gap.Level(),Keep=Off>.6*Close?.6*Close/Off:1.;
             Carry(I,H+Gap*Keep,Left,1.);
         }
     }
@@ -126,12 +140,14 @@ struct FSettleSteps
     void Feet(double Dt,const V Pose[2])
     {
         Dt=Dt>1.e-4?Dt:1.e-4;
-        if(!Going&&Foot[0].Fly==Ground&&Foot[1].Fly==Ground)
+        const bool Both=!Going&&Foot[0].Fly==Ground&&Foot[1].Fly==Ground;
+        Quiet=Both?Quiet+Dt:0.;
+        if(Both)
         {
-            double Off[2];
+            const double Reach=Quiet>Wait?Close:Near;double Off[2];
             for(int I=0;I<2;++I)
             {
-                const double A=(Home(I)-Foot[I].Ball).Level()/Near,B=fabs(Turned(Foot[I].Yaw-Yaw))/Spin;Off[I]=A>B?A:B;
+                const double A=(Home(I)-Foot[I].Ball).Level()/Reach,B=fabs(Turned(Foot[I].Yaw-Yaw))/Spin;Off[I]=A>B?A:B;
             }
             const int I=Off[1]>Off[0];
             if(Off[I]>1.)Carry(I,Home(I),Place,Rise);

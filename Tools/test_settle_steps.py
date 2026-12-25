@@ -32,7 +32,7 @@ def check(name,R,quick=9.,end=True):
             falls=R[1:,17+i].sum();lands=((q[1:,4]>0)&(q[:-1,4]==0)).sum();assert falls==lands,(name,'footfalls against landings',falls,lands)
         if end:
             home=R[-1,2:4]+turn(R[-1,8+5*i],STAND[i])[:2]        # with the facing it stands at
-            assert q[-1,4]>0 and np.linalg.norm(q[-1,:2]-home)<25,(name,'comes to rest where he cannot stand',np.linalg.norm(q[-1,:2]-home))
+            assert q[-1,4]>0 and np.linalg.norm(q[-1,:2]-home)<13,(name,'comes to rest where he cannot stand',np.linalg.norm(q[-1,:2]-home))
             late=R[1:,0][np.linalg.norm(d,axis=1)>1e-3];assert not len(late) or late[-1]<R[-1,0]-.5,(name,'never comes to rest')
     return max(out)
 if __name__=='__main__':
