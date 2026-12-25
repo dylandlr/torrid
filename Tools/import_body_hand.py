@@ -19,7 +19,7 @@ FILES = {'OakumHands.fbx': '5fb31c3880db7cf44ac579d93f5dad358cfdf35cef9084af353b
          'SkinNormal.png': 'a017efdd9b6f8a758660504413b38b9028ce2cf3d3d797d1fd065d79eede31ac',
          'SkinRoughness.png': '5cc5b3e0d5e888381b5478b5947e03ca82df4202c17ab84357c1fcea5612fe80'}
 TRIANGLES = 51542
-SIZE = (9.86, 19.84, 63.12)      # cm, smallest first
+SIZE = (13.32, 21.76, 60.43)     # cm, smallest first, of the bind pose (the file also carries a relaxed pose, 9.86 x 19.84 x 63.12)
 
 
 def need(ok, text):
