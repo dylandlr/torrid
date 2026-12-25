@@ -181,7 +181,7 @@ Verified when: someone new names three landmarks and draws a rough route after f
 ### Phase 4: Style, wear and light everywhere
 Verified when: light and dark grouping reads in a 64 pixel thumbnail of every view.
 
-- **4.1 Plug in the chosen art style (M).** Fill the `style.` tokens. Blocked by: **the art style loop**, Checkpoint B
+- **4.1 Plug in the chosen art style (M).** Fill the `style.` tokens. The lore book's look was locked on 25 December for the book only: black tar scraped back to salt white, colour as a stain, one hard light. Whether the game takes it is **dyl's choice, asked at Checkpoint A**, with one street shown both ways. Blocked by: that answer, Checkpoint B
 - **4.2 Wear as a system (M).** Masks in vertex colour first, decals only if they prove to land on generated walls. Blocked by: 4.1
 - **4.3 Light by street type (M).** Greater Vey has one fixed sun and no night. First, stop the sky light filling every recess evenly, by storing blocked sky light in the wall material. Then decide whether the city needs a night at all, because lamps, lit windows and shade only pay off fully with one. In that thread's Blender model, surface wear changed about twice as much of the picture as sky blocking (17% against 9%), so 4.2 comes first. Its Unreal test (draft PR 50) then ruled out two quick fixes at Kettle Mile: wider ambient shading did not darken covered places, and shadows on the arcade lamps cost 0.6 to 1.1 ms and were hard to notice. Check: p95 under 16.7 ms on DylPC. Blocked by: 4.1, their results
 
