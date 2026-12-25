@@ -52,7 +52,7 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 
 ## Checks
 - `python3 Tools/streets/preview/check_lane.py --base 0bf21cb` proves that nothing changes with the switch off, that no other building moves with it on, in both layouts, that the sixteen filmed places are open ground, and that every part of the tea shop can be walked to.
-- `-LaneFilm` films the sixteen places in Unreal and times each one, with or without `-VeyStreets`.
+- `-LaneFilm` films the sixteen places in Unreal and times each one, with or without `-VeyStreets`. Launch it with `-WideCity` (skips the title page); it works without `-AshStairs`.
 - `Tools/streets/preview/` draws the same code without Unreal. It has stand-in materials and no people, machines or imported models, so it judges shape and never finish.
 
 ## Known gaps

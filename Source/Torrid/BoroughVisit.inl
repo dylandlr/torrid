@@ -345,6 +345,8 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         {R.RequestService(R.InReach());return true;}
     }
 #if !UE_BUILD_SHIPPING
+    // Works in the ordinary city as well as the -AshStairs one. Needs -WideCity, which skips the title page.
+    if(FParse::Param(FCommandLine::Get(),TEXT("LaneFilm"))){bClean=true;R.LaneFilm();return true;}
     if(AshVisit())
     {
         if(FParse::Param(FCommandLine::Get(),TEXT("LatheFilm"))){bClean=true;R.LatheFilm();return true;}
@@ -353,7 +355,6 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         if(FParse::Param(FCommandLine::Get(),TEXT("StreetFilm"))){bClean=true;R.StreetFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderFilm"))){bClean=true;R.WinderFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderLife"))){bClean=true;R.LifeFilm();return true;}
-        if(FParse::Param(FCommandLine::Get(),TEXT("LaneFilm"))){bClean=true;R.LaneFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderBench"))){bClean=true;R.WinderBench();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("HallCheck"))){bClean=true;R.HallCheck();return true;}
         if(!R.MapOpen && !R.HoldLift && !R.Cab && R.Floor<0 && Press(EKeys::U))
