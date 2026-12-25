@@ -248,6 +248,7 @@ struct FPlayerDrape
         return Correction;
     }
 
+    FVector Trail=FVector::ZeroVector;      // how far the body is behind the game's position (SettleSteps.h)
     void Solve(ATidePawn* P,UPoseableMeshComponent* Legs,double Dt,double Speed,double Heading,bool Reset)
     {
         Response=Penetration=Angle[0]=Angle[1]=0.;Contacts=Substeps=0;
@@ -255,7 +256,7 @@ struct FPlayerDrape
         const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
         auto& Pose=Legs->BoneSpaceTransforms;
         if(Pose.Num()!=Ref.GetNum()||(!Ready&&!Bind(Ref)))return;
-        const FVector Origin=P->RiggerOrigin;
+        const FVector Origin=P->RiggerOrigin+Trail;
         Reset=Reset||!Ready||Dt>.10||(Origin-LastOrigin).Size()>FMath::Max(65.,Dt*900.)||
               FMath::Abs(FMath::FindDeltaAngleDegrees(LastYaw,Heading))>70.;
         LastOrigin=Origin;LastYaw=Heading;Ready=true;
