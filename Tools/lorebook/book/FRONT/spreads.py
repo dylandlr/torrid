@@ -19,11 +19,12 @@ one('light','r',bd('salt2')+strokes(43,'#15110d',8.5,2.0),'')
 spread('dark',bd('tar1')+paint('f_crowd.jpg',3120,2080,0,.55,208,'linear-gradient(to bottom,transparent 0,#000 22%)'),tt(.5,.2,14.4,240,'TORRID','letter-spacing:.055em;white-space:nowrap'),tt(.5,.2,14.4,240,'TORRID','letter-spacing:.055em;white-space:nowrap')+tt(10.6,3.72,4.0,25,'The Last Rain Papers','text-align:right'))
 # 5-6 contents
 CH=['The Lot','The War, the Fish and the Water','People and Their Papers','The City by the Cup','Machines, Animals and Arms','The Last Hand']
-ro=''.join(f'<li><span>{t}</span><span>{pg("ch%d"%(i+1))}</span></li>' for i,t in enumerate(CH))
-cr=['These are papers from the city of Vey, set out in the order a stranger would need them. Most were never meant to be kept.',
+PL=['What Happened to the Rain','The Main Players','The Deep Sea','The Machinery','The Experiments','The Cults','The Gangs','The Black Market']
+def li(k,L): return ''.join(f'<li><span>{t}</span><span>{pg("%s%d"%(k,i+1))}</span></li>' for i,t in enumerate(L))
+cr=['The first half tells you everything, in plain words, with the secrets left in. The second half is what people in Vey wrote down themselves, and nobody in it knows all that you will.',
 'The pictures were painted by machine, to a written brief for each one, in a single manner: black tar over a white salt board, with the colour laid under the tar and the tar scraped away. The papers, stamps and handwriting were built in code.',
 'Titles are set in Goudy Bookletter 1911. More than a hundred people write in this book, and each keeps one hand throughout.']
-spread('light',bd('salt3')+paint('f_street.jpg',2237,2800,-.85,-.12,268),'',f'<ol class="big" style="left:8.15in;top:.62in;width:6.2in">{ro}</ol><div class="cr" style="left:8.15in;top:7.0in;width:4.9in">'+''.join(f'<p>{x}</p>' for x in cr)+'</div>')
+spread('light',bd('salt3')+paint('f_street.jpg',2237,2800,-.85,-.12,268),'',f'<h3 class="half" style="left:8.15in;top:.6in">Vey, Told Plainly</h3><ol class="big sm" style="left:8.15in;top:1.22in;width:6.2in">{li("pl",PL)}</ol><h3 class="half" style="left:8.15in;top:4.62in">The Papers</h3><ol class="big sm" style="left:8.15in;top:5.24in;width:6.2in">{li("ch",CH)}</ol><div class="cr" style="left:8.15in;top:7.95in;width:5.6in">'+''.join(f'<p>{x}</p>' for x in cr)+'</div>')
 # 7 end paper
 one('dark','l',bd('tar2')+strokes(44,'#e9e4d6',1.0,2.0),'')
 # 8 back cover

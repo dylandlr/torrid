@@ -2,17 +2,17 @@
 const {chromium}=require('playwright');const path=require('path');const fs=require('fs');
 (async()=>{
 const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
-const b=await chromium.launch();
+const b=await chromium.launch({args:['--allow-file-access-from-files']});
 for(const f of process.argv.slice(3)){
   const p=await b.newPage({viewport:{width:1500,height:1000},deviceScaleFactor:2});
-  await p.goto('file://'+path.resolve(f)+'/index.html');await p.waitForTimeout(2500);
+  await p.goto('file://'+path.resolve(f)+'/index.html');if(/^P\d$/.test(f)){await p.waitForFunction(()=>document.body.dataset.done==1,null,{timeout:60000});await p.waitForTimeout(1200)}else await p.waitForTimeout(2500);
   await p.evaluate(()=>document.fonts.ready.then(()=>1));
   const nums=JSON.parse(fs.readFileSync('numbers.json'))[f]||{};
   await p.evaluate(n=>{document.querySelectorAll('.page').forEach((g,i)=>{const e=g.querySelector('.no');if(e&&n[i+1])e.textContent=n[i+1]})},nums);
   const words=await p.evaluate(()=>[...document.querySelectorAll('.page')].map(g=>{
     const r=g.getBoundingClientRect(),o=[];const w=document.createTreeWalker(g,4);let t;
     while(t=w.nextNode()){
-      if(t.parentElement.closest('style,defs'))continue;
+      if(t.parentElement.closest('style,defs,script'))continue;
       const re=/\S+/g;let m;
       while(m=re.exec(t.data)){
         const a=document.createRange();a.setStart(t,m.index);a.setEnd(t,m.index+m[0].length);

@@ -2,7 +2,7 @@
 import sys,json,io
 import pymupdf
 from PIL import Image
-from pages import order,T
+from pages import order,T,_w
 out=sys.argv[1];scale=float(sys.argv[2]) if len(sys.argv)>2 else 1;q=int(sys.argv[3]) if len(sys.argv)>3 else 0
 W={}
 def words(s):
@@ -25,10 +25,23 @@ for s,k in seq:
 idx={}
 for i,(s,k) in enumerate(seq): idx[s,k]=i+1
 CH={'S1':'The Lot','S2a':'The War, the Fish and the Water','S3a':'People and Their Papers','S4a':'The City by the Cup','S5a':'Machines, Animals and Arms','S6':'The Last Hand'}
-toc=[[1,'Contents',6]];ent={idx[s,k]:t for s,d in T.items() for t,k in d.items()}
+ent={idx[s,k]:t for s,d in T.items() for t,k in d.items()}
+toc=[[1,'Contents',6]]
+L2=1
+for n,v in _w.items():
+    ent[idx[f'P{n}',1]]=None
+PLT={f'P{n}':v['title'] for n,v in _w.items()}
+pe={}
+for n,v in _w.items():
+    for k,w in v['where'].items():
+        if k!='O': pe.setdefault(idx[f'P{n}',w],[]).append(v['titles'][int(k)])
+ent={k:v for k,v in ent.items() if v}
 for i,(s,k) in enumerate(seq,1):
-    if s in CH and k==1: toc.append([1,CH[s],i])
-    if i in ent: toc.append([2,ent[i],i])
+    if s=='DV' and k in (1,3): toc.append([1,'Vey, Told Plainly' if k==1 else 'The Papers',i])
+    if s in PLT and k==1: toc.append([2,PLT[s],i])
+    for t in pe.get(i,[]): toc.append([3,t.replace('&amp;','&'),i])
+    if s in CH and k==1: toc.append([2,CH[s],i])
+    if i in ent: toc.append([3,ent[i],i])
 doc.set_toc(toc)
 doc.set_metadata({'title':'Torrid: The Last Rain Papers','author':'','creator':'','producer':''})
 doc.set_page_labels([{'startpage':0,'prefix':'cover ','style':'D','firstpagenum':1},{'startpage':2,'prefix':'','style':'D','firstpagenum':1}])

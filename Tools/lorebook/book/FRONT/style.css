@@ -272,3 +272,5 @@ u{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 8
 .big li{display:flex;justify-content:space-between;align-items:baseline;font:26pt/1 'goudy';padding:0 0 .42in;gap:.3in}
 .big li span:first-child{max-width:4.9in}
 .cr{position:absolute;color:#16110c;font:11.5pt/1.34 'sorts'}.cr p{margin-bottom:8pt}
+
+.half{position:absolute;font:400 27pt/1 'goudy';color:#14100c;filter:url(#tarsm)}.big.sm li{font-size:16.5pt;padding-bottom:.135in}.cr p{margin-bottom:5pt!important}.cr{font-size:10.6pt!important}
