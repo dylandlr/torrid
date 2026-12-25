@@ -21,6 +21,7 @@ and stay out of git.
 | `sole_check.py` | does the real boot stand, clear the ground and not slide |
 | `write_action.py` | writes the clip as a Blender action, with its `Stride.txt`, and reads it back |
 | `film_body.py` | films a clip on his real body |
+| `still.py` | how captured people stand (`stand`), set off and stop (`go`): what our own will be held against |
 | `split_book.py` | writes `Docs/HumanMotion/Book.md` into the skill's chapters |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
