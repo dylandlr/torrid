@@ -37,13 +37,15 @@ parts and shows the cloth coat, which holds the whole supplied piece. Call it wh
 
 | View | Call |
 |---|---|
-| Whole body | `Dress({...},true)` |
-| Looking down in first person | `Dress({...},true,false)`: without torso and sleeves |
-| Fitting view, body hidden | `Dress({...},false)` |
+| Whole body | `Dress({Legs,Sleeves,Coat,Belt,Mantle,Hide},true)` |
+| Looking down in first person | `Dress({Legs,Belt,Hide,Coat},true,false)`: without torso and sleeves |
+| Fitting view, body hidden | `Dress({all six},false)`: `Base` keeps its own full copy |
 
-Which garments to pass is still open: run the look-only step below first.
+Counted on the game's assets on 25 December 2026 with the look-only step below: those six garments draw the supplied coat's
+69,609 triangles exactly once. The new mesh keeps 49,579 of them. The 20,030 it replaces (skirt, rope, straps) all lie below
+95 cm. In first person, check on film that nothing above the belt goes missing.
 
-## Importing it (`Tools/ImportCoatCloth.ps1`, never run yet)
+## Importing it (`Tools/ImportCoatCloth.ps1`; only the look-only step has run)
 
     .\Tools\ImportCoatCloth.ps1 -LookOnly          # imports nothing: lists which garments draw the old coat
     .\Tools\ImportCoatCloth.ps1 -From <folder>     # mesh, textures and cage, to Plugins/OakumClockHelmet/Content/Coat
