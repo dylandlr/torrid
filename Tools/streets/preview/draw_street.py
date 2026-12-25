@@ -9,11 +9,12 @@ does not replace a film made in Unreal.
 """
 import argparse, re, subprocess, sys, tempfile
 from pathlib import Path
-a=argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--on',nargs='*',default=[]); a.add_argument('--near',nargs='*',default=['0,0','0,1','-1,1','-1,0','1,0','1,1']); a.add_argument('--ring',type=int,default=2); a.add_argument('--cxx',default='-O1')
+a=argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--on',nargs='*',default=[]); a.add_argument('--near',nargs='*',default=['0,0','0,1','-1,1','-1,0','1,0','1,1']); a.add_argument('--ring',type=int,default=2); a.add_argument('--lots',action='store_true',help='write every building and kerb to OUT.lots as well'); a.add_argument('--cxx',default='-O1')
 a=a.parse_args()
 HERE=Path(__file__).resolve().parent; SRC=HERE.parents[2]/'Source/Torrid'
 src=(SRC/'Borough.cpp').read_text(encoding='utf-8-sig')
-def cut(start,text=src):
+def cut(start,text=None):
+    text=src if text is None else text
     i=text.index(start); j=text.index('{',i); depth=0
     while True:
         depth+={'{':1,'}':-1}.get(text[j],0); j+=1
@@ -35,6 +36,10 @@ for s in ['struct FWay','static V Survey(','static void Clip(','static TArray<FW
 out.append('static V Landing(int I,int J);static bool HasTram(int I,int J);\nstatic void SpindleRows(FPen&,const TArray<FWay>&,const TArray<V>&,int,double,int,int){}\nstatic void SaltRoad(FPen&,int,int,int){}\n'+inl('BoroughHalls.inl'))
 if (SRC/'FirstStreet.inl').exists(): out.append(inl('FirstStreet.inl'))
 stock=cut('static void VeyRestock(',(SRC/'BoroughCaseStock.inl').read_text(encoding='utf-8-sig')); goods=cut('for(const auto& S:Block.Counters)',stock)
+# -AshStairs: only its ground is reserved, so the lots are right. Its imported shops are not drawn.
+ash=(SRC/'AshMarket.inl').read_text(encoding='utf-8-sig'); file=re.search(r' \|\| IFileManager.*<8',ash)[0]; reeds=(SRC/'ReedFloor.inl').read_text(encoding='utf-8-sig')
+out.append(cut('static bool AshVisit()\n',ash)+cut('static void ReserveAsh(',ash).replace(file,'')+re.sub(r' \|\| IFileManager.*?<\d+','',cut('static void ReserveReeds(',reeds)))
+guard='#if !UE_BUILD_SHIPPING\n    if(I==0 && J==0 && AshVisit())'; assert src.count(guard)==1; src=src.replace(guard,guard.replace('!UE_BUILD_SHIPPING','1'))
 for s in ['static void BuildBlock(','struct FStop','static const FStop Stops[]=']: out.append(cut(s))
 out.append('constexpr int NumStops=UE_ARRAY_COUNT(Stops);\n')
 for s in ['static bool HasTram(int I,int J)\n','static V Landing(int I,int J)\n','static int Closest(']: out.append(cut(s))
@@ -44,6 +49,7 @@ with tempfile.TemporaryDirectory() as t:
     for n in SRC.glob('*.inl'):
         x=n.read_text(encoding='utf-8-sig'); Path(t,n.name).write_text(PATCH.get(n.name,lambda y:y)(x))
     subprocess.run(['g++','-std=c++20',a.cxx,'-w','-fmax-errors=25','-ffp-contract=off','-I',str(HERE),t+'/street.cpp','-o',t+'/street'],check=True)
-    said=subprocess.run([t+'/street',a.out,str(a.ring),','.join(a.on),*a.near],check=True,capture_output=True,text=True).stdout.splitlines()
+    said=subprocess.run([t+'/street',a.out,str(a.ring),','.join(a.on+['Lots']*a.lots),*a.near],check=True,capture_output=True,text=True).stdout.splitlines()
     Path(a.out+'.lamps').write_text('\n'.join(x[5:] for x in said if x.startswith('lamp')))
-    print('\n'.join(x for x in said if not x.startswith('lamp')))
+    if a.lots: Path(a.out+'.lots').write_text('\n'.join(x for x in said if x.startswith(('lot ','solid ','kerb '))))
+    print('\n'.join(x for x in said if x.startswith(('block','all'))))

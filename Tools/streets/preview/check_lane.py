@@ -1,0 +1,80 @@
+"""Prove that -VeyStreets changes only what it says it changes.
+
+Draws the city four ways: switch off and on, each with the normal and the -AshStairs
+layout. Usage: python3 Tools/streets/preview/check_lane.py [--base REV]
+With --base, switch off must also equal that revision, triangle for triangle.
+"""
+import argparse, hashlib, math, subprocess, sys, tempfile
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+a=argparse.ArgumentParser(); a.add_argument('--base'); a=a.parse_args()
+HERE=Path(__file__).resolve().parent; ROOT=HERE.parents[2]
+LANE={(0,0),(0,1),(-1,1)}; bad=[]
+def ok(name,good,note=''):
+    print(('ok    ' if good else 'FAIL  ')+name+(f'  ({note})' if note else ''))
+    if not good: bad.append(name)
+def load(f):
+    lots=defaultdict(list); solid=defaultdict(list); kerb={}
+    for l in Path(f).read_text().split('\n'):
+        k,i,j,*v=l.split(); b=(int(i),int(j)); v=[float(x) for x in v]
+        if k=='lot': lots[b].append(tuple(v))
+        elif k=='solid': solid[b].append(tuple(v))
+        else: kerb[b]=list(zip(v[::2],v[1::2]))
+    return lots,solid,kerb
+def corners(L,grow=0.):
+    (fx,fy,xx,xy,w,d)=L[:6]; mx,my=fx-xy*d/2,fy+xx*d/2
+    return [(mx+xx*s*(w/2+grow)-xy*t*(d/2+grow),my+xy*s*(w/2+grow)+xx*t*(d/2+grow)) for s,t in((-1,-1),(1,-1),(1,1),(-1,1))]
+def depth(p,q):
+    """How far two rectangles overlap, in metres. Below zero they are clear."""
+    best=1e9
+    for poly in(p,q):
+        for k in range(2):
+            ax,ay=poly[k+1][0]-poly[k][0],poly[k+1][1]-poly[k][1]; n=math.hypot(ax,ay); ax/=n; ay/=n
+            u=[x*ax+y*ay for x,y in p]; v=[x*ax+y*ay for x,y in q]; best=min(best,min(max(u),max(v))-max(min(u),min(v)))
+    return best
+def inside(p,poly):
+    """Distance from a point to the nearest edge, below zero when it is outside."""
+    area=sum(poly[i][0]*poly[(i+1)%len(poly)][1]-poly[(i+1)%len(poly)][0]*poly[i][1] for i in range(len(poly))); s=1 if area>0 else -1
+    return min(s*((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/max(math.dist(a,b),1e-9) for a,b in zip(poly,poly[1:]+poly[:1]))
+with tempfile.TemporaryDirectory() as t:
+    def run(key):
+        name,on,tool=key; f=f'{t}/{name}.bin'
+        subprocess.run([sys.executable,tool,f,'--lots','--on',*on],check=True,capture_output=True)
+        return hashlib.sha256(Path(f).read_bytes()).hexdigest(),load(f+'.lots')
+    tool=str(HERE/'draw_street.py'); jobs=[('off',[],tool),('on',['VeyStreets'],tool),('ash',['AshStairs'],tool),('ashon',['AshStairs','VeyStreets'],tool)]
+    if a.base:
+        subprocess.run(['git','-C',str(ROOT),'worktree','add','--detach',t+'/base',a.base],check=True,capture_output=True)
+        # The base has no preview tool of its own, so today's is laid over it.
+        subprocess.run(['cp','-r',str(HERE.parent),t+'/base/Tools/'],check=True); Path(t,'base/Source/Torrid/FirstStreet.inl').unlink(missing_ok=True)
+        b=Path(t,'base/Source/Torrid/Borough.cpp'); x=b.read_text(encoding='utf-8-sig')
+        if 'int Lane=0;' not in x: b.write_text(x.replace('    int Arcade=0;\n','    int Arcade=0;\n    int Lane=0;\n',1))
+        jobs+=[('b_off',[],t+'/base/Tools/streets/preview/draw_street.py'),('b_ash',['AshStairs'],t+'/base/Tools/streets/preview/draw_street.py')]
+    try:
+        with ThreadPoolExecutor(3) as pool: got=dict(zip([j[0] for j in jobs],pool.map(run,jobs)))
+    finally:
+        if a.base: subprocess.run(['git','-C',str(ROOT),'worktree','remove','--force',t+'/base'],capture_output=True)
+if a.base:
+    for n in('off','ash'): ok(f'switch off is the same mesh as {a.base} ({n})',got[n][0]==got['b_'+n][0])
+for n,m in(('off','on'),('ash','ashon')):
+    (A,SA,_),(B,SB,K)=got[n][1],got[m][1]; print(f'-- {n} against {m}')
+    other=[b for b in A if b not in LANE]
+    ok('outside the lane blocks only heights change',all(len(A[b])==len(B[b]) and all(x[:6]+x[7:]==y[:6]+y[7:] for x,y in zip(A[b],B[b])) for b in other))
+    low=sum(x[6]!=y[6] for b in other for x,y in zip(A[b],B[b])); ok('no building there gets taller',all(y[6]<=x[6] for b in other for x,y in zip(A[b],B[b])),f'{low} lowered')
+    new=[(b,L) for b in LANE for L in B[b] if L[12]]; ok('nine hand-made fronts',sorted(L[12] for _,L in new)==list(range(1,10)),str(sorted(int(L[12]) for _,L in new)))
+    for b in sorted(LANE):
+        kept=[L for L in B[b] if not L[12]]; same=[L for L in kept if any(L[:6]+L[7:10]==M[:6]+M[7:10] for M in A[b])]; gone=[int(M[9]) for M in A[b] if not any(L[:6]==M[:6] for L in B[b])]
+        ok(f'{b}: every other building keeps place, number and seed',len(same)==len(kept),f'{len(kept)} kept, replaced {gone}')
+        shift=[L for L in kept if not any(L[:6]==M[:6] and L[10]==M[10] for M in A[b])]; ok(f'{b}: and its place in the Directory',not shift,f'{len(shift)} moved')
+        ok(f'{b}: one solid for each building',len(SB[b])-len(SA[b])==len(B[b])-len(A[b]),f'{len(SA[b])} to {len(SB[b])}, lots {len(A[b])} to {len(B[b])}')
+    worst=max(((depth(corners(L),corners(M)),int(L[9]),int(M[9])) for b,L in new for M in B[b] if M is not L and not(L[12]==M[12])),default=(0,)); ok('no front stands inside another building',worst[0]<.05,f'worst {worst[0]:.2f} m, numbers {worst[1:]}')
+    cut={5:2.,8:1.8}; room=[]
+    for b,L in sorted(new,key=lambda x:x[1][12]):
+        if L[12]==9: continue       # the Playhouse stands on the ground of the building it replaces
+        q=corners(L)[:2]; c=cut.get(int(L[12]),0.); pts=[]
+        for k in(0,1):              # a cut corner counts at the two ends of the cut
+            s=1 if k else -1; out=inside(q[k],K[b])
+            pts+=[inside((q[k][0]-L[2]*s*c,q[k][1]-L[3]*s*c),K[b]),inside((q[k][0]-L[3]*c,q[k][1]+L[2]*c),K[b])] if c and out==min(inside(z,K[b]) for z in q) else [out]
+        room.append(min(pts)); print(f'      number {int(L[9])}: at least {min(pts):.2f} m of pavement in front')
+    ok('at least 1.2 m of pavement before every front',min(room)>=1.2,f'least {min(room):.2f} m')
+print('FAILED '+'; '.join(bad) if bad else 'all passed'); sys.exit(bool(bad))
