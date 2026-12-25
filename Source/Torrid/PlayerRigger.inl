@@ -164,6 +164,10 @@ struct FRigger
     // He sets off, stops and turns with real steps (SettleSteps.h). Seen from outside only. The default; -LegacySteps keeps the old way.
     FSettleSteps Settle;
     bool Stepping=false,Stepped=false;
+    // His body comes round after his path as people's do (BodyTurn.h). Tried with -BodyTurn; off by default.
+    FBodyTurn Turning;
+    bool Rounding=false;double TwistLoad=0.;
+    const bool WantTurn=FParse::Param(FCommandLine::Get(),TEXT("BodyTurn"));
     const bool WantSteps=!FParse::Param(FCommandLine::Get(),TEXT("LegacySteps"));
     int Frame=-80;
 #include "PaceMeter.inl"
@@ -581,11 +585,15 @@ struct FRigger
         if(Livery)
         {
             const double Ease=1.-FMath::Exp(-9.*Dt);
-            const double Bank=FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading,Target)*.53,-8.,8.)*Move;
+            const double Bank=(Rounding?Turning.Lean(Speed):FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading,Target)*.53,-8.,8.))*Move;
+            TwistLoad=Rebase?0.:FMath::Lerp(TwistLoad,Rounding?Turning.Shoulders()*Move:0.,Ease);
             TurnLoad=Rebase?0.:FMath::Lerp(TurnLoad,Bank,Ease);
             PitchLoad=Rebase?0.:FMath::Lerp(PitchLoad,FMath::Clamp((Speed-CurrentSpeed)*.055,-4.,6.),Ease);
         }
-        Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));
+        // Only while he walks or runs freely: standing, going backwards and with a weapon out, Target is not his path and he turns at once.
+        Rounding=WantTurn&&Tailored&&Full&&!Rebase&&!Reverse&&Speed>9.&&FMath::Abs(FMath::FindDeltaAngleDegrees(Target,D.Rotation().Yaw))<.01;
+        if(Rounding)Heading+=Turning.Step(Dt,Heading,Target);
+        else{Turning.Rest();Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));}
         // Settle holds the boots; the body and all that hangs on it follow Base, which trails the game's position by up to 17 cm.
         Stepping=WantSteps&&Tailored&&Full;
         FVector Base=P->RiggerOrigin;
@@ -704,16 +712,16 @@ struct FRigger
                     if(CueAge>=Duration){CueAge=-1.;CueWeight=0.;}
                 }
                 const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
-                auto Bank=[&](FName Bone,double Gain)
+                auto Bank=[&](FName Bone,double Gain,double Twist)
                 {
                     int32 Index=Ref.FindBoneIndex(Bone);
                     if(Index<0)return;
                     const int Parent=Ref.GetParentIndex(Index);
                     const FQuat ToBody=Parent<0?FQuat::Identity:FPlayerGround::Component(Poses,Ref,Parent).GetRotation();
-                    const FQuat Tilt=FQuat(FVector::RightVector,FMath::DegreesToRadians(-TurnLoad*Gain))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-PitchLoad*Gain));
+                    const FQuat Tilt=FQuat(FVector::RightVector,FMath::DegreesToRadians(-TurnLoad*Gain))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-PitchLoad*Gain))*FQuat(FVector::UpVector,FMath::DegreesToRadians(TwistLoad*Twist));
                     Poses[Index].SetRotation((ToBody.Inverse()*Tilt*ToBody*Poses[Index].GetRotation()).GetNormalized());
                 };
-                Bank(TEXT("spine"),.68);Bank(TEXT("chest"),.32);Bank(TEXT("neck"),-.52);
+                Bank(TEXT("spine"),.68,.5);Bank(TEXT("chest"),.32,.5);Bank(TEXT("neck"),-.52,-1.);
             }
             Expression.Accents(Legs.Get(),Dt);
             Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase,Stepping?&Settle:nullptr);

@@ -158,7 +158,16 @@ direction by key: his body spins round at up to 542 degrees a second and is thro
 turns 119 degrees in a whole second while walking on. The path must keep answering the key at once, so the body and the
 boots have to come round after it.
 
-Next, in this order: the lean from that formula; the body turning more slowly than the path; the face leading, then shoulders, then hips.
+**His body now comes round after the path** (`Source/Torrid/BodyTurn.h`, off by default, `-BodyTurn`; `Tools/test_body_turn.py`). Only while he
+walks or runs freely; standing, going backwards or with a weapon out he turns as before. In a curve his hips lead the path by 2.3, 4.3, 6.9
+and 10.7 degrees at 22, 40, 65 and 100 deg/s, his shoulders by up to 2.5 more, and he leans by the formula above, 8 degrees at most. By key he is 90% round
+in 0.22, 0.37, 0.50 and 0.60 s for 45, 90, 135 and 180 degrees, at 233 to 384 deg/s instead of 249 to 2120. That is still quicker than any person
+measured, because the path itself turns at once and his legs must not trail it. On his real bones the boot that flew at 21 m/s at 180 degrees
+now moves at 5.5, as in a straight walk, and the legs cross by 2.5 cm at most there instead of 14. The cost: in a fast curve with the mouse
+(100 deg/s) his feet cross by 8 cm, where before they stayed 2 cm clear, though the boots keep 8 cm apart. The worst hip jolt over all key turns
+goes from 1.5 to 1.9 cm a frame squared. At a run the legs change little. Not yet built in Unreal; the coat, the straps and the guns have to be seen with it.
+
+Next: the film in Unreal, then his run.
 
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This
