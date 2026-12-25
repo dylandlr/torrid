@@ -67,6 +67,7 @@ namespace ThirdPerson
             // The body
             TWeakObjectPtr<const USkinnedAsset> Shape;
             FRig Rig;TArray<FTransform> Rest;bool Fits=false;
+            TWeakObjectPtr<const USkinnedAsset> Dressed;bool Thick=false; // wears the hands with a man's thickness
             // Who is left out of the picture because they stand in the camera's way
             struct FStander{TWeakObjectPtr<USceneComponent> Root;TWeakObjectPtr<const UPrimitiveComponent> Shell;bool Out=false;};
             TArray<FStander> People,Machines;  // characters with a skeleton, and what the street's works send out
@@ -495,15 +496,38 @@ namespace ThirdPerson
         const FVector Moved=Now[Right.Hand].GetTranslation()-S.Grasp[1].Wrist;
         if(Moved.Size()<1e-3&&(Touching(S,Now,1)-S.Grasp[1].Touch).Size()<1e-3)return;
         const FReferenceSkeleton& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+        if(S.Dressed.Get()!=Body->GetSkinnedAsset())
+        {
+            S.Dressed=Body->GetSkinnedAsset();S.Thick=false;
+            TArray<USkeletalMeshComponent*> All;P->GetComponents(All);
+            for(USkeletalMeshComponent* C:All)if(const auto* Mesh=C->GetSkeletalMeshAsset();Mesh&&Mesh->GetName()==TEXT("SK_Rigger_BodyHands"))S.Thick=true;
+            UE_LOG(LogTemp,Display,TEXT("TORRID THIRD holds for the %s hands"),S.Thick?TEXT("thick"):TEXT("thin"));
+        }
         for(int32 Side=0;Side<2;++Side)
         {
             const auto& Arm=S.Rig.Side[Side];const auto& G=S.Grasp[Side];
             if(G.Own<=0)continue;
+            const FEase& Give=Eased(S.Gun.Held.Weapon,Side==1);
+            FQuat Laid=G.Turn;FVector Shift=FVector::ZeroVector;
+            if(S.Thick)
+            {
+                const FQuat Rest=S.Rest[Arm.Hand].GetRotation();
+                const V By{Give.Turn[0],Give.Turn[1],Give.Turn[2]};
+                Shift=(G.Turn*Rest.Inverse()).RotateVector(Mirror(V{Give.Move[0],Give.Move[1],Give.Move[2]}));
+                Laid=G.Turn*Rest.Inverse()*Mirror(M{SteamGun::About(By,SteamGun::Size(By)),{}}).GetRotation()*Rest;
+                Q Joints[5][3];Loosen(Arm.Limb,Side==1,Give,G.Own,Joints);
+                for(int32 D=0;D<5;++D)for(int32 J=0;J<3;++J)
+                {
+                    const int32 I=Arm.Digit[D][J];const FQuat Own=S.Rest[I].GetRotation();
+                    auto& Bone=Body->BoneSpaceTransforms[I];
+                    Bone.SetRotation(Bone.GetRotation()*(Own.Inverse()*Mirror(M{Joints[D][J],{}}).GetRotation()*Own));
+                }
+            }
             // The gun stays where it is aimed. A larger hand touches it at the same place, so its wrist stands further off.
             const FTransform Hand=Now[Arm.Hand];
-            const FQuat Kept=Raw(SteamGun::Mix({Raw(Hand.GetRotation()),{}},{Raw(G.Turn),{}},G.Own).R);
+            const FQuat Kept=Raw(SteamGun::Mix({Raw(Hand.GetRotation()),{}},{Raw(Laid),{}},G.Own).R);
             const FVector Touch=Touching(S,Now,Side)-Hand.GetTranslation();
-            const FVector Goal=G.Touch-G.Turn.RotateVector(Hand.GetRotation().Inverse().RotateVector(Touch));
+            const FVector Goal=G.Touch+Shift-Laid.RotateVector(Hand.GetRotation().Inverse().RotateVector(Touch));
             const V Shoulder=Raw(Now[Arm.Upper].GetTranslation()),Elbow=Raw(Now[Arm.Lower].GetTranslation()),Root=Raw(Hand.GetTranslation());
             const FMend R=Mend(Shoulder,Elbow,Root,Root+(Raw(Goal)-Root)*G.Own);
             // Only turns change, so the resized lengths and widths stay.

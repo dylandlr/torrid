@@ -326,6 +326,37 @@ namespace ThirdPerson
         return R;
     }
 
+    // ---- Oakum's thicker hands ----
+    // The holds were fitted on a thinner hand. The one made from the first-person hand, with a man's thickness, sinks up to 9 mm into the grips.
+    // What each hold gives way then: the whole hand's turn (degrees) and place (cm), and how much further each joint closes. Fitted on that
+    // skin at the size PlayerBuild.inl gives it, as it lies on the gun in Refit. Axes are the body's at rest. The blade needs none.
+    struct FEase{double Turn[3],Move[3],Finger[4][4],Thumb[5];}; // a finger's three joints and its spread; the thumb's root about three axes, then two joints
+    inline const FEase& Eased(int Weapon,bool Right)
+    {
+        static constexpr FEase Pistol[2]={
+            {{.2,-.1,1},{.09,-.13,-.1},{{3.8,-.5,.3,2.2},{-5.8,-1.5,.1,.8},{1.5,-.3,.1,-1.2},{0,0,0,0}},{0,0,0,0,0}}, // on the clip
+            {{0,-5.7,-1.5},{.16,-.62,-.03},{{2.6,3,.7,1.9},{1.4,1.9,.2,-2.3},{-.9,-2.1,-1.1,3.9},{-3.4,-5.3,-2.5,-1.2}},{-2.2,-3.4,-1.8,1.6,.4}}};
+        static constexpr FEase Rotary[2]={
+            {{-.6,-5.8,-1.1},{-.14,-.35,-.25},{{-1.7,1.2,.2,-.5},{-4.2,2.1,-.6,2.2},{.8,-3.3,-.1,1.8},{3.3,7.5,-.6,3}},{0,3.9,.1,-.1,-.1}}, // on the hopper
+            {{-2.5,-1,-2.6},{.46,-.27,-.13},{{4,.8,.1,1.6},{-2.7,2.4,-.1,-4.6},{-2,-1.6,.1,.5},{-3.3,-2.6,-3.7,-1.5}},{3.5,-4.6,.2,.2,.1}}};
+        return (Weapon==SteamGun::RotarySlot?Rotary:Pistol)[Right];
+    }
+    // Every joint's own turn, in the body's resting axes. K is how much of it.
+    inline void Loosen(const FLimb& L,bool Right,const FEase& E,double K,Q (&Out)[5][3])
+    {
+        const V Flat=Cross(L.Joint[1][0]-L.Joint[4][0],L.Joint[2][0]-L.Wrist);
+        auto Turned=[K](const V& By){const double A=Size(By);return A<1e-9?Q{0,0,0,1}:About(By,A*K);};
+        for(int D=0;D<5;++D)for(int J=0;J<3;++J)
+        {
+            const V Along=Unit(L.Joint[D][J<2?J+1:2]-L.Joint[D][J<2?J:1]),Across=Unit(Cross(Along,Flat)),Hinge=Across*(Right?1:-1);
+            const double Close=D?E.Finger[D-1][J]:E.Thumb[J?J+2:0];
+            V By=Hinge*Close;
+            if(!J)By=By+Cross(Across,Along)*(D?E.Finger[D-1][3]:E.Thumb[1]);
+            if(!J&&!D)By=By+Along*E.Thumb[2];
+            Out[D][J]=Turned(By);
+        }
+    }
+
     // Everything one frame of holding needs, told by whoever draws the gun.
     struct FHeld
     {

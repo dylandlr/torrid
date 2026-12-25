@@ -364,7 +364,7 @@ struct USceneComponent
 struct UPrimitiveComponent:USceneComponent{bool Out=false,Shadow=false,Seen=true;void SetOwnerNoSee(bool B){Out=B;}void SetCastHiddenShadow(bool B){Shadow=B;}bool IsVisible()const{return Seen;}};
 struct UProceduralMeshComponent:UPrimitiveComponent{};
 struct FBox{FVector Min{0,0,0},Max{0,0,0};FVector GetSize()const{return Max-Min;}FBox GetBox()const{return *this;}};
-struct USkeletalMesh{FBox Box;FBox GetImportedBounds()const{return Box;}};
+struct USkeletalMesh{FBox Box;FString Name;FString GetName()const{return Name;}FBox GetImportedBounds()const{return Box;}};
 enum class ECollisionEnabled{NoCollision};
 struct USkeletalMeshComponent:UPrimitiveComponent
 {
@@ -566,6 +566,22 @@ int main()
             if(ThirdPerson::LeftOwned(H)>.999)Worst=std::fmax(Worst,(Joint("digit1_2_R")-Left).Size());
         }
         CHECK(Worst<.1);
+        // The hands with a man's thickness: gun and aim stay, the hand moves as far as its table says, and the thin ones come back with the asset.
+        USkeletalMesh Glove;Glove.Name="SK_Rigger_BodyHands";USkeletalMeshComponent Worn;Worn.Mesh=&Glove;P.Cast0.push_back(&Worn);
+        for(const int Weapon:{0,int(SteamGun::RotarySlot)})
+        {
+            P.Bell.Weapon=Weapon;Load=0;P.View=FRotator(0,0,0);auto& S=ThirdPerson::State(&P);
+            S.Dressed=&Mesh;S.Thick=false;for(int I=0;I<90;++I)Frame();
+            const FTransform Was=Gun.World;const FVector Thin=Knuckles();const FQuat Laid=Whole(Hand).R;
+            S.Dressed=nullptr;Frame();CHECK(S.Thick);
+            CHECK(Gap(Gun.World,Was)<.01);
+            const auto& Give=ThirdPerson::Eased(Weapon,true);
+            CHECK(std::fabs((Knuckles()-Thin).Size()-ThirdPerson::Size({Give.Move[0],Give.Move[1],Give.Move[2]}))<.02);
+            const double Turned=2*std::acos(std::fmin(1,std::fabs((Laid.Inverse()*Whole(Hand).R).W)))/DegToRad;
+            CHECK(std::fabs(Turned-ThirdPerson::Size({Give.Turn[0],Give.Turn[1],Give.Turn[2]}))<.1);
+            const double Arm=Upper("_L");CHECK(Arm>0);
+        }
+        P.Cast0.pop_back();ThirdPerson::State(&P).Dressed=nullptr;
         // Gun put away: the longer arm goes home as smoothly as the old one.
         Load=0;double Jump[2]{};
         for(int L=0;L<2;++L)
