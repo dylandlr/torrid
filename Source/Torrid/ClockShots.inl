@@ -17,6 +17,7 @@
         double Smoke=0.;        // lens opacity for this shot; 0 keeps the asset's own
         double Shine=0.,Rough=0.; // lens specular and roughness, likewise
         int32 Probe=0;          // what colours the lens: 1 lens hidden, 2 black tint, 3 to 10: one renderer feature off, as listed in ClockProbe, 11 flat glass
+        bool OldBoots=false;    // the boots' original one-sided materials
         int32 Arm=0;            // first-person pair seen from outside: 1 aims at the right wrist, -1 at the left
         int32 Play=0;           // hand clip started with the shot: 1 F3 reach, 2 H seed, 3 F7 examine
     };
@@ -309,6 +310,31 @@
                     Add(TEXT("dome0125"),60,.125);Add(TEXT("dome025"),40,.25);Add(TEXT("dome050"),40,.5);Add(TEXT("flat025"),40,.25,11);
                 }
             }
+            else if(Set==TEXT("boots"))
+            {
+                // The boots with the original materials and with both sides drawn: standing in the same pose, then through a run.
+                ClockClip=false;ClockList.Reset();
+                static TArray<FString> Names; // ClockList keeps the pointers
+                Names.Reserve(32);
+                auto Shot=[&](const FString& Name,double Around,int32 Hold,int32 Walk,bool Old)
+                {
+                    Names.Add(Name);
+                    FClockShot S{*Names.Last(),Walk?2:3,Around,4,190,Walk?90.:62.,0,0,-138,0,Hold,Walk};S.OldBoots=Old;ClockList.Add(S);
+                };
+                for(const int32 Side:{90,-90})
+                {
+                    const FString Tag=Side>0?TEXT("p90"):TEXT("m90");
+                    Shot(TEXT("b_stand_")+Tag+TEXT("_old"),Side,60,0,true);Shot(TEXT("b_stand_")+Tag+TEXT("_new"),Side,12,0,false);
+                }
+                // His left side first: later in the run a building stands between him and that camera.
+                for(const int32 Side:{-90,90})
+                {
+                    const FString Tag=Side>0?TEXT("p90"):TEXT("m90");
+                    // An odd step keeps the stills from landing on the same foot each time.
+                    for(int32 I=0;I<4;++I)Shot(FString::Printf(TEXT("b_run_%s_old%d"),*Tag,I),Side,I?7:50,2,true);
+                    for(int32 I=0;I<6;++I)Shot(FString::Printf(TEXT("b_run_%s_new%d"),*Tag,I),Side,7,2,false);
+                }
+            }
             else if(Set==TEXT("hands"))
             {
                 // The first-person pair through the game's own eye and from a second camera beside it.
@@ -420,6 +446,7 @@
         ClockKeys=Keys;
         if(ClockHelmet.IsValid())ClockHelmet->SetForcedLOD(S.Lod);
         CollarGrain(!S.OldCollar);
+        BootSides(!S.OldBoots);
         if(S.Reach>0&&ClockTick<2)ClockKey(PC,EKeys::F3,ClockTick==0);
         if(S.Play&&ClockTick<2)ClockKey(PC,S.Play==1?EKeys::F3:S.Play==2?EKeys::H:EKeys::F7,ClockTick==0);
         ClockLens(FVector(S.Smoke,S.Shine,S.Rough));

@@ -25,7 +25,7 @@ def drop(text,start):
 out=['#include "unreal.h"\nusing V=FVector2D;using Z=FVector;\n',re.search(r'constexpr double East=.*',src)[0]+'\n']
 for s in ['static double Dot(V A,V B)','static V Left(V D)','static uint32 Mix(','static int Key(int I','static double Height(','struct FObstacle','struct FLot','struct FBatch','struct FShopCounter','struct FSpindle']: out.append(cut(s))
 brick=drop(cut('struct FBrick'),'    void Retire()'); brick=re.sub(r'.*(FCopperFixture|UProcedural|UStaticMesh|FStormRig|UPointLight|Review).*\n','',brick)
-out.append(brick); pen=drop(cut('struct FPen'),'    void Finish('); pen=drop(pen,'    struct FExhibit'); pen=re.sub(r'.*(TArray<FExhibit>).*\n','',pen)
+out.append(brick); pen=cut('struct FPen'); pen=drop(pen,'    bool Finish(' if '    bool Finish(' in pen else '    void Finish('); pen=re.sub(r'.*UProceduralMeshComponent\* Raw.*\n','',pen); pen=drop(pen,'    struct FExhibit'); pen=drop(pen,'    static int Cut(') if '    static int Cut(' in pen else pen; pen=re.sub(r'.*(TArray<FExhibit>).*\n','',pen)
 pen=pen.replace(cut('    bool Made(',pen),'    bool Made(const TCHAR*,Z,double,double,double,double){return true;}\n'); out.append(pen)
 def inl(name): return f'#include "{name}"\n'
 # Two files also load models or talk to the running game. Those parts are cut from a copy.
@@ -41,7 +41,8 @@ stock=cut('static void VeyRestock(',(SRC/'BoroughCaseStock.inl').read_text(encod
 ash=(SRC/'AshMarket.inl').read_text(encoding='utf-8-sig'); file=re.search(r' \|\| IFileManager.*<8',ash)[0]; reeds=(SRC/'ReedFloor.inl').read_text(encoding='utf-8-sig')
 out.append(cut('static bool AshVisit()\n',ash)+cut('static void ReserveAsh(',ash).replace(file,'')+re.sub(r' \|\| IFileManager.*?<\d+','',cut('static void ReserveReeds(',reeds)))
 guard='#if !UE_BUILD_SHIPPING\n    if(I==0 && J==0 && AshVisit())'; assert src.count(guard)==1; src=src.replace(guard,guard.replace('!UE_BUILD_SHIPPING','1'))
-for s in ['static void BuildBlock(','struct FStop','static const FStop Stops[]=']: out.append(cut(s))
+# The game builds a block over several frames: its ground, then its houses. Older code does it all in one function.
+for s in [n for n in('static bool BuildGround(','static bool BuildLots(') if n in src]+['static void BuildBlock(','struct FStop','static const FStop Stops[]=']: out.append(cut(s))
 out.append('constexpr int NumStops=UE_ARRAY_COUNT(Stops);\n')
 for s in ['static bool HasTram(int I,int J)\n','static V Landing(int I,int J)\n','static int Closest(']: out.append(cut(s))
 code=''.join(out)+'static void Goods(FPen&P){FBrick&Block=P.BlockData;const auto All=Block.Counters;'+goods.replace('Block.Counters','All')+'}\n'+(HERE/'draw.cpp').read_text()

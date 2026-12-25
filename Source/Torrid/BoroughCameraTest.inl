@@ -301,14 +301,25 @@
     int WinderNo[4]={};
     uint32 WinderSeen=0;
     double WinderYaw=0.,WinderSide=0.,WinderRange=1.;
+    V WinderFocus=V::ZeroVector;
     Z WinderWas[VeyResidents]{};
     UProceduralMeshComponent* Trunk(int I)const{return Pawn->Shapes.FindRef(Pawn->WalkerId(I)+TEXT("T")).Get();}
+    // Where a walker is on its way. The body itself lurches with its gears, and a camera that followed it would hide that.
+    Z WinderPlace(int I)const
+    {
+        if(Pawn->bWinders && Pawn->Winders.IsValidIndex(I))return Pawn->Winders[I].Base;
+        auto* Body=Trunk(I);
+        return Body?Body->GetComponentLocation():Z::ZeroVector;
+    }
     void WinderFilm()
     {
         if(FScreenshotRequest::IsScreenshotRequested())return;
-        struct FView{int Stop;double Bearing,Range,Eye,Aim,Fov;};
+        // The last two stand still beside the path: one walker comes to its errand and stops, another sets off.
+        enum EKind{Following,Arriving,Leaving};
+        struct FView{int Stop;double Bearing,Range,Eye,Aim,Fov;EKind Kind=Following;};
         static constexpr FView Views[]={{0,24.,3.3,1.35,.93,62.},{2,157.,2.4,1.62,1.2,52.},{8,80.,3.2,1.2,.92,62.},
-                                        {3,17.,1.25,1.6,1.52,46.},{5,196.,4.6,1.85,1.05,60.},{0,10.,6.8,1.7,1.,64.}};
+                                        {3,17.,1.25,1.6,1.52,46.},{5,196.,4.6,1.85,1.05,60.},{0,10.,6.8,1.7,1.,64.},
+                                        {8,88.,3.5,1.15,.92,64.,Arriving},{8,88.,3.5,1.15,.92,64.,Leaving}};
         // Without the fixed clock a fast PC moves the walkers a centimetre a frame, and they all look idle.
         if(!FParse::Param(FCommandLine::Get(),TEXT("usefixedtimestep")))
         {
@@ -342,9 +353,21 @@
             {
                 auto* Body=Trunk(I);
                 if(!Body || !Body->IsVisible()){WinderWas[I]=Z::ZeroVector;continue;}
-                const Z P=Body->GetComponentLocation(),Gone=P-WinderWas[I];
+                const Z P=WinderPlace(I);
+                Z Gone=P-WinderWas[I];
                 WinderWas[I]=P;
                 if(WinderTick<48)continue;
+                if(W.Kind==Leaving)
+                {
+                    // Standing, with just over half a second left before it turns away.
+                    if(!Pawn->Winders.IsValidIndex(I) || Pawn->Winders[I].Spring || Pawn->Winders[I].Left<.35 || Pawn->Winders[I].Left>.8){++WinderNo[0];continue;}
+                    V Near=Paths[I].Key,Far=Paths[I].Value;
+                    const V Way=(Far-Near).GetSafeNormal();
+                    const double Counter=FMath::Abs(ErrandStops[I]);
+                    if(Counter>0.){if(Counter<(Far-Near).Size()*.5)Near=Near+Way*Counter;else Far=Near+Way*Counter;}
+                    const V At=Spot(P);
+                    Gone=Z(((At-Near).Size()<(At-Far).Size()?Far-At:Near-At).GetSafeNormal()*5.,0.);
+                }
                 if(Gone.Size2D()<2.4 || Gone.Size2D()>20.){++WinderNo[0];continue;}
                 const double Yaw=Gone.Rotation().Yaw;
                 const V Q=Spot(P),D=V(Gone).GetSafeNormal();
@@ -354,13 +377,15 @@
                 const double Length=(B-A).Size(),Stop=FMath::Abs(ErrandStops[I]);
                 // Service staff walk a duty route of their own, which may turn or go indoors. Leave them be,
                 // and wait for somebody new in every cut, so that the film shows different coats.
-                if(FMath::Abs(Dot(Q-A,Left(Along)))>.3 || FMath::Abs(Dot(D,Along))<.99 || (WinderStop<5 && ((WinderSeen>>(I%6))&1u))){++WinderNo[3];continue;}
+                if(FMath::Abs(Dot(Q-A,Left(Along)))>.3 || FMath::Abs(Dot(D,Along))<.99 || (W.Kind==Following && WinderStop<5 && ((WinderSeen>>(I%6))&1u))){++WinderNo[3];continue;}
                 bool Paired=false;
                 for(const auto& Other:Paths)Paired|=Other.Key==Paths[I].Value && Other.Value==Paths[I].Key;
                 if(Paired)B=(A+B)*.5-Along*.77;
                 else if(Stop>0.){const V Counter=A+Along*Stop;if(Stop<Length*.5)A=B;B=Counter;}
-                const double Need=Gone.Size2D()*.01*106.;
-                if(Length<4. || FMath::Max(Dot(A-Q,D),Dot(B-Q,D))<Need+.2){++WinderNo[1];continue;}
+                const double Rest=FMath::Max(Dot(A-Q,D),Dot(B-Q,D));
+                const double Need=W.Kind==Following?Gone.Size2D()*.01*106.:W.Kind==Arriving?Rest:2.8;
+                if(Length<4. || (W.Kind!=Following && Paired) || (W.Kind==Arriving?Rest<1.9 || Rest>2.4:Rest<Need+.2)){++WinderNo[1];continue;}
+                const V Focus=Q+D*(W.Kind==Arriving?Rest-.7:1.1);
                 // The wanted angle first, then its mirror, then wider and nearer. Follow the lens through the
                 // whole shot: nothing solid may stand at it or between it and either side of the walker.
                 bool Found=false;
@@ -373,16 +398,25 @@
                     bool Clear=true;
                     for(double Ahead=0.;Ahead<=Need && Clear;Ahead+=.3)
                     {
-                        const V At=Q+D*Ahead,Lens=LensAt(At,Yaw+FMath::SmoothStep(0.,1.,Ahead/Need)*9.-4.5,Side,Range);
+                        const V At=Q+D*Ahead,Lens=W.Kind==Following?LensAt(At,Yaw+FMath::SmoothStep(0.,1.,Ahead/Need)*9.-4.5,Side,Range):LensAt(Focus,Yaw,Side,Range);
                         const V Wide=Left((Lens-At).GetSafeNormal())*.28;
                         for(double T=.12;T<1. && Clear;T+=.25/Range)
                             Clear=Allowed(FMath::Lerp(At+Wide,Lens,T),false) && Allowed(FMath::Lerp(At-Wide,Lens,T),false);
                         Clear=Clear && Allowed(Lens,false);
+                        // Nor may somebody else stand in front of the lens.
+                        for(int J=0;J<VeyResidents && Clear;++J)if(J!=I)
+                        {
+                            auto* Other=Trunk(J);
+                            if(!Other || !Other->IsVisible())continue;
+                            const V Way=At-Lens,Off=Spot(WinderPlace(J))-Lens;
+                            const double Deep=Dot(Off,Way.GetSafeNormal());
+                            Clear=Deep<-.4 || Deep>FMath::Min(Way.Size()+.3,2.2) || (Off-Way.GetSafeNormal()*Deep).Size()>.45+.75*FMath::Max(Deep,0.);
+                        }
                     }
                     if(!Clear)continue;
                     Found=true;
                     const double Score=(Q-Here).Size()+(1.-Near)*40.+FMath::Abs(Turn)*.4+(((WinderSeen>>(I%6))&1u)?200.:0.);
-                    if(Score<Best){Best=Score;WinderWho=I;WinderYaw=Yaw;WinderSide=Side;WinderRange=Range;}
+                    if(Score<Best){Best=Score;WinderWho=I;WinderYaw=Yaw;WinderSide=Side;WinderRange=Range;WinderFocus=Focus;}
                 }
                 if(!Found)++WinderNo[2];
             }
@@ -403,8 +437,8 @@
         auto* Body=Trunk(WinderWho);
         const int Frame=WinderTick-1000001;
         if(!Body || Frame>=96+8){WinderShot+=Frame>=96+8;WinderStop=0;++WinderCut;WinderTick=0;return;}
-        const V Q=Spot(Body->GetComponentLocation());
-        const double Drift=FMath::SmoothStep(0.,1.,FMath::Clamp(Frame/95.,0.,1.))*9.-4.5;
+        const V Q=W.Kind==Following?Spot(WinderPlace(WinderWho)):WinderFocus;
+        const double Drift=W.Kind==Following?FMath::SmoothStep(0.,1.,FMath::Clamp(Frame/95.,0.,1.))*9.-4.5:0.;
         const V Cam=LensAt(Q,WinderYaw+Drift,WinderSide,WinderRange);
         const double Floor0=Height(Q)+.14;
         // Stand where the lens is, so near blocks, clothes and hands are drawn at their closest detail.
@@ -426,6 +460,7 @@
         struct FCut{int Frames;double Bearing,Range,Eye,Aim,Fov,Left;int Group;};
         static constexpr FCut Cuts[]={{118,34.,1.9,1.5,1.3,50.,2.6,3},{150,150.,1.25,1.58,1.27,50.,0.,0},{146,24.,.86,1.6,1.54,40.,0.,0},
                                       {112,-26.,.8,1.58,1.53,40.,1.,1},{72,30.,.95,1.2,1.17,42.,3.4,1}};
+        constexpr double Eyes=WinderGait::Body*(1.5093+.1154*WinderGait::Skull)/1.6247;   // the cuts were framed on the taller figure
         constexpr int Warm=8;
         auto Quit=[](){FPlatformMisc::RequestExit(false);};
         if(!FParse::Param(FCommandLine::Get(),TEXT("usefixedtimestep")) || !Pawn->bWinders)
@@ -480,8 +515,8 @@
         const V Cam=LensAt(Q,WinderYaw+LifeSide[LifeCut]+FMath::SmoothStep(0.,1.,FMath::Clamp(double(F)/C.Frames,0.,1.))*6.-3.,C.Range);
         const double Pavement=Height(Q)+.14;
         Here=Cam;Ground=Height(Here)+(OnWalk(Here)?.14:0.);Stream(false);
-        ReviewEye=Anchor+Z(Cam-Shift,Pavement+C.Eye)*100.;
-        ReviewAim=(Anchor+Z(Q-Shift,Pavement+C.Aim)*100.-ReviewEye).Rotation();
+        ReviewEye=Anchor+Z(Cam-Shift,Pavement+C.Eye*Eyes)*100.;
+        ReviewAim=(Anchor+Z(Q-Shift,Pavement+C.Aim*Eyes)*100.-ReviewEye).Rotation();
         ReviewFov=C.Fov;
         if(F<0)return;
         Pawn->WinderFrame=LifeFrame;

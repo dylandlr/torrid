@@ -5,9 +5,10 @@
   --spring STATE:SECONDS shows the mainspring's life as the game plays it (Source/Torrid/WinderSpring.h, built with g++)
   --jaw 0..1, --lid 0..1, --glow 0..2 set the face by hand
 
-Poses come from winder_view.pose, a copy of PoseCitizens. The skirt rule here is the one the game needs.
+Poses come from winder_view.pose, the walk of the people in PoseCitizens; the Dryhands' own geared walk is in WinderGait.h.
+The skirt rule here is the one the game needs.
 """
-import argparse, math, sys
+import argparse, math, re, sys
 from pathlib import Path
 import bpy, numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
@@ -18,12 +19,19 @@ from dryhand import BALL, HINGE, KEY_UP, SHEETS, STYLE
 ease = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 
 
+GAIT = (Path(__file__).resolve().parent.parent/'Source/Torrid/WinderGait.h').read_text()
+BODY, SKULL, SHOE = (float(re.search(rf'\b{k}=([\d.]+)', GAIT)[1]) for k in ('Body', 'Skull', 'Shoe'))   # the game's own
+
+
 def skirt(v, n, right, left):
     """Swing the coat below the waist. Angles are the thighs' against the trunk, forward positive, in radians.
     Cloth ahead of a thigh is pushed by it, cloth behind mostly hangs."""
-    fore, side, down = ease(-11, 3, v[:, 0]), ease(-6, 6, v[:, 1]), ease(5, -16, v[:, 2])
-    def push(a): return fore*(max(a, 0)+.3*min(a, 0))+(1-fore)*(min(a, 0)+.3*max(a, 0))
-    a = down*(side*push(right)+(1-side)*push(left))
+    fore, side, down = ease(-11, 3, v[:, 0]), ease(-9, 9, v[:, 1]), ease(5, -16, v[:, 2])
+    def ahead(a): return max(a, 0)+.3*min(a, 0)
+    def behind(a): return min(a, 0)+min(.3*max(a, 0), .12)
+    front = side*ahead(right)+(1-side)*ahead(left)
+    front = np.where(front > 0, front*(1-.12*ease(13, 20, abs(v[:, 1]))*ease(-2, -30, v[:, 2])), front)
+    a = down*(fore*front+(1-fore)*(side*behind(right)+(1-side)*behind(left)))
     c, s = np.cos(a), np.sin(a); v, n = v.copy(), n.copy()
     for q in (v, n): q[:, 0], q[:, 2] = q[:, 0]*c-q[:, 2]*s, q[:, 0]*s+q[:, 2]*c
     return v, n
@@ -107,14 +115,17 @@ def stand(low, extra, mat, mats, i, at, yaw, phase, turns, now=3., tint=(1, 1, 1
     for k in p:
         if k in ('T', 'Skirt', 'Key', 'H', 'Job') or k[1:] in ('B', 'F', 'W'): p[k] = bend@p[k][0], hip+bend@(p[k][1]-hip)
     m, v = p['Key']; p['Key'] = m@W.rot(0, 0, face['key']), v
-    m, v = p['H']; m = m@W.rot(-face['nod'], 0, face['tilt']); p['H'] = m, v
+    m, v = p['H']; m = SKULL*m@W.rot(-face['nod'], 0, face['tilt']); p['H'] = m, v
+    for s in 'RL':
+        m, v = p[s+'A']; q = np.diag((SHOE, SHOE, 1.)); p[s+'A'] = m@q, v; p[s+'Toe'] = p[s+'Toe'][0]@q, v+m@np.array([12*SHOE, 0, -7.7])
+    m, v = p['H']
     q, o = about(*HINGE, JAW_OPEN*face['jaw']); p['Jaw'] = m@q@np.diag((1, .988, 1)), v+m@o
     q, o = about(BALL[0], BALL[2], LID_SHUT*face['lid']); p['Lid'] = m@q, v+m@o
     T = p['T'][0]; T = T/np.linalg.norm(T, axis=0)
     lean = []
     for s in 'RL': d = T.T@(p[s+'U'][0]@np.array([0, 0, -1.])); lean.append(math.atan2(d[0], -d[2]))
     def add(name, m, o, P, N, uv=None, rows=None, style=None, dye=None, fine=None):
-        P = (P@m.T+o)@world.T; N = (N@np.linalg.inv(m))@world.T; N /= np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]
+        P = BODY*(P@m.T+o)@world.T; N = (N@np.linalg.inv(m))@world.T; N /= np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]
         me = bpy.data.meshes.new(name); me.from_pydata((P@W.SWAP*.01+np.array([*at, 0])).tolist(), [], np.arange(len(P)).reshape(-1, 3).tolist())
         me.polygons.foreach_set('use_smooth', np.ones(len(P)//3, bool))
         if uv is not None:
