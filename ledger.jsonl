@@ -272,3 +272,39 @@
 {"id": "c3_egg", "request_id": "01a2ab0d-866c-7670-9fa7-c003010c5528", "cost": -0.016093982000000007, "state": "done", "usage": {"input_tokens": 3826, "output_text_tokens": 3158, "output_image_tokens": 1680, "cost": 0.093906018}}
 {"id": "c3_president", "request_id": "01a2ab0e-4f48-7802-8e03-7cf2bf1e48a3", "cost": 0.11, "state": "submitted"}
 {"id": "c3_president", "request_id": "01a2ab0e-4f48-7802-8e03-7cf2bf1e48a3", "cost": -0.017839169000000002, "state": "done", "usage": {"input_tokens": 3822, "output_text_tokens": 2961, "output_image_tokens": 1680, "cost": 0.092160831}}
+{"id": "c4_bellst", "request_id": "01a2ab0f-62b2-7d22-be5d-f108d32bca33", "cost": 0.11, "state": "submitted"}
+{"id": "c4_bellst", "request_id": "01a2ab0f-62b2-7d22-be5d-f108d32bca33", "cost": -0.014324089999999998, "state": "done", "usage": {"input_tokens": 3829, "output_text_tokens": 3358, "output_image_tokens": 1680, "cost": 0.09567591}}
+{"id": "c4_listening", "request_id": "01a2ab10-0a3b-7171-86b0-a06c55f1522f", "cost": 0.11, "state": "submitted"}
+{"id": "c4_listening", "request_id": "01a2ab10-0a3b-7171-86b0-a06c55f1522f", "cost": -0.017390954, "state": "done", "usage": {"input_tokens": 3811, "output_text_tokens": 3014, "output_image_tokens": 1680, "cost": 0.092609046}}
+{"id": "c4_cup", "request_id": "01a2ab10-b461-76c3-8273-a74b2d57793e", "cost": 0.11, "state": "submitted"}
+{"id": "c4_cup", "request_id": "01a2ab10-b461-76c3-8273-a74b2d57793e", "cost": -0.015375755000000005, "state": "done", "usage": {"input_tokens": 3768, "output_text_tokens": 3251, "output_image_tokens": 1680, "cost": 0.094624245}}
+{"id": "c4_shelves", "request_id": "01a2ab11-4eea-7ff3-ab07-53d653cee9ae", "cost": 0.11, "state": "submitted"}
+{"id": "c4_shelves", "request_id": "01a2ab11-4eea-7ff3-ab07-53d653cee9ae", "cost": -0.013616477000000002, "state": "done", "usage": {"input_tokens": 3815, "output_text_tokens": 3441, "output_image_tokens": 1680, "cost": 0.096383523}}
+{"id": "c4_freight", "request_id": "01a2ab12-0d86-7701-9b14-29062ec8f314", "cost": 0.11, "state": "submitted"}
+{"id": "c4_freight", "request_id": "01a2ab12-0d86-7701-9b14-29062ec8f314", "cost": -0.014062934, "state": "done", "usage": {"input_tokens": 3837, "output_text_tokens": 3386, "output_image_tokens": 1680, "cost": 0.095937066}}
+{"id": "c4_shoes", "request_id": "01a2ab12-a399-7eb3-b5e1-7e49b0d51159", "cost": 0.11, "state": "submitted"}
+{"id": "c4_shoes", "request_id": "01a2ab12-a399-7eb3-b5e1-7e49b0d51159", "cost": -0.018313835, "state": "done", "usage": {"input_tokens": 3803, "output_text_tokens": 2911, "output_image_tokens": 1680, "cost": 0.091686165}}
+{"id": "c4_cleanman", "request_id": "01a2ab13-32ff-71d0-b062-b22c378cd5ca", "cost": 0.11, "state": "submitted"}
+{"id": "c4_cleanman", "request_id": "01a2ab13-32ff-71d0-b062-b22c378cd5ca", "cost": -0.012231269000000003, "state": "done", "usage": {"input_tokens": 3820, "output_text_tokens": 3597, "output_image_tokens": 1680, "cost": 0.097768731}}
+{"id": "c4_cordage", "request_id": "01a2ab13-adbd-7d43-92d9-7d33ffaeba03", "cost": 0.11, "state": "submitted"}
+{"id": "c4_cordage", "request_id": "01a2ab13-adbd-7d43-92d9-7d33ffaeba03", "cost": -0.020674849999999995, "state": "done", "usage": {"input_tokens": 3770, "output_text_tokens": 2650, "output_image_tokens": 1680, "cost": 0.08932515}}
+{"id": "c4_nightcar", "request_id": "01a2ab14-316e-7b61-88ca-6e062d56fbd4", "cost": 0.11, "state": "submitted"}
+{"id": "c4_nightcar", "request_id": "01a2ab14-316e-7b61-88ca-6e062d56fbd4", "cost": -0.019344371, "state": "done", "usage": {"input_tokens": 3819, "output_text_tokens": 2791, "output_image_tokens": 1680, "cost": 0.090655629}}
+{"id": "c4_belltower", "request_id": "01a2ab14-d653-7432-a843-722196f46094", "cost": 0.11, "state": "submitted"}
+{"id": "c4_belltower", "request_id": "01a2ab14-d653-7432-a843-722196f46094", "cost": -0.016079825000000006, "state": "done", "usage": {"input_tokens": 3759, "output_text_tokens": 3173, "output_image_tokens": 1680, "cost": 0.093920175}}
+{"id": "c4_communion", "request_id": "01a2ab15-785e-75b2-b088-ac2ecf1cb757", "cost": 0.11, "state": "submitted"}
+{"id": "c4_communion", "request_id": "01a2ab15-785e-75b2-b088-ac2ecf1cb757", "cost": -0.004624076000000005, "state": "done", "usage": {"input_tokens": 3816, "output_text_tokens": 4460, "output_image_tokens": 1680, "cost": 0.105375924}}
+{"id": "c4_handcart", "request_id": "01a2ab16-3592-7390-8473-4c22eb7f60a5", "cost": 0.11, "state": "submitted"}
+{"id": "c4_handcart", "request_id": "01a2ab16-3592-7390-8473-4c22eb7f60a5", "cost": -0.017669768000000002, "state": "done", "usage": {"input_tokens": 3823, "output_text_tokens": 2980, "output_image_tokens": 1680, "cost": 0.092330232}}
+{"id": "c4_door", "request_id": "01a2ab16-ca2e-7f01-bc94-24e764ec9920", "cost": 0.11, "state": "submitted"}
+{"id": "c4_door", "request_id": "01a2ab16-ca2e-7f01-bc94-24e764ec9920", "cost": -0.037279766000000006, "state": "done", "usage": {"input_tokens": 3820, "output_text_tokens": 758, "output_image_tokens": 1680, "cost": 0.072720234}}
+{"id": "c4_hangingcourt", "request_id": "01a2ab17-1a18-7551-af45-afd81b60e48d", "cost": 0.11, "state": "submitted"}
+{"id": "c4_hangingcourt", "request_id": "01a2ab17-1a18-7551-af45-afd81b60e48d", "cost": -0.014869319000000006, "state": "done", "usage": {"input_tokens": 3775, "output_text_tokens": 3307, "output_image_tokens": 1680, "cost": 0.095130681}}
+{"id": "c4_giving", "request_id": "01a2ab17-9fb6-7553-a34a-961fcdd5832a", "cost": 0.11, "state": "submitted"}
+{"id": "c4_giving", "request_id": "01a2ab17-9fb6-7553-a34a-961fcdd5832a", "cost": -0.019579070000000004, "state": "done", "usage": {"input_tokens": 3831, "output_text_tokens": 2762, "output_image_tokens": 1680, "cost": 0.09042093}}
+{"id": "c4_pan", "request_id": "01a2ab18-45bf-77b3-97bb-a55eedd6e6a5", "cost": 0.11, "state": "submitted"}
+{"id": "c4_pan", "request_id": "01a2ab18-45bf-77b3-97bb-a55eedd6e6a5", "cost": -0.018326204, "state": "done", "usage": {"input_tokens": 3831, "output_text_tokens": 2904, "output_image_tokens": 1680, "cost": 0.091673796}}
+{"id": "c4_tallow", "request_id": "01a2ab18-d0aa-76f2-aaf2-82127b793ebc", "cost": 0.11, "state": "submitted"}
+{"id": "c4_tallow", "request_id": "01a2ab18-d0aa-76f2-aaf2-82127b793ebc", "cost": -0.03837206, "state": "done", "usage": {"input_tokens": 3831, "output_text_tokens": 632, "output_image_tokens": 1680, "cost": 0.07162794}}
+{"id": "c4_hats", "request_id": "01a2ab19-1178-7592-a8e9-69cbf2e7d60b", "cost": 0.11, "state": "submitted"}
+{"id": "c4_hats", "request_id": "01a2ab19-1178-7592-a8e9-69cbf2e7d60b", "cost": -0.014934635000000002, "state": "done", "usage": {"input_tokens": 3818, "output_text_tokens": 3291, "output_image_tokens": 1680, "cost": 0.095065365}}
