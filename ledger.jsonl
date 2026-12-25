@@ -348,3 +348,29 @@
 {"id": "c5_slippers", "request_id": "01a2ab22-ff98-7313-989d-57eadea895f6", "cost": -0.02642042, "state": "done", "usage": {"input_tokens": 3824, "output_text_tokens": 1988, "output_image_tokens": 1680, "cost": 0.08357958}}
 {"id": "c5_tramnight", "request_id": "01a2ab23-876b-7553-8172-5f997acf7f8c", "cost": 0.11, "state": "submitted"}
 {"id": "c5_tramnight", "request_id": "01a2ab23-876b-7553-8172-5f997acf7f8c", "cost": -0.026625133999999995, "state": "done", "usage": {"input_tokens": 3858, "output_text_tokens": 1958, "output_image_tokens": 1680, "cost": 0.083374866}}
+{"id": "fx_president", "request_id": "01a2ab27-22c2-7a31-9ad6-24ea0f5eb8d7", "cost": 0.11, "state": "submitted"}
+{"id": "fx_president", "request_id": "01a2ab27-22c2-7a31-9ad6-24ea0f5eb8d7", "cost": -0.037877984, "state": "done", "usage": {"input_tokens": 3851, "output_text_tokens": 684, "output_image_tokens": 1680, "cost": 0.072122016}}
+{"id": "fx_tull", "request_id": "01a2ab27-939e-7bf1-9079-b706cb41bfd5", "cost": 0.11, "state": "submitted"}
+{"id": "fx_tull", "request_id": "01a2ab27-939e-7bf1-9079-b706cb41bfd5", "cost": -0.0275339, "state": "done", "usage": {"input_tokens": 3853, "output_text_tokens": 1856, "output_image_tokens": 1680, "cost": 0.0824661}}
+{"id": "fx_pipes", "request_id": "01a2ab28-299b-78e1-bf5a-55874069815a", "cost": 0.11, "state": "submitted"}
+{"id": "fx_pipes", "request_id": "01a2ab28-299b-78e1-bf5a-55874069815a", "cost": -0.004781155999999995, "state": "done", "usage": {"input_tokens": 3867, "output_text_tokens": 4432, "output_image_tokens": 1680, "cost": 0.105218844}}
+{"id": "fx_wedding", "request_id": "01a2ab28-beaa-7ea2-9623-82d96fda1853", "cost": 0.11, "state": "submitted"}
+{"id": "fx_wedding", "request_id": "01a2ab28-beaa-7ea2-9623-82d96fda1853", "cost": -0.038313842, "state": "done", "usage": {"input_tokens": 3854, "output_text_tokens": 634, "output_image_tokens": 1680, "cost": 0.071686158}}
+{"id": "fx_shelves", "request_id": "01a2ab29-1289-71e0-aaf7-1aee2ebec108", "cost": 0.11, "state": "submitted"}
+{"id": "fx_shelves", "request_id": "01a2ab29-1289-71e0-aaf7-1aee2ebec108", "cost": -0.020369624000000003, "state": "done", "usage": {"input_tokens": 3853, "output_text_tokens": 2668, "output_image_tokens": 1680, "cost": 0.089630376}}
+{"id": "fx_bellst", "request_id": "01a2ab29-ab74-7ab0-8460-850c99cc8fcd", "cost": 0.11, "state": "submitted"}
+{"id": "fx_bellst", "request_id": "01a2ab29-ab74-7ab0-8460-850c99cc8fcd", "cost": -0.014728195999999999, "state": "done", "usage": {"input_tokens": 3850, "output_text_tokens": 3308, "output_image_tokens": 1680, "cost": 0.095271804}}
+{"id": "fx_cleanman", "request_id": "01a2ab2a-2487-7153-ad37-8fb1c29b8e1e", "cost": 0.11, "state": "submitted"}
+{"id": "fx_cleanman", "request_id": "01a2ab2a-2487-7153-ad37-8fb1c29b8e1e", "cost": -0.038084435, "state": "done", "usage": {"input_tokens": 3839, "output_text_tokens": 663, "output_image_tokens": 1680, "cost": 0.071915565}}
+{"id": "fx_steady", "request_id": "01a2ab2a-6a8e-7c40-926b-cc11a3c0282d", "cost": 0.11, "state": "submitted"}
+{"id": "fx_steady", "request_id": "01a2ab2a-6a8e-7c40-926b-cc11a3c0282d", "cost": 0.020642434, "state": "done", "usage": {"input_tokens": 5145, "output_text_tokens": 7058, "output_image_tokens": 1680, "cost": 0.130642434}}
+{"id": "fx_slippers", "request_id": "01a2ab2b-626e-7a03-b745-c8f0a93e8d0f", "cost": 0.11, "state": "submitted"}
+{"id": "fx_slippers", "request_id": "01a2ab2b-626e-7a03-b745-c8f0a93e8d0f", "cost": -0.017927414000000003, "state": "done", "usage": {"input_tokens": 3847, "output_text_tokens": 2946, "output_image_tokens": 1680, "cost": 0.092072586}}
+{"id": "fx_railings", "request_id": "01a2ab2b-f7ba-7cf0-bd8d-916f4a40f067", "cost": 0.11, "state": "submitted"}
+{"id": "fx_railings", "request_id": "01a2ab2b-f7ba-7cf0-bd8d-916f4a40f067", "cost": -0.020734901, "state": "done", "usage": {"input_tokens": 3861, "output_text_tokens": 2625, "output_image_tokens": 1680, "cost": 0.089265099}}
+{"id": "fx_animals", "request_id": "01a2ab2c-aa6b-7072-b2cc-af23a6062da0", "cost": 0.11, "state": "submitted"}
+{"id": "fx_animals", "request_id": "01a2ab2c-aa6b-7072-b2cc-af23a6062da0", "cost": -0.015299806999999999, "state": "done", "usage": {"input_tokens": 3651, "output_text_tokens": 3283, "output_image_tokens": 1680, "cost": 0.094700193}}
+{"id": "fx_suit", "request_id": "01a2ab2d-5381-7b91-a368-50ae15276e7e", "cost": 0.11, "state": "submitted"}
+{"id": "fx_suit", "request_id": "01a2ab2d-5381-7b91-a368-50ae15276e7e", "cost": -0.037572758, "state": "done", "usage": {"input_tokens": 3934, "output_text_tokens": 702, "output_image_tokens": 1680, "cost": 0.072427242}}
+{"id": "fx_holding", "request_id": "01a2ab2d-9b53-7902-9bee-9d111b58a403", "cost": 0.11, "state": "submitted"}
+{"id": "fx_holding", "request_id": "01a2ab2d-9b53-7902-9bee-9d111b58a403", "cost": -0.030232024999999996, "state": "done", "usage": {"input_tokens": 3939, "output_text_tokens": 1533, "output_image_tokens": 1680, "cost": 0.079767975}}
