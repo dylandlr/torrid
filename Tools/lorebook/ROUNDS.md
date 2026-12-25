@@ -16,5 +16,10 @@ Push the .webp files and ledger.jsonl to `claude/lorebook-art`, adding to what i
 | 9 | style9.json | 6.50 | 3 fixes at 1K, 1 double page at 2K | 4 of 4, running total $6.2907 |
 | Chapter 2 | chapter2.json | 8.30 | 18 paintings at 2K for the war chapter | 18 of 18, running total $7.9004 |
 | Chapter 2, redos | chapter2b.json | 8.50 | 5 at 2K, stronger colour | 5 of 5, running total $8.3556; the tram needs one more try |
+| Chapter 3 | chapter3.json | 14.60 | 18 at 2K | to run |
+| Chapter 4 | chapter4.json | 14.60 | 18 at 2K | to run |
+| Chapter 5 | chapter5.json | 14.60 | 19 at 2K, and the tram again (c5_tramnight) | to run |
 
 For round 2: look up the image-input endpoint of google/nano-banana-3 (fields, image limit, price) without spending. References are only our own pictures, from raw.githubusercontent.com on `claude/lorebook-art`.
+
+`refs/` holds our own model renders (guns, armour, helmet, cicada), used only for shape in chapter 5.
