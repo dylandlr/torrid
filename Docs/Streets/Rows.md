@@ -45,7 +45,7 @@ Tram halls, hand-made fronts, any building over seven storeys (there is one, a 6
 
 It has already found: unseen walls before 33 corner doors, corner houses that were hollow at the back, a lamp post and a meter bridge before shop doors, and a tram hall column before a home.
 
-Film: `-WideCity -LaneFilm -RowFilm -VeyStreets -VeyRows`, and once more without `-VeyRows` to compare. Eight places, `Saved/Screenshots/Rows_{new,old}_NN_Name.png`.
+Film: `-WideCity -LaneFilm -RowFilm -VeyStreets -VeyRows`, and once more without `-VeyRows` to compare. Eight places, `Saved/Screenshots/Rows_{new,old}_NN_Name.png`. Since main's narrower camera (67 degrees, was 78), add `-LegacyView` to compare with the first eight films.
 
 ## Known gaps
 

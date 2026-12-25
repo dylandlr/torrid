@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "ViewHands.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/MemoryReader.h"
 #if !UE_BUILD_SHIPPING
@@ -1079,6 +1080,7 @@ struct FRun
 #include "ExchangeRun.inl"
 #include "BoroughCameraTest.inl"
 #include "StreetViews.inl"
+#include "VesperFilm.inl"
 #endif
     void ClearRoom()
     {
@@ -1813,7 +1815,7 @@ struct FRun
 #if !UE_BUILD_SHIPPING
 bool TorridThroughLoupe(const ATidePawn* P)
 {
-    return P->Region && (P->Region->Watch || P->Region->FilmStorm || P->Region->InspectKind>=0 || P->Region->CopperTest || P->Region->CastTest || P->Region->ExchangeVisit || P->Region->ExchangeProof);
+    return P->Region && (P->Region->Watch || P->Region->Inspecting || P->Region->FilmStorm || P->Region->InspectKind>=0 || P->Region->CopperTest || P->Region->CastTest || P->Region->ExchangeVisit || P->Region->ExchangeProof);
 }
 // Review is invoked by the offscreen camera suite only. Sample the same
 // placement in both paths, with the normal district lights and exposure.
