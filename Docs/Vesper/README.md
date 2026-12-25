@@ -46,7 +46,7 @@ python3 Tools/vesper/check_pack.py <HD-v4.glb> <Gameplay-v5.glb> <pack>
 
 On DylPC, with dyl's yes, free disk space and the `unreal` claim: unpack `vesper_pack_v4_v5.zip` into `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
 
-To see both in the city after the import and a build, run the game with `-AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=96`. It films three cuts of the HD model and one of up to six light ones, 384 pictures in `Saved\Screenshots` (`Vesper0000.png` on), and logs `VEY VESPER PASS`. It is left out of shipping builds, and the game itself never places Vesper. It built with no errors and passed on 25 December.
+To see both in the city after the import and a build, run the game with `-AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=96`. It films three cuts of the HD model and one of up to six light ones, 384 pictures in `Saved\Screenshots` (`Vesper0000.jpg` on, a fraction of the 1.4 GB that PNG takes), and logs `VEY VESPER PASS`. It is left out of shipping builds, and the game itself never places Vesper. It built with no errors and passed on 25 December.
 
 The clip needs the skeleton's root scale of 100: it came in with 1, and Vesper played 1.5 cm tall. `import_vesper.py` now corrects that and checks the height. That correction ran over an existing import, not from a clean one.
 

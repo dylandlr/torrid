@@ -199,6 +199,6 @@ void VesperFilm()
     }
     // Each strength gets twelve pictures' time to settle and is taken at the last.
     if(Frame<Warm || !Whole || (Looking && (Frame-Warm)%12!=11))return;
-    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Vesper%04d.png"),VesperCut*Length+Frame-Warm),false,false);
+    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/(Looking?FString::Printf(TEXT("VesperLook%02d.png"),VesperShot):FString::Printf(TEXT("Vesper%04d.jpg"),VesperShot)),false,false);
     ++VesperShot;
 }
