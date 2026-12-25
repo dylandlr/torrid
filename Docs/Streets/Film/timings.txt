@@ -1,6 +1,6 @@
-Hall Lane film, 25 December 2026 (UTC), commit c2ef4a2
+Hall Lane film, 25 December 2026 (UTC), commits c2ef4a2 (old3, new2, old2) and 559736b with the drain fix (new3)
 UnrealEditor -game -WideCity -LaneFilm, 1600x900, off-screen, no sound, no frame cap. Not the packaged game.
-300 frames a view. Moonlight was open but not streaming, and used .81 to .86 of one CPU core in every run.
+300 frames a view. Moonlight was open but not streaming, and used .80 to .86 of one CPU core in every run.
 
 == old3: Today's lane, warm caches. The old pictures are from this run.
 [2026.12.25-02.24.57:157][459]LogTemp: Display: VEY LANE FILM Streets_old_01_HallOut here 32.22 60.64 look 5.8 173.8 frame 3.43 worst 5.40 game 2.67 render 3.43 gpu 2.48 ms
@@ -22,7 +22,27 @@ UnrealEditor -game -WideCity -LaneFilm, 1600x900, off-screen, no sound, no frame
 [2026.12.25-02.26.30:675][363]LogTemp: Display: VEY LANE FILM PASS 16 views
 Error lines: 0
 
-== new2: New lane, -VeyStreets, warm caches. The new pictures are from this run.
+== new3: New lane after two rounds of fixes, -VeyStreets, warm caches. The new pictures are from this run.
+[2026.12.25-02.38.09:742][171]LogTemp: Display: VEY LANE FILM Streets_new_01_HallOut here 32.22 60.64 look 5.8 173.8 frame 4.15 worst 9.58 game 3.47 render 4.10 gpu 2.26 ms
+[2026.12.25-02.38.16:075][636]LogTemp: Display: VEY LANE FILM Streets_new_02_HallIn here -20.06 65.99 look 8.0 -5.4 frame 3.82 worst 10.08 game 3.30 render 3.81 gpu 2.44 ms
+[2026.12.25-02.38.22:279][327]LogTemp: Display: VEY LANE FILM Streets_new_03_Arcade here 1.87 63.92 look 6.0 -34.3 frame 3.42 worst 4.52 game 3.00 render 3.42 gpu 2.13 ms
+[2026.12.25-02.38.28:516][934]LogTemp: Display: VEY LANE FILM Streets_new_04_LaneFromHall here -19.19 66.56 look 7.0 171.8 frame 3.57 worst 4.96 game 3.10 render 3.57 gpu 2.25 ms
+[2026.12.25-02.38.34:720][537]LogTemp: Display: VEY LANE FILM Streets_new_05_LaneMiddle here -25.15 70.05 look 9.0 185.8 frame 3.45 worst 4.61 game 2.94 render 3.45 gpu 2.24 ms
+[2026.12.25-02.38.40:936][189]LogTemp: Display: VEY LANE FILM Streets_new_06_LaneFromPlayhouse here -50.28 70.96 look 8.0 351.8 frame 3.44 worst 4.83 game 3.02 render 3.43 gpu 2.33 ms
+[2026.12.25-02.38.47:302][737]LogTemp: Display: VEY LANE FILM Streets_new_07_EastRoad here 59.69 17.94 look 7.0 105.1 frame 3.96 worst 7.52 game 3.07 render 3.96 gpu 2.07 ms
+[2026.12.25-02.38.53:525][466]LogTemp: Display: VEY LANE FILM Streets_new_08_TapCorner here -40.03 68.47 look 7.0 46.8 frame 3.47 worst 4.84 game 3.09 render 3.47 gpu 2.12 ms
+[2026.12.25-02.38.59:940][ 15]LogTemp: Display: VEY LANE FILM Streets_new_09_CrewCorner here -53.31 77.97 look 14.0 299.8 frame 4.13 worst 5.69 game 3.48 render 4.13 gpu 2.43 ms
+[2026.12.25-02.39.06:348][615]LogTemp: Display: VEY LANE FILM Streets_new_10_SouthCorner here 84.35 -9.07 look 9.0 140.0 frame 4.11 worst 9.89 game 3.44 render 4.10 gpu 1.88 ms
+[2026.12.25-02.39.12:458][325]LogTemp: Display: VEY LANE FILM Streets_new_11_Passage here -22.46 64.21 look 7.0 71.8 frame 3.14 worst 4.28 game 2.67 render 3.14 gpu 2.16 ms
+[2026.12.25-02.39.18:735][912]LogTemp: Display: VEY LANE FILM Streets_new_12_NarrowWay here 71.81 88.37 look 8.0 53.5 frame 3.69 worst 5.19 game 3.19 render 3.68 gpu 2.14 ms
+[2026.12.25-02.39.25:069][371]LogTemp: Display: VEY LANE FILM Streets_new_13_OrdinaryEast here 143.28 90.31 look 7.0 155.6 frame 3.87 worst 4.90 game 3.35 render 3.87 gpu 2.30 ms
+[2026.12.25-02.39.31:306][903]LogTemp: Display: VEY LANE FILM Streets_new_14_OrdinaryWest here -69.18 -15.56 look 7.0 107.7 frame 3.55 worst 5.06 game 3.10 render 3.54 gpu 2.31 ms
+[2026.12.25-02.39.37:380][644]LogTemp: Display: VEY LANE FILM Streets_new_15_Court here 0.86 9.68 look 8.0 40.0 frame 3.01 worst 4.24 game 2.76 render 3.01 gpu 1.70 ms
+[2026.12.25-02.39.43:232][128]LogTemp: Display: VEY LANE FILM Streets_new_16_Shop here -22.29 63.98 look -3.0 80.0 frame 2.25 worst 3.28 game 1.57 render 2.25 gpu 1.67 ms
+[2026.12.25-02.39.43:398][130]LogTemp: Display: VEY LANE FILM PASS 16 views
+Error lines: 0
+
+== new2: New lane, first version, commit c2ef4a2, -VeyStreets, warm caches.
 [2026.12.25-02.22.46:302][516]LogTemp: Display: VEY LANE FILM Streets_new_01_HallOut here 32.22 60.64 look 5.8 173.8 frame 3.35 worst 4.26 game 2.68 render 3.35 gpu 2.26 ms
 [2026.12.25-02.22.52:530][228]LogTemp: Display: VEY LANE FILM Streets_new_02_HallIn here -20.06 65.99 look 8.0 -5.4 frame 3.53 worst 5.19 game 2.96 render 3.52 gpu 2.42 ms
 [2026.12.25-02.22.58:702][981]LogTemp: Display: VEY LANE FILM Streets_new_03_Arcade here 1.87 63.92 look 6.0 -34.3 frame 3.34 worst 4.55 game 2.82 render 3.34 gpu 2.13 ms

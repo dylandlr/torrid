@@ -1114,7 +1114,7 @@ static void LaneFloor(FPen& P,int Tier)
     // Waste from the trough, a wet line in a gutter that has a reason to be wet.
     // It crosses the pavement, runs down the kerb and on over the setts.
     {
-        V Site;const auto Kerb=Footprint(Streets(0,1,Site),true);const V Mid=At(87.77,0)-Site,Down=Left(Run());
+        const V Site=Survey(0,1);const auto Kerb=Footprint(Streets(0,1,Site),true);const V Mid=At(87.77,0)-Site,Down=Left(Run());
         auto Inside=[&](const V& Q){bool In=false;for(int A=0,B=Kerb.Num()-1;A<Kerb.Num();B=A++)
             if((Kerb[A].Y>Q.Y)!=(Kerb[B].Y>Q.Y) && Q.X<(Kerb[B].X-Kerb[A].X)*(Q.Y-Kerb[A].Y)/(Kerb[B].Y-Kerb[A].Y)+Kerb[A].X)In=!In;return In;};
         double Edge=-4.6;while(Edge<-.6 && Inside(Mid+Down*Edge))Edge+=.02;
