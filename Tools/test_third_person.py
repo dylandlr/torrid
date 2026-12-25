@@ -271,7 +271,7 @@ struct FMath
     template<class A,class B>static auto Min(A a,B b){return a<b?a:b;}
     template<class A,class B>static auto Max(A a,B b){return a>b?a:b;}
     static double Clamp(double A,double L,double H){return A<L?L:A>H?H:A;}
-    static double Sin(double A){return std::sin(A);}static double Cos(double A){return std::cos(A);}static double Abs(double A){return std::fabs(A);}static double Exp(double A){return std::exp(A);}
+    static double Sin(double A){return std::sin(A);}static double Cos(double A){return std::cos(A);}static double Abs(double A){return std::fabs(A);}static double Exp(double A){return std::exp(A);}static double Sqrt(double A){return std::sqrt(A);}
     static double SmoothStep(double A,double B,double X){const double T=Clamp((X-A)/(B-A),0,1);return T*T*(3-2*T);}
     static double FindDeltaAngleDegrees(double A,double B){const double D=B-A;return D-360*std::floor((D+180)/360);}
 };
@@ -281,6 +281,10 @@ struct FVector
     FVector():X(NAN),Y(NAN),Z(NAN){}FVector(double x,double y,double z):X(x),Y(y),Z(z){}
     FVector operator+(const FVector& B)const{return {X+B.X,Y+B.Y,Z+B.Z};}FVector operator-(const FVector& B)const{return {X-B.X,Y-B.Y,Z-B.Z};}
     FVector operator*(double S)const{return {X*S,Y*S,Z*S};}double Dot(const FVector& B)const{return X*B.X+Y*B.Y+Z*B.Z;}double Size()const{return std::sqrt(Dot(*this));}
+    FVector operator*(const FVector& B)const{return {X*B.X,Y*B.Y,Z*B.Z};}FVector operator/(const FVector& B)const{return {X/B.X,Y/B.Y,Z/B.Z};}
+    bool IsNearlyZero()const{return Size()<1e-4;}FVector GetSafeNormal()const{return *this*(1/Size());}
+    static double DotProduct(const FVector& A,const FVector& B){return A.Dot(B);}
+    static FVector CrossProduct(const FVector& A,const FVector& B){return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.X};}
     static double Dist2D(const FVector& A,const FVector& B){return std::hypot(A.X-B.X,A.Y-B.Y);}
 };
 inline const FVector FVector::ZeroVector{0,0,0};
@@ -288,7 +292,9 @@ struct FVector2D{double X,Y;FVector2D(double x,double y):X(x),Y(y){}explicit FVe
 struct FQuat
 {
     double X,Y,Z,W;static const FQuat Identity;
-    FQuat(double x,double y,double z,double w):X(x),Y(y),Z(z),W(w){}
+    FQuat():X(NAN),Y(NAN),Z(NAN),W(NAN){}FQuat(double x,double y,double z,double w):X(x),Y(y),Z(z),W(w){}
+    FQuat(const FVector& A,double Turn):X(A.X*std::sin(Turn/2)),Y(A.Y*std::sin(Turn/2)),Z(A.Z*std::sin(Turn/2)),W(std::cos(Turn/2)){}
+    FQuat GetNormalized()const{const double L=1/std::sqrt(X*X+Y*Y+Z*Z+W*W);return {X*L,Y*L,Z*L,W*L};}
     FQuat operator*(const FQuat& B)const{return {W*B.X+X*B.W+Y*B.Z-Z*B.Y,W*B.Y-X*B.Z+Y*B.W+Z*B.X,W*B.Z+X*B.Y-Y*B.X+Z*B.W,W*B.W-X*B.X-Y*B.Y-Z*B.Z};}
     FQuat Inverse()const{return {-X,-Y,-Z,W};}
     FVector RotateVector(const FVector& A)const
@@ -313,15 +319,15 @@ struct FTransform
 {
     FQuat R=FQuat::Identity;FVector T{0,0,0},S{1,1,1};
     FTransform(){}FTransform(const FQuat& q):R(q){}FTransform(const FQuat& q,const FVector& t):R(q),T(t){}FTransform(const FRotator& r,const FVector& t):R(r.Quaternion()),T(t){}
-    FQuat GetRotation()const{return R;}FVector GetTranslation()const{return T;}FVector GetScale3D()const{return S;}void SetScale3D(const FVector& s){S=s;}
-    FTransform operator*(const FTransform& B)const{return {B.R*R,B.R.RotateVector(T)+B.T};}
-    FTransform Inverse()const{const FQuat I=R.Inverse();return {I,I.RotateVector(T)*-1};}
+    FQuat GetRotation()const{return R;}FVector GetTranslation()const{return T;}FVector GetScale3D()const{return S;}void SetScale3D(const FVector& s){S=s;}void SetRotation(const FQuat& q){R=q;}void SetTranslation(const FVector& t){T=t;}
+    FTransform operator*(const FTransform& B)const{FTransform A(B.R*R,B.R.RotateVector(B.S*T)+B.T);A.S=S*B.S;return A;} // axis by axis, as the engine does
+    FTransform Inverse()const{const FQuat I=R.Inverse();const FVector One=FVector(1,1,1)/S;FTransform A(I,I.RotateVector(One*T)*-1);A.S=One;return A;}
     FTransform GetRelativeTransform(const FTransform& B)const{return *this*B.Inverse();}
-    FVector TransformPosition(const FVector& A)const{return R.RotateVector(A)+T;}
+    FVector TransformPosition(const FVector& A)const{return R.RotateVector(S*A)+T;}
 };
 template<class T>struct TArray:std::vector<T>
 {
-    int32 Num()const{return int32(this->size());}void Add(const T& A){this->push_back(A);}void SetNumZeroed(int32 N){this->resize(size_t(N));}
+    int32 Num()const{return int32(this->size());}void Add(const T& A){this->push_back(A);}void SetNumZeroed(int32 N){this->resize(size_t(N));}void SetNum(int32 N){this->resize(size_t(N));}void Reset(){this->clear();}
     template<class F>void RemoveAll(F&& Which){std::erase_if(*this,Which);}
     template<class F>bool ContainsByPredicate(F&& Which)const{for(const T& A:*this)if(Which(A))return true;return false;}
 };
@@ -389,7 +395,7 @@ struct ATidePawn
 };
 template<class T>T* NewObject(ATidePawn* P,const char* Name){T* C=new T();C->Name=Name;P->Cast0.push_back(C);return C;}
 '''
-GLUE=HEAD+'#include "ThirdPerson.cpp"\n'+RIG+r'''
+GLUE=HEAD+'#include "ThirdPerson.cpp"\n#include "PlayerBuild.inl"\n'+RIG+r'''
 bool TorridThroughLoupe(const ATidePawn*){return false;}
 using ThirdPerson::V;
 static double Gap(const FTransform& A,const FTransform& B){return (A.TransformPosition({10,20,30})-B.TransformPosition({10,20,30})).Size()+(A.T-B.T).Size();}
@@ -405,13 +411,16 @@ int main()
     }
     UPoseableMeshComponent Body;Body.Asset=&Mesh;USceneComponent Gun;ATidePawn P;APlayerController PC;
     double Heading=0;
-    auto Whole=[&](int I){FTransform T=Body.BoneSpaceTransforms[I];for(int Up=Mesh.Ref.Up[I];Up>=0;Up=Mesh.Ref.Up[Up])T=T*Body.BoneSpaceTransforms[Up];return T;};
+    // From the root down, as the engine does it: with uneven sizes the order counts.
+    std::function<FTransform(int)> Whole=[&](int I){const int Up=Mesh.Ref.Up[I];return Up<0?Body.BoneSpaceTransforms[I]:Body.BoneSpaceTransforms[I]*Whole(Up);};
+    FPlayerBuild Build;bool Longer=false;double Load=0;
+    USkeletalMesh Steel;Steel.Box={FVector(-1.6,-15.5,-2.5),FVector(1.6,36,2)};USkeletalMeshComponent First;First.Name="WorkshopBlade";First.Mesh=&Steel; // the state remembers them
     FVector At{0,0,0};FRotator Angle{0,0,0};bool On=false,Drawn=false;const FQuat Fix(0,0,std::sqrt(.5),std::sqrt(.5));
     auto Frame=[&](bool Lift=false)
     {
         ++GFrameCounter;ThirdPerson::Input(&P,&PC);PC=APlayerController();
         At=P.Position;Angle=P.View;float Fov=75;On=ThirdPerson::Camera(&P,At,Angle,Fov);
-        FTransform World;ThirdPerson::FDrawn D;D.Held.Weapon=P.Bell.Weapon;D.Part=&Gun;D.Fix=Fix;
+        FTransform World;ThirdPerson::FDrawn D;D.Held.Weapon=P.Bell.Weapon;D.Held.Load=Load;D.Part=&Gun;D.Fix=Fix;
         Drawn=P.Bell.Active&&ThirdPerson::Carry(&P,D,World);
         if(Drawn)Gun.SetWorldTransform(FTransform(Fix)*World);
         Heading+=FMath::FindDeltaAngleDegrees(Heading,ThirdPerson::Stance(&P,P.RiggerYaw,P.RiggerYaw+90))*.3;
@@ -419,6 +428,8 @@ int main()
         ThirdPerson::Hold(&P,&Body,1/60.,Heading,false);
         if(Lift)Body.BoneSpaceTransforms[0].T=FVector(0,0,-6); // a later layer drops the whole body onto a slope
         ThirdPerson::Settle(&P,&Body);
+        if(Longer)Build.Apply(Body.BoneSpaceTransforms,Mesh.Ref,.5);
+        ThirdPerson::Refit(&P,&Body);
     };
     // No body loaded: the key says so and nothing changes.
     PC.F2=true;Frame();CHECK(!On&&P.RiggerView==0&&P.NotifyTime>0);
@@ -491,8 +502,9 @@ int main()
         Stand(Man,-900,0,178);P.StreetPeople[1]=FVector(900,0,162);Turn();CHECK(!Man.Out&&!Coat.Out&&!Parts[0].Out&&Body0.Out);
         // The tram and the menus never ask for the camera. The key's own check lets everybody back in.
         ++GFrameCounter;++GFrameCounter;ThirdPerson::Input(&P,&PC);CHECK(!Body0.Out);
-        P.StreetPeople.clear();P.Cast0.clear();P.Shapes.All.clear();Works.Kids.clear();Stand(Works,900,0,0);
+        ThirdPerson::State(&P).People.clear();P.StreetPeople.clear();P.Cast0.clear();P.Shapes.All.clear();Works.Kids.clear();Stand(Works,900,0,0);
         Stand(Body0,900,0,190);for(int I=0;I<40;++I)Frame();
+        ThirdPerson::State(&P).Machines.clear(); // they end with this block
     }
     P.bInventory=true;Frame();CHECK(!On);P.bInventory=false;Frame();CHECK(On);
     // The blade, with the mesh turned by its import. It stays in the hand and gives way to a gun and to first person.
@@ -500,7 +512,7 @@ int main()
         for(int I=0;I<70;++I)Frame(); // no model, no blade, whatever the first person's hand says
         ViewHands::Player().Blade=true;for(int I=0;I<70;++I)Frame();CHECK(P.Cast0.empty());
         for(int I=0;I<Mesh.Ref.GetNum();++I)CHECK(Gap(Whole(I),Rest[I])<1e-6);
-        USkeletalMesh Steel;Steel.Box={FVector(-1.6,-15.5,-2.5),FVector(1.6,36,2)};USkeletalMeshComponent First;First.Name="WorkshopBlade";First.Mesh=&Steel;P.Cast0={&First};
+        P.Cast0={&First};
         for(int I=0;I<120;++I)Frame();
         CHECK(P.Cast0.size()==2);auto& Edge=*P.Cast0[1];
         auto Tip=[&]{return Edge.World.TransformPosition(FVector(0,36,0))-Edge.World.TransformPosition(FVector(0,0,0));};
@@ -526,6 +538,46 @@ int main()
         P.bInventory=true;Frame();CHECK(!On&&!Edge.Seen);P.bInventory=false;Frame();CHECK(On&&Edge.Seen);
         ViewHands::Player().Blade=false;for(int I=0;I<60;++I)Frame();
     }
+    // Longer arms and larger hands, put on after everything else (PlayerBuild.inl). The gun is aimed as before, and both hands touch it where they did.
+    {
+        CHECK(Build.Bind(Mesh.Ref)&&Build.Bones.Num()>8);
+        auto Joint=[&](const char* N){return Whole(Mesh.Ref.FindBoneIndex(FName(N))).T;};
+        auto Knuckles=[&]{return (Joint("digit1_0_L")+Joint("digit2_0_L")+Joint("digit3_0_L")+Joint("digit4_0_L"))*.25;};
+        auto Upper=[&](const char* E){const std::string S(E);return (Joint(("upper"+S).c_str())-Joint(("lower"+S).c_str())).Size();};
+        P.Bell.Active=true;P.View=FRotator(0,0,0);double Worst=0;
+        for(int Weapon:{0,int(SteamGun::RotarySlot)})for(double Part:{0.,.25,.4,.55,.7,.85})for(double Pitch:{-35.,0.,35.})
+        {
+            const auto Kit=ThirdPerson::Outside(Weapon);
+            P.Bell.Weapon=Weapon;Load=Part>0?Kit.LoadSeconds()*(1-Part)+1e-3:0;P.View=FRotator(Pitch,0,0);
+            Longer=false;for(int I=0;I<90;++I)Frame();
+            const FTransform Was=Gun.World;const FVector Right=Knuckles(),Left=Joint("digit1_2_R");const double Arm=Upper("_L");
+            Longer=true;Frame();
+            CHECK(Gap(Gun.World,Was)<.05);
+            CHECK((Knuckles()-Right).Size()<.1);
+            CHECK(std::fabs(Upper("_L")/Arm-1.06)<.003&&std::fabs(Upper("_R")/Arm-1.06)<.01);
+            ThirdPerson::FHeld H;H.Weapon=Weapon;H.Load=Load;
+            if(ThirdPerson::LeftOwned(H)>.999)Worst=std::fmax(Worst,(Joint("digit1_2_R")-Left).Size());
+        }
+        CHECK(Worst<.1);
+        // Gun put away: the longer arm goes home as smoothly as the old one.
+        Load=0;double Jump[2]{};
+        for(int L=0;L<2;++L)
+        {
+            Longer=L;P.Bell.Active=true;for(int I=0;I<120;++I)Frame();
+            P.Bell.Active=false;FVector Last=Whole(Hand).T;
+            for(int I=0;I<60;++I){Frame();const FVector To1=Whole(Hand).T;Jump[L]=std::fmax(Jump[L],(To1-Last).Size());Last=To1;}
+        }
+        CHECK(Jump[1]<Jump[0]*1.1+.5);
+        // The blade stays in the larger hand.
+        ViewHands::Player().Blade=true;for(int I=0;I<120;++I)Frame();
+        auto& Edge=*P.Cast0[1];CHECK(Edge.Seen);
+        const FVector Touch=Knuckles();const FTransform Is=Whole(Hand);
+        const FVector Far=(FTransform(Is.R,Is.T)*Body.World).T;CHECK((Edge.World.T-Far).Size()<15);
+        const double Near=((FTransform(FQuat::Identity,Touch)*Body.World).T-Edge.World.T).Size();
+        Longer=false;Frame();const double Before=((FTransform(FQuat::Identity,Knuckles())*Body.World).T-Edge.World.T).Size();
+        CHECK(std::fabs(Near-Before)<.05);
+        ViewHands::Player().Blade=false;for(int I=0;I<60;++I)Frame();
+    }
     // The pad's press is the view's alone. F2 again goes back.
     PC.Held=PC.Pressed=true;CHECK(ThirdPerson::Input(&P,&PC));PC=APlayerController();Frame();CHECK(!On&&P.RiggerView==0);
     std::printf("game code passed\n");
@@ -540,7 +592,7 @@ with tempfile.TemporaryDirectory() as T:
         f=T/'stub'/s;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(f'#include "{(T/"Engine.h").as_posix()}"\n')
     # The real Tide.h sits beside the source, where a quoted include would find it first.
     src=T/'src';src.mkdir()
-    for n in ('ThirdPerson.h','ThirdPersonView.h','ThirdPerson.cpp','SteamPistol.h','SteamGrip.inl','CapstanGrip.inl','ViewHands.h','ViewFlow.h','ViewTorso.h'):(src/n).write_bytes((R/'Source/Torrid'/n).read_bytes())
+    for n in ('ThirdPerson.h','ThirdPersonView.h','ThirdPerson.cpp','SteamPistol.h','SteamGrip.inl','CapstanGrip.inl','ViewHands.h','ViewFlow.h','ViewTorso.h','PlayerBuild.inl'):(src/n).write_bytes((R/'Source/Torrid'/n).read_bytes())
     for name,code in(('maths',MATHS),('game',GLUE)):
         (T/f'{name}.cpp').write_text(code)
         jobs.append((name,subprocess.Popen(['g++','-std=c++20','-O1','-Wall','-Wextra','-Wshadow','-Werror','-I',src,'-I',T/'stub',T/f'{name}.cpp','-o',T/name])))

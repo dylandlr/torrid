@@ -43,9 +43,11 @@ namespace ThirdPerson
     void Lead(ATidePawn* P,const FVector& Off);
     FVector Aside(const ATidePawn* P,double Flown);
     bool Armed(const ATidePawn* P);
-    // The body calls these. Ready once it is loaded, Stance for the way the hips face, Hold over the walk, Settle after every other layer.
+    // The body calls these. Ready once it is loaded, Stance for the way the hips face, Hold over the walk, Settle after every other layer that turns it, Refit after the one that resizes it.
     void Ready(ATidePawn* P);
     double Stance(const ATidePawn* P,double Sight,double Travel);
     void Hold(ATidePawn* P,UPoseableMeshComponent* Body,double Dt,double Heading,bool Glances);
     void Settle(ATidePawn* P,UPoseableMeshComponent* Body);
+    // After a layer that resizes the finished body's bones (PlayerBuild.inl): the hands go back to what they hold. Changes nothing without one.
+    void Refit(ATidePawn* P,UPoseableMeshComponent* Body);
 }

@@ -309,6 +309,23 @@ namespace ThirdPerson
         return R;
     }
 
+    // An arm whose bones have been resized after it was posed: the turns that take its wrist to To again, the upper arm's about the shoulder
+    // and the forearm's about the elbow, both from where they are. The elbow stays on its own side.
+    struct FMend{Q Upper,Lower;V Elbow,Wrist;};
+    inline FMend Mend(const V& Shoulder,const V& Elbow,const V& Root,const V& To)
+    {
+        const double A=Size(Elbow-Shoulder),B=Size(Root-Elbow);
+        const V Way=To-Shoulder,D=Unit(Way);
+        const double Long=Clamp(Size(Way),std::fabs(A-B)+.5,(A+B)*.9995),C=Clamp((A*A+Long*Long-B*B)/(2*A*Long),-1,1);
+        V Pole=Elbow-Shoulder;Pole=Pole-D*Dot(Pole,D);
+        if(Size(Pole)<.01){const V Down{0,0,-1};Pole=Down-D*Dot(Down,D);}
+        FMend R;
+        R.Elbow=Shoulder+D*(A*C)+Unit(Pole)*(A*std::sqrt(1-C*C));R.Wrist=Shoulder+D*Long;
+        R.Upper=Between(Elbow-Shoulder,R.Elbow-Shoulder);
+        R.Lower=Unit(Between(R.Upper.Turn(Root-Elbow),R.Wrist-R.Elbow)*R.Upper);
+        return R;
+    }
+
     // Everything one frame of holding needs, told by whoever draws the gun.
     struct FHeld
     {

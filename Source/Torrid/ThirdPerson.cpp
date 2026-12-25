@@ -57,6 +57,9 @@ namespace ThirdPerson
             M InHand,Body;             // the gun against the right hand, and against the body
             bool Posed=false;
             FVector Off=FVector::ZeroVector; // from the first-person muzzle to the drawn one
+            // Each hand as Settle left it, left and right: where it touches what it holds, and how much of it belongs to the gun
+            struct FGrasp{FVector Wrist=FVector::ZeroVector,Touch=FVector::ZeroVector;FQuat Turn=FQuat::Identity;double Own=0;} Grasp[2];
+            uint64 Settled=0;          // frame
             // The blade
             TWeakObjectPtr<USkeletalMeshComponent> Knife;FQuat Tip=FQuat::Identity; // the body's own, and the turn from its mesh to X ahead
             FSheath Sheath;uint64 Worn=0,Asked=0; // frames
@@ -164,6 +167,19 @@ namespace ThirdPerson
             Out=Body->BoneSpaceTransforms;
             for(int32 I=0;I<Out.Num();++I)
                 if(const int32 Up=Ref.GetParentIndex(I);Up!=INDEX_NONE)Out[I]=Out[I]*Out[Up];
+        }
+        // Turns stay the same whatever the axes are called, as long as nobody mixes them with the mirrored ones.
+        V Raw(const FVector& A){return {A.X,A.Y,A.Z};}
+        Q Raw(const FQuat& A){return {A.X,A.Y,A.Z,A.W};}
+        FQuat Raw(const Q& A){return FQuat(A.X,A.Y,A.Z,A.W);}
+        // Where a hand touches what it holds: the right one across the knuckles, the left one, which pinches, at the first finger's last joint.
+        FVector Touching(const FState& S,const TArray<FTransform>& Now,int32 Side)
+        {
+            const auto& Arm=S.Rig.Side[Side];
+            if(Side==0)return Now[Arm.Digit[1][2]].GetTranslation();
+            FVector Sum=FVector::ZeroVector;
+            for(int32 D=1;D<5;++D)Sum=Sum+Now[Arm.Digit[D][0]].GetTranslation();
+            return Sum*.25;
         }
         FTransform Standing(const ATidePawn* P,double Heading){return FTransform(FRotator(0.,Heading,0.),P->RiggerOrigin);}
         // The player's blade a second time, for the body's hand: the first one hangs on the first-person arms, in their own lens. ViewBlade.inl
@@ -407,6 +423,7 @@ namespace ThirdPerson
         FState& S=State(P);
         S.Heading=Heading;
         const bool Held=Armed(P)&&S.Drawn==GFrameCounter&&S.Part.IsValid();
+        S.Grasp[0].Own=S.Grasp[1].Own=0;
         const double Step=FMath::Clamp(Dt,0.,.1);
         // The blade is out when it is in first person, and never beside a gun. Coming from first person it is simply there.
         const bool Gunned=Held||S.Up>0||P->Bell.Active,Fresh=!S.Worn||GFrameCounter>S.Worn+1;
@@ -437,6 +454,8 @@ namespace ThirdPerson
         }
         S.InHand=Move[S.Rig.Side[1].Hand].Back()*R.Gun;
         S.Posed=Held;
+        S.Grasp[1].Own=S.Sheath.Idle()?FMath::SmoothStep(0.,1.,S.Up):0.;
+        S.Grasp[0].Own=S.Grasp[1].Own*LeftOwned(S.Gun.Held);
     }
     void Settle(ATidePawn* P,UPoseableMeshComponent* Body)
     {
@@ -446,13 +465,54 @@ namespace ThirdPerson
         auto* Edge=S.Knife.Get();
         const bool Bare=Edge&&S.Sheath.Has&&S.Worn==GFrameCounter&&S.Fits&&Showing(P);
         if(Edge&&Edge->IsVisible()!=Bare)Edge->SetVisibility(Bare);
-        if(!Aimed&&!Bare)return;
+        if(!Aimed&&!Bare&&S.Grasp[1].Own<=0)return; // an arm on its way back from the gun is still held
         TArray<FTransform> Now;Whole(Body,Now);
+        for(int32 Side=0;Side<2;++Side)
+        {
+            const FTransform& Is=Now[S.Rig.Side[Side].Hand];
+            S.Grasp[Side].Wrist=Is.GetTranslation();S.Grasp[Side].Turn=Is.GetRotation();S.Grasp[Side].Touch=Touching(S,Now,Side);
+        }
+        S.Settled=GFrameCounter;
         const auto& Right=S.Rig.Side[1];
         const M Hand=Mirror(S.Rest[Right.Hand].Inverse()*Now[Right.Hand]);
         if(Bare)Edge->SetWorldTransform(FTransform(S.Tip)*Swap(Hand*Hilted(Right.Limb,Handle))*Standing(P,S.Heading));
         if(!Aimed)return;
         S.Body=Hand*S.InHand;
         Part->SetWorldTransform(FTransform(S.Gun.Fix)*Swap(S.Body)*Standing(P,S.Heading));
+    }
+    void Refit(ATidePawn* P,UPoseableMeshComponent* Body)
+    {
+        FState& S=State(P);
+        if(S.Settled!=GFrameCounter||!Body)return;
+        TArray<FTransform> Now;Whole(Body,Now);
+        const auto& Right=S.Rig.Side[1];
+        const FVector Moved=Now[Right.Hand].GetTranslation()-S.Grasp[1].Wrist;
+        if(Moved.Size()<1e-3&&(Touching(S,Now,1)-S.Grasp[1].Touch).Size()<1e-3)return;
+        const FReferenceSkeleton& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+        for(int32 Side=0;Side<2;++Side)
+        {
+            const auto& Arm=S.Rig.Side[Side];const auto& G=S.Grasp[Side];
+            if(G.Own<=0)continue;
+            // The gun stays where it is aimed. A larger hand touches it at the same place, so its wrist stands further off.
+            const FTransform Hand=Now[Arm.Hand];
+            const FQuat Kept=Raw(SteamGun::Mix({Raw(Hand.GetRotation()),{}},{Raw(G.Turn),{}},G.Own).R);
+            const FVector Touch=Touching(S,Now,Side)-Hand.GetTranslation();
+            const FVector Goal=G.Touch-G.Turn.RotateVector(Hand.GetRotation().Inverse().RotateVector(Touch));
+            const V Shoulder=Raw(Now[Arm.Upper].GetTranslation()),Elbow=Raw(Now[Arm.Lower].GetTranslation()),Root=Raw(Hand.GetTranslation());
+            const FMend R=Mend(Shoulder,Elbow,Root,Root+(Raw(Goal)-Root)*G.Own);
+            // Only turns change, so the resized lengths and widths stay.
+            const FQuat Upper=Raw(Unit(R.Upper*Raw(Now[Arm.Upper].GetRotation()))),Lower=Raw(Unit(R.Lower*Raw(Now[Arm.Lower].GetRotation())));
+            const int32 Collar=Ref.GetParentIndex(Arm.Upper);
+            auto Set=[Body](int32 I,const FQuat& To,const FQuat& Up){Body->BoneSpaceTransforms[I].SetRotation(Up.Inverse()*To);};
+            Set(Arm.Upper,Upper,Now[Collar].GetRotation());Set(Arm.Lower,Lower,Upper);Set(Arm.Hand,Kept,Lower);
+        }
+        auto* Edge=S.Knife.Get();
+        if(!Edge||!Edge->IsVisible())return;
+        // The blade has no aim to keep. It goes with the hand, and lies against the larger palm.
+        const FTransform Hand=Now[Right.Hand];
+        const FVector Touch=Touching(S,Now,1)-Hand.GetTranslation();
+        const FVector Was=Hand.GetRotation().RotateVector(S.Grasp[1].Turn.Inverse().RotateVector(S.Grasp[1].Touch-S.Grasp[1].Wrist));
+        const FTransform Bare(Hand.GetRotation(),Hand.GetTranslation()+Touch-Was);
+        Edge->SetWorldTransform(FTransform(S.Tip)*Swap(Mirror(S.Rest[Right.Hand].Inverse()*Bare)*Hilted(Right.Limb,Handle))*Standing(P,S.Heading));
     }
 }
