@@ -1,0 +1,91 @@
+{
+ "endpoint": "google/nano-banana-3/edit",
+ "defaults": {
+  "resolution": "1K",
+  "output_format": "png",
+  "thinking_level": "medium",
+  "num_images": 1
+ },
+ "items": [
+  {
+   "id": "s6_hot_flats",
+   "aspect_ratio": "21:9",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s5_flats.webp"
+   ],
+   "prompt": "The attached picture is ours. Remake it with colour added and everything else the same hand: the same composition, the same huge dead charcoal and tar blacks covering at least half the board, the same broad gritty blade planes and scraped salt. Colour is a thing, never a tint or a glow: dry pigment powder was thrown on the board and pressed into the wet tar with the same steel blade, so each colour sits in thick, matt, broken-edged slabs beside the black, with salt and black grit breaking through. No gradients, no overall colour wash, no orange-and-teal film look, no light bloom, no thin accents. People are broken down further: faces and hands only a few blade planes each, no fine lines. Palette of a burnt, waterless city: saffron, scorched ochre, rust, dried vermilion and oxblood, straight from the furnace. The light itself is hot: where the salt was white, most lit planes are now saffron and ochre, turning to vermilion and oxblood where they meet the black. Only the two or three brightest planes stay bare salt. The sky above the flats stays tar black with one long torn slab of vermilion low on the horizon; the salt is bone with drifts of saffron and ochre; shadows of the walkers are oxblood. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_hot_night",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s5_night.webp"
+   ],
+   "prompt": "The attached picture is ours. Remake it with colour added and everything else the same hand: the same composition, the same huge dead charcoal and tar blacks covering at least half the board, the same broad gritty blade planes and scraped salt. Colour is a thing, never a tint or a glow: dry pigment powder was thrown on the board and pressed into the wet tar with the same steel blade, so each colour sits in thick, matt, broken-edged slabs beside the black, with salt and black grit breaking through. No gradients, no overall colour wash, no orange-and-teal film look, no light bloom, no thin accents. People are broken down further: faces and hands only a few blade planes each, no fine lines. Palette of a burnt, waterless city: saffron, scorched ochre, rust, dried vermilion and oxblood, straight from the furnace. The light itself is hot: where the salt was white, most lit planes are now saffron and ochre, turning to vermilion and oxblood where they meet the black. Only the two or three brightest planes stay bare salt. The doorway and its wedge of light are saffron, going to rust and oxblood at the edges of the wedge. The covered thing the men carry is wrapped in dull vermilion cloth, the strongest colour. The high window is saffron. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_hot_crowd",
+   "aspect_ratio": "3:2",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s5_crowd.webp"
+   ],
+   "prompt": "The attached picture is ours. Remake it with colour added and everything else the same hand: the same composition, the same huge dead charcoal and tar blacks covering at least half the board, the same broad gritty blade planes and scraped salt. Colour is a thing, never a tint or a glow: dry pigment powder was thrown on the board and pressed into the wet tar with the same steel blade, so each colour sits in thick, matt, broken-edged slabs beside the black, with salt and black grit breaking through. No gradients, no overall colour wash, no orange-and-teal film look, no light bloom, no thin accents. People are broken down further: faces and hands only a few blade planes each, no fine lines. Palette of a burnt, waterless city: saffron, scorched ochre, rust, dried vermilion and oxblood, straight from the furnace. The light itself is hot: where the salt was white, most lit planes are now saffron and ochre, turning to vermilion and oxblood where they meet the black. Only the two or three brightest planes stay bare salt. The hall is lit from above by an eclipse: dull vermilion light on every upturned face, saffron only on the single brightest cheek, the back rows oxblood shapes sinking into black. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_hot_iona",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is ours. Remake it with colour added and everything else the same hand: the same composition, the same huge dead charcoal and tar blacks covering at least half the board, the same broad gritty blade planes and scraped salt. Colour is a thing, never a tint or a glow: dry pigment powder was thrown on the board and pressed into the wet tar with the same steel blade, so each colour sits in thick, matt, broken-edged slabs beside the black, with salt and black grit breaking through. No gradients, no overall colour wash, no orange-and-teal film look, no light bloom, no thin accents. People are broken down further: faces and hands only a few blade planes each, no fine lines. Palette of a burnt, waterless city: saffron, scorched ochre, rust, dried vermilion and oxblood, straight from the furnace. The light itself is hot: where the salt was white, most lit planes are now saffron and ochre, turning to vermilion and oxblood where they meet the black. Only the two or three brightest planes stay bare salt. Her lit planes are ochre, rust and salt, the planes turning away are oxblood, the eyes are tar left alone. It must read as firelight and sun-ruined skin, never as wounds, paint or make-up. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_code_flats",
+   "aspect_ratio": "21:9",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s5_flats.webp"
+   ],
+   "prompt": "The attached picture is ours. Remake it with colour added and everything else the same hand: the same composition, the same huge dead charcoal and tar blacks covering at least half the board, the same broad gritty blade planes and scraped salt. Colour is a thing, never a tint or a glow: dry pigment powder was thrown on the board and pressed into the wet tar with the same steel blade, so each colour sits in thick, matt, broken-edged slabs beside the black, with salt and black grit breaking through. No gradients, no overall colour wash, no orange-and-teal film look, no light bloom, no thin accents. People are broken down further: faces and hands only a few blade planes each, no fine lines. Few colours, each large and sure of itself: the sky is one immense slab of dried vermilion dragged over the tar, black breaking through it; the ground stays bare salt; the slot of deep brine is black with a hard edge of cold blue-green verdigris. Nothing else has colour. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_code_machine",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s5_machine.webp"
+   ],
+   "prompt": "The attached picture is ours. Remake it with colour added and everything else the same hand: the same composition, the same huge dead charcoal and tar blacks covering at least half the board, the same broad gritty blade planes and scraped salt. Colour is a thing, never a tint or a glow: dry pigment powder was thrown on the board and pressed into the wet tar with the same steel blade, so each colour sits in thick, matt, broken-edged slabs beside the black, with salt and black grit breaking through. No gradients, no overall colour wash, no orange-and-teal film look, no light bloom, no thin accents. People are broken down further: faces and hands only a few blade planes each, no fine lines. Few colours, each large and sure of itself: the errand-runner's dead man's coat is oxblood and rust slabs; its porcelain stays salt white; its single lamp eye is a solid disc of saffron, lit, and throws one saffron plane onto the woman's forehead and working hands. The wall behind is black. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_code_clock",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s5_clock.webp"
+   ],
+   "prompt": "The attached picture is ours. Remake it with colour added and everything else the same hand: the same composition, the same huge dead charcoal and tar blacks covering at least half the board, the same broad gritty blade planes and scraped salt. Colour is a thing, never a tint or a glow: dry pigment powder was thrown on the board and pressed into the wet tar with the same steel blade, so each colour sits in thick, matt, broken-edged slabs beside the black, with salt and black grit breaking through. No gradients, no overall colour wash, no orange-and-teal film look, no light bloom, no thin accents. People are broken down further: faces and hands only a few blade planes each, no fine lines. Few colours, each large and sure of itself: the bellows is clearly leather, great soft oxblood and rust pleats like the ribs of an animal; the pendulum is dull brass gold; the one shaft of daylight is saffron; far up in the dark a few planes of cold verdigris. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_code_hands",
+   "aspect_ratio": "5:4",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s5_hands.webp"
+   ],
+   "prompt": "The attached picture is ours. Remake it with colour added and everything else the same hand: the same composition, the same huge dead charcoal and tar blacks covering at least half the board, the same broad gritty blade planes and scraped salt. Colour is a thing, never a tint or a glow: dry pigment powder was thrown on the board and pressed into the wet tar with the same steel blade, so each colour sits in thick, matt, broken-edged slabs beside the black, with salt and black grit breaking through. No gradients, no overall colour wash, no orange-and-teal film look, no light bloom, no thin accents. People are broken down further: faces and hands only a few blade planes each, no fine lines. Few colours, each large and sure of itself: the dyer's fingers are stained deep violet to the second knuckle, violet pigment ground into the skin; the lit planes of the hands are ochre and rust; the child's cuff is bare salt white; the thread is one line of vermilion. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_new_fish",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the hand: broad flat gritty blade planes of scraped salt and scorched brown cut out of dead charcoal black tar. Make a completely new picture with that hand, not her face. At least half the board stays unbroken black. Every person is a few blade pulls, no neat drawing, no outlines, no fine lines. Colour is dry pigment powder pressed into the wet tar with the same steel blade: thick, matt, broken-edged slabs beside the black, never a tint, a glow or a gradient. Two colours only besides black, salt and scorch: cold verdigris blue-green and a little rust. Subject: a riveted iron tank taller than a house, almost all black. Set in it is one thick round closed window, and behind the glass, inside the tank, floating in lit verdigris brine, hangs a pale blind fish as long as a man, seen side on, no eyes, two clear swollen sacs under its jaw. The window is the only light. Outside, small and low to one side, a worker in a rust-red rubber apron stands with one ear pressed flat to the iron, listening. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s6_new_market",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/850594f00c6b4713d649e53dfcd492814bde354d/s4_mono_face.webp"
+   ],
+   "prompt": "The attached picture is by the same maker and sets the hand: broad flat gritty blade planes of scraped salt and scorched brown cut out of dead charcoal black tar. Make a completely new picture with that hand, not her face. At least half the board stays unbroken black. Every person is a few blade pulls, no neat drawing, no outlines, no fine lines. Colour is dry pigment powder pressed into the wet tar with the same steel blade: thick, matt, broken-edged slabs beside the black, never a tint, a glow or a gradient. Colours: saffron, dried vermilion, scorched ochre, one small patch of deep violet. Subject: noon in a dry canal street used as a water market, seen from a low bridge. Torn cloth canopies stretch wall to wall overhead in huge slabs of saffron and vermilion, burning where the sun comes through; beneath them the street is black, crossed by a few hard blades of light in which people hold out tin cups to a brass measuring pump. Eight-storey walls rise black on both sides, windows only where the blade skipped. Edge to edge, no border, no text, no signature, an original style."
+  }
+ ]
+}
