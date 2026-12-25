@@ -23,7 +23,7 @@ def pose(m):
     for o,w in loose:o.matrix_world=Matrix(m[hd]@back)@w
 def mat(n,c):
     m=bpy.data.materials.new(n);m.use_nodes=True;b=m.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(*c,1);b.inputs['Roughness'].default_value=.9;return m
-D=stride/4;v,f,mi=[],[],[]
+D=(stride or 144.)/4;v,f,mi=[],[],[]
 for i in range(-14,14):
     for k in range(-16,16):
         n=len(v);x,y=i*42+(k%2)*21,k*D;v+=[(x,y,0),(x+41,y,0),(x+41,y+D-1,0),(x,y+D-1,0)];f.append((n,n+1,n+2,n+3));mi.append((i*7+(k%4)*5)%3)

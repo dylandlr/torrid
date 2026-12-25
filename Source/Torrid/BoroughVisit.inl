@@ -139,7 +139,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
 #if !UE_BUILD_SHIPPING
     RiggerGrounded=false;
 #endif
-    double Bob=Prefs[3]?0:.019*FMath::Sin(R.Walk*4.62);
+    double Bob=Prefs[3]?0:.019*FMath::Sin(R.Paces*2.*PI);
     // In world space the upper floors are instanced at the same reference.
     At=Anchor+Z(R.Floor<0?R.Here-R.Shift:R.In,1.64+Bob+(R.Floor<0?R.Ground:0.))*100.;
     Angle=R.Look; Fov=78+4*Prefs[1];
@@ -477,9 +477,11 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     D=D.GetClampedToMaxSize(1.).GetRotated(R.Look.Yaw);
     double Pace=Held(EKeys::LeftShift)||Held(EKeys::Gamepad_RightShoulder)?5.96:1.5;       // metres a second. People run from about 2, so no human walk fits a quicker one
     R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
-    int Before=FMath::FloorToInt(R.Walk/1.36);
+    const int Before=FMath::FloorToInt(R.Paces);const double Begun=R.Walk;
     R.Step(R.CamMove*Dt);
-    if(FMath::FloorToInt(R.Walk/1.36)!=Before)Sound->Cue(TEXT("Step"));
+    // A walk's step grows with the square root of the pace: .805 m at 1.5 m/s, half the walking clip's stride. The run keeps its 1.36 m.
+    R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
+    if(FMath::FloorToInt(R.Paces)!=Before)Sound->Cue(TEXT("Step"));
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
     return true;
 }
