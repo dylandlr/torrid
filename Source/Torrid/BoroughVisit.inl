@@ -70,8 +70,8 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
                     for(double Out=-1.;Clear&&Out<=3.6;Out+=.5)Clear=R.Allowed(At+Go*Far+Side*Out,false);
                     if(!Clear||(Far>=-.5&&Far<=27.5&&R.OnWalk(At+Go*Far)!=Kerb))break;
                 }
-                // Then the sun on the side the cameras are on: it stands at a yaw of 43 degrees.
-                const double Score=Far+3.*FMath::Cos(FMath::DegreesToRadians(K*15.-88.))-.03*(At-Mid).Size();
+                // Then the brighter side for the cameras. The first film headed 90 degrees and showed him from his dark side.
+                const double Score=Far+6.*FMath::Cos(FMath::DegreesToRadians(K*15.-270.))-.03*(At-Mid).Size();
                 if(Far>=27.&&Score>Best){Best=Score;From=At;Way=K*15.;}
             }
         }
