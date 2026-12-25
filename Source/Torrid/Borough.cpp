@@ -3,6 +3,7 @@
 #include "ThirdPersonView.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/MemoryReader.h"
+#include "VeySightCanvas.h"
 #if !UE_BUILD_SHIPPING
 #include "HAL/FileManager.h"
 #include "ImageCore.h"
@@ -1062,6 +1063,7 @@ struct FRun
 #include "CastRun.inl"
 #include "ExchangeRun.inl"
 #include "BoroughCameraTest.inl"
+#include "VesperFilm.inl"
 #endif
     void ClearRoom()
     {

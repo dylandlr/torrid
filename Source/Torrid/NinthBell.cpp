@@ -1,5 +1,6 @@
 #include "Tide.h"
 #include "VeyUI.h"
+#include "VeySightCanvas.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "SteamMove.h"
@@ -746,14 +747,29 @@ void ATideHUD::BellHUD()
         Trim.Brush(C-128,M+74,256,54,VeyUI::Red,-1);
         Text(P->bPad?TEXT("A    SLIP"):TEXT("SPACE    SLIP"),C,M+85,25,Ivory,3,.5f);
     }
-    const auto Mark=B.Hit?Scarlet:B.Focus>=0?Glass:Ivory;
-    for(int D:{-1,1})
+    VeySight::FInput Aim;
+    Aim.Focus=B.Focus>=0;
+    // The guns take aim by angle alone. A shot stops at the first wall, so look for one before the sight promises a hit.
+    if(B.Street && B.Focus>=0)
     {
-        Line(C+7*D,M,C+16*D,M,Mark,2);
-        Line(C,M+7*D,C,M+16*D,Mark,2);
-        if(B.Hit)for(int E:{-1,1})Line(C+9*D,M+9*E,C+19*D,M+19*E,Ivory,2);
+        static uint64 Looked=0;static int32 Mark=-1;static bool Hidden=false;
+        if(Mark!=B.Focus || GFrameCounter>=Looked+4)
+        {
+            FVector Spot,Face;
+            Looked=GFrameCounter;Mark=B.Focus;Hidden=P->ShotWall(P->Position,B.Cicadas[Mark].At,Spot,Face);
+        }
+        Aim.Focus=!Hidden;
     }
-    Jewel(C,M,2,Mark,true);
+    Aim.Held=B.Weapon==SteamGun::RotarySlot?VeySight::EHeld::Capstan:B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
+    if(SteamGun::Loads(B.Weapon))
+    {
+        const auto& Kit=SteamGun::Kit(B.Weapon);
+        Aim.Ammo=double(B.Weapon?B.Drum:B.Clip)/Kit.Shots;
+        Aim.Reload=B.Load>0&&!Kit.Dry(B.Load)?FMath::Max(0.,1-B.Load/Kit.LoadSeconds()):-1;
+        Aim.Dry=Kit.Dry(B.Load)?1:0; // the wait between an empty trigger and the reload
+    }
+    Aim.Shot=B.Shot;Aim.Hit=B.Hit;Aim.Kills=B.Kills;
+    VeySight::Show(Canvas,PlayerOwner,Unit,C,M,Aim);
     Text(Names[B.Weapon],W-54,H-123,41,Ivory,2,1);
     for(int K=0;K<5;++K)if(!B.Street || SteamGun::Loads(K))Jewel(W-57-(4-K)*(B.Street?5:19),H-64,5,B.Weapon==K?Glass:Brass,B.Weapon==K);
     const bool Loads=SteamGun::Loads(B.Weapon);
