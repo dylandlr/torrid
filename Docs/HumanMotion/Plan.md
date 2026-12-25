@@ -111,7 +111,7 @@ so a real first and last step does need code, in files that belong to Oakum's ow
 calm, 6.8 s, hips move 4 cm (CMU 82_08), and shifting weight, 14 s, hips move 14 cm (CMU 77_02). Nodding opens his collar, so nods
 and tilts are held to about 4 degrees; a sliver of throat still shows when he looks to his left.
 
-**Setting off and stopping, written** (`Source/Torrid/SettleSteps.h`, in the game behind `-SettleSteps`, off by default, seen from outside only; run by `settle_steps.py` with the
+**Setting off and stopping, written** (`Source/Torrid/SettleSteps.h`, in the game by default, seen from outside only, `-LegacySteps` keeps the old way; run by `settle_steps.py` with the
 game's own formulas, 24 starts and 24 stops spread over the stride). A boot on the ground is held where it is; it leaves the ground
 when the walk lifts it, or to be placed where he can stand. The body trails the game's position by at most 17 cm, and comes to rest up to 12 cm ahead of it, over the boot in front, so the other closes up beside it.
 He ends with his boots at most 8.5 cm off their standing places in 24 stops.
@@ -134,7 +134,8 @@ stopping at full running speed dragged a leg past its reach. On a
 hips a little more than without it (3.4 against 2.7), stopping on one less. With and without it the edge of a kerb can cut into a boot by
 up to 14 cm. Built in Unreal without errors and filmed on 25 December: the lower boot
 slips 0.5 cm at set-off (34.5 without) and 1.2 cm at the stop (20.3 without), as measured by the main character's thread. That film
-ended one stop with a boot 16 cm ahead of the other; the closing-up above is the cure and has not been filmed.
+ended one stop with a boot 16 cm ahead of the other; the closing-up above is the cure, filmed the same day:
+his boots end about 4.5 cm apart after the walk and 9 cm after the long stand (17 before).
 
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This

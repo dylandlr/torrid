@@ -161,10 +161,10 @@ struct FRigger
     FVector LastFoot=FVector::ZeroVector;
     double Phase=0.,Time=0.,Move=0.,Run=0.,Heading=0.,WalkLength=0.,RunLength=0.;
     bool Located=false;
-    // -SettleSteps: he sets off, stops and turns with real steps (SettleSteps.h). Seen from outside only; off by default.
+    // He sets off, stops and turns with real steps (SettleSteps.h). Seen from outside only. The default; -LegacySteps keeps the old way.
     FSettleSteps Settle;
     bool Stepping=false,Stepped=false;
-    const bool WantSteps=FParse::Param(FCommandLine::Get(),TEXT("SettleSteps"));
+    const bool WantSteps=!FParse::Param(FCommandLine::Get(),TEXT("LegacySteps"));
     int Frame=-80;
 #include "PaceMeter.inl"
     uint32 Seen=0;
