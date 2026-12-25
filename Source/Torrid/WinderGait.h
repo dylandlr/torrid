@@ -2,7 +2,7 @@
 
 #include <math.h>
 
-// How a Dryhand walks: one shaft, cams and an escapement. Nothing here eases, leads, follows through or counter-swings,
+// How a Dryhand walks: one shaft, cams and an escapement. Nothing here leads, follows through or counter-swings,
 // because those are what make a walk look alive (Docs/HumanMotion/Book.md). It is a pure function of the phase, so a
 // Dryhand that runs down slows through the same poses, and every step is the same as the last.
 // Plain arithmetic with no engine types: Tools/human_motion/dryhand.py films and scores this same file.
@@ -28,11 +28,12 @@ namespace WinderGait
         const double X=Part(A*N)/N,Last=Click(1./N);
         return (Click(X)+(1.-Last)*X*N)/N-X;
     }
-    // Two stops, one for each leg. It is thrown over as a foot strikes, and held there.
+    // The weight goes over on a crank, not a trip: thrown at the strike it read as a jerk to the side. It crosses the
+    // middle as a foot lands and dwells over the leg that carries, and it never rebounds.
     inline double Rocker(double A)
     {
-        const double X=Part(A),L=Click(.5),K=X<.5?Click(X)/L:1.-Click(X-.5)/L;
-        return 2.*K-1.;                    // 1 while the right leg carries, -1 while the left does
+        const double P=2.*3.14159265358979323846*Part(A);
+        return 1.125*(sin(P)+sin(3.*P)/9.);// 1 while the right leg carries, -1 while the left does
     }
     // A cam cut with straight flanks: even speed there, even speed back, and a corner at each end.
     inline double Cam(double A){const double X=Part(A);return X<.5?1.-4.*X:4.*X-3.;}
@@ -42,7 +43,7 @@ namespace WinderGait
     {
         const double R=Rocker(A);
         // Hips and shoulders are one casting: they turn together, with the leg that swings.
-        return {Lurch*Stride*(Wheel(A,2*Teeth)-.018),2.7*R,-Low-1.2*Click(.5*Part(2.*A))*(1.-Part(2.*A)),-1.2,4.6*R,2.4*R};
+        return {Lurch*Stride*(Wheel(A,2*Teeth)-.018),1.9*R,-Low-1.2*Click(.5*Part(2.*A))*(1.-Part(2.*A)),-1.2,4.6*R,1.5*R};
     }
     struct FSole{double Across,Lift;};     // 0 at the last print, 1 at the next
     inline FSole Sole(double U)
