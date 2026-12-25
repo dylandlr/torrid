@@ -124,7 +124,7 @@ static void Flow()
     // The seed. While both hands have it, it is in one place for both, and it is in one hand only before and after.
     const auto At=[](const FPlace& A,const double(&In)[3]){double E[3];A.Q.Rotate(In,E);FPlace P;for(int K=0;K<3;++K)P.P[K]=A.P[K]+E[K];return P;};
     const auto Off=[&](double T){return Gap(At(FSeed::Left(T),FSeed::InLeft),At(FSeed::Right(T),FSeed::InRight));};
-    for(double T=FSeed::Touch+.02;T<FSeed::Free+.03;T+=.01)CHECK(Off(T)<.35);
+    for(double T=FSeed::Touch;T<FSeed::Free+.05;T+=.01)if(FSeed::Taken(T)>.1&&FSeed::Taken(T)<.9)CHECK(Off(T)<.45);
     CHECK(Off(.6)>2&&Off(FSeed::Free+.3)>4);
     CHECK(FSeed::Taken(FSeed::Touch-.03)==0&&FSeed::Taken(FSeed::Free+.05)==1);
     double Fast[2]={},Bends=0;
@@ -735,7 +735,7 @@ int main()
     CHECK(Apart(Prop.TransformPosition(Seen(Ref.Rest,Knuckle[0])),Seen(Pose,Knuckle[0]))<1e-5);
     CHECK(Apart(Seen(Pose,Tip[0]),Seen(Ref.Rest,Tip[0]))>1);
     // The seed goes with the bones: in the left palm, then in both hands at once, then in the right one's fingers.
-    for(double T:{.5,.95,1.02,1.6})
+    for(double T:{.5,.95,1.03,1.6})
     {
         ViewHands::FView M;M.In.Still=true;ViewHands::FWalk Quiet;Quiet.Dt=1/60.;
         for(int I=0;I<60;++I){M.Play(ViewHands::Seed,T,ViewHands::FSeed::End);M.Step(Quiet);M.Play(ViewHands::Seed,T,ViewHands::FSeed::End);M.Hands(1/60.);}

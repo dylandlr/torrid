@@ -51,8 +51,8 @@ The run builds up over four tenths of a second. The eye moves 1.7 cm.
 |---|---|---|---|
 | 0 to .3 | comes up half on its side, loosely closed round the seed | starts out, wrist first | goes to the seed |
 | .3 to .7 | rolls open from the little finger to the index | turns over on the way; thumb and index open to two thirds of their reach | |
-| .7 to 1.01 | gives a little as it is touched | comes down on the seed from above the palm, slowly; thumb there first, then the index; holds before it lifts | nods |
-| 1.01 to 1.7 | springs up, loosens, half closes and goes | lifts the seed in an arc and turns its flat side to the eye; thumb and index rub it once | comes up with it |
+| .7 to .98 | gives a little as it is touched | comes down on the seed from above the palm, slowly; thumb there first, then the index; holds before it lifts | nods |
+| .98 to 1.7 | springs up, loosens, half closes and goes | lifts the seed in an arc and turns its flat side to the eye; thumb and index rub it once | comes up with it |
 | 1.7 to 2.3 | out of the picture | takes the seed away, down to the right | |
 
 The clip gives only the seed's size (`FSeed::Key`). Every finger joint has whole poses of its own (`FSeed::Whole`), so the empty fist and the clip leave
@@ -150,9 +150,13 @@ behind it, ring and little finger following. The left fingers open wider while t
 
 | Preview in Blender | |
 |---|---|
-| Fastest, left and right hand | 54 and 88 cm/s |
+| Fastest, left and right hand | 63 and 88 cm/s |
 | Fastest joint | 267 degrees a second |
-| Seed between palm and fingers while both have it | in one place within .3 cm |
-| Deepest that one hand goes into the other | .32 cm for a tenth of a second, .15 cm after .90 s |
+| Seed between palm and fingers while both have it | in one place within .4 cm |
+| Deepest that one hand goes into the other | .32 cm for a tenth of a second, .14 cm from .90 s, clear from 1.0 s |
+
+**The item is hidden for .40 s while it is taken**, behind the hand that takes it; .50 s in the first version. A search over the way the hand comes, its lean
+about the line between the pads, the place on the palm or the fingers and how far the left fingers bend found no grip at the rim that hides less than two
+thirds of it. Grips that show it pinch its flat sides or put one hand into the other. So it is lifted sooner and turned to the eye faster instead.
 
 **Known.** The wrists would have to turn further than they can (1.6 times the limit) while the left hand is at the lower edge of the picture. Not yet built in Unreal.

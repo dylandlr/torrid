@@ -161,7 +161,7 @@ namespace ViewHands
     // The poses are whole, like Fist: nothing of the clip is left in them. Fitted on the skin by Tools/fit_pinch.py.
     struct FSeed
     {
-        static constexpr double Key=.85,Shown=.14,Touch=.9,Free=1.01,End=2.3; // Key: where the clip is read for the seed's size. Free: it leaves the palm
+        static constexpr double Key=.85,Shown=.14,Touch=.9,Free=.98,End=2.3; // Key: where the clip is read for the seed's size. Free: it leaves the palm
         enum EPose{Shut,Cup,Loose,Open,Pinch};
         static FJointPose Whole(EPose Which,int Digit,int Joint)
         {
@@ -214,7 +214,7 @@ namespace ViewHands
         static FPlace Left(double T)
         {
             static constexpr double Palm[3]={-.44,.02,.9};
-            const double Dip=Swell(T,-.04,.1,.3),Far=1-Smooth(T,.02,.5,.9),Over=Swell(T,.28,.46,.78),Meet=Smooth(T,.4,.86),Leave=Smooth(T,Free+.12,Free+.8),Give=-.55*Press(T)+.45*Swell(T,Free,Free+.13,Free+.45);
+            const double Dip=Swell(T,-.04,.1,.3),Far=1-Smooth(T,.02,.5,.9),Over=Swell(T,.28,.46,.78),Meet=Smooth(T,.4,.86),Leave=Smooth(T,Free,Free+.6),Give=-.55*Press(T)+.45*Swell(T,Free,Free+.13,Free+.45);
             FPlace A;
             A.P[0]=31-3*Far-.6*Dip-7*Leave;A.P[1]=-6.5-2*Far+.9*Meet-7*Leave;A.P[2]=-11-3*Far-1.5*Dip+.7*Over+.4*Meet-17*Leave;
             for(int K=0;K<3;++K)A.P[K]+=Palm[K]*Give;
@@ -229,7 +229,7 @@ namespace ViewHands
             double At[3];Now.Q.Rotate(InLeft,At);for(int K=0;K<3;++K)At[K]+=Now.P[K];
             double Was[3];L.Q.Rotate(InLeft,Was);for(int K=0;K<3;++K)Was[K]+=L.P[K];
             const double Go=Smooth(T,.22,Touch,.8),Far=1-Go,High=1-Smooth(T,.6,Touch+.05,1.05),Out=Smooth(T,.3,.7);
-            const double Up=Smooth(T,Free-.03,Free+.5,.85),Leave=Smooth(T,1.68,2.28,1.15),Ready=Swell(T,1.5,1.68,1.95);
+            const double Up=Smooth(T,Free-.05,Free+.4,.8),Leave=Smooth(T,1.68,2.28,1.15),Ready=Swell(T,1.5,1.68,1.95);
             // Where the seed is in the fingers: in the palm, then near the eye, then gone below the picture.
             static constexpr double Look[3]={28.5,-1.5,-3.6},Gone[3]={21,11,-24};
             double Seed[3];
@@ -238,7 +238,7 @@ namespace ViewHands
             for(int K=0;K<3;++K)Seed[K]=Mix(Mix(Was[K],Look[K],Up),Gone[K],Leave)+Way[K];
             Seed[2]+=1.1*Swell(T,Free,Free+.36,Free+.75)+.5*Ready;Seed[0]-=1.*Swell(T,Free+.05,Free+.3,Free+.7);
             // The wrist leads: it arrives half turned and turns over on the way. Lifted, the forearm turns the seed's flat side to the eye.
-            const double Round=Smooth(T,Free,Free+.56,.9),Again=Swell(T,Free+.36,Free+.6,1.72);
+            const double Round=Smooth(T,Free-.01,Free+.4,.95),Again=Swell(T,Free+.36,Free+.6,1.72);
             const FTurn Held=L.Q*Rel;double Ahead[3];const double Open[3]={1,0,0};Held.Rotate(Open,Ahead);
             const double Sup=-(118*Round+9*Again-70*Leave)+38*(1-Smooth(T,.3,Touch-.04))*-1;
             const double About[3]={Ahead[0]*Sup,Ahead[1]*Sup,Ahead[2]*Sup};
