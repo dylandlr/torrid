@@ -28,7 +28,7 @@
         static const TArray<FCue> Swords={{EKeys::CapsLock,1.5,1.55},{EKeys::CapsLock,2.7,2.75},{EKeys::Right,TurnAt,TurnAt+.3},{EKeys::W,4.5,9.},{EKeys::LeftShift,6.,8.2},{EKeys::H,9.8,9.85}};
         // -ViewCalm: the blade is put away. Standing, running and walking back, each ahead and straight down, then out and away again while looking down, and the seed.
         static const bool Calm=FParse::Param(FCommandLine::Get(),TEXT("ViewCalm"));
-        static const TArray<FCue> Peace={{EKeys::CapsLock,1.,1.05},{EKeys::Down,2.6,3.8},{EKeys::Up,5.4,6.4},
+        static const TArray<FCue> Peace={{EKeys::CapsLock,1.,1.05},{EKeys::Down,2.6,3.8},{EKeys::Up,5.4,6.4},{EKeys::Right,TurnAt+2.8,TurnAt+3.1},
             {EKeys::W,7.,10.6},{EKeys::LeftShift,7.05,10.6},{EKeys::Down,8.,9.2},{EKeys::Up,9.8,10.8},{EKeys::Right,11.,12.875},
             {EKeys::W,13.2,18.},{EKeys::Down,14.4,15.6},{EKeys::Up,16.6,17.6},{EKeys::Down,18.4,19.6},{EKeys::CapsLock,20.,20.05},{EKeys::CapsLock,21.4,21.45},
             {EKeys::Up,22.8,23.8},{EKeys::H,24.4,24.45}};
