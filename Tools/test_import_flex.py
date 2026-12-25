@@ -19,7 +19,7 @@ def value(n,see,vertex=False):
     """What a node gives at a point: a small stand-in for the shader, which also refuses what only the other half of it can do."""
     k=n.path;g=lambda pin:value(n.pins[pin],see,vertex or k=='VertexInterpolator')
     assert vertex or k!='PreSkinnedPosition','Only the vertex shader knows the place at rest'
-    if k in('Skin','PreSkinnedPosition'):return see[k]
+    if k in('Skin','Glow','PreSkinnedPosition'):return see[k]
     if k=='TextureSample':assert not vertex and n.props['sampler_type']=='masks' and n.props['texture'].path==RELIEF;return see[k]
     if k=='ScalarParameter':return see.get(n.props['parameter_name'],n.props['default_value'])
     if k in('VectorParameter','Constant3Vector'):return np.array(see.get(n.props.get('parameter_name'),n.props.get('default_value',n.props.get('constant')))[:3],float)
@@ -36,15 +36,16 @@ def run(assets,command='',bones=79,skeleton=None,faulty=()):
             assert materials.DEST=='/ThenarHands/Flex' and (materials.ART/name).exists();p=materials.DEST+'/'+name[:-4]
             did['built'].append(p);return assets.setdefault(p,Texture2D(p,compression_settings=kind,srgb=True))
         materials.texture=texture
-        def copy(a,b):did['built'].append(b);old=assets[a];assets[b]=Material(b,**{**old.props,'colour':old.props.get('colour') or Node('Skin')});return assets[b]
+        def copy(a,b):did['built'].append(b);old=assets[a];assets[b]=Material(b,**{**old.props,'colour':old.props.get('colour') or Node('Skin'),'glow':old.props.get('glow') or Node('Glow')});return assets[b]
         assets.setdefault(SKIN,assets[HAND].props['materials'][0].props['material_interface'] if HAND in assets else None);ED.duplicate_asset.side_effect=copy
         def create(skin,kind,x,y):assert skin.path==CREASED,'The plain skin must stay as it is';return Node(kind[len('MaterialExpression'):])
         for k in('PreSkinnedPosition','VectorParameter','ScalarParameter','DotProduct','Saturate','LinearInterpolate','Multiply','VertexInterpolator','TextureSample','ComponentMask','Constant3Vector'):setattr(ue,'MaterialExpression'+k,'MaterialExpression'+k)
         GRAPH.create_material_expression.side_effect=create
-        def wire(a,b,pin='',output=''):assert pin in PINS.get(b.path,('',)),(b.path,pin);assert output==('RGB' if a.path=='Skin' else ''),'The colour comes from a pin of its own';b.pins[pin]=a
+        def wire(a,b,pin='',output=''):assert pin in PINS.get(b.path,('',)),(b.path,pin);assert output==('RGB' if a.path in('Skin','Glow') else ''),'The colour comes from a pin of its own';b.pins[pin]=a
         materials.wire=wire
-        def connect(n,out,prop):did['skin'].props['colour']=n;return True
-        def under(skin,prop):did['skin']=skin;return skin.props['colour']
+        def part(prop):return {materials.MP.MP_BASE_COLOR:'colour',materials.MP.MP_SUBSURFACE_COLOR:'glow'}[prop]
+        def connect(n,out,prop):did['skin'].props[part(prop)]=n;return True
+        def under(skin,prop):did['skin']=skin;return skin.props[part(prop)]
         GRAPH.connect_material_property.side_effect=connect;GRAPH.get_material_property_input_node.side_effect=under;GRAPH.get_material_property_input_node_output_name.side_effect=lambda skin,prop:'RGB'
         GRAPH.recompile_material.side_effect=lambda m:list(faulty);GRAPH.get_material_used_textures.side_effect=lambda m:[assets[RELIEF]] if m.path==CREASED else []
         GRAPH.has_material_usage.side_effect=lambda m,u:m.props['morphs']
@@ -93,12 +94,14 @@ if __name__=='__main__':
         picture.write_bytes(b'folds');did,error=run(a);assert not error and not did['imported'] and did['saved']==[RELIEF,CREASED,BONE,OUT] and look(a)==CREASED,(error,did)
         assert a[HAND].props['materials'][0].props['material_interface'].path==SKIN and 'colour' not in a[SKIN].props and not a[RELIEF].props['srgb'] and any('skin folds' in str(x) for x in did['log'])
         # Each hand's folds follow its own fist, whichever way an importer turned the hands. An open hand keeps its colour.
-        end=a[CREASED].props['colour'];deep=np.array((.42,.10,.07));rng=np.random.default_rng(1)
+        end,glow=(a[CREASED].props[k] for k in('colour','glow'));deep=np.array((.42,.10,.07));rng=np.random.default_rng(1)
         for _ in range(40):
             way=rng.normal(size=3);way/=np.linalg.norm(way);turn=np.linalg.svd(way[None])[2][1:];right=rng.random()<.5
             under,fold=rng.random((2,3));L,Q=rng.random(2);D=rng.uniform(.5,3)
             see=dict(Skin=under,TextureSample=fold,PreSkinnedPosition=way*rng.uniform(5,30)*(1 if right else -1)+rng.uniform(-60,60,2)@turn,FoldAxis=way,FoldLeft=L,FoldRight=Q,FoldDepth=D)
             want=under*(1+(deep-1)*min(1,fold[0]*D*(Q if right else L)));assert np.abs(value(end,see)-want).max()<1e-9
+            cast=rng.random(3);tinted={**see,'SkinTint':cast,'Glow':under[::-1]};assert np.abs(value(end,tinted)-want*cast).max()<1e-9 and np.abs(value(glow,tinted)-under[::-1]*cast).max()<1e-9,'The tint has to turn both colours'
+            assert np.abs(value(glow,{**see,'Glow':under})-under).max()<1e-12,'Without the game code the skin keeps its colour'
             see.update(FoldLeft=0,FoldRight=0);assert np.abs(value(end,see)-under).max()<1e-12,'An open hand shows no folds'
         assert np.abs(value(end,dict(Skin=under,TextureSample=fold,PreSkinnedPosition=way*20))-under).max()<1e-12,'Without the game code there are none either'
         for flag in('','-CheckFlex'):

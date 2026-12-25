@@ -69,7 +69,14 @@ def folds(plain):
     kept=node('LinearInterpolate',-600,900,{'A':node('Constant3Vector',-850,800,constant=ue.LinearColor(1.,1.,1.,1.)),'B':node('Constant3Vector',-850,900,constant=ue.LinearColor(*DEEP,1.)),
         'Alpha':node('Saturate',-750,1100,{'':node('Multiply',-900,1100,{'A':fold,'B':share})})})
     done=node('Multiply',-300,900,{'B':kept});wire(under,done,'A',pin)
-    if not GRAPH.connect_material_property(done,'',MP.MP_BASE_COLOR) or GRAPH.get_material_property_input_node(skin,MP.MP_BASE_COLOR)!=done:raise RuntimeError('Cannot wire the folds')
+    # SkinTint turns the whole skin's colour, the light that comes through it too. It is white until the game says otherwise: -SkinBlue in FlexHand.inl.
+    tint=node('VectorParameter',-600,1300,parameter_name='SkinTint',default_value=ue.LinearColor(1.,1.,1.,1.))
+    def through(source,out,prop,y):
+        end=node('Multiply',-100,y,{'B':tint});wire(source,end,'A',out)
+        if not GRAPH.connect_material_property(end,'',prop) or GRAPH.get_material_property_input_node(skin,prop)!=end:raise RuntimeError('Cannot wire the skin colour')
+    glow=GRAPH.get_material_property_input_node(skin,MP.MP_SUBSURFACE_COLOR);way=GRAPH.get_material_property_input_node_output_name(skin,MP.MP_SUBSURFACE_COLOR)
+    through(done,'',MP.MP_BASE_COLOR,900)
+    if glow:through(glow,way,MP.MP_SUBSURFACE_COLOR,1100)
     props(skin,two_sided=False)                       # the last change after the graph, so that the editor takes in the new parameters
     ED.set_metadata_tag(skin,'TorridPng',stamp);save(skin)
     return skin

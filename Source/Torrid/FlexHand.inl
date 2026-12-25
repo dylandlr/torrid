@@ -180,7 +180,13 @@ struct FFlexWear
         if(Surface&&Surface->GetName()==TEXT("M_ThenarFolds"))
         {
             Creased=Skin->CreateDynamicMaterialInstance(0);
-            if(Creased.IsValid())Creased->SetVectorParameterValue(TEXT("FoldAxis"),Bones.Across());
+            if(Creased.IsValid())
+            {
+                Creased->SetVectorParameterValue(TEXT("FoldAxis"),Bones.Across());
+                // -SkinBlue=0.72 takes blue out of the skin, which looks purple where only the sky lights it. For comparing; without it nothing changes.
+                float Blue=1.f;
+                if(FParse::Value(FCommandLine::Get(),TEXT("SkinBlue="),Blue))Creased->SetVectorParameterValue(TEXT("SkinTint"),FLinearColor(1.f,1.f,FMath::Clamp(Blue,.4f,1.2f)));
+            }
         }
         UE_LOG(LogTemp,Display,TEXT("FLEX hands on %d bones%s"),Mesh->GetRefSkeleton().GetNum(),Creased.IsValid()?TEXT(", with skin folds"):TEXT(""));
     }
