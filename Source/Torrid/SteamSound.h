@@ -89,7 +89,7 @@ namespace SteamSound
                 Work.Stop();Shots.Begin(V.Fire,0);
             }
             Shots.Step(Shot,Play);
-            const bool Loading=Load>0,Dry=Load>Kit.LoadSeconds();
+            const bool Loading=Load>0,Dry=Kit.Dry(Load);
             const double T=Dry?Kit.LoadSeconds()+Kit.ClickSeconds-Load:SteamGun::ClipTime(Kit,Load);
             if(!Loading && Busy && !Filled)Halt(To,false); // drank, or took another weapon, halfway
             if(Loading && (!Busy || Dry!=Clicked))

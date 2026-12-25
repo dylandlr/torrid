@@ -339,7 +339,7 @@ namespace SteamPistol
                     Move[Side*PerSide+ArmParts+I]=Flip(A.Hand*(Side?LeftFinger(Kit,I,Load):Mix(Kit.Grip.Fingers[I],Kit.Press.Fingers[I],Press)));
             }
             // No reload, no left arm: park it behind the eye.
-            if(Load<=0 || Load>Kit.LoadSeconds())
+            if(Load<=0 || Kit.Dry(Load))
                 for(int32 I=0;I<PerSide;++I)Move[PerSide+I]=FTransform(FVector(-120,0,-80));
             const FTransform Out(Facing),In=Out.Inverse();
             const auto& Ref=C->GetSkinnedAsset()->GetRefSkeleton();
@@ -388,7 +388,7 @@ namespace SteamPistol
             }
             if(!On){Follow();return false;}
             const double Load=B.Load,Seconds=ClipTime(Kit,Load);
-            const bool Dry=Load>Kit.LoadSeconds();
+            const bool Dry=Kit.Dry(Load);
             const int32 Used=Kit.Shots-Rounds;
             double Press=0;
             if(Dry)
