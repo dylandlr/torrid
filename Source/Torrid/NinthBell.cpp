@@ -512,8 +512,8 @@ void ATideHUD::BellHUD()
         Text(P->bPad?TEXT("A    SLIP"):TEXT("SPACE    SLIP"),C,M+85,25,Ivory,3,.5f);
     }
     VeySight::FInput Aim;
-    Aim.Held=B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
     Aim.Focus=B.Focus>=0;
+    Aim.Held=B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
     Aim.Shot=B.Shot;Aim.Hit=B.Hit;Aim.Kills=B.Kills;
     VeySight::Show(Canvas,PlayerOwner,Unit,C,M,Aim);
     Text(Names[B.Weapon],W-54,H-123,41,Ivory,2,1);

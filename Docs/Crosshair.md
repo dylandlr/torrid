@@ -42,7 +42,7 @@ the same at any frame rate. A reaction starts when one of the game's countdowns 
 
 ## With the steam guns (PR 24, and PR 29 on top of it)
 
-Main has no ammunition yet, so there the glass is always full. Where PR 24's `BellHUD` draws the old cross, keep this branch's block and set:
+Main has no ammunition yet, so there the glass is always full. Where PR 24's `BellHUD` draws the old cross, keep this branch's block and put this in place of its `Aim.Held` line, after `Aim.Focus`:
 
 ```cpp
 // The guns take aim by angle alone. A shot stops at the first wall, so look for one before the sight promises a hit.
