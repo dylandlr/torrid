@@ -9,6 +9,7 @@
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "RenderUtils.h"
 #include "VeySight.h"
 
 namespace VeySight
@@ -62,13 +63,18 @@ namespace VeySight
             T.V0_Color=Colour(A);T.V1_Color=Colour(B);T.V2_Color=Colour(C);
             Tris.Add(T);
         });
-        if(Tris.Num())Canvas->K2_DrawTriangle(nullptr,MoveTemp(Tris));
+        if(Tris.Num())
+        {
+            FCanvasTriangleItem Item(Tris,GWhiteTexture);
+            Item.BlendMode=SE_BLEND_Translucent; // the soft edges are in the corners' alpha
+            Canvas->DrawItem(Item);
+        }
         if(Clock>=Changed&&Clock-Changed<1.6&&GEngine)
         {
             const TCHAR* Names[]={TEXT("The Last Drop"),TEXT("Still Water"),TEXT("Mended")};
-            FCanvasTextItem Item(FVector2D(CX*Unit,(CY+70)*Unit),FText::FromString(Names[int32(Design)]),GEngine->GetMediumFont(),FLinearColor::White);
-            Item.bCentreX=true;Item.EnableShadow(FLinearColor::Black);
-            Canvas->DrawItem(Item);
+            FCanvasTextItem Name(FVector2D(CX*Unit,(CY+70)*Unit),FText::FromString(Names[int32(Design)]),GEngine->GetMediumFont(),FLinearColor::White);
+            Name.bCentreX=true;Name.EnableShadow(FLinearColor::Black);
+            Canvas->DrawItem(Name);
         }
     }
 }
