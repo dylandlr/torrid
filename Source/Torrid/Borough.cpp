@@ -17,6 +17,7 @@ extern int32 GPlaySpeedBurst;
 extern bool GPlaySpeedReturn;
 #endif
 #include "UObject/StrongObjectPtr.h"
+#include "Engine/Engine.h"
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
@@ -1129,6 +1130,18 @@ struct FRun
         }
         HalfBuilt.Reset();
     }
+    double QuietUntil=0.,QuietSince=0.;
+    // The engine cleans up memory about once a minute, in one frame. Keep that off the frames that build a block and the
+    // half second after its swap, but never put it off for more than 5 seconds on end. -NoQuietSwap leaves it alone.
+    void HoldCleanUp()
+    {
+        static const bool Hold=!FParse::Param(FCommandLine::Get(),TEXT("NoQuietSwap"));
+        const double Now=FPlatformTime::Seconds();
+        if(HalfBuilt)QuietUntil=Now+.5;
+        if(Now>=QuietUntil){QuietSince=0.;return;}
+        if(QuietSince<=0.)QuietSince=Now;
+        if(Hold && GEngine && Now-QuietSince<5.)GEngine->DelayGarbageCollection();
+    }
     // One share of the block on its way in, or all that is left of it once it is near or AtOnce.
     void CarryOn(bool AtOnce)
     {
@@ -1156,6 +1169,10 @@ struct FRun
                     ++Generated;
 #if !UE_BUILD_SHIPPING
                     if(Clocks)GPlaySpeedBurst=8;
+                    if(Clocks)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED swap at %.3f"),FPlatformTime::Seconds());
+                    // +clean in PlaySpeed.py: ask for a memory clean-up right at the swap, the worst moment for it.
+                    static const bool Clean=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedClean"));
+                    if(Clean && GEngine)GEngine->ForceGarbageCollection(false);
 #endif
                 }
             }
@@ -1196,6 +1213,7 @@ struct FRun
 #endif
     void Stream(bool Instant)
     {
+        HoldCleanUp();
         CarryOn(Instant);
 #if !UE_BUILD_SHIPPING
         ShelfCheck();

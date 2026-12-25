@@ -2,7 +2,7 @@
 
 python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum,oakum,now] [--check]
 A run may add one trial setting. now+nospread builds each detailed city block in one frame instead of in steps;
-now+nostock puts shop shelves back in the block's own mesh; now+nospread+nostock does both, as the game did before; +shots takes pictures on the route into the run's Game folder and is not a timing; now+one builds one city block a frame instead of two. Compare now,now+nospread,now+nospread,now.
+now+nostock puts shop shelves back in the block's own mesh; now+nospread+nostock does both, as the game did before; +clean asks for a memory clean-up at each block swap, and +noquiet lets it happen there; +shots takes pictures on the route into the run's Game folder and is not a timing; now+one builds one city block a frame instead of two. Compare now,now+nospread,now+nospread,now.
 Each run opens on the title page, enters the city with M and walks the same 60 second route (Source/Torrid/PlaySpeed.inl)
 at 1600x900, without captures or sound. Only the outfit's options differ. After the timed part it leaves the city, enters it
 again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
@@ -14,7 +14,7 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'shots':['-PlaySpeedShots']}
+TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'clean':['-PlaySpeedClean'],'noquiet':['-NoQuietSwap'],'shots':['-PlaySpeedShots']}
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]
@@ -59,6 +59,7 @@ def read(name,folder,code,busy):
     out['blocks']={f'lod{k}':dict(built=len(v),average_ms=round(statistics.fmean(v),2),worst_ms=max(v)) for k in (0,1,2) if (v:=[b[5] for b in built if b[2]==k])}
     parts='retire shape sections register parts'.split()
     out['slow_blocks']=[dict(zip(['lod','away','triangles','ms']+parts+['lights','exhibits'],map(float,m))) for m in re.findall(r'PLAYSPEED block -?\d+ -?\d+ lod (\d) away (\d+) triangles (\d+) ms ([\d.]+) '+' '.join(k+r' ([\d.]+)' for k in parts)+r' lights (\d+) exhibits (\d+)',log) if float(m[3])>5]
+    swaps=[float(x) for x in re.findall(r'PLAYSPEED swap at ([\d.]+)',log)]
     steps=[(int(a),int(b),int(c),float(d)) for a,b,c,d in re.findall(r'PLAYSPEED spread (-?\d+) (-?\d+) step (\d) ms ([\d.]+)',log)]
     out['spread']={k:dict(steps=len(v),total_ms=round(sum(v),2),worst_ms=max(v)) for i,k in enumerate('ground houses pieces swap parts'.split()) if (v:=[x[3] for x in steps if x[2]==i])}
     out['spread_slowest']=[x for x in sorted(steps,key=lambda x:-x[3])[:12]]
@@ -79,6 +80,11 @@ def read(name,folder,code,busy):
             out['shelves']=dict(ok=turned and back and min(x[3] for x in near)>=24,turned_full=turned,back_at_start=back,
                 nearest_plain_m=min(x[3] for x in near),seconds_full_nearestfull_nearestplain=near)
     out['gc_at']=[float(x) for x in re.findall(r'PLAYSPEED gc at ([\d.]+)',log)]
+    # How long after the last swap each clean-up came. Without +noquiet it should be at least half a second.
+    if clock:
+        swaps=[round(x-float(clock[1]),2) for x in swaps]
+        out['swap_at']=swaps
+        out['gc_after_swap']=[round(g-max(before),2) for g in out['gc_at'] if (before:=[x for x in swaps if x<=g+.01])]
     out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
     files=list(folder.rglob('PlaySpeed.csv'))
     if files:
@@ -88,7 +94,7 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +shots or +one if wanted, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +clean, +noquiet, +shots or +one if wanted, separated by commas')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
     for n in names:
