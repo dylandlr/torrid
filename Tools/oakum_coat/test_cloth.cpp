@@ -138,21 +138,21 @@ int main()
     // Looking down, the torso stays on in its cut material; seen whole, it wears its own again.
     auto& Worn=*Coat.Skirt.Get();Worn.Slots.v={FName("CC_Skirt"),FName("CC_Upper")};
     USkinnedMeshComponent Old;Old.Slots.v={FName("OL_Sable"),FName("OL_Buff")};TArray<USkinnedMeshComponent*> All;All.v={&Old};
-    Coat.Dress(All,true,false);const bool Down=!Worn.Hidden[1]&&Worn.Worn[1]&&!Worn.Worn.count(0)&&Old.Hidden[0]&&!Old.Hidden[1];
-    Coat.Dress(All,true,true);Check(Down&&!Worn.Hidden[1]&&!Worn.Worn[1],"looking down keeps the torso, without its sleeves",0);
+    Coat.Dress(All,true,false,false);const bool Down=!Worn.Hidden[1]&&Worn.Worn[1]&&!Worn.Worn.count(0)&&Old.Hidden[0]&&!Old.Hidden[1];
+    Coat.Dress(All,true,true,true);Check(Down&&!Worn.Hidden[1]&&!Worn.Worn[1],"looking down keeps the torso, without its sleeves",0);
     // Going outside, the body jumps to where it trails the game's position. The skirt must come along without a swing.
     {
         double Swing[2]={0.,0.};
         for(int Change=0;Change<2;++Change)
         {
-            Coat.Dress(All,true,true);Coat.Solve(&Legs,FVector(0.,0.,0.),1./60,true);
+            Coat.Dress(All,true,true,true);Coat.Solve(&Legs,FVector(0.,0.,0.),1./60,true);
             std::vector<V3> Was(Coat.Cloth->X,Coat.Cloth->X+Coat.Cloth->Bones());
-            if(Change){Coat.Dress(All,true,false);Coat.Dress(All,true,true);}
+            if(Change){Coat.Dress(All,true,false,false);Coat.Dress(All,true,true,true);}
             Coat.Solve(&Legs,FVector(17.,0.,0.),1./60,false);
             for(size_t I=0;I<Was.size();++I)Swing[Change]=std::fmax(Swing[Change],Len(Coat.Cloth->X[I]-Was[I]-V3{17.,0.,0.}));
         }
         Check(Swing[0]>1.&&Swing[1]<1.e-9,"a change of view doesn't throw the skirt: cm it would lag without the reset",Swing[0]);
     }
-    Coat.Waist.Reset();Coat.Dress(All,true,false);Check(Worn.Hidden[1],"without that material the torso is left out",0);
+    Coat.Waist.Reset();Coat.Dress(All,true,false,false);Check(Worn.Hidden[1],"without that material the torso is left out",0);
     printf(Failed?"%d checks FAILED\n":"all checks passed\n",Failed);return Failed?1:0;
 }

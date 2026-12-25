@@ -147,10 +147,11 @@ struct FPlayerCoat
     // holds them all. Pass the garments worn in the same view, and call it when the view changes, not every frame.
     // Upper false is for looking down in first person. The sleeves would hang beside the player's own arms, but without a torso the player sees
     // into an empty coat. So slot CC_Upper then wears a material that keeps only what lies between the arms. Without it the slot is left out.
-    void Dress(const TArray<USkinnedMeshComponent*>& Garments,bool On,bool Upper=true)
+    // Full: seen from outside. Only that change moves the body, so only then the cloth starts afresh.
+    void Dress(const TArray<USkinnedMeshComponent*>& Garments,bool On,bool Upper,bool Full)
     {
         if(!Skirt.IsValid())return;
-        Fresh=Fresh||Upper!=Outside;Outside=Upper;
+        Fresh=Fresh||Full!=Outside;Outside=Full;
         const auto Draw=[](USkinnedMeshComponent* Piece,const TCHAR* Slot,bool Drawn)
         {
             const auto Slots=Piece->GetMaterialSlotNames();

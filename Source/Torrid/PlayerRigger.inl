@@ -577,7 +577,7 @@ struct FRigger
         if(Coat.Skirt.IsValid()&&View!=CoatView)
         {
             CoatView=View;
-            Coat.Dress({Legs.Get(),Layers[1].Get(),Layers[2].Get(),Layers[3].Get(),Layers[5].Get(),Layers[6].Get()},View!=0,View==1); // Legs, Belt, Hide, Coat, Mantle, Sleeves
+            Coat.Dress({Legs.Get(),Layers[1].Get(),Layers[2].Get(),Layers[3].Get(),Layers[5].Get(),Layers[6].Get()},View!=0,View==1,Full); // Legs, Belt, Hide, Coat, Mantle, Sleeves
             Coat.Skirt->SetCastShadow(View==1);
         }
         if(!World){Located=false;Move=0.;Run=0.;LastGesture=0;GestureWeight=0.;return 0.;}
