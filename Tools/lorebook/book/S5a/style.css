@@ -306,3 +306,5 @@ u{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 8
 .h-orla b{font-weight:400}
 .orl p{margin-bottom:7pt}
 .orl b{text-decoration:none;font-size:1.12em}
+
+.dark .no,.no.pale{text-shadow:0 0 2pt #0b0908,0 0 4pt #0b0908,0 0 8pt rgba(11,9,8,.8)}

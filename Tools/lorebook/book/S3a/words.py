@@ -2,7 +2,7 @@
 import re as _r
 def q(s): return s.replace("'",'&rsquo;')
 FR={k:q(v) for k,v in dict(
-pip="Neve, eleven, to the fourteen other children who draw their water in Dyers' Close under the name of the dyer's daughter. The summer before the sale.",
+pip="Neve, eleven, to the fourteen other children who draw their water on Shuttle Row under the name of a dyer's daughter. The summer before the sale.",
 pair="Sela, assayer at the Relief Bank, to Stores, and back again. Ten years before the sale.",
 wager="Amos Tull, who gauges the city's last rain, and Sela of the Relief Bank, to whoever holds the stakes. Entered seven months before the sale, settled two months before it.",
 cert="Signed by Iona, roll clerk at the ferry landing. Returned with corrections by Berrin Linn, Linn Lane, to the Relief Tribunal, Salt Court. Seventeen years before the sale, ten days after the ferry was lost.",

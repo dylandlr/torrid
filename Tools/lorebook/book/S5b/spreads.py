@@ -26,11 +26,11 @@ def under(t,*ws):
     for w in ws: t=t.replace(w,f'<u>{w}</u>',1)
     return t
 f=W['fish']
-fa=''.join(f'<p>{hand(md(t),.3,.5)}</p>' for t in (under(f[0],'One','Four'),f[1],f[2]))
+fa=''.join(f'<p>{hand(md(t),.3,.5)}</p>' for t in (under(f[0],'One','Three'),f[1],f[2]))
 fb=''.join(f'<p>{hand(md(t),.3,.5)}</p>' for t in (under(f[3],'LOOK UNDER THE JAW.'),f[4],f[5],f[6],under(f[7],'eight')))
 left=cap(.5,.46,3.6,'Retired Fish,<br>with Onions',FR['fish'])+tx(*A,f'<div class="h-bagshaw rec" style="left:.45in;top:.27in;width:5.72in">{fa}</div>')
 right=tx(*B,f'<div class="h-bagshaw rec" style="left:.42in;top:.34in;width:5.7in">{fb}</div>')
-spread('light',bd('salt3')+art('fish.jpg',4.1,.02,10.35,extra='mix-blend-mode:multiply;')+art('onions.jpg',.38,2.2,3.45,extra='mix-blend-mode:multiply;')+recipe(A,'grease1','l')+recipe(B,'grease2','r')+obj('tag.png',13.55,3.8,.78,9,.03,2)+obj('mussel1.png',5.2,8.05,1.35,-6,.04,2.4)+obj('mussel2.png',4.15,8.4,1.05,8,.04,2.4)+obj('scissors.png',11.3,8.45,2.2,-13,.05,2.6),left,right)
+spread('light',bd('salt3')+art('fish.jpg',4.1,.02,10.35,extra='mix-blend-mode:multiply;')+art('onions.jpg',.38,2.2,3.45,extra='mix-blend-mode:multiply;')+recipe(A,'grease1','l')+recipe(B,'grease2','r')+'<div class="stillgoing">Not retired. Both bags are still in.</div>'+obj('tag.png',13.55,3.8,.78,9,.03,2)+obj('mussel1.png',5.2,8.05,1.35,-6,.04,2.4)+obj('mussel2.png',4.15,8.4,1.05,8,.04,2.4)+obj('scissors.png',11.3,8.45,2.2,-13,.05,2.6),left,right)
 
 # ------------------------------------------------ 3-4 How This Suit Works, dark. the suit | the plate off the inside of its door
 PL=(8.34,.46,6.16,9.0)

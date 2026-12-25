@@ -3,7 +3,7 @@ W={}
 FR={}
 FR['fish']='Mrs. Bagshaw, who lodges boiler hands in Kettle Mile, to the niece who is taking on the kitchen. Four years before the sale.'
 W['fish']=[
- 'One choir shad, retired. Gann gives the boiler house 3 coppers and asks 6, so say 4 and look at the door. Four onions, dripping, vinegar.', # 0
+ 'One choir shad, retired. Gann gives the boiler house 3 coppers and asks 6, so say 4 and look at the door. Three onions, dripping, vinegar.', # 0
  'It’s the fish they keep in a tank by a boiler to fetch the heat up out of the ground, so it will look worked. The tag says where it hatched. The hill ones ate the sweetest. They’re all local now.', # 1
  'Cut it across in thumbs. Fry it hard with the lid on. Do some lace mussels for the side, and snip the blue frill off first, dear, that’s where they keep whatever was in the water. Hold the scissors in the hand you don’t sew with, because it won’t feel much until Sunday.', # 2
  'Now this matters. LOOK UNDER THE JAW. There should be two slits, where the boiler house has had the pouches out. If you find two little clear bags of grit, somebody’s sent you one that is still going, and a shad that’s going makes every heart in the room keep time with it. I had one live in the sink once, on ice, waiting on the onions. By the time the soup was round, all nine of them were lifting their spoons together. Nobody passed a remark.', # 3
@@ -16,7 +16,7 @@ FR['suit']='The makers, to the dressers of the suit called Warden 06, tram depot
 W['suit']=[
  '**WARDEN PATTERN, No. 06**', # 0
  '1. Wearer goes in backwards. Keep his ring for him.', # 1
- '2. Fish goes in behind his left shoulder. Allow four minutes. It will find his heart and take up the beat, and the beat works the joints.', # 2
+ '2. Fish goes in behind his right shoulder. Allow four minutes. It will find his heart and take up the beat, and the beat works the joints.', # 2
  '3. Shut the door. It opens from your side.', # 3
  '4. The boots are proof against deep brine, which will flatten a copper ball. Above the ankle there are hinges. He is not to kneel.', # 4
  '5. Watch the needle. While the needle swings, he is at work.', # 5

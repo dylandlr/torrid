@@ -167,9 +167,9 @@ Child: Horse.
 
 First week. Dried. Smells of pears and I cannot get it out. Left elbow gone, patched.
 
-Same week. Somebody has worked pictures up the insides of the sleeves, in red, where nobody would see. A mill on one arm, a tree on the other. A heap of sand, and a bird on long legs. Done late at night, by the tension.
+Same week. Somebody has worked pictures all over the lining, in red, where nobody would see. A mill on one side, a tree up the back. A heap of sand, and a bird on long legs. Done late at night, by the tension.
 
-Second week. The child lies in bed with the coat on back to front, feeling along the sleeve with one finger and saying it over. Now the others want telling. Eleven awake at ten. Matron says unpick.
+Second week. The child lies in bed with the coat on inside out, feeling along it with one finger and saying it over. Now the others want telling. Eleven awake at ten. Matron says unpick.
 
 Same day. Unpicked. Good thread, and four yards of it in the one length. The child watched and was no trouble.
 

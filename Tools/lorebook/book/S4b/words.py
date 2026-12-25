@@ -20,7 +20,7 @@ clean1=["Mrs. Cobb,",
 "<b>The Hanging Court.</b> Everyone goes the long way about, because of the noise the cups make. He went underneath and took his cap off.",
 "<b>Bell Street.</b> The wind got up on the quarter, as it does there, and slammed every door in the street. He caught one and held it for me. I had to thank him, and after that I wore the other hat."]
 clean2=["<b>High Ward.</b> He went in at the side of the chapel on Hospital Reach. I went in at the front, and paid 8 coppers for the gallery.",
-"On the City Hall steps they only pass a cup along. Here they read out from the Book of Losses, in which all the water wasted in Vey is written down, and most of the ladies have baths. They feel it. So on Thursdays at three a poor man is led out in a sheet and sat in a stone basin, and six of them wash him, in forty cups, warm, with the organ playing. It is called the Giving Back.",
+"On the City Hall steps they only pass a cup along. Here they read out from the Book of Losses, in which all the water wasted in Vey is written down, and most of the ladies have baths. They feel it. So on Thursdays at three a poor man is led out in a sheet and sat in a stone basin, and six of them wash him, in forty cups, warm, with the organ playing. They put on old shawls for it, out of a hamper. It is called the Giving Back.",
 "They used to have a new poor man each week. I am told that one of them asked for things. Mr. Cobb does not ask for things. He has been the Poor Man since August, at 14 coppers a time, which is five more than the cranes pay for a whole day. They like him not to eat beforehand, for the ribs. He keeps his eyes shut and his hands on his knees. The lady who does the neck told me that he is a widower.",
 "So there is no woman, in the sense you meant."]
 clean3=["When the ladies have gone in to tea the verger draws the basin off by a tap at the back. He bottles it and puts on a blue wax seal, and sells it at the yard door, 2 coppers, as Chapel Water, for children with fever.",
@@ -55,7 +55,7 @@ car=[("ARTICLE.","Man, one, seated, window side. About sixty. Clean collar, good
 ("FOURTH NIGHT.","Inspector rode with us from Kettle Mile. Tickets all in order."),
 ("FIFTH NIGHT.","Claimed, by Miss Harker.")]
 claim=[("Relation to article:","\"We've been travelling together.\""),("Name of article:","She had a good look at him and said Harold."),("Owing:","8 coppers, for four nights. Paid, in halves.")]
-car9=["She is in a burial club and thinks they will stretch.","His hat turned up. It was against the clock doors at the top of Bell Street, with nine others."]
+car9=["She is in a burial club and thinks they will stretch.","His hat turned up. It was against the clock doors at the top of Bell Street, with thirty others."]
 sl1=["<u>First Sunday.</u> Unlicensed preaching, ringing loft, fourth tower, Old Chimes. Shutters closed. The preacher is Barnaby Sleath, thirty years a bird-catcher on the salt flats. I got this down on my cuff.",
 "\"Rain is shy. Thirteen years you've stood out in the road at noon, when the cloud comes over, with your faces up and your buckets held out. I never took so much as a sparrow like that. If you want a thing to come to your hand you go in and shut the door. You sit close. You keep warm. And you <u>don't look at it.</u>\"",
 "He won't be counted. He says rain never comes near anything that has been counted. They won't touch the tap, tap water being measured, and drink a laundress's wringings, 2 coppers a cup, which taste of pears. I had one, so as not to be remarked on.",

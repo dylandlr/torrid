@@ -287,3 +287,5 @@ u{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 8
 .dark .lbl{color:#ece7da}
 .cap .frm{text-wrap:balance}
 .no.inked{color:#231708!important;text-shadow:none!important}
+
+.dark .no,.no.pale{text-shadow:0 0 2pt #0b0908,0 0 4pt #0b0908,0 0 8pt rgba(11,9,8,.8)}

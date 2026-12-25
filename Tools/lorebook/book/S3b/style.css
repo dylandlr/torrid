@@ -297,3 +297,5 @@ u{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 8
 .h-odo.lg{font-size:19.4pt}.h-odo.lg p{margin-bottom:9pt}.h-odo.md{font-size:18.5pt}
 /* Odo's own capital O carries a loop that reads as an accent */
 @font-face{font-family:'bilbo';src:url(../fonts/cormorant-garamond-latin-400-italic.woff2) format('woff2');unicode-range:U+4F}
+
+.dark .no,.no.pale{text-shadow:0 0 2pt #0b0908,0 0 4pt #0b0908,0 0 8pt rgba(11,9,8,.8)}

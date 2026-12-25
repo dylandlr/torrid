@@ -146,7 +146,7 @@ bk+=f'<div class="h-graul gn v">{H(gr[0],.3,.5,.02)}</div><div class="h-graul gn
 spread('light',bd('salt4')+art('sef.jpg',7.5,-.12,8.2,10.26)+back+form+front,cap(.5,.46,2.95,'In Friday,<br>Out Thursday',FR['friday'],'sm')+tx(*K,ft)+tx(*G,bk),'')
 
 # ------------------------------------------------ 15-16 Sunday egg, all picture
-spread('dark',bd('tar1')+art('egg.jpg',-.1,-.95,15.2),'',note(12.2,.52,2.3,'Sunday. An egg for three.'))
+spread('dark',bd('tar1')+art('egg.jpg',-.1,-.95,15.2),'',note(12.2,.52,2.3,'Sunday at the Cutlers’. An egg for three.'))
 
 # ------------------------------------------------ 17-18 To Tie the Mint, light. the bunch laid down, the strip off it, front and back
 S1=(.42,5.72,14.1,1.72,.25);S2=(.5,7.66,14.1,1.86,-.2)

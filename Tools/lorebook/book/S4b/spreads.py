@@ -48,7 +48,7 @@ last=para(clean3[:4])+f'<p style="margin-left:3.3in">{typed(clean3[4])}</p>'
 spread('light',base,tx(*V2,f'<div class="ty" style="left:.78in;top:.42in;width:5.5in">{para(clean2)}</div>'),tx(*V3,f'<div class="ty" style="left:.78in;top:.42in;width:5.5in">{last}</div><div class="h-varley cash" style="left:.8in;top:5.62in;width:3.5in">{cash}</div>'))
 
 # ================================================================ 7-8 The Midwinter Pan, all picture
-spread('dark',bd('tar1')+art('pan.jpg',-.12,-.08,15.25),note(.5,.52,2.4,'The Midwinter Pan. The small man is not sweating.'),'')
+spread('dark',bd('tar1')+art('pan.jpg',-.12,-.08,15.25),note(.5,.52,2.4,'The Midwinter Pan, Brassworks. Two men, one furnace. Whoever sweats goes up, and whoever goes up has lost. The small man is not sweating.'),'')
 pale(7,8)
 
 # ================================================================ 9-10 Cordage Street. the street runs under the paper; one large sheet, wide margins

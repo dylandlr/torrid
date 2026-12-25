@@ -211,7 +211,7 @@ Orla Fenn
 **From:** Mrs. Bagshaw, who lodges boiler hands in Kettle Mile, to the niece who is taking on the kitchen. Four years before the sale.
 **Picture:** Plate. A choir shad on newspaper, long as a forearm, pale, a row of dark holes where the eyes would be, and beside it a big knife, onions and three lace mussels, one with its blue frill half snipped off; kitchen gaslight; onion gold and fish silver. Labels, in violet: *Holes, stuff with onion*; *Pouches, two. SHOULD NOT BE THERE*; *Tag, says where it hatched*; *Blue frill, off, and wash the scissors*.
 
-One choir shad, retired. Gann gives the boiler house 3 coppers and asks 6, so say 4 and look at the door. Four onions, dripping, vinegar.
+One choir shad, retired. Gann gives the boiler house 3 coppers and asks 6, so say 4 and look at the door. Three onions, dripping, vinegar.
 
 It's the fish they keep in a tank by a boiler to fetch the heat up out of the ground, so it will look worked. The tag says where it hatched. The hill ones ate the sweetest. They're all local now.
 
@@ -236,7 +236,7 @@ Serve hot. Does eight.
 
 1. Wearer goes in backwards. Keep his ring for him.
 
-2. Fish goes in behind his left shoulder. Allow four minutes. It will find his heart and take up the beat, and the beat works the joints.
+2. Fish goes in behind his right shoulder. Allow four minutes. It will find his heart and take up the beat, and the beat works the joints.
 
 3. Shut the door. It opens from your side.
 

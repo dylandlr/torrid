@@ -2,7 +2,7 @@
 
 ### How to Be Pip
 **Object:** Two pages torn from a school copybook, round pencil hand, with a second and a third child breaking in (italics). Grease and dye thumbprints on every edge from being passed about. One entry is in dyer's blue, put on with what seems to be a stick. At the foot, fifteen names in fifteen hands, the smallest traced over dots.
-**From:** Neve, eleven, to the fourteen other children who draw their water in Dyers' Close under the name of the dyer's daughter. The summer before the sale.
+**From:** Neve, eleven, to the fourteen other children who draw their water on Shuttle Row under the name of a dyer's daughter. The summer before the sale.
 **Picture:** A queue of grown people at a street tap, and in the middle of it one very small child seen full face, chin up, in a woman's blue-cuffed coat with the hem pinned; hard noon light; madder red and whitewash.
 
 LEARN THIS AND GIVE IT BACK. Do not take it to the tap.
