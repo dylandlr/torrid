@@ -169,6 +169,25 @@ goes from 1.5 to 1.9 cm a frame squared. At a run the legs change little. Not ye
 
 Next: the film in Unreal, then his run.
 
+## Running
+CMU has no steady, straight run above 4.2 m/s, and dyl kept the game's 5.96. `on_body_run.py` therefore starts from the fastest usable one,
+127_06: 4.17 m/s at 185 steps a minute, which is the 186 the first-person view already uses. The timing stays, the stride becomes 384.5 cm (the old
+clip: 308 cm, 232 steps a minute), and what changes is what must: less time on the ground (0.15 s instead of about 0.21), more in the air, and hips
+that rise and fall as gravity asks. **Assumed, not measured:** that a standing foot is passed over by 1.1 leg lengths, and that his feet land 3 cm
+further ahead. Trunk and arms are the runner's own, straightened by 10 degrees, because he was still gaining speed and leaned 28; 60% of the
+difference between his left and right is evened out.
+
+| through the game's own files, outside Unreal | old run | new run |
+|---|---|---|
+| hips rise and fall | 10.9 cm | 5.7 |
+| worst hip jolt, cm a frame squared | 3.19 | 0.55 |
+| worst while going from run to walk, and in a stop | 3.2 | 1.2 |
+| elbows bend | 61 to 83 degrees | 74 to 138 (seven captured strides of five people: 63 to 139) |
+| thigh swings back | 19 degrees | 43 (people, at 3.4 to 4.2 m/s: 18 to 37) |
+
+Boots stay within 0.9 cm of the floor's surface. Not in the game yet: it needs the clip imported, a stride of 384.5 in the stride file, and the
+step sound checked.
+
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This
 branch adds tools, documents and motion data only. Changes to those files come after their owners agree.
