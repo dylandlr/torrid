@@ -72,6 +72,7 @@ struct FLot
     double Width,Depth;
     int Floors,Kind,Seed,Number,Directory;
     int Arcade=0;
+    int Lane=0;     // which hand-made front of FirstStreet.inl, or none
 };
 struct FInside
 {
@@ -631,6 +632,7 @@ static bool HasTram(int I,int J);
 #include "BoroughHalls.inl"
 #include "Spindle.inl"
 #include "BoroughSands.inl"
+#include "FirstStreet.inl"
 #if !UE_BUILD_SHIPPING
 #include "AshMarket.inl"
 #include "AshCivic.inl"
@@ -660,6 +662,7 @@ static void BuildBlock(FPen& P,int I,int J)
     if(I==0 && J==0 && AshVisit()){Green=false;ReserveAsh(Block,R,Plan);ReserveReeds(Block,R,Plan);}
 #endif
     if(!Green)Subdivide(Block,R,Plan,Salt);
+    ComposeLane(Block,I,J);
     int Plot=((I+310)*640+(J+320))*48;
     for(auto& L:Block.Lots)L.Directory=Plot++;
     if(Tier==0)
@@ -809,9 +812,11 @@ static void BuildBlock(FPen& P,int I,int J)
         if(Lot.Arcade){AshBuilding(P,Lot,Tier);continue;}
 #endif
         P.Basis(Lot.Front,Lot.X,.14+Height(Lot.Front));
+        if(Lot.Lane){LaneFront(P,Lot,Tier);continue;}
         if(Tier>=1)P.Box(0,Lot.Depth*.5,-1.045,Lot.Width,Lot.Depth,2.11,0x545050,7);
         Facade(P,Lot,Tier);
     }
+    if(I==0 && J==0)LaneFloor(P,Tier);
 #if !UE_BUILD_SHIPPING
     if(Tier==2 && AshVisit())AshCivic(P,I,J);
 #endif

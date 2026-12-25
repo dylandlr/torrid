@@ -1,0 +1,49 @@
+"""Draw a piece of Greater Vey with the game's own street code, without Unreal.
+
+Cuts the drawing code out of Source/Torrid unchanged, compiles it against unreal.h and
+writes every quad as a mesh for render_street.py. Imported models, machines, people and
+Unreal's materials are NOT here, so this is for shape, layout and triangle counts. It
+does not replace a film made in Unreal.
+
+  python3 Tools/streets/preview/draw_street.py out.bin [--on VeyStreets ...] [--near I,J ...] [--ring N]
+"""
+import argparse, re, subprocess, sys, tempfile
+from pathlib import Path
+a=argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--on',nargs='*',default=[]); a.add_argument('--near',nargs='*',default=['0,0','0,1','-1,1','-1,0','1,0','1,1']); a.add_argument('--ring',type=int,default=2); a.add_argument('--cxx',default='-O1')
+a=a.parse_args()
+HERE=Path(__file__).resolve().parent; SRC=HERE.parents[2]/'Source/Torrid'
+src=(SRC/'Borough.cpp').read_text(encoding='utf-8-sig')
+def cut(start,text=src):
+    i=text.index(start); j=text.index('{',i); depth=0
+    while True:
+        depth+={'{':1,'}':-1}.get(text[j],0); j+=1
+        if not depth: break
+    return text[i:j]+(';' if text[j]==';' else '')+'\n'
+def drop(text,start):
+    c=cut(start,text); assert text.count(c)==1,start; return text.replace(c,'')
+out=['#include "unreal.h"\nusing V=FVector2D;using Z=FVector;\n',re.search(r'constexpr double East=.*',src)[0]+'\n']
+for s in ['static double Dot(V A,V B)','static V Left(V D)','static uint32 Mix(','static int Key(int I','static double Height(','struct FObstacle','struct FLot','struct FBatch','struct FShopCounter','struct FSpindle']: out.append(cut(s))
+brick=drop(cut('struct FBrick'),'    void Retire()'); brick=re.sub(r'.*(FCopperFixture|UProcedural|UStaticMesh|FStormRig|UPointLight|Review).*\n','',brick)
+out.append(brick); pen=drop(cut('struct FPen'),'    void Finish('); pen=drop(pen,'    struct FExhibit'); pen=re.sub(r'.*(TArray<FExhibit>).*\n','',pen)
+pen=pen.replace(cut('    bool Made(',pen),'    bool Made(const TCHAR*,Z,double,double,double,double){return true;}\n'); out.append(pen)
+def inl(name): return f'#include "{name}"\n'
+# Two files also load models or talk to the running game. Those parts are cut from a copy.
+PATCH={'BoroughCaseStock.inl':lambda t:drop(t,'static void VeyRestock('),
+ 'BoroughHalls.inl':lambda t:drop(t,'if(Station && (I==290 || I==-280 || I==277 || I==0) && Near)')}
+out+=[inl(n) for n in ['BoroughLetters.inl','BoroughGates.inl','BoroughFacades.inl','BoroughKerbs.inl','BoroughParks.inl','BoroughCourts.inl']]
+for s in ['struct FWay','static V Survey(','static void Clip(','static TArray<FWay> Streets(','static TArray<V> Footprint(','static const FWay& On(','static bool Overlaps(','static double Density(','static void Subdivide(','static bool Outwash(','static void Fan(']: out.append(cut(s))
+out.append('static V Landing(int I,int J);static bool HasTram(int I,int J);\nstatic void SpindleRows(FPen&,const TArray<FWay>&,const TArray<V>&,int,double,int,int){}\nstatic void SaltRoad(FPen&,int,int,int){}\n'+inl('BoroughHalls.inl'))
+if (SRC/'FirstStreet.inl').exists(): out.append(inl('FirstStreet.inl'))
+stock=cut('static void VeyRestock(',(SRC/'BoroughCaseStock.inl').read_text(encoding='utf-8-sig')); goods=cut('for(const auto& S:Block.Counters)',stock)
+for s in ['static void BuildBlock(','struct FStop','static const FStop Stops[]=']: out.append(cut(s))
+out.append('constexpr int NumStops=UE_ARRAY_COUNT(Stops);\n')
+for s in ['static bool HasTram(int I,int J)\n','static V Landing(int I,int J)\n','static int Closest(']: out.append(cut(s))
+code=''.join(out)+'static void Goods(FPen&P){FBrick&Block=P.BlockData;const auto All=Block.Counters;'+goods.replace('Block.Counters','All')+'}\n'+(HERE/'draw.cpp').read_text()
+with tempfile.TemporaryDirectory() as t:
+    Path(t,'street.cpp').write_text(code)
+    for n in SRC.glob('*.inl'):
+        x=n.read_text(encoding='utf-8-sig'); Path(t,n.name).write_text(PATCH.get(n.name,lambda y:y)(x))
+    subprocess.run(['g++','-std=c++20',a.cxx,'-w','-fmax-errors=25','-ffp-contract=off','-I',str(HERE),t+'/street.cpp','-o',t+'/street'],check=True)
+    said=subprocess.run([t+'/street',a.out,str(a.ring),','.join(a.on),*a.near],check=True,capture_output=True,text=True).stdout.splitlines()
+    Path(a.out+'.lamps').write_text('\n'.join(x[5:] for x in said if x.startswith('lamp')))
+    print('\n'.join(x for x in said if not x.startswith('lamp')))

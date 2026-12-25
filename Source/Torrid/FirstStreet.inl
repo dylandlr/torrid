@@ -1,0 +1,1088 @@
+// Hall Lane, the first finished street of Vey. Off unless the game starts with -VeyStreets.
+// Docs/Streets/FirstStreet.md is the drawing this follows. The lane runs west from the
+// Kettle Mile tram hall between blocks (0,0) and (0,1) and ends on the Playhouse in (-1,1).
+//
+// The generator runs first and unchanged. ComposeLane then swaps the lots that stand on
+// the lane's ground, so every other door keeps its place, number and seed.
+static bool VeyStreets(){return FParse::Param(FCommandLine::Get(),TEXT("VeyStreets"));}
+
+namespace HallLane
+{
+    // Survey line of the shared block edge, in world metres. U runs along it from the
+    // hall, positive R into block (0,0). A front stands R metres off the line.
+    static const V From(52.72,56.56),To(-48.97,71.28);
+    enum EHouse{Rake=1,Tea,Valve,Candle,Crew,Meter,Dose,Spout,Playhouse};
+    struct FPlot{int House;double U,W,R,D;int Floors,Kind,Number;};
+    static constexpr FPlot Plots[]={
+        {Rake,  64.2,6.4, 4.9,15. ,4,0,21},{Tea,   70.6,9.4, 4.9,15. ,3,6,23},
+        {Valve, 80.0,6.4, 4.9,15. ,4,2,25},{Candle,86.4,7.4, 4.9,15. ,3,1,27},
+        {Crew,  93.8,6.0, 4.9,15. ,5,7,29},
+        {Meter, 66.4,6.6,-5.0,14. ,4,3,22},{Dose,  74.8,7.6,-5.0,11.5,3,4,24},
+        {Spout, 82.4,7.0,-5.0, 8.5,4,0,26}};
+    constexpr double PassageU=73.,PassageW=1.8;
+    // Every scoop in Vey faces the same dry wind off the salt.
+    static const V Wind(.6018,-.7986);
+    static V Run(){return (To-From).GetSafeNormal();}
+    static V At(double U,double R){return From+Run()*U+Left(Run())*R;}
+}
+
+static void ComposeLane(FBrick& B,int I,int J)
+{
+    using namespace HallLane;
+    // Ordinary buildings are three to seven storeys in every block the lane can see.
+    if(!VeyStreets() || I<-4 || I>1 || J<-1 || J>3)return;
+    // Towers stand alone: the tallest lot beside the hall, and one far off on each side.
+    int Tall=-1;
+    if((I==0 && J==1) || (I==-3 && J==-1) || (I==-2 && J==3))for(int N=0;N<B.Lots.Num();++N)
+        if(!B.Lots[N].Arcade && (Tall<0 || B.Lots[N].Floors>B.Lots[Tall].Floors))Tall=N;
+    for(int N=0;N<B.Lots.Num();++N)
+    {
+        FLot& L=B.Lots[N];
+        if(!L.Arcade && N!=Tall && L.Floors>7)L.Floors=3+(L.Seed/8)%5;
+    }
+    if(!((I==0 && (J==0 || J==1)) || (I==-1 && J==1)))return;
+    if(I==-1)
+    {
+        // The Playhouse keeps its ground. It is the lot the lane looks at.
+        for(auto& L:B.Lots)if(L.Kind==5 && (L.Front-At(118.,0.)).Size()<16.){L.Lane=Playhouse;L.Floors=4;}
+        return;
+    }
+    TArray<FLot> Fresh;
+    TArray<FObstacle> Ground;
+    for(const FPlot& S:Plots)if((S.R>0.)==(J==0))
+    {
+        FLot L{};
+        const V Along=S.R>0.?Run():-Run();
+        L.Front=At(S.U+S.W*.5,S.R);L.X=Along;L.Width=S.W;L.Depth=S.D;
+        L.Floors=S.Floors;L.Kind=S.Kind;L.Seed=Key(S.House,S.Number,4127);L.Number=S.Number;L.Directory=0;L.Lane=S.House;
+        Fresh.Add(L);
+        Ground.Add(FObstacle{L.Front+Left(Along)*(S.D*.5),Along,V(S.W*.5+.22,S.D*.5+.22)});
+    }
+    int Next=0;
+    for(int N=B.Lots.Num()-1;N>=0;--N)
+    {
+        const FLot Old=B.Lots[N];
+        if(Old.Arcade)continue;
+        const FObstacle Box{Old.Front+Left(Old.X)*(Old.Depth*.5),Old.X,V(Old.Width*.5-1.,Old.Depth*.5-1.)};
+        bool Taken=false;
+        for(const auto& G:Ground)Taken=Taken || Overlaps(Box,G);
+        if(!Taken)continue;
+        for(int K=B.Solid.Num()-1;K>=0;--K)
+            if((B.Solid[K].Mid-Box.Mid).SizeSquared()<.0001)B.Solid.RemoveAt(K);
+        // The first new front takes over the old lot's place in the list.
+        if(Next<Fresh.Num())B.Lots[N]=Fresh[Next++];
+    }
+    while(Next<Fresh.Num() && B.Lots.Num()<48)B.Lots.Add(Fresh[Next++]);
+    for(const auto& G:Ground)B.Solid.Add(G);
+}
+
+// ---- The pieces. Metres along the wall, above the step and out from the wall. ----
+struct FLaneCoat{uint32 Wall,Base,Trim,Wood,Metal;int Frame=0;};   // Frame: 0 dressed all round, 1 head and sill, 2 thin
+struct FLaneHole{double X0,X1,Z0,Z1;};
+struct FLaneWall
+{
+    const FStreetElevation& F;
+    const FLaneCoat& C;
+    int Seed;
+    bool Near;
+    static constexpr uint32 Dark=0x17191A,Glass=0x2B3A3C,Lamp=0xF2B566,Iron=0x23282A,Copper=0x8E5B36,Verdigris=0x4C7A6C;
+    int Dice(int N,int Of)const{return Key(Seed,N,611)%Of;}
+    void Face(double X0,double X1,double Z0,double Z1,double D,uint32 Tint,int Mat=0,double Glow=0.)const
+    {
+        if(X1-X0>.004 && Z1-Z0>.004)F.Plane((X0+X1)*.5,(Z0+Z1)*.5,X1-X0,Z1-Z0,D,Tint,Mat,Glow);
+    }
+    // A block that stands off the wall. The hidden back is left out.
+    void Bar(double X0,double X1,double Z0,double Z1,double D0,double D1,uint32 Tint,int Mat=7)const
+    {
+        auto& P=F.P;
+        Face(X0,X1,Z0,Z1,D1,Tint,Mat);
+        P.Quad(F.V(X0,Z1,D1),F.V(X1,Z1,D1),F.V(X1,Z1,D0),F.V(X0,Z1,D0),Tint,Mat);
+        P.Quad(F.V(X0,Z0,D0),F.V(X1,Z0,D0),F.V(X1,Z0,D1),F.V(X0,Z0,D1),Tint,Mat);
+        P.Quad(F.V(X0,Z0,D0),F.V(X0,Z0,D1),F.V(X0,Z1,D1),F.V(X0,Z1,D0),Tint,Mat);
+        P.Quad(F.V(X1,Z0,D1),F.V(X1,Z0,D0),F.V(X1,Z1,D0),F.V(X1,Z1,D1),Tint,Mat);
+    }
+    // The four inner faces of an opening.
+    void Jambs(const FLaneHole& H,double D0,double D1,uint32 Tint,int Mat=0)const
+    {
+        auto& P=F.P;
+        P.Quad(F.V(H.X0,H.Z0,D1),F.V(H.X0,H.Z0,D0),F.V(H.X0,H.Z1,D0),F.V(H.X0,H.Z1,D1),Tint,Mat);
+        P.Quad(F.V(H.X1,H.Z0,D0),F.V(H.X1,H.Z0,D1),F.V(H.X1,H.Z1,D1),F.V(H.X1,H.Z1,D0),Tint,Mat);
+        P.Quad(F.V(H.X0,H.Z0,D1),F.V(H.X1,H.Z0,D1),F.V(H.X1,H.Z0,D0),F.V(H.X0,H.Z0,D0),Tint,Mat);
+        P.Quad(F.V(H.X0,H.Z1,D0),F.V(H.X1,H.Z1,D0),F.V(H.X1,H.Z1,D1),F.V(H.X0,H.Z1,D1),Tint,Mat);
+    }
+    // Real holes: the wall is cut into strips round them instead of painting windows on it.
+    void Wall(double X0,double X1,double Z0,double Z1,const TArray<FLaneHole>& Holes,uint32 Tint,int Mat=0)const
+    {
+        TArray<double> Zs;Zs.Add(Z0);Zs.Add(Z1);
+        for(const auto& H:Holes){if(H.Z0>Z0 && H.Z0<Z1)Zs.Add(H.Z0);if(H.Z1>Z0 && H.Z1<Z1)Zs.Add(H.Z1);}
+        for(int A=1;A<Zs.Num();++A)for(int B=A;B>0 && Zs[B]<Zs[B-1];--B){const double T=Zs[B];Zs[B]=Zs[B-1];Zs[B-1]=T;}
+        for(int A=0;A+1<Zs.Num();++A)
+        {
+            const double Lo=Zs[A],Hi=Zs[A+1],Mid=(Lo+Hi)*.5;
+            if(Hi-Lo<.004)continue;
+            double X=X0;
+            while(X<X1-.004)
+            {
+                // The next hole to the right on this strip.
+                double Stop=X1,Past=X1;
+                for(const auto& H:Holes)if(H.Z0<Mid && H.Z1>Mid && H.X1>X+.002 && H.X0<Stop){Stop=H.X0;Past=H.X1;}
+                Face(X,Stop,Lo,Hi,0,Tint,Mat);
+                X=FMath::Max(Past,X+.001);
+            }
+        }
+    }
+    // A moulding: a run of (out, up) steps swept along the wall and closed at both ends.
+    void Mould(double X0,double X1,double Z,std::initializer_list<V> Steps,uint32 Tint,int Mat=7)const
+    {
+        V Was(0,0);bool First=true;
+        for(V S:Steps)
+        {
+            if(!First)
+            {
+                F.P.Quad(F.V(X0,Z+Was.Y,Was.X),F.V(X1,Z+Was.Y,Was.X),F.V(X1,Z+S.Y,S.X),F.V(X0,Z+S.Y,S.X),Tint,Mat);
+                F.P.Quad(F.V(X0,Z+Was.Y,0),F.V(X0,Z+Was.Y,Was.X),F.V(X0,Z+S.Y,S.X),F.V(X0,Z+S.Y,0),Tint,Mat);
+                F.P.Quad(F.V(X1,Z+Was.Y,Was.X),F.V(X1,Z+Was.Y,0),F.V(X1,Z+S.Y,0),F.V(X1,Z+S.Y,S.X),Tint,Mat);
+            }
+            Was=S;First=false;
+        }
+    }
+    void Tube(Z A,Z B,double R,uint32 Tint,int Mat=1,int N=8)const
+    {
+        const Z U=(B-A).GetSafeNormal(),S=Z::CrossProduct(U,FMath::Abs(U.Z)<.9?Z::UpVector:Z::ForwardVector).GetSafeNormal(),T=Z::CrossProduct(U,S);
+        auto Ring=[&](int K){const double O=UE_TWO_PI*K/N;return S*(FMath::Cos(O)*R)+T*(FMath::Sin(O)*R);};
+        for(int K=0;K<N;++K)F.P.Quad(A+Ring(K),A+Ring(K+1),B+Ring(K+1),B+Ring(K),Tint,Mat);
+    }
+    // Pipe on the wall between heights, with a collar at every joint.
+    void Down(double X,double Z0,double Z1,double R,uint32 Tint)const
+    {
+        const double D=R+.09;
+        Tube(F.V(X,Z0,D),F.V(X,Z1,D),R,Tint);
+        if(Near)for(double H=Z0+.5;H<Z1;H+=2.1)
+        {
+            Tube(F.V(X,H-.06,D),F.V(X,H+.06,D),R*1.45,Iron);
+            Bar(X-R*1.8,X+R*1.8,H-.035,H+.035,0,.09,Iron,1);
+        }
+    }
+
+    enum EPane{Sash,Casement,Blind,Barred,Boarded};
+    // One window. Reveal is how thick the wall reads. Lit is the lamp behind it.
+    void Window(const FLaneHole& H,double Reveal,EPane Kind,double Lit,int Id,bool Hood=false,bool Shutters=false)const
+    {
+        const double W=H.X1-H.X0,X=(H.X0+H.X1)*.5,Z=(H.Z0+H.Z1)*.5,T=H.Z1-H.Z0,D=-Reveal;
+        Jambs(H,D,0,C.Trim,7);
+        F.Lantern(X,Z,W,T,D,Lit>0.?Lamp:Glass,Lit,Key(Seed,Id,33));
+        if(!Near)return;
+        // Dressed frame, heavier at the head, with a sill that throws a shadow.
+        const double J=.15;
+        if(C.Frame==0){Bar(H.X0-J,H.X0,H.Z0,H.Z1,0,.055,C.Trim);Bar(H.X1,H.X1+J,H.Z0,H.Z1,0,.055,C.Trim);}
+        if(C.Frame==2){for(int S:{-1,1})Bar(X+S*(W*.5+.03)-.03,X+S*(W*.5+.03)+.03,H.Z0,H.Z1+.06,0,.03,C.Trim,4);Bar(H.X0,H.X1,H.Z1,H.Z1+.06,0,.03,C.Trim,4);}
+        else if(C.Frame==1)
+        {
+            // Splayed stone head in five pieces, the middle one proud.
+            for(int K=-2;K<=2;++K)
+            {
+                const double A0=X+(K-.5)*W/5.,A1=X+(K+.5)*W/5.,Sp=.055,Zt=H.Z1+(K?.3:.38),O=K?.05:.09;
+                F.P.Quad(F.V(A0+.008,H.Z1,O),F.V(A1-.008,H.Z1,O),F.V(A1-.008+Sp*(K+.5),Zt,O),F.V(A0+.008+Sp*(K-.5),Zt,O),C.Trim,7);
+                F.P.Quad(F.V(A0,H.Z1,0),F.V(A1,H.Z1,0),F.V(A1,H.Z1,O),F.V(A0,H.Z1,O),C.Trim,7);
+                F.P.Quad(F.V(A0+Sp*(K-.5),Zt,O),F.V(A1+Sp*(K+.5),Zt,O),F.V(A1+Sp*(K+.5),Zt,0),F.V(A0+Sp*(K-.5),Zt,0),C.Trim,7);
+            }
+        }
+        else Bar(H.X0-J-.05,H.X1+J+.05,H.Z1,H.Z1+.23,0,.085,C.Trim);
+        Bar(H.X0-J-.09,H.X1+J+.09,H.Z0-.12,H.Z0,0,.17,C.Trim);
+        if(Hood)Mould(H.X0-J-.12,H.X1+J+.12,H.Z1+.23,{V(.05,0),V(.24,.05),V(.24,.12),V(0,.2)},C.Trim);
+        const double B=.055,O=D+.06;
+        Bar(H.X0,H.X0+B,H.Z0,H.Z1,D,O,C.Wood,4);Bar(H.X1-B,H.X1,H.Z0,H.Z1,D,O,C.Wood,4);
+        Bar(H.X0+B,H.X1-B,H.Z1-B,H.Z1,D,O,C.Wood,4);Bar(H.X0+B,H.X1-B,H.Z0,H.Z0+B*1.4,D,O,C.Wood,4);
+        if(Kind==Casement)
+        {
+            Bar(X-.04,X+.04,H.Z0+B,H.Z1-B,D,O,C.Wood,4);
+            for(int K=1;K<3;++K){const double Q=H.Z0+T*K/3.;Bar(H.X0+B,H.X1-B,Q-.014,Q+.014,D,D+.03,C.Wood,4);}
+        }
+        else
+        {
+            const double Q=H.Z0+T*.52;
+            Bar(H.X0+B,H.X1-B,Q-.035,Q+.035,D,O+.03,C.Wood,4);
+            Bar(X-.014,X+.014,Q,H.Z1-B,D,D+.03,C.Wood,4);
+        }
+        if(Kind==Blind)
+        {
+            // A salt blind pulled part way: somebody is hiding from the light.
+            const double Q=H.Z0+T*(.18+.13*Dice(Id,4));
+            Face(H.X0+B,H.X1-B,Q,H.Z1-B,D+.018,0xA8997A,5);
+            Bar(H.X0+B,H.X1-B,Q-.03,Q,D,D+.04,0x5B4B38,4);
+        }
+        if(Kind==Barred)
+        {
+            const int N=FMath::Max(3,int(W/.17));
+            for(int K=1;K<N;++K){const double Q=H.X0+W*K/N;Bar(Q-.013,Q+.013,H.Z0,H.Z1,-.09,-.06,Iron,1);}
+            for(double Q:{H.Z0+T*.25,H.Z0+T*.75})Bar(H.X0,H.X1,Q-.02,Q+.02,-.1,-.05,Iron,1);
+        }
+        if(Kind==Boarded)for(int K=0;K<4;++K)
+        {
+            const double Q=H.Z0+T*(.13+.235*K),Tip=.04*(Dice(Id+K,5)-2);
+            F.P.Quad(F.V(H.X0-.08,Q-.13+Tip,.03),F.V(H.X1+.08,Q-.13-Tip,.03),F.V(H.X1+.08,Q+.11-Tip,.03),F.V(H.X0-.08,Q+.11+Tip,.03),K%2?0x5A4632:0x6B553C,4);
+        }
+        if(Shutters)for(int S:{-1,1})
+        {
+            const double Edge=S<0?H.X0-J-.02:H.X1+J+.02,Leaf=W*.46,A=S<0?Edge-Leaf:Edge,E=S<0?Edge:Edge+Leaf;
+            Bar(A,E,H.Z0-.02,H.Z1+.02,.02,.055,C.Wood,4);
+            for(int K=0;K<7;++K){const double Q=H.Z0+.12+(T-.24)*(K+.5)/7.;Bar(A+.05,E-.05,Q-.05,Q+.03,.055,.085,C.Wood,4);}
+        }
+    }
+    // Panelled door in a deep porch, up its own steps, with a lamp over it.
+    void Door(double X,double W,double T,double Reveal,uint32 Leaf,int Steps,bool Double,int Number)const
+    {
+        const FLaneHole H{X-W*.5,X+W*.5,0,T};
+        const double D=-Reveal,Light=T-.52;
+        Jambs(H,D,0,C.Base,7);
+        Face(H.X0,H.X1,Light,H.Z1,D,Lamp,2,.5);
+        Bar(H.X0,H.X1,Light-.05,Light+.05,D,D+.09,C.Trim,4);
+        const int Leaves=Double?2:1;
+        for(int K=0;K<Leaves;++K)
+        {
+            const double A=H.X0+W*K/Leaves,B=H.X0+W*(K+1)/Leaves;
+            Face(A,B,0,Light,D+.01,Leaf,4);
+            if(!Near)continue;
+            Bar(A+.02,A+.12,.02,Light-.05,D,D+.05,Leaf,4);Bar(B-.12,B-.02,.02,Light-.05,D,D+.05,Leaf,4);
+            for(double Q:{.02,.92,1.62,Light-.17})Bar(A+.12,B-.12,Q,Q+.13,D,D+.05,Leaf,4);
+            Bar(A+.12,B-.12,.15,.36,D+.01,D+.03,Copper,1);
+            const double Pull=Double?(K?A+.16:B-.16):B-.17;
+            Bar(Pull-.025,Pull+.025,.95,1.35,D+.05,D+.11,Copper,1);
+        }
+        if(!Near)return;
+        for(int S=0;S<Steps;++S)
+        {
+            // Steps climb inside the porch. The pavement stays clear.
+            const double Q=Reveal*S/FMath::Max(1,Steps);
+            Bar(H.X0,H.X1,-.14,-.14+.14*(S+1)/Steps,D,-Q+.12,C.Base);
+        }
+        Bar(H.X0-.2,H.X0,0,T,0,.1,C.Trim);Bar(H.X1,H.X1+.2,0,T,0,.1,C.Trim);
+        Mould(H.X0-.34,H.X1+.34,T,{V(.1,0),V(.13,.18),V(.34,.26),V(.34,.36),V(0,.44)},C.Trim);
+        F.EnamelNumber(Number,X,T-.26,.2,D+.02,Iron);
+        LampOn(H.X1+.42,T-.35);
+    }
+    void LampOn(double X,double Z,double Reach=.42)const
+    {
+        Bar(X-.05,X+.05,Z-.12,Z+.12,0,.04,Iron,1);
+        F.P.Beam(F.V(X,Z,.02),F.V(X,Z+.2,Reach),.035,Iron,1);
+        const FVector At=F.V(X,Z-.02,Reach);
+        F.P.Beam(F.V(X,Z-.16,Reach),F.V(X,Z+.12,Reach),.16,Lamp,2,2.2);
+        F.P.Beam(F.V(X,Z+.12,Reach),F.V(X,Z+.2,Reach),.23,Iron,1);
+        F.P.Beam(F.V(X,Z-.2,Reach),F.V(X,Z-.16,Reach),.19,Iron,1);
+        F.P.BlockData.Lanterns.Add(F.P.World(At));
+    }
+    // Sagging cloth on two arms. Shade is bought, so a poor house patches it.
+    void Awning(double X0,double X1,double Z,double Out,uint32 A,uint32 B,int Patch)const
+    {
+        const int N=FMath::Max(4,int((X1-X0)/.55)),M=4;
+        auto At=[&](int I,int K)
+        {
+            const double T=double(K)/M,S=double(I)/N;
+            const double Sag=.16*T*(1.-T)*4.*(.55+.45*FMath::Cos((S-.5)*6.))+.05*FMath::Sin(S*UE_PI*3.)*T;
+            return F.V(X0+(X1-X0)*S,Z-.62*T-Sag,.03+Out*T);
+        };
+        for(int I=0;I<N;++I)
+        {
+            const uint32 Hue=I==Patch?0x7F715A:I%2?A:B;
+            for(int K=0;K<M;++K)
+            {
+                F.P.Quad(At(I,K+1),At(I+1,K+1),At(I+1,K),At(I,K),Hue,5);
+                if(Near)F.P.Quad(At(I,K),At(I+1,K),At(I+1,K+1),At(I,K+1),Hue,5);
+            }
+            const FVector L=At(I,M),R=At(I+1,M),Drop(0,0,.2+.05*(I%2)),Tip(0,0,.3+.05*(I%2));
+            F.P.Quad(L-Drop,(L+R)*.5-Tip,(L+R)*.5,L,Hue,5);F.P.Quad((L+R)*.5-Tip,R-Drop,R,(L+R)*.5,Hue,5);
+            if(Near){F.P.Quad(L,(L+R)*.5,(L+R)*.5-Tip,L-Drop,Hue,5);F.P.Quad((L+R)*.5,R,R-Drop,(L+R)*.5-Tip,Hue,5);}
+        }
+        F.P.Beam(At(0,M),At(N,M),.045,Iron,1);
+        for(double X:{X0+.04,X1-.04})F.P.Beam(F.V(X,Z-1.1,.02),F.V(X,Z-.62,Out),.035,Iron,1);
+    }
+    // Shopfront: stall riser, slim bars, transom lights and a sign board with a lip.
+    void Front(double X0,double X1,double T,double DoorX,double DoorW,int Number,uint32 Leaf)const
+    {
+        const double D=-.25,Riser=.62,Transom=T-1.05,Board=T-.62;
+        TArray<FLaneHole> Lights;
+        if(DoorX-DoorW*.5-.16>X0+.3)Lights.Add({X0,DoorX-DoorW*.5-.16,Riser,Board});
+        if(DoorX+DoorW*.5+.16<X1-.3)Lights.Add({DoorX+DoorW*.5+.16,X1,Riser,Board});
+        for(const auto& H:Lights)
+        {
+            Bar(H.X0,H.X1,0,Riser-.08,D,-.02,C.Base,2);
+            Bar(H.X0,H.X1,Riser-.08,Riser,D,.1,C.Trim,4);
+            // A shallow lit case behind the glass, so there is something to look into.
+            const FLaneHole In{H.X0,H.X1,Riser,Transom};
+            Jambs(In,-1.05,D,0x5A4028,4);
+            Face(H.X0,H.X1,Riser,Transom,-1.05,0x8A6238,2,.32);
+            F.Lantern((H.X0+H.X1)*.5,(Transom+Board)*.5,H.X1-H.X0,Board-Transom,D,Lamp,.7,Key(Seed,int(H.X0*10),5),FMath::Max(2,int((H.X1-H.X0)/.6)));
+            if(!Near)continue;
+            const int N=FMath::Max(1,FMath::RoundToInt((H.X1-H.X0)/1.15));
+            for(int K=0;K<=N;++K){const double Q=H.X0+(H.X1-H.X0)*K/N;Bar(Q-.028,Q+.028,Riser,Board,D-.02,D+.07,C.Wood,4);}
+            Bar(H.X0,H.X1,Transom-.04,Transom+.04,D-.02,D+.08,C.Wood,4);
+        }
+        Door(DoorX,DoorW,T-.72,.95,Leaf,1,true,Number);
+        Bar(X0,X1,Board,T,D,.05,C.Wood,4);
+        // Posts either side of the door close the front to the pavement.
+        for(int S:{-1,1})Bar(DoorX+S*(DoorW*.5+.08)-.09,DoorX+S*(DoorW*.5+.08)+.09,0,Board,D,.02,C.Wood,4);
+    }
+    void Board(double X0,double X1,double Z,double Tall,const TCHAR* Name,uint32 Back,uint32 Ink)const
+    {
+        Bar(X0,X1,Z,Z+Tall,0,.11,Back,4);
+        if(Near)Mould(X0-.05,X1+.05,Z+Tall,{V(.11,0),V(.3,.07),V(.3,.14),V(0,.22)},C.Trim,4);
+        Write(Name,(X0+X1)*.5,Z+Tall*.5,X1-X0-.4,Tall*.86,.135,Ink,.0,1);
+    }
+    // Letters on any wall, not only the one that faces the street.
+    void Write(const TCHAR* Text,double X,double Z,double Width,double Size,double D,uint32 Ink,double Glow=0.,int Font=0)const
+    {
+        if(!Near)return;
+        auto& P=F.P;const V Base=P.Base,Axis=P.XAxis;
+        const FVector At=F.V(X,0,D);
+        const V Foot=P.Map(V(At)),To=P.Map(V(At+F.Across));
+        P.Base=Foot;P.XAxis=To-Foot;
+        Type(P,Text,Font,0,0,Z,Width,Size,Ink,Glow);
+        P.Base=Base;P.XAxis=Axis;
+    }
+    // Hanging sign, square to the wall, read at 25 m from both ends of the lane.
+    void Blade(double X,double Z,double W,double T,const TCHAR* Word,uint32 Back,uint32 Ink)const
+    {
+        const FVector Foot=F.V(X,0,.32);
+        F.P.Beam(F.V(X,Z+T*.5+.12,0),F.V(X,Z+T*.5+.12,W+.42),.05,Iron,1);
+        F.P.Beam(F.V(X,Z+T*.5+.62,0),F.V(X,Z+T*.5+.12,W+.2),.03,Iron,1);
+        for(int S:{-1,1})
+        {
+            const FStreetElevation E{F.P,Foot+F.Across*(S*.045)+F.Out*(W*.5),F.Out*double(-S),F.Across*double(S),W};
+            const FLaneWall G{E,C,Seed,Near};
+            G.Bar(-W*.5,W*.5,Z-T*.5,Z+T*.5,-.045,0,Back,4);
+            G.Bar(-W*.5-.03,W*.5+.03,Z+T*.5-.04,Z+T*.5+.03,-.045,.02,Copper,1);
+            G.Bar(-W*.5-.03,W*.5+.03,Z-T*.5-.03,Z-T*.5+.04,-.045,.02,Copper,1);
+            // Down the blade, one letter over another.
+            int N=0;for(const TCHAR* Q=Word;*Q;++Q)++N;
+            for(int K=0;K<N;++K)
+            {
+                TCHAR One[2]={Word[K],0};
+                G.Write(One,0,Z+T*.5-.1-(T-.2)*(K+.5)/N,W*.86,(T-.2)/N*1.05,.012,Ink,.25,0);
+            }
+        }
+    }
+    void Balcony(double X,double Z,double W,double Out)const
+    {
+        Bar(X-W*.5,X+W*.5,Z-.16,Z,0,Out,C.Trim);
+        for(double Q:{X-W*.5+.2,X+W*.5-.2})
+            F.P.Quad(F.V(Q-.07,Z-.16,Out*.85),F.V(Q-.07,Z-.75,.0),F.V(Q+.07,Z-.75,.0),F.V(Q+.07,Z-.16,Out*.85),C.Trim,7);
+        if(!Near)return;
+        const int N=int(W/.13);
+        for(int K=0;K<=N;++K){const double Q=X-W*.5+W*K/N;F.P.Beam(F.V(Q,Z,Out-.04),F.V(Q,Z+.95,Out-.04),.018,Iron,1);}
+        for(int S:{-1,1})for(int K=0;K<4;++K)F.P.Beam(F.V(X+S*W*.5,Z,Out*K/4.),F.V(X+S*W*.5,Z+.95,Out*K/4.),.018,Iron,1);
+        F.P.Beam(F.V(X-W*.5,Z+.97,Out-.04),F.V(X+W*.5,Z+.97,Out-.04),.05,Iron,1);
+        for(int S:{-1,1})F.P.Beam(F.V(X+S*W*.5,Z+.97,0),F.V(X+S*W*.5,Z+.97,Out-.04),.05,Iron,1);
+    }
+};
+
+// ---- Roofs. Local metres of the lot, as in FPen: X along the front, Y into the block. ----
+struct FLaneRoof
+{
+    FPen& P;
+    const FLaneCoat& C;
+    bool Near;
+    static constexpr uint32 Iron=0x23282A,Copper=0x8E5B36,Tar=0x26282A;
+    void Tube(Z A,Z B,double R,uint32 Tint,int Mat=1,int N=8,double R2=-1.)const
+    {
+        if(R2<0.)R2=R;
+        const Z U=(B-A).GetSafeNormal(),S=Z::CrossProduct(U,FMath::Abs(U.Z)<.9?Z::UpVector:Z::ForwardVector).GetSafeNormal(),T=Z::CrossProduct(U,S);
+        auto Ring=[&](int K,double Q){const double O=UE_TWO_PI*K/N;return S*(FMath::Cos(O)*Q)+T*(FMath::Sin(O)*Q);};
+        for(int K=0;K<N;++K)
+        {
+            if(R2<.001)P.Quad(A+Ring(K,R),A+Ring(K+1,R),B,B,Tint,Mat);
+            else P.Quad(A+Ring(K,R),A+Ring(K+1,R),B+Ring(K+1,R2),B+Ring(K,R2),Tint,Mat);
+        }
+    }
+    void Lid(const TArray<V>& Ring,double H,uint32 Tint,int Mat)const
+    {
+        for(int K=1;K+1<Ring.Num();K+=2)
+        {
+            const V E=K+2<Ring.Num()?Ring[K+2]:Ring[K+1];
+            P.Quad(Z(Ring[0],H),Z(Ring[K],H),Z(Ring[K+1],H),Z(E,H),Tint,Mat);
+        }
+    }
+    static TArray<V> Inset(const TArray<V>& Ring,double By)
+    {
+        // Every corner moves along its bisector so each edge comes in by the same amount.
+        TArray<V> Out;
+        for(int K=0;K<Ring.Num();++K)
+        {
+            const V A=Ring[(K+Ring.Num()-1)%Ring.Num()],B=Ring[K],D=Ring[(K+1)%Ring.Num()];
+            const V N0=Left((B-A).GetSafeNormal()),N1=Left((D-B).GetSafeNormal());
+            Out.Add(B+(N0+N1)*(By/(1.+Dot(N0,N1))));
+        }
+        return Out;
+    }
+    void Skirt(const TArray<V>& A,double H0,const TArray<V>& B,double H1,uint32 Tint,int Mat)const
+    {
+        for(int K=0;K<A.Num();++K){const int M=(K+1)%A.Num();P.Quad(Z(A[K],H0),Z(A[M],H0),Z(B[M],H1),Z(B[K],H1),Tint,Mat);}
+    }
+    // Low wall round a flat roof, with a coping.
+    void Parapet(const TArray<V>& Ring,double H,double Tall,uint32 Wall)const
+    {
+        const auto In=Inset(Ring,.24),Lip=Inset(Ring,-.09),Back=Inset(Ring,.33);
+        Skirt(Ring,H,Ring,H+Tall,Wall,0);
+        for(int K=0;K<In.Num();++K){const int M=(K+1)%In.Num();P.Quad(Z(In[M],H),Z(In[K],H),Z(In[K],H+Tall),Z(In[M],H+Tall),Wall,0);}
+        Skirt(Lip,H+Tall,Lip,H+Tall+.13,C.Trim,7);
+        Skirt(Lip,H+Tall+.13,Back,H+Tall+.17,C.Trim,7);
+        for(int K=0;K<In.Num();++K){const int M=(K+1)%In.Num();P.Quad(Z(Back[M],H+Tall),Z(Back[K],H+Tall),Z(Back[K],H+Tall+.17),Z(Back[M],H+Tall+.17),C.Trim,7);
+            P.Quad(Z(Ring[M],H+Tall),Z(Ring[K],H+Tall),Z(Lip[K],H+Tall),Z(Lip[M],H+Tall),C.Trim,7);}
+        Lid(Ring,H+.02,Tar,7);
+    }
+    // Wind scoop: a shaft with a hooded mouth. All of them face the same way.
+    void Scoop(double X,double Y,double H,double W,double Tall,uint32 Skin)const
+    {
+        const V World=HallLane::Wind,D(Dot(World,P.XAxis),Dot(World,Left(P.XAxis))),S=Left(D);
+        const V O(X,Y);
+        auto Q=[&](double Along,double Side,double Up){return Z(O+D*Along+S*Side,H+Up);};
+        const double R=W*.5;
+        // Shaft.
+        for(int K=0;K<4;++K)
+        {
+            const V A(K==0||K==3?R:-R,K<2?R:-R),B((K+1)%4==0||(K+1)%4==3?R:-R,(K+1)%4<2?R:-R);
+            P.Quad(Q(A.X,A.Y,0),Q(B.X,B.Y,0),Q(B.X,B.Y,Tall),Q(A.X,A.Y,Tall),Skin,4);
+        }
+        // Hood: the back wall climbs and curls forward over the mouth.
+        const V Curl[]={V(-R,0),V(-R*1.05,W*.55),V(-R*.55,W*1.0),V(R*.35,W*1.2),V(R*1.5,W*1.12)};
+        for(int K=0;K<4;++K)
+        {
+            const V A=Curl[K],B=Curl[K+1];
+            P.Quad(Q(A.X,R*1.08,Tall+A.Y),Q(A.X,-R*1.08,Tall+A.Y),Q(B.X,-R*1.08,Tall+B.Y),Q(B.X,R*1.08,Tall+B.Y),Skin,4);
+            P.Quad(Q(A.X,-R*1.02,Tall+A.Y),Q(A.X,R*1.02,Tall+A.Y),Q(B.X,R*1.02,Tall+B.Y),Q(B.X,-R*1.02,Tall+B.Y),0x1B1D1E,4);
+            for(int T:{-1,1})
+            {
+                const Z Low0=Q(A.X,T*R*1.05,Tall),Low1=Q(FMath::Min(B.X,R),T*R*1.05,Tall),Top1=Q(B.X,T*R*1.05,Tall+B.Y),Top0=Q(A.X,T*R*1.05,Tall+A.Y);
+                if(T>0)P.Quad(Low0,Top0,Top1,Low1,Skin,4);else P.Quad(Low0,Low1,Top1,Top0,Skin,4);
+                if(T>0)P.Quad(Low0,Low1,Top1,Top0,0x1B1D1E,4);else P.Quad(Low0,Top0,Top1,Low1,0x1B1D1E,4);
+            }
+        }
+        if(!Near)return;
+        for(double U:{.04,Tall*.5,Tall-.04})for(int K=0;K<4;++K)
+        {
+            const double G=R+.03;const V A(K==0||K==3?G:-G,K<2?G:-G),B((K+1)%4==0||(K+1)%4==3?G:-G,(K+1)%4<2?G:-G);
+            P.Beam(Q(A.X,A.Y,U),Q(B.X,B.Y,U),.07,Copper,1);
+        }
+    }
+    void Stack(double X,double Y,double H,double Tall,int Pots,uint32 Tint)const
+    {
+        const double W=.42+.34*Pots;
+        P.Box(X,Y,H+Tall*.5,W,.62,Tall,Tint,7);P.Box(X,Y,H+Tall-.12,W+.16,.78,.2,C.Trim,7);
+        for(int K=0;K<Pots;++K)
+        {
+            const double U=X+(K-(Pots-1)*.5)*.36;
+            Tube(Z(U,Y,H+Tall-.02),Z(U,Y,H+Tall+.55+.12*(K%2)),.13,0x7A4A34,7,8,.1);
+        }
+    }
+    // Condenser: a row of fins over a drip tray, where the street's water starts.
+    void Condenser(double X,double Y,double H,double W,double D,double Tall)const
+    {
+        P.Box(X,Y,H+.28,W+.2,D+.2,.12,Iron,1);
+        for(int A:{-1,1})for(int B:{-1,1})P.Box(X+A*W*.45,Y+B*D*.42,H+.12,.09,.09,.26,Iron,1);
+        const int N=Near?FMath::Max(5,int(W/.2)):4;
+        for(int K=0;K<N;++K)P.Box(X+W*((K+.5)/N-.5),Y,H+.34+Tall*.5,Near?.045:W/N*.6,D,Tall,K%5==3?0x6E4B34:0x5E7A70,1);
+        Tube(Z(X-W*.5-.1,Y,H+.4+Tall),Z(X+W*.5+.1,Y,H+.4+Tall),.11,Copper);
+    }
+    void Tank(double X,double Y,double H,double R,double Tall)const
+    {
+        for(int K=0;K<4;++K)P.Box(X+(K%2?R:-R)*.62,Y+(K/2?R:-R)*.62,H+.6,.12,.12,1.2,Iron,1);
+        const int N=Near?16:8;
+        Tube(Z(X,Y,H+1.1),Z(X,Y,H+1.1+Tall),R,0x5B4A38,4,N);
+        Tube(Z(X,Y,H+1.1+Tall),Z(X,Y,H+1.5+Tall),R*1.06,0x3C4643,1,N,0.);
+        TArray<V> Ring;for(int K=0;K<N;++K)Ring.Add(V(X+R*FMath::Cos(-UE_TWO_PI*K/N),Y+R*FMath::Sin(-UE_TWO_PI*K/N)));
+        Lid(Ring,H+1.1,0x2A2622,4);
+        if(Near)for(double U:{.15,.5,.85})Tube(Z(X,Y,H+1.08+Tall*U),Z(X,Y,H+1.13+Tall*U),R*1.02,Iron,1,N);
+    }
+};
+
+struct FLaneHouse
+{
+    FPen& P;const FLot& L;int Tier;
+    FLaneCoat C;
+    TArray<V> Ring;       // footprint, walls outward to the right of travel
+    TArray<FStreetElevation> Sides;
+    bool Near()const{return Tier==2;}
+    FLaneHouse(FPen& Pen,const FLot& Lot,int Detail,FLaneCoat Coat,double CutRight=0.,double CutLeft=0.):P(Pen),L(Lot),Tier(Detail),C(Coat)
+    {
+        const double A=L.Width*.5,D=L.Depth;
+        if(CutLeft>0.){Ring.Add(V(-A,CutLeft));Ring.Add(V(-A+CutLeft,0));}else Ring.Add(V(-A,0));
+        if(CutRight>0.){Ring.Add(V(A-CutRight,0));Ring.Add(V(A,CutRight));}else Ring.Add(V(A,0));
+        Ring.Add(V(A,D));Ring.Add(V(-A,D));
+        for(int K=0;K<Ring.Num();++K)
+        {
+            const V S=Ring[K],E=Ring[(K+1)%Ring.Num()],X=(E-S).GetSafeNormal();
+            Sides.Add(FStreetElevation{P,FVector((S+E)*.5,0.),FVector(X,0.),FVector(-Left(X),0.),(E-S).Size()});
+        }
+    }
+    // Footing below the pavement on a slope.
+    void Foot()const{P.Box(0,L.Depth*.5,-1.05,L.Width,L.Depth,2.1,0x3C3833,7);}
+    FLaneWall On(int Side)const{return FLaneWall{Sides[Side],C,L.Seed+Side*7,Near()};}
+    // A plain party or back wall with a few small windows above the neighbour.
+    void Plain(int Side,double H,double Above,int Columns,uint32 Tint)const
+    {
+        const FLaneWall W=On(Side);const double A=Sides[Side].Width*.5;
+        TArray<FLaneHole> Holes;
+        for(double Q=Above;Q+2.2<H && Columns>0;Q+=3.6)for(int K=0;K<Columns;++K)
+        {
+            const double X=(K+.5-Columns*.5)*(2.*A/Columns);
+            Holes.Add({X-.42,X+.42,Q+.9,Q+2.3});
+        }
+        W.Wall(-A,A,0,H,Holes,Tint,0);
+        for(int K=0;K<Holes.Num();++K)W.Window(Holes[K],.22,K%4==1?FLaneWall::Boarded:FLaneWall::Sash,W.Dice(K+50,9)==0?.7:0.,K+50);
+    }
+};
+
+// ---- The fronts. Rows on the page in Docs/Streets/FirstStreet.md, in order. ----
+// 21, a tenement. Three steps up into a deep porch, one balcony, shade cloth on the roof.
+static void LaneRake(const FLaneHouse& H)
+{
+    const FLaneWall W=H.On(0);const double T=3.75+3.6*3.;
+    TArray<FLaneHole> Holes;
+    Holes.Add({-1.95,-.75,0,3.05});                       // porch
+    Holes.Add({.65,2.05,1.15,2.75});
+    Holes.Add({-1.95,-.85,4.55,6.45});Holes.Add({.7,1.95,3.95,6.45});   // balcony door
+    Holes.Add({-1.95,-.85,8.15,9.95});Holes.Add({.75,1.85,8.15,9.95});
+    Holes.Add({-1.95,-.85,11.75,13.35});Holes.Add({.75,1.85,11.75,13.35});
+    W.Wall(-3.2,3.2,0,T,Holes,H.C.Wall);
+    W.Door(-1.35,1.2,3.05,.95,H.C.Wood,3,false,H.L.Number);
+    W.Window(Holes[1],.36,FLaneWall::Barred,0,1);
+    W.Window(Holes[2],.36,FLaneWall::Blind,0,2,true);W.Window(Holes[3],.36,FLaneWall::Casement,.55,3);
+    W.Window(Holes[4],.36,FLaneWall::Sash,0,4,false,true);W.Window(Holes[5],.36,FLaneWall::Blind,0,5,false,true);
+    W.Window(Holes[6],.36,FLaneWall::Boarded,0,6);W.Window(Holes[7],.36,FLaneWall::Sash,0,7);
+    if(H.Near())
+    {
+        W.Bar(-3.2,-2.15,0,.62,0,.09,H.C.Base);W.Bar(-.55,3.2,0,.62,0,.09,H.C.Base);
+        W.Mould(-3.2,3.2,3.42,{V(.05,0),V(.12,.05),V(.12,.24),V(0,.3)},H.C.Trim);
+        W.Balcony(1.32,3.92,2.1,.95);
+        W.Down(2.85,.9,T+.4,.075,FLaneWall::Copper);
+        // The house tank hangs where the queue can see its gauge.
+        W.Bar(2.48,3.14,.55,1.35,0,.34,FLaneWall::Verdigris,1);W.Face(2.6,3.02,.85,1.15,.345,0xD9C79A,2,.12);
+    }
+    W.Mould(-3.2,3.2,T-.3,{V(0,0),V(.1,.06),V(.16,.2),V(.42,.3),V(.42,.44),V(0,.5)},H.C.Trim);
+    H.Plain(1,T,8.4,3,H.C.Wall);H.Plain(2,T,.6,2,H.C.Wall);H.Plain(3,T,.6,3,H.C.Wall);
+    const FLaneRoof R{H.P,H.C,H.Near()};
+    R.Parapet(H.Ring,T+.2,.75,H.C.Wall);
+    // Patched cloth over the drying floor.
+    const double Z0=T+.3;
+    for(double X:{-2.5,2.5})for(double Y:{.7,5.4})H.P.Beam({X,Y,Z0},{X,Y,Z0+(Y<1?2.3:2.9)},.07,0x4A3A2A,4);
+    for(int K=0;K<5;++K)
+    {
+        const double A=-2.5+K,B=A+1.;const uint32 Hue=K==3?0x8B8069:K%2?0x6E3A2C:0x9A6B3C;
+        auto Q=[&](double X,double Y){return Z(X,Y,Z0+2.3+.6*(Y-.7)/4.7-.28*FMath::Sin(UE_PI*(Y-.7)/4.7)-.1*FMath::Cos(X*1.3));};
+        for(int J=0;J<4;++J){const double Y0=.7+4.7*J/4,Y1=.7+4.7*(J+1)/4;
+            H.P.Quad(Q(A,Y0),Q(B,Y0),Q(B,Y1),Q(A,Y1),Hue,5);if(H.Near())H.P.Quad(Q(A,Y1),Q(B,Y1),Q(B,Y0),Q(A,Y0),Hue,5);}
+        H.P.Quad(Q(A,.7)-Z(0,0,.35),Q(B,.7)-Z(0,0,.35),Q(B,.7),Q(A,.7),Hue,5);
+    }
+    R.Condenser(.9,9.2,Z0,2.8,1.1,1.25);R.Stack(-2.4,8.2,Z0,1.9,2,H.C.Wall);
+}
+// 23, tea by the cup. The widest front, an awning, and a great scoop to cool the urns.
+static void LaneTea(const FLaneHouse& H)
+{
+    const FLaneWall W=H.On(0);const double G=4.2,T=G+.1+3.6*2.;
+    W.Bar(-4.7,-4.42,0,G,-.9,.1,H.C.Trim,2);W.Bar(4.42,4.7,0,G,-.9,.1,H.C.Trim,2);
+    W.Front(-4.42,4.42,G,0,1.7,H.L.Number,0x3B1F1A);
+    W.Awning(-4.35,-1.05,3.62,1.45,0x8C3B2A,0xB9A47C,3);W.Awning(1.05,4.35,3.62,1.45,0x8C3B2A,0xB9A47C,-1);
+    W.Board(-4.6,4.6,G,.62,TEXT("TEA BY THE CUP"),0x1D3532,0xE2C58B);
+    TArray<FLaneHole> Holes;
+    Holes.Add({-1.7,1.7,5.75,7.75});Holes.Add({-3.75,-2.65,5.75,7.65});Holes.Add({2.65,3.75,5.75,7.65});
+    Holes.Add({-1.3,1.3,9.2,10.75});Holes.Add({-3.7,-2.7,9.2,10.65});Holes.Add({2.7,3.7,9.2,10.65});
+    W.Wall(-4.7,4.7,G,T,Holes,H.C.Wall);
+    W.Window(Holes[0],.3,FLaneWall::Casement,.6,1,true);W.Window(Holes[1],.3,FLaneWall::Sash,0,2);W.Window(Holes[2],.3,FLaneWall::Blind,0,3);
+    W.Window(Holes[3],.3,FLaneWall::Casement,0,4);W.Window(Holes[4],.3,FLaneWall::Sash,0,5,false,true);W.Window(Holes[5],.3,FLaneWall::Sash,0,6,false,true);
+    if(H.Near())
+    {
+        W.Bar(-4.7,-4.35,G+.7,T-.3,0,.09,H.C.Trim);W.Bar(4.35,4.7,G+.7,T-.3,0,.09,H.C.Trim);
+        W.Mould(-4.7,4.7,8.35,{V(0,0),V(.1,.04),V(.1,.2),V(0,.26)},H.C.Trim);
+        // Urns in the window and cups on two shelves. One gap: today's ration is short.
+        for(int S:{-1,1})
+        {
+            for(int K=0;K<3;++K)
+            {
+                const double X=S*(1.75+K*.95);
+                W.Tube(W.F.V(X,.66,-.62),W.F.V(X,1.12,-.62),.2,FLaneWall::Copper,1,10);W.Tube(W.F.V(X,1.12,-.62),W.F.V(X,1.22,-.62),.1,FLaneWall::Copper,1,8);
+                W.F.P.Beam(W.F.V(X,.82,-.44),W.F.V(X,.82,-.32),.05,FLaneWall::Copper,1);
+            }
+            for(double Q:{1.62,2.12})
+            {
+                W.Bar(S<0?-4.4:1.05,S<0?-1.05:4.4,Q-.04,Q,-.95,-.62,0x4B3524,4);
+                for(int K=0;K<13;++K)if(!(S>0 && Q>2. && K>6 && K<11))
+                    W.Tube(W.F.V(S*(1.25+K*.25),Q,-.75),W.F.V(S*(1.25+K*.25),Q+.13,-.75),.06,K%4?0xC9BFA6:0x4C7A6C,2,6);
+            }
+        }
+        W.Blade(-4.5,6.6,.62,2.1,TEXT("TEA"),0x1D3532,0xE8C98E);
+    }
+    W.Mould(-4.7,4.7,T-.25,{V(0,0),V(.12,.08),V(.12,.24),V(.4,.36),V(.4,.5),V(0,.58)},H.C.Trim);
+    H.Plain(1,T,.6,0,H.C.Wall);H.Plain(2,T,.6,3,H.C.Wall);H.Plain(3,T,.6,0,H.C.Wall);
+    const FLaneRoof R{H.P,H.C,H.Near()};
+    const auto In=FLaneRoof::Inset(H.Ring,1.25);
+    R.Skirt(H.Ring,T+.3,In,T+2.1,0x34423F,4);R.Lid(In,T+2.1,FLaneRoof::Tar,7);
+    for(int K=0;K<4;++K)H.P.Beam(Z(In[K],T+2.1),Z(In[(K+1)%4],T+2.1),.13,FLaneRoof::Copper,1);
+    R.Scoop(-.2,3.2,T+1.9,2.1,2.3,0x5C4A3A);
+    R.Stack(3.1,7.5,T+1.9,1.7,3,H.C.Wall);R.Tank(-2.4,8.6,T+2.1,1.05,1.5);
+}
+// 25, the valve mender. The cart door decided the front. A hoist climbs over it.
+static void LaneValve(const FLaneHouse& H)
+{
+    const FLaneWall W=H.On(0);const double G=4.8,T=G+3.4*3.;
+    TArray<FLaneHole> Holes;
+    Holes.Add({-1.05,2.15,0,3.75});Holes.Add({-2.75,-1.75,1.5,3.1});
+    for(int K=0;K<3;++K){const double Q=G+.35+3.4*K;Holes.Add({-.25,1.35,Q,Q+2.35});Holes.Add({-2.7,-1.6,Q+.75,Q+2.25});}
+    W.Wall(-3.2,3.2,0,T,Holes,H.C.Wall);
+    W.Jambs(Holes[0],-.55,0,H.C.Base,7);
+    // Two strap-hinged leaves, one standing open a hand's breadth on a lit floor.
+    W.Face(-1.05,2.15,0,3.75,-.55,0x120F0D,4);W.Face(.5,.62,0,3.6,-.54,FLaneWall::Lamp,2,.9);
+    for(int S:{0,1})
+    {
+        const double A=S?.62:-1.05,B=S?2.15:.5;
+        W.Bar(A,B,.04,3.7,-.5,-.42,H.C.Wood,4);
+        if(H.Near())
+        {
+            for(int K=1;K<6;++K){const double X=A+(B-A)*K/6.;W.Bar(X-.012,X+.012,.04,3.7,-.42,-.405,0x15120F,4);}
+            for(double Q:{.5,1.9,3.2})W.Bar(A,B,Q-.06,Q+.06,-.42,-.39,FLaneWall::Iron,1);
+        }
+    }
+    W.Window(Holes[1],.18,FLaneWall::Barred,.5,1);
+    for(int K=0;K<3;++K)
+    {
+        const auto& D=Holes[2+K*2];
+        W.Jambs(D,-.25,0,H.C.Base,7);W.Face(D.X0,D.X1,D.Z0,D.Z1,-.25,H.C.Wood,4);
+        if(H.Near())
+        {
+            W.Bar(.53,.57,D.Z0,D.Z1,-.25,-.21,FLaneWall::Iron,1);
+            for(double Q:{.5,1.85})W.Bar(D.X0+.05,D.X1-.05,D.Z0+Q-.05,D.Z0+Q+.05,-.25,-.2,FLaneWall::Iron,1);
+            W.Bar(D.X0-.12,D.X1+.12,D.Z0-.14,D.Z0,0,.3,H.C.Base);W.Bar(D.X0-.12,D.X1+.12,D.Z1,D.Z1+.2,0,.08,H.C.Trim);
+        }
+        W.Window(Holes[3+K*2],.18,K==1?FLaneWall::Boarded:FLaneWall::Casement,K==2?.5:0.,3+K);
+    }
+    // Iron beam over the door, the reason the wall above can be stone.
+    W.Bar(-1.5,2.6,3.75,4.15,0,.14,FLaneWall::Iron,1);
+    if(H.Near())
+    {
+        for(int K=0;K<11;++K)W.Bar(-1.4+K*.39,-1.34+K*.39,3.92,3.98,.14,.17,FLaneWall::Copper,1);
+        W.Bar(-3.2,-1.2,0,.9,0,.1,H.C.Base);W.Bar(2.3,3.2,0,.9,0,.1,H.C.Base);
+        W.Bar(-1.3,-1.05,0,.8,0,.3,H.C.Base);W.Bar(2.15,2.4,0,.8,0,.3,H.C.Base);   // wheel guards
+        // Patched sheet iron over the worst of the damp.
+        for(int K=0;K<9;++K)W.Bar(1.6+K*.17,1.7+K*.17,G+3.9,G+6.6,0,.07,K%4==2?0x6B4632:0x555B58,1);
+        W.Write(TEXT("VALVES SEATED"),.55,4.47,5.6,.5,.02,0xC7B78F);
+        W.Blade(-2.95,5.9,.5,1.9,TEXT("VALVE"),0x3A2A20,0xD6B273);
+        W.Down(-3.02,.2,T,.06,FLaneWall::Copper);
+    }
+    // Hoist beam, block and chain.
+    const FStreetElevation& F=W.F;
+    H.P.Beam(F.V(.55,T+.3,-1.2),F.V(.55,T+.3,1.35),.2,FLaneWall::Iron,1);H.P.Beam(F.V(.55,T-.6,.05),F.V(.55,T+.2,1.),.1,FLaneWall::Iron,1);
+    W.Tube(F.V(.43,T+.02,1.15),F.V(.67,T+.02,1.15),.2,FLaneWall::Copper,1,10);
+    H.P.Beam(F.V(.55,T,1.15),F.V(.55,5.6,1.15),.035,FLaneWall::Iron,1);H.P.Beam(F.V(.55,5.15,1.15),F.V(.55,5.6,1.15),.12,FLaneWall::Copper,1);
+    W.Mould(-3.2,3.2,T-.12,{V(0,0),V(.12,.05),V(.12,.22),V(0,.28)},H.C.Trim);
+    H.Plain(1,T,8.4,2,H.C.Wall);H.Plain(2,T,.6,2,H.C.Wall);H.Plain(3,T,8.4,2,H.C.Wall);
+    // North lights: glass on the shade side, sheet on the sun side.
+    const FLaneRoof R{H.P,H.C,H.Near()};
+    R.Lid(H.Ring,T,FLaneRoof::Tar,7);
+    for(int K=0;K<4;++K)
+    {
+        const double Y=.05+K*3.7,E=Y+3.7,X=3.2,Up=T+2.1;
+        H.P.Quad({-X,Y,T+.1},{X,Y,T+.1},{X,Y+.55,Up},{-X,Y+.55,Up},K==0?0x3E4644:0x3B4B4C,K==0?4:2);
+        H.P.Quad({-X,Y+.55,Up},{X,Y+.55,Up},{X,E,T+.1},{-X,E,T+.1},0x4A4038,1);
+        H.P.Quad({-X,E,T+.1},{-X,Y,T+.1},{-X,Y+.55,Up},{-X,Y+.55,Up},H.C.Wall,0);H.P.Quad({X,Y,T+.1},{X,E,T+.1},{X,Y+.55,Up},{X,Y+.55,Up},H.C.Wall,0);
+        if(H.Near())for(int J=0;J<=5;++J)H.P.Beam({-X+J*2.*X/5.,Y-.02,T+.1},{-X+J*2.*X/5.,Y+.53,Up},.07,FLaneWall::Iron,1);
+    }
+    R.Tube({2.35,4.2,T},{2.35,4.2,T+5.6},.34,0x4E3A30,1,10);R.Tube({2.35,4.2,T+5.5},{2.35,4.2,T+5.9},.46,FLaneWall::Iron,1,10);
+}
+// 27, lamp oil and candles. A bay window hangs over the shop.
+static void LaneCandle(const FLaneHouse& H)
+{
+    const FLaneWall W=H.On(0);const double G=4.2,T=G+.1+3.6*2.;
+    W.Bar(-3.7,-3.45,0,G,-.9,.09,H.C.Trim);W.Bar(3.45,3.7,0,G,-.9,.09,H.C.Trim);
+    W.Front(-3.45,3.45,G,1.75,1.4,H.L.Number,0x2C3E3B);
+    W.Awning(-3.35,.8,3.62,1.25,0x5F6B4E,0xA8946B,5);
+    W.Board(-3.6,3.6,G,.55,TEXT("OIL & CANDLES"),0x3A2A1C,0xE2C58B);
+    TArray<FLaneHole> Holes;
+    Holes.Add({-2.6,.6,4.9,10.6});Holes.Add({1.65,2.75,5.6,7.5});Holes.Add({1.65,2.75,9.1,10.7});
+    W.Wall(-3.7,3.7,G,T,Holes,H.C.Wall);
+    W.Window(Holes[1],.28,FLaneWall::Sash,0,1,true);W.Window(Holes[2],.28,FLaneWall::Blind,0,2);
+    // The bay: two floors, three faces, on a stepped corbel.
+    const double X0=-2.6,X1=.6,Out=.78,Cut=.62;
+    const V Foot[]={V(X0,0),V(X0+Cut,-Out),V(X1-Cut,-Out),V(X1,0)};
+    for(int K=0;K<3;++K)
+    {
+        const V A=Foot[K],B=Foot[K+1],X=(B-A).GetSafeNormal();const double Half=(B-A).Size()*.5;
+        const FStreetElevation E{H.P,FVector((A+B)*.5,0.),FVector(X,0.),FVector(-Left(X),0.),Half*2.};
+        const FLaneWall Q{E,H.C,H.L.Seed+K,H.Near()};
+        const int N=K==1?2:1;TArray<FLaneHole> Lights;
+        for(int J=0;J<2;++J)for(int M=0;M<N;++M){const double C0=(M+.5)/N*2.*Half-Half,R=Half/N-.13;Lights.Add({C0-R,C0+R,5.75+J*3.,7.6+J*3.});}
+        Q.Wall(-Half,Half,4.95,11.0,Lights,H.C.Wood,4);
+        for(int J=0;J<Lights.Num();++J){Q.Jambs(Lights[J],-.08,0,H.C.Trim,4);const auto& D=Lights[J];
+            const double Lit=(K==1 && J==1)?.7:0.;Q.F.Lantern((D.X0+D.X1)*.5,(D.Z0+D.Z1)*.5,D.X1-D.X0,D.Z1-D.Z0,-.08,Lit>0.?FLaneWall::Lamp:FLaneWall::Glass,Lit,Key(H.L.Seed,J,K));
+            if(H.Near()){Q.Bar((D.X0+D.X1)*.5-.02,(D.X0+D.X1)*.5+.02,D.Z0,D.Z1,-.08,-.03,H.C.Trim,4);Q.Bar(D.X0,D.X1,D.Z1-.5,D.Z1-.46,-.08,-.03,H.C.Trim,4);}}
+        for(double Z0:{4.9,8.05,10.85})Q.Bar(-Half-.04,Half+.04,Z0,Z0+.2,0,.07,H.C.Trim,4);
+        const V M=(Foot[0]+Foot[3])*.5;
+        H.P.Quad(Z(A*.5+M*.5+V(0,0),4.3),Z(B*.5+M*.5,4.3),Z(B,4.92),Z(A,4.92),H.C.Trim,4);
+        H.P.Quad(Z(A+X*0.,11.05),Z(B,11.05),Z(B.X*.7+M.X*.3,.05,11.7),Z(A.X*.7+M.X*.3,.05,11.7),0x4C6A5F,1);
+    }
+    if(H.Near())
+    {
+        // Hanks of candles on rails, tins below.
+        for(int R=0;R<2;++R){W.Bar(-3.4,.8,2.55-R*.72,2.58-R*.72,-.8,-.76,FLaneWall::Copper,1);
+            for(int K=0;K<17;++K)if(!(R==0 && K>10 && K<15))W.Tube(W.F.V(-3.2+K*.24,2.1-R*.72,-.78),W.F.V(-3.2+K*.24,2.53-R*.72,-.78),.035,K%6==4?0x8C3B2A:0xD8CBA4,0,5);}
+        for(int K=0;K<9;++K)W.Bar(-3.2+K*.45,-2.9+K*.45,.62,.98+.1*(K%3),-.85,-.5,K%3?0x4C7A6C:0x8E5B36,1);
+        W.Blade(3.5,5.9,.55,1.7,TEXT("OIL"),0x3A2A1C,0xE8C98E);
+    }
+    W.Mould(-3.7,3.7,T-.2,{V(0,0),V(.1,.06),V(.1,.18),V(.34,.28),V(.34,.4),V(0,.48)},H.C.Trim);
+    H.Plain(1,T,.6,0,H.C.Wall);H.Plain(2,T,.6,2,H.C.Wall);H.Plain(3,T,.6,0,H.C.Wall);
+    const FLaneRoof R{H.P,H.C,H.Near()};
+    const auto In=FLaneRoof::Inset(H.Ring,1.1);
+    R.Skirt(H.Ring,T+.25,In,T+3.1,0x4B3B34,4);R.Lid(In,T+3.1,FLaneRoof::Tar,7);
+    for(double X:{-1.75,1.75})
+    {
+        const FStreetElevation E{H.P,FVector(X,.28,0),FVector(1,0,0),FVector(0,-1,0),1.5};const FLaneWall Q{E,H.C,H.L.Seed+int(X*9),H.Near()};
+        TArray<FLaneHole> D;D.Add({-.42,.42,T+.75,T+2.15});
+        Q.Wall(-.75,.75,T+.3,T+2.45,D,H.C.Trim,7);Q.Window(D[0],.12,FLaneWall::Sash,X>0?.6:0.,int(X*7));
+        for(int S:{-1,1})H.P.Quad({X+S*.75,S>0?.28:1.3,T+.3},{X+S*.75,S>0?1.3:.28,T+.3},{X+S*.75,S>0?1.3:.28,T+2.45},{X+S*.75,S>0?.28:1.3,T+2.45},0x4B3B34,4);
+        H.P.Quad({X-.9,.1,T+2.4},{X,.1,T+3.05},{X,1.4,T+3.05},{X-.9,1.4,T+2.4},0x4C6A5F,1);H.P.Quad({X,.1,T+3.05},{X+.9,.1,T+2.4},{X+.9,1.4,T+2.4},{X,1.4,T+3.05},0x4C6A5F,1);
+        H.P.Quad({X-.8,.2,T+2.42},{X+.8,.2,T+2.42},{X,.2,T+3.},{X,.2,T+3.},H.C.Trim,7);
+    }
+    R.Stack(-2.6,7.,T+2.9,1.6,2,H.C.Wall);R.Scoop(1.9,8.5,T+2.9,1.1,1.6,0x5C4A3A);
+}
+// 29, the tram crews' boarding house. It turns the corner with a clock and a copper cap.
+static void LaneCrew(const FLaneHouse& H)
+{
+    const double G=4.2,T=G+3.6*4.;
+    for(int S=0;S<3;++S)
+    {
+        const FLaneWall W=H.On(S);const double A=W.F.Width*.5;
+        TArray<FLaneHole> Holes;
+        const int N=S==0?2:S==1?1:5;const double Bay=2.*A/N;
+        for(int F=0;F<5;++F)for(int K=0;K<N;++K)
+        {
+            const double X=(K+.5)*Bay-A,Q=F?G+3.6*(F-1):0.;
+            if(F==0){if(S==1)Holes.Add({-.7,.7,0,3.1});else Holes.Add({X-.62,X+.62,1.2,3.15});}
+            else if(S==1 && F==3)continue;
+            else Holes.Add({X-.52,X+.52,Q+.95,Q+2.75});
+        }
+        W.Wall(-A,A,0,T,Holes,H.C.Wall);
+        for(int K=0;K<Holes.Num();++K)
+        {
+            if(S==1 && K==0){W.Door(0,1.4,3.1,.8,0x3C2A22,2,true,H.L.Number);continue;}
+            const int Id=K+S*40,D=W.Dice(Id,13);
+            W.Window(Holes[K],.32,Holes[K].Z0<2.?FLaneWall::Barred:D<4?FLaneWall::Blind:D==5?FLaneWall::Boarded:FLaneWall::Sash,D==7 || D==11?.65:0.,Id,Holes[K].Z0>4. && Holes[K].Z0<6.);
+        }
+        if(H.Near())
+        {
+            if(S!=1)W.Bar(-A,A,0,.7,0,.09,H.C.Base);
+            W.Mould(-A,A,3.62,{V(0,0),V(.1,.05),V(.1,.2),V(.26,.3),V(.26,.4),V(0,.46)},H.C.Trim);
+            W.Bar(-A,A,G+3.55,G+3.72,0,.07,H.C.Trim);W.Bar(-A,A,G+10.6,G+10.8,0,.07,H.C.Trim);
+        }
+        W.Mould(-A-(S==1?.1:0.),A+(S==1?.1:0.),T-.42,{V(0,0),V(.12,.08),V(.12,.3),V(.5,.45),V(.5,.62),V(0,.72)},H.C.Trim);
+        if(S==1)
+        {
+            // Clock, stopped by nobody: the crews wind it.
+            const double Q=G+9.0;
+            W.Tube(W.F.V(0,Q,0),W.F.V(0,Q,.22),.98,FLaneWall::Copper,1,24);
+            for(int K=0;K<24;++K){const double O=UE_TWO_PI*K/24.,E=O+UE_TWO_PI/24.;
+                H.P.Quad(W.F.V(0,Q,.2),W.F.V(.96*FMath::Cos(O),Q+.96*FMath::Sin(O),.2),W.F.V(.96*FMath::Cos(E),Q+.96*FMath::Sin(E),.2),W.F.V(.96*FMath::Cos(E),Q+.96*FMath::Sin(E),.2),0xE6D6AE,2,.5);}
+            for(int K=0;K<12;++K){const double O=UE_TWO_PI*K/12.;W.F.Stroke(.72*FMath::Cos(O),Q+.72*FMath::Sin(O),.86*FMath::Cos(O),Q+.86*FMath::Sin(O),.05,.21,FLaneWall::Iron);}
+            W.F.Stroke(0,Q,.42,Q+.3,.07,.22,FLaneWall::Iron);W.F.Stroke(0,Q,-.12,Q+.74,.05,.225,FLaneWall::Iron);
+        }
+        if(S==2)W.Write(TEXT("CREW BEDS"),0,G+7.05,10.,.9,.012,0x3A2C22);
+        if(S==0)W.Blade(-.05,G+5.4,.6,2.6,TEXT("BEDS"),0x6E2A22,0xEAD9AE);
+    }
+    H.Plain(3,T,.6,2,H.C.Wall);H.Plain(4,T,12.,3,H.C.Wall);
+    const FLaneRoof R{H.P,H.C,H.Near()};
+    R.Parapet(H.Ring,T+.25,.7,H.C.Wall);
+    // The turret stands on the cut corner.
+    const double Cx=H.L.Width*.5-1.75,Cy=1.75,Z0=T+.2;const int N=H.Near()?12:6;
+    R.Tube({Cx,Cy,Z0},{Cx,Cy,Z0+2.5},1.5,H.C.Wall,0,N);R.Tube({Cx,Cy,Z0+2.45},{Cx,Cy,Z0+2.75},1.72,H.C.Trim,7,N);
+    if(H.Near())for(int K=0;K<N;++K)
+    {
+        const double O=UE_TWO_PI*(K+.5)/N;const V D(FMath::Cos(O),FMath::Sin(O));
+        H.P.Beam({Cx+D.X*1.4,Cy+D.Y*1.4,Z0+.9},{Cx+D.X*1.4,Cy+D.Y*1.4,Z0+2.2},.32,K%5==2?FLaneWall::Lamp:FLaneWall::Glass,2,K%5==2?.7:0.);
+    }
+    const double Rs[]={1.74,1.42,.98,.42,.12,.0},Hs[]={2.75,3.7,4.7,5.8,6.8,7.6};
+    for(int K=0;K<5;++K)R.Tube({Cx,Cy,Z0+Hs[K]},{Cx,Cy,Z0+Hs[K+1]},Rs[K],0x4C7A6C,1,N,Rs[K+1]);
+    R.Stack(-1.6,8.,T+.3,2.2,3,H.C.Wall);R.Condenser(.8,11.4,T+.3,3.0,1.2,1.4);
+}
+// 22, the Valve Office. Nothing for sale and nowhere to wait.
+static void LaneMeter(const FLaneHouse& H)
+{
+    const FLaneWall W=H.On(0);const double T=15.;
+    TArray<FLaneHole> Holes;
+    Holes.Add({-.85,.85,0,3.5});
+    for(int S:{-1,1})Holes.Add({S*2.25-.3,S*2.25+.3,1.9,3.7});
+    for(int K=-1;K<=1;++K)Holes.Add({K*1.95-.36,K*1.95+.36,8.35,11.3});
+    for(int K=-1;K<=1;++K)Holes.Add({K*1.95-.3,K*1.95+.3,12.5,13.6});
+    W.Wall(-3.3,3.3,0,T,Holes,H.C.Wall,7);
+    W.Door(0,1.7,3.5,1.15,0x23282A,2,true,H.L.Number);
+    for(int K=1;K<Holes.Num();++K)W.Window(Holes[K],.5,FLaneWall::Barred,K==4?.45:0.,K);
+    if(H.Near())
+    {
+        // Courses of dressed block, cut back at the joints.
+        for(int K=0;K<9;++K)
+        {
+            const double Q=.06+K*.54;
+            for(int S:{-1,1})
+            {
+                const double A=S<0?-3.3:1.25,B=S<0?-1.25:3.3;
+                if(Q+.5>1.75 && Q<3.95){W.Bar(S<0?A:2.78,S<0?-2.78:B,Q,Q+.48,0,.16,H.C.Base);W.Bar(S<0?-1.72:A,S<0?B:1.72,Q,Q+.48,0,.16,H.C.Base);}
+                else W.Bar(A,B,Q,Q+.48,0,.16,H.C.Base);
+            }
+        }
+        W.Bar(-1.25,1.25,3.95,4.86,0,.16,H.C.Base);
+        W.Write(TEXT("VALVE OFFICE"),0,4.42,2.3,.42,.17,0xC9B47E,0.,0);
+        // The hatch where a chit goes in and nothing comes out.
+        W.Bar(1.38,1.7,1.05,1.4,0,.24,FLaneWall::Copper,1);W.Face(1.42,1.66,1.24,1.3,.245,0x0E0E0E,4);
+    }
+    W.Mould(-3.3,3.3,4.95,{V(.16,0),V(.2,.05),V(.42,.2),V(.42,.36),V(0,.46)},H.C.Trim);
+    // District pressure, for everybody to see.
+    BoroughDial(W.F,6.9,1.02,H.L.Number);
+    for(int S:{-1,1}){W.Bar(S*2.95-.28,S*2.95+.28,5.4,T-.6,0,.18,H.C.Base);W.Bar(S*.98-.16,S*.98+.16,8.05,T-.6,0,.13,H.C.Base);}
+    W.Mould(-3.3,3.3,T-.62,{V(0,0),V(.2,.05),V(.2,.4),V(.66,.62),V(.66,.86),V(.5,.98),V(0,1.04)},H.C.Trim);
+    H.Plain(1,T,.6,3,H.C.Wall);H.Plain(2,T,.6,2,H.C.Wall);H.Plain(3,T,8.6,3,H.C.Wall);
+    const FLaneRoof R{H.P,H.C,H.Near()};
+    // A blind attic and the bleed pipe of the district main.
+    const auto In=FLaneRoof::Inset(H.Ring,.55),Hi=FLaneRoof::Inset(H.Ring,1.3);
+    R.Lid(H.Ring,T+.05,FLaneRoof::Tar,7);R.Skirt(In,T+.05,In,T+1.9,H.C.Wall,7);R.Skirt(In,T+1.9,Hi,T+2.9,0x3C4643,1);R.Lid(Hi,T+2.9,FLaneRoof::Tar,7);
+    R.Tube({-1.6,4.,T+2.6},{-1.6,4.,T+5.4},.42,FLaneRoof::Copper,1,12);R.Tube({-1.6,4.,T+5.3},{-1.6,4.,T+5.6},.6,FLaneRoof::Iron,1,12);
+    R.Tube({1.4,6.,T+2.6},{1.4,6.,T+4.3},.3,FLaneRoof::Copper,1,12);
+    // The room over the passage belongs to this office: it watches the way through.
+    const double Px=-3.3-HallLane::PassageW*.5,Hw=HallLane::PassageW*.5,Y0=.55,Y1=5.2;
+    const FStreetElevation F{H.P,{Px,Y0,0},{1,0,0},{0,-1,0},Hw*2.},Bk{H.P,{Px,Y1,0},{-1,0,0},{0,1,0},Hw*2.};
+    const FLaneWall Q{F,H.C,H.L.Seed+91,H.Near()},K{Bk,H.C,H.L.Seed+92,H.Near()};
+    TArray<FLaneHole> Eye;Eye.Add({-.5,.5,4.75,6.35});
+    Q.Wall(-Hw,Hw,3.6,7.2,Eye,0x5B4838,4);Q.Window(Eye[0],.12,FLaneWall::Casement,.6,1);K.Wall(-Hw,Hw,3.6,7.2,{},0x5B4838,4);
+    H.P.Quad({Px-Hw,Y1,3.6},{Px+Hw,Y1,3.6},{Px+Hw,Y0,3.6},{Px-Hw,Y0,3.6},0x3A2C20,4);
+    H.P.Quad({Px-Hw,Y0-.25,7.15},{Px+Hw,Y0-.25,7.15},{Px+Hw,Y1+.2,8.},{Px-Hw,Y1+.2,8.},0x4C6A5F,1);
+    if(H.Near())
+    {
+        for(int J=0;J<5;++J)H.P.Box(Px,Y0+.2+J*1.05,3.5,Hw*2.,.16,.24,0x2C221A,4);
+        Q.Bar(-Hw,Hw,3.42,3.66,0,.12,H.C.Base,4);
+        const Z Lamp=Z(Px,2.6,2.95);H.P.Beam({Px,2.6,3.4},Lamp,.03,FLaneWall::Iron,1);H.P.Beam(Lamp-Z(0,0,.26),Lamp,.17,FLaneWall::Lamp,2,2.4);H.P.BlockData.Lanterns.Add(H.P.World(Lamp));
+        // Mains cross above it to the dispensary.
+        for(int J=0;J<3;++J)Q.Tube(F.V(-Hw,8.6+J*.34,-1.2-J*.2),F.V(Hw,8.6+J*.34,-1.2-J*.2),.12-.02*J,J==1?0x4C7A6C:FLaneWall::Copper,1);
+    }
+}
+// 24, the dispensary. Shade side, so no awning: tile, bars and a rail for the queue.
+static void LaneDose(const FLaneHouse& H)
+{
+    const FLaneWall W=H.On(0);const double G=4.2,T=G+.1+3.6*2.;
+    W.Bar(-3.8,-3.5,0,G,-.9,.09,0x2F5A4E,2);W.Bar(3.5,3.8,0,G,-.9,.09,0x2F5A4E,2);
+    W.Front(-3.5,3.5,G,-1.6,1.4,H.L.Number,0x23443F);
+    W.Board(-3.7,3.7,G,.56,TEXT("DISPENSARY"),0x1B2F2C,0xBFD0B4);
+    TArray<FLaneHole> Holes;
+    for(int F=0;F<2;++F)for(int K=0;K<4;++K){const double X=-2.7+K*1.8,Q=5.65+F*3.45;Holes.Add({X-.48,X+.48,Q,Q+1.85});}
+    W.Wall(-3.8,3.8,G,T,Holes,H.C.Wall);
+    for(int K=0;K<8;++K)W.Window(Holes[K],.28,K==2?FLaneWall::Boarded:K==5||K==0?FLaneWall::Blind:FLaneWall::Casement,K==3?.6:0.,K,K<4,K>=4);
+    if(H.Near())
+    {
+        // Jars in ranks, coloured by what they are for. The bottom shelf is empty.
+        for(int R=0;R<3;++R)
+        {
+            const double Q=1.0+R*.62;W.Bar(-.6,3.45,Q-.04,Q,-.98,-.6,0x4B3524,4);
+            for(int K=0;K<15;++K)if(R>0 || K<3)
+            {
+                const double X=-.42+K*.26;const uint32 Hue=(K+R*2)%5==0?0x8C3B2A:(K+R)%3?0x4C7A6C:0xC9A45A;
+                W.Tube(W.F.V(X,Q,-.76),W.F.V(X,Q+.3,-.76),.085,Hue,2,7);W.Tube(W.F.V(X,Q+.3,-.76),W.F.V(X,Q+.37,-.76),.05,0x3A2C20,4,6);
+            }
+        }
+        for(int K=0;K<19;++K)W.Bar(-.62+K*.22,-.6+K*.22,.62,3.15,-.17,-.15,FLaneWall::Iron,1);
+        // Queue rail, polished by hands in the middle.
+        for(double X:{-.4,1.3,3.})W.F.P.Beam(W.F.V(X,0,.62),W.F.V(X,.98,.62),.05,FLaneWall::Iron,1);
+        W.F.P.Beam(W.F.V(-.4,.98,.62),W.F.V(3.,.98,.62),.055,0xB98A4C,1);
+        W.Blade(3.55,6.5,.55,2.3,TEXT("DOSES"),0x1B2F2C,0xC7D6BA);
+        W.Mould(-3.8,3.8,8.25,{V(0,0),V(.09,.04),V(.09,.16),V(0,.22)},H.C.Trim);
+        W.Down(-3.62,.3,T+.6,.07,FLaneWall::Copper);
+    }
+    W.Mould(-3.8,3.8,T-.25,{V(0,0),V(.1,.06),V(.1,.24),V(.36,.36),V(.36,.48),V(0,.56)},H.C.Trim);
+    H.Plain(1,T,.6,2,H.C.Wall);H.Plain(2,T,.6,2,H.C.Wall);H.Plain(3,T,.6,0,H.C.Wall);
+    const FLaneRoof R{H.P,H.C,H.Near()};
+    R.Parapet(H.Ring,T+.2,.9,H.C.Wall);
+    // Roof letters on a frame, read from the tram hall.
+    const FStreetElevation E{H.P,{0,.5,0},{1,0,0},{0,-1,0},7.};const FLaneWall Q{E,H.C,1,H.Near()};
+    if(H.Near()){for(int K=0;K<5;++K)H.P.Beam({-2.8+K*1.4,.55,T+.3},{-2.8+K*1.4,.55,T+2.6},.06,FLaneWall::Iron,1);
+        for(double Z0:{1.35,2.55})H.P.Beam({-3.,.55,T+Z0},{3.,.55,T+Z0},.05,FLaneWall::Iron,1);Q.Write(TEXT("SALTS"),0,T+1.95,5.8,1.35,.03,0xD9C79A,.15,0);}
+    R.Condenser(-1.2,4.6,T+.3,3.2,1.3,1.4);R.Scoop(2.1,6.,T+.3,1.25,2.1,0x4F5C57);R.Stack(-2.7,8.,T+.3,1.7,2,H.C.Wall);
+}
+// 26, a tenement over the public tap. Upper floors step out over the corner.
+static void LaneSpout(const FLaneHouse& H)
+{
+    const double G=3.9,T=G+3.5*3.;
+    for(int S:{0,1,4})
+    {
+        const FLaneWall W=H.On(S);const double A=W.F.Width*.5;TArray<FLaneHole> Holes;
+        if(S==0)Holes.Add({-.8,.8,0,2.9});
+        if(S==1){Holes.Add({.95,2.15,0,2.95});Holes.Add({-1.9,-.5,1.15,2.7});}
+        if(S==4)for(int K=0;K<2;++K)Holes.Add({K*3.1-2.1,K*3.1-1.,1.3,2.75});
+        W.Wall(-A,A,0,G,Holes,H.C.Base,7);
+        if(S==1){W.Door(1.55,1.2,2.95,.8,H.C.Wood,2,false,H.L.Number);W.Window(Holes[1],.35,FLaneWall::Barred,0,1);}
+        if(S==4)for(int K=0;K<2;++K)W.Window(Holes[K],.35,FLaneWall::Barred,0,2+K);
+        if(S==0)
+        {
+            // The tap: a tiled niche, a locked wheel, a trough and a cup measure.
+            W.Jambs(Holes[0],-.55,0,0x2F5A4E,2);W.Face(-.8,.8,0,2.9,-.55,0x2F5A4E,2);
+            W.Bar(-.72,.72,0,.62,-.55,.34,H.C.Trim);W.Bar(-.6,.6,.62,.66,-.4,.24,0x1C2A2B,2);
+            W.Tube(W.F.V(0,1.25,-.55),W.F.V(0,1.25,-.12),.07,FLaneWall::Copper,1);W.Tube(W.F.V(0,1.27,-.14),W.F.V(0,1.,-.14),.055,FLaneWall::Copper,1);
+            W.Tube(W.F.V(0,1.72,-.5),W.F.V(0,1.72,-.42),.24,0x7C2F24,1,12);
+            W.Bar(-1.,-.8,0,2.9,0,.1,H.C.Trim);W.Bar(.8,1.,0,2.9,0,.1,H.C.Trim);W.LampOn(0,3.25,.5);
+        }
+    }
+    H.Plain(2,G,.6,0,H.C.Wall);H.Plain(3,G,.6,1,H.C.Wall);
+    // Jetty on timber knees.
+    TArray<V> Up;const double J=.5,Hx=H.L.Width*.5,D=H.L.Depth,Cut=1.8;
+    Up.Add(V(-Hx-J,Cut-J*.42));Up.Add(V(-Hx+Cut-J*.42,-J));Up.Add(V(Hx,-J));Up.Add(V(Hx,D));Up.Add(V(-Hx-J,D));
+    TArray<V> Down=Up;
+    H.P.Quad(Z(Up[4],G),Z(Up[3],G),Z(Up[2],G),Z(Up[1],G),0x3A2C20,4);H.P.Quad(Z(Up[4],G),Z(Up[1],G),Z(Up[0],G),Z(Up[0],G),0x3A2C20,4);
+    for(int S:{0,1,2,3,4})
+    {
+        const V A0=Up[S],B0=Up[(S+1)%5],X=(B0-A0).GetSafeNormal();const double A=(B0-A0).Size()*.5;
+        const FStreetElevation E{H.P,FVector((A0+B0)*.5,0.),FVector(X,0.),FVector(-Left(X),0.),A*2.};const FLaneWall W{E,H.C,H.L.Seed+S*11,H.Near()};
+        const int N=S==0?1:S==1?3:S==4?3:0;TArray<FLaneHole> Holes;
+        for(int F=0;F<3;++F)for(int K=0;K<N;++K){const double Q=(K+.5)*2.*A/N-A;Holes.Add({Q-.5,Q+.5,G+.85+F*3.5,G+2.65+F*3.5});}
+        W.Wall(-A,A,G,T,Holes,H.C.Wall);
+        for(int K=0;K<Holes.Num();++K){const int Dn=W.Dice(K,11);W.Window(Holes[K],.24,Dn<3?FLaneWall::Blind:Dn==4?FLaneWall::Boarded:FLaneWall::Casement,Dn==6?.6:0.,K,false,K/N==1);}
+        if(N && H.Near())
+        {
+            W.Bar(-A,A,G-.14,G+.16,-.1,.07,0x2C221A,4);
+            const int M=FMath::Max(2,int(A*2./1.1));
+            for(int K=0;K<=M;++K){const double Q=-A+.12+(2.*A-.24)*K/M;H.P.Beam(E.V(Q,G-.95,-J),E.V(Q,G-.1,-.06),.13,0x2C221A,4);}
+            for(int F=1;F<3;++F)W.Bar(-A,A,G+F*3.5-.1,G+F*3.5+.1,0,.06,0x2C221A,4);
+        }
+        W.Mould(-A,A,T-.2,{V(0,0),V(.1,.05),V(.38,.24),V(.38,.36),V(0,.44)},H.C.Trim);
+        if(S==1){W.Balcony(-1.5,G+3.5,1.9,.75);W.Blade(3.0,6.1,.5,1.7,TEXT("TAP"),0x2F5A4E,0xE8DDB8);}
+        if(S==4)W.Write(TEXT("ONE CUP EACH"),0,G+3.2,6.,.36,.012,0xD8C8A0);
+    }
+    const FLaneRoof R{H.P,H.C,H.Near()};
+    const auto In=FLaneRoof::Inset(Up,1.35);
+    R.Skirt(Up,T+.24,In,T+2.3,0x3E4A47,4);R.Lid(In,T+2.3,FLaneRoof::Tar,7);
+    R.Tank(-.6,4.3,T+2.2,1.7,2.7);R.Stack(2.6,6.4,T+1.4,2.3,2,H.C.Wall);
+}
+// The Playhouse. The lane looks at it from a hundred metres, so it has to read as one shape.
+static void LanePlayhouse(const FLaneHouse& H)
+{
+    const FLot& L=H.L;const double A=L.Width*.5,G=8.6;const bool Near=H.Near();
+    const FLaneWall W=H.On(0);TArray<FLaneHole> Holes;
+    const int N=7;const double Bay=2.*A/N;
+    for(int K=0;K<N;++K){const double X=(K+.5)*Bay-A;Holes.Add({X-1.05,X+1.05,.0,4.9});Holes.Add({X-.62,X+.62,5.9,7.5});}
+    W.Wall(-A,A,0,G,Holes,H.C.Wall,7);
+    for(int K=0;K<N;++K)
+    {
+        const auto& D=Holes[K*2];W.Jambs(D,-1.1,0,H.C.Base,7);
+        W.Face(D.X0,D.X1,0,3.4,-1.1,K%2?0x3C2620:0x1B1716,4);W.Face(D.X0,D.X1,3.4,4.9,-1.1,FLaneWall::Lamp,2,.9);
+        W.Window(Holes[K*2+1],.3,FLaneWall::Casement,K%3==1?.7:0.,K);
+        W.Bar(D.X0-.42,D.X0-.05,0,G-.4,0,.3,H.C.Trim);
+    }
+    W.Bar(A-.42,A,0,G-.4,0,.3,H.C.Trim);
+    W.Bar(-A,A,5.05,5.5,0,.22,0x6E2A22,4);W.Write(TEXT("THE LANTERN PLAYHOUSE"),0,5.28,17.,.5,.235,0xEAD9AE,.4,0);
+    for(int S=0;S<4;++S){const FLaneWall Q=H.On(S);const double B=Q.F.Width*.5;Q.Mould(-B,B,G-.5,{V(0,0),V(.3,.1),V(.3,.4),V(.8,.65),V(.8,.95),V(0,1.1)},H.C.Trim);}
+    H.Plain(1,G,.6,4,H.C.Wall);H.Plain(2,G,.6,3,H.C.Wall);H.Plain(3,G,.6,4,H.C.Wall);
+    const FLaneRoof R{H.P,H.C,Near};
+    R.Parapet(H.Ring,G+.3,1.,H.C.Wall);
+    // Put the drum on the lane's own axis, wherever that crosses the lot.
+    const V Axis=HallLane::Run(),Local(Dot(Axis,L.X),Dot(Axis,Left(L.X))),O=HallLane::At(0,0)-L.Front;
+    const V Start(Dot(O,L.X),Dot(O,Left(L.X)));
+    const double Cy=9.2,T=(Cy-Start.Y)/Local.Y,Cx=FMath::Clamp(Start.X+Local.X*T,-A+7.6,A-7.6);
+    const int M=Near?32:16;const double Z0=G+.3;
+    R.Tube({Cx,Cy,Z0},{Cx,Cy,Z0+1.4},7.3,H.C.Base,7,M);R.Tube({Cx,Cy,Z0+1.4},{Cx,Cy,Z0+6.4},6.3,H.C.Wall,7,M);
+    for(int K=0;K<16;++K)
+    {
+        const double Q=UE_TWO_PI*K/16.;const V D(FMath::Cos(Q),FMath::Sin(Q));const V E=V(Cx,Cy)+D*6.55;
+        H.P.Beam({E.X,E.Y,Z0+1.4},{E.X,E.Y,Z0+6.4},.55,H.C.Trim,7);
+        const double B=Q+UE_PI/16.;const V S(FMath::Cos(B),FMath::Sin(B));const V F=V(Cx,Cy)+S*6.1;
+        H.P.Beam({F.X,F.Y,Z0+2.2},{F.X,F.Y,Z0+5.5},.95,K%3?FLaneWall::Glass:FLaneWall::Lamp,2,K%3?0.:.8);
+    }
+    R.Tube({Cx,Cy,Z0+6.3},{Cx,Cy,Z0+7.1},7.05,H.C.Trim,7,M,7.3);R.Tube({Cx,Cy,Z0+7.1},{Cx,Cy,Z0+7.6},7.3,H.C.Trim,7,M,6.6);
+    const int Rings=8;
+    for(int K=0;K<Rings;++K)
+    {
+        const double A0=UE_PI*.5*K/Rings*.9,A1=UE_PI*.5*(K+1)/Rings*.9;
+        R.Tube({Cx,Cy,Z0+7.5+7.4*FMath::Sin(A0)},{Cx,Cy,Z0+7.5+7.4*FMath::Sin(A1)},6.5*FMath::Cos(A0),0x4F8A78,1,M,6.5*FMath::Cos(A1));
+        for(int J=0;J<16;++J)
+        {
+            const double Q=UE_TWO_PI*J/16.;const V D(FMath::Cos(Q),FMath::Sin(Q));
+            H.P.Beam({Cx+D.X*6.55*FMath::Cos(A0),Cy+D.Y*6.55*FMath::Cos(A0),Z0+7.5+7.45*FMath::Sin(A0)},{Cx+D.X*6.55*FMath::Cos(A1),Cy+D.Y*6.55*FMath::Cos(A1),Z0+7.5+7.45*FMath::Sin(A1)},.22,0x2C5247,1);
+        }
+    }
+    const double Q=Z0+14.7;
+    R.Tube({Cx,Cy,Q},{Cx,Cy,Q+.4},1.6,H.C.Trim,7,16);R.Tube({Cx,Cy,Q+.4},{Cx,Cy,Q+3.},1.05,FLaneWall::Lamp,2,12);
+    for(int J=0;J<8;++J){const double B=UE_TWO_PI*J/8.;H.P.Beam({Cx+1.15*FMath::Cos(B),Cy+1.15*FMath::Sin(B),Q+.4},{Cx+1.15*FMath::Cos(B),Cy+1.15*FMath::Sin(B),Q+3.},.2,FLaneRoof::Iron,1);}
+    R.Tube({Cx,Cy,Q+3.},{Cx,Cy,Q+3.4},1.5,H.C.Trim,7,16);R.Tube({Cx,Cy,Q+3.4},{Cx,Cy,Q+5.2},1.35,0x4F8A78,1,16,.1);R.Tube({Cx,Cy,Q+5.},{Cx,Cy,Q+8.},.07,FLaneRoof::Copper,1,6);
+}
+
+// What crosses the lane and what is set in its floor. Drawn with block (0,0).
+static void LaneFloor(FPen& P,int Tier)
+{
+    if(!VeyStreets() || Tier<1)return;
+    using namespace HallLane;
+    const bool Near=Tier==2;constexpr uint32 Iron=0x23282A,Copper=0x8E5B36;
+    // Lane frame: X from the hall, Y into block (0,0).
+    P.Basis(From,Run(),Height(At(84.,0)),false);
+    const FLaneCoat C{0x5B4838,0x4A453E,0xC6B28A,0x3B2C20,Copper};const FLaneRoof R{P,C,Near};
+    // The dispensary's main crosses to the valve mender on a light truss.
+    const double U=83.6,Z0=7.1,Z1=7.95;
+    for(double D:{-.42,.42})
+    {
+        P.Beam({U+D,-5.,Z0},{U+D,4.9,Z0},.1,Iron,1);P.Beam({U+D,-5.,Z1},{U+D,4.9,Z1},.1,Iron,1);
+        const int N=8;for(int K=0;K<N;++K){const double A=-5.+9.9*K/N,B=-5.+9.9*(K+1)/N;P.Beam({U+D,A,K%2?Z1:Z0},{U+D,B,K%2?Z0:Z1},.06,Iron,1);}
+    }
+    R.Tube({U-.15,-5.,Z0+.32},{U-.15,4.9,Z0+.32},.2,Copper,1,Near?10:6);R.Tube({U+.22,-5.,Z0+.24},{U+.22,4.9,Z0+.24},.12,0x4C7A6C,1,Near?8:5);
+    if(Near)
+    {
+        for(double Y:{-3.4,-.6,2.3})R.Tube({U-.15,Y-.07,Z0+.32},{U-.15,Y+.07,Z0+.32},.27,Iron,1,10);
+        const double Y=-2.1;P.Beam({U,Y,Z0},{U,Y,Z0-1.5},.025,Iron,1);R.Tube({U,Y,Z0-1.75},{U,Y,Z0-1.45},.34,Iron,1,12,.08);P.Beam({U,Y,Z0-1.9},{U,Y,Z0-1.7},.2,0xF2B566,2,2.4);
+        P.BlockData.Lanterns.Add(P.World({U,Y,Z0-1.95}));
+    }
+    // Shade strung over the tap queue: two cloths, one of them mended.
+    for(int S=0;S<2;++S)
+    {
+        const double U0=S?95.4:91.,W=S?2.2:3.2,H0=S?12.1:11.5;const int N=8;
+        auto Q=[&](double A,double B){return Z(U0+W*A,-4.9+9.7*B,H0+.7*B-1.1*4.*B*(1.-B)*.5-.12*FMath::Sin(A*UE_PI));};
+        for(int K=0;K<N;++K)for(int M=0;M<3;++M)
+        {
+            const uint32 Hue=(K==5 && M==1)?0x8B8069:(S?0x9A6B3C:0x6E3A2C);const double A=M/3.,E=(M+1)/3.,B=double(K)/N,D=double(K+1)/N;
+            P.Quad(Q(A,B),Q(E,B),Q(E,D),Q(A,D),Hue,5);if(Near)P.Quad(Q(A,D),Q(E,D),Q(E,B),Q(A,B),Hue,5);
+        }
+        for(double A:{0.,1.})for(int K=0;K<N;++K)P.Beam(Q(A,double(K)/N),Q(A,double(K+1)/N),.03,Iron,1);
+    }
+    if(!Near)return;
+    // The floor follows its use. All of it lies on the paving and follows the slope.
+    P.Basis(From,Run(),0,true);
+    auto Slab=[&](double U0,double U1,double Y0,double Y1,double H,uint32 Tint,int Mat){P.Quad({U0,Y0,H},{U1,Y0,H},{U1,Y1,H},{U0,Y1,H},Tint,Mat);};
+    // A stone channel down the middle takes the tap's waste to three gratings.
+    for(double A=72.6;A<101.;A+=1.42)
+    {
+        Slab(A,A+1.38,-.44,-.2,.022,0x6A6459,7);Slab(A,A+1.38,.2,.44,.022,0x6A6459,7);Slab(A,A+1.4,-.2,.2,.012,0x2B2A28,7);
+    }
+    for(double A:{76.2,87.4,97.})
+    {
+        Slab(A-.5,A+.5,-.42,.42,.03,0x141516,1);for(int K=0;K<9;++K)P.Box(A-.44+K*.11,0,.04,.045,.84,.03,Iron,1);
+    }
+    // Thresholds: worn slabs where the doors are, wider for the shops.
+    for(const FPlot& S:Plots)
+    {
+        const double D=S.R>0?1.:-1.,Mid=S.U+S.W*.5,Shift=S.House==Rake?-1.35:S.House==Valve?.55:S.House==Candle?1.75:S.House==Dose?1.6:S.House==Spout?-1.55:0.;
+        if(S.House==Crew)continue;
+        const double Half=S.House==Valve?1.75:S.House==Tea?1.5:.95,Y0=S.R-D*.02,Y1=S.R-D*1.05;
+        for(int K=0;K<3;++K){const double A=Mid+Shift-Half+2.*Half*K/3.;Slab(A+.015,A+2.*Half/3.-.015,FMath::Min(Y0,Y1),FMath::Max(Y0,Y1),.156,K==1?0x8D8470:0x7B7462,7);}
+    }
+    // Cart plates from the lane up to the valve mender's door.
+    for(double A:{82.95,84.55}){Slab(A-.13,A+.13,-.2,2.2,.03,Iron,1);Slab(A-.13,A+.13,3.0,4.85,.162,Iron,1);
+        P.Quad({A-.2,2.2,.03},{A+.2,2.2,.03},{A+.2,3.0,.165},{A-.2,3.0,.165},0x5A5953,7);}
+    // Waste from the trough, a wet line in a gutter that has a reason to be wet.
+    Slab(87.6,87.95,-4.6,-.45,.158,0x2A2C2C,7);
+}
+
+static void LaneFront(FPen& P,const FLot& L,int Tier)
+{
+    using namespace HallLane;
+    // Wall, base, trim, joinery, metal. Three wall values that part at 50 m.
+    static constexpr FLaneCoat Coats[]={{},
+        {0x9A7C56,0x55504A,0xC6B28A,0x3B4A3E,0x8E5B36},{0x6E3A2C,0x23443F,0xBFAA80,0x2A211B,0x8E5B36},
+        {0x4C4640,0x38352F,0x8F8265,0x4A3324,0x8E5B36,1},{0x8A6847,0x4A453E,0xC6B28A,0x2C3E3B,0x8E5B36},
+        {0xAE9A78,0x5B5750,0xD6C7A0,0x3C2A22,0x8E5B36},{0x4A4A46,0x5A5953,0x8B8672,0x23282A,0x8E5B36},
+        {0x9B967F,0x2F5A4E,0xC9C1A2,0x2F4A44,0x8E5B36,2},{0x7A4632,0x4C4841,0xB7A27A,0x33291F,0x8E5B36,1},
+        {0xBBAA86,0x6A6459,0xDCCDA6,0x3C2A22,0x8E5B36}};
+    P.Basis(L.Front,L.X,.14+Height(L.Front));
+    const FLaneHouse H(P,L,Tier,Coats[L.Lane],L.Lane==Crew?2.:0.,L.Lane==Spout?1.8:0.);
+    H.Foot();
+    switch(L.Lane)
+    {
+        case Rake:LaneRake(H);break;case Tea:LaneTea(H);break;case Valve:LaneValve(H);break;case Candle:LaneCandle(H);break;case Crew:LaneCrew(H);break;
+        case Meter:LaneMeter(H);break;case Dose:LaneDose(H);break;case Spout:LaneSpout(H);break;case Playhouse:LanePlayhouse(H);break;
+    }
+}
