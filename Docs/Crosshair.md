@@ -61,8 +61,10 @@ if(SteamGun::Loads(B.Weapon))
 {
     const auto& Kit=SteamGun::Kit(B.Weapon);
     Aim.Ammo=double(B.Weapon?B.Drum:B.Clip)/Kit.Shots;
-    Aim.Reload=B.Load>0&&B.Load<=Kit.LoadSeconds()?1-B.Load/Kit.LoadSeconds():-1;
-    Aim.Dry=B.Load>Kit.LoadSeconds()?1:0; // the wait between an empty trigger and the reload
+    // B.Load is a float: a plain reload starts a hair above the pistol's 2.15 s, which is not yet an empty trigger.
+    const double Full=Kit.LoadSeconds();const bool Dry=B.Load>Full+.01;
+    Aim.Reload=B.Load>0&&!Dry?FMath::Max(0.,1-B.Load/Full):-1;
+    Aim.Dry=Dry?1:0; // the wait between an empty trigger and the reload
 }
 ```
 
@@ -77,6 +79,9 @@ Built with both steam guns and filmed on 25 December 2026 (39519e4 on PR 29's 12
 reload shown, the old cross gone, nothing in a quiet street, the ring at a prompt. Changed because of those films, then built and filmed again
 from 3671544 the same day: the wall check above (still without the roost), the load stays longer in view after a kill, a stronger nearly empty
 Still Water, a pale line on the red marks, a paler ring for things to use, and "will land" keeps the gun's colour on the last shot.
+
+These second films show the four changes to the marks. They also show the red "empty" mark at the start of a pistol reload with two shots left:
+`float(2.15)` is above 2.15. The block above now allows for that; this and the paler ring have not been filmed.
 
 ## Not checked
 
