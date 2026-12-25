@@ -14,7 +14,7 @@ int main(int c,char**v){
  for(int I=-ring-1;I<=ring+1;I++)for(int J=-ring-1;J<=ring+3;J++){
   FBrick b;b.Site=Survey(I,J);b.LOD=near.count({I,J})?2:std::abs(I)<=ring&&J>=-ring&&J<=ring+1?1:0;FPen p(b);BuildBlock(p,I,J);
   if(FCommandLine::On().count("Lots")){for(auto&L:b.Lots)printf("lot %d %d %.4f %.4f %.4f %.4f %.4f %.4f %d %d %d %d %d %d %d\n",I,J,L.Front.X,L.Front.Y,L.X.X,L.X.Y,L.Width,L.Depth,L.Floors,L.Kind,L.Seed,L.Number,L.Directory,L.Arcade,L.Lane);
-   for(auto&q:b.Solid)printf("solid %d %d %.4f %.4f %.4f %.4f\n",I,J,q.Mid.X,q.Mid.Y,q.Half.X,q.Half.Y);
+   for(auto&q:b.Solid)printf("solid %d %d %.4f %.4f %.4f %.4f %.6f %.6f\n",I,J,q.Mid.X,q.Mid.Y,q.Half.X,q.Half.Y,q.X.X,q.X.Y);
    auto R=Streets(I,J,b.Site);printf("kerb %d %d",I,J);for(auto&q:Footprint(R,true))printf(" %.4f %.4f",q.X+b.Site.X,q.Y+b.Site.Y);puts("");}
 if(b.LOD==2)Goods(p);long tris=Save(f,b,p);
   for(auto&q:b.Lanterns)printf("lamp %.2f %.2f %.2f\n",q.X+b.Site.X,q.Y+b.Site.Y,q.Z);total+=tris;if(b.LOD==2)printf("block %d,%d  lots %d  triangles %ld\n",I,J,b.Lots.Num(),tris);}

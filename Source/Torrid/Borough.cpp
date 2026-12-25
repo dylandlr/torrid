@@ -937,6 +937,7 @@ struct FRun
 #include "CastRun.inl"
 #include "ExchangeRun.inl"
 #include "BoroughCameraTest.inl"
+#include "StreetViews.inl"
 #endif
     void ClearRoom()
     {

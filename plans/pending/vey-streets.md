@@ -1,6 +1,6 @@
 # Make Vey's streets hold up next to Dunwall
 
-Status: **waiting for approval**. Nothing in the game has been changed or generated.
+Status: **approved by dyl on 25 December 2026** (start at Hall Lane; ordinary streets 3 to 7 storeys, towers rare). Phase 1 is under way behind `-VeyStreets`, off by default. The ordinary game is unchanged.
 Study: [Docs/Streets/Study.md](../../Docs/Streets/Study.md). Parts and rules: [DesignSystem.md](../../Docs/Streets/DesignSystem.md). The repeating loop: [workflows/street-loop.md](../../workflows/street-loop.md).
 
 ## Goal
@@ -81,7 +81,7 @@ Verified when: dyl says the street is worth copying.
 - Blocked by: approval
 
 #### 1.2 Reserve the ground (S)
-- Under `-VeyStreets`, blocks (0,0), (0,1) and (-1,1) use a saved list of today's lots, less the two removed, plus the eight new ones and a marked lot for the view's end. A list is needed because reserving ground and running the generator again reshuffles every later lot: tried on a copy, the 65 storey building became 60 and new 10 storey ones appeared behind the lane.
+- **Done another way than planned.** The generator runs first and unchanged; then `ComposeLane` swaps the lots that stand on the lane's ground. That gives what a saved list would have given (no other building moves, renumbers or changes its seed) and also works with `-AshStairs`, where the list would have been a second list. In the blocks the lane can see, I -4 to 1 and J -1 to 3, ordinary buildings over 7 storeys are lowered to 3 to 7, as dyl chose.
 - Works in the ordinary game and in a Shipping build. With the switch off, every lot is the same. With it on, only the lots named above differ. `-AshStairs` keeps its own lots.
 - Every new front stays inside every street's pavement line
 - `PlaySpeed.py` and the measuring tool can turn the switch on
@@ -208,15 +208,17 @@ Not estimated in days. Phase 1 needs roughly six to eight Unreal turns on DylPC,
 | Decision | Chosen | Why |
 |---|---|---|
 | Order | One finished street, then rules | Grey boxes cannot prove quality, and rules drawn from a good street are better than rules drawn from numbers |
-| First place | Kettle Mile. **Proposed, dyl decides** | Default test street, best existing scene, worst tower problem. Risk: least room in the triangle limit. Old Chimes belongs to another thread with a large open pull request. |
+| First place | Kettle Mile. **dyl approved, 25 December** | Default test street, best existing scene, worst tower problem. Risk: least room in the triangle limit. Old Chimes belongs to another thread with a large open pull request. |
 | First street | Hall Lane, not the Ash Stairs side | A 10 m lane closed by the hall can prove enclosure. A 30 m road cannot. |
-| Tall buildings | Rare landmarks, ordinary streets 3 to 7 storeys. **Proposed, dyl decides** | At Kettle Mile over half the frontage is 8 storeys or more. Only this frees budget. |
+| Tall buildings | Rare landmarks, ordinary streets 3 to 7 storeys. **dyl chose this, 25 December** | At Kettle Mile over half the frontage is 8 storeys or more. Only this frees budget. |
 | Step order in Phase 2 | Heights, corners, then touching walls | Tested one at a time: corners gain most, heights pay for it, touching walls pay for nothing |
 | Corners | Rectangular lots plus dressed corners | A true two-faced lot would touch layout, doors, collision, signs, walkers and the tests |
 | Road network | Keep | Widths are good where both sides are built |
 | Moving buildings | Ordinary lots may move behind the switch, named places never | A moved lot becomes a different shop |
 | Colour and surface style | Open | The art style loop owns it |
 | Frame spikes | Not ours | The performance thread has a fix waiting to be measured |
+| Judging before Unreal | A preview that compiles the game's own street code and renders it in Blender (`Tools/streets/preview/`) | DylPC is often in use. Shapes can be judged in a minute here, so Unreal turns go to finish and frame time |
+| Doors on the lane | Only the tea shop and the Playhouse open | A 6 m house that opens on a 17 m hall is the fault the study named |
 | Rejected: import a street kit | No | dyl rejected a generic modern look before |
 | Rejected: only add detail | No | Detail does not close a corner |
 | Rejected: hand-build the city | No | 353,423 blocks |
@@ -244,8 +246,8 @@ Phases 0 to 3 cost nothing: code, Blender and assets the project has. Generated 
 
 | Phase | Status |
 |---|---|
-| 0 Film and measure today | 0.1 done, the rest waits for approval |
-| 1 One finished street | not started |
+| 0 Film and measure today | 0.1 done. The 16 views are written (`-LaneFilm`), not yet filmed in Unreal |
+| 1 One finished street | 1.1 to 1.4b written and checked outside Unreal, see `Docs/Streets/FirstStreet.md`. Next: compile, film old and new, then 1.5 wear and Checkpoint A |
 | 2 Rules | tried on a copy of the layout code only |
 | 3 to 6 | not started |
 

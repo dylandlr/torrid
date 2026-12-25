@@ -4,13 +4,15 @@ Stand-in materials, real sun angle. For judging shape before a turn on Unreal, n
 showing what the game looks like.   python render_street.py in.bin outdir [view ...] [--grey] [--size W H] [--samples N]
 Needs `pip install bpy`.
 """
-import argparse, json, math, sys
+import argparse, re, json, math, sys
 from pathlib import Path
 import bpy, numpy as np
 from mathutils import Vector
 a=argparse.ArgumentParser(); a.add_argument('bin'); a.add_argument('out'); a.add_argument('views',nargs='*'); a.add_argument('--grey',action='store_true'); a.add_argument('--lamp',type=float,default=110.); a.add_argument('--holes',action='store_true'); a.add_argument('--size',nargs=2,type=int,default=[800,450]); a.add_argument('--samples',type=int,default=12); a.add_argument('--threads',type=int,default=0)
 a=a.parse_args(); HERE=Path(__file__).resolve().parent
 views=json.loads((HERE/'views.json').read_text())
+# The sixteen places the game films, read from the game's own table.
+for k,*v in re.findall(r'\{TEXT\("(\w+)"\),'+','.join([r'([-\d.]+)']*4)+r'\}',(HERE.parents[2]/'Source/Torrid/StreetViews.inl').read_text()): views['Film'+k]=[*map(float,v),82]
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 # style: roughness, metallic, fine grain
 LOOK={0:(.92,0,.10),1:(.45,.7,.05),2:(.35,0,.02),3:(.8,0,.02),4:(.6,.15,.06),5:(.95,0,.08),6:(.95,0,.2),7:(.85,0,.12),8:(.9,0,.05),9:(.85,0,.25),10:(.85,0,.2)}

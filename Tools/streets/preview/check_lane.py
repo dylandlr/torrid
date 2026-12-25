@@ -4,7 +4,7 @@ Draws the city four ways: switch off and on, each with the normal and the -AshSt
 layout. Usage: python3 Tools/streets/preview/check_lane.py [--base REV]
 With --base, switch off must also equal that revision, triangle for triangle.
 """
-import argparse, hashlib, math, subprocess, sys, tempfile
+import argparse, hashlib, re, math, subprocess, sys, tempfile
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -77,6 +77,12 @@ for n,m in(('off','on'),('ash','ashon')):
             pts+=[inside((q[k][0]-L[2]*s*c,q[k][1]-L[3]*s*c),K[b]),inside((q[k][0]-L[3]*c,q[k][1]+L[2]*c),K[b])] if c and out==min(inside(z,K[b]) for z in q) else [out]
         room.append(min(pts)); print(f'      number {int(L[9])}: at least {min(pts):.2f} m of pavement in front')
     ok('at least 1.2 m of pavement before every front',min(room)>=1.2,f'least {min(room):.2f} m')
+# The sixteen filmed places have to be open ground in every layout.
+print('-- the filmed places'); spots=re.findall(r'\{TEXT\("(\w+)"\),([-\d.]+),([-\d.]+),',(ROOT/'Source/Torrid/StreetViews.inl').read_text())
+ok('sixteen places',len(spots)==16)
+def stands(x,y,solid): return all(not(abs((x-m[0])*c+(y-m[1])*s)<=m[2] and abs(-(x-m[0])*s+(y-m[1])*c)<=m[3]) for v in solid.values() for m in v for c,s in[m[4:6]])
+for n,x,y in spots[:-1]:
+    wall=[k for k in('off','on','ash','ashon') if not stands(float(x),float(y),got[k][1][1])]; ok(f'{n} is open ground',not wall,' '.join(wall))
 # The tea shop: walk it on a 5 cm grid with the game's own walls.
 with tempfile.TemporaryDirectory() as t:
     said=subprocess.run([sys.executable,tool,t+'/r.bin','--room'],check=True,capture_output=True,text=True).stdout.split('\n')

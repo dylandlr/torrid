@@ -1,0 +1,60 @@
+# Hall Lane, the first finished street
+
+The lane runs 100 m west out of the Kettle Mile tram hall, between blocks (0,0) and (0,1), and ends on the Playhouse in block (-1,1). It is 9.9 m between fronts. It exists only when the game starts with `-VeyStreets`. The numbers here are the ones in `Source/Torrid/FirstStreet.inl`; if they differ, the code is right and this page is stale.
+
+House names and owners are working names until the lore book agrees them.
+
+## The lane in one paragraph
+Water made this street. The dispensary's main crosses it overhead, the public tap stands at its corner, and the drain down its middle carries what the tap wastes. The hall sends people in at one end, the Playhouse pulls them out at the other. Odd numbers face the light that comes over the roofs; even numbers stand in shade all day, so only the odd side has awnings.
+
+## Houses
+
+Width by depth in metres. Doors are at the pavement unless noted.
+
+| No. | Who is there | What they do | Size | Storeys | Door | What decides the front |
+|---|---|---|---|---|---|---|
+| 21 | Families, rented by the floor | Tenement | 6.4 × 15 | 4 | Deep porch, three steps | One balcony, shade cloth on the roof |
+| 23 | Tea by the Cup | Tea, one cup each | 9.4 × 15 | 3 | Centre, **opens** | Two wide lit windows, awning, large roof scoop that cools the urns |
+| 25 | Valves Seated | Valve mending | 6.4 × 15 | 4 | Cart door, 3.2 m | The cart decided it: plates in the paving, hoist doors above |
+| 27 | Oil and Candles | Lamp oil, candles | 7.4 × 15 | 3 | Right of the window | Bay window over the shop |
+| 29 | Crew Beds | Tram crews' boarding house | 6.0 × 15 | 5 | In the 2 m cut corner | Clock, copper cap, tallest on the lane |
+| 22 | The Valve Office | Decides who gets water | 6.6 × 14 | 4 | One narrow door | Barred, a dial instead of a sign, nowhere to wait |
+| passage | A 1.8 m way through to the yards | | | | | The Office's bridge room lies over it |
+| 24 | The Dispensary | Salts and medicine | 7.6 × 11.5 | 3 | Right of the window | Tile, bars, a rail for the queue, letters on the roof |
+| 26 | Families, over the public tap | Tenement | 7.0 × 8.5 | 4 | On the lane | Upper floors step out; the tap is in the 1.8 m cut corner; tank on the roof |
+| 221 | The Lantern Playhouse | Theatre | its old ground | 4 | Colonnade | A green dome on the lane's axis |
+
+Only 23 and the Playhouse open. The other seven are locked houses, not empty halls behind a sign.
+
+## Things in the street
+- Main on a truss from 24 to 25, underside 7.1 m, with one lamp hung from it
+- Two shade cloths over the tap queue, one mended with a patch that does not match
+- Stone channel down the middle with three gratings; a wet line runs to it from the tap's trough
+- Cart plates from the lane to the door of 25
+- Worn slabs at every door, wider at the shops
+
+## Inside number 23
+8.8 × 13.6 m inside a house 9.4 × 15 m outside. People come in at the door, goods at the floor hatch, water at the ceiling, and the three meet at the counter. One main lamp hangs over the counter; the rest is a wall lamp, the boiler's fire and the street.
+
+- The windows look out on numbers 22, 24 and 26, drawn by the same code that draws them outside.
+- The water is the story. Of three urns the middle one is cold and has a tag. Six cups hang on fifteen hooks. The tap at the back is caged, with the Valve Office's seal on the lock.
+- The stair is the family's and has a chain across it.
+
+## Rules it keeps
+| Rule | Value here |
+|---|---|
+| Height to width | 1.1 to 1.8 |
+| Storeys | 3 to 5; in the 30 blocks around, no ordinary building over 7 |
+| Towers left standing | Three, each alone: the tallest in (0,1), (-3,-1) and (-2,3) |
+| Pavement before every front | At least 2.2 m |
+| Triangles, block (0,0) | 164,049, where today's is 146,563 |
+
+## Checks
+- `python3 Tools/streets/preview/check_lane.py --base 0bf21cb` proves that nothing changes with the switch off, that no other building moves with it on, in both layouts, that the sixteen filmed places are open ground, and that every part of the tea shop can be walked to.
+- `-LaneFilm` films the sixteen places in Unreal and times each one, with or without `-VeyStreets`.
+- `Tools/streets/preview/` draws the same code without Unreal. It has stand-in materials and no people, machines or imported models, so it judges shape and never finish.
+
+## Known gaps
+- Not yet compiled or filmed in Unreal.
+- The queue at the tap and the tea shop's keeper are not there yet.
+- Wear is only where the design needed it: cloth, slabs, drain, seals. Salt lines, hand polish and steam stains wait until the shapes are judged.
