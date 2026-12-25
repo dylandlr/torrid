@@ -6,6 +6,8 @@
 
 The Nacre hands looked right from above and below, and like a plank from the side. These two pictures show that first fix, before the wrist work below.
 
+The next step, real finger sizes and joints that keep their shape, is in [HandStudy.md](HandStudy.md).
+
 ## Cause
 
 `Tools/rill_fit.py` lays the artist's relaxed hand flat with one smooth warp. The warp is pinned along the bone lines only, so nothing held the back of the hand and the palm apart. Measured on the same vertices, in centimetres:
@@ -42,7 +44,7 @@ Textures and pores were not the cause. The streaks around the UV islands in the 
 | --- | --- | --- |
 | Forearm skin turned by a wrist bend, 3.5 cm or more above the joint, worst frame | 24.9° | 0.0° |
 | Sleeve turned by a wrist bend, worst frame | 26° | 0.0° |
-| Thinnest part of the wrist in the bind pose | 3.14 cm | 3.54 cm |
+| Thinnest part of the wrist in the bind pose, before the girth below | 3.14 cm | 3.54 cm |
 | Skin through skin, and sleeve through skin, with the twist rule alone, before the bend limit | not run | 1,257 frames of 16 clips (every third frame of walk, run and breath), 0 contacts |
 
 `Tools/wrist_check.py` measures the bend and `Tools/test_wrist_twist.py` tests the twist code against stand-ins for the engine types. Nothing here has been compiled or run in Unreal: not `WristTwist.inl`, not the sleeve choice in `PaceMeter.inl` (which is live code and compiles at the next build), and neither importer. [HandStudy.patch.md](Thenar/HandStudy.patch.md) lists the five lines that hook it up. `-LegacyTwist` turns it off.
@@ -50,6 +52,20 @@ Textures and pores were not the cause. The streaks around the UV islands in the 
 `wrist_check.py` also compares the bind pose with `Art/Rill/ThenarBefore`, a build from commit 7907795. It skips that comparison when the folder is absent.
 
 Three limits remain. The sleeve mouth shows a dark gap around the wrist, which was there before. The clips themselves still ask for the same bends; the limit below is what softens them in play. The plain sleeve has a few shading marks about 1 mm wide along its edge, which are in the original cloth.
+
+### Girth
+
+The wrist looked starved, most of all from the side. The US Army survey of 2012 (NATICK/TR-15/007) gives men a wrist of 17.6 cm round, a hand of 19.3 cm and a forearm of 31.0 cm (flexed). This hand is 17.8 cm long, so about 16.3 cm fits it. `Tools/wrist_shape.py` holds the change and `thenar_fit.py`, `arm_fit.py` and the table in `SleeveCloth.h` follow it. It was settled in four rounds, each judged from eight fixed cameras, seven round the arm and the player's eye.
+
+| At the narrowest | Before | Now | Target |
+| --- | --- | --- | --- |
+| Girth | 13.9 cm | 15.7 cm | 15.6 to 17.0 |
+| Across | 5.2 cm | 5.7 cm | 5.6 to 6.2 |
+| Palm to back | 3.55 cm | 4.25 cm | 4.0 to 4.6 |
+| Depth to width | 0.68 | 0.75 | 0.69 to 0.76 |
+| Wrist width to palm width | 0.70 | 0.75 | 0.64 to 0.76 |
+
+The girths come from the survey. The width and depth targets are derived from them and from the shape of scanned forearms. Skin moves 4.4 mm at most. From 5.5 cm past the joint to the finger tips nothing moves, and between 3 and 5.5 cm, at the heel of the hand, it moves 1.4 mm at most, so check grips there. Bones and weights are the same. The plain sleeve `SK_CuffsThenar` has to be refitted with `cuff_fit.py`, or the new wrist comes through it.
 
 ## Bend limit
 
@@ -85,6 +101,22 @@ python Tools/cuff_fit.py
 ```
 
 The import writes `/ThenarHands/Sleeve/SK_CuffsThenar` and takes its materials from the edition's own sleeve. The importer has only been run against a stand-in for the Unreal Python module.
+
+## Detailed skin
+
+`skin_detail.py` adds what the plain maps lack at arm's length: creases across the finger and thumb joints, the fine net of lines, and uneven colour with redder knuckles and fingertips. It lays them out on the hand in centimetres, so they cross the seams of the picture. The nails keep their gloss.
+
+```
+python Tools/skin_detail.py <hand.npz> <Albedo.png> <Normal.png> <Roughness.png> Art/Rill/Thenar
+```
+
+`hand.npz` holds the bind pose: `v`, `n`, `t`, `uv` by corner, and `bn`, `bp` for bone names with head and tail. `Albedo.png` is the shared skin colour, `Ember/Albedo`. With `SkinAlbedo`, `SkinNormal` and `SkinRoughness.png` in `Art/Rill/Thenar`, `ImportNacre.ps1 -Hand Thenar` puts them on `M_Thenar` under those names. If `SK_Thenar.fbx` is not in that folder, only the skin of the hand already in the project changes. The plain maps stay in the project. Take the three files away and import again to go back. Seen in Blender only.
+
+## Thumbs
+
+The clips and the old fist bent the thumb about the wrong line. Its two outer joints fold about the width of the nail, which in the bind pose is about (.38, -.35, .86) for the middle joint and (.40, -.23, .89) for the tip. The old line was about 70 degrees away from that, so the thumb bent sideways and looked broken from the side. The mesh and weights were right and did not change.
+
+The angles live in `Source/Torrid/ViewHands.h` on the first-person branch (PR 26, b8cf424), and their reasons are in `Docs/ViewHands.md`. The first Unreal film of them showed two faults in motion and a dark slot under the index. A second set of angles and timings fixes those in Blender: there the thumb sinks at most 0.12 cm into the hand through every fidget, the drift, the run, and into and out of the run. The old angles gave 0.59 cm. That second set has not been seen in Unreal yet.
 
 ## Checks
 
