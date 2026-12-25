@@ -81,6 +81,10 @@ It liked the new, slower rhythm. The rest had plain causes, which were measured 
 
 That version was built, filmed and judged the same way against the same old film: the **new** motion won four of five. It lost the first half
 of the seed: the right hand came into the picture within three frames, then waited ten above the seed. Now it rises over five frames and moves
-all the way to the touch, the finger is clear before the palm closes, and the closed hand goes lower before it opens again. Not filmed in Unreal yet.
+all the way to the touch, the finger is clear before the palm closes, and the closed hand goes lower before it opens again. Filmed and judged a third time, the seed alone: the new motion won both halves, the first one narrowly, so
+it now wins all five.
+
+That judge saw the fist open again at the edge of the picture, without the seed, and the left fingers close against the finger that was
+still leaving. Since then the palm closes a little later and the fist goes out of sight before it opens. This last step is not filmed in Unreal yet.
 
 These numbers show smoothness, not looks. Looks were judged from frames and films.

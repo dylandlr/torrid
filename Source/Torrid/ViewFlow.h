@@ -161,12 +161,12 @@ namespace ViewHands
         {
             static constexpr double At[3]={34.28,-7.01,-8.88},Palm[3]={-.48,.01,.88};
             static constexpr FTurn Q{.96289991,-.03320000,-.24749998,.10229999};
-            const double Dip=Swell(T,-.04,.1,.32),Over=Swell(T,.3,.47,.8),Meet=Smooth(T,.38,.8)*(1-Smooth(T,1.12,1.5)),Down=Press(T),Lift=Swell(T,Free,Free+.15,Free+.48),Leave=Smooth(T,1.32,1.86);
+            const double Dip=Swell(T,-.04,.1,.32),Over=Swell(T,.3,.47,.8),Meet=Smooth(T,.38,.8)*(1-Smooth(T,1.12,1.5)),Down=Press(T),Lift=Swell(T,Free,Free+.15,Free+.48),Leave=Smooth(T,1.34,1.8);
             const double Along=-1.1*Down+.4*Lift;
             FPlace A;
             for(int K=0;K<3;++K)A.P[K]=At[K]+Palm[K]*Along;
             // It sinks for a moment before it rises, comes up a little too far, and leans to meet the finger.
-            A.P[0]+=-.8*Dip-6*Leave;A.P[1]+=-1.*Dip+1.1*Meet-9*Leave;A.P[2]+=-2.4*Dip+.9*Over+.3*Meet-11*Leave;
+            A.P[0]+=-.8*Dip-6*Leave;A.P[1]+=-1.*Dip+1.1*Meet-9*Leave;A.P[2]+=-2.4*Dip+.9*Over+.3*Meet-17*Leave;
             A.Q=FTurn::Tilt(-6*Dip+4*Over+2*Meet-1.6*Down+1.2*Lift-14*Leave,-4*Dip+3*Meet-8*Leave,-5*Dip+3*Over+4*Meet-55*Leave)*Q;
             return A;
         }
@@ -206,7 +206,7 @@ namespace ViewHands
             {
                 if(Digit==0)return 16*(1-Smooth(T,.2,.56))+4*Down+30*Smooth(T,1.23,1.57);
                 const double Give=11*Smooth(T,Touch-.03+.02*Digit,Touch+.1+.02*Digit)*(1-Smooth(T,Free+.02*Digit,Free+.3+.02*Digit));
-                return 58*(1-Smooth(T,.1+Late,.5+Late))-5*Swell(T,.4+Late,.6+Late,.95+Late)+Give+92*Smooth(T,1.15+Late,1.43+Late);
+                return 58*(1-Smooth(T,.1+Late,.5+Late))-5*Swell(T,.4+Late,.6+Late,.95+Late)+Give+92*Smooth(T,1.19+.7*Late,1.45+.7*Late);
             }
             if(Digit==0)return 12*(1-Smooth(T,.3,.75))-8*Swell(T,Free,Free+.25,Free+.7);
             if(Digit==1)return 46*(1-Smooth(T,.26,.66,.85))-3*Swell(T,.7,.86,Touch+.03)+3*Down-6*Swell(T,Free,Free+.18,Free+.5)+30*Smooth(T,Free+.2,Free+.75);
