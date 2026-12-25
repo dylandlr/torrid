@@ -53,8 +53,9 @@ Trap: the body mesh names its sides as a viewer sees them, so its `hand_L` is th
 
 - The walking camera's picture ends at the hips, so from behind the blade shows mostly in a run.
 - The camera has not been checked with Dryhands: the filmed streets had the older citizens.
-- From the side, the back boot tears open when the foot bends. That is in the body, not in this view.
-- It was last built and filmed on 24 December 2026, at c1fa764, with the blade. People, posts and the street's robot porter no longer fill the picture, and a Black Lacquer shot no longer rims the sleeve in cyan. The left hand's slower reach for the Capstan was filmed from the side at e417021 and is one continuous movement. The steam of a shot goes straight ahead of the gun in this view; first person's swing to the side looked wrong from behind. People and the porter still vanish at once; a fade needs their materials changed.
+- The boots showed holes from the side. The fix is in (PR 48), but each folder has to run `Tools\ImportBootSides.ps1` once to get its material.
+- In a run the step sound follows the first-person step length, not the body's own feet, so the two can drift apart.
+- It was last built and filmed on 24 December 2026, at c1fa764, with the blade. The boot fix, the longer run steps and the Dryhands' new walk were merged after that. People, posts and the street's robot porter no longer fill the picture, and a Black Lacquer shot no longer rims the sleeve in cyan. The left hand's slower reach for the Capstan was filmed from the side at e417021 and is one continuous movement. The steam of a shot goes straight ahead of the gun in this view; first person's swing to the side looked wrong from behind. People and the porter still vanish at once; a fade needs their materials changed.
 - People in the camera's way go in a single frame, while they are still large. A fade needs a change to their materials.
 - Oakum's left arm may enter a wall when running close along it.
 - Nobody has played it by hand. Feet sliding has not been judged.
