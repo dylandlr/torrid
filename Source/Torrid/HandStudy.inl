@@ -94,9 +94,10 @@ struct FTake
     TArray<TArray<FTransform>> Tracks;
     int Frames=0;
     double End() const {return (Frames-1)/60.;}
-    bool Read(USkeletalMesh* Mesh,const TCHAR* Name,bool Player=false)
+    // Package names a clip that lives outside the edition's own folder.
+    bool Read(USkeletalMesh* Mesh,const TCHAR* Name,bool Player=false,const TCHAR* Package=nullptr)
     {
-        const FString Path=Player?FString::Printf(TEXT("/Game/Workshop/Player/%s/A_Rigger_%s.A_Rigger_%s"),*PlayerEdition(),Name,Name):FString::Printf(TEXT("/Game/Workshop/FirstPerson/A_FP_%s.A_FP_%s"),Name,Name);
+        const FString Path=Package?FString::Printf(TEXT("%s.%s"),Package,*FPackageName::GetShortName(Package)):Player?FString::Printf(TEXT("/Game/Workshop/Player/%s/A_Rigger_%s.A_Rigger_%s"),*PlayerEdition(),Name,Name):FString::Printf(TEXT("/Game/Workshop/FirstPerson/A_FP_%s.A_FP_%s"),Name,Name);
         auto* Sequence=LoadObject<UAnimSequence>(nullptr,*Path);
         if(!Sequence || Sequence->GetSkeleton()!=Mesh->GetSkeleton())return false;
 #if WITH_EDITOR
