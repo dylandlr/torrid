@@ -48,7 +48,7 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 | Storeys | 3 to 5; in the 30 blocks around, no ordinary building over 7 |
 | Towers left standing | Three, each alone: the tallest in (0,1), (-3,-1) and (-2,3) |
 | Pavement before every front | At least 2.2 m |
-| Triangles, block (0,0) | 168,009, where today's is 146,563 |
+| Triangles, block (0,0) | 170,865, where today's is 146,563 |
 
 ## Checks
 - `python3 Tools/streets/preview/check_lane.py --base 0bf21cb` proves that nothing changes with the switch off, that no other building moves with it on, in both layouts, that the sixteen filmed places are open ground, and that every part of the tea shop can be walked to.
@@ -59,3 +59,14 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 - Not yet compiled or filmed in Unreal.
 - The queue at the tap and the tea shop's keeper are not there yet.
 - Wear so far: salt drawn up the wall feet, runs under the sills, soot over the lamps, the patched cloth, worn slabs and the seals. Hand polish and steam stains wait until the finish can be judged in Unreal.
+
+## What the first Unreal film changed (25 Dec)
+
+- Material 7 (granite) is a photograph of square tiles, so large plain walls looked like plaid. Dressed stone here is now
+  render, and `Wall(..., 7)` draws real joints: 0.56 m courses, 1.12 m blocks.
+- Damp is five fading layers instead of a zigzag band.
+- Anything that stands on the pavement goes 0.5 m below it, and the footing follows cut corners.
+- The tap's waste line now runs down the kerb. The channel and plates sit 26 to 45 mm above the setts.
+- The oil shop's bay starts above its sign. The Playhouse sign stands in front of its columns.
+- Tea room lamps: 2300 for the first, 1150 for the others.
+- Known: view 15 (Court) has a blank panel over its left third, in both versions.
