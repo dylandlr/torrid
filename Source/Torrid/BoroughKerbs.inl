@@ -1,5 +1,8 @@
 // Local metres. The kerb runs along X, the carriageway is at negative Y.
 // Ground inlays are individual polygons so long runs follow the street grade.
+static bool VeyStreets();
+// Painted crossings go where Hall Lane is: this city has no cars to stop.
+static bool KerbPlain(const FVector2D& At){return VeyStreets() && (At-FVector2D(-20.,69.)).SizeSquared()<120.*120.;}
 struct FKerbDetail
 {
     FPen& P;
@@ -88,9 +91,10 @@ struct FKerbDetail
                 for(int J=0;J<Steps;++J)
                 {
                     double Y=-.61-(J+.5)*(Road-.61)*2/Steps;
-                    Tile(Left+1.29,Y,.026,Pick(1.69,1.78),.491,J%4?Chalk:0x70695b,7);
+                    const double Wide=Pick(1.69,1.78);
+                    if(!KerbPlain(P.Base))Tile(Left+1.29,Y,.026,Wide,.491,J%4?Chalk:0x70695b,7);
                 }
-                Tile(Left+2.49,-Road*.5-.18,.022,.073,Road-.79,Brass,7);
+                if(!KerbPlain(P.Base))Tile(Left+2.49,-Road*.5-.18,.022,.073,Road-.79,Brass,7);
                 for(int I=0;I<6;++I)
                     Tile(Left+.635+I*.255,.227,.16,.182,.314,0xbb904b,7);
             }

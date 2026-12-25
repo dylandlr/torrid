@@ -32,6 +32,7 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 - Stone channel down the middle with three gratings; a wet line runs to it from the tap's trough
 - Cart plates from the lane to the door of 25
 - Worn slabs at every door, wider at the shops
+- No painted crossings near the lane: the city has no cars to stop
 
 ## Inside number 23
 8.8 × 13.6 m inside a house 9.4 × 15 m outside. People come in at the door, goods at the floor hatch, water at the ceiling, and the three meet at the counter. One main lamp hangs over the counter; the rest is a wall lamp, the boiler's fire and the street.
@@ -47,7 +48,7 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 | Storeys | 3 to 5; in the 30 blocks around, no ordinary building over 7 |
 | Towers left standing | Three, each alone: the tallest in (0,1), (-3,-1) and (-2,3) |
 | Pavement before every front | At least 2.2 m |
-| Triangles, block (0,0) | 164,049, where today's is 146,563 |
+| Triangles, block (0,0) | 168,009, where today's is 146,563 |
 
 ## Checks
 - `python3 Tools/streets/preview/check_lane.py --base 0bf21cb` proves that nothing changes with the switch off, that no other building moves with it on, in both layouts, that the sixteen filmed places are open ground, and that every part of the tea shop can be walked to.
@@ -57,4 +58,4 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 ## Known gaps
 - Not yet compiled or filmed in Unreal.
 - The queue at the tap and the tea shop's keeper are not there yet.
-- Wear is only where the design needed it: cloth, slabs, drain, seals. Salt lines, hand polish and steam stains wait until the shapes are judged.
+- Wear so far: salt drawn up the wall feet, runs under the sills, soot over the lamps, the patched cloth, worn slabs and the seals. Hand polish and steam stains wait until the finish can be judged in Unreal.

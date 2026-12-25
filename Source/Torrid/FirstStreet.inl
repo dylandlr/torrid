@@ -78,6 +78,12 @@ static void ComposeLane(FBrick& B,int I,int J)
 
 // ---- The pieces. Metres along the wall, above the step and out from the wall. ----
 struct FLaneCoat{uint32 Wall,Base,Trim,Wood,Metal;int Frame=0;};   // Frame: 0 dressed all round, 1 head and sill, 2 thin
+static uint32 LaneTone(uint32 A,uint32 B,double T)
+{
+    uint32 Out=0;
+    for(int K=0;K<24;K+=8)Out|=uint32(((A>>K)&255)*(1.-T)+((B>>K)&255)*T+.5)<<K;
+    return Out;
+}
 struct FLaneHole{double X0,X1,Z0,Z1;};
 struct FLaneWall
 {
@@ -127,8 +133,32 @@ struct FLaneWall
                 double Stop=X1,Past=X1;
                 for(const auto& H:Holes)if(H.Z0<Mid && H.Z1>Mid && H.X1>X+.002 && H.X0<Stop){Stop=H.X0;Past=H.X1;}
                 Face(X,Stop,Lo,Hi,0,Tint,Mat);
+                if(Near && Lo<.01 && Hi>.5 && Stop-X>.5)Tide(X,Stop,FMath::Min(Hi-.05,.95),Tint);
                 X=FMath::Max(Past,X+.001);
             }
+        }
+    }
+    // Salt drawn up from the paving. It climbs highest away from doors and leaves a pale crest over a dark, damp foot.
+    void Tide(double X0,double X1,double Most,uint32 Tint)const
+    {
+        const int N=FMath::Max(2,FMath::RoundToInt((X1-X0)/.21));
+        auto Rise=[&](int K){return Most*(.44+.24*(Dice(K+int(X0*7.)+400,100)/100.)*(K==0 || K==N?.2:1.)+.12*FMath::Sin(K*.83+X0));};
+        for(int K=0;K<N;++K)
+        {
+            const double A=X0+(X1-X0)*K/N,B=X0+(X1-X0)*(K+1)/N,Ha=Rise(K),Hb=Rise(K+1);
+            F.P.Quad(F.V(A,0,.006),F.V(B,0,.006),F.V(B,Hb*.72,.006),F.V(A,Ha*.72,.006),LaneTone(Tint,0x1C1A18,.3),0);
+            F.P.Quad(F.V(A,Ha*.72,.006),F.V(B,Hb*.72,.006),F.V(B,Hb,.006),F.V(A,Ha,.006),LaneTone(Tint,0xD8CDB4,.17),0);
+        }
+    }
+    // Two runs of dust and rust from the ends of a sill, longer on the side the wind leaves.
+    void Weep(const FLaneHole& H,int Id)const
+    {
+        for(int S:{0,1})
+        {
+            if(Dice(Id*5+S+900,4)==0)continue;
+            const double X=S?H.X1+.02:H.X0-.02,Top=H.Z0-.12,Long=.3+.45*Dice(Id*7+S+950,100)/100.,W=.07+.05*Dice(Id*3+S+970,100)/100.;
+            const uint32 Tone=LaneTone(C.Wall,Dice(Id+S+990,3)?0x1C1814:0x7A4424,.34);
+            F.P.Quad(F.V(X-W*.35,Top-Long,.007),F.V(X+W*.35,Top-Long,.007),F.V(X+W,Top,.007),F.V(X-W,Top,.007),Tone,0);
         }
     }
     // A moulding: a run of (out, up) steps swept along the wall and closed at both ends.
@@ -172,6 +202,7 @@ struct FLaneWall
         Jambs(H,D,0,C.Trim,7);
         F.Lantern(X,Z,W,T,D,Lit>0.?Lamp:Glass,Lit,Key(Seed,Id,33));
         if(!Near)return;
+        if(H.Z0>3.)Weep(H,Id);
         // Dressed frame, heavier at the head, with a sill that throws a shadow.
         const double J=.15;
         if(C.Frame==0){Bar(H.X0-J,H.X0,H.Z0,H.Z1,0,.055,C.Trim);Bar(H.X1,H.X1+J,H.Z0,H.Z1,0,.055,C.Trim);}
@@ -265,6 +296,8 @@ struct FLaneWall
     {
         Bar(X-.05,X+.05,Z-.12,Z+.12,0,.04,Iron,1);
         F.P.Beam(F.V(X,Z,.02),F.V(X,Z+.2,Reach),.035,Iron,1);
+        // Soot where the flame has licked the wall for years.
+        if(Near)F.P.Quad(F.V(X-.13,Z+.22,.008),F.V(X+.13,Z+.22,.008),F.V(X+.05,Z+.85,.008),F.V(X-.09,Z+.85,.008),LaneTone(C.Wall,0x14110E,.6),0);
         const FVector At=F.V(X,Z-.02,Reach);
         F.P.Beam(F.V(X,Z-.16,Reach),F.V(X,Z+.12,Reach),.16,Lamp,2,2.2);
         F.P.Beam(F.V(X,Z+.12,Reach),F.V(X,Z+.2,Reach),.23,Iron,1);
