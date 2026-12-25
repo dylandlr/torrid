@@ -13,7 +13,7 @@ Everything sits behind one switch, `-VeyStreets`, off by default, until dyl appr
 
 ## The place
 
-**The first street is Hall Lane**, the 10 m wide lane that runs out of the Kettle Mile tram hall, between blocks (0,0) and (0,1). The hall already closes one end. About 47 m from its far arch stands a two storey building in block (-1,1), which becomes the view's end. A 10 m lane is where a closed street can be proven: with 3 to 5 storeys its height to width is about 1.1 to 1.8.
+**The first street is Hall Lane**, the 10 m wide lane that runs out of the Kettle Mile tram hall, between blocks (0,0) and (0,1). The hall already closes one end. About 47 m from its far arch stands a two storey building in block (-1,1). New stills show that it already has a dome and a statue, but it is small and lost in haze, so it needs height and contrast more than a new design. The plain slab named in the study is at the hall's other end, in block (1,0), and is left for Phase 3. A 10 m lane is where a closed street can be proven: with 3 to 5 storeys its height to width is about 1.1 to 1.8.
 
 ![Hall Lane today and proposed](../../Docs/Streets/FirstStreet.svg)
 
@@ -59,6 +59,7 @@ Verified when: 16 fixed views and a cost per block exist for the unchanged game.
 
 #### 0.2 Fixed views (S)
 - 16 views in today's fixed daylight (Greater Vey has no night): 6 along streets, 3 corners, 2 down passages, 2 of nothing special, 1 from the hall arch, 1 court (`CourtLife`), 1 room
+- Three of them use the `-LightBench` cameras from draft PR 50, so today's frames there already exist
 - Same time, same walkers; camera data saved beside each frame
 - Check: two runs agree within the visual judge's noise. Files: `StreetViews.inl` (new), `BoroughVisit.inl`
 - Blocked by: approval, a turn on DylPC's Unreal
@@ -74,7 +75,7 @@ Verified when: dyl says the street is worth copying.
 
 #### 1.1 The street on paper (S)
 - One drawn elevation of both sides, one plan, one section, with every front's trade, owner and door
-- A new face and roof for the view's end, tall enough to read from the arch; the passage; both corners
+- The view's end made tall and clear enough to read from the arch, keeping its dome; the passage; both corners
 - Names agreed with the lore book thread
 - Check: critique loop. Files: `Docs/Streets/FirstStreet.md` (new)
 - Blocked by: approval
@@ -182,7 +183,7 @@ Verified when: light and dark grouping reads in a 64 pixel thumbnail of every vi
 
 - **4.1 Plug in the chosen art style (M).** Fill the `style.` tokens. Blocked by: **the art style loop**, Checkpoint B
 - **4.2 Wear as a system (M).** Masks in vertex colour first, decals only if they prove to land on generated walls. Blocked by: 4.1
-- **4.3 Light by street type (M).** Greater Vey has one fixed sun and no night. First, stop the sky light filling every recess evenly. Then decide whether the city needs a night at all, because lamps, lit windows and shade only pay off fully with one. In that thread's Blender model, surface wear changed about twice as much of the picture as sky blocking (17% against 9%), so 4.2 comes first. Its Unreal test is draft PR 50, not run yet. Check: p95 under 16.7 ms on DylPC. Blocked by: 4.1, their results
+- **4.3 Light by street type (M).** Greater Vey has one fixed sun and no night. First, stop the sky light filling every recess evenly, by storing blocked sky light in the wall material. Then decide whether the city needs a night at all, because lamps, lit windows and shade only pay off fully with one. In that thread's Blender model, surface wear changed about twice as much of the picture as sky blocking (17% against 9%), so 4.2 comes first. Its Unreal test (draft PR 50) then ruled out two quick fixes at Kettle Mile: wider ambient shading did not darken covered places, and shadows on the arcade lamps cost 0.6 to 1.1 ms and were hard to notice. Check: p95 under 16.7 ms on DylPC. Blocked by: 4.1, their results
 
 ### Phase 5: Rooms, people and sound
 Verified when: a player enters four places and says what each is for, with no labels.
@@ -252,3 +253,4 @@ Phases 0 to 3 cost nothing: code, Blender and assets the project has. Generated 
 - **Round 1** (three critics, 30 findings). The order changed: a finished street now comes before any citywide rule. Tall buildings come before party walls, because a test showed party walls free almost nothing. Protected blocks became protected things. Corner buildings got a cheaper first version. Rooms, ground, block interiors and front proportions were added. The plan now extends the project's own art direction, which the first draft had ignored. Several figures in the study were corrected or relabelled.
 - **Round 2** (one new critic, 10 findings, all accepted). The first street moved from the Ash Stairs side to Hall Lane, because the old choice did not face the hall and was 30 m wide. The quarter moved so that it includes Market streets. The first street has a stated triangle allowance, its own ground reservation in the ordinary game, and a room step split in two. The table now admits that the trial rules make repetition worse.
 - **Round 3** (one new critic, 6 findings, none blocking, all accepted). The three blocks of the first street now use a saved list of lots, because the generator reshuffles. The corners moved back off the pavement, so nine fronts became eight. The second triangle limit and the true length are stated. The loop stopped at its limit of three rounds; these last fixes have not had a critic.
+- **After round 3.** Unreal stills from the lighting thread corrected which end of the hall has the plain slab, and its test results went into 4.3.

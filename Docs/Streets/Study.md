@@ -73,7 +73,7 @@ With a 3 m cut-off the city's corners are 72% open; with 10 m, 39%. Whatever the
 | 4 | Few fronts, much alike | A front per 25 m. In 93% of runs of five fronts, a trade comes twice; the same share for roof form. [measured] | Lots are 10 to 30 m wide. Nothing compares a lot with its neighbours. |
 | 5 | Squares have no walls | Park and market blocks have real centrepieces and stalls, but no buildings around them [code] | `Green` blocks skip `Subdivide`, then build `Park` and `SpindleRows` |
 | 6 | Upper floors repeat | [seen] | Below about the fourth storey, fronts have varied screens, galleries and dials. Above it one bay count repeats inside each tier. This hits 46% of frontage citywide and 82% at Kettle Mile. |
-| 7 | Views end on nothing | The arch of the tram hall, Vey's best scene, frames a plain pale slab with garage-like openings [seen] | Nothing places a building by what is seen from the street |
+| 7 | Views end on nothing | At one end of the tram hall, Vey's best scene, the arch frames a plain pale slab with garage-like openings. At the other, a small domed building is lost in haze. [seen] | Nothing places a building by what is seen from the street |
 | 8 | Districts look alike | Ochre walls and green trim in most frames [seen] | Ward colours exist and reach about 40% of buildings, but the colours are close to each other. About half of street lots draw a random trade. |
 | 9 | Water does not read as short | The parts exist: capped take-offs, water points, a water chit office, meter bridges, ration towers [code]. In the films they read as street furniture. [seen] | Nothing shows a limit: no seals, queues, wear, notices or refusals |
 | 10 | Clean walls | [seen] | Dirt stops at 1.52 m and there is no decal layer |
@@ -147,7 +147,7 @@ So Kettle Mile being at 98.6% of its triangle limit is a limit the project set f
 - I judged Vey from existing films, not by walking it. The plan starts by filming fixed views.
 - Dunwall was not measured. I have no level geometry, so nothing here says "Dunwall has X%".
 - The targets in the plan are my proposals. No source sets them.
-- Lighting is being tested by the thread "Raise quality with Blender and Unreal features". In a Blender model under Vey's sun, surface wear clearly changed 17% of the picture and blocked sky light 9%. That says how much changed, not whether it looks better. Nothing has been run in Torrid yet.
+- Lighting is being tested by the thread "Raise quality with Blender and Unreal features". In a Blender model under Vey's sun, surface wear clearly changed 17% of the picture and blocked sky light 9%. That says how much changed, not whether it looks better. A later test in Unreal at Kettle Mile found that neither wider ambient shading nor lamp shadows is worth switching on.
 
 ## Sources
 
