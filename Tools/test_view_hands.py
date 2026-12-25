@@ -129,7 +129,7 @@ static void Flow()
         FPlace Seen;L.Q.Back().Rotate(D,Seen.P);return Seen;
     };
     for(double T=FSeed::Touch+.05;T<FSeed::Free-.05;T+=.01)CHECK(Gap(Off(T),Off(FSeed::Touch+.05))<.35);
-    CHECK(Gap(Off(.7),Off(FSeed::Touch+.05))>1.5&&Gap(Off(FSeed::Free+.2),Off(FSeed::Touch+.05))>1.5);
+    CHECK(Gap(Off(.65),Off(FSeed::Touch+.05))>1&&Gap(Off(FSeed::Free+.2),Off(FSeed::Touch+.05))>1.5);
     for(double T=0;T<1.6;T+=1/240.)for(int Hand=0;Hand<2;++Hand)
     {
         CHECK(Gap(Hand?FSeed::Right(T):FSeed::Left(T),Hand?FSeed::Right(T+1/240.):FSeed::Left(T+1/240.))<.5);
@@ -178,7 +178,7 @@ static void Blade()
     Run(30,Toll,.55);CHECK(V.Blade&&V.Swap<0);Run(30);
     for(int What:{int(Seed),int(Reach)})
     {
-        Run(12,What,1.6);CHECK(!V.Blade);Run(60,What,1.6);CHECK(!V.Blade&&V.Hold[1].Now.Fist<1e-9&&V.Armed);
+        Run(What==Seed?18:12,What,1.6);CHECK(!V.Blade);Run(60,What,1.6);CHECK(!V.Blade&&V.Hold[1].Now.Fist<1e-9&&V.Armed);
         Run(20);CHECK(V.Blade);Run(60);CHECK(V.Blade&&V.Swap<0);
     }
     // A change of mind at any moment never moves the hand by a jump, and ends as the player last asked.
@@ -385,7 +385,7 @@ int main()
             if(I<60)Most=std::fmax(Most,Aside(Arm));else if(I<120)Opens=std::fmax(Opens,Aside(Arm)-Arm.Lay);
             Leap=std::fmax(Leap,std::fabs(Aside(Arm)-Was));
         }
-        CHECK(Most>1.05&&Opens<1e-9&&Leap<.75);
+        CHECK(Most>1&&Opens<1e-9&&Leap<.75);
     }
     // The right hand is shut at rest and in a run, and the left opens again after one. The thumb is last to close.
     CHECK(X.Hold[1].Now.Fist>.999&&X.Hold[0].Now.Fist<1e-9&&Free(1,1,false).Fist==1);

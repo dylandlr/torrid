@@ -34,7 +34,7 @@ the run 1.92 m. The step sound asks `Footfall`. The Court's step is fixed at 152
 **The run** (`Running`). Each fist goes round a loop: up on the outside, across at the top, down on the inside. It lingers at the ends. The
 wrist trails the forearm and falls over at the top; the hand rolls; the fingers ease on the way down and squeeze at the footfall, which also
 jolts both arms. The left swings a little further than the right, and strides differ by up to 13 %. A fist with a blade
-swings three quarters as far and is jolted harder. The run builds up over half a second. The eye moves 1.7 cm.
+swings four fifths as far and is jolted harder. The run builds up over four tenths of a second. The eye moves 1.7 cm.
 
 **The seed** (`FSeed`). 1.6 s as before:
 
@@ -42,15 +42,15 @@ swings three quarters as far and is jolted harder. The run builds up over half a
 |---|---|---|---|
 | 0 to .1 | dips and draws in | starts to open | |
 | .1 to .5 | rises and turns; opens from the little finger to the index; comes up a little too far | comes in, wrist first, index still bent | goes to the seed |
-| .5 to .8 | leans to meet the finger | over the edge of the palm, index out, waits 3 cm above the seed | |
+| .5 to .8 | leans to meet the finger | over the edge of the palm, index out, waits 2.5 cm above the seed | |
 | .88 to 1.08 | gives, palm and fingers | presses and turns a little about the fingertip | nods |
-| 1.08 to 1.6 | springs up, closes round the seed, draws it in | lets go upwards, hand loose | returns |
+| 1.08 to 1.6 | springs up, closes over the seed from the little finger, then draws it in | lets go upwards, hand loose | returns |
 
 The clip now gives only the fingers' pose at the touch (`FSeed::Key`). The right hand's place is worked out from the left palm, so the
 finger stays on the seed whatever the palm does. The seed appears and disappears inside the closed hand.
 
 **Between motions** (`FGlide`). Into and out of a run and a seed nothing is cross-faded: the hand keeps the speed it had, less the new
-motion's own, and both the distance and the speed die away on the least-jerk curve in 0.34 to 0.55 s. Other actions still cross over in
+motion's own, and both the distance and the speed die away on the least-jerk curve in 0.3 to 0.46 s. Other actions still cross over in
 0.18 s. Walls lower the hands as before, and "Head movement: Still" stills the eye and the sway but not the run and the seed themselves.
 
 ## Numbers
@@ -60,13 +60,23 @@ Preview in Blender, same input for both, wrists at 60 frames a second. "Change" 
 | | before | now |
 |---|---|---|
 | Steps a minute in a run | 263 | 186 |
-| Stop: change, left / right (cm/s) | 33 / 44 | 7 / 11 |
-| Seed: peak speed, left / right (cm/s) | 143 / 119 | 65 / 48 |
-| Seed: change, left / right (cm/s) | 51 / 36 | 14 / 12 |
+| Stop: change, left / right (cm/s) | 33 / 44 | 8 / 10 |
+| Seed: peak speed, left / right (cm/s) | 143 / 119 | 65 / 38 |
+| Seed: change, left / right (cm/s) | 51 / 36 | 14 / 13 |
 | Fingertip to seed at the press | 2.4 cm beside it | on it |
 
 The first build in Unreal (24 December) showed two faults that the numbers had missed. The thumb stood out like a thumbs-up for a tenth of a
 second as the fist closed for a run; now it folds with the fingers. And the finger crossed the seed on its way in, rose, and came down again; now
 it comes in above the palm. The bare right fist also looked open while he stood, because the idle motion lifted the thumb off the index. It stays shut now.
+
+A blind judge then saw five moments from the films of the old and the second new version, as frames without names. It preferred the **old** one
+in four: the start of the run, the run, the stop, and narrowly the first half of the seed. Only the end of the seed went to the new one.
+It liked the new, slower rhythm. The rest had plain causes, which were measured and changed:
+
+- The hands swung too low. The left was below the picture 26 % of the time and the right 42 %, against 0 and 17 % before. Now 0 and 3 %.
+- A run that stopped dropped the left hand out of the picture and brought it back. Now it stays in.
+- The hand never closed over the seed, so the seed vanished from an open palm. Now it closes first.
+- The blade left within two frames, and the right hand came up as fast. Both take longer now.
+- The finger hovered too high and too long over the seed.
 
 These numbers show smoothness, not looks. Looks were judged from frames and films.

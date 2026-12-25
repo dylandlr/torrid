@@ -123,14 +123,14 @@ namespace ViewHands
     {
         const double M=Right?1:-1,U=Pi*(Steps+(Right?0:1)),Round=Steps*.5;
         // It lingers at the ends and hurries through the middle. No two strides carry equally far.
-        const double Own=Drift(Round*.9,Right?401:402),Far=Share*Mix(.7,1,Rush)*(1+.13*Own)*(Blade?.74:Right?.95:1.04);
+        const double Own=Drift(Round*.9,Right?401:402),Far=Share*Mix(.7,1,Rush)*(1+.13*Own)*(Blade?.74:Right?.82:.88);
         const double W=U-.15*std::sin(2*U)-(Blade?.12:0);
         const double Fall=Steps-std::floor(Steps); // since the last foot landed
         const double Jolt=Share*Mix(.5,1,Rush)*(Blade?1.35:1)*Smooth(Fall,0,.2)*(1-Smooth(Fall,.2,.85));
         FPlace A;
         A.P[0]=(Right?32.2:32.6)+Far*5.8*std::cos(W+.2);
         A.P[1]=M*((Blade?22.6:19.)-Far*(4.7*std::cos(W-1.4)+.5*std::cos(2*W-.6))+.6*Drift(Round*.7,Right?411:412));
-        A.P[2]=(Blade?-15.6:-13.2)+Far*(5.5*std::cos(W+.1)+.7*std::cos(2*W-1.1))-1.15*Jolt+.5*Drift(Round*.8,Right?421:422);
+        A.P[2]=(Blade?-13.7:-12.)+Far*(5.5*std::cos(W+.1)+.7*std::cos(2*W-1.1))-1.15*Jolt+.5*Drift(Round*.8,Right?421:422);
         static constexpr FTurn Left{.14970212,-.89971277,-.00120002,-.41000582},Fist{.18704413,.89191045,.00990234,.41159712},Sword{.03660058,.91641456,.02270036,.39790632};
         // The hand trails the forearm: it tips back while it is pulled up and falls over at the top.
         const double Pitch=Far*(8*std::cos(W-.95)+2.5*std::cos(2*W-1.5))-2.4*Jolt,Yaw=-M*Far*6*std::cos(W-1.1),Roll=M*Far*9*std::cos(W-.7);
@@ -151,7 +151,7 @@ namespace ViewHands
     // and the left hand closes on it again. The fingers start from the clip's own pose at SeedKey, in which the tip touches the seed.
     struct FSeed
     {
-        static constexpr double Key=.85,Touch=.88,Free=1.08,Shown=.14,Gone=1.5,Up=.35;
+        static constexpr double Key=.85,Touch=.88,Free=1.08,Shown=.14,Gone=1.54,Up=.35;
         // The right hand at the touch, and its fingertip from its wrist.
         static constexpr FTurn Pointing{.05589893,-.85128367,.51309016,-.09449819};
         static constexpr double Tip[3]={4.84,-17.4,.17};
@@ -161,8 +161,8 @@ namespace ViewHands
         {
             static constexpr double At[3]={34.28,-7.01,-8.88},Palm[3]={-.48,.01,.88};
             static constexpr FTurn Q{.96289991,-.03320000,-.24749998,.10229999};
-            const double Dip=Swell(T,-.04,.1,.32),Over=Swell(T,.3,.47,.8),Meet=Smooth(T,.38,.8)*(1-Smooth(T,1.12,1.5)),Down=Press(T),Lift=Swell(T,Free,Free+.15,Free+.48),Leave=Smooth(T,1.18,1.8);
-            const double Along=-.75*Down+.4*Lift;
+            const double Dip=Swell(T,-.04,.1,.32),Over=Swell(T,.3,.47,.8),Meet=Smooth(T,.38,.8)*(1-Smooth(T,1.12,1.5)),Down=Press(T),Lift=Swell(T,Free,Free+.15,Free+.48),Leave=Smooth(T,1.26,1.86);
+            const double Along=-1.1*Down+.4*Lift;
             FPlace A;
             for(int K=0;K<3;++K)A.P[K]=At[K]+Palm[K]*Along;
             // It sinks for a moment before it rises, comes up a little too far, and leans to meet the finger.
@@ -184,10 +184,10 @@ namespace ViewHands
             const double Side=1-Smooth(T,.26,.84,.85),Rise=1-Smooth(T,.1,.5,.85),Reach=1-Smooth(T,.18,.76,.8),Turn=1-Smooth(T,.24,.9,.85);
             const double Hover=Smooth(T,.24,.56)*(1-Smooth(T,Touch-.13,Touch+.01));
             const double Over=Swell(T,.16,.5,.8); // it comes in above the palm: from below, it crossed the seed, rose and came down again
-            const double Off=Swell(T,Free-.02,Free+.2,Free+.6),Out=Smooth(T,Free+.05,Free+.75),Drop=Smooth(T,Free+.16,Free+.85),Loose=Swell(T,Free,Free+.24,Free+.7);
+            const double Off=Swell(T,Free-.02,Free+.2,Free+.6),Out=Smooth(T,Free+.02,Free+.6),Drop=Smooth(T,Free+.16,Free+.85),Loose=Swell(T,Free,Free+.24,Free+.7);
             FPlace A;
             const double Way[3]={-7*Far*Reach-5*Out,18*Far*Side+8*Out,-5*Far*Rise-9*Drop};
-            for(int K=0;K<3;++K)A.P[K]=At[K]+Bound*(L.P[K]+Rel[K]-At[K])+Way[K]+Lift[K]*(1.2*Hover+5.*Over+2.*Off);
+            for(int K=0;K<3;++K)A.P[K]=At[K]+Bound*(L.P[K]+Rel[K]-At[K])+Way[K]+Lift[K]*(.5*Hover+2.4*Over+2.*Off);
             const double Twist=5*Swell(T,Touch,Touch+.11,Free+.12);
 
             double V[3];Moved.Vector(V);for(double& W:V)W*=Bound;
@@ -204,12 +204,12 @@ namespace ViewHands
             const double Late=.05*(4-Digit),Down=Press(T);
             if(!RightHand)
             {
-                if(Digit==0)return 16*(1-Smooth(T,.2,.56))+4*Down+18*Smooth(T,1.24,1.6);
+                if(Digit==0)return 16*(1-Smooth(T,.2,.56))+4*Down+30*Smooth(T,1.16,1.5);
                 const double Give=11*Smooth(T,Touch-.03+.02*Digit,Touch+.1+.02*Digit)*(1-Smooth(T,Free+.02*Digit,Free+.3+.02*Digit));
-                return 58*(1-Smooth(T,.1+Late,.5+Late))-5*Swell(T,.4+Late,.6+Late,.95+Late)+Give+62*Smooth(T,1.05+Late,1.36+Late);
+                return 58*(1-Smooth(T,.1+Late,.5+Late))-5*Swell(T,.4+Late,.6+Late,.95+Late)+Give+92*Smooth(T,1.08+Late,1.36+Late);
             }
             if(Digit==0)return 12*(1-Smooth(T,.3,.75))-8*Swell(T,Free,Free+.25,Free+.7);
-            if(Digit==1)return 46*(1-Smooth(T,.36,.8,.85))-3*Swell(T,.7,.86,Touch+.03)+3*Down-6*Swell(T,Free,Free+.18,Free+.5)+30*Smooth(T,Free+.2,Free+.75);
+            if(Digit==1)return 46*(1-Smooth(T,.26,.66,.85))-3*Swell(T,.7,.86,Touch+.03)+3*Down-6*Swell(T,Free,Free+.18,Free+.5)+30*Smooth(T,Free+.2,Free+.75);
             return (30-3*Digit)*(1-Smooth(T,.26+Late,.7+Late))+(6+Digit)*Down-(20-2*Digit)*Swell(T,Free+.02*Digit,Free+.26+.02*Digit,Free+.7)+16*Smooth(T,Free+.3,Free+.8);
         }
     };
