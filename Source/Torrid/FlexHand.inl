@@ -166,6 +166,9 @@ struct FFlexWear
         Skin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Skin->SetGenerateOverlapEvents(false);Skin->SetCanEverAffectNavigation(false);
         Skin->SetCastShadow(false);Skin->SetBoundsScale(3.f);
+        // Bones alone tilt the skin's normals up to 62 degrees wrong where a fist squeezes the web of the thumb, which draws a dark patch there.
+        // Have them worked out again from the bent skin. r.SkinCache.RecomputeTangents is 2 by default: only for sections that ask.
+        if(auto* Drawn=Mesh->GetResourceForRendering())for(auto& Lod:Drawn->LODRenderData)for(auto& Part:Lod.RenderSections)Part.bRecomputeTangent=true;
         Skin->RegisterComponent();
         if(Skin->BoneSpaceTransforms.Num()!=Bones.Places.Num()){Skin->DestroyComponent();return;}
         Skin->PrestreamTextures(30.f,false);

@@ -90,9 +90,10 @@ def creases(mesh,sunk,path,size=2048):
     for _ in range(12):   # past the seams, for the smaller sizes of the picture
         near=cv2.dilate(o,np.ones((3,3)));wide=cv2.dilate(seen.astype('u1'),np.ones((3,3)))>0;o=np.where(seen,o,np.where(wide,near,0));seen=wide
     cv2.imwrite(str(path),np.round(np.clip(o,0,1)*255).astype('u1'))
+def heel(z):return float(z['heel']) if 'heel' in z else HEEL
 def skinned(old,path):
-    """The plain hand with the skin and the corrective shapes of a file. Nothing below the heel moves: the sleeve sits there."""
-    z=np.load(path);q=(old.v[:,1]>HEEL)[:,None];W=old.W
+    """The plain hand with the skin and the corrective shapes of a file. Nothing below the heel moves, because the sleeve sits there, unless the file sets a lower heel of its own."""
+    z=np.load(path);q=(old.v[:,1]>heel(z))[:,None];W=old.W
     if 'W' in z.files:   # its own skin weights, by bone name
         g=[str(x) for x in z['g']];assert all(x in old.g or not z['W'][:,k].any() for k,x in enumerate(g)),'A weight for a bone this hand has not got'
         W=np.where(q,np.stack([z['W'][:,g.index(x)] if x in g else np.zeros(len(old.v)) for x in old.g],1),old.W);assert np.allclose(W.sum(1),1,atol=1e-4)
@@ -127,7 +128,7 @@ def main():
             g=obj.vertex_groups.get(name[:-1]+side) or obj.vertex_groups.new(name=name[:-1]+side)
             for i in np.flatnonzero(new.W[:,k]):g.add([int(i)+first],float(new.W[i,k]),'REPLACE')
     if new.extra:
-        left={'fist':np.where((old.v[:,1]>HEEL)[:,None],fine['bigL'],0)} if 'bigL' in fine else {}
+        left={'fist':np.where((old.v[:,1]>heel(fine))[:,None],fine['bigL'],0)} if 'bigL' in fine else {}
         obj.shape_key_add(name='Basis',from_mix=False)
         for k,D in new.extra.items():
             D,E=(np.where(np.linalg.norm(x,axis=1)[:,None]<.0005,0,x) for x in(D,left.get(k,D)))
