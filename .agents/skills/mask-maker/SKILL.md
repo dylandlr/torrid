@@ -79,7 +79,15 @@ python scripts/generate.py views/ mask.glb --service fal-tripo --texture detaile
 
 **Ask for a yes to a named amount before the first paid call**, and count retries in that amount. Spending is the person's decision and an earlier yes for something else does not carry over. Then add `--pay --max-usd <amount>`. The script writes down the job before it waits, so if it is interrupted run the same command again; it picks up the job and does not pay twice.
 
-The plain views are flat colours, so a model made from them comes out plain, whatever texture setting you pay for. If a finished look is wanted, quote the painting step too. To paint the views: give `guide.png` (all four views on one sheet) to an image model with "same outlines, same positions, same four views; add worn brass, woven mesh, stitched leather", split the sheet back into the four files, compare each outline with the original, and send those. Painting one sheet keeps the four views matching; painting four separate pictures does not.
+The plain views are flat colours, so a model made from them comes out plain, whatever texture setting you pay for. If a finished look is wanted, quote the painting step too. `guide.png` holds all four views on one sheet; painting that one sheet keeps them matching, painting four separate pictures does not:
+
+```
+python scripts/generate.py views/guide.png painted.png --service fal-views --prompt "worn brass, woven brass mesh, stitched black leather"
+python scripts/generate.py painted.png paintedviews/ --split views/      # free; prints how well each outline was kept
+python scripts/generate.py paintedviews/ mask.glb --service fal-tripo --texture detailed
+```
+
+Build the blockout for this step with `--voxel 0.8 --faces 300000`: weave and plate edges come out clean instead of ragged, and the services copy what they see.
 
 Check the result against the blueprint, and look at it from all sides:
 
