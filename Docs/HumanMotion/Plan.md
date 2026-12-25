@@ -57,6 +57,20 @@ fixed (`walker.py`), and `check_solver.py` now compares each capture with itself
 knee is 12.6 degrees against 8.4 captured, and was 19.3. Left over: loading and swing bend 5 to 6 degrees more than captured,
 about as much as people differ from each other.
 
+**The second blind judging, after the repair.** Three new judges, again from stills and with the order shuffled:
+
+| | called a real person's | first round |
+|---|---|---|
+| the real walk | 3 of 3 | 1 of 3 |
+| our walk | 1 of 3 | 0 of 3 |
+| Oakum's present walk | 0 of 3 | 2 of 3 |
+
+All were weak calls: 57 to 62% sure on ours and the real one, and one judge ranked ours above the real one. So ours is close,
+not yet equal. Oakum's present walk was turned down each time for its pace, about 180 steps a minute in a walking pose.
+Two judges said our rear foot leaves the ground early. It was measured: ball, toe and raised toe let go at 57, 63 and 70% of
+the stride, and at 57, 64 and 70% in the same person's own capture. It is that person's habit, not a fault. Two also found our
+left and right steps too alike. Still open. Three judges are few, and stills hide timing.
+
 ## Decision needed: the walking speed
 The game walks at 2.23 m/s. People prefer to run from about 2 m/s, so **no** human walk fits that speed. The present walk
 clip has to be played about 45% too fast to keep up. Three ways out:
