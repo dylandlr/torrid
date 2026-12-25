@@ -822,6 +822,16 @@ void ATideHUD::BoroughHUD()
             P->bPad?TEXT("Left stick   Drive      A   Brake      D-pad up   Park"):TEXT("WASD   Drive      Space   Brake      F   Park")),H-58,20,Chalk);
         return;
     }
+    // Nothing in the middle of a quiet street. A ring comes up where something can be used, and the blade has its own mark.
+    // Not in the test cameras; 4 is the third-person view, which aims like the first.
+    if(!bReading && (P->RiggerView==0 || P->RiggerView==4))
+    {
+        VeySight::FInput Aim;
+        Aim.Calm=!ViewHands::Player().Blade;
+        Aim.Held=Aim.Calm?VeySight::EHeld::None:VeySight::EHeld::Blade;
+        Aim.Use=Prompt.Len()>0 || P->StoppedWinder()>=0 || R.NearCopper() || R.NearBell() || R.NearPitch() || R.InReach()>=0;
+        VeySight::Show(Canvas,PlayerOwner,Unit,Mid,H*.5f,Aim);
+    }
 #if !UE_BUILD_SHIPPING
     if(AshVisit() && R.Floor<0)
     {

@@ -2,6 +2,7 @@
 #include "ViewHands.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/MemoryReader.h"
+#include "VeySightCanvas.h"
 #if !UE_BUILD_SHIPPING
 #include "HAL/FileManager.h"
 #include "ImageCore.h"
