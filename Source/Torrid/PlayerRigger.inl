@@ -136,6 +136,7 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("BOOTS both sides on %d of %d slots"),Drawn,Slots.Num());
     }
     bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
+    double Aback=31.; // cm from the eye back to the body in first person
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
     bool Iris=FParse::Param(FCommandLine::Get(),TEXT("Iris"));
@@ -547,14 +548,17 @@ struct FRigger
         P->RiggerSteps=false;
         const bool World=Show&&P->Region&&P->RiggerGrounded;
         const bool Full=World&&P->RiggerView!=0;
-        Cuffs->SetVisibility(Show&&!Full);
+        // Nothing to fight, in first person: the whole coat is on, and his own arms whenever the first-person ones are out of sight.
+        const auto& View=ViewHands::Player();
+        const bool Calm=!Full&&View.Calm(),Arms=!Full&&View.Own>0.;
+        Cuffs->SetVisibility(Show&&!Full&&!View.Sunk());
         Legs->SetVisibility(World);
         Bounce->SetVisibility(World);
         if(PortraitFill.IsValid()) PortraitFill->SetVisibility(World);
         if(WindowGlint.IsValid()) WindowGlint->SetVisibility(World&&P->RiggerView==3);
         Legs->SetCastShadow(Full);
         for(auto Layer:Layers)Layer->SetCastShadow(Full);
-        for(int j=0;j<Layers.Num();++j)Layers[j]->SetVisibility(World&&(Full||j<4));
+        for(int j=0;j<Layers.Num();++j)Layers[j]->SetVisibility(World&&(Full||j<4||(Calm&&(j<6||j>8))||(Arms&&(j==6||j==7))));
         if(Tailored)
         {
             const bool Fitting=Full&&Dress==2;
@@ -635,7 +639,10 @@ struct FRigger
         Phase-=FMath::FloorToDouble(Phase);
         if(Stepping)Phase=Settle.Phase;
         const FVector Forward=FRotator(0,Yaw,0).Vector();
-        Legs->SetWorldLocationAndRotation(Base-(Full?0.:31.)*Forward,FRotator(0,Heading-90.,0));
+        // In first person the body stands back from the eye, or the player looks down into his own collar. With nothing to fight it
+        // stands nearer, so that the chest, both hands and the boots are in the picture; a run leans the neck forward by 9 cm. It moves only when that changes.
+        Aback=Rebase&&!Full?(View.Eased()?21.:31.):FMath::FInterpTo(Aback,View.Eased()?FMath::Lerp(21.,30.,Run):31.,Dt,6.);
+        Legs->SetWorldLocationAndRotation(Base-(Full?0.:Aback)*Forward,FRotator(0,Heading-90.,0));
         Bounce->SetWorldLocation(Base+FRotator(0,Heading+31.,0).Vector()*(Full?99.:58.)+FVector(0,0,Full?175.:102.));
         CurrentSpeed=Speed;
         if(PortraitFill.IsValid())
@@ -744,6 +751,20 @@ struct FRigger
                     Poses[Index].SetRotation((ToBody.Inverse()*Tilt*ToBody*Poses[Index].GetRotation()).GetNormalized());
                 };
                 Bank(TEXT("spine"),.68,.5);Bank(TEXT("chest"),.32,.5);Bank(TEXT("neck"),-.52,-1.);
+            }
+            // The first-person arms are about to come up, or have just gone: his own swing back out of sight behind him, and forward again.
+            const double Own=ViewHands::Player().Own;
+            if(P->RiggerView==0&&Own>0.&&Own<1.)
+            {
+                const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
+                const FQuat Back(FVector::ForwardVector,FMath::DegreesToRadians(-75.*(1.-FMath::SmoothStep(0.,1.,Own))));
+                for(const TCHAR* Name:{TEXT("upper_L"),TEXT("upper_R")})
+                {
+                    const int32 I=Ref.FindBoneIndex(FName(Name));
+                    if(I<0)continue;
+                    const FQuat ToBody=FPlayerGround::Component(Poses,Ref,Ref.GetParentIndex(I)).GetRotation();
+                    Poses[I].SetRotation((ToBody.Inverse()*Back*ToBody*Poses[I].GetRotation()).GetNormalized());
+                }
             }
             Expression.Accents(Legs.Get(),Dt);
             Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase,Stepping?&Settle:nullptr);

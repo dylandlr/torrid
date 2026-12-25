@@ -166,6 +166,15 @@ struct FViewArms
         }
         return LeftTurn;
     }
+    // Where the seed lies: in the left palm, then between the right hand's fingers. Hands are the two hand bones, left first, and the
+    // answer is in their space. Flat is the way its flat side faces.
+    void Carry(const FTransform (&Hands)[2],double Taken,FVector& Centre,FVector& Flat) const
+    {
+        const auto Vec=[](const double(&V)[3]){return FVector(V[0],V[1],V[2]);};
+        const auto Point=[&](int32 S,const FVector& V){return Hands[S].GetRotation().RotateVector(Side[S].Palm.UnrotateVector(V));};
+        Centre=FMath::Lerp(Hands[0].GetLocation()+Point(0,Vec(ViewHands::FSeed::InLeft)),Hands[1].GetLocation()+Point(1,Vec(ViewHands::FSeed::InRight)),Taken);
+        Flat=FMath::Lerp(Point(0,Vec(ViewHands::FSeed::FlatLeft)),Point(1,Vec(ViewHands::FSeed::FlatRight)),Taken).GetSafeNormal();
+    }
     // Mount is as in Hang. Returns the move of the left hand's clip in the arms' view space, which its props share.
     FTransform Place(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,ViewHands::FView& View,const FTransform& Mount=FTransform::Identity) const
     {
@@ -185,6 +194,14 @@ struct FViewArms
             const double Bent=View.Bent(Joint.Arm,Joint.Digit,Joint.Knuckle),Fan=Joint.Knuckle==0?(Joint.Arm==1?-1.:1.)*Now.Spread*ViewHands::Fan(Joint.Digit):0.;
             if(Bent!=0.||Fan!=0.)
                 Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Bent,Joint.Turn*Bent+Fan,Ahead,Joint.Lean*Bent)*Joint.Basis).GetNormalized());
+            // The seed has whole poses of its own, so nothing of the clip or the fist is left under them.
+            if(const double Taking=ViewHands::Ease(View.Taking[Joint.Arm],0.,1.);Taking>0.)
+            {
+                const ViewHands::FJointPose Part=View.Take(Joint.Arm,Joint.Digit,Joint.Knuckle);
+                const double M=Joint.Arm==1?-1.:1.;
+                const FQuat Entire=(Ref.GetRefBonePose()[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Part.Flex,M*Part.Turn,Ahead,M*Part.Lean)*Joint.Basis).GetNormalized();
+                Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),Entire,Taking));
+            }
         }
         const FTransform Eye(Face);
         const FVector Root(ViewHands::Root[0],ViewHands::Root[1],ViewHands::Root[2]);
