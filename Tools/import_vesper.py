@@ -54,7 +54,7 @@ ST = ue.MaterialSamplerType
 # Vesper's walnut is stored at 3% brightness, a third of real walnut, and a street in Vey lights it from the sky alone.
 # The picture stays as dyl made it. The material lifts the wood by this much and leaves metal, porcelain and bone alone.
 # Measured with -VesperLook in the city; the parameter is Wood.
-WOOD = (3., 2.7, 2.7)
+WOOD = (4.2, 3.8, 5.)
 
 
 def finish(m, claws=False):

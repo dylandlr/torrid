@@ -1,6 +1,6 @@
 # Vesper
 
-Status, 25 December 2026: a robot model from dyl, in an HD and a light version. Both were imported into Unreal and filmed in Greater Vey on 25 December, in the `torrid-thirdperson` checkout on DylPC only. **The game itself never places Vesper yet.**
+Status, 25 December 2026: a robot model from dyl, in an HD and a light version. Both were imported into Unreal and filmed twice in Greater Vey on 25 December, in the `torrid-thirdperson` checkout on DylPC only. **The game itself never places Vesper yet.**
 
 Not the mask that Oakum wears, and not the steam hammer in the lore book. Both are also called Vesper, and *vespers* is the name of the steam.
 
@@ -58,4 +58,6 @@ In Greater Vey the street light alone left the walnut almost black. Its picture 
 
 The first film's jagged edges were not in the model. They ran along the houses too, because each picture was a step four times larger than one in play. With `-fps=96` the film takes every fourth step. The claws are fine, very smooth metal, so their materials now turn a little rougher where they bend inside one pixel.
 
-**Not yet run in Unreal:** the lifted walnut, the finer steps and the calmer claws. The strength in `WOOD` is a first guess until `-VesperLook` has run.
+**Run in Unreal on 25 December.** `WOOD` is 4.2 red, 3.8 green, 5 blue, chosen from `-VesperLook` and two test films. The lit shoulder reads about (93, 63, 49) in street light, where strength 1 gave (66, 52, 40). A blue of 7.5 came nearer to the picture we aimed for, (98, 72, 67), but it turned the carving pinkish grey and the shadows mauve. Above 5 the carved lines go tan and milky. The face and the bone plate measured the same at every strength.
+
+The finer steps leave fewer teeth on the edges, and the claws no longer break into specks, but neither is gone: thin edges just uncovered by the walk still show steps. Without the lamp the copper pot looks more like brass.
