@@ -51,5 +51,5 @@ with tempfile.TemporaryDirectory() as t:
     subprocess.run(['g++','-std=c++20',a.cxx,'-w','-fmax-errors=25','-ffp-contract=off','-I',str(HERE),t+'/street.cpp','-o',t+'/street'],check=True)
     said=subprocess.run([t+'/street',a.out,str(a.ring),','.join(a.on+['Lots']*a.lots+['Room']*a.room),*a.near],check=True,capture_output=True,text=True).stdout.splitlines()
     Path(a.out+'.lamps').write_text('\n'.join(x[5:] for x in said if x.startswith('lamp')))
-    if a.lots: Path(a.out+'.lots').write_text('\n'.join(x for x in said if x.startswith(('lot ','solid ','kerb '))))
+    if a.lots: Path(a.out+'.lots').write_text('\n'.join(x for x in said if x.startswith(('lot ','solid ','kerb ','pave '))))
     print('\n'.join(x for x in said if x.startswith(('block','all','wall','bounds'))))

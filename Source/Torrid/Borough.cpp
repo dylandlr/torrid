@@ -913,6 +913,7 @@ struct FRun
     int Generated=0,Evicted=0;
     TPair<V,V> Paths[VeyResidents]{};
     double ErrandStops[VeyResidents]{};
+    bool TapLine=false;     // the queue on Hall Lane is out
     TSet<FString> Clippings;
     FString Report;
     double Receipt=0.;
@@ -1614,5 +1615,6 @@ void TorridCheckSites(ATidePawn* P,int N)
 void TorridFrameArcade(ATidePawn* P,int T){if(P->Region)P->Region->FrameArcade(T);}
 #endif
 #include "BoroughVisit.inl"
+#include "LanePeople.inl"
 #include "BoroughWalkers.inl"
 #include "Winders.inl"

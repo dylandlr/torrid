@@ -74,3 +74,12 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 - Known: view 15 (Court) has a blank panel over its left third, in both versions.
 - Kerbs near the lane lose the tiled granite and go grey. The dispensary, tap and tap house colours are darker, because
   the game's grade pushes mid greens to lime. The Playhouse sign is larger.
+
+## The finish asked for at Checkpoint A (25 Dec)
+dyl looked at the second film and chose "Right direction, finish it first". Added, all behind `-VeyStreets`:
+
+- **Walls.** Render has fallen off brick along the foot of 21 and 29 and in patches higher up, low under the windows and tall at the corners. Repairs in whatever lime was to hand, cracks from window corners, smoke under every cornice, a metered service pipe with a wheel and drops, cellar grilles, and bills that say what the house allows. The Valve Office stays clean, because somebody is paid to keep it so.
+- **Dirt.** Silt and standing wet in both gutters, paper where the wind leaves it, a wet half circle and a trail of drips at the tap, slime on the trough, grease where hands and shoulders touch a door.
+- **The queue.** Five of the street's own residents (8, 9, 10, 12 and 13) stand in line at the tap. Each gets 17 seconds, steps aside to drink, and walks round to the end again, because it is one cup each. Four numbered pails against the wall hold places for people who are not there. They come out while the player is within 76 m and go back to their errands past 84 m.
+- **The tea shop.** Resident 14 keeps it, moving between the urns, the middle of the counter and the till. Three customers stand: one paying, one waiting, one at the last table. Greater Vey's residents are Dryhands now, so the keeper and the queue are too.
+- `LanePeople.inl` is a function of the clock only. `Tools/streets/preview/people.cpp` walks it for 200 seconds and fails on a jump, a spin, an overlap or a foot off the pavement.
