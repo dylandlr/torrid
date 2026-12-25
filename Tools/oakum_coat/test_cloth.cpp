@@ -135,5 +135,11 @@ int main()
         }
     }
     Check(Place<.01,"adapter against solver: cm",Place);Check(Bent<.001,"adapter against solver: turn",Bent);
+    // Looking down, the torso stays on in its cut material; seen whole, it wears its own again.
+    auto& Worn=*Coat.Skirt.Get();Worn.Slots.v={FName("CC_Skirt"),FName("CC_Upper")};
+    USkinnedMeshComponent Old;Old.Slots.v={FName("OL_Sable"),FName("OL_Buff")};TArray<USkinnedMeshComponent*> All;All.v={&Old};
+    Coat.Dress(All,true,false);const bool Down=!Worn.Hidden[1]&&Worn.Worn[1]&&!Worn.Worn.count(0)&&Old.Hidden[0]&&!Old.Hidden[1];
+    Coat.Dress(All,true,true);Check(Down&&!Worn.Hidden[1]&&!Worn.Worn[1],"looking down keeps the torso, without its sleeves",0);
+    Coat.Waist.Reset();Coat.Dress(All,true,false);Check(Worn.Hidden[1],"without that material the torso is left out",0);
     printf(Failed?"%d checks FAILED\n":"all checks passed\n",Failed);return Failed?1:0;
 }

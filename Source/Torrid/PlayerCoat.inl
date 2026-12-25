@@ -7,6 +7,7 @@
 struct FPlayerCoat
 {
     TWeakObjectPtr<UPoseableMeshComponent> Skirt;
+    TStrongObjectPtr<UMaterialInterface> Waist;   // the torso without sleeves and shoulders, for looking down
     TUniquePtr<OakumCoat::Cloth> Cloth;
     TArray<int32> Body;           // for each bone of the coat: the same bone on the body, or -1
     TArray<int32> Particle;       // for each particle: its bone on the coat
@@ -51,6 +52,8 @@ struct FPlayerCoat
         Piece->SetGenerateOverlapEvents(false);Piece->SetCanEverAffectNavigation(false);
         Piece->SetBoundsScale(2.f);Piece->SetCastShadow(false);Piece->RegisterComponent();
         Skirt=Piece;
+        const TCHAR* Belly=TEXT("/OakumClockHelmet/Coat/M_CC_Waist");
+        if(FPackageName::DoesPackageExist(Belly))Waist.Reset(LoadObject<UMaterialInterface>(nullptr,*(FString(Belly)+TEXT(".M_CC_Waist"))));
         UE_LOG(LogTemp,Display,TEXT("COAT cloth on, %d particles, %d bones"),Particle.Num(),Body.Num());
         return true;
     }
@@ -133,7 +136,8 @@ struct FPlayerCoat
     }
     // The supplied coat is drawn in parts by several garments, all under the slot OL_Sable. Those parts give way to this coat, which
     // holds them all. Pass the garments worn in the same view, and call it when the view changes, not every frame.
-    // Upper false leaves out torso and sleeves (slot CC_Upper), for looking down in first person, where they'd sit at the camera.
+    // Upper false is for looking down in first person. Sleeves and shoulders would sit at the camera, but without a torso the player sees
+    // into an empty coat. So slot CC_Upper then wears a material that keeps only the torso up to the chest. Without it the slot is left out.
     void Dress(const TArray<USkinnedMeshComponent*>& Garments,bool On,bool Upper=true)
     {
         if(!Skirt.IsValid())return;
@@ -144,7 +148,9 @@ struct FPlayerCoat
                 for(int32 Lod=0;Lod<Piece->GetNumLODs();++Lod)Piece->ShowMaterialSection(I,0,Drawn,Lod);
         };
         for(auto* Piece:Garments)if(Piece)Draw(Piece,TEXT("OL_Sable"),!On);
-        Draw(Skirt.Get(),TEXT("CC_Upper"),Upper);
+        const auto Slots=Skirt->GetMaterialSlotNames();
+        for(int32 I=0;I<Slots.Num();++I)if(Slots[I].ToString().StartsWith(TEXT("CC_Upper")))Skirt->SetMaterial(I,Upper?nullptr:Waist.Get());   // none: the coat's own
+        Draw(Skirt.Get(),TEXT("CC_Upper"),Upper||Waist.IsValid());
         Show(On);
     }
     void Show(bool On){if(Skirt.IsValid()){Skirt->SetVisibility(On);Skirt->SetCastShadow(On);}}

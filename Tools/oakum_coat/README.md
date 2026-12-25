@@ -38,7 +38,7 @@ parts and shows the cloth coat, which holds the whole supplied piece. Call it wh
 | View | Call |
 |---|---|
 | Whole body | `Dress({Legs,Sleeves,Coat,Belt,Mantle,Hide},true)` |
-| Looking down in first person | `Dress({Legs,Belt,Hide,Coat},true,false)`: without torso and sleeves |
+| Looking down in first person | `Dress({all six},true,false)`: torso up to the chest, no sleeves |
 | Fitting view, body hidden | `Dress({all six},false)`: `Base` keeps its own full copy |
 
 Counted on the game's assets on 25 December 2026 with the look-only step below: those six garments draw the supplied coat's
@@ -53,11 +53,11 @@ Counted on the game's assets on 25 December 2026 with the look-only step below: 
 
 Run `-Looks` after every import. The binding and the rope in the mesh are inside out, so without it Unreal leaves out their
 outer side and the edges look dotted. It also brightens the cloth, which reflects only 2% of the light and goes black in shade.
-`-Lift 1` gives the supplied darkness back.
+`-Lift 1` gives the supplied darkness back. It also makes `M_CC_Waist`, the torso he sees when he looks down.
 
 The coat gets a skeleton of its own, because its 303 cloth bones must not be added to the body's shared one.
 
 ## State
 
-Built, imported and filmed in the game on 25 December 2026. `-Looks` has not run in Unreal yet. Solver cost has only been
+Built, imported and filmed in the game on 25 December 2026. Solver cost has only been
 measured on a shared cloud machine.

@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <type_traits>
 #include <cstdarg>
 using int32=int;struct FString{std::string s;FString()=default;FString(const char*c):s(c){}FString(std::string c):s(c){}bool StartsWith(const char*p)const{return s.rfind(p,0)==0;}FString Mid(int n)const{return s.substr(n);}const char* operator*()const{return s.c_str();}FString operator+(const char*o)const{return s+o;}friend FString operator/(FString a,const char*b){return a.s+"/"+b;}};
 #define TEXT(x) x
@@ -31,12 +32,13 @@ struct FTransform{FQuat Q;FVector T;FTransform()=default;FTransform(FQuat q,FVec
 template<class T>struct TArray{std::vector<T>v;int Num()const{return int(v.size());}void SetNum(int n){v.resize(n);}void Init(T x,int n){v.assign(n,x);}T&operator[](int i){return v.at(i);}const T&operator[](int i)const{return v.at(i);}auto begin(){return v.begin();}auto end(){return v.end();}auto begin()const{return v.begin();}auto end()const{return v.end();}};
 struct FReferenceSkeleton{std::vector<std::string>n;std::vector<int>p;TArray<FTransform>r;int GetNum()const{return int(n.size());}int GetParentIndex(int i)const{return p[i];}FName GetBoneName(int i)const{return n[i];}int FindBoneIndex(FName f)const{for(int i=0;i<GetNum();++i)if(n[i]==f.s)return i;return -1;}const TArray<FTransform>&GetRefBonePose()const{return r;}};
 struct USkeletalMesh{FReferenceSkeleton S;const FReferenceSkeleton&GetRefSkeleton()const{return S;}};
-extern USkeletalMesh*COAT;template<class T>T*LoadObject(void*,const char*){return COAT;}
+struct UMaterialInterface{};extern USkeletalMesh*COAT;template<class T>T*LoadObject(void*,const char*){if constexpr(std::is_same_v<T,USkeletalMesh>)return COAT;else{static T Made;return &Made;}}
 struct AActor{};struct ECollisionEnabled{enum{NoCollision};};
-struct USkinnedMeshComponent{TArray<FName>GetMaterialSlotNames()const{return{};}int GetNumLODs()const{return 1;}void ShowMaterialSection(int,int,bool,int){}};
+struct USkinnedMeshComponent{TArray<FName>GetMaterialSlotNames()const{return Slots;}int GetNumLODs()const{return 1;}void ShowMaterialSection(int I,int,bool Drawn,int){Hidden[I]=!Drawn;}void SetMaterial(int I,UMaterialInterface*M){Worn[I]=M;}std::map<int,bool>Hidden;std::map<int,UMaterialInterface*>Worn;TArray<FName>Slots;};
 struct UPoseableMeshComponent:USkinnedMeshComponent{USkeletalMesh*M=nullptr;TArray<FTransform>BoneSpaceTransforms;FQuat Q;FQuat GetComponentQuat(){return Q;}USkeletalMesh*GetSkinnedAsset(){return M;}void SetSkinnedAssetAndUpdate(USkeletalMesh*m){M=m;BoneSpaceTransforms=m->S.r;}
  void SetupAttachment(void*){}void SetCollisionEnabled(int){}void SetGenerateOverlapEvents(bool){}void SetCanEverAffectNavigation(bool){}void SetBoundsScale(float){}void SetCastShadow(bool){}void RegisterComponent(){}void SetVisibility(bool){}void MarkRefreshTransformDirty(){}void RefreshBoneTransforms(){}void MarkRenderDynamicDataDirty(){}};
 template<class T>T*NewObject(AActor*){return new T;}
 template<class T>struct TWeakObjectPtr{T*Get()const{return p;}T*p=nullptr;TWeakObjectPtr&operator=(T*q){p=q;return*this;}bool IsValid()const{return p;}T*operator->()const{return p;}};
 template<class T>struct TUniquePtr:std::unique_ptr<T>{using std::unique_ptr<T>::unique_ptr;TUniquePtr&operator=(std::unique_ptr<T>&&o){std::unique_ptr<T>::operator=(std::move(o));return*this;}void Reset(){this->reset();}};
 template<class T>std::unique_ptr<T>MakeUnique(){return std::make_unique<T>();}
+template<class T>struct TStrongObjectPtr{T*p=nullptr;T*Get()const{return p;}bool IsValid()const{return p;}void Reset(T*q=nullptr){p=q;}};

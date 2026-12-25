@@ -3,7 +3,9 @@
 No import: it only edits what lies in /OakumClockHelmet/Coat, and can run again with another lift. Lift 1 is the supplied darkness.
 1. The cloth reflects about 2% of the light and goes black in shade. Lift multiplies its dark tones and leaves the light ones.
    Torso, sleeves and trousers get their own copy of the supplied material; the old coat keeps the original.
-2. Binding and rope were exported inside out, so Unreal left out their outer side. They're drawn from both sides here.
+2. Looking down in first person, sleeves and shoulders would sit at the camera. M_CC_Waist is the same cloth without them, so the
+   player sees a belly and not into an empty coat. PlayerCoat.inl puts it on.
+3. Binding and rope were exported inside out, so Unreal left out their outer side. They're drawn from both sides here.
 """
 import os
 import unreal
@@ -11,13 +13,17 @@ import unreal
 DEST = '/OakumClockHelmet/Coat'
 MESH = DEST + '/SK_Rigger_CoatCloth'
 OWN = 'M_CC_Supplied'
+WAIST = 'M_CC_Waist'
 SOURCE = '/Game/Workshop/Player/OakumLeather/M_OL_Sable'
-CLOTH = ('M_CC_Skirt', 'M_CC_Lining', OWN)
+CLOTH = ('M_CC_Skirt', 'M_CC_Lining', OWN, WAIST)
 INSIDE_OUT = ('M_CC_Rope', 'M_CC_Binding')
 LIFT = float(os.environ.get('TORRID_COAT_LIFT') or 2.2)
 # Full lift below 5% reflectance, none above 35%.
 CODE = 'float l = dot(C, float3(.2126, .7152, .0722)); return C * lerp(K, 1., smoothstep(.05, .35, l));'
 eal, mel, P = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary, unreal.MaterialProperty
+
+# In the pose the coat was cut in: torso only, which is narrower than the gap between the arms, and up to 134 cm.
+KEEP = 'float w = 21.5 - 5.2 * saturate((P.z - 98.) / 22.) + 1.8 * saturate((P.z - 122.) / 12.); return (P.z < 134. && abs(P.x) < w) ? 1. : 0.;'
 
 
 def say(text):
@@ -45,9 +51,9 @@ need(1. <= LIFT <= 3., 'the lift must lie between 1 and 3')
 unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([DEST, '/Game/Workshop/Player/OakumLeather'], True)
 mesh = load(MESH, unreal.SkeletalMesh)
 source = load(SOURCE, unreal.Material)
-had = eal.does_asset_exist(DEST + '/' + OWN)
-if not had:
-    need(unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(OWN, DEST, source), 'could not copy ' + SOURCE)
+for name in (OWN, WAIST):
+    if not eal.does_asset_exist(DEST + '/' + name):
+        need(unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(name, DEST, source), 'could not copy ' + SOURCE)
 materials = {name: load(DEST + '/' + name, unreal.Material) for name in CLOTH + INSIDE_OUT}
 
 for name in CLOTH:
@@ -74,6 +80,22 @@ for name in CLOTH:
         need(mel.connect_material_expressions(node, pin, curve, 'C') and mel.connect_material_expressions(lift, '', curve, 'K')
              and mel.connect_material_property(curve, '', P.MP_BASE_COLOR), 'could not wire the lift of ' + name)
 
+m = materials[WAIST]
+if not mel.get_material_property_input_node(m, P.MP_OPACITY_MASK):
+    need(m.get_editor_property('blend_mode') == unreal.BlendMode.BLEND_OPAQUE, 'the supplied cloth is not opaque')
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property('two_sided', True)     # the inside of the cut chest
+    rest = mel.create_material_expression(m, unreal.MaterialExpressionPreSkinnedPosition, -900, 900)
+    carry = mel.create_material_expression(m, unreal.MaterialExpressionVertexInterpolator, -700, 900)
+    keep = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -500, 900)
+    keep.set_editor_property('code', KEEP)
+    keep.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    x = unreal.CustomInput()
+    x.set_editor_property('input_name', 'P')
+    keep.set_editor_property('inputs', [x])
+    need(mel.connect_material_expressions(rest, '', carry, '') and mel.connect_material_expressions(carry, '', keep, 'P')
+         and mel.connect_material_property(keep, '', P.MP_OPACITY_MASK), 'could not wire the waist')
+
 for name in INSIDE_OUT:
     m = materials[name]
     m.set_editor_property('two_sided', True)
@@ -87,7 +109,8 @@ for name in INSIDE_OUT:
     need(mel.connect_material_expressions(node, pin, both, 'A') and mel.connect_material_expressions(turn, '', both, 'B')
          and mel.connect_material_property(both, '', P.MP_NORMAL), 'could not wire the normal of ' + name)
 
-mel.set_base_material_usage(materials[OWN], unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+for name in (OWN, WAIST):
+    mel.set_base_material_usage(materials[name], unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
 for m in materials.values():
     mel.recompile_material(m)
 filled, worn = [], 0
