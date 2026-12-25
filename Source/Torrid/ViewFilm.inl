@@ -19,6 +19,7 @@
         static const bool Carried=FParse::Param(FCommandLine::Get(),TEXT("ViewSleeve"));
         static const TArray<FCue> Ring={{EKeys::H,8.2,8.25}};
         // -ViewWrist: standing still, the left wrist is brought close to the eye and turned to show its back, its thumb side and its inside.
+        // Then the arm goes out with the inside still up, so that all the straps on the forearm show, and tilts a little to both sides.
         static const bool WristTake=FParse::Param(FCommandLine::Get(),TEXT("ViewWrist"));
         // -ViewBlade: the blade is put away and taken out, then a walk, a run, and the seed, which needs both hands.
         static const bool Sworn=FParse::Param(FCommandLine::Get(),TEXT("ViewBlade"));
@@ -26,7 +27,7 @@
         static const double TurnAt=FParse::Param(FCommandLine::Get(),TEXT("AshStairs"))?3.7:-10.; // before the take: no turn
         static const TArray<FCue> Swords={{EKeys::CapsLock,1.5,1.55},{EKeys::CapsLock,2.7,2.75},{EKeys::Right,TurnAt,TurnAt+.3},{EKeys::W,4.5,9.},{EKeys::LeftShift,6.,8.2},{EKeys::H,9.8,9.85}};
         static constexpr int32 Settle=240;
-        static const int32 End=(Sworn?13:WristTake?6:Carried?10:Idle?27:14)*60;
+        static const int32 End=(Sworn?13:WristTake?9:Carried?10:Idle?27:14)*60;
         P->bClean=true;P->RiggerView=0; // -OakumMotion starts in the portrait view
         int32 Lens=0;
         if(FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),Lens))P->Prefs[1]=FMath::Clamp(Lens,0,6);
@@ -44,10 +45,11 @@
         static const TArray<FCue> Stay;
         if(WristTake)
         {
-            const double T=Index/60.,In=ViewHands::Ease(T,.5,1.5)*(1.-ViewHands::Ease(T,4.8,5.7));
+            const double T=Index/60.,In=ViewHands::Ease(T,.5,1.5)*(1.-ViewHands::Ease(T,7.8,8.7));
+            const double Far=ViewHands::Ease(T,3.7,4.7),Rock=ViewHands::Ease(T,5.,5.3)*(1.-ViewHands::Ease(T,6.7,7.))*FMath::Sin((T-5.)*PI);
             ViewHands::FArm& Arm=ViewHands::Player().Show;
-            Arm.X=-3.*In;Arm.Y=12.*In;Arm.Z=10.*In;Arm.Yaw=-25.*In;
-            Arm.Roll=-150.*In*ViewHands::Ease(T,1.6,3.1)*(1.-ViewHands::Ease(T,3.7,4.8)); // the inside faces the eye at -150
+            Arm.X=(-3.+13.*Far)*In;Arm.Y=(12.+2.*Far)*In;Arm.Z=(10.+2.*Far)*In;Arm.Yaw=-25.*In;
+            Arm.Roll=(-150.+25.*Rock)*In*ViewHands::Ease(T,1.6,3.1)*(1.-ViewHands::Ease(T,7.,7.8)); // the inside faces the eye at -150
         }
         for(const auto& Cue:Sworn?Swords:WristTake?Stay:Carried?Ring:Idle?Stand:Cues)
         {

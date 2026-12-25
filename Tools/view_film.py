@@ -8,7 +8,7 @@ import argparse,os,re,shutil,subprocess
 from movies import executable
 R=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-p.add_argument('name');p.add_argument('--more',default='',help='further game switches, separated by commas');p.add_argument('--idle',action='store_true',help='22 s of standing still and a few steps');p.add_argument('--sleeve',action='store_true',help='10 s of the left arm carried out to show its elbow and upper sleeve');p.add_argument('--wrist',action='store_true',help='6 s of the left wrist close to the eye, 2560 by 1440');p.add_argument('--blade',action='store_true',help='13 s of the blade: away, out, walk, run and the seed');p.add_argument('--png',action='store_true',help='frames without loss, nine times the size');p.add_argument('--stairs',action='store_true',help='start at the Ash stairs')
+p.add_argument('name');p.add_argument('--more',default='',help='further game switches, separated by commas');p.add_argument('--idle',action='store_true',help='22 s of standing still and a few steps');p.add_argument('--sleeve',action='store_true',help='10 s of the left arm carried out to show its elbow and upper sleeve');p.add_argument('--wrist',action='store_true',help='9 s of the left wrist close to the eye, then the inside of the forearm with its straps, 2560 by 1440');p.add_argument('--blade',action='store_true',help='13 s of the blade: away, out, walk, run and the seed');p.add_argument('--png',action='store_true',help='frames without loss, nine times the size');p.add_argument('--stairs',action='store_true',help='start at the Ash stairs')
 a=p.parse_args()
 assert shutil.disk_usage(R).free>30*1024**3,'Less than 30 GB free'
 dest=R/'Saved'/'ViewFilm'/a.name;dest.mkdir(parents=True);log=dest/'Torrid.log'
@@ -27,6 +27,6 @@ text=log.read_text(errors='replace')
 for line in text.splitlines():
     if any(k in line for k in ('VIEW WALK','VIEW HANDS','VIEW BLADE','Error:','Ensure condition failed')):print(line[-200:])
 kind='png' if a.png else 'jpg';frames=sorted(dest.rglob('Walk*.'+kind))
-assert 'VIEW WALK finished' in text and len(frames)==(390 if a.blade else 180 if a.wrist else 300 if a.sleeve else 810 if a.idle else 420),len(frames)
+assert 'VIEW WALK finished' in text and len(frames)==(390 if a.blade else 270 if a.wrist else 300 if a.sleeve else 810 if a.idle else 420),len(frames)
 subprocess.run([str(executable()),'-v','error','-nostdin','-framerate','30','-i',str(frames[0].parent/('Walk%04d.'+kind)),*([] if a.png else ['-vf','scale=in_range=full:out_range=tv']),'-c:v','libx264','-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest/'walk.mp4')],check=True)
 print(dest/'walk.mp4')
