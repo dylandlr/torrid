@@ -166,6 +166,16 @@ struct FRigger
     uint32 Seen=0;
     static USkeletalMesh* Asset(const TCHAR* Key)
     {
+        // The thicker hands made from the first-person ones (Tools/ImportBodyHand.ps1), worn with -NewBuild. -OldHands keeps the gloves.
+        static const bool Thick=PlayerEdition()==TEXT("OakumLeather")&&FParse::Param(FCommandLine::Get(),TEXT("NewBuild"))&&
+            !FParse::Param(FCommandLine::Get(),TEXT("OldBuild"))&&!FParse::Param(FCommandLine::Get(),TEXT("OldHands"));
+        const TCHAR* Hands=TEXT("/OakumClockHelmet/Hands/SK_Rigger_BodyHands");
+        if(Thick&&!FCString::Strcmp(Key,TEXT("Gloves"))&&FPackageName::DoesPackageExist(Hands))
+            if(auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("%s.SK_Rigger_BodyHands"),Hands)))
+            {
+                UE_LOG(LogTemp,Display,TEXT("RIGGER HANDS thick"));
+                return Mesh;
+            }
         if(FOakumLeather::Layer(Key))
             return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_%s.SK_Rigger_%s"),Key,Key));
         return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/SK_Rigger_%s.SK_Rigger_%s"),*PlayerEdition(),Key,Key));
