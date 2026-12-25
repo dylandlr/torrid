@@ -2,7 +2,7 @@
 // g++ -std=c++20 -O2 -o /tmp/coat Tools/oakum_coat/test_cloth.cpp && /tmp/coat
 // The cage here is a plain made-up skirt round two round legs. The real one lies with the content.
 #include "engine_stub.h"
-std::string CAGE;USkeletalMesh* COAT;
+std::string CAGE,FOLDS[2];USkeletalMesh *COAT,*OUTFIT[2];
 #include "../../Source/Torrid/PlayerCoat.inl"
 using namespace OakumCoat;
 static int Failed=0;
@@ -186,5 +186,38 @@ int main()
         Check(Swing[0]>1.&&Swing[1]<1.e-9,"a change of view doesn't throw the skirt: cm it would lag without the reset",Swing[0]);
     }
     Coat.Waist.Reset();Coat.Dress(All,true,false,false);Check(Worn.Hidden[1],"without that material the torso is left out",0);
+
+    // The new coat and trousers. Whatever the bones' own axes, the folds must get the turns the simulation was taught with.
+    {
+        FMade H{{"pelvis","spine","chest","clavicle_L","upper_L","lower_L","clavicle_R","upper_R","lower_R","thigh_L","shin_L","thigh_R","shin_R"},{-1,0,1,2,3,4,2,6,7,0,9,0,11},
+            {{0,0,92},{0,0,104},{0,0,125},{-4,0,142},{-16,0,140},{-40,0,120},{4,0,142},{16,0,140},{40,0,120},{-9,0,92},{-9,0,50},{9,0,92},{9,0,50}}};
+        USkeletalMesh* Him=Mesh(H);Him->N="SK_Rigger_Legs";UPoseableMeshComponent Lead;Lead.SetSkinnedAssetAndUpdate(Him);
+        const auto File=[](int In,int Seed){std::string F("OFLD");const int N=6,K=4,Head[5]={1,In,N,K,2};F.append((const char*)Head,20);auto Put=[&F](float X){F.append((const char*)&X,4);};
+            for(int I=0;I<In*6;++I)Put(I<In*3?0.f:1.f);unsigned R=unsigned(Seed);const auto Next=[&R]{R=R*1103515245u+12345u;return float((R>>16)%2000)/1000.f-1.f;};
+            for(int S=0;S<2;++S){Put(1);for(int I=0;I<In*3*N+N+N*N+N+N*K+K;++I)Put(Next()*.5f);for(int I=0;I<K;++I)Put(4);}return F;};
+        FOLDS[0]=File(24,1);FOLDS[1]=File(12,2);OUTFIT[0]=new USkeletalMesh;OUTFIT[1]=new USkeletalMesh;
+        FPlayerOutfit Fit;Check(Fit.Init(&Owner,&Lead),"the new outfit takes its meshes and folds",Fit.Coat.Amount.Num());Fit.Show(true,true,true);
+        OakumFolds::FGarment Same[2];Same[0].Load(FOLDS[0].data(),FOLDS[0].size());Same[1].Load(FOLDS[1].data(),FOLDS[1].size());double Off=0,Moved=0;
+        for(int k=0;k<120;++k)
+        {
+            Quat Q[13];std::vector<FTransform> W;
+            for(int i=0;i<13;++i)
+            {
+                const double a=.7*std::sin(k*.05+i*1.7),x=std::sin(i*2.1),y=std::cos(i*1.3),z=.4,n=std::sin(a/2)/std::sqrt(x*x+y*y+z*z);Q[i]={x*n,y*n,z*n,std::cos(a/2)};
+                const FTransform R0=FPlayerCoat::Component(Him->S.r,Him->S,i);W.push_back({FQuat(-Q[i].x,Q[i].y,-Q[i].z,Q[i].w)*R0.Q,R0.T});const int Up=Him->S.p[size_t(i)];Lead.BoneSpaceTransforms[i]=Up<0?W.back():W.back().GetRelativeTransform(W[size_t(Up)]);
+            }
+            Fit.Solve(&Lead,1./60,k==0);float A[36];const int Pair[12][2]={{0,1},{1,2},{2,3},{3,4},{4,5},{2,6},{6,7},{7,8},{0,9},{9,10},{0,11},{11,12}};
+            for(int i=0;i<12;++i){const Quat&p=Q[Pair[i][0]],&c=Q[Pair[i][1]];OakumFolds::Vector({p.x,p.y,p.z,p.w},{c.x,c.y,c.z,c.w},A+i*3);}
+            Same[0].Step(A,1/60.f);Same[1].Step(A+24,1/60.f);
+            for(int g=0;g<2;++g){auto& Piece=g?Fit.Trousers:Fit.Coat;int i=0;for(auto& S:Piece.Mesh->Shapes){Off=std::fmax(Off,std::fabs(S.Value-Same[g].Amount[size_t(i)]));Moved=std::fmax(Moved,std::fabs(S.Value));++i;}}
+        }
+        Check(Off<1.e-4&&Moved>.01,"the folds follow the same turns as in the simulation: largest difference",Off);
+        USkinnedMeshComponent Belt,Boot,Sleeve;USkeletalMesh Kind[3];const char* Kinds[3]={"SK_Rigger_Belt","SK_Rigger_Boot","SK_Rigger_Sleeves"};int n=0;
+        for(auto* X:{&Belt,&Boot,&Sleeve}){Kind[n].N=Kinds[n];X->M=&Kind[n++];X->Slots.v={FName("OL_Sable"),FName("OC_Citizen")};X->SetupAttachment(&Legs);}
+        FPlayerCoat Whole;Whole.Init(&Owner,&Legs);Whole.Outfit=Fit;Whole.Skirt->Slots.v={FName("CC_Skirt"),FName("CC_Supplied"),FName("CC_Upper")};All.v={&Belt,&Sleeve};
+        Whole.Dress(All,true,true,true);auto& S=Whole.Skirt->Hidden;
+        Check(Belt.Hidden[0]&&Belt.Hidden[1]&&!Boot.Hidden[0]&&!Boot.Hidden[1]&&Sleeve.Hidden[0]&&!Sleeve.Hidden[1]&&!S[0]&&S[1]&&S[2],"the old coat, belt and trousers give way, boots and cuffs stay",0);
+        Whole.Dress(All,false,true,true);Check(!Belt.Hidden[0]&&!Belt.Hidden[1]&&!Sleeve.Hidden[0]&&!Whole.Outfit.Coat.Mesh->Seen,"and come back in the fitting view",0);
+    }
     printf(Failed?"%d checks FAILED\n":"all checks passed\n",Failed);return Failed?1:0;
 }

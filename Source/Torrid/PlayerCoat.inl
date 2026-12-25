@@ -4,11 +4,13 @@
 // The coat is its own skinned mesh: the body's bones by name, then coat_000 to coat_NNN, one for each particle.
 // Its measured cage, OakumCoat.cage, lies beside it in the content-only plugin, because both are made from the art.
 #include "OakumCoatCloth.h"
+#include "PlayerOutfit.inl"
 struct FPlayerCoat
 {
     TWeakObjectPtr<UPoseableMeshComponent> Skirt;
     TStrongObjectPtr<UMaterialInterface> Waist;   // the torso without sleeves, for looking down
     TUniquePtr<OakumCoat::Cloth> Cloth;
+    FPlayerOutfit Outfit;         // the new upper coat and trousers, when they are imported
     TArray<int32> Body;           // for each bone of the coat: the same bone on the body, or -1
     TArray<int32> Particle;       // for each particle: its bone on the coat
     TArray<FTransform> Rest;      // component space, the pose the coat was cut in
@@ -55,6 +57,7 @@ struct FPlayerCoat
         Skirt=Piece;
         const TCHAR* Belly=TEXT("/OakumClockHelmet/Coat/M_CC_Waist");
         if(FPackageName::DoesPackageExist(Belly))Waist.Reset(LoadObject<UMaterialInterface>(nullptr,*(FString(Belly)+TEXT(".M_CC_Waist"))));
+        Outfit.Init(Owner,Legs);
         UE_LOG(LogTemp,Display,TEXT("COAT cloth on, %d particles, %d bones"),Particle.Num(),Body.Num());
         return true;
     }
@@ -96,6 +99,7 @@ struct FPlayerCoat
     {
         if(!Cloth||!Skirt.IsValid()||!Legs)return;
         const double Start=FPlatformTime::Seconds();
+        Outfit.Solve(Legs,Dt,Reset||Fresh);
         const auto& Lead=Legs->GetSkinnedAsset()->GetRefSkeleton();
         const auto& Pose=Legs->BoneSpaceTransforms;
         // The component also slides to show the boots in first person. The cloth must not feel that, so it uses the walker's own place.
@@ -158,11 +162,27 @@ struct FPlayerCoat
             for(int32 I=0;I<Slots.Num();++I)if(Slots[I].ToString().StartsWith(Slot))
                 for(int32 Lod=0;Lod<Piece->GetNumLODs();++Lod)Piece->ShowMaterialSection(I,0,Drawn,Lod);
         };
+        const bool New=Outfit.Worn();
         for(auto* Piece:Garments)if(Piece)Draw(Piece,TEXT("OL_Sable"),!On);
+        if(New)
+        {
+            // The new outfit also brings its own belt, straps, pouches and collar. Only the cuffs on the sleeves stay.
+            const TCHAR* Gone[]={TEXT("SK_Rigger_Legs"),TEXT("SK_Rigger_Belt"),TEXT("SK_Rigger_Trim"),TEXT("SK_Rigger_Mantle")};
+            for(const auto& Child:Skirt->GetAttachParent()->GetAttachChildren())Hide(Cast<USkinnedMeshComponent>(Child),Gone,!On);
+            Hide(Cast<USkinnedMeshComponent>(Skirt->GetAttachParent()),Gone,!On);
+            Draw(Skirt.Get(),TEXT("CC_Supplied"),false);
+            Outfit.Show(On,Upper,Full);
+        }
         const auto Slots=Skirt->GetMaterialSlotNames();
         for(int32 I=0;I<Slots.Num();++I)if(Slots[I].ToString().StartsWith(TEXT("CC_Upper")))Skirt->SetMaterial(I,Upper?nullptr:Waist.Get());   // none: the coat's own
-        Draw(Skirt.Get(),TEXT("CC_Upper"),Upper||Waist.IsValid());
+        Draw(Skirt.Get(),TEXT("CC_Upper"),!New&&(Upper||Waist.IsValid()));
         Show(On);
+    }
+    static void Hide(USkinnedMeshComponent* Piece,TConstArrayView<const TCHAR*> Names,bool Drawn)
+    {
+        const auto* Mesh=Piece?Piece->GetSkinnedAsset():nullptr;
+        if(!Mesh||!Names.ContainsByPredicate([Mesh](const TCHAR* Name){return Mesh->GetName()==Name;}))return;
+        for(int32 I=0;I<Piece->GetMaterialSlotNames().Num();++I)for(int32 Lod=0;Lod<Piece->GetNumLODs();++Lod)Piece->ShowMaterialSection(I,0,Drawn,Lod);
     }
     void Show(bool On){if(Skirt.IsValid()){Skirt->SetVisibility(On);Skirt->SetCastShadow(On);}}
 };

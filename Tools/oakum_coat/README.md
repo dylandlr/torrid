@@ -8,7 +8,9 @@ a skirt that is glued to the legs.
 | `Source/Torrid/OakumCoatCloth.h` | The solver. Plain C++, no engine types, so tests and film tools run the same code as the game. |
 | `Source/Torrid/PlayerCoat.inl` | The adapter: poses in, bones out. Off unless the game starts with `-CoatCloth`. |
 | `Tools/oakum_coat/test_cloth.cpp` | Checks both on a made-up skirt, with a stub of the engine's math (`engine_stub.h`). |
-| `Source/Torrid/OakumFolds.h` | Trousers and upper coat: picks fold shapes (morph weights) from his pose with a small taught network. No engine types. Not used by the game yet. |
+| `Source/Torrid/OakumFolds.h` | Trousers and upper coat: picks fold shapes (morph weights) from his pose with a small taught network. No engine types. |
+| `Source/Torrid/PlayerOutfit.inl` | Wears the new upper coat and trousers with those folds, once they are imported. `-OldOutfit` keeps the supplied parts. |
+| `Tools/import_outfit.py` | Their import, run by `ImportCoatCloth.ps1 -Outfit <folder>`. |
 | `Tools/oakum_coat/test_folds.cpp` | Checks it on a made-up network; with a real garment file also against the Python that taught it. |
 
 Run the checks:
@@ -65,3 +67,10 @@ The coat gets a skeleton of its own, because its 303 cloth bones must not be add
 
 Built, imported and filmed in the game on 25 December 2026. Solver cost has only been
 measured on a shared cloud machine.
+
+## Upper coat and trousers
+
+Simulated offline as heavy cloth in about 28,000 poses each. The result became 40 fold shapes a side (morph targets
+`F0_00` to `F1_39`) and a small network that picks them from the turns of 13 bones. The meshes hang on the body's bones
+like any garment. Five more numbers (elbows, arms, waist) drive fine creases in the coat's normal map. Belt, straps,
+pouches and collar are part of the new coat, so the old ones are hidden with it; the cuffs on the sleeves stay.
