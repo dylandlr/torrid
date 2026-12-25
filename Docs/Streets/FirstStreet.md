@@ -101,3 +101,10 @@ The builds passed and the frame time held (3.51 ms on average). The damp marks a
 - **Round patches still read as stickers.** Upstairs, render now falls away only under sills, where the water runs. It hangs from the sill and thins to nothing at both ends, so there is no closed outline. Along the foot of a wall it breaks at a slope, never in a spike, and stays low between two close windows.
 - **Road dirt still had ruled edges.** Two causes. The city's own wheel-wear strips are straight, so they are off near the lane. The lane's dirt floated 2 cm up and cast a line of shadow; it now lies flat at its edge, in four faint steps with a broken outline. The blue slivers were the city's gutter tiles showing through; they take the road's stone here.
 - Drain stones differ from each other and stand out less. Cart plates are dull iron instead of a mirror for the sky.
+
+## What the fifth Unreal film showed (25 Dec, build 6445cc7)
+All five faults dyl was shown are gone. 3.57 ms on average, worst frame 12.5 ms. Three leftovers were corrected after it, and are not filmed yet:
+
+- The drain down the middle read as a long stain, because its stones were nearly the road's colour. Its two rows of dressed stones now stand 5 cm proud and its bed is the road's own setts, wetter.
+- The cart plates read as shadows. They have ribs now.
+- Repairs on red walls looked like stuck-on paper. They are closer to the wall's colour.

@@ -278,7 +278,7 @@ struct FLaneWall
     // A repair in whatever lime was to hand, floated on square and never painted.
     void Mend(double X,double Zc,double W,double T,int Id)const
     {
-        const uint32 Tint=LaneTone(C.Wall,Dice(Id+3300,2)?0x9A9688:0x6E6250,.2);auto J=[&](int K){return (Dice(Id*9+K+3400,100)-50)*.0005;};
+        const uint32 Tint=LaneTone(C.Wall,Dice(Id+3300,2)?0x9A9688:0x6E6250,int((C.Wall>>16)&255)-int(C.Wall&255)>0x38?.08:.16);auto J=[&](int K){return (Dice(Id*9+K+3400,100)-50)*.0005;};
         F.P.Quad(F.V(X-W*.5+J(0),Zc-T*.5+J(1),.009),F.V(X+W*.5+J(2),Zc-T*.5+J(3),.009),F.V(X+W*.5+J(4),Zc+T*.5+J(5),.009),F.V(X-W*.5+J(6),Zc+T*.5+J(7),.009),Tint,0);
         F.P.Quad(F.V(X-W*.5+J(0),Zc-T*.5+J(1)-.02,.0095),F.V(X+W*.5+J(2),Zc-T*.5+J(3)-.02,.0095),F.V(X+W*.5+J(2),Zc-T*.5+J(3),.0095),F.V(X-W*.5+J(0),Zc-T*.5+J(1),.0095),LaneTone(Tint,0x14110E,.45),0);
     }
@@ -1349,10 +1349,18 @@ static void LaneFloor(FPen& P,int Tier)
     P.Basis(From,Run(),0,true);
     auto Slab=[&](double U0,double U1,double Y0,double Y1,double H,uint32 Tint,int Mat){P.Quad({U0,Y0,H},{U1,Y0,H},{U1,Y1,H},{U0,Y1,H},Tint,Mat);};
     // A stone channel down the middle takes the tap's waste to three gratings.
+    // The bed is the road's own setts, wetter. Two rows of dressed stones stand a little proud, or it reads as a stain.
     for(double A=72.6;A<101.;A+=1.42)
     {
-        auto Tone=[&](int Id,uint32 Tint,double Most){return LaneTone(Tint,0x2A2520,Most*(Key(int(A*10.),Id,733)%100)/100.);};
-        Slab(A,A+1.38,-.44,-.2,.036,Tone(1,0x695F53,.3),10);Slab(A,A+1.38,.2,.44,.036,Tone(2,0x695F53,.3),10);Slab(A,A+1.4,-.2,.2,.026,Tone(3,0x50473E,.25),10);
+        for(int S:{-1,1})
+        {
+            double U0=A,U1=A+1.39;
+            for(double G:{76.2,87.4,97.}){if(U0<G && U1>G-.53)U1=G-.53;else if(U0>=G && U0<G+.53)U0=G+.53;}
+            if(S<0 && U0<89. && U1>88.56){if(88.56-U0>U1-89.)U1=88.56;else U0=89.;}
+            if(U1-U0<.12)continue;
+            P.Box((U0+U1)*.5,S*.31,.02,U1-U0-.02,.17,.075,LaneTone(0x8A7F6D,0x4A4238,.55*(Key(int(A*10.),S+5,733)%100)/100.),0);
+        }
+        Slab(A,A+1.42,-.225,.225,.008,0x453B32,9);
     }
     for(double A:{76.2,87.4,97.})
     {
@@ -1407,7 +1415,8 @@ static void LaneFloor(FPen& P,int Tier)
         for(int K=0;K<3;++K){const double A=Mid+Shift-Half+2.*Half*K/3.;Slab(A+.015,A+2.*Half/3.-.015,FMath::Min(Y0,Y1),FMath::Max(Y0,Y1),.162,K==1?0x9D927C:0x8B8370,10);}
     }
     // Cart plates from the lane up to the valve mender's door.
-    for(double A:{82.95,84.55}){Slab(A-.13,A+.13,-.2,2.2,.045,0x3A3632,0);Slab(A-.13,A+.13,3.0,4.85,.162,0x3A3632,0);
+    for(double A:{82.95,84.55}){Slab(A-.13,A+.13,.42,2.2,.045,0x3A3632,0);Slab(A-.13,A+.13,3.0,4.85,.162,0x3A3632,0);
+        for(int K=0;K<15;++K){const bool Low=K<8;P.Box(A,Low?.55+K*.21:3.15+(K-8)*.25,Low?.05:.167,.2,.045,.014,0x6B665C,0);}
         P.Quad({A-.2,2.2,.045},{A+.2,2.2,.045},{A+.2,3.0,.165},{A-.2,3.0,.165},0x47433D,0);}
     // Waste from the trough, a wet line in a gutter that has a reason to be wet.
     // It crosses the pavement, runs down the kerb and on over the setts.
