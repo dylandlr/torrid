@@ -13,7 +13,7 @@ SRC = Path(os.environ['TORRID_BRACER_FILE'])
 DEST, NAME = '/OakumClockHelmet/Bracer', 'SK_Rigger_CuffOut'
 BASE = '/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_Base'
 SHA = '958785266a5ef6731c4d1370355cc995e5c7bc412f46127fe4ad8af7b4530063'
-TRIANGLES, SIZE = 22058, (14.24, 16.63, 67.91)     # cm, smallest first, in the bind pose
+TRIANGLES, SIZE = 22058, (13.80, 15.74, 65.94)     # cm, smallest first, of the bind pose (relaxed: 14.24 x 16.63 x 67.91)
 LEATHER = '/Game/Workshop/Player/OakumLeather/M_'
 WORN = {'OC_Citizen': '/Game/Workshop/Player/OakumClock/M_OC_Citizen', 'OL_Buff': LEATHER + 'OL_Buff', 'OL_Espresso': LEATHER + 'OL_Espresso',
         'OL_Ecru': LEATHER + 'OL_Ecru', 'OL_Brightbrass': LEATHER + 'OL_Brightbrass'}
