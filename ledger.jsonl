@@ -132,3 +132,23 @@
 {"id": "s5_clock", "request_id": "01a2aa8d-f5da-7372-b169-69c9b3e208de", "cost": -0.011479220999999998, "state": "done", "usage": {"input_tokens": 1465, "output_text_tokens": 2993, "output_image_tokens": 1120, "cost": 0.068520779}}
 {"id": "s5_flats", "request_id": "01a2aa8e-79c3-7ee1-a212-a7c0001d91b8", "cost": 0.08, "state": "submitted"}
 {"id": "s5_flats", "request_id": "01a2aa8e-79c3-7ee1-a212-a7c0001d91b8", "cost": 0.006413817000000002, "state": "done", "usage": {"input_tokens": 1475, "output_text_tokens": 5019, "output_image_tokens": 1120, "cost": 0.086413817}}
+{"id": "s6_hot_flats", "request_id": "01a2aa93-3f98-72f3-be3a-9dcae2afac1d", "cost": 0.1, "state": "submitted"}
+{"id": "s6_hot_flats", "request_id": "01a2aa93-3f98-72f3-be3a-9dcae2afac1d", "cost": -0.039229307000000005, "state": "done", "usage": {"input_tokens": 1403, "output_text_tokens": 2127, "output_image_tokens": 1120, "cost": 0.060770693}}
+{"id": "s6_hot_night", "request_id": "01a2aa93-99fd-7640-8abc-74f194952bc8", "cost": 0.1, "state": "submitted"}
+{"id": "s6_hot_night", "request_id": "01a2aa93-99fd-7640-8abc-74f194952bc8", "cost": -0.052462046000000005, "state": "done", "usage": {"input_tokens": 1409, "output_text_tokens": 626, "output_image_tokens": 1120, "cost": 0.047537954}}
+{"id": "s6_hot_crowd", "request_id": "01a2aa93-cbb0-7221-828a-cfd07b525231", "cost": 0.1, "state": "submitted"}
+{"id": "s6_hot_crowd", "request_id": "01a2aa93-cbb0-7221-828a-cfd07b525231", "cost": -0.05287495700000001, "state": "done", "usage": {"input_tokens": 1400, "output_text_tokens": 581, "output_image_tokens": 1120, "cost": 0.047125043}}
+{"id": "s6_hot_iona", "request_id": "01a2aa93-fd6b-7b73-b815-304b9dce5cbb", "cost": 0.1, "state": "submitted"}
+{"id": "s6_hot_iona", "request_id": "01a2aa93-fd6b-7b73-b815-304b9dce5cbb", "cost": -0.043026731000000006, "state": "done", "usage": {"input_tokens": 1411, "output_text_tokens": 1695, "output_image_tokens": 1120, "cost": 0.056973269}}
+{"id": "s6_code_flats", "request_id": "01a2aa94-3cd8-7981-97f7-bbd94be57a92", "cost": 0.1, "state": "submitted"}
+{"id": "s6_code_flats", "request_id": "01a2aa94-3cd8-7981-97f7-bbd94be57a92", "cost": -0.035003057000000004, "state": "done", "usage": {"input_tokens": 1348, "output_text_tokens": 2617, "output_image_tokens": 1120, "cost": 0.064996943}}
+{"id": "s6_code_machine", "request_id": "01a2aa94-a426-73b3-93cb-e2a4a02195fd", "cost": 0.1, "state": "submitted"}
+{"id": "s6_code_machine", "request_id": "01a2aa94-a426-73b3-93cb-e2a4a02195fd", "cost": -0.03920810300000001, "state": "done", "usage": {"input_tokens": 1355, "output_text_tokens": 2139, "output_image_tokens": 1120, "cost": 0.060791897}}
+{"id": "s6_code_clock", "request_id": "01a2aa94-ff5c-7752-8edd-fabdc0ca7454", "cost": 0.1, "state": "submitted"}
+{"id": "s6_code_clock", "request_id": "01a2aa94-ff5c-7752-8edd-fabdc0ca7454", "cost": -0.053241962000000004, "state": "done", "usage": {"input_tokens": 1347, "output_text_tokens": 550, "output_image_tokens": 1120, "cost": 0.046758038}}
+{"id": "s6_code_hands", "request_id": "01a2aa95-3185-7d53-91b0-f34e84b68019", "cost": 0.1, "state": "submitted"}
+{"id": "s6_code_hands", "request_id": "01a2aa95-3185-7d53-91b0-f34e84b68019", "cost": -0.03752290700000001, "state": "done", "usage": {"input_tokens": 1350, "output_text_tokens": 2331, "output_image_tokens": 1120, "cost": 0.062477093}}
+{"id": "s6_new_fish", "request_id": "01a2aa95-8cbc-7c32-9050-632760a0cd56", "cost": 0.1, "state": "submitted"}
+{"id": "s6_new_fish", "request_id": "01a2aa95-8cbc-7c32-9050-632760a0cd56", "cost": -0.03948692300000001, "state": "done", "usage": {"input_tokens": 1377, "output_text_tokens": 2103, "output_image_tokens": 1120, "cost": 0.060513077}}
+{"id": "s6_new_market", "request_id": "01a2aa95-e755-7ea1-83dc-9c00fdc3e3af", "cost": 0.1, "state": "submitted"}
+{"id": "s6_new_market", "request_id": "01a2aa95-e755-7ea1-83dc-9c00fdc3e3af", "cost": -0.04612180700000001, "state": "done", "usage": {"input_tokens": 1357, "output_text_tokens": 1355, "output_image_tokens": 1120, "cost": 0.053878193}}
