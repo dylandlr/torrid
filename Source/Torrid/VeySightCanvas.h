@@ -34,7 +34,10 @@ namespace VeySight
         Viewer->GetPlayerViewPoint(Eye,Gaze);
         const double Clock=Viewer->GetWorld()->GetTimeSeconds(),Dt=Clock-Seen;
 #if !UE_BUILD_SHIPPING
-        // Slash goes through the three designs, to compare them in play.
+        // Slash goes through the three designs, to compare them in play. -SightTour=2 does it by itself every 2 s, for films.
+        static float Every=0;
+        if(Seen<0&&FParse::Value(FCommandLine::Get(),TEXT("-SightTour="),Every))Changed=Clock;
+        if(Every>0&&Clock-Changed>=Every){Design=EKind((int32(Design)+1)%3);Changed=Clock;}
         if(Dt!=0&&Viewer->WasInputKeyJustPressed(EKeys::Slash)){Design=EKind((int32(Design)+1)%3);Changed=Clock;}
 #endif
         if(Seen<0||Dt<0||Dt>.25)Sight=FSight(); // back from another screen: old shots are not news
