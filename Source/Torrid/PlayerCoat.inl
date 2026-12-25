@@ -14,7 +14,7 @@ struct FPlayerCoat
     TArray<FTransform> Rest;      // component space, the pose the coat was cut in
     int32 Part[6]={-1,-1,-1,-1,-1,-1},Lower[2]={-1,-1},Hand[2]={-1,-1},Tip[2]={-1,-1};
     FTransform Cut[6];
-    double Micros=0.;
+    double Spent=0.,Worst=0.,Told=0.;int32 Frames=0;   // seconds, for speed runs
 
     static bool Asked(){return FParse::Param(FCommandLine::Get(),TEXT("CoatCloth"));}
     // The cage was measured in Blender, where the other side is y. Mirror y on the way in and out.
@@ -132,7 +132,13 @@ struct FPlayerCoat
             To[I]=Up<0?At:At.GetRelativeTransform(Component(To,Own,Up));
         }
         Skirt->MarkRefreshTransformDirty();Skirt->RefreshBoneTransforms();Skirt->MarkRenderDynamicDataDirty();
-        Micros+=((FPlatformTime::Seconds()-Start)*1.e6-Micros)*.05;
+        static const bool Timed=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
+        if(!Timed)return;
+        const double End=FPlatformTime::Seconds();
+        Spent+=End-Start;Worst=FMath::Max(Worst,End-Start);++Frames;
+        if(End-Told<5.)return;
+        UE_LOG(LogTemp,Display,TEXT("PLAYSPEED coat clock %.3f frames %d average_us %.1f worst_us %.1f"),End,Frames,Spent/Frames*1.e6,Worst*1.e6);
+        Spent=Worst=0.;Frames=0;Told=End;
     }
     // The supplied coat is drawn in parts by several garments, all under the slot OL_Sable. Those parts give way to this coat, which
     // holds them all. Pass the garments worn in the same view, and call it when the view changes, not every frame.

@@ -19,6 +19,7 @@ struct FCommandLine{static const char*Get(){return "";}};struct FParse{static bo
 struct FPaths{static FString ProjectPluginsDir(){return FString("P");}};
 extern std::string CAGE;struct FFileHelper{static bool LoadFileToString(FString&t,const char*){t.s=CAGE;return true;}};
 struct FPackageName{static bool DoesPackageExist(const char*){return true;}};
+struct FMath{static double Max(double A,double B){return A>B?A:B;}};
 struct FPlatformTime{static double Seconds(){return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();}};
 struct FVector{double X=0,Y=0,Z=0;FVector()=default;FVector(double a,double b,double c):X(a),Y(b),Z(c){}FVector operator+(FVector o)const{return{X+o.X,Y+o.Y,Z+o.Z};}FVector operator-(FVector o)const{return{X-o.X,Y-o.Y,Z-o.Z};}FVector operator*(double s)const{return{X*s,Y*s,Z*s};}double Size()const{return std::sqrt(X*X+Y*Y+Z*Z);}};
 struct FMatrix{FVector R[3];FMatrix(FVector a,FVector b,FVector c,FVector):R{a,b,c}{}};
