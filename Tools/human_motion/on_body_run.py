@@ -20,6 +20,9 @@ AHEAD=.03                                    # the feet land this much further a
 SIDES='LR'
 UPRIGHT=.17                                  # he leans 28 degrees, twice as far as the other runners, because he is still gaining speed: taken back, arms and all
 
+# His coat stands further out than a runner's hips. On the back swing the elbow and the wrist are moved this far out, metres
+CLEAR=(.06,.10)
+
 def source():
     r=next(r for r in people.index() if r['id'].startswith(CLIP));people.fetch([r]);P,R=capture.glb(people.path(r),turns=True)
     P=smooth(P,14.);R=smooth(R.reshape(len(R),-1),12.).reshape(R.shape)
@@ -139,7 +142,9 @@ def joints(c,r,hips,body=walker.OAKUM):
         pos['hip_'+S],pos['ankle_'+S]=hip,an;pos['knee_'+S]=hip+ax*x[:,None]+pole*np.sqrt(np.maximum(body.thigh**2-x**2,0))[:,None]
         pos['ball_'+S]=an+e(q['Rf'],(body.ball-body.ankle)*m);pos['tip_'+S]=pos['ball_'+S]+e(q['Rt'],(body.tip-body.ball)*m)
         col=ob.tidy(c['collar_'+S](u));r['parts']['collar_'+S]=col;sh=pos['thorax']+e(t['chest'],body.collar*m-body.thorax)+e(col,(body.shoulder-body.collar)*m)
-        el=sh+np.linalg.norm(body.elbow-body.shoulder)*ob.unit(c['arm_'+S](u));wr=el+np.linalg.norm(body.wrist-body.elbow)*ob.unit(c['fore_'+S](u))
+        up,low=np.linalg.norm(body.elbow-body.shoulder),np.linalg.norm(body.wrist-body.elbow);arm,fore=up*ob.unit(c['arm_'+S](u)),low*ob.unit(c['fore_'+S](u))
+        back=(sh+arm+fore-pos['pelvis'])[:,2];k=(back.max()-back)/np.ptp(back);k=np.clip(k/.6,0,1);k=(k*k*(3-2*k))[:,None];side=t['chest'][:,:,0]*m[0]
+        arm=up*ob.unit(arm+side*CLEAR[0]*k);fore=low*ob.unit(fore+side*(CLEAR[1]-CLEAR[0])*k);el=sh+arm;wr=el+fore
         pos['shoulder_'+S],pos['elbow_'+S],pos['wrist_'+S]=sh,el,wr;pos['hand_'+S]=wr+(wr-el)*.35
     P=np.stack([pos[j] for j in capture.JOINTS],1)+np.stack([hips[:,0],0*u,hips[:,2]],1)[:,None];return P,float(short*100)
 
