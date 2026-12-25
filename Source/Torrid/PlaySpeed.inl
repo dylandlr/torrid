@@ -23,7 +23,7 @@ TArray<FVector> GPlaySpeedSteps;
 namespace PlaySpeed
 {
     struct FLeg { double At; FKey Key; bool Down; };
-    enum class EStage { Title, Enter, Arrive, Settle, Route, Before, Leave, Back, Again, Done };
+    enum class EStage { Title, Enter, Arrive, Settle, Route, Shops, Before, Leave, Back, Again, Done };
     struct FRun
     {
         static constexpr double Seconds=60.,Settle=20.,SettleLimit=300.,Behind=40.;
@@ -135,6 +135,17 @@ namespace PlaySpeed
             S.Start=S.Last=Now;GPlaySpeedFixed=true;Go(EStage::Route);break;
         }
         case EStage::Route:break;
+        case EStage::Shops:
+            // Not timed: turn round and walk back past the shops, so that their shelves must change, then take one picture.
+            for(;S.Stepped/120.<FMath::Min(Waited,6.);++S.Stepped)GPlaySpeedSteps.Add(S.Stepped<226?FVector(0.,-1.,0.):FVector(1.,0.,0.));
+            if(S.Tap==0&&Waited>=6.5)
+            {
+                S.Tap=1;
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Shots/shops.png"),false,false);
+            }
+            if(Waited<8.)return;
+            GPlaySpeedFixed=false;GPlaySpeedSteps.Reset();
+            Go(EStage::Before);return;
         case EStage::Before:
             if(Outfit)P->RiggerView=1;
             if(Waited<3.)return;
@@ -197,9 +208,9 @@ namespace PlaySpeed
         }
         if(T<FRun::Seconds)return;
         PC->FlushPressedKeys();
-        GPlaySpeedFixed=false;GPlaySpeedSteps.Reset();
+        S.Stepped=0;
         const bool Saved=FFileHelper::SaveStringArrayToFile(S.Rows,*(FPaths::ProjectSavedDir()/TEXT("PlaySpeed.csv")));
         UE_LOG(LogTemp,Display,TEXT("PLAYSPEED timed frames %d saved %d"),S.Rows.Num()-1,Saved?1:0);
-        Go(EStage::Before);
+        Go(EStage::Shops);
     }
 }

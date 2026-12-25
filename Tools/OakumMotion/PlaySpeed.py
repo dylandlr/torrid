@@ -67,6 +67,11 @@ def read(name,folder,code,busy):
     if clock:
         shelves=[(round(float(m[0])-float(clock[1]),2),*map(int,m[1:])) for m in re.findall(r'PLAYSPEED restock clock ([\d.]+) site -?\d+ -?\d+ lod (\d) block triangles (\d+) shelf triangles (\d+)',log)]
         out['restock_seconds_lod_block_shelf']=[x for x in shelves if 0<=x[0]<=60]
+    if clock:
+        near=[(round(float(m[0])-float(clock[1]),1),int(m[1]),float(m[2]),float(m[3])) for m in re.findall(r'PLAYSPEED shelves clock ([\d.]+) full (\d+) nearest full ([\d.]+) nearest plain ([\d.]+)',log)]
+        near=[x for x in near if 0<=x[0]<=67]
+        # Seconds after 60 are the untimed walk back past the shops.
+        if near:out['shelves']=dict(ok=min(x[3] for x in near)>=24,nearest_plain_m=min(x[3] for x in near),seconds_full_nearestfull_nearestplain=near)
     out['gc_at']=[float(x) for x in re.findall(r'PLAYSPEED gc at ([\d.]+)',log)]
     out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
     files=list(folder.rglob('PlaySpeed.csv'))
@@ -97,7 +102,7 @@ def main():
         after=cpu(STUCK)
         r=read(n,folder,code,None if before is None or after is None else round(after-before,1));result['runs'].append(r)
         (dest/'Speed.json').write_text(json.dumps(result,indent=1))
-        if 'all' in r:print(n,'frame ms',r['all']['frame_ms'],'over',r['all']['frames_over_ms'],'memory',r.get('memory_mb'),'errors',r['errors'],'stable',r['stable'],flush=True)
+        if 'all' in r:print(n,'frame ms',r['all']['frame_ms'],'over',r['all']['frames_over_ms'],'memory',r.get('memory_mb'),'errors',r['errors'],'stable',r['stable'],'shelves ok',r.get('shelves',{}).get('ok'),flush=True)
     good=[r for r in result['runs'] if r['complete'] and r['route']]
     if len(good)>1:
         base=good[0]['route']

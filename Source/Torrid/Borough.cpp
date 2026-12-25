@@ -1172,9 +1172,33 @@ struct FRun
         while(Rest && !Done);
         if(Done)HalfBuilt.Reset();
     }
+#if !UE_BUILD_SHIPPING
+    // Speed runs: once a second, the shelves the player could see up close. They turn full within 28 m and are looked at
+    // again after every 4 m of walking, so none may still be plain within 24 m.
+    void ShelfCheck()
+    {
+        static const bool Clocks=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
+        static double Next=0.;
+        const double Now=FPlatformTime::Seconds();
+        if(!Clocks || Now<Next)return;
+        Next=Now+1.;
+        double Plain=1.e9,Full=1.e9;
+        int Count=0;
+        for(const auto& Pair:Blocks)for(const auto& Shelf:Pair.Value.Counters)
+        {
+            const double Away=(Shelf.Origin+Shelf.Axis*Shelf.X-Here).Size();
+            if(Shelf.Close){Full=FMath::Min(Full,Away);++Count;}
+            else Plain=FMath::Min(Plain,Away);
+        }
+        UE_LOG(LogTemp,Display,TEXT("PLAYSPEED shelves clock %.3f full %d nearest full %.1f nearest plain %.1f"),Now,Count,FMath::Min(Full,9999.),FMath::Min(Plain,9999.));
+    }
+#endif
     void Stream(bool Instant)
     {
         CarryOn(Instant);
+#if !UE_BUILD_SHIPPING
+        ShelfCheck();
+#endif
         if(!Instant && (Last-Here).SizeSquared()<16)return;
         if(Instant || (Here-Shift).Size()>126.)
         {
