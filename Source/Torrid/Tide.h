@@ -210,6 +210,45 @@ public:
     FRoundPose SampleRound(int32 Id,double Time) const;
     bool VisibleAcrossStreet(FVector Spot) const;
     TArray<TArray<FVector>> StreetHandBind;
+    // Greater Vey's nameless walkers are automata. Named people stay human.
+    // One body for all 22; the coat below the waist swings with the thighs.
+    struct FCoatPoint {FVector P,N,T;double Fore,Side,Down;};
+    TArray<FCoatPoint> WinderCoat;
+    TArray<float> WinderKey,WinderKeyGoal;
+    bool bWinders=false,bWindersTried=false;
+    // One Dryhand's mainspring and voice: Winders.inl decides, WinderSpring.h moves, PoseCitizens draws.
+    struct FWinder
+    {
+        int32 Spring=0;                         // WinderSpring::EState
+        double T=0.;                            // seconds in that state
+        double Behind=0.,Wait=0.;               // its own time and its errand's, behind the street's clock
+        double Left=0.,Metres=1.e6;             // seconds it will still stand here; from the player
+        double Yaw=0.,Glance=0.,Nod=0.,Greet=0.;
+        FVector Base=FVector::ZeroVector;
+        FString Line;
+        double LineAge=0.,LineEnds=0.;
+        float Jaw=0.f,Lamp=-1.f;
+        bool Shut=false;
+    };
+    TArray<FWinder> Winders;
+    UPROPERTY() TObjectPtr<UPointLightComponent> WinderLamp;
+    FVector WinderFront=FVector::ZeroVector;
+    double WinderStopDue=0.,WinderTalkDue=0.;
+    int32 WinderTakes[3]={},WinderFrame=INDEX_NONE,WinderLit=INDEX_NONE;
+    float WinderShine=0.f,WinderWant=0.f;
+    bool bWinderVoice=false,bWinderHold=false;
+    void StepWinders(float Dt);
+    void StopWinder(int32 I);
+    bool WindWinder(int32 I);
+    void RestWinder(int32 I);
+    int32 StoppedWinder() const;
+    void WinderSay(int32 I,int32 Kind);
+    void WinderSound(int32 I,const FString& Name,float Level,bool Head);
+    void LightWinder(int32 I,float Glow,const FVector& Front);
+    void ShineWinder(float Dt);
+    void LoadWinders();
+    void HideWalkers(bool Humans=true);
+    FString WalkerId(int32 I) const;
     TArray<TArray<FVector>> CastRest;
     bool bCity=false, bCityBuilt=false, bCityLit=false;
     TArray<FHouseFloor> Uppers,Landings;
