@@ -247,7 +247,7 @@ Phases 0 to 3 cost nothing: code, Blender and assets the project has. Generated 
 | Phase | Status |
 |---|---|
 | 0 Film and measure today | Done 25 Dec. Sixteen views filmed and timed in Unreal, old and new (`Docs/Streets/Film`) |
-| 1 One finished street | 1.1 to 1.4b written and checked outside Unreal, see `Docs/Streets/FirstStreet.md`. Next: compile, film old and new, then 1.5 wear and Checkpoint A |
+| 1 One finished street | Built, filmed twice in Unreal and corrected, see `Docs/Streets/FirstStreet.md`. 3.56 ms a frame against 3.49 today (one run each). Waiting at Checkpoint A for dyl. The last fixes (889ecb2) are not compiled in Unreal yet |
 | 2 Rules | tried on a copy of the layout code only |
 | 3 to 6 | not started |
 
