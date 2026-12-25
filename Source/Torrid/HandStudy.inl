@@ -484,7 +484,7 @@ struct FViewer
             // A walk holds the resting pose and only bobs. The stride clip swings each hand through a third of the picture.
             const int32 Under=ViewHands::Carried(Loco);
             View.Hands(Dt,Check,Under==ViewHands::Run);
-            Arms.Play(Pose,Action,Under,Dt,Check,[&](int32 Clip,int32 Bone){return Takes[Clip].At(Bone,Clip==0&&!Check?0.: /* its first pose only: the clip is a 3.6 s loop, the same for both hands. ViewHands::FIdle moves them */ Clip==Action?Seconds:LocoAge);});
+            Arms.Play(Pose,Action,Under,Dt,Check,[&](int32 Clip,int32 Bone){return Takes[Clip].At(Bone,Clip==0&&!Check?0.: /* its first pose only: the clip is a 3.6 s loop, the same for both hands. ViewHands::FIdle moves them */ Clip==Action?ViewHands::ClipTime(Action,Seconds):LocoAge);});
             Blend=FMath::Min(1.,Blend+double(Dt)/ViewHands::Cross);
         }
         else for(int I=0;I<Pose.Num();I++)
@@ -517,7 +517,7 @@ struct FViewer
         // to show the seed, leaving the forward sight line clear during traversal.
         float Load=float(FMath::Clamp(FMath::Min(Seconds,Takes[Action].End()-Seconds)*3.,0.,1.));
         Load=Load*Load*(3.f-2.f*Load);
-        double Inspect=Action==6?Load:0.;
+        double Inspect=OldView&&Action==6?Load:0.; // ViewFlow.h places the hands on the seed by itself
         double Lower=Action==0?8.9:Action==1?7.8:Action==2?6.8:0.;
         if(Rigger.Active&&Action<3)
         {
@@ -550,7 +550,7 @@ struct FViewer
         if(!OldView)
         {
             const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
-            LeftMove=Arms.Place(Pose,Ref,ViewHands::Player());
+            LeftMove=Arms.Place(Pose,Ref,ViewHands::Player(),FTransform(Raise*Tilt,Shift+Offset));
             // For comparison only: the arms as they were, with nothing at their upper end.
             static const bool Loose=FParse::Param(FCommandLine::Get(),TEXT("LooseArms"));
             if(!Loose)LeftMove=LeftMove*Arms.Hang(Pose,Ref,FTransform(Raise*Tilt,Shift+Offset));
@@ -566,7 +566,9 @@ struct FViewer
 #endif
         FVector Centre=FVector::ZeroVector,Axis=FVector::UpVector;
         double Radius=0,Half=0;
-        bool Show=Action<11 && SampleHandProp(Action,FMath::RoundToInt(Seconds*60.),Centre,Axis,Radius,Half) && Blend>=.95;
+        bool Show=Action<11 && SampleHandProp(Action,FMath::RoundToInt((OldView?Seconds:ViewHands::ClipTime(Action,Seconds))*60.),Centre,Axis,Radius,Half) && Blend>=.95;
+        // It comes up in the closed hand and goes away in it.
+        if(!OldView&&Action==6)Show=Show&&Seconds>ViewHands::FSeed::Shown&&Seconds<ViewHands::FSeed::Gone;
         Seed->SetVisibility(Show && Action==6);
         Bead->SetVisibility(Show && Action!=6);
         if(Show)
@@ -755,13 +757,13 @@ struct FViewer
             Age=Rigger.Phase*Takes[Which].End();
         // In first person the arms swing on the same two steps as the eye.
         if(!OldView&&!Full&&(Which==1||Which==2))
-            Age=FMath::Frac(ViewHands::Player().In.Walked/(2.*ViewHands::Stride))*Takes[Which].End();
+            Age=FMath::Frac(ViewHands::Player().Steps*.5)*Takes[Which].End();
         // The arm that is not acting goes on with the walk.
         if(Which<3){Loco=Which;LocoAge=Age;}
         else
         {
             Loco=Locomotion;
-            LocoAge=Loco?FMath::Frac(ViewHands::Player().In.Walked/(2.*ViewHands::Stride))*Takes[Loco].End():FMath::Fmod(LocoAge+FMath::Min(.08,double(Dt)),Takes[0].End());
+            LocoAge=Loco?FMath::Frac(ViewHands::Player().Steps*.5)*Takes[Loco].End():FMath::Fmod(LocoAge+FMath::Min(.08,double(Dt)),Takes[0].End());
         }
         if(Rigger.Active&&Rigger.Located)Rigger.Pose(P,Which,Age,Dt);
         if(Focus&&Rigger.Active&&!Full&&(StreamTime-=Dt)<=0.)

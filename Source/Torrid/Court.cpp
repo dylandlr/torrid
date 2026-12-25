@@ -438,7 +438,7 @@ void ATidePawn::Animate(float Dt)
                 Now.Dt=Dt;Now.Pitch=View.Pitch;Now.Yaw=View.Yaw;
                 const FVector2D Pace=Momentum.GetRotated(-View.Yaw)*.01;
                 // A step sounds every 152 cm here.
-                Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=Distance/152.*ViewHands::Stride;
+                Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=Distance/152.*ViewHands::Stride;Now.Step=ViewHands::Stride;
                 Now.Still=Prefs[3]!=0;
                 const ViewHands::FEye& Stride=ViewHands::Player().Step(Now);
                 At+=FRotator(0.,View.Yaw,0.).RotateVector(FVector(0.,Stride.Right,0.))+FVector(0.,0.,Stride.Up);
