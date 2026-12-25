@@ -1,6 +1,7 @@
 """python view.py K helmet(0/1) prefix cam:clip:frame ...   cam = az,el,size"""
 import sys,pickle,os; sys.path.insert(0,'/root/w')
 from lib import *; import numpy as np
+NEW=not os.environ.get('OLDMASK')
 def build(K,helm=False,gear=True,head=True):
     P=pickle.load(open(f'/root/w/'+('wear' if K=='esc' else 'tide')+f'_{K}.pkl','rb'))
     if K=='oakum':
@@ -16,9 +17,10 @@ def build(K,helm=False,gear=True,head=True):
         for o in bpy.data.objects:
             if 'Icosphere' in o.name: o.hide_render=True
     s0=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath='/root/w/'+('Mara-Escapement' if K=='esc' else 'Blacktide-v2')+'.glb')
-    N=[o for o in bpy.data.objects if o not in s0]; mats={m.name.split('.0')[0]:m for o in N if o.type=='MESH' for m in o.data.materials if m}
+    N=[o for o in bpy.data.objects if o not in s0]; mats={m.name.split('.0')[0]:m for o in N if o.type=='MESH' for m in o.data.materials if m and not(NEW and m.name.startswith('Blacktide |'))}
     for o in N: bpy.data.objects.remove(o)
     parts=dict(P['parts']); g=f'/root/w/gear_{K}.pkl'
+    if not NEW: P=pickle.load(open(f'/root/w/old/tide_{K}.pkl','rb')); parts=dict(P['parts']); g=f'/root/w/old/gear_{K}.pkl'
     if gear and os.path.exists(g): parts.update(pickle.load(open(g,'rb'))['parts'])
     O={}
     for n,q in parts.items():
@@ -32,6 +34,10 @@ def build(K,helm=False,gear=True,head=True):
         o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o); O[n]=o
     return s,P,parts,O
 def extra(n,mats):
+    if n.startswith('Blacktide |'):
+        t='T_Blacktide' if 'Weathered' in n else 'T_BlacktideStrap'; m=bpy.data.materials.new(n); m.use_nodes=True; T=m.node_tree; b=T.nodes['Principled BSDF']; I={}
+        for k in('B','N','ORM'): i=T.nodes.new('ShaderNodeTexImage'); i.image=bpy.data.images.load(f'/root/w/tex/{t}_{k}.png'); i.interpolation='Cubic'; I[k]=i; i.image.colorspace_settings.name='sRGB' if k=='B' else 'Non-Color'
+        T.links.new(I['B'].outputs[0],b.inputs['Base Color']); s=T.nodes.new('ShaderNodeSeparateColor'); T.links.new(I['ORM'].outputs[0],s.inputs[0]); T.links.new(s.outputs[1],b.inputs['Roughness']); T.links.new(s.outputs[2],b.inputs['Metallic']); nm=T.nodes.new('ShaderNodeNormalMap'); nm.uv_map='UVMap'; T.links.new(I['N'].outputs[0],nm.inputs['Color']); T.links.new(nm.outputs[0],b.inputs['Normal']); return m
     m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; c,me,r={'Strap leather':((.026,.015,.010,1),0,.6),'Strap brass':((.62,.42,.17,1),1,.33),'Pad':((.05,.035,.028,1),0,.75),'Strap thread':((.35,.27,.16,1),0,.8)}[n]
     b.inputs['Base Color'].default_value=c; b.inputs['Metallic'].default_value=me; b.inputs['Roughness'].default_value=r
     if n!='Strap brass':

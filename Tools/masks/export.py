@@ -1,7 +1,7 @@
 """The reworked masks as skeletal meshes for Unreal: cm, 60 fps, origin at the wearer's head joint, facing -Y. python export.py oakum|nerys|esc"""
 import sys,json; sys.path.insert(0,'/root/w')
 from view import *
-K=sys.argv[1]; NAME={'oakum':'SK_Blacktide_Oakum','nerys':'SK_Blacktide_Nerys','esc':'SK_Escapement_Nerys'}[K]; OUT='/root/w/pack2/'
+K=sys.argv[1]; NAME={'oakum':'SK_Blacktide_Oakum','nerys':'SK_Blacktide_Nerys','esc':'SK_Escapement_Nerys'}[K]; OUT=os.environ.get('OUT','/root/w/pack4/')
 s,P,parts,O=build(K)
 if K=='oakum': H=M.Vector((0,-1.0,157.0)); back=M.Matrix()
 else:
@@ -26,7 +26,10 @@ for n in names:
     o.data.transform(A,shape_keys=True)
     if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
     o.vertex_groups.new(name=n).add(range(len(o.data.vertices)),1,'REPLACE'); new.append(o)
-for m in bpy.data.materials: m.name=m.name.split('.0')[0]
+used={m for o in new for m in o.data.materials}
+for m in list(bpy.data.materials):
+    if m not in used: m.name='unused '+m.name
+for m in used: m.name=m.name.split('.0')[0]
 bpy.ops.object.select_all(action='DESELECT')
 for c in new: c.select_set(True)
 bpy.context.view_layer.objects.active=[o for o in new if o.data.shape_keys][0]; bpy.ops.object.join(); mesh=bpy.context.object; mesh.name=mesh.data.name=NAME

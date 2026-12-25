@@ -4,7 +4,7 @@ from scipy.spatial import cKDTree
 K,N=sys.argv[1:3]; T=np.load(f'/root/w/truth2_{K}.npz'); short=N[3:]
 for n in ('Retract','Deploy','Cycle'):
     bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene; s.render.fps=60
-    bpy.ops.import_scene.fbx(filepath=f'/root/w/pack2/A_{short}_{n}.fbx'); m=[o for o in bpy.data.objects if o.type=='MESH'][0]; rig=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]
+    bpy.ops.import_scene.fbx(filepath=f'/root/w/pack4/A_{short}_{n}.fbx'); m=[o for o in bpy.data.objects if o.type=='MESH'][0]; rig=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]
     off=round(min(a.frame_range[0] for a in bpy.data.actions))
     for k in T.files:
         c,f=k.split('|')

@@ -38,6 +38,7 @@ def fbx(name, kind, skeleton=None):
                 import_bone_tracks=True, convert_scene=True, convert_scene_unit=True)
         TOOLS.import_asset_tasks([props(ue.AssetImportTask(), filename=(src/(name+'.fbx')).as_posix(), destination_path=dest, destination_name=name,
             factory=ue.FbxFactory(), automated=True, replace_existing=False, save=True, options=opt)])
+    else: ue.log_warning(f'MASKS_KEPT {path} was already there and was not replaced: import a newer pack into a new folder')
     asset = ED.load_asset(path); assert isinstance(asset, kind), (name, asset)
     return asset
 
