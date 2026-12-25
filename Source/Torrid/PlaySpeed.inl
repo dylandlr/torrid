@@ -2,16 +2,31 @@
 // how fast the game ran. Then leave the city, enter it again and check the character once more. No screenshots.
 // Tools/OakumMotion/PlaySpeed.py starts it once for each set of launch options and compares the logs.
 #include "RenderTimer.h"
+#include "UnrealClient.h"
+#include "Misc/Paths.h"
 #include "DynamicRHI.h"
 #include "ShaderCompiler.h"
 #include "HAL/PlatformMemory.h"
 #include "HAL/PlatformTime.h"
 #include "Components/SkinnedMeshComponent.h"
 #include "Engine/SkinnedAsset.h"
+#include "UObject/UObjectGlobals.h"
+// The walk of a speed run in steps of 1/120 s: X ahead, Y turn, Z running. Collision depends on the length of a step,
+// so with a step per frame two runs could slip past or catch on the same corner. BoroughVisit.inl takes these instead.
+extern bool GPlaySpeedFixed;
+extern TArray<FVector> GPlaySpeedSteps;
+extern int32 GPlaySpeedBurst;
+extern bool GPlaySpeedReturn;
+bool GPlaySpeedFixed=false;
+// Frames still to picture after a block built over several frames is swapped in. Only with -PlaySpeedShots.
+int32 GPlaySpeedBurst=0;
+// The timed part is over: glide back to where the route began.
+bool GPlaySpeedReturn=false;
+TArray<FVector> GPlaySpeedSteps;
 namespace PlaySpeed
 {
     struct FLeg { double At; FKey Key; bool Down; };
-    enum class EStage { Title, Enter, Arrive, Settle, Route, Before, Leave, Back, Again, Done };
+    enum class EStage { Title, Enter, Arrive, Settle, Route, Shops, Before, Leave, Back, Again, Done };
     struct FRun
     {
         static constexpr double Seconds=60.,Settle=20.,SettleLimit=300.,Behind=40.;
@@ -21,8 +36,11 @@ namespace PlaySpeed
         TArray<FString> Rows;
         EStage Stage=EStage::Title;
         double Since=0.,Start=0.,Last=0.;
-        int32 Next=0,Mark=0,Tap=0;
+        int32 Next=0,Mark=0,Tap=0,Stepped=0,StepLeg=0,Shot=0;
+        FVector Walk=FVector::ZeroVector;
         bool Ok=true;
+        FDelegateHandle Sweep;
+        ~FRun(){FCoreUObjectDelegates::GetPreGarbageCollectDelegate().Remove(Sweep);}
     };
     static TUniquePtr<FRun> Run;
 
@@ -76,6 +94,11 @@ namespace PlaySpeed
                 {28.,W,false},{28.,R,true},{29.88,R,false},{30.,W,true},{36.,Shift,true},{44.,Shift,false},{48.,L,true},{49.88,L,false},
                 {50.,Shift,true},{56.,Shift,false},{58.,W,false}};
             Run->Rows.Reserve(20000);
+            // Memory clean-ups stall the game too, so say when one happens during the route.
+            Run->Sweep=FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddLambda([]
+            {
+                if(Run&&Run->Stage==EStage::Route)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED gc at %.2f"),FPlatformTime::Seconds()-Run->Start);
+            });
             Run->Rows.Add(TEXT("seconds,frame_ms,game_ms,render_ms,gpu_ms"));
             return;
         }
@@ -109,12 +132,29 @@ namespace PlaySpeed
             P->RiggerView=0;Go(EStage::Settle);return;
         case EStage::Settle:
         {
+            if(S.Tap==0&&Waited>=2.)
+            {
+                S.Tap=1;
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Shots/shops_before.png"),false,false);
+            }
             const int32 Jobs=GShaderCompilingManager?GShaderCompilingManager->GetNumRemainingJobs():0;
             if(Waited<FRun::Settle||(Jobs>0&&Waited<FRun::SettleLimit))return;
-            UE_LOG(LogTemp,Display,TEXT("PLAYSPEED start waited %.1f shader jobs %d"),Waited,Jobs);
-            S.Start=S.Last=Now;Go(EStage::Route);break;
+            UE_LOG(LogTemp,Display,TEXT("PLAYSPEED start waited %.1f shader jobs %d clock %.3f"),Waited,Jobs,Now);
+            S.Start=S.Last=Now;GPlaySpeedFixed=true;Go(EStage::Route);break;
         }
         case EStage::Route:break;
+        case EStage::Shops:
+            // Not timed: go back to where the route began. The shelves there turned plain on the way out and must turn full again.
+            GPlaySpeedReturn=true;
+            if(S.Tap==0&&Waited>=16.)
+            {
+                S.Tap=1;
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Shots/shops_after.png"),false,false);
+            }
+            if(Waited<18.)return;
+            GPlaySpeedReturn=false;
+            GPlaySpeedFixed=false;GPlaySpeedSteps.Reset();
+            Go(EStage::Before);return;
         case EStage::Before:
             if(Outfit)P->RiggerView=1;
             if(Waited<3.)return;
@@ -143,6 +183,29 @@ namespace PlaySpeed
                 FPlatformTime::ToMilliseconds(GRenderThreadTime),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())));
         S.Last=Now;
         for(;S.Next<S.Legs.Num()&&T>=S.Legs[S.Next].At;++S.Next)Press(PC,S.Legs[S.Next].Key,S.Legs[S.Next].Down);
+        for(;S.Stepped/120.<FMath::Min(T,FRun::Seconds);++S.Stepped)
+        {
+            for(;S.StepLeg<S.Legs.Num()&&S.Legs[S.StepLeg].At<=S.Stepped/120.;++S.StepLeg)
+            {
+                const auto& Leg=S.Legs[S.StepLeg];
+                const double On=Leg.Down?1.:0.;
+                if(Leg.Key==EKeys::W)S.Walk.X=On;
+                else if(Leg.Key==EKeys::Right)S.Walk.Y=On;
+                else if(Leg.Key==EKeys::Left)S.Walk.Y=-On;
+                else if(Leg.Key==EKeys::LeftShift)S.Walk.Z=On;
+            }
+            GPlaySpeedSteps.Add(S.Walk);
+        }
+        // -PlaySpeedShots: pictures at fixed places on the route, to compare two sets of options. Such a run is not a timing.
+        static const bool Shots=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedShots"));
+        if(Shots&&!FScreenshotRequest::IsScreenshotRequested())
+        {
+            static const double Times[]={6.,6.3,6.6,7.,8.,12.,18.,22.,23.6,23.8,24.,24.2,24.4,24.7,25.,26.,28.,28.4,34.,50.9,51.2,51.5,52.,55.,59.};
+            FString Name;
+            if(S.Shot<UE_ARRAY_COUNT(Times)&&T>=Times[S.Shot])Name=FString::Printf(TEXT("at_%05.1f"),Times[S.Shot++]);
+            else if(GPlaySpeedBurst>0)Name=FString::Printf(TEXT("swap_%06.2f_%d"),T,GPlaySpeedBurst--);
+            if(!Name.IsEmpty())FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Shots")/(Name+TEXT(".png")),false,false);
+        }
         if(Outfit&&T>=FRun::Behind)P->RiggerView=1;
         if(T>=S.Mark*5.)
         {
@@ -156,6 +219,6 @@ namespace PlaySpeed
         PC->FlushPressedKeys();
         const bool Saved=FFileHelper::SaveStringArrayToFile(S.Rows,*(FPaths::ProjectSavedDir()/TEXT("PlaySpeed.csv")));
         UE_LOG(LogTemp,Display,TEXT("PLAYSPEED timed frames %d saved %d"),S.Rows.Num()-1,Saved?1:0);
-        Go(EStage::Before);
+        Go(EStage::Shops);
     }
 }

@@ -24,6 +24,7 @@ AGENTS.md
 *.local.*
 # Runtime and reference binaries are distributed as checksummed GitHub release assets.
 /Content/
+/Plugins/*/Content/
 /Art/*
 !/Art/References/
 /Art/References/*

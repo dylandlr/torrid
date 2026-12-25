@@ -5,8 +5,9 @@
 - **Carry over angles, not positions.** Then rebuild the feet, because other bones give other foot positions.
 - **Compare at equal effort.** Divide lengths by leg length and speed by √(g·leg), or a tall body looks odd to the measure
   for being tall.
-- **Low harmonics carry a walk.** One stride of a joint is described well by a few sine waves, nine in our walker. What
-  is left over is mostly noise.
+- **Low harmonics carry a walk's outline, not its life.** Nine sine waves draw a stride closely enough for the eye and for
+  a distance score. Critics still caught walks rebuilt that way: how the small quick parts of all joints belong together is
+  what goes missing. Use the waves to *change* a captured stride, not to replace it (ours).
 - **Averages shrink.** People peak at slightly different moments, so the mean curve is too flat. Give the size back.
 - **Changing clips.** *Inertialization* cuts at once to the new clip and lets the old difference fade, instead of
   blending two clips; it was made for Gears of War 4 [22]. Change clips when the same foot is in the same phase.

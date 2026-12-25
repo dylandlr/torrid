@@ -2,6 +2,7 @@
 #include "PlayerGround.inl"
 #include "PlayerJoints.inl"
 #include "PlayerDrape.inl"
+#include "PlayerBuild.inl"
 #include "PlayerExpression.inl"
 #include "OakumLeather.inl"
 #include "WardenHair.inl"
@@ -19,6 +20,8 @@ struct FRigger
     TWeakObjectPtr<UPoseableMeshComponent> Legs;
     TArray<TWeakObjectPtr<USkeletalMeshComponent>> Layers;
     FTake Loc[6];
+    FPlayerBuild Build;
+    bool HumanWalk=false;
     bool Livery=FParse::Param(FCommandLine::Get(),TEXT("Livery"));
     bool Bistre=FParse::Param(FCommandLine::Get(),TEXT("Bistre"));
     bool Ochre=Bistre||FParse::Param(FCommandLine::Get(),TEXT("Ochre"));
@@ -166,6 +169,15 @@ struct FRigger
     uint32 Seen=0;
     static USkeletalMesh* Asset(const TCHAR* Key)
     {
+        // The thicker hands made from the first-person ones (Tools/ImportBodyHand.ps1), worn with the new build. -OldHands keeps the gloves.
+        static const bool Thick=NewBuild()&&!FParse::Param(FCommandLine::Get(),TEXT("OldHands"));
+        const TCHAR* Hands=TEXT("/OakumClockHelmet/Hands/SK_Rigger_BodyHands");
+        if(Thick&&!FCString::Strcmp(Key,TEXT("Gloves"))&&FPackageName::DoesPackageExist(Hands))
+            if(auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("%s.SK_Rigger_BodyHands"),Hands)))
+            {
+                UE_LOG(LogTemp,Display,TEXT("RIGGER HANDS thick"));
+                return Mesh;
+            }
         if(FOakumLeather::Layer(Key))
             return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_%s.SK_Rigger_%s"),Key,Key));
         return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/SK_Rigger_%s.SK_Rigger_%s"),*PlayerEdition(),Key,Key));
@@ -232,6 +244,61 @@ struct FRigger
         }
         return true;
     }
+    // Oakum's longer arms and narrower chest (PlayerBuild.inl). The default; -OldBuild keeps the old body.
+    static bool NewBuild(){return PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("OldBuild"));}
+    void ReadBuild(USkeletalMesh* Mesh)
+    {
+        if(!NewBuild())return;
+        const bool Bound=Build.Bind(Mesh->GetRefSkeleton());
+        if(!Bound)Build.Bones.Reset();
+        if(Bound)UE_LOG(LogTemp,Display,TEXT("RIGGER BUILD new, %d bones resized"),Build.Bones.Num());
+        if(!Bound)UE_LOG(LogTemp,Error,TEXT("RIGGER BUILD skeleton doesn't fit, keeping the old build"));
+    }
+    // Oakum's walk fitted to a real person's steps, for 1.5 m/s. It swaps only this clip and its length, so every check for
+    // the edition's name stays true. It is the default since dyl passed the film from the game. -LegacyWalk keeps the old one.
+    // Tools/ImportHumanWalk.ps1 makes the clip.
+    bool ReadWalk(USkeletalMesh* Mesh)
+    {
+        constexpr bool HumanByDefault=true;
+        const TCHAR* Human=TEXT("/OakumClockHelmet/Walk/A_Rigger_Walk_Human");
+        const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("HumanWalk"));
+        if((Asked||HumanByDefault)&&PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyWalk")))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Human)&&Clip.Read(Mesh,TEXT("Walk_Human"),true,Human))
+            {
+                Loc[1]=MoveTemp(Clip);
+                HumanWalk=true;
+                WalkLength=161.; // cm in one stride (both feet), measured on the clip
+                UE_LOG(LogTemp,Display,TEXT("RIGGER WALK human, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER WALK human clip missing or unreadable, keeping the old walk"));
+        }
+        if(!Loc[1].Read(Mesh,TEXT("Walk"),true))return false;
+        UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
+        return true;
+    }
+    // Oakum shifting his weight from leg to leg, 14 s long, with the feet where the old stand has them. The default since
+    // dyl passed the film from the game. -LegacyStand keeps the old one. Tools/ImportHumanWalk.ps1 makes this clip too.
+    bool ReadStand(USkeletalMesh* Mesh)
+    {
+        constexpr bool ShiftByDefault=true;
+        const TCHAR* Shift=TEXT("/OakumClockHelmet/Walk/A_Rigger_Stand_Shift");
+        const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("HumanStand"));
+        if((Asked||ShiftByDefault)&&PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyStand")))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Shift)&&Clip.Read(Mesh,TEXT("Stand_Shift"),true,Shift))
+            {
+                Loc[0]=MoveTemp(Clip);
+                UE_LOG(LogTemp,Display,TEXT("RIGGER STAND shifting, %d frames"),Loc[0].Frames);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER STAND shifting clip missing or unreadable, keeping the old stand"));
+        }
+        return Loc[0].Read(Mesh,TEXT("Stand"),true);
+    }
     bool Init(ATidePawn* P,UPoseableMeshComponent* Arms)
     {
         if(!FitCuffs(P,Arms))return false;
@@ -240,13 +307,14 @@ struct FRigger
         if(!FFileHelper::LoadFileToStringArray(Lines,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Stride.txt"))))||Lines.Num()!=2)return false;
         WalkLength=FCString::Atod(*Lines[0]);RunLength=FCString::Atod(*Lines[1]);
         if(WalkLength<85.||RunLength<=WalkLength)return false;
-        if(!Loc[0].Read(Mesh,TEXT("Stand"),true)||!Loc[1].Read(Mesh,TEXT("Walk"),true)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        if(!ReadStand(Mesh)||!ReadWalk(Mesh)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
         auto* Base=NewObject<UPoseableMeshComponent>(P);
         Legs=Base;Base->SetSkinnedAssetAndUpdate(Mesh);
         Base->SetCollisionEnabled(ECollisionEnabled::NoCollision);Base->SetCastShadow(false);
         Base->SetCanEverAffectNavigation(false);Base->SetGenerateOverlapEvents(false);
         Base->SetBoundsScale(3.f);Base->RegisterComponent();
         if(Base->BoneSpaceTransforms.Num()!=Mesh->GetRefSkeleton().GetNum())return false;
+        ReadBuild(Mesh);
         for(const TCHAR* Name:{TEXT("Boot"),TEXT("Belt"),TEXT("Hide"),TEXT("Coat"),TEXT("Trim"),TEXT("Mantle"),TEXT("Sleeves"),TEXT("Gloves"),TEXT("Hood")})
         {
             auto* Layer=Garment(P,Base,Name);if(!Layer)return false;
@@ -635,6 +703,8 @@ struct FRigger
             Drape.Solve(P,Legs.Get(),Dt,CurrentSpeed,Heading,Rebase);
             Leather.Animate(P,Legs.Get(),Dt,Rebase,Heading,CurrentSpeed,Run,LastGesture==4?GestureWeight:0.,LastGesture==3?GestureWeight:0.);
         }
+        // Last of all: it changes the bones' sizes, and the solvers above measure with the original ones.
+        Build.Apply(Poses,Legs->GetSkinnedAsset()->GetRefSkeleton(),HumanWalk?Move*(1.-Run):0.);
         Legs->MarkRefreshTransformDirty();Legs->RefreshBoneTransforms();Legs->MarkRenderDynamicDataDirty();
         Coat.Solve(Legs.Get(),P->RiggerOrigin,Dt,Rebase); // last: it hangs from the finished body and changes only itself
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);
