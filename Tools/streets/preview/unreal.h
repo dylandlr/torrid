@@ -1,5 +1,8 @@
 // Just enough of Unreal to compile the game's own street drawing code off the machine that has Unreal.
 // Used by draw_street.py. Nothing here ships.
+#include <cfenv>
+#include <limits>
+#define UNSET_XY std::numeric_limits<double>::quiet_NaN()
 #include "../shim.h"
 #include <cstdarg>
 #include <functional>

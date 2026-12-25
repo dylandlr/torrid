@@ -3,6 +3,7 @@ static long Save(FILE*f,FBrick&b,FPen&p){long tris=0;
    for(int k=0;k<B.Points.Num();k++){Z q=B.Points[k]*.01;float r[7]={(float)(q.X+b.Site.X),(float)(q.Y+b.Site.Y),(float)q.Z,(float)B.UV[k].X,(float)B.UV[k].Y,(float)B.Light[k].X,(float)B.Light[k].Y};fwrite(r,4,7,f);FColor o=B.Colors[k];uint8 l[4]={o.R,o.G,o.B,255};fwrite(l,1,4,f);}
    fwrite(&B.Indices.a[0],4,B.Indices.Num(),f);}return tris;}
 int main(int c,char**v){
+ feenableexcept(FE_INVALID);   // comparing or adding an unset vector stops here
  {std::string s=v[3];size_t p=0;while(p<s.size()){size_t q=s.find(',',p);if(q==std::string::npos)q=s.size();FCommandLine::On().insert(s.substr(p,q-p));p=q+1;}}
  std::set<std::pair<int,int>>near;for(int k=4;k<c;k++){int i,j;sscanf(v[k],"%d,%d",&i,&j);near.insert({i,j});}
 #ifdef VEY_STREETS
