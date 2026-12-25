@@ -1,4 +1,7 @@
-// Vesper in Greater Vey, for looking only: -AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=24
+// Vesper in Greater Vey, for looking only: -AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=96
+// Every fourth tick is a picture, so the film runs at 24 a second. At -fps=24 each step is four times the size of one in play,
+// and the smoothing of edges, which leans on the frame before, can't follow it.
+// -VesperLook takes one picture of each of eight strengths of walnut in every cut, 32 in all. -VesperWood=r,g,b films with one.
 // Three cuts of the HD model, then several of the light one together. The game itself never places Vesper.
 // Needs Tools/ImportVesper.ps1 first.
 TArray<USkeletalMeshComponent*> Vespers;
@@ -15,14 +18,17 @@ void VesperFilm()
     static constexpr FView Views[]={{26.,4.9,1.25,.84,42.,1},{20.,1.7,1.45,1.42,40.,1},{82.,4.8,1.1,.86,44.,1},{12.,6.4,1.7,.85,58.,6}};
     static constexpr int VesperStops[]={0,2,3,8,5};
     constexpr int Cuts=UE_ARRAY_COUNT(Views),Length=96,Warm=24;
+    static const int Stride=[]{float Rate=24.f;FParse::Value(FCommandLine::Get(),TEXT("fps="),Rate);return FMath::Clamp(FMath::RoundToInt(Rate/24.f),1,8);}();
+    static const bool Looking=FParse::Param(FCommandLine::Get(),TEXT("VesperLook"));
+    static const int Due=Looking?Cuts*8:Cuts*Length;
     constexpr double PerFrame=.36/24.;
     auto Quit=[](){FPlatformMisc::RequestExit(false);};
     if(!FParse::Param(FCommandLine::Get(),TEXT("usefixedtimestep")))
-    {UE_LOG(LogTemp,Error,TEXT("VEY VESPER FAIL add -usefixedtimestep -fps=24"));Quit();return;}
+    {UE_LOG(LogTemp,Error,TEXT("VEY VESPER FAIL add -usefixedtimestep -fps=96"));Quit();return;}
     if(VesperCut>=Cuts)
     {
-        if(VesperShot==Cuts*Length){UE_LOG(LogTemp,Display,TEXT("VEY VESPER PASS %d frames"),VesperShot);}
-        else {UE_LOG(LogTemp,Error,TEXT("VEY VESPER FAIL %d of %d frames"),VesperShot,Cuts*Length);}
+        if(VesperShot==Due){UE_LOG(LogTemp,Display,TEXT("VEY VESPER PASS %d frames"),VesperShot);}
+        else {UE_LOG(LogTemp,Error,TEXT("VEY VESPER FAIL %d of %d frames"),VesperShot,Due);}
         Quit();return;
     }
     const FView& W=Views[VesperCut];
@@ -119,15 +125,23 @@ void VesperFilm()
             C->bForceMipStreaming=true;
             C->SetLightingChannels(true,true,false);
             C->RegisterComponent();
+            FString Asked;
+            if(Looking || FParse::Value(FCommandLine::Get(),TEXT("VesperWood="),Asked,false))
+            {
+                TArray<FString> Part;Asked.ParseIntoArray(Part,TEXT(","));
+                for(int Slot=0;Slot<C->GetNumMaterials();++Slot)if(auto* Own=C->CreateDynamicMaterialInstance(Slot))
+                    if(Part.Num()==3)Own->SetVectorParameterValue(TEXT("Wood"),FLinearColor(FCString::Atof(*Part[0]),FCString::Atof(*Part[1]),FCString::Atof(*Part[2])));
+            }
             C->PlayAnimation(Clip,true);
             C->SetPosition(float(FMath::Fmod(I*.83,double(Clip->GetPlayLength()))),false);
             Vespers.Add(C);
         }
-        // His walnut reflects 3% of the light and the arcades are dim. One soft light from beside the lens, on him alone:
-        // the street keeps its own light. -VesperFill= sets how many lux reach him.
-        float Lux=5.f;
+        // The street's own light and no other, as in play. -VesperFill= adds a soft light on Vesper alone, in lux, for comparing.
+        float Lux=0.f;
         FParse::Value(FCommandLine::Get(),TEXT("VesperFill="),Lux);
         const double Reach=W.Many>1?5.:3.;
+        if(Lux>0.f)
+        {
         VesperFill=NewObject<UPointLightComponent>(Pawn);
         VesperFill->SetIntensityUnits(ELightUnits::Candelas);
         VesperFill->SetIntensity(float(Lux*Reach*Reach));
@@ -138,11 +152,15 @@ void VesperFilm()
         VesperFill->SetCastShadows(false);
         VesperFill->SetLightingChannels(false,true,false);
         VesperFill->RegisterComponent();
+        }
         UE_LOG(LogTemp,Display,TEXT("VEY VESPER cut %d shows %d of %s, street %d, sky side %.2f, fill %.1f lux from %.0f candela at %.0f m"),
             VesperCut,Vespers.Num(),*Body->GetName(),VesperTry,Best,Lux,Lux*Reach*Reach,Reach);
         VesperTick=1000000;
     }
-    const int Frame=VesperTick-1000001;
+    // Pictures passed, with the ticks between them as a fraction.
+    const int Step=VesperTick-1000001,Frame=Step/Stride;
+    const bool Whole=Step%Stride==0;
+    const double Gone=PerFrame*FMath::Max(Step,0)/Stride;
     // The last picture is drawn after its tick, so clear the street one tick later.
     if(Frame>=Warm+Length){Dismiss();VesperTick=0;VesperTry=0;++VesperCut;return;}
     for(int I=0;I<Vespers.Num();++I)
@@ -151,19 +169,19 @@ void VesperFilm()
         // The head hangs well ahead of the hips, so the body itself says which way it faces.
         const Z Lean=C->GetBoneLocation(TEXT("Head"),EBoneSpaces::ComponentSpace)-C->GetBoneLocation(TEXT("Pelvis"),EBoneSpaces::ComponentSpace);
         // A clip without the skeleton's root scale plays him 1.5 cm tall, and the film then shows an empty street.
-        if(Frame==Warm)
+        if(Whole && Frame==Warm)
         {
             const double Tall=C->GetBoneLocation(TEXT("Head"),EBoneSpaces::ComponentSpace).Z;
             UE_LOG(LogTemp,Display,TEXT("VEY VESPER cut %d number %d has the head %.0f cm up, drawn lately %d"),VesperCut,I,Tall,C->WasRecentlyRendered(.5f)?1:0);
             if(Tall<100. || Tall>200.){UE_LOG(LogTemp,Error,TEXT("VEY VESPER FAIL the clip and the model differ in size"));Quit();return;}
         }
         const double Nose=Z(Lean.X,Lean.Y,0.).Rotation().Yaw;
-        const V Q=VesperAt[I]+VesperWay*(PerFrame*FMath::Max(Frame,0));
+        const V Q=VesperAt[I]+VesperWay*Gone;
         // Snap to a yaw once, or the sway of the head would turn the whole body.
         if(Frame<=2)C->SetWorldRotation(FRotator(0.,Z(VesperWay,0.).Rotation().Yaw-FMath::RoundToDouble(Nose/90.)*90.,0.));
         C->SetWorldLocation(Anchor+Z(Q-Shift,Height(Q)+(OnWalk(Q)?.14:0.))*100.);
     }
-    const V Q=VesperAt[0]+VesperWay*(PerFrame*FMath::Max(Frame,0));
+    const V Q=VesperAt[0]+VesperWay*Gone;
     const V Cam=Q+Turned(VesperWay,VesperHand*W.Bearing)*W.Range;
     const double Floor0=Height(Q)+(OnWalk(Q)?.14:0.);
     Here=Cam;Ground=Height(Here)+(OnWalk(Here)?.14:0.);Stream(false);
@@ -172,8 +190,15 @@ void VesperFilm()
     ReviewFov=W.Fov;
     const double Reach=W.Many>1?5.:3.;
     if(VesperFill)VesperFill->SetWorldLocation(Anchor+Z(Q+Turned(VesperWay,VesperHand*(W.Bearing-30.))*Reach-Shift,Floor0+2.2)*100.);
-    if(Frame<Warm)return;
+    if(Looking && Whole && Frame>=Warm && (Frame-Warm)%12==0)
+    {
+        static constexpr float Strengths[]={1.f,2.f,3.f,4.f,5.f,6.f,8.f,10.f};
+        const float Strength=Strengths[FMath::Min((Frame-Warm)/12,7)];
+        for(auto* C:Vespers)for(int Slot=0;Slot<C->GetNumMaterials();++Slot)if(auto* Own=Cast<UMaterialInstanceDynamic>(C->GetMaterial(Slot)))
+            Own->SetVectorParameterValue(TEXT("Wood"),FLinearColor(Strength,Strength,Strength));
+    }
+    // Each strength gets twelve pictures' time to settle and is taken at the last.
+    if(Frame<Warm || !Whole || (Looking && (Frame-Warm)%12!=11))return;
     FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Vesper%04d.png"),VesperCut*Length+Frame-Warm),false,false);
     ++VesperShot;
-
 }

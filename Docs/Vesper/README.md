@@ -46,7 +46,7 @@ python3 Tools/vesper/check_pack.py <HD-v4.glb> <Gameplay-v5.glb> <pack>
 
 On DylPC, with dyl's yes, free disk space and the `unreal` claim: unpack `vesper_pack_v4_v5.zip` into `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
 
-To see both in the city after the import and a build, run the game with `-AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=24`. It films three cuts of the HD model and one of up to six light ones, 384 pictures in `Saved\Screenshots` (`Vesper0000.png` on), and logs `VEY VESPER PASS`. It is left out of shipping builds, and the game itself never places Vesper. It built with no errors and passed on 25 December.
+To see both in the city after the import and a build, run the game with `-AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=96`. It films three cuts of the HD model and one of up to six light ones, 384 pictures in `Saved\Screenshots` (`Vesper0000.png` on), and logs `VEY VESPER PASS`. It is left out of shipping builds, and the game itself never places Vesper. It built with no errors and passed on 25 December.
 
 The clip needs the skeleton's root scale of 100: it came in with 1, and Vesper played 1.5 cm tall. `import_vesper.py` now corrects that and checks the height. That correction ran over an existing import, not from a clean one.
 
@@ -54,4 +54,8 @@ The clip needs the skeleton's root scale of 100: it came in with 1, and Vesper p
 
 dyl's own pictures are the target: warm red-brown walnut, clearly copper pot, bright steel rods, cream porcelain, and eyes that stay blue. In Blender use the `Khronos PBR Neutral` view and light that surrounds the model, because most of it is metal and only shows what it reflects. The first renders used a contrasty AgX view, which turned the walnut nearly black and the eyes white.
 
-In Greater Vey the street light alone leaves the walnut almost black. The film turns Vesper's sky-lit side to the lens and adds one soft light that reaches only Vesper, 5 lux by default (`-VesperFill=` changes it). The game has no such light, so whatever places Vesper must solve that. Known faults: fine edges look jagged, and the silver claws speckle as they swing.
+In Greater Vey the street light alone left the walnut almost black. Its picture is stored at 3% brightness, about a third of real walnut. The picture stays as dyl made it: the material lifts only the wood (parameter `Wood`, default `WOOD` in `import_vesper.py`), and leaves metal, porcelain and bone alone. The film now adds no light of its own; `-VesperFill=5` brings the first film's lamp back for comparing. `-VesperLook` takes a picture of eight strengths in every cut, to choose `WOOD` by.
+
+The first film's jagged edges were not in the model. They ran along the houses too, because each picture was a step four times larger than one in play. With `-fps=96` the film takes every fourth step. The claws are fine, very smooth metal, so their materials now turn a little rougher where they bend inside one pixel.
+
+**Not yet run in Unreal:** the lifted walnut, the finer steps and the calmer claws. The strength in `WOOD` is a first guess until `-VesperLook` has run.

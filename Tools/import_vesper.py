@@ -51,7 +51,15 @@ FIN_B, FIN_ORM = (picture('T_VesperFinishes'+x, TC.TC_EDITOR_ICON, (40, 8), **fl
 ST = ue.MaterialSamplerType
 
 
-def finish(m):
+# Vesper's walnut is stored at 3% brightness, a third of real walnut, and a street in Vey lights it from the sky alone.
+# The picture stays as dyl made it. The material lifts the wood by this much and leaves metal, porcelain and bone alone.
+# Measured with -VesperLook in the city; the parameter is Wood.
+WOOD = (3., 2.7, 2.7)
+
+
+def finish(m, claws=False):
+    # Fine bright metal that swings glitters from frame to frame. Rough the claws only where they bend inside one pixel.
+    props(m.asset, normal_curvature_to_roughness=claws)
     m.commit(); a = m.asset; [GRAPH.set_base_material_usage(a, u, True) for u in (ue.MaterialUsage.MATUSAGE_SKELETAL_MESH, ue.MaterialUsage.MATUSAGE_NANITE)]
     errors = GRAPH.recompile_material(a); assert not errors, (a.get_name(), errors)
     assert all(GRAPH.get_material_property_input_node(a, p) for p in m.outputs), a.get_name()
@@ -67,7 +75,14 @@ def sheet(name, B, N, ORM, eyes=False):
         m.outputs[MP.MP_ROUGHNESS], m.outputs[MP.MP_METALLIC] = one('Constant', -400, 300, r=.22), one('Constant', -400, 380, r=.05)
         lamp = one('ScalarParameter', -700, 600, parameter_name='Lamp', default_value=1.)
         m.outputs[MP.MP_EMISSIVE_COLOR] = m.binary('Multiply', -300, 550, m.rgb(-700, 500, (.16*1.45, .63*1.45, 1.45)), lamp)
-    else: m.outputs[MP.MP_ROUGHNESS], m.outputs[MP.MP_METALLIC] = m.channel(o, -500, 300, 'g'), m.channel(o, -500, 450, 'b')
+    else:
+        m.outputs[MP.MP_ROUGHNESS], m.outputs[MP.MP_METALLIC] = m.channel(o, -500, 300, 'g'), m.channel(o, -500, 450, 'b')
+        # Wood is what is neither metal nor pale: metal under .3 and green under .075 count in full.
+        def part(top, slope, value, y):
+            q = one('Saturate', -200, y); wire(m.binary('Multiply', -350, y, m.binary('Subtract', -480, y, one('Constant', -620, y, r=top), value), slope), q); return q
+        wood = m.binary('Multiply', -50, -700, part(.7, 2.5, m.outputs[MP.MP_METALLIC], -800), part(.2, 8., m.channel(b, -700, -650, 'g'), -650))
+        lift = one('LinearInterpolate', 100, -600, const_a=1.); wire(one('VectorParameter', -200, -500, parameter_name='Wood', default_value=ue.LinearColor(*WOOD, 1)), lift, 'B'); wire(wood, lift, 'Alpha')
+        m.outputs[MP.MP_BASE_COLOR] = one('Saturate', 400, -400); wire(m.binary('Multiply', 250, -400, b, lift), m.outputs[MP.MP_BASE_COLOR])
     return finish(m)
 
 
@@ -80,7 +95,7 @@ m = mat.Material('M_VesperMetal')
 m.outputs = {MP.MP_BASE_COLOR: m.node('VectorParameter', -500, -200, parameter_name='Tint', default_value=ue.LinearColor(.5, .5, .5, 1)),
     MP.MP_METALLIC: m.node('ScalarParameter', -500, 100, parameter_name='Metal', default_value=.85), MP.MP_ROUGHNESS: m.node('ScalarParameter', -500, 250, parameter_name='Rough', default_value=.3),
     MP.MP_EMISSIVE_COLOR: m.node('VectorParameter', -500, 400, parameter_name='Glow', default_value=ue.LinearColor(0, 0, 0, 1))}
-metal = finish(m)
+metal = finish(m, claws=True)
 for key, (tint, shine, rough) in METAL.items():
     name = 'MI_Vesper'+key; path = dest+'/'+name
     i = ED.load_asset(path) if ED.does_asset_exist(path) else TOOLS.create_asset(name, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
@@ -93,7 +108,7 @@ light['Kintsugigold'] = look['Kintsugigold']
 m = mat.Material('M_VesperFinishes'); b = m.node('TextureSample', -900, -200, texture=FIN_B)
 o = m.node('TextureSample', -900, 200, texture=FIN_ORM, sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR)
 m.outputs = {MP.MP_BASE_COLOR: b, MP.MP_ROUGHNESS: m.channel(o, -500, 200, 'g'), MP.MP_METALLIC: m.channel(o, -500, 350, 'b')}
-light['Fivemetalfinishes'] = finish(m)
+light['Fivemetalfinishes'] = finish(m, claws=True)
 tools = ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 
 
