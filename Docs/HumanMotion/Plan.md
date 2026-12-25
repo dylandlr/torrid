@@ -111,9 +111,10 @@ so a real first and last step does need code, in files that belong to Oakum's ow
 calm, 6.8 s, hips move 4 cm (CMU 82_08), and shifting weight, 14 s, hips move 14 cm (CMU 77_02). Nodding opens his collar, so nods
 and tilts are held to about 4 degrees; a sliver of throat still shows when he looks to his left.
 
-**Setting off and stopping, written** (`Source/Torrid/SettleSteps.h`, not yet called by the game; run by `settle_steps.py` with the
+**Setting off and stopping, written** (`Source/Torrid/SettleSteps.h`, in the game by default, seen from outside only, `-LegacySteps` keeps the old way; run by `settle_steps.py` with the
 game's own formulas, 24 starts and 24 stops spread over the stride). A boot on the ground is held where it is; it leaves the ground
-when the walk lifts it, or to be placed where he can stand. The body trails the game's position by at most 17 cm.
+when the walk lifts it, or to be placed where he can stand. The body trails the game's position by at most 17 cm, and comes to rest up to 12 cm ahead of it, over the boot in front, so the other closes up beside it.
+He ends with his boots at most 8.5 cm off their standing places in 24 stops.
 
 | | the game now | with `SettleSteps.h` |
 |---|---|---|
@@ -121,11 +122,20 @@ when the walk lifts it, or to be placed where he can stand. The body trails the 
 | boots slide while stopping | 41 cm, worst 62 | 0 |
 | turning 90 degrees on the spot | boots twist 180 degrees in all on the ground | 0, he steps round |
 | standing to 90% of walking pace | about 0.15 s | 0.33 s (people 0.6 to 1.7) |
-| last boot down after letting go of the key | at once, by sliding | 0.5 s, worst 0.8 |
+| last boot down after letting go of the key | at once, by sliding | 0.5 s, worst 0.9 |
 
 He still starts faster than people do, because the player's key must answer at once. `Tools/test_settle_steps.py` checks 24 to 144
-frames a second, walking, running, backwards, curving and turning. Floors are flat in all of this; steps and kerbs belong to
-`PlayerGround.inl`.
+frames a second, walking, running, backwards, curving and turning on a flat floor. `Tools/human_motion/settle_ground.py` runs it together
+with `PlayerGround.inl` on his real bones: over set-off, stop, turn, a kerb, run to walk, and stopping from a run, the boots slide at most
+0.5 cm in a whole take, every goal is reached within 0.1 cm, and the hips jump about as hard as without it (0.9 against 0.65 cm a
+frame in the hardest stop, 3.2 in both when running). It found two faults that the flat test could not: slowing from a run to a walk was taken for a stop, and
+stopping at full running speed dragged a leg past its reach. On a
+14 cm kerb, up, down, and stopping beside it, a standing boot is at most 3.9 cm off the floor for a moment. Walking up a kerb jolts the
+hips a little more than without it (3.4 against 2.7), stopping on one less. With and without it the edge of a kerb can cut into a boot by
+up to 14 cm. Built in Unreal without errors and filmed on 25 December: the lower boot
+slips 0.5 cm at set-off (34.5 without) and 1.2 cm at the stop (20.3 without), as measured by the main character's thread. That film
+ended one stop with a boot 16 cm ahead of the other; the closing-up above is the cure, filmed the same day:
+his boots end about 4.5 cm apart after the walk and 9 cm after the long stand (17 before).
 
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This

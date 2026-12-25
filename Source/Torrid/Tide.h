@@ -312,6 +312,7 @@ public:
     uint64 PortraitOrbitFrame=0;
     int32 RiggerView=0;
     bool RiggerGrounded=false;
+    bool RiggerSteps=false;                 // his own boots give the step sound, not the distance walked
     double RiggerFloorZ(const FVector& World) const;
     void BoroughCamera(FVector& At,FRotator& Angle,float& Fov);
     bool BoroughInput(APlayerController* PC,float Dt);
