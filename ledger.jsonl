@@ -226,3 +226,13 @@
 {"id": "c2_stair", "request_id": "01a2aad2-a77a-7843-b7b6-be765ed1f203", "cost": -0.025018619000000006, "state": "done", "usage": {"input_tokens": 2643, "output_text_tokens": 2383, "output_image_tokens": 1680, "cost": 0.084981381}}
 {"id": "c2_tramnight", "request_id": "01a2aad3-3855-7590-b270-60bb2d0bb959", "cost": 0.11, "state": "submitted"}
 {"id": "c2_tramnight", "request_id": "01a2aad3-3855-7590-b270-60bb2d0bb959", "cost": -0.010970642000000003, "state": "done", "usage": {"input_tokens": 2649, "output_text_tokens": 3974, "output_image_tokens": 1680, "cost": 0.099029358}}
+{"id": "c2b_sluice", "request_id": "01a2aad6-7652-7720-af8d-39be1ecf35e3", "cost": 0.11, "state": "submitted"}
+{"id": "c2b_sluice", "request_id": "01a2aad6-7652-7720-af8d-39be1ecf35e3", "cost": -0.028846762999999997, "state": "done", "usage": {"input_tokens": 3854, "output_text_tokens": 1707, "output_image_tokens": 1680, "cost": 0.081153237}}
+{"id": "c2b_women_side", "request_id": "01a2aad6-ed3f-7942-9be3-9c26bf950ad5", "cost": 0.11, "state": "submitted"}
+{"id": "c2b_women_side", "request_id": "01a2aad6-ed3f-7942-9be3-9c26bf950ad5", "cost": -0.018089741000000006, "state": "done", "usage": {"input_tokens": 3820, "output_text_tokens": 2933, "output_image_tokens": 1680, "cost": 0.091910259}}
+{"id": "c2b_ice", "request_id": "01a2aad7-76f5-7043-9838-ad40dce0ff78", "cost": 0.11, "state": "submitted"}
+{"id": "c2b_ice", "request_id": "01a2aad7-76f5-7043-9838-ad40dce0ff78", "cost": -0.016099286000000004, "state": "done", "usage": {"input_tokens": 3843, "output_text_tokens": 3154, "output_image_tokens": 1680, "cost": 0.093900714}}
+{"id": "c2b_stair", "request_id": "01a2aad7-ffbc-7943-9212-4f9d5b4e564a", "cost": 0.11, "state": "submitted"}
+{"id": "c2b_stair", "request_id": "01a2aad7-ffbc-7943-9212-4f9d5b4e564a", "cost": -0.018335033, "state": "done", "usage": {"input_tokens": 3841, "output_text_tokens": 2901, "output_image_tokens": 1680, "cost": 0.091664967}}
+{"id": "c2b_tramnight", "request_id": "01a2aad8-aa68-7b92-8317-ba326b40e294", "cost": 0.11, "state": "submitted"}
+{"id": "c2b_tramnight", "request_id": "01a2aad8-aa68-7b92-8317-ba326b40e294", "cost": -0.013332383000000003, "state": "done", "usage": {"input_tokens": 3826, "output_text_tokens": 3471, "output_image_tokens": 1680, "cost": 0.096667617}}
