@@ -416,6 +416,7 @@ int main()
     FPlayerBuild Build;bool Longer=false;double Load=0;
     USkeletalMesh Steel;Steel.Box={FVector(-1.6,-15.5,-2.5),FVector(1.6,36,2)};USkeletalMeshComponent First;First.Name="WorkshopBlade";First.Mesh=&Steel; // the state remembers them
     FVector At{0,0,0};FRotator Angle{0,0,0};bool On=false,Drawn=false;const FQuat Fix(0,0,std::sqrt(.5),std::sqrt(.5));
+    FVector Trail{0,0,0};
     auto Frame=[&](bool Lift=false)
     {
         ++GFrameCounter;ThirdPerson::Input(&P,&PC);PC=APlayerController();
@@ -424,7 +425,7 @@ int main()
         Drawn=P.Bell.Active&&ThirdPerson::Carry(&P,D,World);
         if(Drawn)Gun.SetWorldTransform(FTransform(Fix)*World);
         Heading+=FMath::FindDeltaAngleDegrees(Heading,ThirdPerson::Stance(&P,P.RiggerYaw,P.RiggerYaw+90))*.3;
-        Body.BoneSpaceTransforms=Mesh.Ref.Pose;Body.World=FTransform(FRotator(0,Heading-90,0),P.RiggerOrigin);
+        Body.BoneSpaceTransforms=Mesh.Ref.Pose;Body.World=FTransform(FRotator(0,Heading-90,0),P.RiggerOrigin+Trail);
         ThirdPerson::Hold(&P,&Body,1/60.,Heading,false);
         if(Lift)Body.BoneSpaceTransforms[0].T=FVector(0,0,-6); // a later layer drops the whole body onto a slope
         ThirdPerson::Settle(&P,&Body);
@@ -576,7 +577,16 @@ int main()
         const double Near=((FTransform(FQuat::Identity,Touch)*Body.World).T-Edge.World.T).Size();
         Longer=false;Frame();const double Before=((FTransform(FQuat::Identity,Knuckles())*Body.World).T-Edge.World.T).Size();
         CHECK(std::fabs(Near-Before)<.05);
-        ViewHands::Player().Blade=false;for(int I=0;I<60;++I)Frame();
+        // A body that trails the game's position takes the blade and the gun with it, and the grip doesn't move in the hand.
+        for(const bool Armed:{false,true})
+        {
+            P.Bell.Active=Armed;Trail=FVector(0,0,0);for(int I=0;I<120;++I)Frame();
+            auto Grip=[&]{return (Armed?Gun.World:Edge.World).GetRelativeTransform(Whole(Hand)*Body.World);};
+            const FTransform Kept=Grip();
+            for(int I=0;I<60;++I){Trail=FVector(17*std::sin(I*.1),9*std::cos(I*.1),0);Frame();CHECK(Gap(Grip(),Kept)<.01);}
+            Trail=FVector(0,0,0);Frame();CHECK(Gap(Grip(),Kept)<.01);
+        }
+        P.Bell.Active=false;ViewHands::Player().Blade=false;for(int I=0;I<60;++I)Frame();
     }
     // The pad's press is the view's alone. F2 again goes back.
     PC.Held=PC.Pressed=true;CHECK(ThirdPerson::Input(&P,&PC));PC=APlayerController();Frame();CHECK(!On&&P.RiggerView==0);

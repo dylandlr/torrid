@@ -47,6 +47,7 @@ namespace ThirdPerson
             bool Loaded=false;
             FCamera Eye;
             double Pitch=0,Yaw=0,Heading=0,Speed=0;
+            FVector Trail=FVector::ZeroVector; // the body's place, seen from RiggerOrigin
             FVector Last=FVector::ZeroVector;FRotator Look=FRotator::ZeroRotator;float Lens=0;
             // The gun
             FDrawn Gun;TWeakObjectPtr<USceneComponent> Part;
@@ -181,7 +182,8 @@ namespace ThirdPerson
             for(int32 D=1;D<5;++D)Sum=Sum+Now[Arm.Digit[D][0]].GetTranslation();
             return Sum*.25;
         }
-        FTransform Standing(const ATidePawn* P,double Heading){return FTransform(FRotator(0.,Heading,0.),P->RiggerOrigin);}
+        // Where the body stands. A body that sets off or stops with real steps is up to 17 cm behind the game's own position.
+        FTransform Standing(const ATidePawn* P,const FState& S){return FTransform(FRotator(0.,S.Heading,0.),P->RiggerOrigin+S.Trail);}
         // The player's blade a second time, for the body's hand: the first one hangs on the first-person arms, in their own lens. ViewBlade.inl
         // has chosen the model and checked its size. Without that one there is none here either.
         USkeletalMeshComponent* Knife(ATidePawn* P,FState& S)
@@ -282,7 +284,7 @@ namespace ThirdPerson
         void Leave(ATidePawn* P,FState& S)
         {
             Return(P,S);
-            S.Eye.Woken=false;S.Up=S.Low=0;S.Posed=false;
+            S.Eye.Woken=false;S.Up=S.Low=0;S.Posed=false;S.Trail=FVector::ZeroVector;
             if(P->RiggerView==View)P->RiggerView=0;
         }
     }
@@ -411,7 +413,7 @@ namespace ThirdPerson
             // The first frame, before the body has been posed with it.
             S.Heading=S.Yaw;S.Body=ThirdPerson::Gun(Now.Held,S.Pitch,0,S.Low);
         }
-        World=Swap(S.Body)*Standing(P,S.Heading);
+        World=Swap(S.Body)*Standing(P,S);
         return true;
     }
     void Lead(ATidePawn* P,const FVector& Off){State(P).Off=Off;}
@@ -460,6 +462,7 @@ namespace ThirdPerson
     void Settle(ATidePawn* P,UPoseableMeshComponent* Body)
     {
         FState& S=State(P);
+        S.Trail=Body?Body->GetComponentLocation()-P->RiggerOrigin:FVector::ZeroVector;
         USceneComponent* Part=S.Part.Get();
         const bool Aimed=S.Posed&&Part&&Showing(P)&&S.Drawn==GFrameCounter;
         auto* Edge=S.Knife.Get();
@@ -475,10 +478,10 @@ namespace ThirdPerson
         S.Settled=GFrameCounter;
         const auto& Right=S.Rig.Side[1];
         const M Hand=Mirror(S.Rest[Right.Hand].Inverse()*Now[Right.Hand]);
-        if(Bare)Edge->SetWorldTransform(FTransform(S.Tip)*Swap(Hand*Hilted(Right.Limb,Handle))*Standing(P,S.Heading));
+        if(Bare)Edge->SetWorldTransform(FTransform(S.Tip)*Swap(Hand*Hilted(Right.Limb,Handle))*Standing(P,S));
         if(!Aimed)return;
         S.Body=Hand*S.InHand;
-        Part->SetWorldTransform(FTransform(S.Gun.Fix)*Swap(S.Body)*Standing(P,S.Heading));
+        Part->SetWorldTransform(FTransform(S.Gun.Fix)*Swap(S.Body)*Standing(P,S));
     }
     void Refit(ATidePawn* P,UPoseableMeshComponent* Body)
     {
@@ -513,6 +516,6 @@ namespace ThirdPerson
         const FVector Touch=Touching(S,Now,1)-Hand.GetTranslation();
         const FVector Was=Hand.GetRotation().RotateVector(S.Grasp[1].Turn.Inverse().RotateVector(S.Grasp[1].Touch-S.Grasp[1].Wrist));
         const FTransform Bare(Hand.GetRotation(),Hand.GetTranslation()+Touch-Was);
-        Edge->SetWorldTransform(FTransform(S.Tip)*Swap(Mirror(S.Rest[Right.Hand].Inverse()*Bare)*Hilted(Right.Limb,Handle))*Standing(P,S.Heading));
+        Edge->SetWorldTransform(FTransform(S.Tip)*Swap(Mirror(S.Rest[Right.Hand].Inverse()*Bare)*Hilted(Right.Limb,Handle))*Standing(P,S));
     }
 }
