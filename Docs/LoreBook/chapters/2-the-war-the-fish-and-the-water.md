@@ -423,12 +423,12 @@ I was on the wall that night. It came up past us lit from end to end, and a stra
 
 **6. Whether my own claim is regular.** Left hand, fourth finger, first joint, dated the last day of the quarter: claimant, surgeon and witness are all myself. There is frost in the gallery, and I go down to it. You had by then stopped my fees.
 
-The jar is enclosed. My landlady has the others for plums. There are two coppers to come back on it.
+The jar is enclosed. My landlady has the others for plums.
 
 E. Stannard
 
 ### To Alter a Name
-**Object:** Registry form, grey, the printed boxes too small for what is written in them, so that it runs up the margins. The office box comes first, at the top, stamped in violet, slightly crooked. A child's capitals fill the last box and break its edges: the largest writing in the chapter.
+**Object:** Registry form, grey, the printed boxes too small for what is written in them, so that it runs up the margins. The office box comes first, at the top, stamped in violet, slightly crooked. A child's capitals fill the last box and break its edges.
 **From:** Corin Abbs, reed tuner, to the Registry of Names, Vey. Four years before the sale.
 **Picture:** A man standing with a pleasant, attentive face before a closed pantry door, one hand down at his side, two small shoes showing in the light under it; lamp yellow and slate.
 

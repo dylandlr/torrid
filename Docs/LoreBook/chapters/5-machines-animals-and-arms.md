@@ -30,7 +30,7 @@
 **11.** Moths found on the Contractor himself, or on any of his household, are to be declared the same morning.
 
 ### One Hundred Lines
-**Object:** Four leaves of ruled school paper, a round hand that starts neat and gets loose. The designer may print all hundred, tiny, and let these ones stand out. Red ink at the foot, blotted at once.
+**Object:** Four leaves of ruled school paper, a hundred numbered lines in a round hand that starts neat and gets loose. Most only repeat the first and are left out here. Red ink at the foot, blotted at once.
 **From:** Wilf Tarn, nine, kept in after school at the Apprentice Hall, Shuttle Row, to his teacher, who set him one sentence to copy. A year before the sale.
 **Picture:** Plate of a brass moth, ten times life, its back off, on a school desk under a green lamp; brass and hair yellow. Labels, in a child's capitals: A, FEET. STICKY. PEARS; B, HAIR. GOES ROUND THE PEG TWICE; C, THIN PLACE; D, WHERE THE SPOON SLIPPED.
 
@@ -77,11 +77,11 @@
 
 **2. THE RAIN HERON.** He stands on the roof with his beak open, to catch the first drop!
 
-*Sixty on our round, and they've never bowed in all your life, bar one. Fourth tower, Old Chimes, on a Sunday, four years ago. I had her in pieces all night looking for what was wrong with her. The foreman made me write down worn spring. It was a good spring. I had put it in myself.*
+*Sixty on our round, and they've never bowed in all your life, bar one. Fourth tower, Old Chimes, on a Sunday, four years ago. I had her in pieces all night looking for what was wrong with her. The foreman made me write down worn spring and it was a good spring, I had put it in myself.*
 
 **3. THE BRASS GLEANER.** This busy beetle saves the last spoonful from every sink!
 
-*He goes for wet, that is all he knows, and he can't tell a sink from a face. You empty his cup of a morning and write down the house, and they get fined for waste. Taste it first. If it's salt, that is somebody been sat up all night crying, and you leave them out of the book. Harris puts them in. I have had words with Harris.*
+*He goes for wet, that is all he knows, and he can't tell a sink from a face. You empty his cup of a morning and write down the house, and they get fined for waste. Taste it first. If it's salt, that is somebody been sat up all night crying, and you leave them out of the book. Harris puts them in.*
 
 **4. THE PARCEL OWL.** Straight to your sill, and never late!
 
@@ -91,7 +91,7 @@
 
 *Blind. He turns round if he meets anything warm, so as not to hurt a man. If he comes home early from the same drain three nights together, tell me, and don't tell the foreman. Always go through his tray. Under Bell Street I get sailmaker's needles with pitch on them, five and six at a time. There's no sailmaker in Bell Street. I have been up one side and down the other and looked.*
 
-*Learn these by Monday. Thick socks.*
+*Learn these by Monday.*
 
 ### A Notice to Owners of Crick
 **Object:** A small printed handbill, nursery pink, folded once to fit through a letter flap. A line figure of the toy with four letters on it. The fold is stained where something damp was wrapped in it, and the stain is blue.
@@ -194,15 +194,15 @@ I have drawn you the cracks.
 
 **D. The same corner, right through to the back.** This year's. There was grit in it, off a step. He holds it by the barrel and brings it down the way you'd open a crab.
 
-It is always the week after the service, when they have been up to the hills to give thanks for Sarn Cross, and he has worn it, and been clapped. My mother is from up there. She lives with me. She read the regiment on the butt and went and sat in the yard until I had finished.
+It is always the week after the service, when they have been up to the hills to give thanks for Sarn Cross, and he has worn it, and been clapped. My mother is from up there, she lives with me, and she read the regiment on the butt and went and sat in the yard until I had finished.
 
-You did say once that he must have it whole on his belt every year or they stop his half pay. I have had 4 silver from you each time and been glad of it. It has kept my stove in.
+You did say once that he must have it whole on his belt every year or they stop his half pay. I have had 4 silver from you each time and been glad of it, it has kept my stove in.
 
 This year I've done it another way. I have laid D in candle wax, with a bit of leaf over. At arm's length nobody could tell. It will come apart at one knock, quite loudly. Then you pick up the pieces, warm them on the lid of the stove, and push them together with your thumbs. I have put in a candle.
 
 It must never be fired now. The heat would go through the wax at once and he would lose the hand. I have thought about whether to put that in a letter to you or in one to him. I've never met him. I know how he hits things.
 
-There is no charge. I should like the box back.
+There is no charge.
 
 Orla Fenn
 
@@ -407,7 +407,7 @@ Mum has his water to pay for, so I would be glad of the ticket.
 
 *Total 98. Passed. She asked how she had got full marks for the last one. I said it was clearly put.*
 
-*Went up to Old Chimes the same night. I put my brace on the first in the line and asked who wound it last. It gave me Albert Hobday, which is correct. A true answer is to be wound. It was wound already.*
+*Went up to Old Chimes the same night. I put my brace on the first in the line and asked who wound it last. It gave me Albert Hobday, which is correct.*
 
 ### The Will of Bet Sculley
 **Object:** Two baker's bags slit open and pasted end to end, written in flour-dusted pencil by the baker to her speaking. Signed with a thumb pressed so hard that it has gone through. Salt has dried in the folds.
@@ -428,7 +428,7 @@ I, Bet Sculley, of the third kitchen down, being right in my mind and having no 
 
 He came down the last night of November, a gentleman, in somebody else's coat. He wanted the smallest that would live in a space nine inches by seven. I said, packed in ice and squeezed tight, it'd live, and it would take up the beat of whatever heart was next to it. He asked what if there wasn't one. I said lend it one to copy, then, and it'll keep that up for ninety watches. So he asked could he have a lend of mine.
 
-I put my wrist on the jar. It took four minutes. He had a good watch on him, I could hear it. And I'll say this, thirty years I've been wiping that tank, because there's nobody can look at a fish without they lean in and fog the glass. He'd his face right down to it. I had nothing to wipe.
+I put my wrist on the jar. It took four minutes. He had a good watch on him, I could hear it. And I'll say this, all my life I've been wiping that tank, because there's nobody can look at a fish without they lean in and fog the glass. He'd his face right down to it. I had nothing to wipe.
 
 It was all in single coppers. He said people will give you one, for carrying.
 

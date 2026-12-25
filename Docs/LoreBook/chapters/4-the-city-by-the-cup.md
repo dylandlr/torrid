@@ -151,7 +151,7 @@ Should you meet another Leonard Askew, he is also ours, and we apologise. He has
 
 **7.** 2 paid. Found widow and girl asleep on the shelf under, 1141. They have given up their room, it was 10 a week. Told her 1141 is 2. She said that is for the dead, it says so in the front. Looked. It does.
 
-**8.** 2 for him. Nothing for them, there being no rate. Frost on the back wall at that end. There never used to be.
+**8.** 2 for him. Nothing for them. Frost on the back wall at that end. There never used to be.
 
 **9.** 2 for him. She asked could they have his blanket. It is their blanket.
 
@@ -329,7 +329,7 @@ Former tenants now in safety. The first street in Vey so favoured. By degrees fr
 
 **GLASS HILL.** Bottle works. The woman who does the sand baths leaned in and scrubbed his face and hands for nothing.
 
-**KETTLE MILE.** Butcher offered a hook in his cellar, 10 coppers a week. That is what a live man pays upstairs.
+**KETTLE MILE.** Butcher offered a hook in his cellar, 10 coppers a week.
 
 **COLD FOUNDRY.** Shut. A man with blue hands came to the gate and told me there was nobody there.
 
@@ -349,7 +349,7 @@ Former tenants now in safety. The first street in Vey so favoured. By degrees fr
 
 **SECOND NIGHT.** Same stops. Charged him 2 coppers.
 
-**THIRD NIGHT.** Same. He is keeping well, it is a dry city. The regulars say good evening to him.
+**THIRD NIGHT.** Same. No smell, it is a dry city. The regulars say good evening to him.
 
 **FOURTH NIGHT.** Inspector rode with us from Kettle Mile. Tickets all in order.
 
@@ -382,7 +382,7 @@ I went to the gap with the others. I ought to put that in. The cloud had gone da
 
 Mr. Sleath had his face to the wall the whole time. He was shouting at us not to look. I made it a minute and a half.
 
-He has told them it was their own fault and they quite see that. No offence disclosed. Rain is not a bird.
+He has told them it was their own fault and they quite see that. No offence disclosed.
 
 I ask to be kept on this duty.
 
@@ -411,11 +411,11 @@ Last Sunday it came home empty.
 
 It had got as far as the seat beside the door, which is free. Some of you saw him. He took it in both hands, as we teach, tipped it right up, and drank it to the bottom. The lady next to him was waiting with her hand out. He gave it to her.
 
-I went down. Was I angry? I was not. I asked if he knew what he had done, and he inquired if it was every Sunday or only this one. I asked his name. He stood up, put his arms by his sides and said, "Ostrey, J., present." He added that his mother was just outside. The verger looked, and she was not.
+I went down. I was not angry. I asked if he knew what he had done, and he inquired if it was every Sunday or only this one. I asked his name. He stood up, put his arms by his sides and said, "Ostrey, J., present." He added that his mother was just outside. The verger looked, and she was not.
 
 He had no cup of his own. What is one to do? The registry cannot look into a child who is not entered. I wrote a note to a gentleman who takes an interest. The boy slept in the vestry. There were nine biscuits in the tin that night, and in the morning he told me that there had been four. He was in some anxiety about the tide, and the verger very sensibly locked the door.
 
-The gentleman came on Monday, and had thought to bring a cup with him. He carries them in a fitted case, eleven loops by four, a good many of them filled. The boy's own name was to go on it. He spelt it out for the gentleman twice, and asked whether Miss Sayle at his school could be told. Have I heard since? I have not, and I take that for good news.
+The gentleman came on Monday, and had thought to bring a cup with him. He carries them in a fitted case, eleven loops by four, a good many of them filled. The boy's own name was to go on it. He spelt it out for the gentleman twice, and asked whether Miss Sayle at his school could be told. I have not heard since, and I take that for good news.
 
 Three of you have written to say that he might have been given another. Would those friends count the pews? If everyone thirsty were to drink, the cup would never get past the second row.
 
@@ -453,8 +453,6 @@ The 8 coppers were for Mr. Hurrell, who was stout.
 **Questions.** Miss Harker said that she had walked behind the cart, not liking Harold to go by himself. It should have kept along the harbour to Ten Rings. It went up Bell Street and in at a door beside the clock, and she sat across the road until it was light. She said there is nothing down there but the city's tank, with the last of the rain in it, and that is sealed. She asked what he wanted with a tank.
 
 The Treasurer said that we could hardly ask a man his business when he was not charging for it.
-
-Cake was then taken.
 
 ### Register
 **Object:** The inside of a cupboard door, deal, painted green, written on in school chalk between three and four feet from the floor. The lines are ruled. It had been given a single coat of cream distemper, which somebody has washed back with very little water, working from the top. There are bright blue thumbprints all the way down one edge.

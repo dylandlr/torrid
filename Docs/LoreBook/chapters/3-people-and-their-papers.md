@@ -96,8 +96,6 @@ Paid.
 
 43 what
 
-*Mr. Tull, please do not write in the book.*
-
 ### Certificate of Drowning No. 31
 **Object:** Heavy cream certificate with an engraved border of rope, the blanks filled in brown ink in an exact, tired hand. It has been posted back wrapped in bread paper. Pencil, shown here in italics, goes in and out between the printed lines. A black stamp covers the lower third.
 **From:** Signed by Iona, roll clerk at the ferry landing. Returned with corrections by Berrin Linn, Linn Lane, to the Relief Tribunal, Salt Court. Seventeen years before the sale, ten days after the ferry was lost.
@@ -125,7 +123,7 @@ Paid.
 
 *Mrs B Linn*
 
-**RELIEF TRIBUNAL. RULING.** On the claimant's own evidence the deceased was living on the ninth day after his death. Pension refused, she being no widow. Certificate to stand, there being no form for its return. Purse admitted to be in his possession. Pass to Thefts.
+**RELIEF TRIBUNAL. RULING.** On the claimant's own evidence the deceased was living on the ninth day after his death. Pension refused, she being no widow. Certificate to stand. Purse admitted to be in his possession. Pass to Thefts.
 
 One copy to the Orchard Office, which has asked for something to read aloud.
 
@@ -348,7 +346,7 @@ Slips are used this year because show of hands led to words.
 
 STAY. Our Jen's three are fed on it. The young ones can have a vote the day they've somebody to feed
 
-GO. Four minutes on the treads in every quarter of an hour for sixteen years. I have walked to the hills and back and never got further than the stove
+GO. Sixteen years on them treads and I have not got further than the stove
 
 Stay. Same as Arthur. *Win*
 
@@ -411,7 +409,7 @@ I'm not Walter. Walter was tread nine and I'm tread nine after him. He died seve
 
 I got the bunk and his nightshirt cut down and there were sixty-one letters in the mattress. He couldn't post them because he's drowned. I was ten and I couldn't read. Odo Linn does a class after the six o'clock and there wasn't a book, so we used those. The first word I ever read was Dilys. For a good while I thought it was the word for a letter.
 
-So I know you quite well. I know about the roof and his brother. I know what you said on the stairs the last morning. He wrote you an answer to it eleven times and they're all different. The shortest is, You were right about the hat.
+So I know you quite well. I know about the roof and his brother. I know what you said on the stairs the last morning. He wrote you an answer to it thirteen times and they're all different. The shortest is, You were right about the hat.
 
 Your four coppers stopped that February, and they'll have said it had lapsed. I expect you thought you'd filled something in wrong. The date on that paper is the day he died. It's the only true thing they sent you and I don't suppose they mentioned it.
 
