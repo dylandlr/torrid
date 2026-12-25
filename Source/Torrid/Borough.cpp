@@ -129,7 +129,7 @@ struct FBrick
     TArray<V> Fans;
     TArray<FShopCounter> Counters;
     int StockStart=-1,StockEnd=0,StockFaces=0;
-    // With -OwnStock, the mesh that holds only the shelves. It is one of the Pieces.
+    // The mesh that holds only the shelves, unless -NoOwnStock is given. It is one of the Pieces.
     UProceduralMeshComponent* Stock=nullptr;
     TArray<FCopperFixture> Copper;
     TArray<FCarillon> Bells;
@@ -1199,12 +1199,12 @@ struct FRun
         int Total=0;
         // -BlocksPerFrame=1..8 is for speed runs (Tools/OakumMotion/PlaySpeed.py). Blocks within 120 m are never put off.
         static const int Most=[]{int N=2;FParse::Value(FCommandLine::Get(),TEXT("BlocksPerFrame="),N);return FMath::Clamp(N,1,8);}();
-        static const bool Spread=FParse::Param(FCommandLine::Get(),TEXT("SpreadBlocks"));
+        static const bool Spread=!FParse::Param(FCommandLine::Get(),TEXT("NoSpreadBlocks"));
         static const bool Timed=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
         const double Began=Timed?FPlatformTime::Seconds():0.;
         for(auto& R:Requests)
         {
-            // -SpreadBlocks: a detailed block still over 120 m away replaces its plainer self over several frames.
+            // A detailed block still over 120 m away replaces its plainer self over several frames. -NoSpreadBlocks builds it in one.
             if(Spread && !Instant)
             {
                 if(HalfBuilt && HalfBuilt->Which==R.Value)continue;

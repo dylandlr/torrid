@@ -1,8 +1,8 @@
 """Speed and stability of Play Torrid as it starts now against the same launch with the new Oakum outfit.
 
 python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum,oakum,now] [--check]
-A run may add one trial setting. now+spread builds each detailed block that is over 120 m away in steps, one a frame;
-now+stock keeps shop shelves in a mesh of their own; now+spread+stock does both; +shots takes pictures on the route into the run's Game folder and is not a timing; now+one builds one city block a frame instead of two. Compare now,now+spread,now+spread,now.
+A run may add one trial setting. now+nospread builds each detailed city block in one frame instead of in steps;
+now+nostock puts shop shelves back in the block's own mesh; now+nospread+nostock does both, as the game did before; +shots takes pictures on the route into the run's Game folder and is not a timing; now+one builds one city block a frame instead of two. Compare now,now+nospread,now+nospread,now.
 Each run opens on the title page, enters the city with M and walks the same 60 second route (Source/Torrid/PlaySpeed.inl)
 at 1600x900, without captures or sound. Only the outfit's options differ. After the timed part it leaves the city, enters it
 again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
@@ -14,7 +14,7 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-TRIALS={'one':['-BlocksPerFrame=1'],'spread':['-SpreadBlocks'],'stock':['-OwnStock'],'shots':['-PlaySpeedShots']}
+TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'shots':['-PlaySpeedShots']}
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]
@@ -77,7 +77,7 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +spread, +stock, +shots or +one if wanted, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +shots or +one if wanted, separated by commas')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
     for n in names:

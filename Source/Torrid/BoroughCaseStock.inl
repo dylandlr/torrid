@@ -285,8 +285,8 @@ static void VeyRestock(FBrick& Block,ATidePawn* Pawn,V Eye)
     }
     if(!Dirty)return;
     // Changing one section makes the engine copy the whole mesh again, which for a detailed block means a long frame.
-    // -OwnStock keeps the shelves in a small mesh of their own.
-    static const bool OwnStock=FParse::Param(FCommandLine::Get(),TEXT("OwnStock"));
+    // So the shelves have a small mesh of their own. -NoOwnStock puts them back in the block.
+    static const bool OwnStock=!FParse::Param(FCommandLine::Get(),TEXT("NoOwnStock"));
     if(OwnStock && !Block.Stock)
     {
         auto* Shelves=NewObject<UProceduralMeshComponent>(Pawn);
