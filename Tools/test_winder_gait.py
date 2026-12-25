@@ -11,6 +11,8 @@ jump=np.abs(np.diff(np.vstack([o,o[:1]]),axis=0)).max(0)
 assert jump[[0,1,2,3,4,5,6,7]].max()<1.2,('the trunk or an arm jumps',jump.round(2))
 for i in(9,11):assert o[:,i].min()==0 and o[:,i].max()==1 and o[:,i+1].min()==0
 for a in(0,.5):assert f(a,112.5)[10]==0 and f(a,112.5)[12]==0,'a foot is in the air as the other strikes'
+side=o[:,1]+55*np.sin(np.radians(o[:,5]));quick=np.abs(np.diff(np.r_[side,side[:1]])).max()*960*1.12/.945
+assert quick<60,('the head is thrown to the side, cm/s',quick)   # 416 when the weight went over on a trip
 half=len(A)//2;m=np.array([1,-1,1,1,-1,-1])
 assert np.abs(o[:half,:6]*m-o[half:,:6]).max()<1e-9 and np.abs(o[:half,6]-o[half:,7]).max()<1e-9,'the left step is not the mirror of the right'
 for v in(.9,1.12,1.3):

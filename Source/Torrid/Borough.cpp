@@ -10,7 +10,13 @@
 #include "RenderTimer.h"
 #include "DynamicRHI.h"
 #include "HAL/PlatformMemory.h"
+// Speed runs only, see PlaySpeed.inl.
+extern bool GPlaySpeedFixed;
+extern TArray<FVector> GPlaySpeedSteps;
+extern int32 GPlaySpeedBurst;
+extern bool GPlaySpeedReturn;
 #endif
+#include "UObject/StrongObjectPtr.h"
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
@@ -20,6 +26,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "TideAudio.h"
 #include "TidePhysics.h"
+#include "WinderGait.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -124,11 +131,15 @@ struct FBrick
     TArray<V> Fans;
     TArray<FShopCounter> Counters;
     int StockStart=-1,StockEnd=0,StockFaces=0;
+    // The mesh that holds only the shelves, unless -NoOwnStock is given. It is one of the Pieces.
+    UProceduralMeshComponent* Stock=nullptr;
     TArray<FCopperFixture> Copper;
     TArray<FCarillon> Bells;
     int LOD=-1;
     V Site=V::ZeroVector;
     UProceduralMeshComponent* Mesh=nullptr;
+    // A block built over several frames is several meshes. The others hang from Mesh.
+    TArray<UProceduralMeshComponent*> Pieces;
     TArray<UStaticMeshComponent*> Exhibits;
     TSharedPtr<FStormRig> Storm;
     TArray<UPointLightComponent*> BounceLights;
@@ -147,6 +158,8 @@ struct FBrick
         Exhibits.Reset();
         for(auto* Fill:BounceLights)Fill->DestroyComponent();
         BounceLights.Reset();
+        for(auto* Piece:Pieces){Piece->ClearAllMeshSections();Piece->DestroyComponent();}
+        Pieces.Reset();Stock=nullptr;
         if(Mesh){Mesh->ClearAllMeshSections();Mesh->DestroyComponent();Mesh=nullptr;}
     }
     TArray<FObstacle> Solid;
@@ -176,6 +189,12 @@ struct FPen
     V Base=V::ZeroVector,XAxis=V(1,0);
     double Alt=0;
     bool Contour=false;
+    // Speed runs only: when Finish had its mesh sections, its registered mesh, and everything else.
+    double Clocked[3]={};
+    // How far Finish has got. Only a block built over several frames stops part way.
+    UProceduralMeshComponent* Raw=nullptr;
+    int NextSkin=0,NextIndex=0,NextLamp=0,NextExhibit=0;
+    bool Placed=false;
     explicit FPen(FBrick& Bld):BlockData(Bld){}
     void Basis(V A,V U,double H=0,bool Follow=false){Base=A;XAxis=U;Alt=H;Contour=Follow;}
     V Map(V A)const{return Base+XAxis*A.X+Left(XAxis)*A.Y;}
@@ -264,19 +283,59 @@ struct FPen
         Z U=(End-A).GetSafeNormal(),R=Z::CrossProduct(U,FMath::Abs(U.Z)<.95?Z::UpVector:Z::ForwardVector).GetSafeNormal();
         Prism((End+A)*.5,R*(W*.5),Z::CrossProduct(U,R)*(W*.5),(End-A)*.5,RGB,Style,Glow);
     }
-    void Finish(ATidePawn* Pawn,V Shift)
+    // Copies whole triangles from index From on, up to Room points, and returns the index after the last one.
+    static int Cut(const FBatch& Whole,int From,int Room,FBatch& Out)
     {
-        auto* G=NewObject<UProceduralMeshComponent>(Pawn);
-        G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        G->SetCanEverAffectNavigation(false);
-        G->SetCastShadow(BlockData.LOD>=1);
-        G->SetupAttachment(Pawn->GetRootComponent());
-        G->SetRelativeLocation(Anchor+Z((BlockData.Site-Shift)*100.,0));
-        int Section=0;
-        for(int I=0;I<UE_ARRAY_COUNT(B);I++)if(B[I].Points.Num())
+        TArray<int32> Moved;
+        Moved.Init(INDEX_NONE,Whole.Points.Num());
+        for(;From<Whole.Indices.Num() && Out.Points.Num()+3<=Room;From+=3)for(int K=0;K<3;K++)
         {
+            const int32 Old=Whole.Indices[From+K];
+            if(Moved[Old]==INDEX_NONE)
+            {
+                Moved[Old]=Out.Points.Add(Whole.Points[Old]);
+                Out.Normals.Add(Whole.Normals[Old]);Out.UV.Add(Whole.UV[Old]);
+                Out.Surface.Add(Whole.Surface[Old]);Out.Light.Add(Whole.Light[Old]);
+                Out.Colors.Add(Whole.Colors[Old]);Out.Tangents.Add(Whole.Tangents[Old]);
+            }
+            Out.Indices.Add(Moved[Old]);
+        }
+        return From;
+    }
+    // Bit by bit, each call does one share of the work and returns false until the block is complete.
+    // The shares are counts, not milliseconds, so a film with a fixed time step repeats exactly.
+    // Registering a mesh copies all its points, so each share of points is a mesh of its own.
+    // They stay out of sight behind a one centimetre draw distance until the last one is in.
+    bool Finish(ATidePawn* Pawn,V Shift,bool BitByBit=false)
+    {
+        static constexpr int PiecePoints=40000;
+        auto PassEmpty=[&]{while(NextSkin<UE_ARRAY_COUNT(B) && !B[NextSkin].Indices.Num())NextSkin++;};
+        if(BitByBit)PassEmpty();
+        auto* G=Raw;
+        const bool Building=!Raw || (BitByBit && NextSkin<UE_ARRAY_COUNT(B));
+        if(Building)
+        {
+            G=NewObject<UProceduralMeshComponent>(Pawn);
+            G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            G->SetCanEverAffectNavigation(false);
+            G->SetCastShadow(BlockData.LOD>=1);
+            if(Raw){G->SetupAttachment(Raw);BlockData.Pieces.Add(G);}
+            else
+            {
+                Raw=G;
+                G->SetupAttachment(Pawn->GetRootComponent());
+                G->SetRelativeLocation(Anchor+Z((BlockData.Site-Shift)*100.,0));
+            }
+            if(BitByBit)G->SetCullDistance(1.f);
+        }
+        int Section=0,Spent=0;
+        for(;NextSkin<UE_ARRAY_COUNT(B);NextSkin++)if(B[NextSkin].Points.Num())
+        {
+            const int I=NextSkin;
             auto& Part=B[I];
-            BlockData.Count+=Part.Indices.Num()/3;
+            // A sliver at the end of a piece is not worth a section of its own.
+            if(BitByBit && Spent>PiecePoints*4/5)break;
+            if(!NextIndex)BlockData.Count+=Part.Indices.Num()/3;
             // Only the cooperative needs the printed glaze. Keep the regional
             // finish table unchanged for the other blocks and shop interiors.
             UMaterialInterface* FinishMaterial=nullptr;
@@ -326,12 +385,44 @@ struct FPen
             }
             else FinishMaterial=Pawn->BoroughMaterials[I];
             G->SetMaterial(Section,FinishMaterial);
+            if(BitByBit)
+            {
+                FBatch Bit;
+                NextIndex=Cut(Part,NextIndex,PiecePoints-Spent,Bit);
+                Spent+=Bit.Points.Num();
+                G->CreateMeshSection(Section++,Bit.Points,Bit.Indices,Bit.Normals,Bit.UV,Bit.Surface,Bit.Light,{},Bit.Colors,Bit.Tangents,false);
+                if(NextIndex<Part.Indices.Num())break;
+                NextIndex=0;
+                continue;
+            }
             G->CreateMeshSection(Section++,Part.Points,Part.Indices,Part.Normals,Part.UV,Part.Surface,Part.Light,{},Part.Colors,Part.Tangents,false);
         }
-        G->RegisterComponent();
-        BlockData.Mesh=G;
-        for(const Z& At:BlockData.Lanterns)
+        // The storm rig reads every exhibit, so a block that has one gets all its parts in one frame.
+        const bool Share=BitByBit && !BlockData.Storm;
+        if(!Placed)
         {
+            Clocked[0]=FPlatformTime::Seconds();
+            if(Building)G->RegisterComponent();
+            Clocked[1]=FPlatformTime::Seconds();
+            if(BitByBit)
+            {
+                if(Building)return false;
+                // The world may have been shifted since the first piece. A far limit, not zero: zero could mean never drawn.
+                G->SetRelativeLocation(Anchor+Z((BlockData.Site-Shift)*100.,0));
+                G->SetCullDistance(1.e7f);
+                for(auto* Piece:BlockData.Pieces)Piece->SetCullDistance(1.e7f);
+            }
+            BlockData.Mesh=G;
+            Placed=true;
+            // Everything that walks the blocks expects a copper device to be mounted already.
+            if(BitByBit)for(auto& Device:BlockData.Copper)Device.Mount(Pawn,G);
+            if(Share)return false;
+        }
+        int Pieces=0;
+        for(;NextLamp<BlockData.Lanterns.Num();NextLamp++)
+        {
+            if(Share && Pieces++>=6)return false;
+            const Z At=BlockData.Lanterns[NextLamp];
             auto* Lamp=NewObject<UPointLightComponent>(Pawn);
             Lamp->SetupAttachment(G);Lamp->SetRelativeLocation(At*100.);
             Lamp->SetIntensityUnits(ELightUnits::Candelas);
@@ -342,8 +433,10 @@ struct FPen
         }
         // Keep authored UVs and the tangent basis in the static mesh. Parent each
         // display to its streamed block so rebasing and shop visibility agree.
-        for(const FExhibit& E:Exhibits)
+        for(;NextExhibit<Exhibits.Num();NextExhibit++)
         {
+            if(Share && Pieces++>=6)return false;
+            const FExhibit& E=Exhibits[NextExhibit];
             auto* C=NewObject<UStaticMeshComponent>(Pawn);
             C->SetMobility(EComponentMobility::Movable);
             C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -382,8 +475,10 @@ struct FPen
             BlockData.Count+=E.Asset->GetNumTriangles(0);
             UE_LOG(LogTemp,Display,TEXT("TORRID NATIVE %s %d triangles %s"),*E.Asset->GetName(),E.Asset->GetNumTriangles(0),*GetNameSafe(C->GetMaterial(0)));
         }
-        for(auto& Device:BlockData.Copper)Device.Mount(Pawn,G);
+        if(!BitByBit)for(auto& Device:BlockData.Copper)Device.Mount(Pawn,G);
         if(BlockData.Storm)BlockData.Storm->Mount(Pawn,G,BlockData.Exhibits);
+        Clocked[2]=FPlatformTime::Seconds();
+        return true;
     }
 };
 
@@ -637,7 +732,8 @@ static bool HasTram(int I,int J);
 #include "AshDry.inl"
 #include "ReedFloor.inl"
 #endif
-static void BuildBlock(FPen& P,int I,int J)
+// Everything but the houses. False when the block has none and is already complete.
+static bool BuildGround(FPen& P,int I,int J)
 {
     FBrick& Block=P.BlockData;
     V Site=Block.Site;
@@ -646,14 +742,14 @@ static void BuildBlock(FPen& P,int I,int J)
     auto Plan=Footprint(R,true);
     Block.Edge=Footprint(R,false);
     int Tier=Block.LOD;
-    if(Plan.Num()<3)return;
+    if(Plan.Num()<3)return false;
     if(Outwash(Site))
     {
         SaltRoad(P,Salt,I,J);
 #if !UE_BUILD_SHIPPING
         if(Tier==2 && AshVisit())AshDry(P,I,J);
 #endif
-        return;
+        return false;
     }
     bool Green=Salt%27==0;
 #if !UE_BUILD_SHIPPING
@@ -802,8 +898,16 @@ static void BuildBlock(FPen& P,int I,int J)
         if(Radius>=7.)CourtLife(P,Salt,Tier,Radius);
     }
     MeterHall(P,R,I,J,Salt);
-    for(auto& Lot:Block.Lots)
+    return true;
+}
+// Builds up to Most houses from Next on. True when the block's shape is complete.
+static bool BuildLots(FPen& P,int I,int J,int& Next,int Most)
+{
+    FBrick& Block=P.BlockData;
+    const int Tier=Block.LOD;
+    for(int Stop=FMath::Min(Block.Lots.Num(),Next+Most);Next<Stop;Next++)
     {
+        auto& Lot=Block.Lots[Next];
 #if !UE_BUILD_SHIPPING
         if(Lot.Arcade>=4){ReedHouse(P,Lot,Tier);continue;}
         if(Lot.Arcade){AshBuilding(P,Lot,Tier);continue;}
@@ -812,10 +916,34 @@ static void BuildBlock(FPen& P,int I,int J)
         if(Tier>=1)P.Box(0,Lot.Depth*.5,-1.045,Lot.Width,Lot.Depth,2.11,0x545050,7);
         Facade(P,Lot,Tier);
     }
+    if(Next<Block.Lots.Num())return false;
 #if !UE_BUILD_SHIPPING
     if(Tier==2 && AshVisit())AshCivic(P,I,J);
 #endif
+    return true;
 }
+static void BuildBlock(FPen& P,int I,int J)
+{
+    int Next=0;
+    if(BuildGround(P,I,J))BuildLots(P,I,J,Next,P.BlockData.Lots.Num());
+}
+// A detailed block on its way in, a share of it each frame. The block it replaces stays up until the new one can stand.
+struct FHalfBuilt
+{
+    FIntPoint Which;
+    V Site;
+    FBrick Brick;
+    FPen Pen{Brick};
+    int Stage=0,NextLot=0,HeldExhibits=0,HeldCopper=0;
+    // The pen and its bricks hold plain pointers, which memory clean-ups between frames do not see.
+    TArray<TStrongObjectPtr<UObject>> Held;
+    void Hold()
+    {
+        if(Pen.Placed)return;
+        for(;HeldExhibits<Pen.Exhibits.Num();HeldExhibits++)Held.Emplace(Pen.Exhibits[HeldExhibits].Asset);
+        for(;HeldCopper<Brick.Copper.Num();HeldCopper++)Held.Emplace(Brick.Copper[HeldCopper].Asset);
+    }
+};
 static const TCHAR* Use(int I)
 {
     static const TCHAR* Names[]={TEXT("Apartments"),TEXT("Arcade"),TEXT("Works"),TEXT("Offices"),TEXT("Infirmary"),TEXT("Playhouse"),TEXT("Market"),TEXT("Hotel")};
@@ -992,8 +1120,87 @@ struct FRun
         }
         return true;
     }
+    TUniquePtr<FHalfBuilt> HalfBuilt;
+    void DropHalfBuilt()
+    {
+        if(!HalfBuilt->Pen.Placed)
+        {
+            HalfBuilt->Brick.Mesh=HalfBuilt->Pen.Raw;
+            HalfBuilt->Brick.Retire();
+        }
+        HalfBuilt.Reset();
+    }
+    // One share of the block on its way in, or all that is left of it once it is near or AtOnce.
+    void CarryOn(bool AtOnce)
+    {
+        if(!HalfBuilt)return;
+        auto& W=*HalfBuilt;
+        auto* Live=Blocks.Find(W.Which);
+        if(!Live || (W.Pen.Placed?Live->Mesh!=W.Pen.Raw:AtOnce)){DropHalfBuilt();return;}
+        const bool Rest=AtOnce || (W.Site-Here).Size()<=120;
+        static const bool Clocks=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
+        bool Done=false;
+        do
+        {
+            const double Start=Clocks?FPlatformTime::Seconds():0.;
+            int Phase=W.Stage;
+            if(W.Stage==0)W.Stage=BuildGround(W.Pen,W.Which.X,W.Which.Y)?1:2;
+            else if(W.Stage==1){if(BuildLots(W.Pen,W.Which.X,W.Which.Y,W.NextLot,2))W.Stage=2;}
+            else if(!W.Pen.Placed)
+            {
+                Done=W.Pen.Finish(Pawn,Shift,true);
+                if(W.Pen.Placed)
+                {
+                    Phase=3;
+                    Swap(*Live,W.Brick);
+                    W.Brick.Retire();
+                    ++Generated;
+#if !UE_BUILD_SHIPPING
+                    if(Clocks)GPlaySpeedBurst=8;
+#endif
+                }
+            }
+            else
+            {
+                // The pen writes to W.Brick, so lend it the block that is standing.
+                Phase=4;
+                Swap(*Live,W.Brick);
+                Done=W.Pen.Finish(Pawn,Shift,true);
+                Swap(*Live,W.Brick);
+            }
+            W.Hold();
+            if(Clocks)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED spread %d %d step %d ms %.2f"),W.Which.X,W.Which.Y,Phase,(FPlatformTime::Seconds()-Start)*1000.);
+        }
+        while(Rest && !Done);
+        if(Done)HalfBuilt.Reset();
+    }
+#if !UE_BUILD_SHIPPING
+    // Speed runs: once a second, the shelves the player could see up close. They turn full within 28 m and are looked at
+    // again after every 4 m of walking, so none may still be plain within 24 m.
+    void ShelfCheck()
+    {
+        static const bool Clocks=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
+        static double Next=0.;
+        const double Now=FPlatformTime::Seconds();
+        if(!Clocks || Now<Next)return;
+        Next=Now+1.;
+        double Plain=1.e9,Full=1.e9;
+        int Count=0;
+        for(const auto& Pair:Blocks)for(const auto& Shelf:Pair.Value.Counters)
+        {
+            const double Away=(Shelf.Origin+Shelf.Axis*Shelf.X-Here).Size();
+            if(Shelf.Close){Full=FMath::Min(Full,Away);++Count;}
+            else Plain=FMath::Min(Plain,Away);
+        }
+        UE_LOG(LogTemp,Display,TEXT("PLAYSPEED shelves clock %.3f full %d nearest full %.1f nearest plain %.1f"),Now,Count,FMath::Min(Full,9999.),FMath::Min(Plain,9999.));
+    }
+#endif
     void Stream(bool Instant)
     {
+        CarryOn(Instant);
+#if !UE_BUILD_SHIPPING
+        ShelfCheck();
+#endif
         if(!Instant && (Last-Here).SizeSquared()<16)return;
         if(Instant || (Here-Shift).Size()>126.)
         {
@@ -1016,18 +1223,46 @@ struct FRun
         }
         Requests.Sort([](const auto& A,const auto& B){return A.Key<B.Key;});
         int Total=0;
+        // -BlocksPerFrame=1..8 is for speed runs (Tools/OakumMotion/PlaySpeed.py). Blocks within 120 m are never put off.
+        static const int Most=[]{int N=2;FParse::Value(FCommandLine::Get(),TEXT("BlocksPerFrame="),N);return FMath::Clamp(N,1,8);}();
+        static const bool Spread=!FParse::Param(FCommandLine::Get(),TEXT("NoSpreadBlocks"));
+        static const bool Timed=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
+        const double Began=Timed?FPlatformTime::Seconds():0.;
         for(auto& R:Requests)
         {
-            if(!Instant && Total>=2 && R.Key>120)break;
+            // A detailed block still over 120 m away replaces its plainer self over several frames. -NoSpreadBlocks builds it in one.
+            if(Spread && !Instant)
+            {
+                if(HalfBuilt && HalfBuilt->Which==R.Value)continue;
+                if(R.Key>120 && R.Key<155 && Blocks.Contains(R.Value))
+                {
+                    if(!HalfBuilt)
+                    {
+                        HalfBuilt=MakeUnique<FHalfBuilt>();
+                        HalfBuilt->Which=R.Value;
+                        HalfBuilt->Site=HalfBuilt->Brick.Site=Survey(R.Value.X,R.Value.Y);
+                        HalfBuilt->Brick.LOD=2;
+                    }
+                    continue;
+                }
+            }
+            if(!Instant && Total>=Most && R.Key>120)break;
+            const double Before=Timed?FPlatformTime::Seconds():0.;
             FBrick& B=Blocks.FindOrAdd(R.Value);
             B.Retire();
             B=FBrick();B.LOD=R.Key<155?2:R.Key<345?1:0;
             B.Site=Survey(R.Value.X,R.Value.Y);
             FPen Pen(B);
+            const double Fresh=Timed?FPlatformTime::Seconds():0.;
             BuildBlock(Pen,R.Value.X,R.Value.Y);
+            const double Drawn=Timed?FPlatformTime::Seconds():0.;
             Pen.Finish(Pawn,Shift);
             ++Generated;++Total;
+            if(Timed && !Instant)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED block %d %d lod %d away %.0f triangles %d ms %.2f retire %.2f shape %.2f sections %.2f register %.2f parts %.2f lights %d exhibits %d"),
+                R.Value.X,R.Value.Y,B.LOD,R.Key,B.Count,(FPlatformTime::Seconds()-Before)*1000.,(Fresh-Before)*1000.,(Drawn-Fresh)*1000.,
+                (Pen.Clocked[0]-Drawn)*1000.,(Pen.Clocked[1]-Pen.Clocked[0])*1000.,(Pen.Clocked[2]-Pen.Clocked[1])*1000.,B.BounceLights.Num(),B.Exhibits.Num());
         }
+        if(Timed && !Instant && Total)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED blocks %d of %d ms %.2f"),Total,Requests.Num(),(FPlatformTime::Seconds()-Began)*1000.);
         for(auto It=Blocks.CreateIterator();It;++It)
         {
             if((It.Value().Site-Here).SizeSquared()>658.*658.)
@@ -1400,7 +1635,7 @@ struct FRun
         Coach.Settle(Dt,Wheel,Throttle,Brake);
         Ground=Height(Here);Stream(false);
     }
-    void Step(V Delta)
+    void Step(V Delta,bool Load=true)
     {
         V& Point=Floor<0?Here:In;
         int Count=FMath::Max(1,FMath::CeilToInt(Delta.Size()/.12));
@@ -1418,7 +1653,7 @@ struct FRun
             }
             Walk+=(Point-Start).Size();
         }
-        if(Floor<0)Stream(false);
+        if(Load && Floor<0)Stream(false);
     }
     bool Under()const{return Floor>=101 && Floor<=104;}
     FString ClueFlag(int Level)const{return FString::Printf(TEXT("drainfile%d"),Level-100);}

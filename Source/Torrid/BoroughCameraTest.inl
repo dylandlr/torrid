@@ -460,6 +460,7 @@
         struct FCut{int Frames;double Bearing,Range,Eye,Aim,Fov,Left;int Group;};
         static constexpr FCut Cuts[]={{118,34.,1.9,1.5,1.3,50.,2.6,3},{150,150.,1.25,1.58,1.27,50.,0.,0},{146,24.,.86,1.6,1.54,40.,0.,0},
                                       {112,-26.,.8,1.58,1.53,40.,1.,1},{72,30.,.95,1.2,1.17,42.,3.4,1}};
+        constexpr double Eyes=WinderGait::Body*(1.5093+.1154*WinderGait::Skull)/1.6247;   // the cuts were framed on the taller figure
         constexpr int Warm=8;
         auto Quit=[](){FPlatformMisc::RequestExit(false);};
         if(!FParse::Param(FCommandLine::Get(),TEXT("usefixedtimestep")) || !Pawn->bWinders)
@@ -514,8 +515,8 @@
         const V Cam=LensAt(Q,WinderYaw+LifeSide[LifeCut]+FMath::SmoothStep(0.,1.,FMath::Clamp(double(F)/C.Frames,0.,1.))*6.-3.,C.Range);
         const double Pavement=Height(Q)+.14;
         Here=Cam;Ground=Height(Here)+(OnWalk(Here)?.14:0.);Stream(false);
-        ReviewEye=Anchor+Z(Cam-Shift,Pavement+C.Eye)*100.;
-        ReviewAim=(Anchor+Z(Q-Shift,Pavement+C.Aim)*100.-ReviewEye).Rotation();
+        ReviewEye=Anchor+Z(Cam-Shift,Pavement+C.Eye*Eyes)*100.;
+        ReviewAim=(Anchor+Z(Q-Shift,Pavement+C.Aim*Eyes)*100.-ReviewEye).Rotation();
         ReviewFov=C.Fov;
         if(F<0)return;
         Pawn->WinderFrame=LifeFrame;

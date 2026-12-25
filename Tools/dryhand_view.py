@@ -8,7 +8,7 @@
 Poses come from winder_view.pose, the walk of the people in PoseCitizens; the Dryhands' own geared walk is in WinderGait.h.
 The skirt rule here is the one the game needs.
 """
-import argparse, math, sys
+import argparse, math, re, sys
 from pathlib import Path
 import bpy, numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
@@ -17,6 +17,10 @@ from winder_spring import spring
 from dryhand import BALL, HINGE, KEY_UP, SHEETS, STYLE
 
 ease = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
+
+
+GAIT = (Path(__file__).resolve().parent.parent/'Source/Torrid/WinderGait.h').read_text()
+BODY, SKULL, SHOE = (float(re.search(rf'\b{k}=([\d.]+)', GAIT)[1]) for k in ('Body', 'Skull', 'Shoe'))   # the game's own
 
 
 def skirt(v, n, right, left):
@@ -111,14 +115,17 @@ def stand(low, extra, mat, mats, i, at, yaw, phase, turns, now=3., tint=(1, 1, 1
     for k in p:
         if k in ('T', 'Skirt', 'Key', 'H', 'Job') or k[1:] in ('B', 'F', 'W'): p[k] = bend@p[k][0], hip+bend@(p[k][1]-hip)
     m, v = p['Key']; p['Key'] = m@W.rot(0, 0, face['key']), v
-    m, v = p['H']; m = m@W.rot(-face['nod'], 0, face['tilt']); p['H'] = m, v
+    m, v = p['H']; m = SKULL*m@W.rot(-face['nod'], 0, face['tilt']); p['H'] = m, v
+    for s in 'RL':
+        m, v = p[s+'A']; q = np.diag((SHOE, SHOE, 1.)); p[s+'A'] = m@q, v; p[s+'Toe'] = p[s+'Toe'][0]@q, v+m@np.array([12*SHOE, 0, -7.7])
+    m, v = p['H']
     q, o = about(*HINGE, JAW_OPEN*face['jaw']); p['Jaw'] = m@q@np.diag((1, .988, 1)), v+m@o
     q, o = about(BALL[0], BALL[2], LID_SHUT*face['lid']); p['Lid'] = m@q, v+m@o
     T = p['T'][0]; T = T/np.linalg.norm(T, axis=0)
     lean = []
     for s in 'RL': d = T.T@(p[s+'U'][0]@np.array([0, 0, -1.])); lean.append(math.atan2(d[0], -d[2]))
     def add(name, m, o, P, N, uv=None, rows=None, style=None, dye=None, fine=None):
-        P = (P@m.T+o)@world.T; N = (N@np.linalg.inv(m))@world.T; N /= np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]
+        P = BODY*(P@m.T+o)@world.T; N = (N@np.linalg.inv(m))@world.T; N /= np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]
         me = bpy.data.meshes.new(name); me.from_pydata((P@W.SWAP*.01+np.array([*at, 0])).tolist(), [], np.arange(len(P)).reshape(-1, 3).tolist())
         me.polygons.foreach_set('use_smooth', np.ones(len(P)//3, bool))
         if uv is not None:
