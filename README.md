@@ -91,6 +91,7 @@ Choose a trade, enter the Exchange and press **C** or **D-pad left** while walki
 | Open the island chart | J | Y |
 | Cycle island contacts | R | D-pad right |
 | Start a Brassworks trial upstairs | V | View |
+| Change Oakum’s headgear: brass helmet or the Blacktide mask (needs the mask’s files) | F4 | - |
 
 On Bell Street, open the map with **J** or **Y**, then press **Tab** or **Y** to open the directory. Pick Della with **S** or the D-pad and press **Enter** or **A**. Close the map with **J** or **B** to follow her to the hospital. Your route updates as she moves. Select her again to stop tracking, or use **R** or **D-pad right** for house records.
 

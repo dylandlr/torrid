@@ -5,6 +5,7 @@
 #include "PlayerBuild.inl"
 #include "PlayerExpression.inl"
 #include "OakumLeather.inl"
+#include "Headgear.inl"
 #include "WardenHair.inl"
 struct FRigger
 {
@@ -84,6 +85,7 @@ struct FRigger
                 for(int32 Lod=0;Lod<Hood->GetNumLODs();++Lod)Hood->ShowMaterialSection(I,0,Show,Lod);
         }
     }
+    FHeadgear Headgear;
     bool ClockWorn=false;
     // The collar band's UVs stretch its leather grain into streaks. The plugin's copy of that material spaces the grain by height.
     // -LegacyCollar keeps the original.
@@ -418,6 +420,7 @@ struct FRigger
                     }
                 UE_LOG(LogTemp,Display,TEXT("CLOCKHELMET %s"),ClockHelmet.IsValid()?TEXT("worn"):TEXT("requested but not loaded (skeleton mismatch or missing)"));
             }
+            if(ClockHelmet.IsValid()&&PlayerEdition()==TEXT("OakumLeather")){Headgear.Init(P,Base);Dress=Headgear.Fit();}
             // Off by default. Tools/ImportOuterBracer.ps1 makes the mesh; it goes over the sleeve, so nothing has to be hidden.
             if(FParse::Param(FCommandLine::Get(),TEXT("OuterBracer"))&&PlayerEdition()==TEXT("OakumLeather"))
             {
@@ -582,6 +585,7 @@ struct FRigger
             ClockHelmet->SetVisibility(Worn);ClockHelmet->SetCastShadow(Worn);
             if(Worn!=ClockWorn){ClockWorn=Worn;ClockShell(!Worn);}
         }
+        Headgear.Show(Full,Dress);
         if(Tailored&&Leather.Live)Locks.Show(Legs.Get(),Full&&Dress!=0);
         if(!World){Located=false;Move=0.;Run=0.;LastGesture=0;GestureWeight=0.;return 0.;}
         FVector D=P->RiggerOrigin-LastFoot;LastFoot=P->RiggerOrigin;D.Z=0;
@@ -743,6 +747,7 @@ struct FRigger
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);
         if(Tailored&&Leather.Live)Leather.Apply(Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get());
         if(Tailored&&Leather.Live)Locks.Pose(Legs.Get(),Rebase,Dt);
+        Headgear.Follow(Legs.Get());
     }
     void Proof(ATidePawn* P,APlayerController* PC,int Action)
     {

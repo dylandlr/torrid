@@ -144,17 +144,17 @@
     {
         PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
     }
-    // -ClockSet=walk, run, stand, body, turn, turnrun, eye or down: a continuous film, 30 pictures a second, instead of stills.
+    // -ClockSet=walk, run, stand, body, turn, turnrun, gear, eye or down: a continuous film, 30 pictures a second, instead of stills.
     // walk: his left side, front quarter and back, then a stop. run: the same at a run, then he slows to a walk and stops. stand: one full turn of the standing clip, then he sets off.
     // body: a short stand and the walk. turn: he walks and changes direction by key, 90 and 180 degrees, while the camera keeps its side.
-    // turnrun: the same, running.
+    // turnrun: the same, running. gear: his head from all sides while F4 changes helmet and mask; needs -NoTestKeys.
     // eye: first person, walking, running and stopping.
     // down: first person, looking as far down as the game allows, standing, walking and running. Tools/pace_film.py runs it and adds the sound.
     struct FPaceCut{int32 View;double Around;int32 Frames,Walk;}; // Walk: 0 stand, 1 walk, 2 run, 3 walk to the left, 4 to the right, 5 and 6 the same running
     TArray<FPaceCut> PaceCuts;
     TWeakObjectPtr<UPointLightComponent> PaceLamp; // -PaceLamp=11500: a lamp beside the camera, for judging cloth and hands. Not the game's light.
     int32 PaceTickNow=-120,PaceCutNow=0,PaceCutTick=0,PaceTotal=0;
-    bool PaceDown=false,PaceTurn=false;
+    bool PaceDown=false,PaceTurn=false,PaceGear=false;
     bool PaceFilm()
     {
         if(PaceCuts.Num())return true;
@@ -177,6 +177,12 @@
             PaceCuts={{2,-32,60,2},{2,-32,20,5},{2,-32,40,2},{2,-32,20,6},{2,-32,40,2},{2,-32,20,5},{2,-32,20,6},{2,-32,40,2},{2,-32,90,0}};
             PaceTurn=true;
         }
+        else if(Set==TEXT("gear"))
+        {
+            // F4 at the start of cuts 1 (mask on), 6 (helmet on) and 7 (mask on), then he walks with it.
+            PaceCuts={{2,30,60,0},{2,30,110,0},{2,90,60,0},{2,180,60,0},{2,-90,60,0},{2,0,60,0},{2,-30,120,0},{2,-30,100,0},{2,-32,120,1},{2,-32,60,0}};
+            PaceGear=true;
+        }
         else if(Set==TEXT("eye"))PaceCuts={{0,0,60,0},{0,0,360,1},{0,0,150,2},{0,0,90,0}};
         else if(Set==TEXT("down")){PaceCuts={{0,0,90,0},{0,0,240,1},{0,0,180,2},{0,0,90,0}};PaceDown=true;}
         return PaceCuts.Num()>0;
@@ -190,7 +196,7 @@
         }
         const bool Rolling=PaceTickNow>=0;
         const FPaceCut& Cut=PaceCuts[PaceCutNow];
-        Dress=0;P->RiggerView=Cut.View;Leather.ProofPose=false;
+        Dress=Headgear.Fit();P->RiggerView=Cut.View;Leather.ProofPose=false;
         P->HideWalkers(); // passers-by step in front of the camera
         const int32 Keys=Rolling?Cut.Walk:0;
         const auto Go=[](int32 K){return K==3||K==5?EKeys::A:K==4||K==6?EKeys::D:EKeys::W;};
@@ -199,15 +205,17 @@
         if(Keys>0&&(ClockKeys==0||Go(Keys)!=Go(ClockKeys)))ClockKey(PC,Go(Keys),true);
         if(Runs(Keys)!=Runs(ClockKeys))ClockKey(PC,EKeys::LeftShift,Runs(Keys));
         ClockKeys=Keys;
+        if(PaceGear&&Rolling&&(PaceCutNow==1||PaceCutNow==6||PaceCutNow==7)&&(PaceCutTick==0||PaceCutTick==2))ClockKey(PC,EKeys::F4,PaceCutTick==0);
         if(PaceDown&&PaceTickNow==-120)ClockKey(PC,EKeys::Down,true); // held: the view turns down and stops at its limit
         if(Cut.View==2)
         {
             // Aimed from the ground under him, so the camera doesn't bob with his head.
-            const FVector Aim=P->RiggerOrigin+FVector(0,0,94);
+            const FVector Aim=P->RiggerOrigin+FVector(0,0,PaceGear?158:94);
+            const double Tall=PaceGear?62.:216.;
             const double Way=PaceTurn?P->RiggerYaw:Heading;
             const FVector From=Aim+FRotator(4.,Way+Cut.Around,0).Vector()*270.;
             P->Eye->SetWorldLocationAndRotation(From,(Aim-From).Rotation());
-            P->Eye->SetFieldOfView(FMath::RadiansToDegrees(2.*FMath::Atan(216.*8./9./270.)));
+            P->Eye->SetFieldOfView(FMath::RadiansToDegrees(2.*FMath::Atan(Tall*8./9./270.)));
             PC->UpdateCameraManager(0.f);
             float Glow=0.f;
             if(FParse::Value(FCommandLine::Get(),TEXT("PaceLamp="),Glow)&&Glow>0.f)

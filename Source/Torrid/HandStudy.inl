@@ -714,6 +714,13 @@ struct FViewer
         {
             Rigger.Leather.Start(P,Visible,Rigger.Dress);
             if(Rigger.Tailored&&Trial(EKeys::F4)&&P->RiggerView)Rigger.Dress=(Rigger.Dress+1)%3;
+            // In the game itself F4 changes his headgear; the test key above goes through all the fitting outfits.
+            if(!Trials&&Rigger.Headgear.Has())
+            {
+                if(Visible&&Press(EKeys::F4)&&Rigger.Headgear.Switch()&&P->Sound)P->Sound->Cue(TEXT("Select"));
+                Rigger.Headgear.Update(Dt);
+                Rigger.Dress=Rigger.Headgear.Fit();
+            }
             if(Rigger.Tailored&&Visible&&P->RiggerView==3&&!Rigger.Leather.Live)Rigger.Dress=1;
             if(Rigger.Tailored&&Visible&&Trial(EKeys::N))Rigger.Expression.Speak(P);
             if(Rigger.Iris&&Rigger.Tailored&&Visible&&Trial(EKeys::X))Rigger.Expression.Speak(P,true);
