@@ -3,7 +3,7 @@
 No import: it only edits what lies in /OakumClockHelmet/Coat, and can run again with another lift. Lift 1 is the supplied darkness.
 1. The cloth reflects about 2% of the light and goes black in shade. Lift multiplies its dark tones and leaves the light ones.
    Torso, sleeves and trousers get their own copy of the supplied material; the old coat keeps the original.
-2. Looking down in first person, sleeves and shoulders would sit at the camera. M_CC_Waist is the same cloth without them, so the
+2. Looking down in first person, sleeves and shoulders would sit at the camera. M_CC_Waist is the same cloth without the arms, so the
    player sees a belly and not into an empty coat. PlayerCoat.inl puts it on.
 3. Binding and rope were exported inside out, so Unreal left out their outer side. They're drawn from both sides here.
 """
@@ -22,8 +22,8 @@ LIFT = float(os.environ.get('TORRID_COAT_LIFT') or 2.2)
 CODE = 'float l = dot(C, float3(.2126, .7152, .0722)); return C * lerp(K, 1., smoothstep(.05, .35, l));'
 eal, mel, P = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary, unreal.MaterialProperty
 
-# In the pose the coat was cut in: torso only, which is narrower than the gap between the arms, and up to 134 cm.
-KEEP = 'float w = 21.5 - 5.2 * saturate((P.z - 98.) / 22.) + 1.8 * saturate((P.z - 122.) / 12.); return (P.z < 134. && abs(P.x) < w) ? 1. : 0.;'
+# In the pose the coat was cut in: everything between the arms. No cut in height: when he leans, its edge would come into view.
+KEEP = 'float w = 21.5 - 5.2 * saturate((P.z - 98.) / 22.) + 1.8 * saturate((P.z - 122.) / 12.); return abs(P.x) < w ? 1. : 0.;'
 
 
 def say(text):
@@ -81,10 +81,14 @@ for name in CLOTH:
              and mel.connect_material_property(curve, '', P.MP_BASE_COLOR), 'could not wire the lift of ' + name)
 
 m = materials[WAIST]
-if not mel.get_material_property_input_node(m, P.MP_OPACITY_MASK):
+keep = mel.get_material_property_input_node(m, P.MP_OPACITY_MASK)
+if keep:
+    need(isinstance(keep, unreal.MaterialExpressionCustom), 'the waist is cut by something else')
+    keep.set_editor_property('code', KEEP)
+else:
     need(m.get_editor_property('blend_mode') == unreal.BlendMode.BLEND_OPAQUE, 'the supplied cloth is not opaque')
     m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
-    m.set_editor_property('two_sided', True)     # the inside of the cut chest
+    m.set_editor_property('two_sided', True)     # the inside of the open collar
     rest = mel.create_material_expression(m, unreal.MaterialExpressionPreSkinnedPosition, -900, 900)
     carry = mel.create_material_expression(m, unreal.MaterialExpressionVertexInterpolator, -700, 900)
     keep = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -500, 900)

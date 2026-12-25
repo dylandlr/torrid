@@ -38,7 +38,7 @@ parts and shows the cloth coat, which holds the whole supplied piece. Call it wh
 | View | Call |
 |---|---|
 | Whole body | `Dress({Legs,Sleeves,Coat,Belt,Mantle,Hide},true)` |
-| Looking down in first person | `Dress({all six},true,false)`: torso up to the chest, no sleeves |
+| Looking down in first person | `Dress({all six},true,false)`: torso, no sleeves |
 | Fitting view, body hidden | `Dress({all six},false)`: `Base` keeps its own full copy |
 
 Counted on the game's assets on 25 December 2026 with the look-only step below: those six garments draw the supplied coat's

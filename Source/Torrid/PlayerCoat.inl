@@ -7,7 +7,7 @@
 struct FPlayerCoat
 {
     TWeakObjectPtr<UPoseableMeshComponent> Skirt;
-    TStrongObjectPtr<UMaterialInterface> Waist;   // the torso without sleeves and shoulders, for looking down
+    TStrongObjectPtr<UMaterialInterface> Waist;   // the torso without sleeves, for looking down
     TUniquePtr<OakumCoat::Cloth> Cloth;
     TArray<int32> Body;           // for each bone of the coat: the same bone on the body, or -1
     TArray<int32> Particle;       // for each particle: its bone on the coat
@@ -136,8 +136,8 @@ struct FPlayerCoat
     }
     // The supplied coat is drawn in parts by several garments, all under the slot OL_Sable. Those parts give way to this coat, which
     // holds them all. Pass the garments worn in the same view, and call it when the view changes, not every frame.
-    // Upper false is for looking down in first person. Sleeves and shoulders would sit at the camera, but without a torso the player sees
-    // into an empty coat. So slot CC_Upper then wears a material that keeps only the torso up to the chest. Without it the slot is left out.
+    // Upper false is for looking down in first person. The sleeves would hang beside the player's own arms, but without a torso the player sees
+    // into an empty coat. So slot CC_Upper then wears a material that keeps only what lies between the arms. Without it the slot is left out.
     void Dress(const TArray<USkinnedMeshComponent*>& Garments,bool On,bool Upper=true)
     {
         if(!Skirt.IsValid())return;
