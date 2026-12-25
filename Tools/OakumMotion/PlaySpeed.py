@@ -2,7 +2,7 @@
 
 python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum,oakum,now] [--check]
 A run may add one trial setting. now+spread builds each detailed block that is over 120 m away in steps, one a frame;
-now+stock keeps shop shelves in a mesh of their own; now+spread+stock does both; now+one builds one city block a frame instead of two. Compare now,now+spread,now+spread,now.
+now+stock keeps shop shelves in a mesh of their own; now+spread+stock does both; +shots takes pictures on the route into the run's Game folder and is not a timing; now+one builds one city block a frame instead of two. Compare now,now+spread,now+spread,now.
 Each run opens on the title page, enters the city with M and walks the same 60 second route (Source/Torrid/PlaySpeed.inl)
 at 1600x900, without captures or sound. Only the outfit's options differ. After the timed part it leaves the city, enters it
 again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
@@ -14,7 +14,7 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-TRIALS={'one':['-BlocksPerFrame=1'],'spread':['-SpreadBlocks'],'stock':['-OwnStock']}
+TRIALS={'one':['-BlocksPerFrame=1'],'spread':['-SpreadBlocks'],'stock':['-OwnStock'],'shots':['-PlaySpeedShots']}
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]
@@ -77,7 +77,7 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +spread, +stock or +one if wanted, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +spread, +stock, +shots or +one if wanted, separated by commas')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
     for n in names:
@@ -89,7 +89,7 @@ def main():
         return
     result=dict(resolution='1600x900',note='Editor -game, offscreen, no sound, no frame cap. Not the packaged game.',runs=[])
     for i,n in enumerate(names,1):
-        if shutil.disk_usage(PROJECT).free<25750*2**20:raise SystemExit('Less than 25,750 MB free: stopped before run %d'%i)
+        if shutil.disk_usage(PROJECT).free<40*2**30:raise SystemExit('Less than 40 GiB free: stopped before run %d'%i)
         folder=dest/f'{i}-{n}';(folder/'Game').mkdir(parents=True)
         before=cpu(STUCK);print('Running',n,folder,flush=True)
         try:code=subprocess.run(command(n,folder/'Game',folder/'Torrid.log'),cwd=PROJECT,timeout=900,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode

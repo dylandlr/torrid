@@ -2,6 +2,8 @@
 // how fast the game ran. Then leave the city, enter it again and check the character once more. No screenshots.
 // Tools/OakumMotion/PlaySpeed.py starts it once for each set of launch options and compares the logs.
 #include "RenderTimer.h"
+#include "UnrealClient.h"
+#include "Misc/Paths.h"
 #include "DynamicRHI.h"
 #include "ShaderCompiler.h"
 #include "HAL/PlatformMemory.h"
@@ -13,7 +15,10 @@
 // so with a step per frame two runs could slip past or catch on the same corner. BoroughVisit.inl takes these instead.
 extern bool GPlaySpeedFixed;
 extern TArray<FVector> GPlaySpeedSteps;
+extern int32 GPlaySpeedBurst;
 bool GPlaySpeedFixed=false;
+// Frames still to picture after a block built over several frames is swapped in. Only with -PlaySpeedShots.
+int32 GPlaySpeedBurst=0;
 TArray<FVector> GPlaySpeedSteps;
 namespace PlaySpeed
 {
@@ -28,7 +33,7 @@ namespace PlaySpeed
         TArray<FString> Rows;
         EStage Stage=EStage::Title;
         double Since=0.,Start=0.,Last=0.;
-        int32 Next=0,Mark=0,Tap=0,Stepped=0,StepLeg=0;
+        int32 Next=0,Mark=0,Tap=0,Stepped=0,StepLeg=0,Shot=0;
         FVector Walk=FVector::ZeroVector;
         bool Ok=true;
         FDelegateHandle Sweep;
@@ -170,6 +175,16 @@ namespace PlaySpeed
                 else if(Leg.Key==EKeys::LeftShift)S.Walk.Z=On;
             }
             GPlaySpeedSteps.Add(S.Walk);
+        }
+        // -PlaySpeedShots: pictures at fixed places on the route, to compare two sets of options. Such a run is not a timing.
+        static const bool Shots=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedShots"));
+        if(Shots&&!FScreenshotRequest::IsScreenshotRequested())
+        {
+            static const double Times[]={12.,18.,22.,23.6,23.8,24.,24.2,24.4,24.7,25.,26.,28.,28.4,34.,50.9,51.2,51.5,52.,55.,59.};
+            FString Name;
+            if(S.Shot<UE_ARRAY_COUNT(Times)&&T>=Times[S.Shot])Name=FString::Printf(TEXT("at_%05.1f"),Times[S.Shot++]);
+            else if(GPlaySpeedBurst>0)Name=FString::Printf(TEXT("swap_%06.2f_%d"),T,GPlaySpeedBurst--);
+            if(!Name.IsEmpty())FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Shots")/(Name+TEXT(".png")),false,false);
         }
         if(Outfit&&T>=FRun::Behind)P->RiggerView=1;
         if(T>=S.Mark*5.)

@@ -13,6 +13,7 @@
 // Speed runs only, see PlaySpeed.inl.
 extern bool GPlaySpeedFixed;
 extern TArray<FVector> GPlaySpeedSteps;
+extern int32 GPlaySpeedBurst;
 #endif
 #include "UObject/StrongObjectPtr.h"
 #include "Engine/Texture2D.h"
@@ -1152,6 +1153,9 @@ struct FRun
                     Swap(*Live,W.Brick);
                     W.Brick.Retire();
                     ++Generated;
+#if !UE_BUILD_SHIPPING
+                    if(Clocks)GPlaySpeedBurst=8;
+#endif
                 }
             }
             else
