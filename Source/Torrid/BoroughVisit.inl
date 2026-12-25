@@ -14,6 +14,23 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
             if(!M){BoroughMaterials.Reset();return;}
             BoroughMaterials.Add(M);
         }
+        if(FParse::Param(FCommandLine::Get(),TEXT("VeySkins")))
+        {
+            // Six regional finishes make way for the new surfaces and six more join them, in the order of FPen's styles.
+            struct FSkin{int At;const TCHAR* Name;};
+            static constexpr FSkin Skins[]={{0,TEXT("Render")},{1,TEXT("Iron")},{4,TEXT("PaintedWood")},{5,TEXT("Canvas")},{9,TEXT("Setts")},{10,TEXT("Flags")},
+                {15,TEXT("RenderWorn")},{16,TEXT("Brick")},{17,TEXT("Stone")},{18,TEXT("BareWood")},{19,TEXT("Copper")},{20,TEXT("Slate")}};
+            static constexpr int Was[]={0,0,0,4,1,4};
+            for(int Old:Was){UMaterialInterface* Stand=BoroughMaterials[Old];BoroughMaterials.Add(Stand);}
+            int Found=0;
+            for(const auto& Skin:Skins)
+            {
+                auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Streets/M_Skin_%s.M_Skin_%s"),Skin.Name,Skin.Name));
+                if(M){BoroughMaterials[Skin.At]=M;++Found;}
+                else UE_LOG(LogTemp,Error,TEXT("VEY missing surface %s"),Skin.Name);
+            }
+            UE_LOG(LogTemp,Display,TEXT("VEY SKINS %d of 12 surfaces"),Found);
+        }
     }
     UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
     if(!bCityBuilt)bCityBuilt=LoadStreets();

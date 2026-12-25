@@ -461,7 +461,7 @@ static void RowUpper(const FLaneHouse& H,const FLaneWall& W,double A,double G,in
         const FLaneWall::EPane Pane=What==Office?FLaneWall::Casement:D<5?FLaneWall::Blind:D==5?FLaneWall::Boarded:Id%2?FLaneWall::Casement:FLaneWall::Sash;
         // Full joinery only on the first floor of a home, a workshop or an office. An awning or a board hides a shop's.
         if(F>0 || !Main || What==Shop){RowPane(W,Holes[K],What==Office?.5:What==Home?.35:.27,D<5?.2+.13*(D%4):0.,Glow,K+Salt);
-            if(D==5 && W.Near)for(int M=0;M<4;++M){const FLaneHole& O=Holes[K];const double Q=O.Z0+(O.Z1-O.Z0)*(.13+.235*M);W.Face(O.X0-.08,O.X1+.08,Q-.12,Q+.1,.03,M%2?0x5A4632:0x6B553C,4);}
+            if(D==5 && W.Near)for(int M=0;M<4;++M){const FLaneHole& O=Holes[K];const double Q=O.Z0+(O.Z1-O.Z0)*(.13+.235*M);W.Face(O.X0-.08,O.X1+.08,Q-.12,Q+.1,.03,M%2?0x5A4632:0x6B553C,FPen::RawWood);}
             if(Shutters && W.Near)for(int S:{-1,1}){const FLaneHole& O=Holes[K];const double E=S<0?O.X0-.09-Half*.9:O.X1+.09;W.Face(E,E+Half*.9,O.Z0,O.Z1,.05,H.C.Wood,4);W.Face(E+.06,E+Half*.9-.06,O.Z0+.1,O.Z1-.1,.055,LaneTone(H.C.Wood,0x14110E,.35),4);}
             continue;}
         W.Window(Holes[K],What==Office?.5:What==Home?.35:.27,Pane,Glow,K+Salt,Id%4!=1);
@@ -486,7 +486,7 @@ static void RowRoof(const FLaneHouse& H,double T)
     {
         // A quarter of a kilometre off only the outline is left.
         const auto In=FLaneRoof::Inset(H.Ring,1.1);const double Up=Roof(L)==Steep || Roof(L)==Gable?2.6:Roof(L)==Mansard || Roof(L)==Hip?1.6:.7;
-        R.Skirt(H.Ring,T+RowLift(L),In,T+Up,0x3A3F45,4);R.Lid(In,T+Up,FLaneRoof::Tar,0);P.Box(Side*(A-1.6),D*.6,T+Up+.6,1.,.7,1.4,H.C.Wall,0);return;
+        R.Skirt(H.Ring,T+RowLift(L),In,T+Up,0x3A3F45,FPen::SlateTile);R.Lid(In,T+Up,FLaneRoof::Tar,0);P.Box(Side*(A-1.6),D*.6,T+Up+.6,1.,.7,1.4,H.C.Wall,0);return;
     }
     static constexpr uint32 Slates[]={0x34423F,0x4B3B34,0x3A3F45,0x4A4038};const uint32 Slate=Slates[(L.Seed/5)%4];
     const uint32 Skin=0x5C4A3A;
@@ -511,7 +511,7 @@ static void RowRoof(const FLaneHouse& H,double T)
         {
             const int Which=Roof(L);const double By=Which==Mansard?1.2:Which==Steep?1.1:FMath::Min(2.3,(Bent?4.:A)-.9),Up=Which==Mansard?1.9:Which==Steep?3.:1.6;
             const auto In=FLaneRoof::Inset(H.Ring,By);const double Z1=T+.25+Up;
-            R.Skirt(H.Ring,T+.25,In,Z1,Slate,4);R.Lid(In,Z1,FLaneRoof::Tar,0);
+            R.Skirt(H.Ring,T+.25,In,Z1,Slate,FPen::SlateTile);R.Lid(In,Z1,FLaneRoof::Tar,0);
             if(H.Near())for(int K=0;K<In.Num();++K)P.Beam(Z(In[K],Z1),Z(In[(K+1)%In.Num()],Z1),.12,FLaneRoof::Copper,1);
             if(Which==Steep && !Bent && H.Tier>0)
             {
@@ -522,8 +522,8 @@ static void RowRoof(const FLaneHouse& H,double T)
                     const FStreetElevation E{P,FVector(X,Y,0),FVector(1,0,0),FVector(0,-1,0),1.5};const FLaneWall Q{E,H.C,L.Seed+K,H.Near()};
                     TArray<FLaneHole> G;G.Add({-.42,.42,T+.7,T+2.1});
                     Q.Wall(-.75,.75,T+.3,T+2.4,G,H.C.Trim);Q.Window(G[0],.12,FLaneWall::Sash,K==0 && L.Seed%5==0?.6:0.,K);
-                    for(int S:{-1,1})P.Quad({X+S*.75,S>0?Y:1.4,T+.3},{X+S*.75,S>0?1.4:Y,T+.3},{X+S*.75,S>0?1.4:Y,T+2.4},{X+S*.75,S>0?Y:1.4,T+2.4},Slate,4);
-                    P.Quad({X-.9,Y-.2,T+2.35},{X,Y-.2,T+3.},{X,1.5,T+3.},{X-.9,1.5,T+2.35},0x4C6A5F,1);P.Quad({X,Y-.2,T+3.},{X+.9,Y-.2,T+2.35},{X+.9,1.5,T+2.35},{X,1.5,T+3.},0x4C6A5F,1);
+                    for(int S:{-1,1})P.Quad({X+S*.75,S>0?Y:1.4,T+.3},{X+S*.75,S>0?1.4:Y,T+.3},{X+S*.75,S>0?1.4:Y,T+2.4},{X+S*.75,S>0?Y:1.4,T+2.4},Slate,FPen::SlateTile);
+                    P.Quad({X-.9,Y-.2,T+2.35},{X,Y-.2,T+3.},{X,1.5,T+3.},{X-.9,1.5,T+2.35},0x4C6A5F,FPen::SheetCopper);P.Quad({X,Y-.2,T+3.},{X+.9,Y-.2,T+2.35},{X+.9,1.5,T+2.35},{X,1.5,T+3.},0x4C6A5F,FPen::SheetCopper);
                     P.Quad({X-.82,Y,T+2.38},{X+.82,Y,T+2.38},{X,Y,T+2.98},{X,Y,T+2.98},H.C.Trim,0);
                 }
             }
@@ -549,7 +549,7 @@ static void RowRoof(const FLaneHouse& H,double T)
             for(int S:{-1,1})
             {
                 const Z E0(S*A,-Lap,Z0),E1(S*A,D,Z0),R0(0,-Lap,Z0+Up),R1(0,D,Z0+Up);
-                if(S>0)P.Quad(E0,E1,R1,R0,Slate,4);else P.Quad(E1,E0,R0,R1,Slate,4);
+                if(S>0)P.Quad(E0,E1,R1,R0,Slate,FPen::SlateTile);else P.Quad(E1,E0,R0,R1,Slate,FPen::SlateTile);
                 if(H.Near())P.Beam(E0,R0,.2,H.C.Trim,4);
             }
             P.Quad({-A,0,Z0},{A,0,Z0},{0,0,Z0+Up},{0,0,Z0+Up},H.C.Wall,0);P.Quad({A,D,Z0},{-A,D,Z0},{0,D,Z0+Up},{0,D,Z0+Up},H.C.Wall,0);
@@ -575,11 +575,11 @@ static void RowBridge(const FLaneHouse& H,double T)
     TArray<FLaneHole> Holes;Holes.Add({-.42,.42,Low+1.1,Low+2.6});if(Top>Low+5.)Holes.Add({-.42,.42,Low+4.2,Low+5.6});
     W.Wall(-B,B,Low,Top,Holes,H.C.Wall);Q.Wall(-B,B,Low,Top,Holes,H.C.Wall);
     for(int K=0;K<Holes.Num();++K){W.Window(Holes[K],.2,K?FLaneWall::Blind:FLaneWall::Sash,K?0.:.6,700+K);Q.Window(Holes[K],.2,FLaneWall::Sash,0.,710+K);}
-    P.Quad({X-B,Back,Low},{X+B,Back,Low},{X+B,.18,Low},{X-B,.18,Low},H.C.Wood,4);
-    P.Quad({X-B,-.05,Top+.5},{X+B,-.05,Top+.5},{X+B,Back,Top+.1},{X-B,Back,Top+.1},0x3E4644,1);W.Bar(-B,B,Top,Top+.5,0,.2,H.C.Trim);
+    P.Quad({X-B,Back,Low},{X+B,Back,Low},{X+B,.18,Low},{X-B,.18,Low},H.C.Wood,FPen::RawWood);
+    P.Quad({X-B,-.05,Top+.5},{X+B,-.05,Top+.5},{X+B,Back,Top+.1},{X-B,Back,Top+.1},0x3E4644,FPen::SheetCopper);W.Bar(-B,B,Top,Top+.5,0,.2,H.C.Trim);
     if(H.Near())
     {
-        for(double Y:{.5,1.9,3.3,4.7})P.Beam({X-B,Y,Low-.09},{X+B,Y,Low-.09},.18,H.C.Wood,4);
+        for(double Y:{.5,1.9,3.3,4.7})P.Beam({X-B,Y,Low-.09},{X+B,Y,Low-.09},.18,H.C.Wood,FPen::RawWood);
         W.Bar(-B,B,Low-.12,Low+.12,0,.1,FLaneWall::Iron,1);
     }
 }
@@ -809,7 +809,7 @@ static void RowCorner(const FLaneHouse& H)
         const FLaneRoof R{H.P,H.C,H.Near()};const int N=H.Near()?12:6;const double Y=1.5,Z0=T+.2;
         R.Tube({0,Y,Z0},{0,Y,Z0+2.2},1.25,H.C.Wall,0,N);R.Tube({0,Y,Z0+2.15},{0,Y,Z0+2.4},1.45,H.C.Trim,0,N);
         static constexpr double Rs[]={1.46,1.18,.8,.34,.1,0.},Hs[]={2.4,3.2,4.,4.9,5.7,6.4};
-        for(int K=0;K<5;++K)R.Tube({0,Y,Z0+Hs[K]},{0,Y,Z0+Hs[K+1]},Rs[K],0x4C7A6C,1,N,Rs[K+1]);
+        for(int K=0;K<5;++K)R.Tube({0,Y,Z0+Hs[K]},{0,Y,Z0+Hs[K+1]},Rs[K],0x4C7A6C,FPen::SheetCopper,N,Rs[K+1]);
     }
 }
 // Past 155 metres: walls, panes laid flat on them, a lit band for a shop and a cornice.
@@ -860,6 +860,7 @@ static void RowFront(FPen& P,const FLot& L,int Tier)
         Mine.Wall=Own;
     }
     const FLaneHouse H=What==Corner?FLaneHouse(P,L,Tier,Mine,CornerRing(L)):FLaneHouse(P,L,Tier,Mine);
+    const FLaneDress Dressed(P,Mine,What==Works,What==Office);
     H.Foot();
     if(Tier<2){RowFar(H,T);RowRoof(H,T);return;}
     switch(What)

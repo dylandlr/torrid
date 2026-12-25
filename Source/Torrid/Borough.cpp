@@ -185,7 +185,19 @@ struct FPen
     static constexpr int Suncloth=16;
     static constexpr int Inlay=17;
     static constexpr int Oriel=18;
-    FBatch B[Oriel+1];
+    // Finer surfaces of the new Vey houses. Without -VeySkins each one falls back to the older finish it stands on.
+    static constexpr int WornRender=19,BareBrick=20,CutStone=21,RawWood=22,SheetCopper=23,SlateTile=24,Finishes=25;
+    static int Older(int Style){static constexpr int Was[]={0,0,0,4,1,4};return Style>Oriel?Was[Style-WornRender]:Style;}
+    FBatch B[Finishes];
+    const bool Skins=FParse::Param(FCommandLine::Get(),TEXT("VeySkins"));
+    // The paints of the house being drawn, so its stone, wood and walls find their own surface.
+    struct FDress{bool On=false,Works=false,Ashlar=false;uint32 Wall=0,Base=0,Trim=0,Wood=0;};
+    FDress Dress;
+    int Under(uint32 Paint)const
+    {
+        if(!Dress.On)return 0;
+        return Paint==Dress.Wall?(Dress.Works?WornRender:Dress.Ashlar?CutStone:0):Paint==Dress.Trim || Paint==Dress.Base?CutStone:0;
+    }
     const bool FlatPanes=FParse::Param(FCommandLine::Get(),TEXT("FlatPanes"));
     int InlayKind=0;
     struct FExhibit { UStaticMesh* Asset; FTransform Local; bool FillLight=true; };
@@ -233,11 +245,17 @@ struct FPen
         Z Across=Z::CrossProduct(Norm,Tan);
         const bool Paving=Contour && Norm.Z>.97 && A.Z<.17 && C.Z<.17 && D.Z<.17;
         if(Paving)Tan=(Z::ForwardVector-Norm*Norm.X).GetSafeNormal();
+        if(Dress.On && Style==0)Style=Under(RGB);
+        else if(Dress.On && Style==4 && Dress.Works && RGB==Dress.Wood)Style=RawWood;
+        if(!Skins || !BlockData.LOD)Style=Older(Style);
+        const int Kind=Older(Style);
+        // Courses and seams lie level whichever way the face was cut.
+        if((Style==BareBrick || Style==SlateTile || Style==SheetCopper) && FMath::Abs(Norm.Z)<.97){Tan=Z::CrossProduct(Z::UpVector,Norm).GetSafeNormal();Across=Z::CrossProduct(Norm,Tan);}
         FBatch& G=B[Style];
         int I=G.Points.Num();
         FColor Col=FLinearColor::FromSRGBColor(FColor((RGB>>16)&255,(RGB>>8)&255,RGB&255)).ToFColor(false);
-        const double Repeat=Style==9?3.6:Style==10?2.:Style==6?3.6:Style==4?1.4:Style==1?1.22:Style==8?1.35:Style==5?1.74:2.65;
-        const bool Render=Style==0 && FMath::Abs(Norm.Z)<.14 && !Contour && BlockData.LOD>=1;
+        const double Repeat=Style==BareBrick?1.8:Style==SheetCopper?2.4:Style==SlateTile?2.65:Style==9?3.6:Style==10 || Style==CutStone?2.:Style==6?3.6:Kind==4?1.4:Style==1?1.22:Style==8?1.35:Style==5?1.74:2.65;
+        const bool Render=Kind==0 && FMath::Abs(Norm.Z)<.14 && !Contour && BlockData.LOD>=1;
         const V OriginUV=Render?V((Q[0]|Tan)/Repeat,(Q[0]|Across)/Repeat):V::ZeroVector;
         const V Phase=OriginUV-V(FMath::FloorToDouble(OriginUV.X),FMath::FloorToDouble(OriginUV.Y));
         for(int K=0;K<(Tri?3:4);K++)
@@ -251,9 +269,9 @@ struct FPen
                 V Tile=(BlockData.Site+V(Q[0]))/Repeat;
                 G.UV.Add((BlockData.Site+V(Q[K]))/Repeat-V(FMath::FloorToDouble(Tile.X),FMath::FloorToDouble(Tile.Y)));
             }
-            else if(Style>=11)G.UV.Emplace((K==0 || K==3)?.002:.998,K<2?.998:.002);
+            else if(Style>=11 && Style<=Oriel)G.UV.Emplace((K==0 || K==3)?.002:.998,K<2?.998:.002);
             else G.UV.Add(V(Offset|Tan,Offset|Across)/Repeat+Phase);
-            G.Surface.Emplace(Style==1?.37:Style==2?.21:Style==6?.64:.54,Style==1?.69:Style==2?.26:.035);
+            G.Surface.Emplace(Kind==1?.37:Style==2?.21:Style==6?.64:.54,Kind==1?.69:Style==2?.26:.035);
             G.Light.Emplace(Glow,0.);
             if(Render && A.Z>=-.35 && Glow==0.)
             {
@@ -388,7 +406,7 @@ struct FPen
                 }
                 else UE_LOG(LogTemp,Display,TEXT("VEY ceramic %s %d faces"),*FinishMaterial->GetName(),Part.Indices.Num()/3);
             }
-            else FinishMaterial=Pawn->BoroughMaterials[I];
+            else FinishMaterial=Pawn->BoroughMaterials[I>Oriel?I-4:I];   // fifteen regional finishes, then the six surfaces
             G->SetMaterial(Section,FinishMaterial);
             if(BitByBit)
             {

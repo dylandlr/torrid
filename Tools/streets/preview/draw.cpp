@@ -1,5 +1,5 @@
 static long Save(FILE*f,FBrick&b,FPen&p){long tris=0;
-  for(int s=0;s<=FPen::Oriel;s++){auto&B=p.B[s];if(!B.Points.Num())continue;int h[4]={s,B.Points.Num(),B.Indices.Num(),b.LOD};fwrite(h,4,4,f);tris+=B.Indices.Num()/3;
+  for(int s=0;s<(int)UE_ARRAY_COUNT(p.B);s++){auto&B=p.B[s];if(!B.Points.Num())continue;int h[4]={s,B.Points.Num(),B.Indices.Num(),b.LOD};fwrite(h,4,4,f);tris+=B.Indices.Num()/3;
    for(int k=0;k<B.Points.Num();k++){Z q=B.Points[k]*.01;float r[7]={(float)(q.X+b.Site.X),(float)(q.Y+b.Site.Y),(float)q.Z,(float)B.UV[k].X,(float)B.UV[k].Y,(float)B.Light[k].X,(float)B.Light[k].Y};fwrite(r,4,7,f);FColor o=B.Colors[k];uint8 l[4]={o.R,o.G,o.B,255};fwrite(l,1,4,f);}
    fwrite(&B.Indices.a[0],4,B.Indices.Num(),f);}return tris;}
 int main(int c,char**v){
@@ -19,6 +19,6 @@ int main(int c,char**v){
    for(auto&q:b.Solid)printf("solid %d %d %.4f %.4f %.4f %.4f %.6f %.6f\n",I,J,q.Mid.X,q.Mid.Y,q.Half.X,q.Half.Y,q.X.X,q.X.Y);
    auto R=Streets(I,J,b.Site);printf("kerb %d %d",I,J);for(auto&q:Footprint(R,true))printf(" %.4f %.4f",q.X+b.Site.X,q.Y+b.Site.Y);puts("");}
 if(b.LOD==2)Goods(p);long tris=Save(f,b,p);
-  if(FCommandLine::On().count("Tiers"))for(int T=0;T<3;T++){FBrick q;q.Site=b.Site;q.LOD=T;FPen u(q);BuildBlock(u,I,J);if(T==2)Goods(u);long n=0;for(int s=0;s<=FPen::Oriel;s++)n+=u.B[s].Indices.Num()/3;printf("tier %d %d %d %ld %.2f %.2f\n",I,J,T,n,b.Site.X,b.Site.Y);}
+  if(FCommandLine::On().count("Tiers"))for(int T=0;T<3;T++){FBrick q;q.Site=b.Site;q.LOD=T;FPen u(q);BuildBlock(u,I,J);if(T==2)Goods(u);long n=0;for(int s=0;s<(int)UE_ARRAY_COUNT(u.B);s++)n+=u.B[s].Indices.Num()/3;printf("tier %d %d %d %ld %.2f %.2f\n",I,J,T,n,b.Site.X,b.Site.Y);}
   for(auto&q:b.Lanterns)printf("lamp %.2f %.2f %.2f\n",q.X+b.Site.X,q.Y+b.Site.Y,q.Z);total+=tris;if(b.LOD==2)printf("block %d,%d  lots %d  triangles %ld\n",I,J,b.Lots.Num(),tris);}
  fclose(f);printf("all %ld\n",total);}

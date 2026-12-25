@@ -84,6 +84,17 @@ static uint32 LaneTone(uint32 A,uint32 B,double T)
     for(int K=0;K<24;K+=8)Out|=uint32(((A>>K)&255)*(1.-T)+((B>>K)&255)*T+.5)<<K;
     return Out;
 }
+// While a house is drawn the pen knows its paints, and picks the stone, wood and render that go with them.
+struct FLaneDress
+{
+    FPen& P;
+    FLaneDress(FPen& Pen,const FLaneCoat& C,bool Works,bool Ashlar=false):P(Pen)
+    {
+        P.Dress.On=P.Skins && P.BlockData.LOD>0;P.Dress.Works=Works;P.Dress.Ashlar=Ashlar;
+        P.Dress.Wall=C.Wall;P.Dress.Base=C.Base;P.Dress.Trim=C.Trim;P.Dress.Wood=C.Wood;
+    }
+    ~FLaneDress(){P.Dress.On=false;}
+};
 struct FLaneHole{double X0,X1,Z0,Z1;};
 struct FLaneWall
 {
@@ -150,9 +161,9 @@ struct FLaneWall
         for(int K=FMath::FloorToInt((Lo-From)/High);From+K*High<Hi;++K)
         {
             const double Z0=From+K*High,A=FMath::Max(Lo,Z0),B=FMath::Min(Hi,Z0+High);
-            if(Z0>Lo+.03 && Z0<Hi-.03)Face(X0,X1,Z0-Half,Z0+Half,.004,Joint);
+            if(Z0>Lo+.03 && Z0<Hi-.03)Face(X0,X1,Z0-Half,Z0+Half,.004,Joint,F.P.Under(Tint));
             if(B-A<.1)continue;
-            for(double X=(FMath::FloorToDouble(X0/Long)+(K&1?.5:0.))*Long;X<X1-.12;X+=Long)if(X>X0+.12)Face(X-Half,X+Half,A,B,.004,Joint);
+            for(double X=(FMath::FloorToDouble(X0/Long)+(K&1?.5:0.))*Long;X<X1-.12;X+=Long)if(X>X0+.12)Face(X-Half,X+Half,A,B,.004,Joint,F.P.Under(Tint));
         }
     }
     // Damp drawn up from the paving: five thin layers, each fainter and higher, with a trace of salt at the top.
@@ -165,7 +176,7 @@ struct FLaneWall
         {
             const double A=X0+(X1-X0)*K/N,B=X0+(X1-X0)*(K+1)/N,Ha=Rise(A),Hb=Rise(B);
             for(int M=0;M<5;++M)F.P.Quad(F.V(A,Ha*Up[M],.006),F.V(B,Hb*Up[M],.006),F.V(B,Hb*Up[M+1],.006),F.V(A,Ha*Up[M+1],.006),
-                M==4?LaneTone(Tint,0xD8CDB4,Deep[M]):LaneTone(Tint,0x1C1A18,Deep[M]),0);
+                M==4?LaneTone(Tint,0xD8CDB4,Deep[M]):LaneTone(Tint,0x1C1A18,Deep[M]),F.P.Under(Tint));
         }
     }
     // Two runs of dust and rust from the ends of a sill, longer on the side the wind leaves.
@@ -179,7 +190,7 @@ struct FLaneWall
             for(int M=0;M<4;++M)
             {
                 const double A=Top-Long*M/4.,B=Top-Long*(M+1)/4.,Wa=W*(1.-.13*M),Wb=W*(.87-.13*M);
-                F.P.Quad(F.V(X-Wb,B,.007),F.V(X+Wb,B,.007),F.V(X+Wa,A,.007),F.V(X-Wa,A,.007),LaneTone(C.Wall,Tone,Deep[M]),0);
+                F.P.Quad(F.V(X-Wb,B,.007),F.V(X+Wb,B,.007),F.V(X+Wa,A,.007),F.V(X-Wa,A,.007),LaneTone(C.Wall,Tone,Deep[M]),F.P.Under(C.Wall));
             }
         }
     }
@@ -192,12 +203,13 @@ struct FLaneWall
         for(int K=0;K<N;++K)
         {
             const double A=X0+(X1-X0)*K/N,B=X0+(X1-X0)*(K+1)/N,Ha=Fall(A),Hb=Fall(B);
-            for(int M=0;M<3;++M)F.P.Quad(F.V(A,Top-Ha*Up[M+1],.006),F.V(B,Top-Hb*Up[M+1],.006),F.V(B,Top-Hb*Up[M],.006),F.V(A,Top-Ha*Up[M],.006),LaneTone(Tint,0x1A1612,Deep[M]),0);
+            for(int M=0;M<3;++M)F.P.Quad(F.V(A,Top-Ha*Up[M+1],.006),F.V(B,Top-Hb*Up[M+1],.006),F.V(B,Top-Hb*Up[M],.006),F.V(A,Top-Ha*Up[M],.006),LaneTone(Tint,0x1A1612,Deep[M]),F.P.Under(Tint));
         }
     }
     // Bricks laid in courses wherever In says the wall is bare. A few are missing.
     template<class F2> void Brick(double X0,double X1,double Z0,double Z1,int Id,F2 In,double Sooted=0.)const
     {
+        if(F.P.Skins)return;   // the surface behind the torn render already shows its courses
         static constexpr uint32 Clay[]={0x7C4531,0x6B3B2C,0x87513A,0x5C3529,0x744333};
         constexpr double Long=.235,High=.084,Joint=.011;
         for(int Row=FMath::FloorToInt(Z0/High);Row*High<Z1;++Row)
@@ -241,9 +253,9 @@ struct FLaneWall
         for(int K=0;K<N;++K)
         {
             const double E=.018+.02*Dice(Id+K+3900,100)/100.,G=.018+.02*Dice(Id+K+3901,100)/100.;
-            F.P.Quad(F.V(X(K),Z0,.011),F.V(X(K+1),Z0,.011),F.V(X(K+1),Z0+Up[K+1],.011),F.V(X(K),Z0+Up[K],.011),0x5E5244,0);
+            F.P.Quad(F.V(X(K),Z0,.011),F.V(X(K+1),Z0,.011),F.V(X(K+1),Z0+Up[K+1],.011),F.V(X(K),Z0+Up[K],.011),F.P.Skins?LaneTone(0x744333,0x1C1713,.08):0x5E5244,FPen::BareBrick);
             F.P.Quad(F.V(X(K),Z0+Up[K]-.024,.017),F.V(X(K+1),Z0+Up[K+1]-.024,.017),F.V(X(K+1),Z0+Up[K+1],.017),F.V(X(K),Z0+Up[K],.017),Under,0);
-            F.P.Quad(F.V(X(K),Z0+Up[K],.008),F.V(X(K+1),Z0+Up[K+1],.008),F.V(X(K+1),Z0+Up[K+1]+G,.008),F.V(X(K),Z0+Up[K]+E,.008),Lip,0);
+            F.P.Quad(F.V(X(K),Z0+Up[K],.008),F.V(X(K+1),Z0+Up[K+1],.008),F.V(X(K+1),Z0+Up[K+1]+G,.008),F.V(X(K),Z0+Up[K]+E,.008),Lip,F.P.Under(C.Wall));
         }
         Brick(X0,X1,Z0,Z0+Most,Id,[&](double Px,double Pz)
         {
@@ -267,9 +279,9 @@ struct FLaneWall
         const uint32 Bed=LaneTone(0x5E5244,C.Wall,.35),Lip=LaneTone(C.Wall,0xD8CDB4,.1);
         for(int K=0;K<N;++K)
         {
-            F.P.Quad(F.V(X(K),Top-Dn[K],.008),F.V(X(K+1),Top-Dn[K+1],.008),F.V(X(K+1),Top,.008),F.V(X(K),Top,.008),Bed,0);
+            F.P.Quad(F.V(X(K),Top-Dn[K],.008),F.V(X(K+1),Top-Dn[K+1],.008),F.V(X(K+1),Top,.008),F.V(X(K),Top,.008),F.P.Skins?LaneTone(0x744333,0x1C1713,Red?.5:.12):Bed,FPen::BareBrick);
             const double A=.02*FMath::Min(1.,Dn[K]*8.),B=.02*FMath::Min(1.,Dn[K+1]*8.);
-            F.P.Quad(F.V(X(K),Top-Dn[K]-A,.009),F.V(X(K+1),Top-Dn[K+1]-B,.009),F.V(X(K+1),Top-Dn[K+1],.009),F.V(X(K),Top-Dn[K],.009),Lip,0);
+            F.P.Quad(F.V(X(K),Top-Dn[K]-A,.009),F.V(X(K+1),Top-Dn[K+1]-B,.009),F.V(X(K+1),Top-Dn[K+1],.009),F.V(X(K),Top-Dn[K],.009),Lip,F.P.Under(C.Wall));
         }
         Brick(X0,X1,Top-Most*1.05,Top,Id,[&](double Px,double Pz)
         {
@@ -291,7 +303,7 @@ struct FLaneWall
         for(int K=0;K<7;++K)
         {
             const double B=A+Drift+(Dice(Id*11+K+3600,100)-50)*.0024,E=Zs-Long/7.,Wn=W*.84;
-            F.P.Quad(F.V(B-Wn,E,.0075),F.V(B+Wn,E,.0075),F.V(A+W,Zs,.0075),F.V(A-W,Zs,.0075),Tint,0);A=B;Zs=E;W=Wn;
+            F.P.Quad(F.V(B-Wn,E,.0075),F.V(B+Wn,E,.0075),F.V(A+W,Zs,.0075),F.V(A-W,Zs,.0075),Tint,F.P.Under(C.Wall));A=B;Zs=E;W=Wn;
         }
     }
     // Puts the three above where walls really fail: below sills, beside pipes, low down. Never over an opening.
@@ -705,7 +717,7 @@ struct FLaneRoof
     void Stack(double X,double Y,double H,double Tall,int Pots,uint32 Tint)const
     {
         const double W=.42+.34*Pots;
-        P.Box(X,Y,H+Tall*.5,W,.62,Tall,Tint,0);P.Box(X,Y,H+Tall-.12,W+.16,.78,.2,C.Trim,0);
+        P.Box(X,Y,H+Tall*.5,W,.62,Tall,P.Skins?LaneTone(0x6B3B2C,0x1C1713,.35):Tint,FPen::BareBrick);P.Box(X,Y,H+Tall-.12,W+.16,.78,.2,C.Trim,0);
         for(int K=0;K<Pots;++K)
         {
             const double U=X+(K-(Pots-1)*.5)*.36;
@@ -861,7 +873,7 @@ static void LaneTea(const FLaneHouse& H)
     H.Plain(1,T,.6,0,H.C.Wall);H.Plain(2,T,.6,3,H.C.Wall);H.Plain(3,T,.6,0,H.C.Wall);
     const FLaneRoof R{H.P,H.C,H.Near()};
     const auto In=FLaneRoof::Inset(H.Ring,1.25);
-    R.Skirt(H.Ring,T+.3,In,T+2.1,0x34423F,4);R.Lid(In,T+2.1,FLaneRoof::Tar,0);
+    R.Skirt(H.Ring,T+.3,In,T+2.1,0x34423F,FPen::SlateTile);R.Lid(In,T+2.1,FLaneRoof::Tar,0);
     for(int K=0;K<4;++K)H.P.Beam(Z(In[K],T+2.1),Z(In[(K+1)%4],T+2.1),.13,FLaneRoof::Copper,1);
     R.Scoop(-.2,3.2,T+1.9,2.1,2.3,0x5C4A3A);
     R.Stack(3.1,7.5,T+1.9,1.7,3,H.C.Wall);R.Tank(-2.4,8.6,T+2.1,1.05,1.5);
@@ -967,7 +979,7 @@ static void LaneCandle(const FLaneHouse& H)
         for(double Z0:{5.15,8.05,10.85})Q.Bar(-Half-.04,Half+.04,Z0,Z0+.2,0,.07,H.C.Trim,4);
         const V M=(Foot[0]+Foot[3])*.5;
         H.P.Quad(Z(A*.5+M*.5,4.85),Z(B*.5+M*.5,4.85),Z(B,5.17),Z(A,5.17),H.C.Trim,4);
-        H.P.Quad(Z(A+X*0.,11.05),Z(B,11.05),Z(B.X*.7+M.X*.3,.05,11.7),Z(A.X*.7+M.X*.3,.05,11.7),0x4C6A5F,1);
+        H.P.Quad(Z(A+X*0.,11.05),Z(B,11.05),Z(B.X*.7+M.X*.3,.05,11.7),Z(A.X*.7+M.X*.3,.05,11.7),0x4C6A5F,FPen::SheetCopper);
     }
     if(H.Near())
     {
@@ -982,14 +994,14 @@ static void LaneCandle(const FLaneHouse& H)
     H.Plain(1,T,.6,0,H.C.Wall);H.Plain(2,T,.6,2,H.C.Wall);H.Plain(3,T,.6,0,H.C.Wall);
     const FLaneRoof R{H.P,H.C,H.Near()};
     const auto In=FLaneRoof::Inset(H.Ring,1.1);
-    R.Skirt(H.Ring,T+.25,In,T+3.1,0x4B3B34,4);R.Lid(In,T+3.1,FLaneRoof::Tar,0);
+    R.Skirt(H.Ring,T+.25,In,T+3.1,0x4B3B34,FPen::SlateTile);R.Lid(In,T+3.1,FLaneRoof::Tar,0);
     for(double X:{-1.75,1.75})
     {
         const FStreetElevation E{H.P,FVector(X,.28,0),FVector(1,0,0),FVector(0,-1,0),1.5};const FLaneWall Q{E,H.C,H.L.Seed+int(X*9),H.Near()};
         TArray<FLaneHole> D;D.Add({-.42,.42,T+.75,T+2.15});
         Q.Wall(-.75,.75,T+.3,T+2.45,D,H.C.Trim,7);Q.Window(D[0],.12,FLaneWall::Sash,X>0?.6:0.,int(X*7));
         for(int S:{-1,1})H.P.Quad({X+S*.75,S>0?.28:1.3,T+.3},{X+S*.75,S>0?1.3:.28,T+.3},{X+S*.75,S>0?1.3:.28,T+2.45},{X+S*.75,S>0?.28:1.3,T+2.45},0x4B3B34,4);
-        H.P.Quad({X-.9,.1,T+2.4},{X,.1,T+3.05},{X,1.4,T+3.05},{X-.9,1.4,T+2.4},0x4C6A5F,1);H.P.Quad({X,.1,T+3.05},{X+.9,.1,T+2.4},{X+.9,1.4,T+2.4},{X,1.4,T+3.05},0x4C6A5F,1);
+        H.P.Quad({X-.9,.1,T+2.4},{X,.1,T+3.05},{X,1.4,T+3.05},{X-.9,1.4,T+2.4},0x4C6A5F,FPen::SheetCopper);H.P.Quad({X,.1,T+3.05},{X+.9,.1,T+2.4},{X+.9,1.4,T+2.4},{X,1.4,T+3.05},0x4C6A5F,FPen::SheetCopper);
         H.P.Quad({X-.8,.2,T+2.42},{X+.8,.2,T+2.42},{X,.2,T+3.},{X,.2,T+3.},H.C.Trim,0);
     }
     R.Stack(-2.6,7.,T+2.9,1.6,2,H.C.Wall);R.Scoop(1.9,8.5,T+2.9,1.1,1.6,0x5C4A3A);
@@ -1061,7 +1073,7 @@ static void LaneCrew(const FLaneHouse& H)
         H.P.Beam({Cx+D.X*1.4,Cy+D.Y*1.4,Z0+.9},{Cx+D.X*1.4,Cy+D.Y*1.4,Z0+2.2},.32,K%5==2?FLaneWall::Lamp:FLaneWall::Glass,2,K%5==2?.7:0.);
     }
     const double Rs[]={1.74,1.42,.98,.42,.12,.0},Hs[]={2.75,3.7,4.7,5.8,6.8,7.6};
-    for(int K=0;K<5;++K)R.Tube({Cx,Cy,Z0+Hs[K]},{Cx,Cy,Z0+Hs[K+1]},Rs[K],0x4C7A6C,1,N,Rs[K+1]);
+    for(int K=0;K<5;++K)R.Tube({Cx,Cy,Z0+Hs[K]},{Cx,Cy,Z0+Hs[K+1]},Rs[K],0x4C7A6C,FPen::SheetCopper,N,Rs[K+1]);
     R.Stack(-1.6,8.,T+.3,2.2,3,H.C.Wall);R.Condenser(.8,11.4,T+.3,3.0,1.2,1.4);
 }
 // 22, the Valve Office. Nothing for sale and nowhere to wait.
@@ -1113,7 +1125,7 @@ static void LaneMeter(const FLaneHouse& H)
     TArray<FLaneHole> Eye;Eye.Add({-.5,.5,4.75,6.35});
     Q.Wall(-Hw,Hw,3.6,7.2,Eye,0x5B4838,4);Q.Window(Eye[0],.12,FLaneWall::Casement,.6,1);K.Wall(-Hw,Hw,3.6,7.2,{},0x5B4838,4);
     H.P.Quad({Px-Hw,Y1,3.6},{Px+Hw,Y1,3.6},{Px+Hw,Y0,3.6},{Px-Hw,Y0,3.6},0x3A2C20,4);
-    H.P.Quad({Px-Hw,Y0-.25,7.15},{Px+Hw,Y0-.25,7.15},{Px+Hw,Y1+.2,8.},{Px-Hw,Y1+.2,8.},0x4C6A5F,1);
+    H.P.Quad({Px-Hw,Y0-.25,7.15},{Px+Hw,Y0-.25,7.15},{Px+Hw,Y1+.2,8.},{Px-Hw,Y1+.2,8.},0x4C6A5F,FPen::SheetCopper);
     if(H.Near())
     {
         for(int J=0;J<5;++J)H.P.Box(Px,Y0+.2+J*1.05,3.5,Hw*2.,.16,.24,0x2C221A,4);
@@ -1257,7 +1269,7 @@ static void LaneSpout(const FLaneHouse& H)
     }
     const FLaneRoof R{H.P,H.C,H.Near()};
     const auto In=FLaneRoof::Inset(Up,1.35);
-    R.Skirt(Up,T+.24,In,T+2.3,0x3E4A47,4);R.Lid(In,T+2.3,FLaneRoof::Tar,0);
+    R.Skirt(Up,T+.24,In,T+2.3,0x3E4A47,FPen::SlateTile);R.Lid(In,T+2.3,FLaneRoof::Tar,0);
     R.Tank(-.6,4.3,T+2.2,1.7,2.7);R.Stack(2.6,6.4,T+1.4,2.3,2,H.C.Wall);
 }
 // The Playhouse. The lane looks at it from a hundred metres, so it has to read as one shape.
@@ -1299,7 +1311,7 @@ static void LanePlayhouse(const FLaneHouse& H)
     for(int K=0;K<Rings;++K)
     {
         const double A0=UE_PI*.5*K/Rings*.9,A1=UE_PI*.5*(K+1)/Rings*.9;
-        R.Tube({Cx,Cy,Z0+7.5+7.4*FMath::Sin(A0)},{Cx,Cy,Z0+7.5+7.4*FMath::Sin(A1)},6.5*FMath::Cos(A0),0x4F8A78,1,M,6.5*FMath::Cos(A1));
+        R.Tube({Cx,Cy,Z0+7.5+7.4*FMath::Sin(A0)},{Cx,Cy,Z0+7.5+7.4*FMath::Sin(A1)},6.5*FMath::Cos(A0),0x4F8A78,FPen::SheetCopper,M,6.5*FMath::Cos(A1));
         for(int J=0;J<16;++J)
         {
             const double Q=UE_TWO_PI*J/16.;const V D(FMath::Cos(Q),FMath::Sin(Q));
@@ -1309,7 +1321,7 @@ static void LanePlayhouse(const FLaneHouse& H)
     const double Q=Z0+14.7;
     R.Tube({Cx,Cy,Q},{Cx,Cy,Q+.4},1.6,H.C.Trim,0,16);R.Tube({Cx,Cy,Q+.4},{Cx,Cy,Q+3.},1.05,FLaneWall::Lamp,2,12);
     for(int J=0;J<8;++J){const double B=UE_TWO_PI*J/8.;H.P.Beam({Cx+1.15*FMath::Cos(B),Cy+1.15*FMath::Sin(B),Q+.4},{Cx+1.15*FMath::Cos(B),Cy+1.15*FMath::Sin(B),Q+3.},.2,FLaneRoof::Iron,1);}
-    R.Tube({Cx,Cy,Q+3.},{Cx,Cy,Q+3.4},1.5,H.C.Trim,0,16);R.Tube({Cx,Cy,Q+3.4},{Cx,Cy,Q+5.2},1.35,0x4F8A78,1,16,.1);R.Tube({Cx,Cy,Q+5.},{Cx,Cy,Q+8.},.07,FLaneRoof::Copper,1,6);
+    R.Tube({Cx,Cy,Q+3.},{Cx,Cy,Q+3.4},1.5,H.C.Trim,0,16);R.Tube({Cx,Cy,Q+3.4},{Cx,Cy,Q+5.2},1.35,0x4F8A78,FPen::SheetCopper,16,.1);R.Tube({Cx,Cy,Q+5.},{Cx,Cy,Q+8.},.07,FLaneRoof::Copper,1,6);
 }
 
 // What crosses the lane and what is set in its floor. Drawn with block (0,0).
@@ -1450,6 +1462,7 @@ static void LaneFront(FPen& P,const FLot& L,int Tier,double Alt)
         {0xBBAA86,0x6A6459,0xDCCDA6,0x3C2A22,0x8E5B36}};
     P.Basis(L.Front,L.X,Alt);
     const FLaneHouse H(P,L,Tier,Coats[L.Lane],L.Lane==Crew?2.:0.,L.Lane==Spout?1.8:0.);
+    const FLaneDress Dressed(P,H.C,L.Lane==Valve || L.Lane==Crew);
     H.Foot();
     switch(L.Lane)
     {

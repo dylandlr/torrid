@@ -1,0 +1,55 @@
+"""Import the surfaces of the new Vey houses (-VeySkins) as /Game/Streets. Nothing else is touched."""
+from pathlib import Path
+import hashlib,json,sys,unreal as ue
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import materials as mat
+import paving_material as paving
+from materials import ED,GRAPH,MP,TC,props,save,wire
+DEST='/Game/Streets'; OLD='/Game/Workshop/Sirocco'
+mat.DEST=DEST; base=mat.ART/'VeySkin'
+rows=json.loads((base/'Skins.json').read_text())
+verify='-checknative' in ue.SystemLibrary.get_command_line().lower()
+if not verify and not ED.does_directory_exist(DEST): ED.make_directory(DEST)
+def tex(name,kind,digest):
+    path=base/(name+'.png'); assert hashlib.sha256(path.read_bytes()).hexdigest()==digest,name
+    srgb=kind==TC.TC_BC7
+    if verify: t=ED.load_asset(DEST+'/'+name)
+    else:
+        t=mat.texture('VeySkin/'+name+'.png',kind)
+        props(t,srgb=srgb,flip_green_channel=False,lod_bias=0,max_texture_size=2048); save(t)
+    assert isinstance(t,ue.Texture2D) and t.blueprint_get_size_x()==t.blueprint_get_size_y()==2048
+    assert t.get_editor_property('srgb')==srgb and t.get_editor_property('compression_settings')==kind
+    return t
+def paved(f):
+    # The dust on roads and pavements reads the city's own lime picture.
+    mat.DEST=OLD
+    try: return f()
+    finally: mat.DEST=DEST
+PINS=[MP.MP_BASE_COLOR,MP.MP_NORMAL,MP.MP_ROUGHNESS,MP.MP_METALLIC,MP.MP_AMBIENT_OCCLUSION,MP.MP_EMISSIVE_COLOR]
+for r in rows:
+    name=r['name']; target='M_Skin_'+name
+    maps=[tex(f'T_Skin_{name}_{k}',c,r['maps'][k]) for k,c in zip(('B','N','ORM'),(TC.TC_BC7,TC.TC_NORMALMAP,TC.TC_MASKS))]
+    road=name in('Setts','Flags')
+    if not verify:
+        # The same graph as the regional finishes, so the houses' paints, lamps and roughness keep their meaning.
+        m=mat.Material(target)
+        uv=m.node('TextureCoordinate',-1750,-285,coordinate_index=0); pbr=m.node('TextureCoordinate',-1310,310,coordinate_index=1); lum=m.node('TextureCoordinate',-1200,740,coordinate_index=2)
+        tint=m.node('VertexColor',-755,-440)
+        paint,normal,orm=[m.node('TextureSample',-1460,y,texture=t) for y,t in zip((-695,80,445),maps)]
+        for t in(paint,normal,orm): wire(uv,t,'UVs')
+        rgb=m.binary('Divide',-1180,-580,paint,m.rgb(-1390,-420,r['mean']))
+        stain=m.node('LinearInterpolate',-960,-522,const_a=1.,const_alpha=r['mix']); wire(rgb,stain,'B')
+        sat=m.node('Saturate',-305,-435); wire(m.binary('Multiply',-543,-433,tint,stain),sat)
+        grit=m.binary('LinearInterpolate',-650,133,m.channel(pbr,-990,146,'r'),m.channel(orm,-990,370,'g'),const_alpha=.70)
+        metal=m.binary('Multiply',-420,437,m.channel(pbr,-765,283,'g'),m.channel(orm,-990,546,'b'))
+        light=m.binary('Multiply',-324,779,tint,m.channel(lum,-824,752,'r'))
+        m.outputs={MP.MP_BASE_COLOR:sat,MP.MP_NORMAL:normal,MP.MP_ROUGHNESS:grit,MP.MP_METALLIC:metal,MP.MP_AMBIENT_OCCLUSION:m.channel(orm,-545,603,'r'),MP.MP_EMISSIVE_COLOR:light}
+        if road: paved(lambda:paving.coat(m,name,m.outputs[MP.MP_AMBIENT_OCCLUSION]))
+        m.commit()
+    made=ED.load_asset(DEST+'/'+target); assert isinstance(made,ue.Material) and all(GRAPH.get_material_property_input_node(made,p) for p in PINS)
+    if verify:
+        assert not GRAPH.recompile_material(made),target
+        assert set(GRAPH.get_material_used_textures(made))==set(maps+([paved(lambda:paving.read('Lime_B'))] if road else [])),target
+    ue.log('VEYSKIN PASS '+name)
+assert len(rows)==12
+ue.log('VEYSKIN_OK')

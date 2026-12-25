@@ -1,0 +1,60 @@
+"""Turn the fal surfaces of Tools/streets/surfaces into Unreal's three maps. No network calls.
+
+  python Tools/bake_veyskin.py [--from Saved/Streets/Surfaces] [--to Art/VeySkin]
+
+Reads NAME_final_{basecolor,normal,roughness,height}.png and writes T_Skin_NAME_{B,N,ORM}.png and Skins.json.
+"""
+import argparse,hashlib,json,sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+ROOT=Path(__file__).resolve().parents[1]
+# How much of the picture's own colour the house paint lets through, how metallic it is, how far the pits darken.
+LOOK={'Render':(.92,0.,.4),'RenderWorn':(.92,0.,.45),'Brick':(.9,0.,.55),'Stone':(.85,0.,.45),'PaintedWood':(.8,0.,.45),'BareWood':(.85,0.,.5),
+      'Iron':(.7,.35,.45),'Copper':(.75,.5,.45),'Slate':(.85,0.,.55),'Canvas':(.75,0.,.35),'Setts':(.88,0.,.55),'Flags':(.85,0.,.5)}
+def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+def blur(x,s):
+    # A wrapped gaussian, done on frequencies so that only numpy is needed.
+    y,z=np.fft.fftfreq(x.shape[0]),np.fft.rfftfreq(x.shape[1])
+    return np.fft.irfft2(np.fft.rfft2(x)*np.exp(-2*(np.pi*s)**2*(y[:,None]**2+z**2)),x.shape).astype('f')
+def seam(x):
+    """The step across the tile's edge against the usual step between neighbours, and against the largest one inside."""
+    out=[]
+    for k in(0,1):
+        inner=np.abs(np.diff(x,axis=k)).reshape(x.shape[0]-(k==0),x.shape[1]-(k==1),-1).mean((1-k,2)); edge=float(np.abs(np.take(x,0,k)-np.take(x,-1,k)).mean())
+        out.append((edge/max(1e-6,float(inner.mean())),edge/max(1e-6,float(inner.max()))))
+    return max(out,key=lambda q:q[1])
+def main():
+    a=argparse.ArgumentParser(); a.add_argument('--from',dest='src',type=Path,default=ROOT/'Saved/Streets/Surfaces'); a.add_argument('--to',type=Path,default=ROOT/'Art/VeySkin'); a.add_argument('--only',nargs='*'); a=a.parse_args()
+    briefs={s['id']:s for s in json.loads((ROOT/'Tools/streets/surfaces/briefs.json').read_text())['surfaces']}
+    a.to.mkdir(parents=True,exist_ok=True); rows=[]; bad=[]
+    for name in a.only or briefs:
+        def read(kind,mode):
+            with Image.open(a.src/f'{name}_final_{kind}.png') as i:
+                deep=i.mode.startswith('I'); x=np.asarray(i if deep else i.convert(mode),dtype='f')/(65535. if deep else 255.)
+            if x.shape[:2]!=(2048,2048): sys.exit(f'{name} {kind} is {x.shape[1]}x{x.shape[0]}, expected 2048x2048')
+            return x
+        rgb=read('basecolor','RGB'); n=read('normal','RGB')*2-1; rough=read('roughness','L'); high=read('height','L')
+        # Unreal wants green pointing down the picture. The height map says which way this one points.
+        h=blur(high,1.5); slope=[np.roll(h,1,k)-np.roll(h,-1,k) for k in(1,0)]
+        agree=[float(np.corrcoef(blur(n[...,k],1.5).ravel()[::7],slope[k].ravel()[::7])[0,1]) for k in(0,1)]
+        flip=agree[1]<0
+        if flip: n[...,1]*=-1
+        if agree[0]<.1 or abs(agree[1])<.1: bad.append(f'{name}: normal and height hardly agree {agree}')
+        n/=np.maximum(1e-6,np.linalg.norm(n,axis=2,keepdims=True))
+        lin=np.where(rgb<.04045,rgb/12.92,((rgb+.055)/1.055)**2.4); mean=lin.mean((0,1),dtype='d'); mix,metal,pit=LOOK[name]
+        # A tile that is lighter on one side shows as a chequer on a long wall. Keep the detail, level the rest.
+        wide=blur(lin.mean(2),220); lin=np.clip(lin*(mean.mean()/np.maximum(.004,wide))[...,None]**.7,0,1); mean=lin.mean((0,1),dtype='d')
+        rgb=np.where(lin<.0031308,lin*12.92,1.055*lin**(1/2.4)-.055)
+        cavity=np.clip((blur(high,14)-blur(high,1.2))/max(1e-3,float(high.std()))*.5,0,1)
+        ao=np.clip(1-cavity*pit*2,.45,1); worn=np.clip(high-blur(high,9),0,1)/max(1e-3,float(high.std()))
+        orm=np.stack((ao,np.clip(rough,.18,.98),np.clip(metal+worn*(.3 if metal else 0),0,1)),2)
+        steps={'colour':seam(rgb),'height':seam(high)}
+        if any(u>2.2 and m>1.1 for u,m in steps.values()): bad.append(f'{name}: the tile shows a seam {steps}')
+        row={'name':name,'metres':briefs[name]['metres'],'mean':mean.tolist(),'mix':mix,'green_flipped':flip,'agree':agree,'seam':steps,'maps':{}}
+        for k,x in(('B',rgb),('N',n*.5+.5),('ORM',orm)):
+            p=a.to/f'T_Skin_{name}_{k}.png'; Image.fromarray(np.rint(np.clip(x,0,1)*255).astype('u1')).save(p,compress_level=2); row['maps'][k]=sha(p)
+        rows.append(row); print(f"{name:12s} mean {np.round(mean,3)} seam {steps['colour'][0]:.2f} {steps['height'][0]:.2f} green {'flipped' if flip else 'kept'}",flush=True)
+    (a.to/'Skins.json').write_text(json.dumps(rows,indent=1))
+    print('\n'.join('CHECK '+b for b in bad) or 'all clean'); sys.exit(bool(bad))
+if __name__=='__main__': main()
