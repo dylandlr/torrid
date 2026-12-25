@@ -229,6 +229,30 @@ struct FRigger
         }
         return true;
     }
+    // Oakum's walk fitted to a real person's steps, for 1.5 m/s. It swaps only this clip and its length, so every check for
+    // the edition's name stays true. Set HumanByDefault once a film from the game has passed. -LegacyWalk keeps the old one.
+    // Tools/ImportHumanWalk.ps1 makes the clip.
+    bool ReadWalk(USkeletalMesh* Mesh)
+    {
+        constexpr bool HumanByDefault=false;
+        const TCHAR* Human=TEXT("/OakumClockHelmet/Walk/A_Rigger_Walk_Human");
+        const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("HumanWalk"));
+        if((Asked||HumanByDefault)&&PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyWalk")))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Human)&&Clip.Read(Mesh,TEXT("Walk_Human"),true,Human))
+            {
+                Loc[1]=MoveTemp(Clip);
+                WalkLength=161.; // cm in one stride (both feet), measured on the clip
+                UE_LOG(LogTemp,Display,TEXT("RIGGER WALK human, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER WALK human clip missing or unreadable, keeping the old walk"));
+        }
+        if(!Loc[1].Read(Mesh,TEXT("Walk"),true))return false;
+        UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
+        return true;
+    }
     bool Init(ATidePawn* P,UPoseableMeshComponent* Arms)
     {
         if(!FitCuffs(P,Arms))return false;
@@ -237,7 +261,7 @@ struct FRigger
         if(!FFileHelper::LoadFileToStringArray(Lines,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Stride.txt"))))||Lines.Num()!=2)return false;
         WalkLength=FCString::Atod(*Lines[0]);RunLength=FCString::Atod(*Lines[1]);
         if(WalkLength<85.||RunLength<=WalkLength)return false;
-        if(!Loc[0].Read(Mesh,TEXT("Stand"),true)||!Loc[1].Read(Mesh,TEXT("Walk"),true)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        if(!Loc[0].Read(Mesh,TEXT("Stand"),true)||!ReadWalk(Mesh)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
         auto* Base=NewObject<UPoseableMeshComponent>(P);
         Legs=Base;Base->SetSkinnedAssetAndUpdate(Mesh);
         Base->SetCollisionEnabled(ECollisionEnabled::NoCollision);Base->SetCastShadow(false);
