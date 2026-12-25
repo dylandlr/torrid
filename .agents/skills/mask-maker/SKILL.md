@@ -87,6 +87,8 @@ python scripts/generate.py painted.png paintedviews/ --split views/      # free;
 python scripts/generate.py paintedviews/ mask.glb --service fal-tripo --texture detailed
 ```
 
+The best result so far came this way (painted sheet, then Tripo): leather grain, stitches and a crisp weave, with the outline within 3% of the blueprint. The painted `front.png` is also the best guide for `fal-paint` (`--style paintedviews/front.png`); a text prompt alone turned brass plates into black rubber. If metal went missing on a `fal-paint` result, put it back for free from the blueprint's colours: `python scripts/metals.py blockout.glb painted.glb fixed.glb --all`.
+
 Build the blockout for this step with `--voxel 0.8 --faces 300000`: weave and plate edges come out clean instead of ragged, and the services copy what they see.
 
 Check the result against the blueprint, and look at it from all sides:
@@ -100,6 +102,7 @@ python scripts/check.py spec.json mask.glb --blockout blockout.glb
 | front overlap under 0.94 | views disagree or have perspective; make them again from the blockout |
 | inside filled in ("back surface difference" high) | normal for these services. Keep the blockout's inside: cut the result at the rim and join it to the blockout's inner wall in Blender |
 | soft mesh weave, melted rivets | model small repeated parts yourself and place them; services smear anything under about 2% of the height |
+| brass came back as rubber or leather (`fal-paint`) | `metals.py --all`, free |
 | turned by 90 degrees | `check.py` reports the turn; rotate it on import |
 
 Moving parts: a service returns one fused lump. Build each moving piece as its own spec or cut it out in Blender, put the pivot on the hinge, and test the full travel for collisions.
@@ -118,7 +121,7 @@ Ratios are measured from meshes. Eye positions were read by eye from gridded pic
 
 ## Files
 
-- `scripts/headfit.py` puts the average head in the mask (used by the others; run on a spec it prints where nose, neck and shoulders are, for routing hoses), `trace.py` sketch to spec, `blockout.py` spec to mesh, `sheet.py` views and blueprint, `check.py` checks, `generate.py` paid step, `maskgeo.py` loading, drawing and measuring (used by the others; `maskgeo.measure` works on any mask you want to add), `suggest.py` trained suggestions
+- `scripts/headfit.py` puts the average head in the mask (used by the others; run on a spec it prints where nose, neck and shoulders are, for routing hoses), `trace.py` sketch to spec, `blockout.py` spec to mesh, `sheet.py` views and blueprint, `check.py` checks, `generate.py` paid step, `metals.py` free repair of lost metal, `maskgeo.py` loading, drawing and measuring (used by the others; `maskgeo.measure` works on any mask you want to add), `suggest.py` trained suggestions
 - `references/spec.md`, `rules.md`, `services.md`, `dataset.md`, `generator.md`; `ranges.json` and `fingerprints.json` are read by the scripts
 - `assets/start/` plain fitted starting shapes, `assets/head.npz` the head (modelled from typical sizes, not a scan)
 - `assets/example/` one worked example from sketch to blockout
