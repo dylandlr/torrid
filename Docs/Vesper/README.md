@@ -46,6 +46,8 @@ python3 Tools/vesper/check_pack.py <HD-v4.glb> <Gameplay-v5.glb> <pack>
 
 On DylPC, with dyl's yes, free disk space and the `unreal` claim: unpack `vesper_pack_v4_v5.zip` into `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
 
+To see both in the city after the import and a build, run the game with `-AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=24`. It films three cuts of the HD model and one of up to six light ones, 384 pictures in `Saved\Screenshots` (`Vesper0000.png` on), and logs `VEY VESPER PASS`. It is left out of shipping builds, and the game itself never places Vesper. The code has not been compiled in Unreal yet.
+
 ## How it should look
 
 dyl's own pictures are the target: warm red-brown walnut, clearly copper pot, bright steel rods, cream porcelain, and eyes that stay blue. In Blender use the `Khronos PBR Neutral` view and light that surrounds the model, because most of it is metal and only shows what it reflects. The first renders used a contrasty AgX view, which turned the walnut nearly black and the eyes white.
