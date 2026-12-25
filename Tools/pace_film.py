@@ -1,6 +1,6 @@
 """Film Oakum walking in the real game, 1280x720 at 30 pictures a second, with the game's own step sound.
 
-python Tools/pace_film.py walk|stand|body|turn|turnrun|eye|down NAME --more=-HumanWalk,-HumanStand
+python Tools/pace_film.py walk|run|stand|body|turn|turnrun|eye|down NAME --more=-HumanWalk,-HumanStand
 Writes Saved/PaceFilm/NAME/ with the pictures, the log, film.mp4 and pace.json. Never overwrites a folder.
 pace.json compares each step sound with the moment a boot comes down."""
 import argparse, array, json, re, shutil, subprocess, sys, wave
@@ -95,7 +95,7 @@ def film(kind, name, more):
         Verify.subprocess.run = real
     text = (dest / 'Torrid.log').read_text(errors='replace')
     for line in text.splitlines():
-        if any(k in line for k in ('RIGGER WALK', 'RIGGER STAND', 'RIGGER BUILD', 'CLOCKHELMET', 'PACEFILM complete', 'PACEFILM street', 'Error:', 'Ensure condition failed')):
+        if any(k in line for k in ('RIGGER WALK', 'RIGGER RUN', 'RIGGER STAND', 'RIGGER BUILD', 'CLOCKHELMET', 'PACEFILM complete', 'PACEFILM street', 'Error:', 'Ensure condition failed')):
             print(line[-220:])
     assert 'PACEFILM complete' in text, 'The run did not finish'
     assert 'PACEFILM street found' in text, 'No clear street: he would walk into something'
@@ -116,7 +116,7 @@ def film(kind, name, more):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('kind', choices=['walk', 'stand', 'body', 'turn', 'turnrun', 'eye', 'down'])
+    p.add_argument('kind', choices=['walk', 'run', 'stand', 'body', 'turn', 'turnrun', 'eye', 'down'])
     p.add_argument('name')
     p.add_argument('--more', default='', help='further game switches, separated by commas')
     a = p.parse_args()

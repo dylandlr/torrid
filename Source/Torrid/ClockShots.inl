@@ -144,8 +144,8 @@
     {
         PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
     }
-    // -ClockSet=walk, stand, body, turn, turnrun, eye or down: a continuous film, 30 pictures a second, instead of stills.
-    // walk: his left side, front quarter and back, then a stop. stand: one full turn of the standing clip, then he sets off.
+    // -ClockSet=walk, run, stand, body, turn, turnrun, eye or down: a continuous film, 30 pictures a second, instead of stills.
+    // walk: his left side, front quarter and back, then a stop. run: the same at a run, then he slows to a walk and stops. stand: one full turn of the standing clip, then he sets off.
     // body: a short stand and the walk. turn: he walks and changes direction by key, 90 and 180 degrees, while the camera keeps its side.
     // turnrun: the same, running.
     // eye: first person, walking, running and stopping.
@@ -161,6 +161,8 @@
         FString Set;FParse::Value(FCommandLine::Get(),TEXT("ClockSet="),Set);
         const TArray<FPaceCut> March={{2,-90,300,1},{2,-32,240,1},{2,180,240,1},{2,-60,120,0}};
         if(Set==TEXT("walk"))PaceCuts=March;
+        // About 26 m in all: -PaceStreet is clear for 27.
+        else if(Set==TEXT("run"))PaceCuts={{2,-90,90,2},{2,-32,80,2},{2,180,70,2},{2,-60,60,1},{2,-60,90,0}};
         else if(Set==TEXT("stand"))PaceCuts={{2,-25,900,0},{2,-90,240,1},{2,-90,120,0}};
         else if(Set==TEXT("body")){PaceCuts={{2,-25,240,0},{2,0,120,0}};PaceCuts.Append(March);}
         else if(Set==TEXT("turn"))
