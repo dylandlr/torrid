@@ -36,7 +36,9 @@
         {
             // Procedural links have no baked UV density. Keep the three housing
             // maps resident when animated, then let the streamer reclaim them.
-            J.Body->PrestreamTextures(12.f,false);
+            // -NoMachineTextures: only to find out whether this request causes the long render frames just after a load.
+            static const bool Keep=!FParse::Param(FCommandLine::Get(),TEXT("NoMachineTextures"));
+            if(Keep)J.Body->PrestreamTextures(12.f,false);
             HoldDetail[J.Kind]=6.;
         }
         T.Pose(Close,Bench && CutAway);
