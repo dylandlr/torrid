@@ -12,7 +12,7 @@
 namespace ViewHands
 {
     constexpr double Pi=3.14159265358979323846;
-    constexpr double Stride=.765;  // m for each footstep at 1.5 m/s, until the first real one. StepLength in ViewFlow.h has every speed's
+    constexpr double Stride=.805;  // m for each footstep at 1.5 m/s, until the first real one. StepLength in ViewFlow.h has every speed's
     constexpr double HandFov=70.;  // degrees across. The hands keep it whatever the player sets for the city
     constexpr double HandScale=.35; // drawn smaller and nearer, so that the hands stay out of walls. NearClipPlane in DefaultEngine.ini is 10 cm times this
     inline double Clamp(double A,double Lo,double Hi){return A<Lo?Lo:A>Hi?Hi:A;}

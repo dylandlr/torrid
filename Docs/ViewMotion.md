@@ -29,14 +29,16 @@ Measured on the first-person arms at 60 frames a second, with the clips the game
 ## What it does now
 
 **One step for eye, arms and ear.** `FView::Steps` counts footfalls and is whole as a foot lands. `StepLength` gives the walk
-(1.5 m/s) .76 m, 118 steps a minute, and the run 1.92 m, 186. The step sound asks `Footfall`. The Court's step is fixed at 152 cm by its own sound, so there `FWalk::Step` says so.
+(1.5 m/s) .805 m, 112 steps a minute, and the run 1.92 m, 186. The step sound asks `Footfall`. The Court's step is fixed at 152 cm by its own sound, so there `FWalk::Step` says so.
 
 **The walk.** 1.36 m a step was a run's step at a walking pace. People walk with a step in proportion to how often they take one, about .0065 m
 for each step a minute at any comfortable speed (Int J Rehabil Res 34:265, 2011; Sekiya and others, J Hum Mov Stud 30, 1996; Murakami and
-Otaka, J Phys Ther Sci 2017). So step = sqrt(.0065 x 60 v), never under .45 m; from 3 m/s the run's rule gives the longer step and takes over.
+Otaka, J Phys Ther Sci 2017). Oakum's is .0072, which gives him the 161 cm stride of his
+new walking clip (#55) at 1.5 m/s. So step = sqrt(.0072 x 60 v), never under .45 m; from 3.5 m/s the run's rule gives the longer step and takes over.
 At 1.5 m/s the head of a walker moves close to twice a second (Hirasaki and others 1999), and now the eye does. Because the steps come faster,
-eye and arms move about 15 % less in each: the eye goes up and down 2.2 cm at 13.6 cm/s, as fast as before at 2.23 m/s and 1.36 m.
-Built and filmed in Unreal on 25 December: in the film the street moves 1.9 times a second.
+eye and arms move about 15 % less in each: the eye goes up and down 2.2 cm, about as fast as before at 2.23 m/s and 1.36 m.
+Built and filmed in Unreal on 25 December: with .0065, .76 m a step; in the film the street moves 1.9 times a second.
+The change to .805 m is not filmed.
 
 **The run** (`Running`). Each fist goes round a loop: up on the outside, across at the top, down on the inside. It lingers at the ends. The
 wrist trails the forearm and falls over at the top; the hand rolls; the fingers ease on the way down and squeeze at the footfall, which also
