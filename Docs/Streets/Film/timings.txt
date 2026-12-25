@@ -1,0 +1,63 @@
+Hall Lane film, 25 December 2026 (UTC), commit c2ef4a2
+UnrealEditor -game -WideCity -LaneFilm, 1600x900, off-screen, no sound, no frame cap. Not the packaged game.
+300 frames a view. Moonlight was open but not streaming, and used .81 to .86 of one CPU core in every run.
+
+== old3: Today's lane, warm caches. The old pictures are from this run.
+[2026.12.25-02.24.57:157][459]LogTemp: Display: VEY LANE FILM Streets_old_01_HallOut here 32.22 60.64 look 5.8 173.8 frame 3.43 worst 5.40 game 2.67 render 3.43 gpu 2.48 ms
+[2026.12.25-02.25.03:421][ 87]LogTemp: Display: VEY LANE FILM Streets_old_02_HallIn here -20.06 65.99 look 8.0 -5.4 frame 3.64 worst 5.22 game 3.01 render 3.63 gpu 2.54 ms
+[2026.12.25-02.25.09:692][709]LogTemp: Display: VEY LANE FILM Streets_old_03_Arcade here 1.87 63.92 look 6.0 -34.3 frame 3.66 worst 5.54 game 3.08 render 3.66 gpu 2.29 ms
+[2026.12.25-02.25.16:021][270]LogTemp: Display: VEY LANE FILM Streets_old_04_LaneFromHall here -19.19 66.56 look 7.0 171.8 frame 3.85 worst 5.74 game 3.26 render 3.85 gpu 2.38 ms
+[2026.12.25-02.25.22:302][849]LogTemp: Display: VEY LANE FILM Streets_old_05_LaneMiddle here -25.15 70.05 look 9.0 185.8 frame 3.68 worst 6.98 game 3.10 render 3.68 gpu 2.32 ms
+[2026.12.25-02.25.28:691][483]LogTemp: Display: VEY LANE FILM Streets_old_06_LaneFromPlayhouse here -50.28 70.96 look 8.0 351.8 frame 4.05 worst 7.34 game 3.18 render 4.04 gpu 2.39 ms
+[2026.12.25-02.25.35:165][158]LogTemp: Display: VEY LANE FILM Streets_old_07_EastRoad here 59.69 17.94 look 7.0 105.1 frame 4.24 worst 14.59 game 3.20 render 4.24 gpu 2.16 ms
+[2026.12.25-02.25.41:367][887]LogTemp: Display: VEY LANE FILM Streets_old_08_TapCorner here -40.03 68.47 look 7.0 46.8 frame 3.36 worst 5.76 game 2.83 render 3.36 gpu 2.37 ms
+[2026.12.25-02.25.47:743][499]LogTemp: Display: VEY LANE FILM Streets_old_09_CrewCorner here -53.31 77.97 look 14.0 299.8 frame 3.99 worst 6.71 game 3.26 render 3.99 gpu 2.59 ms
+[2026.12.25-02.25.53:879][224]LogTemp: Display: VEY LANE FILM Streets_old_10_SouthCorner here 84.35 -9.07 look 9.0 140.0 frame 3.21 worst 4.09 game 2.72 render 3.21 gpu 2.06 ms
+[2026.12.25-02.25.59:963][ 17]LogTemp: Display: VEY LANE FILM Streets_old_11_Passage here -22.46 64.21 look 7.0 71.8 frame 3.05 worst 4.20 game 2.54 render 3.04 gpu 2.17 ms
+[2026.12.25-02.26.06:231][668]LogTemp: Display: VEY LANE FILM Streets_old_12_NarrowWay here 71.81 88.37 look 8.0 53.5 frame 3.68 worst 8.92 game 3.06 render 3.68 gpu 2.22 ms
+[2026.12.25-02.26.12:433][336]LogTemp: Display: VEY LANE FILM Streets_old_13_OrdinaryEast here 143.28 90.31 look 7.0 155.6 frame 3.45 worst 4.50 game 2.92 render 3.45 gpu 2.49 ms
+[2026.12.25-02.26.18:664][941]LogTemp: Display: VEY LANE FILM Streets_old_14_OrdinaryWest here -69.18 -15.56 look 7.0 107.7 frame 3.53 worst 4.58 game 2.68 render 3.53 gpu 2.62 ms
+[2026.12.25-02.26.24:711][795]LogTemp: Display: VEY LANE FILM Streets_old_15_Court here 0.86 9.68 look 8.0 40.0 frame 2.91 worst 3.88 game 2.31 render 2.91 gpu 1.96 ms
+[2026.12.25-02.26.30:512][361]LogTemp: Display: VEY LANE FILM Streets_old_16_Shop here -22.29 63.98 look -3.0 80.0 frame 2.13 worst 2.91 game 1.26 render 2.13 gpu 1.70 ms
+[2026.12.25-02.26.30:675][363]LogTemp: Display: VEY LANE FILM PASS 16 views
+Error lines: 0
+
+== new2: New lane, -VeyStreets, warm caches. The new pictures are from this run.
+[2026.12.25-02.22.46:302][516]LogTemp: Display: VEY LANE FILM Streets_new_01_HallOut here 32.22 60.64 look 5.8 173.8 frame 3.35 worst 4.26 game 2.68 render 3.35 gpu 2.26 ms
+[2026.12.25-02.22.52:530][228]LogTemp: Display: VEY LANE FILM Streets_new_02_HallIn here -20.06 65.99 look 8.0 -5.4 frame 3.53 worst 5.19 game 2.96 render 3.52 gpu 2.42 ms
+[2026.12.25-02.22.58:702][981]LogTemp: Display: VEY LANE FILM Streets_new_03_Arcade here 1.87 63.92 look 6.0 -34.3 frame 3.34 worst 4.55 game 2.82 render 3.34 gpu 2.13 ms
+[2026.12.25-02.23.05:116][716]LogTemp: Display: VEY LANE FILM Streets_new_04_LaneFromHall here -19.19 66.56 look 7.0 171.8 frame 4.14 worst 17.74 game 3.17 render 4.14 gpu 2.23 ms
+[2026.12.25-02.23.11:303][469]LogTemp: Display: VEY LANE FILM Streets_new_05_LaneMiddle here -25.15 70.05 look 9.0 185.8 frame 3.35 worst 4.14 game 2.73 render 3.35 gpu 2.22 ms
+[2026.12.25-02.23.17:542][191]LogTemp: Display: VEY LANE FILM Streets_new_06_LaneFromPlayhouse here -50.28 70.96 look 8.0 351.8 frame 3.57 worst 5.47 game 2.95 render 3.57 gpu 2.32 ms
+[2026.12.25-02.23.23:740][910]LogTemp: Display: VEY LANE FILM Streets_new_07_EastRoad here 59.69 17.94 look 7.0 105.1 frame 3.43 worst 5.16 game 2.71 render 3.43 gpu 2.07 ms
+[2026.12.25-02.23.29:855][749]LogTemp: Display: VEY LANE FILM Streets_new_08_TapCorner here -40.03 68.47 look 7.0 46.8 frame 3.14 worst 4.44 game 2.67 render 3.14 gpu 2.10 ms
+[2026.12.25-02.23.36:291][365]LogTemp: Display: VEY LANE FILM Streets_new_09_CrewCorner here -53.31 77.97 look 14.0 299.8 frame 4.21 worst 14.95 game 3.32 render 4.21 gpu 2.42 ms
+[2026.12.25-02.23.42:474][162]LogTemp: Display: VEY LANE FILM Streets_new_10_SouthCorner here 84.35 -9.07 look 9.0 140.0 frame 3.39 worst 7.49 game 2.74 render 3.39 gpu 1.88 ms
+[2026.12.25-02.23.48:560][981]LogTemp: Display: VEY LANE FILM Streets_new_11_Passage here -22.46 64.21 look 7.0 71.8 frame 3.05 worst 4.46 game 2.52 render 3.05 gpu 2.13 ms
+[2026.12.25-02.23.54:713][683]LogTemp: Display: VEY LANE FILM Streets_new_12_NarrowWay here 71.81 88.37 look 8.0 53.5 frame 3.28 worst 4.20 game 2.73 render 3.28 gpu 2.15 ms
+[2026.12.25-02.24.00:934][359]LogTemp: Display: VEY LANE FILM Streets_new_13_OrdinaryEast here 143.28 90.31 look 7.0 155.6 frame 3.52 worst 4.90 game 2.87 render 3.52 gpu 2.30 ms
+[2026.12.25-02.24.07:146][898]LogTemp: Display: VEY LANE FILM Streets_new_14_OrdinaryWest here -69.18 -15.56 look 7.0 107.7 frame 3.47 worst 4.48 game 2.89 render 3.47 gpu 2.32 ms
+[2026.12.25-02.24.13:142][862]LogTemp: Display: VEY LANE FILM Streets_new_15_Court here 0.86 9.68 look 8.0 40.0 frame 2.79 worst 3.63 game 2.34 render 2.78 gpu 1.71 ms
+[2026.12.25-02.24.18:928][500]LogTemp: Display: VEY LANE FILM Streets_new_16_Shop here -22.29 63.98 look -3.0 80.0 frame 2.07 worst 2.98 game 1.39 render 2.07 gpu 1.67 ms
+[2026.12.25-02.24.19:089][502]LogTemp: Display: VEY LANE FILM PASS 16 views
+Error lines: 0
+
+== old2: Today's lane, first run. 33 materials compiled, so its times are cold: do not compare them.
+[2026.12.25-02.20.39:451][316]LogTemp: Display: VEY LANE FILM Streets_old_01_HallOut here 32.22 60.64 look 5.8 173.8 frame 3.56 worst 9.65 game 3.10 render 3.52 gpu 2.48 ms
+[2026.12.25-02.20.45:758][943]LogTemp: Display: VEY LANE FILM Streets_old_02_HallIn here -20.06 65.99 look 8.0 -5.4 frame 3.79 worst 10.68 game 3.38 render 3.69 gpu 2.54 ms
+[2026.12.25-02.20.51:979][630]LogTemp: Display: VEY LANE FILM Streets_old_03_Arcade here 1.87 63.92 look 6.0 -34.3 frame 3.49 worst 4.74 game 3.21 render 3.48 gpu 2.29 ms
+[2026.12.25-02.20.58:264][222]LogTemp: Display: VEY LANE FILM Streets_old_04_LaneFromHall here -19.19 66.56 look 7.0 171.8 frame 3.72 worst 5.07 game 3.38 render 3.72 gpu 2.39 ms
+[2026.12.25-02.21.05:027][946]LogTemp: Display: VEY LANE FILM Streets_old_05_LaneMiddle here -25.15 70.05 look 9.0 185.8 frame 5.30 worst 16.27 game 4.60 render 5.28 gpu 2.34 ms
+[2026.12.25-02.21.11:404][451]LogTemp: Display: VEY LANE FILM Streets_old_06_LaneFromPlayhouse here -50.28 70.96 look 8.0 351.8 frame 3.91 worst 5.28 game 3.46 render 3.91 gpu 2.44 ms
+[2026.12.25-02.21.17:660][ 80]LogTemp: Display: VEY LANE FILM Streets_old_07_EastRoad here 59.69 17.94 look 7.0 105.1 frame 3.60 worst 4.66 game 3.14 render 3.59 gpu 2.18 ms
+[2026.12.25-02.21.23:998][679]LogTemp: Display: VEY LANE FILM Streets_old_08_TapCorner here -40.03 68.47 look 7.0 46.8 frame 3.87 worst 5.27 game 3.43 render 3.86 gpu 2.39 ms
+[2026.12.25-02.21.30:425][132]LogTemp: Display: VEY LANE FILM Streets_old_09_CrewCorner here -53.31 77.97 look 14.0 299.8 frame 4.18 worst 5.25 game 3.60 render 4.19 gpu 2.65 ms
+[2026.12.25-02.21.36:753][612]LogTemp: Display: VEY LANE FILM Streets_old_10_SouthCorner here 84.35 -9.07 look 9.0 140.0 frame 3.85 worst 6.07 game 3.40 render 3.84 gpu 2.10 ms
+[2026.12.25-02.21.43:056][144]LogTemp: Display: VEY LANE FILM Streets_old_11_Passage here -22.46 64.21 look 7.0 71.8 frame 3.76 worst 5.41 game 3.32 render 3.76 gpu 2.27 ms
+[2026.12.25-02.21.49:364][623]LogTemp: Display: VEY LANE FILM Streets_old_12_NarrowWay here 71.81 88.37 look 8.0 53.5 frame 3.78 worst 5.10 game 3.38 render 3.78 gpu 2.29 ms
+[2026.12.25-02.21.55:793][ 93]LogTemp: Display: VEY LANE FILM Streets_old_13_OrdinaryEast here 143.28 90.31 look 7.0 155.6 frame 4.17 worst 6.17 game 3.57 render 4.17 gpu 2.55 ms
+[2026.12.25-02.22.02:224][514]LogTemp: Display: VEY LANE FILM Streets_old_14_OrdinaryWest here -69.18 -15.56 look 7.0 107.7 frame 4.19 worst 6.63 game 3.66 render 4.18 gpu 2.69 ms
+[2026.12.25-02.22.08:413][124]LogTemp: Display: VEY LANE FILM Streets_old_15_Court here 0.86 9.68 look 8.0 40.0 frame 3.34 worst 4.64 game 3.08 render 3.34 gpu 1.98 ms
+[2026.12.25-02.22.14:358][284]LogTemp: Display: VEY LANE FILM Streets_old_16_Shop here -22.29 63.98 look -3.0 80.0 frame 2.56 worst 4.13 game 1.88 render 2.56 gpu 1.69 ms
+[2026.12.25-02.22.14:533][286]LogTemp: Display: VEY LANE FILM PASS 16 views
+Error lines: 0
