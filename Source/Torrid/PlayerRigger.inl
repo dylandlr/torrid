@@ -253,6 +253,26 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
         return true;
     }
+    // Oakum shifting his weight from leg to leg, 14 s long, with the feet where the old stand has them. Set ShiftByDefault once a
+    // film from the game has passed. -LegacyStand keeps the old one. Tools/ImportHumanWalk.ps1 makes this clip too.
+    bool ReadStand(USkeletalMesh* Mesh)
+    {
+        constexpr bool ShiftByDefault=false;
+        const TCHAR* Shift=TEXT("/OakumClockHelmet/Walk/A_Rigger_Stand_Shift");
+        const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("HumanStand"));
+        if((Asked||ShiftByDefault)&&PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyStand")))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Shift)&&Clip.Read(Mesh,TEXT("Stand_Shift"),true,Shift))
+            {
+                Loc[0]=MoveTemp(Clip);
+                UE_LOG(LogTemp,Display,TEXT("RIGGER STAND shifting, %d frames"),Loc[0].Frames);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER STAND shifting clip missing or unreadable, keeping the old stand"));
+        }
+        return Loc[0].Read(Mesh,TEXT("Stand"),true);
+    }
     bool Init(ATidePawn* P,UPoseableMeshComponent* Arms)
     {
         if(!FitCuffs(P,Arms))return false;
@@ -261,7 +281,7 @@ struct FRigger
         if(!FFileHelper::LoadFileToStringArray(Lines,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Stride.txt"))))||Lines.Num()!=2)return false;
         WalkLength=FCString::Atod(*Lines[0]);RunLength=FCString::Atod(*Lines[1]);
         if(WalkLength<85.||RunLength<=WalkLength)return false;
-        if(!Loc[0].Read(Mesh,TEXT("Stand"),true)||!ReadWalk(Mesh)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        if(!ReadStand(Mesh)||!ReadWalk(Mesh)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
         auto* Base=NewObject<UPoseableMeshComponent>(P);
         Legs=Base;Base->SetSkinnedAssetAndUpdate(Mesh);
         Base->SetCollisionEnabled(ECollisionEnabled::NoCollision);Base->SetCastShadow(false);
