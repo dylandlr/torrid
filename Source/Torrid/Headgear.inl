@@ -5,9 +5,6 @@
 struct FHeadgear
 {
     enum ESet:int32{Helmet,Blacktide};
-    // Where the mask sits, cm in the body's own space at rest. Its file has the head joint at the origin, but it was fitted
-    // on a head standing 1 cm further back than the game's, so it goes 1 cm forward of the joint (he faces +Y).
-    static FTransform Rest(){return FTransform(FVector(0,2,157));}
     TWeakObjectPtr<USkeletalMeshComponent> Mask;
     TStrongObjectPtr<UAnimSequence> Close,Open;
     FTransform ToHead=FTransform::Identity;
@@ -38,7 +35,8 @@ struct FHeadgear
         }
         FTransform Head=Ref.GetRefBonePose()[Bone];
         for(int32 I=Ref.GetParentIndex(Bone);I!=INDEX_NONE;I=Ref.GetParentIndex(I))Head=Head*Ref.GetRefBonePose()[I];
-        ToHead=Rest().GetRelativeTransform(Head);
+        // The mask's file has the head joint at rest as its origin, with the body's own axes.
+        ToHead=FTransform(Head.GetLocation()).GetRelativeTransform(Head);
         auto Clip=[&](const TCHAR* Name)
         {
             const FString Path=From+Name;
