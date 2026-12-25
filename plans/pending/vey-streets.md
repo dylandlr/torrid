@@ -17,7 +17,9 @@ Everything sits behind one switch, `-VeyStreets`, off by default, until dyl appr
 
 ![Hall Lane today and proposed](../../Docs/Streets/FirstStreet.svg)
 
-Two buildings of 20 and 11 storeys make way for nine fronts and a passage. This leaves a 14 and a 65 storey building beside the hall. They stay until dyl answers on tall buildings.
+Two buildings of 20 and 11 storeys make way for eight fronts and a passage. Buildings of 8, 14, 18 and 65 storeys remain along the hall. They stay until dyl answers on tall buildings.
+
+It is short. Beyond the hall's arch there are about 28 m of fronts on one side and 18 m on the other, six fronts in all, and then the crossing. It proves fronts, two corners, a passage, a room and a view that ends. It does not prove a long street; the quarter does that.
 
 Why not the Ash Stairs shops, Vey's best fronts? They face a road about 30 m wide and stand 7 to 14 m tall, so that street would look open however good the fronts are. They stay as they are and set the standard of finish. They also exist only in a test layout that shipped builds leave out.
 
@@ -41,6 +43,7 @@ These are proposals, not published standards. "Today" is the ordinary layout of 
 | Views that end on a named thing | not measured | | 12 of 16 |
 | Worst frame from building a block | 60 and 72 ms, two sightings | | no worse; the fix belongs to the performance thread |
 | Block triangles at Kettle Mile | 1,577,106 | | 1,600,000 or fewer, the project's limit. The first street may go over it, see 1.3. |
+| Triangles with machines at Kettle Mile | 2,375,746 | | 2,400,000 or fewer, with the same exception |
 
 **The final judge is not a number.** Vey stills are set beside private Dunwall stills in matched greyscale and rated for street quality, and dyl decides.
 
@@ -77,15 +80,16 @@ Verified when: dyl says the street is worth copying.
 - Blocked by: approval
 
 #### 1.2 Reserve the ground (S)
-- `ReserveLane`: under `-VeyStreets`, fixed lots in blocks (0,0) and (0,1) take their ground before `Subdivide`, after the Ash and Reed lots. Works in the ordinary game and in a Shipping build.
-- With the switch off, every lot is the same. With it on, the Ash shops, the Reed houses and the tram landing do not move. Ordinary lots in these two blocks may.
+- Under `-VeyStreets`, blocks (0,0), (0,1) and (-1,1) use a saved list of today's lots, less the two removed, plus the eight new ones and a marked lot for the view's end. A list is needed because reserving ground and running the generator again reshuffles every later lot: tried on a copy, the 65 storey building became 60 and new 10 storey ones appeared behind the lane.
+- Works in the ordinary game and in a Shipping build. With the switch off, every lot is the same. With it on, only the lots named above differ. `-AshStairs` keeps its own lots.
+- Every new front stays inside every street's pavement line
 - `PlaySpeed.py` and the measuring tool can turn the switch on
 - Check: lot list before and after, with and without `-AshStairs`. Files: `Borough.cpp`, `FirstStreet.inl` (new), `PlaySpeed.py`, `Tools/streets/`
 - Blocked by: 0.2, 1.1
 
 #### 1.3 Stand it up (M)
-- Nine fronts, one passage with a bridge room, two corners, in plain shapes; every door reachable
-- Triangle allowance: 35,000 a front and 50,000 for the view's end. The three Ash shops use 273,166 between them, so these are lighter. Only 22,894 are free under the project's limit, so **this street may take the total to 1,950,000 behind the switch**, if p95 stays under 16.7 ms. The quarter must come back under 1,600,000.
+- Eight fronts, one passage with a bridge room, two corners, in plain shapes; every door reachable
+- Triangle allowance: 35,000 a front and 50,000 for the view's end. The three Ash shops use 273,166 between them, so these are lighter. Only 22,894 are free under the project's limit, so **behind the switch this street may break two project limits**: blocks up to 1,910,000 against 1,600,000, and everything with machines up to 2,710,000 against 2,400,000. The two removed buildings are not credited. This holds only while p95 stays under 16.7 ms, and the quarter must come back under both.
 - Check: walk both ways; views; triangle count. Files: `Borough.cpp` (the places that draw a lot by its `Arcade` number), `FirstStreet.inl`, Blender sources
 - Blocked by: 1.2
 
@@ -247,3 +251,4 @@ Phases 0 to 3 cost nothing: code, Blender and assets the project has. Generated 
 ## Revisions
 - **Round 1** (three critics, 30 findings). The order changed: a finished street now comes before any citywide rule. Tall buildings come before party walls, because a test showed party walls free almost nothing. Protected blocks became protected things. Corner buildings got a cheaper first version. Rooms, ground, block interiors and front proportions were added. The plan now extends the project's own art direction, which the first draft had ignored. Several figures in the study were corrected or relabelled.
 - **Round 2** (one new critic, 10 findings, all accepted). The first street moved from the Ash Stairs side to Hall Lane, because the old choice did not face the hall and was 30 m wide. The quarter moved so that it includes Market streets. The first street has a stated triangle allowance, its own ground reservation in the ordinary game, and a room step split in two. The table now admits that the trial rules make repetition worse.
+- **Round 3** (one new critic, 6 findings, none blocking, all accepted). The three blocks of the first street now use a saved list of lots, because the generator reshuffles. The corners moved back off the pavement, so nine fronts became eight. The second triangle limit and the true length are stated. The loop stopped at its limit of three rounds; these last fixes have not had a critic.

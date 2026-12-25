@@ -125,23 +125,21 @@
 <text x="741" y="856" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">home</text>
 <polygon points="768.6,917.4 850.4,917.4 850.4,917.4 850.4,786.0 768.6,786.0" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
 <text x="810" y="856" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">shop</text>
-<polygon points="850.4,917.4 909.6,917.4 909.6,917.4 909.6,786.0 850.4,786.0" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
-<text x="880" y="856" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">home</text>
-<polygon points="909.6,917.4 979.2,917.4 979.2,917.4 979.2,786.0 909.6,786.0" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
-<text x="944" y="856" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">shop</text>
-<polygon points="979.2,917.4 1024.4,917.4 1041.8,900.0 1041.8,786.0 979.2,786.0" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
-<text x="1010" y="856" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">corner</text>
+<polygon points="850.4,917.4 906.1,917.4 906.1,917.4 906.1,786.0 850.4,786.0" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
+<text x="878" y="856" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">home</text>
+<polygon points="906.1,917.4 970.5,917.4 970.5,917.4 970.5,786.0 906.1,786.0" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
+<text x="938" y="856" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">shop</text>
+<polygon points="970.5,917.4 1005.3,917.4 1022.7,900.0 1022.7,786.0 970.5,786.0" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
+<text x="997" y="856" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">corner</text>
 <polygon points="732.1,1003.5 789.5,1003.5 789.5,1125.3 732.1,1125.3" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
 <text x="761" y="1070" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">home</text>
 <polygon points="789.5,1003.5 805.2,1003.5 805.2,1134.0 789.5,1134.0" fill="#fff" stroke="#b4552d" stroke-width="2" opacity="1"/>
-<polygon points="805.2,1003.5 866.1,1003.5 866.1,1107.9 805.2,1107.9" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
-<text x="836" y="1061" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">shop</text>
-<polygon points="866.1,1003.5 918.3,1003.5 918.3,1081.8 866.1,1081.8" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
-<text x="892" y="1048" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">home</text>
-<polygon points="918.3,1003.5 968.7,1003.5 968.7,1068.8 918.3,1068.8" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
-<text x="943" y="1041" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">corner</text>
+<polygon points="805.2,1003.5 871.3,1003.5 871.3,1103.5 805.2,1103.5" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
+<text x="838" y="1059" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">shop</text>
+<polygon points="871.3,1003.5 932.2,1003.5 932.2,1077.5 871.3,1077.5" fill="#b4552d" stroke="#fff" stroke-width="2" opacity="1"/>
+<text x="902" y="1046" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">corner</text>
 <polygon points="1179.1,913.2 1274.2,1104.8 1430.3,1027.3 1335.2,835.7" fill="#7a2f14" stroke="#fff" stroke-width="2" opacity="1"/>
 </g>
 <text x="1298" y="1051" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">view end</text>
-<text x="40" y="1210" font-size="19" fill="#4a463f" text-anchor="start" font-weight="400">Nine fronts of 3 to 5 storeys and one 2 m passage replace two buildings of 20 and 11 storeys. One landmark faces the arch.</text>
-<text x="40" y="1238" font-size="19" fill="#4a463f" text-anchor="start" font-weight="400">The 65 storey building beside the hall stays until you decide about tall buildings.</text></svg>
+<text x="40" y="1210" font-size="19" fill="#4a463f" text-anchor="start" font-weight="400">Eight fronts of 3 to 5 storeys and one 2 m passage replace two buildings of 20 and 11 storeys. One landmark faces the arch.</text>
+<text x="40" y="1238" font-size="19" fill="#4a463f" text-anchor="start" font-weight="400">Every other building is fixed where it is. The 65 storey one beside the hall stays until you decide about tall buildings.</text></svg>
