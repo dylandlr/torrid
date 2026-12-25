@@ -139,6 +139,7 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("BOOTS both sides on %d of %d slots"),Drawn,Slots.Num());
     }
     bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
+    double Aback=31.; // cm from the eye back to the body in first person
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
     bool Iris=FParse::Param(FCommandLine::Get(),TEXT("Iris"));
@@ -167,6 +168,10 @@ struct FRigger
     // He sets off, stops and turns with real steps (SettleSteps.h). Seen from outside only. The default; -LegacySteps keeps the old way.
     FSettleSteps Settle;
     bool Stepping=false,Stepped=false;
+    // His body comes round after his path as people's do (BodyTurn.h). The default since dyl passed the film; -LegacyTurn turns him at once.
+    FBodyTurn Turning;
+    bool Rounding=false;double TwistLoad=0.;
+    const bool WantTurn=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTurn"));
     const bool WantSteps=!FParse::Param(FCommandLine::Get(),TEXT("LegacySteps"));
     int Frame=-80;
 #include "PaceMeter.inl"
@@ -283,6 +288,27 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
         return true;
     }
+    // Oakum's run from a captured person's, for the game's 5.96 m/s. The default since dyl passed the film from the game;
+    // -LegacyRun keeps the old one. Clip and stride change together, or his boots would slide. Tools/ImportHumanWalk.ps1 makes this clip too.
+    bool ReadRun(USkeletalMesh* Mesh)
+    {
+        const TCHAR* Human=TEXT("/OakumClockHelmet/Walk/A_Rigger_Run_Human");
+        if(!FParse::Param(FCommandLine::Get(),TEXT("LegacyRun"))&&PlayerEdition()==TEXT("OakumLeather"))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Human)&&Clip.Read(Mesh,TEXT("Run_Human"),true,Human))
+            {
+                Loc[2]=MoveTemp(Clip);
+                RunLength=384.5; // cm in one stride (both feet), from OakumRunStride.txt
+                UE_LOG(LogTemp,Display,TEXT("RIGGER RUN human, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER RUN human clip missing or unreadable, keeping the old run"));
+        }
+        if(!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        UE_LOG(LogTemp,Display,TEXT("RIGGER RUN old, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
+        return true;
+    }
     // Oakum shifting his weight from leg to leg, 14 s long, with the feet where the old stand has them. The default since
     // dyl passed the film from the game. -LegacyStand keeps the old one. Tools/ImportHumanWalk.ps1 makes this clip too.
     bool ReadStand(USkeletalMesh* Mesh)
@@ -311,7 +337,7 @@ struct FRigger
         if(!FFileHelper::LoadFileToStringArray(Lines,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Stride.txt"))))||Lines.Num()!=2)return false;
         WalkLength=FCString::Atod(*Lines[0]);RunLength=FCString::Atod(*Lines[1]);
         if(WalkLength<85.||RunLength<=WalkLength)return false;
-        if(!ReadStand(Mesh)||!ReadWalk(Mesh)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        if(!ReadStand(Mesh)||!ReadWalk(Mesh)||!ReadRun(Mesh))return false;
         auto* Base=NewObject<UPoseableMeshComponent>(P);
         Legs=Base;Base->SetSkinnedAssetAndUpdate(Mesh);
         Base->SetCollisionEnabled(ECollisionEnabled::NoCollision);Base->SetCastShadow(false);
@@ -526,14 +552,17 @@ struct FRigger
         P->RiggerSteps=false;
         const bool World=Show&&P->Region&&P->RiggerGrounded;
         const bool Full=World&&P->RiggerView!=0;
-        Cuffs->SetVisibility(Show&&!Full);
+        // Nothing to fight, in first person: the whole coat is on, and his own arms whenever the first-person ones are out of sight.
+        const auto& View=ViewHands::Player();
+        const bool Calm=!Full&&View.Calm(),Arms=!Full&&View.Own>0.;
+        Cuffs->SetVisibility(Show&&!Full&&!View.Sunk());
         Legs->SetVisibility(World);
         Bounce->SetVisibility(World);
         if(PortraitFill.IsValid()) PortraitFill->SetVisibility(World);
         if(WindowGlint.IsValid()) WindowGlint->SetVisibility(World&&P->RiggerView==3);
         Legs->SetCastShadow(Full);
         for(auto Layer:Layers)Layer->SetCastShadow(Full);
-        for(int j=0;j<Layers.Num();++j)Layers[j]->SetVisibility(World&&(Full||j<4));
+        for(int j=0;j<Layers.Num();++j)Layers[j]->SetVisibility(World&&(Full||j<4||(Calm&&(j<6||j>8))||(Arms&&(j==6||j==7))));
         if(Tailored)
         {
             const bool Fitting=Full&&Dress==2;
@@ -593,11 +622,16 @@ struct FRigger
         if(Livery)
         {
             const double Ease=1.-FMath::Exp(-9.*Dt);
-            const double Bank=FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading,Target)*.53,-8.,8.)*Move;
+            const double Bank=(Rounding?Turning.Lean(Speed):FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading,Target)*.53,-8.,8.))*Move;
+            TwistLoad=Rebase?0.:FMath::Lerp(TwistLoad,Rounding?Turning.Shoulders()*Move:0.,Ease);
             TurnLoad=Rebase?0.:FMath::Lerp(TurnLoad,Bank,Ease);
             PitchLoad=Rebase?0.:FMath::Lerp(PitchLoad,FMath::Clamp((Speed-CurrentSpeed)*.055,-4.,6.),Ease);
         }
-        Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));
+        // Only along his own path: standing and going backwards he turns at once. The third-person view must add !ThirdPerson::Armed(P):
+        // with a gun out its Target can be his path too, as long as he aims within 48 degrees of it.
+        Rounding=WantTurn&&Tailored&&Full&&!Rebase&&!Reverse&&Speed>9.&&FMath::Abs(FMath::FindDeltaAngleDegrees(Target,D.Rotation().Yaw))<.01;
+        if(Rounding)Heading+=Turning.Step(Dt,Heading,Target);
+        else{Turning.Rest();Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));}
         // Settle holds the boots; the body and all that hangs on it follow Base, which trails the game's position by up to 17 cm.
         Stepping=WantSteps&&Tailored&&Full;
         FVector Base=P->RiggerOrigin;
@@ -617,7 +651,10 @@ struct FRigger
         Phase-=FMath::FloorToDouble(Phase);
         if(Stepping)Phase=Settle.Phase;
         const FVector Forward=FRotator(0,Yaw,0).Vector();
-        Legs->SetWorldLocationAndRotation(Base-(Full?0.:31.)*Forward,FRotator(0,Heading-90.,0));
+        // In first person the body stands back from the eye, or the player looks down into his own collar. With nothing to fight it
+        // stands nearer, so that the chest, both hands and the boots are in the picture; a run leans the neck forward by 9 cm. It moves only when that changes.
+        Aback=Rebase&&!Full?(View.Eased()?21.:31.):FMath::FInterpTo(Aback,View.Eased()?FMath::Lerp(21.,30.,Run):31.,Dt,6.);
+        Legs->SetWorldLocationAndRotation(Base-(Full?0.:Aback)*Forward,FRotator(0,Heading-90.,0));
         Bounce->SetWorldLocation(Base+FRotator(0,Heading+31.,0).Vector()*(Full?99.:58.)+FVector(0,0,Full?175.:102.));
         CurrentSpeed=Speed;
         if(PortraitFill.IsValid())
@@ -716,16 +753,30 @@ struct FRigger
                     if(CueAge>=Duration){CueAge=-1.;CueWeight=0.;}
                 }
                 const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
-                auto Bank=[&](FName Bone,double Gain)
+                auto Bank=[&](FName Bone,double Gain,double Twist)
                 {
                     int32 Index=Ref.FindBoneIndex(Bone);
                     if(Index<0)return;
                     const int Parent=Ref.GetParentIndex(Index);
                     const FQuat ToBody=Parent<0?FQuat::Identity:FPlayerGround::Component(Poses,Ref,Parent).GetRotation();
-                    const FQuat Tilt=FQuat(FVector::RightVector,FMath::DegreesToRadians(-TurnLoad*Gain))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-PitchLoad*Gain));
+                    const FQuat Tilt=FQuat(FVector::RightVector,FMath::DegreesToRadians(-TurnLoad*Gain))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-PitchLoad*Gain))*FQuat(FVector::UpVector,FMath::DegreesToRadians(TwistLoad*Twist));
                     Poses[Index].SetRotation((ToBody.Inverse()*Tilt*ToBody*Poses[Index].GetRotation()).GetNormalized());
                 };
-                Bank(TEXT("spine"),.68);Bank(TEXT("chest"),.32);Bank(TEXT("neck"),-.52);
+                Bank(TEXT("spine"),.68,.5);Bank(TEXT("chest"),.32,.5);Bank(TEXT("neck"),-.52,-1.);
+            }
+            // The first-person arms are about to come up, or have just gone: his own swing back out of sight behind him, and forward again.
+            const double Own=ViewHands::Player().Own;
+            if(P->RiggerView==0&&Own>0.&&Own<1.)
+            {
+                const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
+                const FQuat Back(FVector::ForwardVector,FMath::DegreesToRadians(-75.*(1.-FMath::SmoothStep(0.,1.,Own))));
+                for(const TCHAR* Name:{TEXT("upper_L"),TEXT("upper_R")})
+                {
+                    const int32 I=Ref.FindBoneIndex(FName(Name));
+                    if(I<0)continue;
+                    const FQuat ToBody=FPlayerGround::Component(Poses,Ref,Ref.GetParentIndex(I)).GetRotation();
+                    Poses[I].SetRotation((ToBody.Inverse()*Back*ToBody*Poses[I].GetRotation()).GetNormalized());
+                }
             }
             Expression.Accents(Legs.Get(),Dt);
             Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase,Stepping?&Settle:nullptr);
