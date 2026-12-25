@@ -1,6 +1,6 @@
 # Vesper
 
-Status, 25 December 2026: a robot model from dyl, in an HD and a light version. The packed files and the import script are made. **Nothing has been imported or run in Unreal.**
+Status, 25 December 2026: a robot model from dyl, in an HD and a light version. Both were imported into Unreal and filmed in Greater Vey on 25 December, in the `torrid-thirdperson` checkout on DylPC only. **The game itself never places Vesper yet.**
 
 Not the mask that Oakum wears, and not the steam hammer in the lore book. Both are also called Vesper, and *vespers* is the name of the steam.
 
@@ -46,8 +46,12 @@ python3 Tools/vesper/check_pack.py <HD-v4.glb> <Gameplay-v5.glb> <pack>
 
 On DylPC, with dyl's yes, free disk space and the `unreal` claim: unpack `vesper_pack_v4_v5.zip` into `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
 
-To see both in the city after the import and a build, run the game with `-AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=24`. It films three cuts of the HD model and one of up to six light ones, 384 pictures in `Saved\Screenshots` (`Vesper0000.png` on), and logs `VEY VESPER PASS`. It is left out of shipping builds, and the game itself never places Vesper. The code has not been compiled in Unreal yet.
+To see both in the city after the import and a build, run the game with `-AshStairs -WideCity -VesperFilm -usefixedtimestep -fps=24`. It films three cuts of the HD model and one of up to six light ones, 384 pictures in `Saved\Screenshots` (`Vesper0000.png` on), and logs `VEY VESPER PASS`. It is left out of shipping builds, and the game itself never places Vesper. It built with no errors and passed on 25 December.
+
+The clip needs the skeleton's root scale of 100: it came in with 1, and Vesper played 1.5 cm tall. `import_vesper.py` now corrects that and checks the height. That correction ran over an existing import, not from a clean one.
 
 ## How it should look
 
 dyl's own pictures are the target: warm red-brown walnut, clearly copper pot, bright steel rods, cream porcelain, and eyes that stay blue. In Blender use the `Khronos PBR Neutral` view and light that surrounds the model, because most of it is metal and only shows what it reflects. The first renders used a contrasty AgX view, which turned the walnut nearly black and the eyes white.
+
+In Greater Vey the street light alone leaves the walnut almost black. The film turns Vesper's sky-lit side to the lens and adds one soft light that reaches only Vesper, 5 lux by default (`-VesperFill=` changes it). The game has no such light, so whatever places Vesper must solve that. Known faults: fine edges look jagged, and the silver claws speckle as they swing.

@@ -117,4 +117,22 @@ def body(name, finishes, skeleton=None, nanite=False):
 mesh = body('SK_Vesper', look, nanite=True); bind = mesh.get_editor_property('skeleton'); save(bind)
 play = body('SK_VesperGameplay', light, bind); assert play.get_editor_property('skeleton') == bind
 stalk = fbx('A_Vesper_Stalk', ue.AnimSequence, bind); assert abs(stalk.get_play_length()-facts['seconds']) < .01
+# The models come in with metres on the joints and 100 on the root. The clip comes in with 1 on the root,
+# which plays Vesper 1.5 cm tall. Give the clip the root scale of the skeleton.
+POSE = ue.AnimPoseExtensions; LOCAL, WORLD = ue.AnimPoseSpaces.LOCAL, ue.AnimPoseSpaces.WORLD
+
+
+def joint(at, bone, space): return POSE.get_bone_pose(POSE.get_anim_pose_at_time(stalk, at, ue.AnimPoseEvaluationOptions()), bone, space)
+
+
+big = POSE.get_bone_pose(POSE.get_reference_pose(bind), 'Root', LOCAL).scale3d
+if abs(joint(0., 'Root', LOCAL).scale3d.x-big.x) > .001:
+    keys = ue.AnimationLibrary.get_num_keys(stalk); rate = (keys-1)/stalk.get_play_length()
+    roots = [joint(k/rate, 'Root', LOCAL) for k in range(keys)]
+    assert stalk.get_editor_property('controller').set_bone_track_keys('Root', [r.translation for r in roots], [r.rotation for r in roots], [big]*keys)
+    save(stalk)
+for at in (0., .7, 1.4, 2.1):
+    head, foot = joint(at, 'Head', WORLD).translation.z, min(joint(at, b, WORLD).translation.z for b in ('Foot_L', 'Foot_R'))
+    assert 100 < head < 200 and -5 < foot < 40, f'at {at} s the stalk has the head at {head} cm and the lower ankle at {foot} cm'
+ue.log(f'VESPER_CLIP root scale {joint(0., "Root", LOCAL).scale3d.x:.0f}, head {head:.0f} cm, lower ankle {foot:.0f} cm up')
 ue.log(f'VESPER_OK 2 models on one skeleton, stalk {stalk.get_play_length():.2f} s')
