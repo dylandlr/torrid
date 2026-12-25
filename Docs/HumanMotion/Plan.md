@@ -159,7 +159,7 @@ turns 119 degrees in a whole second while walking on. The path must keep answeri
 boots have to come round after it.
 
 **His body now comes round after the path** (`Source/Torrid/BodyTurn.h`, off by default, `-BodyTurn`; `Tools/test_body_turn.py`). Only while he
-walks or runs freely; standing, going backwards or with a weapon out he turns as before. In a curve his hips lead the path by 2.3, 4.3, 6.9
+walks or runs freely; standing or going backwards he turns as before, and so he must with a gun out (the third-person branch adds that test). In a curve his hips lead the path by 2.3, 4.3, 6.9
 and 10.7 degrees at 22, 40, 65 and 100 deg/s, his shoulders by up to 2.5 more, and he leans by the formula above, 8 degrees at most. By key he is 90% round
 in 0.22, 0.37, 0.50 and 0.60 s for 45, 90, 135 and 180 degrees, at 233 to 384 deg/s instead of 249 to 2120. That is still quicker than any person
 measured, because the path itself turns at once and his legs must not trail it. On his real bones the boot that flew at 21 m/s at 180 degrees

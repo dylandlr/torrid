@@ -590,7 +590,8 @@ struct FRigger
             TurnLoad=Rebase?0.:FMath::Lerp(TurnLoad,Bank,Ease);
             PitchLoad=Rebase?0.:FMath::Lerp(PitchLoad,FMath::Clamp((Speed-CurrentSpeed)*.055,-4.,6.),Ease);
         }
-        // Only while he walks or runs freely: standing, going backwards and with a weapon out, Target is not his path and he turns at once.
+        // Only along his own path: standing and going backwards he turns at once. The third-person view must add !ThirdPerson::Armed(P):
+        // with a gun out its Target can be his path too, as long as he aims within 48 degrees of it.
         Rounding=WantTurn&&Tailored&&Full&&!Rebase&&!Reverse&&Speed>9.&&FMath::Abs(FMath::FindDeltaAngleDegrees(Target,D.Rotation().Yaw))<.01;
         if(Rounding)Heading+=Turning.Step(Dt,Heading,Target);
         else{Turning.Rest();Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));}
