@@ -68,7 +68,7 @@ if(SteamGun::Loads(B.Weapon))
 
 In the first film the sight lit up on the copper globe the cicadas roost on. A cicada was clinging to its far side, and the shot really would
 have reached it: `ShotWall` looks only at the street's own procedural meshes, and the globe (`SM_Vey_Roost`) is a static mesh. So the block above
-is not enough by itself. Since 95e7175 on PR 24 `ShotWall` knows the globe, so both the shot and the sight should stop at it. On main nothing needs this: there a
+is not enough by itself. Since 95e7175 on PR 24 `ShotWall` knows the globe, so both the shot and the sight stop at it. On main nothing needs this: there a
 Starling's shot always reaches the moth it is on.
 
 ## Seen in the game
@@ -80,8 +80,11 @@ Still Water, a pale line on the red marks, a paler ring for things to use, and "
 
 These second films show the four changes to the marks. They also show the red "empty" mark at the start of a pistol reload with two shots left:
 `float(2.15)` is above 2.15. PR 24's `Kit.Dry`, used in the block above, allows for
-that since 95e7175. This, the roost and the paler ring have not been filmed.
+that since 95e7175.
+
+A third build the same day (3671544 and 95e7175 on 12df614, with the block above, no errors) shows the rest: no promise on the bare roost, no red mark when a
+part-used pistol reloads, and a ring that reads on a tan wall. 8 cicadas fell to 9 shots, as before.
 
 ## Not checked
 
-The slash key by hand, frame cost, and the feel in play. A critic judged stills in four rounds; its order was The Last Drop, Still Water, Mended.
+A build on plain main. A shot fired at the roost, and a cicada shot off its near side. The slash key by hand, frame cost, and the feel in play. A critic judged stills in four rounds; its order was The Last Drop, Still Water, Mended.
