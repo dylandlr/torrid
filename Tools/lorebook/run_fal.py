@@ -12,7 +12,7 @@ H={'Authorization':'Key '+os.environ['FAL_KEY'],'Content-Type':'application/json
 def call(u,b=None):
     r=urllib.request.Request(u,data=json.dumps(b).encode() if b is not None else None,headers=H)
     return json.load(urllib.request.urlopen(r,timeout=120))
-WORST={'1K':.08,'2K':.11,'4K':.18,'8K':.55}
+WORST={'1K':.10,'2K':.11,'4K':.18,'8K':.55}
 def log(r):
     with open(led,'a',encoding='utf-8') as f: f.write(json.dumps(r)+'\n')
 for it in job['items']:

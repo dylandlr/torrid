@@ -9,6 +9,6 @@ Push the .webp files and ledger.jsonl to `claude/lorebook-art`, adding to what i
 | 2 | style2.json | 2.60 | 12, 1K | done, 11 of 12, running total $2.4038; the owner then chose other styles |
 | 3 | style3.json | 3.40 | 12, 1K | done, 12 of 12, running total $3.2330 |
 | 4 | style4.json | 4.10 | 10, 1K, 6 with our own pictures as reference | done, 10 of 10, running total $3.8828 |
-| 5 | style5.json | 4.60 | 8, 1K, one own picture as reference | sent to run |
+| 5 | style5.json | 4.60 | 8, 1K, one own picture as reference | done, 8 of 8, running total $4.4369 |
 
 For round 2: look up the image-input endpoint of google/nano-banana-3 (fields, image limit, price) without spending. References are only our own pictures, from raw.githubusercontent.com on `claude/lorebook-art`.
