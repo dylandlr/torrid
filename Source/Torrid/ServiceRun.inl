@@ -63,6 +63,13 @@
             J.Bounce->RegisterComponent();
         }
         J.Chassis.Build(K,Pawn,J.Root);
+        if(J.Bounce && VeyStreets())
+        {
+            // Houses now stand right behind the machines. This light is for the casting, so it must not burn a spot on a wall.
+            J.Bounce->SetLightingChannels(false,true,false);
+            TArray<USceneComponent*> Castings;J.Root->GetChildrenComponents(true,Castings);
+            for(USceneComponent* Casting:Castings)if(auto* Lit=Cast<UPrimitiveComponent>(Casting))Lit->SetLightingChannels(true,true,false);
+        }
         // Opt the casting into the rig physics: the body rocks on its underframe,
         // the boiler vents and bursts, steam leaves the ports in the profile.
         if(Pawn->Physics)J.Rig=Pawn->Physics->Bind(FString::Printf(TEXT("SM_Vey_%s"),Id),J.Root,J.Body);

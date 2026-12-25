@@ -385,7 +385,7 @@ static void RowFan(const FLaneWall& W,const FLaneHole& O,uint32 Paint)
 // The splayed bay window of Vey's old houses, one or two floors high, on a corbel and under a copper cap.
 static void RowOriel(const FLaneWall& W,double X,double Half,double Z0,int Floors,uint32 Paint,bool On,int Id)
 {
-    const auto& F=W.F;auto& P=F.P;constexpr double D=.62;const double In=Half-.34,Top=Z0+3.6*Floors-.5;
+    const auto& F=W.F;auto& P=F.P;constexpr double D=.62;const double In=Half-.34,Top=Z0+3.6*Floors-.65;
     const double Xs[]={X-Half,X-In,X+In,X+Half},Ds[]={0.,D,D,0.};
     auto Band=[&](int K,double A,double B,double Pad,uint32 Tint,int M,double Glow=0.)
     {
@@ -394,7 +394,7 @@ static void RowOriel(const FLaneWall& W,double X,double Half,double Z0,int Floor
     };
     for(int K=0;K<3;++K)
     {
-        P.Quad(F.V(X+(K-1.5)*.2,Z0-.75,.02),F.V(X+(K-.5)*.2,Z0-.75,.02),F.V(Xs[K+1],Z0,Ds[K+1]),F.V(Xs[K],Z0,Ds[K]),Paint,4);
+        P.Quad(F.V(X+(K-1.5)*.2,Z0-.42,.02),F.V(X+(K-.5)*.2,Z0-.42,.02),F.V(Xs[K+1],Z0,Ds[K+1]),F.V(Xs[K],Z0,Ds[K]),Paint,4);
         Band(K,Top,Top+.16,.07,W.C.Trim,4);
         P.Quad(F.V(Xs[K]+(K==0?-.07:0.),Top+.16,Ds[K]+(K?.07:0.)),F.V(Xs[K+1]+(K==2?.07:0.),Top+.16,Ds[K+1]+(K<2?.07:0.)),F.V(X+(K-.5)*In*.7,Top+.62,.02),F.V(X+(K-1.5)*In*.7,Top+.62,.02),0x4C7A6C,1);
         for(int S=0;S<Floors;++S)
@@ -404,7 +404,13 @@ static void RowOriel(const FLaneWall& W,double X,double Half,double Z0,int Floor
             if(G1<Q+3.)Band(K,G1,Q+3.6,0.,Paint,4);
             const bool Lamp=On && S==Id%Floors;
             if(K==1)F.Lantern(X,(G0+G1)*.5,2.*In,G1-G0,D,Lamp?FLaneWall::Lamp:FLaneWall::Glass,Lamp?.6:0.,Id+S);
-            else Band(K,G0,G1,0.,Lamp?FLaneWall::Lamp:FLaneWall::Glass,2,Lamp?.45:0.);
+            else
+            {
+                // The splayed sides are windows like the front, not lit boards.
+                const FVector A0=F.V(Xs[K],0,Ds[K]),B0=F.V(Xs[K+1],0,Ds[K+1]);const double DX=Xs[K+1]-Xs[K],DD=Ds[K+1]-Ds[K],Long=FMath::Sqrt(DX*DX+DD*DD);
+                const FStreetElevation E{P,(A0+B0)*.5,(F.Across*DX+F.Out*DD)*(1./Long),(F.Out*DX-F.Across*DD)*(1./Long),Long};
+                E.Lantern(0,(G0+G1)*.5,Long,G1-G0,0,Lamp?FLaneWall::Lamp:FLaneWall::Glass,Lamp?.6:0.,Id+S);
+            }
             Band(K,G0-.05,G0+.03,.05,W.C.Trim,4);Band(K,G1-.62,G1-.56,.02,W.C.Trim,4);
         }
     }
@@ -432,7 +438,7 @@ static void RowUpper(const FLaneHouse& H,const FLaneWall& W,double A,double G,in
     W.Wall(-A,A,G,G+3.6*Floors,Holes,H.C.Wall,What==Office?7:0);
     // Every other house has a bay window in its odd column instead. Not where a balcony or a blade sign is.
     const int Foot=What==Shop?1:0,High=FMath::Min(2,Floors-1-Foot);
-    const bool Oriel=Odd>=0 && Id%2==0 && Bay>1.7 && High>0 && (What==Home?Odd!=(Id/7)%N:What==Shop && Odd>0 && Odd<N-1);
+    const bool Oriel=Odd>=0 && Id%2==0 && Bay>1.7 && High>0 && (What==Home?Odd!=(Id/7)%N:What==Shop && Odd<N-1 && (Odd+.5)*Bay>3.2);
     // One column of louvred boxes to a house, painted, and never the same paint as the wall.
     static constexpr uint32 Paints[]={0x2E6154,0x7A2E22,0x2E6F68,0x8A4A24};const uint32 Paint=Paints[(Id/3+Coat(H.L))%4];
     for(int K=From;K<Holes.Num();++K)
@@ -440,7 +446,7 @@ static void RowUpper(const FLaneHouse& H,const FLaneWall& W,double A,double G,in
         const bool Tallest=Holes[K].Z1-Holes[K].Z0>2.3;
         if(Oriel && (K-From)%(N*Per)/Per==Odd && (K-From)/(N*Per)>=Foot && (K-From)/(N*Per)<Foot+High)
         {
-            if((K-From)/(N*Per)==Foot && (K-From)%Per==0)RowOriel(W,(Odd+.5)*Bay-A,FMath::Min(Bay*.5-.12,1.35),G+3.6*Foot+.12,High,Paint,Id%3==0 || (H.L.Row&Shade)!=0,Id);
+            if((K-From)/(N*Per)==Foot && (K-From)%Per==0)RowOriel(W,(Odd+.5)*Bay-A,FMath::Min(Bay*.5-.12,1.35),G+3.6*Foot+.42,High,Paint,Id%3==0 || (H.L.Row&Shade)!=0,Id);
             continue;
         }
         if((K-From)%(N*Per)/Per==Odd && What!=Office && !Tallest)
@@ -584,9 +590,10 @@ static FShopCounter::EKind RowWare(const FLot& L)
 {
     const int T=TradeOf(L);
     if(L.Kind==4)return FShopCounter::Clinic;
-    if(L.Kind==6)return T==1 || T==3 || T==5?FShopCounter::Fruit:T==15?FShopCounter::Bread:T==0 || T==4 || T==6 || T==8 || T==14?FShopCounter::Casks:FShopCounter::Tea;
-    if(L.Kind!=1)return FShopCounter::Tea;
-    return T==2?FShopCounter::Candles:T==4 || T==5 || T==12?FShopCounter::Cloth:T==0 || T==3 || T==9?FShopCounter::Tea:FShopCounter::Library;
+    if(L.Kind==6)return T==1 || T==3 || T==5 || T==9?FShopCounter::Fruit:T==15?FShopCounter::Bread:T==7 || T==13?FShopCounter::Cloth:T==0 || T==4 || T==6 || T==8 || T==11?FShopCounter::Casks:FShopCounter::Tea;
+    // A hotel shows its reading room, its candles or, over the steam rooms, its towels.
+    if(L.Kind!=1)return T==13?FShopCounter::Cloth:L.Seed%2?FShopCounter::Library:FShopCounter::Candles;
+    return T==2 || T==9?FShopCounter::Candles:T==4 || T==5 || T==12?FShopCounter::Cloth:T==0?FShopCounter::Casks:T==3?FShopCounter::Tea:FShopCounter::Library;
 }
 static void RowGoods(const FLaneHouse& H,const FLaneWall& W,double X0,double X1,double Sill)
 {
@@ -598,23 +605,24 @@ static void RowGoods(const FLaneHouse& H,const FLaneWall& W,double X0,double X1,
     {
         const double Q=Sill+S*.98;if(S)W.Bar(X0,X1,Q-.05,Q,-.95,-.36,0x4B3524,4);
         const bool Heavy=Ware==FShopCounter::Casks || Ware==FShopCounter::Fruit || Ware==FShopCounter::Bread;
-        const FShopCounter::EKind Kind=S && Heavy?FShopCounter::Tea:Ware;
-        // Books and candles stand close together, so a wide window takes two lots of them.
-        const int N=Wide>2.1 && (Kind==FShopCounter::Library || Kind==FShopCounter::Candles)?2:1;
-        for(int K=0;K<N;++K)P.BlockData.Counters.Add(FShopCounter{Foot,Along,P.Alt,N==2?(K-.5)*Wide*.5:0.,Q,Wide/N,H.L.Seed%997+S*3+K*5+(Mid>0.?11:0),Kind,P.Contour,false});
+        const FShopCounter::EKind Kind=!S || !Heavy?Ware:Ware==FShopCounter::Fruit?FShopCounter::Bread:H.L.Seed%2?FShopCounter::Fruit:FShopCounter::Tea;
+        // Only crates and casks fill a wide window. Everything else takes two lots below and one above, the books close enough to share a rail.
+        const int N=Wide>2.1 && (S==0 || Kind==FShopCounter::Library) && !(Kind==FShopCounter::Casks || Kind==FShopCounter::Fruit || Kind==FShopCounter::Bread)?2:1;
+        const double Apart=Kind==FShopCounter::Library?9.3*FMath::Min(.147,Wide*.05):Wide*.5;
+        for(int K=0;K<N;++K)P.BlockData.Counters.Add(FShopCounter{Foot,Along,P.Alt,N==2?(K-.5)*Apart:0.,Q,Wide/N,H.L.Seed%997+S*3+K*5+(Mid>0.?11:0),Kind,P.Contour,false});
     }
 }
 static void RowShop(const FLaneHouse& H)
 {
-    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=4.2,T=RowTop(L),Post=.26;const int Id=L.Seed%997;
+    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Throw=.55;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=4.2,T=RowTop(L),Post=.26;const int Id=L.Seed%997;
     static constexpr uint32 Backs[]={0x1D3532,0x3A2A1C,0x3B1F1A,0x20303A,0x2E3322},Cloths[5][2]={{0x8C3B2A,0xB9A47C},{0x5F6B4E,0xA8946B},{0x4A5A60,0xB3A27E},{0x9A6B3C,0x6E3A2C},{0x7F715A,0xA08A60}};
     const uint32 Back=Backs[Id%5];const FString Word=RowTrade(L);
     for(int S:{-1,1})W.Bar(S*(A-Post*.5)-Post*.5,S*(A-Post*.5)+Post*.5,0,G,-.9,.09,H.C.Trim);
     W.Front(-A+Post,A-Post,G,0,1.6,L.Number,Back);RowSill(W,0,1.6,.95);
     for(int S:{-1,1})RowGoods(H,W,S<0?-A+Post+.06:1.02,S<0?-1.02:A-Post-.06,.63);
     const uint32 C0=Cloths[(Id/5)%5][0],C1=Cloths[(Id/5)%5][1];
-    if(Id%3==0)W.Awning(-A+.35,A-.35,4.12,1.35,C0,C1,Id%7);
-    else{W.Awning(-A+.32,-1.24,3.62,1.4,C0,C1,Id%5);if(Id%3==1)W.Awning(1.24,A-.32,3.62,1.4,C0,C1,-1);}
+    // Never over the door: its hood, its lamp and its number are there.
+    W.Awning(-A+.32,-1.5,3.62,1.4,C0,C1,Id%5);if(Id%3!=2)W.Awning(1.5,A-.32,3.62,1.4,C0,C1,-1);
     RowBoard(W,-A+.08,A-.08,G,Word,RowOwner(L),Back,Dim?.3:.08);
     TArray<FLaneHole> Holes;RowUpper(H,W,A,G,L.Floors-1,Holes,20,true);
     if(H.Near())
@@ -629,7 +637,7 @@ static void RowShop(const FLaneHouse& H)
 }
 static void RowHome(const FLaneHouse& H)
 {
-    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=3.75,T=RowTop(L);const int Id=L.Seed%997;double S=Id%2?1.:-1.;
+    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Throw=.55;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=3.75,T=RowTop(L);const int Id=L.Seed%997;double S=Id%2?1.:-1.;
     // The tram hall's porch columns reach past its own front. The door goes to the other side of one.
     for(const auto& O:H.P.BlockData.Solid)if(O.Contains(RowStep(L))){S=-S;break;}
     const double Dx=S*(A-1.55);TArray<FLaneHole> Low;Low.Add({Dx-.6,Dx+.6,0,3.05});
@@ -643,7 +651,7 @@ static void RowHome(const FLaneHouse& H)
     const double Bay=2.*A/KettleRow::Across(L,A);const FStreetLivery Vey{H.C.Wall,H.C.Trim,H.C.Wood,FLaneWall::Glass,FLaneWall::Lamp};
     for(const auto& O:Holes)if(O.Z1-O.Z0>2.3){const double Bx=(O.X0+O.X1)*.5;
         if(Id%2){const double Long=FMath::Min(2.*Bay-.3,2.*A-.8);VeyGallery(W.F,L,Vey,FMath::Clamp(Bx,-A+.4+Long*.5,A-.4-Long*.5),Long,O.Z0-.14,H.Near(),Id/2);}
-        else W.Balcony(Bx,O.Z0-.05,FMath::Min(FMath::Min(2.1,Bay-.1),2.*(A-FMath::Abs(Bx)-.38)),.9);}
+        else W.Balcony(Bx,O.Z0-.05,FMath::Min(FMath::Min(2.1,Bay-.1),2.*(A-FMath::Abs(Bx)-.38)),.9,.42);}
     if(H.Near())
     {
         const double L0=S>0?-A:Dx+.8,L1=S>0?Dx-.8:A;
@@ -660,7 +668,7 @@ static void RowHome(const FLaneHouse& H)
 }
 static void RowWorks(const FLaneHouse& H)
 {
-    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=4.8,T=RowTop(L);const int Id=L.Seed%997;const double S=Id%2?1.:-1.;
+    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Throw=.55;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=4.8,T=RowTop(L);const int Id=L.Seed%997;const double S=Id%2?1.:-1.;
     const double Cx=S*(A-2.6),X0=Cx-1.6,X1=Cx+1.6;TArray<FLaneHole> Holes;
     Holes.Add({X0,X1,0,3.75});
     const double From=S>0?-A+.5:X1+.6,To=S>0?X0-.6:A-.5;const int N=FMath::Max(1,FMath::RoundToInt((To-From)/2.2));
@@ -697,7 +705,8 @@ static void RowWorks(const FLaneHouse& H)
         W.Bar(S>0?-A:X1+.3,S>0?X0-.3:A,0,.9,0,.1,H.C.Base);
         W.Write(*RowTrade(L).ToUpper(),0,4.42,2.*A-1.,.46,.02,LaneTone(H.C.Wall,0xE6D8B0,.7),0.,2);
         W.Soot(-A,A,T-.12,1.,H.C.Wall);W.Soot(-A,A,3.7,.35,H.C.Wall);W.Age(-A,A,4.95,T-.4,Holes,0,2,2);
-        BoroughRiser(F,L,T,S>0?1:0);        // the hot and cold mains, with their leaking union
+        // The hot and the cold main, copper and gone green, side by side up the edge.
+        W.Down(-S*(A-.17),.1,T,.08,0x99512A);W.Tube(F.V(-S*(A-.38),.1,.1),F.V(-S*(A-.38),G+3.2,.1),.045,FLaneWall::Verdigris,1,5);
     }
     if(Id%3==0 && H.Near())
     {
@@ -727,7 +736,7 @@ static void RowWorks(const FLaneHouse& H)
 }
 static void RowOffice(const FLaneHouse& H)
 {
-    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=5.,T=RowTop(L);
+    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Throw=.55;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=5.,T=RowTop(L);
     TArray<FLaneHole> Low;Low.Add({-.85,.85,0,3.5});
     for(int S:{-1,1})for(int K=0;K<(A>5.2?2:1);++K){const double X=S*(A>5.2?2.35+K*1.9:(A+1.25)*.5);Low.Add({X-.32,X+.32,1.9,3.7});}
     W.Wall(-A,A,0,G,Low,H.C.Base,7);W.Door(0,1.7,3.5,1.15,0x23282A,2,true,L.Number);RowSill(W,0,1.7,1.15);
@@ -755,7 +764,7 @@ static void RowCorner(const FLaneHouse& H)
         if(S==1)
         {
             TArray<FLaneHole> Low;Low.Add({-.68,.68,0,3.1});W.Wall(-A,A,0,G,Low,H.C.Wall);
-            W.Burns=(L.Row&Lit)!=0;W.Door(0,1.36,3.1,.8,Back,2,true,L.Number);RowSill(W,0,1.36,.8);
+            W.Burns=(L.Row&Lit)!=0;W.Throw=.55;W.Door(0,1.36,3.1,.8,Back,2,true,L.Number);RowSill(W,0,1.36,.8);
             for(int F=0;F<L.Floors-1;++F)if(!(Mark==0 && F==1))Holes.Add({-.5,.5,G+3.6*F+.85,G+3.6*F+2.75});
             W.Wall(-A,A,G,T,Holes,H.C.Wall);for(int K=0;K<Holes.Num();++K)W.Window(Holes[K],.3,FLaneWall::Sash,K==0?.6:0.,K+80,K==0);
         }
@@ -839,8 +848,13 @@ static void RowFront(FPen& P,const FLot& L,int Tier)
         {0xA67A4A,0x3A342E,0x6E2F24,0x2E6154,0x8E5B36,1},{0xBFAE88,0x2B443F,0x35584C,0x7A2E22,0x8E5B36},{0x5A2E28,0x2E3330,0xC6A868,0x2E7A6C,0x8E5B36,1},{0x4E6458,0x33302B,0xBE9A58,0x6E2A20,0x8E5B36,2}};
     P.Basis(L.Front,L.X,.14+Height(L.Front));
     const int What=Type(L);const double T=RowTop(L);
-    // Render on a front away from the light is limewashed a shade lighter, as people do in a dark street.
-    FLaneCoat Mine=Coats[Coat(L)];if(L.Row&Shade)Mine.Wall=LaneTone(Mine.Wall,0xC8B490,.26);
+    // Render on a front away from the light is painted a shade lighter, as people do in a dark street.
+    FLaneCoat Mine=Coats[Coat(L)];if(L.Row&Shade)
+    {
+        // Lighter in its own colour. Mixed with lime, the reds and rusts turned brown.
+        uint32 Own=0;for(int K=0;K<24;K+=8)Own|=uint32(FMath::Min(225.,((Mine.Wall>>K)&255)*1.34+4.))<<K;
+        Mine.Wall=Own;
+    }
     const FLaneHouse H=What==Corner?FLaneHouse(P,L,Tier,Mine,CornerRing(L)):FLaneHouse(P,L,Tier,Mine);
     H.Foot();
     if(Tier<2){RowFar(H,T);RowRoof(H,T);return;}

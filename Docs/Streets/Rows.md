@@ -92,8 +92,27 @@ dyl, 25 Dec: "keep the new dj wall versions and incorporate the color and alread
 | Shop goods (bottles, books, fruit, loaves, candles, casks, cloth, tea jars) | Two shelves in every show window, chosen by the trade on the sign. They replace plain boxes. The city's own shelf code draws them, so they fill in within 28 m |
 | Splayed bay window | The odd column of half the homes and some shops, one or two floors high, with a copper cap |
 | Gallery with washing on the rail | The other half of the homes, where the small balcony was |
-| Copper water mains | One edge of every works |
+| Copper and green water mains | One edge of every works |
 | Tide dial | The clock on one corner house in three, and a pressure dial in place of the cast wheel on one works in three |
 | Pointed heads | First floor of every office too |
 
-Most triangles at any stop: 1.590 M with the shelves in their plain form. Near shelves add to that: a whole block of them is about 94,000, and only the shops within 28 m fill in. Today's streets carry the same kind of cost. Checked in preview only; not compiled in Unreal.
+Most triangles at any stop after the fifth round: 1.599 M with the shelves in their plain form. Near shelves add to that: a whole block of them is about 94,000, and only the shops within 28 m fill in. Today's streets carry the same kind of cost.
+
+## What the third film showed, and the fifth round
+
+Build c3675eb, 25 Dec: 0 errors. 4.17 ms on average with the rows, 3.61 without; worst frame 14.7 ms against 16.4 (one run each). Of the 0.56 ms, 0.18 is the graphics card. Near houses are no longer black.
+
+| Seen in the film | Done |
+|---|---|
+| The lit side of a bay window was a blank wood-grained board | The sides are windows with a room behind, like the front. The foot sits above the stone band, and no bay stands near a hanging sign |
+| Awnings across shop doors | Two awnings, one each side of the door |
+| The same tins in five shops, bunched in the middle | Goods for hotels, stalls and general stores; two lots on the lower shelf of a wide window; the rail over the books runs on |
+| Rust and dark red turned brown on shaded fronts | Lightened in their own colour, not mixed with lime |
+| Lamps burn a red spot on red paint | The light stands 0.55 m in front of its lamp |
+| Copper mains like planks | Round pipes |
+| A balcony bracket through a window head | Shorter bracket |
+| The harsh white spot in view 7 | Probably the fill light of the porter machine, 1 m to its side and now against a wall. With the streets on, that light falls only on the machine. Not confirmed until the next film |
+| The valve mender's front in Hall Lane black | A lamp at the cart door and a lighter wall |
+| 0.56 ms slower | Door lamps past 65 m no longer cast light, only glow. Effect not measured yet |
+
+Open: small signs break up at a distance. Preview only so far.

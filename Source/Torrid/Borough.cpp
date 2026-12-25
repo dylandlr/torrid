@@ -433,6 +433,9 @@ struct FPen
             Lamp->SetIntensity(18.);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
             Lamp->SetCastShadows(false);Lamp->SetSourceRadius(19.);
             Lamp->SetAttenuationRadius(670.);Lamp->SetVolumetricScatteringIntensity(.55);
+            // With a real lamp at every row door, the far ones only cost time. They still glow.
+            static const bool Rows=FParse::Param(FCommandLine::Get(),TEXT("VeyRows"));
+            if(Rows){Lamp->MaxDrawDistance=6500.f;Lamp->MaxDistanceFadeRange=1500.f;}
             Lamp->RegisterComponent();BlockData.BounceLights.Add(Lamp);
         }
         // Keep authored UVs and the tangent basis in the static mesh. Parent each

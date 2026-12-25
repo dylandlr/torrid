@@ -92,6 +92,7 @@ struct FLaneWall
     int Seed;
     bool Near;
     mutable bool Burns=true;   // its lamps light the street, not only themselves
+    mutable double Throw=0.;   // how far in front of the lamp its light stands, so it washes the wall and does not burn a spot
     mutable double Warm=.32;   // how bright the case behind a shop window is
     static constexpr uint32 Dark=0x17191A,Glass=0x2B3A3C,Lamp=0xF2B566,Iron=0x23282A,Copper=0x8E5B36,Verdigris=0x4C7A6C;
     int Dice(int N,int Of)const{return Key(Seed,N,611)%Of;}
@@ -507,7 +508,7 @@ struct FLaneWall
         F.P.Beam(F.V(X,Z-.16,Reach),F.V(X,Z+.12,Reach),.16,Lamp,2,2.2);
         F.P.Beam(F.V(X,Z+.12,Reach),F.V(X,Z+.2,Reach),.23,Iron,1);
         F.P.Beam(F.V(X,Z-.2,Reach),F.V(X,Z-.16,Reach),.19,Iron,1);
-        if(Burns)F.P.BlockData.Lanterns.Add(F.P.World(At));
+        if(Burns)F.P.BlockData.Lanterns.Add(F.P.World(At+F.Out*Throw));
     }
     // Sagging cloth on two arms. Shade is bought, so a poor house patches it.
     void Awning(double X0,double X1,double Z,double Out,uint32 A,uint32 B,int Patch)const
@@ -599,11 +600,11 @@ struct FLaneWall
             }
         }
     }
-    void Balcony(double X,double Z,double W,double Out)const
+    void Balcony(double X,double Z,double W,double Out,double Knee=.75)const
     {
         Bar(X-W*.5,X+W*.5,Z-.16,Z,0,Out,C.Trim);
         for(double Q:{X-W*.5+.2,X+W*.5-.2})
-            F.P.Quad(F.V(Q-.07,Z-.16,Out*.85),F.V(Q-.07,Z-.75,.0),F.V(Q+.07,Z-.75,.0),F.V(Q+.07,Z-.16,Out*.85),C.Trim,0);
+            F.P.Quad(F.V(Q-.07,Z-.16,Out*.85),F.V(Q-.07,Z-Knee,.0),F.V(Q+.07,Z-Knee,.0),F.V(Q+.07,Z-.16,Out*.85),C.Trim,0);
         if(!Near)return;
         const int N=int(W/.13);
         for(int K=0;K<=N;++K){const double Q=X-W*.5+W*K/N;F.P.Beam(F.V(Q,Z,Out-.04),F.V(Q,Z+.95,Out-.04),.018,Iron,1);}
@@ -912,6 +913,7 @@ static void LaneValve(const FLaneHouse& H)
         W.Bill(2.72,2.05,.5,.7,TEXT("HANDS"),TEXT("WANTED"),TEXT("BOTH OF THEM"),2);
         // Bodies waiting to be seated, stacked where a cart cannot reach.
         for(int K=0;K<5;++K){const double X=-2.75+(K%3)*.34+(K>2?.17:0.),Q=.02+(K>2?.3:0.);W.Tube(W.F.V(X,Q,.32),W.F.V(X,Q+.28,.32),.13,K%2?0x6B4632:0x555B58,1,10);W.Tube(W.F.V(X,Q+.11,.14),W.F.V(X,Q+.11,.5),.06,FLaneWall::Copper,1,8);}
+        W.LampOn(2.5,3.3,.6);      // the cart door had none, and the front was black
         W.Write(TEXT("VALVES SEATED"),.55,4.47,5.6,.5,.02,0xC7B78F);
         W.Blade(-2.95,5.9,.5,1.9,TEXT("VALVE"),0x3A2A20,0xD6B273);
         W.Down(-3.02,.2,T,.06,FLaneWall::Copper);
@@ -1442,7 +1444,7 @@ static void LaneFront(FPen& P,const FLot& L,int Tier,double Alt)
     // Wall, base, trim, joinery, metal. Three wall values that part at 50 m.
     static constexpr FLaneCoat Coats[]={{},
         {0x9A7C56,0x55504A,0xC6B28A,0x3B4A3E,0x8E5B36},{0x6E3A2C,0x23443F,0xBFAA80,0x2A211B,0x8E5B36},
-        {0x4C4640,0x38352F,0x8F8265,0x4A3324,0x8E5B36,1},{0x8A6847,0x4A453E,0xC6B28A,0x2C3E3B,0x8E5B36},
+        {0x6C5B4A,0x3E3A32,0xA8956F,0x6A3A28,0x8E5B36,1},{0x8A6847,0x4A453E,0xC6B28A,0x2C3E3B,0x8E5B36},
         {0xAE9A78,0x5B5750,0xD6C7A0,0x3C2A22,0x8E5B36},{0x4A4A46,0x5A5953,0x8B8672,0x23282A,0x8E5B36},
         {0x8D8677,0x2B443F,0xB9AF93,0x2F4A44,0x8E5B36,2},{0x6A3D2E,0x4A443D,0xA8956F,0x33291F,0x8E5B36,1},
         {0xBBAA86,0x6A6459,0xDCCDA6,0x3C2A22,0x8E5B36}};
