@@ -69,7 +69,7 @@ def folds(plain):
     kept=node('LinearInterpolate',-600,900,{'A':node('Constant3Vector',-850,800,constant=ue.LinearColor(1.,1.,1.,1.)),'B':node('Constant3Vector',-850,900,constant=ue.LinearColor(*DEEP,1.)),
         'Alpha':node('Saturate',-750,1100,{'':node('Multiply',-900,1100,{'A':fold,'B':share})})})
     done=node('Multiply',-300,900,{'B':kept});wire(under,done,'A',pin)
-    # SkinTint turns the whole skin's colour, the light that comes through it too. It is white until the game says otherwise: -SkinBlue in FlexHand.inl.
+    # SkinTint turns the whole skin's colour, the light that comes through it too. It is white here; the game sets it, see SkinBlue in FlexHand.inl.
     tint=node('VectorParameter',-600,1300,parameter_name='SkinTint',default_value=ue.LinearColor(1.,1.,1.,1.))
     def through(source,out,prop,y):
         end=node('Multiply',-100,y,{'B':tint});wire(source,end,'A',out)
