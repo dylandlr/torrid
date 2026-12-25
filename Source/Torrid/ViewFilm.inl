@@ -26,8 +26,14 @@
         // From the stairs the run ends at a shopfront without this turn, which is as long as the walk's three together.
         static const double TurnAt=FParse::Param(FCommandLine::Get(),TEXT("AshStairs"))?3.7:-10.; // before the take: no turn
         static const TArray<FCue> Swords={{EKeys::CapsLock,1.5,1.55},{EKeys::CapsLock,2.7,2.75},{EKeys::Right,TurnAt,TurnAt+.3},{EKeys::W,4.5,9.},{EKeys::LeftShift,6.,8.2},{EKeys::H,9.8,9.85}};
+        // -ViewCalm: the blade is put away. Standing, running and walking back, each ahead and straight down, then out and away again while looking down, and the seed.
+        static const bool Calm=FParse::Param(FCommandLine::Get(),TEXT("ViewCalm"));
+        static const TArray<FCue> Peace={{EKeys::CapsLock,1.,1.05},{EKeys::Down,2.6,3.8},{EKeys::Up,5.4,6.4},{EKeys::Right,TurnAt+2.8,TurnAt+3.1},
+            {EKeys::W,7.,10.6},{EKeys::LeftShift,7.05,10.6},{EKeys::Down,8.,9.2},{EKeys::Up,9.8,10.8},{EKeys::Right,11.,12.875},
+            {EKeys::W,13.2,18.},{EKeys::Down,14.4,15.6},{EKeys::Up,16.6,17.6},{EKeys::Down,18.4,19.6},{EKeys::CapsLock,20.,20.05},{EKeys::CapsLock,21.4,21.45},
+            {EKeys::Up,22.8,23.8},{EKeys::H,24.4,24.45}};
         static constexpr int32 Settle=240;
-        static const int32 End=(Sworn?13:WristTake?9:Carried?10:Idle?27:14)*60;
+        static const int32 End=(Calm?27:Sworn?13:WristTake?9:Carried?10:Idle?27:14)*60;
         P->bClean=true;
         if(!ThirdPerson::Showing(P))P->RiggerView=0; // -OakumMotion starts in the portrait view. -ThirdPerson films from behind
         int32 Lens=0;
@@ -52,7 +58,7 @@
             Arm.X=(-3.+13.*Far)*In;Arm.Y=(12.+2.*Far)*In;Arm.Z=(10.+2.*Far)*In;Arm.Yaw=-25.*In;
             Arm.Roll=(-150.+25.*Rock)*In*ViewHands::Ease(T,1.6,3.1)*(1.-ViewHands::Ease(T,7.,7.8)); // the inside faces the eye at -150
         }
-        for(const auto& Cue:Sworn?Swords:WristTake?Stay:Carried?Ring:Idle?Stand:Cues)
+        for(const auto& Cue:Calm?Peace:Sworn?Swords:WristTake?Stay:Carried?Ring:Idle?Stand:Cues)
         {
             const int32 On=FMath::RoundToInt32(Cue.Down*60.),Off=FMath::RoundToInt32(Cue.Up*60.);
             if(Index==On||Index==Off)
