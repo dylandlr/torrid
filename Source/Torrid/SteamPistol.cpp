@@ -26,6 +26,7 @@
 #include "Misc/Paths.h"
 #include "Misc/Parse.h"
 #include "UObject/StrongObjectPtr.h"
+#include "ReachEye.h"
 
 bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 
