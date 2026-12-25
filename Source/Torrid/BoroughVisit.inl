@@ -484,6 +484,17 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     {
         Walked=true;
         R.Look.Yaw=LastYaw;
+        // After the timed part the player glides back to where the route began, where the shelves were full.
+        static bool Kept=false;
+        static V Home;
+        static FRotator HomeLook;
+        if(!Kept){Kept=true;Home=R.Here;HomeLook=R.Look;}
+        if(GPlaySpeedReturn)
+        {
+            const V Rest=Home-R.Here;
+            R.Here+=Rest.GetClampedToMaxSize(5.96*FMath::Min(double(Dt),.1));
+            R.Look=HomeLook;
+        }
         constexpr double Beat=1./120.;
         for(const FVector& Keys:GPlaySpeedSteps)
         {

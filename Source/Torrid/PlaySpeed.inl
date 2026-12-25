@@ -16,9 +16,12 @@
 extern bool GPlaySpeedFixed;
 extern TArray<FVector> GPlaySpeedSteps;
 extern int32 GPlaySpeedBurst;
+extern bool GPlaySpeedReturn;
 bool GPlaySpeedFixed=false;
 // Frames still to picture after a block built over several frames is swapped in. Only with -PlaySpeedShots.
 int32 GPlaySpeedBurst=0;
+// The timed part is over: glide back to where the route began.
+bool GPlaySpeedReturn=false;
 TArray<FVector> GPlaySpeedSteps;
 namespace PlaySpeed
 {
@@ -129,6 +132,11 @@ namespace PlaySpeed
             P->RiggerView=0;Go(EStage::Settle);return;
         case EStage::Settle:
         {
+            if(S.Tap==0&&Waited>=2.)
+            {
+                S.Tap=1;
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Shots/shops_before.png"),false,false);
+            }
             const int32 Jobs=GShaderCompilingManager?GShaderCompilingManager->GetNumRemainingJobs():0;
             if(Waited<FRun::Settle||(Jobs>0&&Waited<FRun::SettleLimit))return;
             UE_LOG(LogTemp,Display,TEXT("PLAYSPEED start waited %.1f shader jobs %d clock %.3f"),Waited,Jobs,Now);
@@ -136,14 +144,15 @@ namespace PlaySpeed
         }
         case EStage::Route:break;
         case EStage::Shops:
-            // Not timed: turn round and walk back past the shops, so that their shelves must change, then take one picture.
-            for(;S.Stepped/120.<FMath::Min(Waited,6.);++S.Stepped)GPlaySpeedSteps.Add(S.Stepped<226?FVector(0.,-1.,0.):FVector(1.,0.,0.));
-            if(S.Tap==0&&Waited>=6.5)
+            // Not timed: go back to where the route began. The shelves there turned plain on the way out and must turn full again.
+            GPlaySpeedReturn=true;
+            if(S.Tap==0&&Waited>=16.)
             {
                 S.Tap=1;
-                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Shots/shops.png"),false,false);
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Shots/shops_after.png"),false,false);
             }
-            if(Waited<8.)return;
+            if(Waited<18.)return;
+            GPlaySpeedReturn=false;
             GPlaySpeedFixed=false;GPlaySpeedSteps.Reset();
             Go(EStage::Before);return;
         case EStage::Before:
@@ -208,7 +217,6 @@ namespace PlaySpeed
         }
         if(T<FRun::Seconds)return;
         PC->FlushPressedKeys();
-        S.Stepped=0;
         const bool Saved=FFileHelper::SaveStringArrayToFile(S.Rows,*(FPaths::ProjectSavedDir()/TEXT("PlaySpeed.csv")));
         UE_LOG(LogTemp,Display,TEXT("PLAYSPEED timed frames %d saved %d"),S.Rows.Num()-1,Saved?1:0);
         Go(EStage::Shops);

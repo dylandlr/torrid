@@ -14,6 +14,7 @@
 extern bool GPlaySpeedFixed;
 extern TArray<FVector> GPlaySpeedSteps;
 extern int32 GPlaySpeedBurst;
+extern bool GPlaySpeedReturn;
 #endif
 #include "UObject/StrongObjectPtr.h"
 #include "Engine/Texture2D.h"

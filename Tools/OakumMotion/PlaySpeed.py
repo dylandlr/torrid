@@ -66,12 +66,18 @@ def read(name,folder,code,busy):
     clock=re.search(r'PLAYSPEED start .* clock ([\d.]+)',log)
     if clock:
         shelves=[(round(float(m[0])-float(clock[1]),2),*map(int,m[1:])) for m in re.findall(r'PLAYSPEED restock clock ([\d.]+) site -?\d+ -?\d+ lod (\d) block triangles (\d+) shelf triangles (\d+)',log)]
-        out['restock_seconds_lod_block_shelf']=[x for x in shelves if 0<=x[0]<=60]
+        out['restock_seconds_lod_block_shelf']=[x for x in shelves if 0<=x[0]<=77]
     if clock:
         near=[(round(float(m[0])-float(clock[1]),1),int(m[1]),float(m[2]),float(m[3])) for m in re.findall(r'PLAYSPEED shelves clock ([\d.]+) full (\d+) nearest full ([\d.]+) nearest plain ([\d.]+)',log)]
-        near=[x for x in near if 0<=x[0]<=67]
-        # Seconds after 60 are the untimed walk back past the shops.
-        if near:out['shelves']=dict(ok=min(x[3] for x in near)>=24,nearest_plain_m=min(x[3] for x in near),seconds_full_nearestfull_nearestplain=near)
+        near=[x for x in near if 0<=x[0]<=77]
+        # Seconds after 60 are the untimed way back to the start. The shelves there must have turned plain on the route and
+        # full again on the way back, and none may be plain within 24 m at any time.
+        if near:
+            fewest=min(range(len(near)),key=lambda i:near[i][1])
+            turned=max(x[1] for x in near[fewest:])>near[fewest][1] and near[fewest][1]<near[0][1]
+            back=near[-1][0]>=75 and near[-1][2]<=near[0][2]+1
+            out['shelves']=dict(ok=turned and back and min(x[3] for x in near)>=24,turned_full=turned,back_at_start=back,
+                nearest_plain_m=min(x[3] for x in near),seconds_full_nearestfull_nearestplain=near)
     out['gc_at']=[float(x) for x in re.findall(r'PLAYSPEED gc at ([\d.]+)',log)]
     out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
     files=list(folder.rglob('PlaySpeed.csv'))
