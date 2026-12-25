@@ -1,6 +1,6 @@
 # Blades
 
-Five designs, all modelled: Mended, Heron, Two Reeds, Crescent, Tide Knife. All five are in Unreal and filmed in the hand (24 December 2026). Two Reeds, Crescent and Tide Knife were corrected after that film (ball in a gold cup, brine higher in its slot, softer steel layers) and need importing again. All are fixed blades: dyl took the folding out on 24 December 2026, after seeing Mended fold. Pictures and briefs, written when they still folded: `Concepts/Blade`. `Tools/armoury/blades.py` builds rough models of all five.
+Five designs, all modelled: Mended, Heron, Two Reeds, Crescent, Tide Knife. All five are in Unreal and filmed in the hand (24 December 2026). Crescent (brine higher in its slot) and Tide Knife (softer steel layers) were corrected and filmed again. Two Reeds' ball still looked loose in its gold cup, so it now sits in a closed gold ring, filmed the same day. All are fixed blades: dyl took the folding out on 24 December 2026, after seeing Mended fold. Pictures and briefs, written when they still folded: `Concepts/Blade`. `Tools/armoury/blades.py` builds rough models of all five.
 
 ## Mended
 
@@ -22,7 +22,7 @@ They share `bladekit.py`: the lacquer handle with its gold seams, the ampoule wi
 | Blade | Module, `-Gun` | Over all | What it is |
 |---|---|---|---|
 | Heron | `heron.py`, `Heron` | 517 mm | The handle is a heron's folded neck with a brine eye, the guard three rows of lacquer feathers, the blade its bill. |
-| Two Reeds | `two_reeds.py`, `Reeds` | 513 mm | A tuning fork: two tines 6.9 mm apart that meet in one steel shoulder. The ball in the pommel tunes it. |
+| Two Reeds | `two_reeds.py`, `Reeds` | 517 mm | A tuning fork: two tines 6.9 mm apart that meet in one steel shoulder. The ball set in the pommel tunes it. |
 | Crescent | `crescent.py`, `Crescent` | 505 mm | A curved blade with a thread of brine in a slot under its back. A round lacquer hub is the guard. The tip hangs 60 mm below the handle's line. |
 | Tide Knife | `tide.py`, `Tide` | 513 mm | Layered steel like the lines of a falling tide, three gold bands, a lacquer lip as the guard, a gold spiral on the pommel. |
 

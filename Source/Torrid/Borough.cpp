@@ -16,6 +16,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -101,7 +102,6 @@ struct FBatch
     TArray<FColor> Colors;
     TArray<FProcMeshTangent> Tangents;
 };
-#include "ClockDrive.inl"
 #include "StormRig.inl"
 #include "CopperFixture.inl"
 #include "Carillon.inl"
@@ -143,7 +143,7 @@ struct FBrick
         Copper.Reset();
         for(auto& C:Bells)C.Clear();
         Bells.Reset();
-        if(Storm)for(auto& M:Storm->Flock)M.Drive.Clear();
+        if(Storm)Storm->Clear();
         Storm.Reset();
         for(auto* Exhibit:Exhibits)Exhibit->DestroyComponent();
         Exhibits.Reset();
@@ -385,7 +385,7 @@ struct FPen
             UE_LOG(LogTemp,Display,TEXT("TORRID NATIVE %s %d triangles %s"),*E.Asset->GetName(),E.Asset->GetNumTriangles(0),*GetNameSafe(C->GetMaterial(0)));
         }
         for(auto& Device:BlockData.Copper)Device.Mount(Pawn,G);
-        if(BlockData.Storm)BlockData.Storm->Mount(Pawn,G,BlockData.Exhibits);
+        if(BlockData.Storm)BlockData.Storm->Mount(Pawn,G);
     }
 };
 
@@ -393,7 +393,6 @@ struct FPen
 #include "ServiceChassis.inl"
 #include "CopperCoach.inl"
 #include "CopperMovement.inl"
-#include "ClockGeometry.inl"
 #include "BoroughLetters.inl"
 #include "BoroughGates.inl"
 #include "BoroughFacades.inl"

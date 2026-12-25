@@ -14,7 +14,7 @@ from materials import ED,GRAPH,MP,TC,TOOLS,props,save as keep
 cmd=ue.SystemLibrary.get_command_line().lower()
 verify='-verifylacquer' in cmd
 # Length over all of each blade in cm, and the most it may be high.
-BLADES={'Mended':(51.5,8),'Heron':(51.7,6),'Reeds':(51.3,6),'Crescent':(50.5,9),'Tide':(51.3,6)}
+BLADES={'Mended':(51.5,8),'Heron':(51.7,6),'Reeds':(51.7,6),'Crescent':(50.5,9),'Tide':(51.3,6)}
 NAME='Capstan' if '-capstangun' in cmd else next((b for b in BLADES if '-%sblade'%b.lower() in cmd),'BlackLacquer');BLADE=NAME in BLADES
 # Overall size and tolerance, a bone no clip moves at its start and its place, cues.
 SIZE,PROBE,MUZZLE,CUE,TAKES=(((BLADES[NAME][0],.4),(0,6),(0,BLADES[NAME][1])),'frame',(-7,0,0),None,0) if BLADE else {'BlackLacquer':(((28.8,.4),(0,6),(0,18)),'muzzle',(18,0,0),'Lacquer',6),'Capstan':(((29.5,1.5),(0,8),(0,28)),'muzzle',(7.7,0,-1.74),'Capstan',5)}[NAME]

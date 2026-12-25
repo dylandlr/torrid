@@ -1,0 +1,21 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "v4_throat",
+   "refs": [
+    "stage2b/v2_throat.jpg",
+    "stage2b/v3_voice.jpg"
+   ],
+   "prompt": "Edit the first attached photograph. Keep the camera, background, head, eyes, antennae, face, wing, tymbal and legs exactly. \n\nCHANGE the throat only: the round voice box no longer hangs on a bracket. The brass throat behind and below the ribbed face is a solid smooth collar joined to the head and to the chest plates, and the voice box is SET INTO the front of that collar like a porthole, its copper rim flush with the brass, slightly larger than now, facing the viewer, in front of the first pair of legs. Inside the rim, one ring of translucent amber horn, and the two folds as in the first ring of the second attached sheet. The two folds are SHELVES, not straps: each is a half-moon sheet of smooth pearly cream goldbeater's skin whose whole curved outer edge is sealed into the amber horn ring, so that together they close the ring like a pair of curtains, and steam can pass ONLY through the single slit between their thick rounded inner lips. The slit is a slightly open V with deep amber light behind it. A small curved brass shield closes the top of the ring; two tiny horn rockers sit at the bottom ends of the folds, inside the rim. The thin steel needle comes from the very tip of the face on the centre line and passes just clear of the window.\n\nPhotoreal instrument-maker's work, not flesh. No text, no logo, no border."
+  }
+ ]
+}

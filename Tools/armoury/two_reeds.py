@@ -1,14 +1,14 @@
-"""Two Reeds, a fixed blade for Oakum: a giant tuning fork. Two parallel tines ring together, and the steel ball in the pommel tunes them.
+"""Two Reeds, a fixed blade for Oakum: a giant tuning fork. Two parallel tines ring together, and the steel ball set in the pommel tunes them.
 Follows Docs/Armoury/Concepts/Blade/b2_two_reeds.jpg, without its hinges, rods, screws and split handle: they were for folding, and the blade is fixed. bladekit.py says how to run it."""
 from bladekit import *
 
 NAME = 'Reeds'; LONG = 360.0; GAP = 3.4                         # half the slit between the tines
 def pic(cx, cy): return (cx - 710) * .25, (467 - cy) * .25     # concept pixels to millimetres
-REAR = [(-147, 0, 9.0, 8.0), (-145.6, 0, 13.0, 10.4), (-143, 0, 16.6, 12.0), (-140, 0, 18.4, 12.9), (-136, 0, 18.3, 13.3), (-131, 0, 17.2, 13.3), (-124, 0, 15.8, 13.0), (-114, 0, 14.8, 12.8), (-102, 0, 14.7, 13.0)]
+REAR = [(-141.4, 0, 10.6, 10.4), (-140.6, 0, 12.2, 12.0), (-139, 0, 13.4, 12.8), (-136, 0, 14.5, 13.3), (-131, 0, 15.5, 13.5), (-124, 0, 15.6, 13.2), (-114, 0, 14.8, 12.8), (-102, 0, 14.7, 13.0)]
 FRONT = [(-14, 0, 17.0, 13.0), (-10, 0, 19.8, 12.8), (-6.5, 0, 21.6, 12.5), (-3, 0, 22.0, 12.0), (0, 0, 21.4, 11.4), (1.6, 0, 20.4, 10.8)]
 D = Design(NAME, REAR + PALM + FRONT, pic=pic)
 AT, TILT, SIZE = (-108.0, 0.0), 0.0, 1.16
-BALL, R = -145.6, 9.2
+BALL, R = -146.6, 10.4
 
 if '--masks' in sys.argv:
     masks(D, [([(274, 402), (262, 420), (250, 436), (246, 448)], (1.0, 1.7)), ([(246, 486), (262, 500), (272, 512), (286, 532)], (1.7, 1.0)),
@@ -51,14 +51,12 @@ def collar():
 
 
 def ball():
-    """The steel ball lies in a gold cup that closes round it on both sides, so nothing of it hangs free."""
-    r = R + .9; boolean(bpy.data.objects['Grip'], lathe('Seat', [(-30, r), (30, r)], 'Lacquer', at=(BALL, 0, 0), axis=(0, 1, 0), n=64)); bpy.data.objects['Grip']['bone'] = 'frame'
-    out = []; cup = [(.86 * R, .60 * R), (.80 * R, .61 * R), (.78 * R, .57 * R)] + [((R + .1) * cos(v), (R + .1) * sin(v)) for v in (.45, .22)]      # the dish, its lip, then the ball's own curve
-    for i in range(49):
-        a = radians(-122 + 244 * i / 48); x, z = BALL + r * cos(a), r * sin(a); s = D.side(x, z)
-        if x < D.lo + .4 or s < 2: continue
-        q = lambda k, y: (BALL + k * cos(a), y, k * sin(a)); out.append([q(r + .75, s + .1), q(r + .55, s + .55), q(r - .1, s + .7), q(r - .75, s + .3)] + [q(k, y) for k, y in cup] + [q(k, -y) for k, y in cup[::-1]] + [q(r - .75, -s - .3), q(r - .1, -s - .7), q(r + .55, -s - .55), q(r + .75, -s - .1)])
-    rings('Cradle', out, 'Leaf', smooth=40)
+    """The steel ball sits in the end like a stone in a ring: a gold bezel closes on it past its widest line, all the way round.
+    An open notch, and then a cup inside that notch, both looked as if the ball could fall out from where the player sees it."""
+    over = radians(24); ax = lambda v, r: (-r * sin(v), r * cos(v)); g = R + .12                       # angles run from the ball's widest line toward its bare end
+    hug = [ax(over - radians(k), g) for k in range(0, 60, 6)]; lip = [ax(over, R + .75), ax(over - .05, R + 1.35), ax(over - .16, R + 1.75)]
+    out = [(1.2, 12.9), (3.4, 13.9), (5.0, 14.1), (6.2, 13.9), (6.9, 13.2), (7.2, 11.0)]                # the foot, a rounded bead against the lacquer
+    lathe('Cradle', [hug[-1], *hug[::-1][1:], *lip, *out, (7.2, hug[-1][1] * .6)], 'Leaf', at=(BALL, 0, 0), axis=(1, 0, 0), n=72, smooth=40)
     lathe('Ball', [(R * sin(pi * i / 28 - pi / 2), R * cos(pi * i / 28 - pi / 2) if 0 < i < 28 else 0) for i in range(29)], 'Ball', at=(BALL, 0, 0), axis=(1, 0, 0), n=56)
 
 

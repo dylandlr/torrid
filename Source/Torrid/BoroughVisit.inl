@@ -178,7 +178,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
             for(auto& Pair:R.Blocks)
             {
                 auto& A=Pair.Value.Storm;
-                if(A && A->Flock[1].Part[0]==Insect && A->Elapsed>1.19 && A->Elapsed<8.16)
+                if(A && A->Flock[1].Body==Insect && A->Elapsed>1.19 && A->Elapsed<8.16)
                     R.FlockView(Insect,A->Elapsed*.1);
             }
         }
