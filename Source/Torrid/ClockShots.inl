@@ -144,6 +144,8 @@
     {
         PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
     }
+    // -ClockSet=corner or cornerrun: he walks or runs and changes direction by key, 90 and 180 degrees; the camera keeps its side of the street.
+    // FPaceCut's Walk: 1 ahead, 2 the same running, 3 left, 4 right, 5 and 6 the same running.
     // -ClockSet=walk, stand, body or eye: a continuous film, 30 pictures a second, instead of stills.
     // walk: his left side, front quarter and back, then a stop. stand: one full turn of the standing clip, then he sets off.
     // body: a short stand and the walk. eye: first person, walking, running and stopping.
@@ -152,12 +154,24 @@
     TArray<FPaceCut> PaceCuts;
     TWeakObjectPtr<UPointLightComponent> PaceLamp; // -PaceLamp=11500: a lamp beside the camera, for judging cloth and hands. Not the game's light.
     int32 PaceTickNow=-120,PaceCutNow=0,PaceCutTick=0,PaceTotal=0;
-    bool PaceDown=false;
+    bool PaceDown=false,PaceCorner=false;
     bool PaceFilm()
     {
         if(PaceCuts.Num())return true;
         FString Set;FParse::Value(FCommandLine::Get(),TEXT("ClockSet="),Set);
         const TArray<FPaceCut> March={{2,-90,300,1},{2,-32,240,1},{2,180,240,1},{2,-60,120,0}};
+        if(Set==TEXT("corner"))
+        {
+            for(const FIntPoint& Leg:{FIntPoint(60,0),FIntPoint(120,1),FIntPoint(50,3),FIntPoint(60,1),FIntPoint(50,4),FIntPoint(60,1),FIntPoint(50,3),FIntPoint(50,4),FIntPoint(60,1),FIntPoint(90,0)})
+                PaceCuts.Add({2,-45,Leg.X,Leg.Y});
+            PaceCorner=true;
+        }
+        else if(Set==TEXT("cornerrun"))
+        {
+            for(const FIntPoint& Leg:{FIntPoint(60,0),FIntPoint(60,2),FIntPoint(20,5),FIntPoint(40,2),FIntPoint(20,6),FIntPoint(40,2),FIntPoint(20,5),FIntPoint(20,6),FIntPoint(40,2),FIntPoint(90,0)})
+                PaceCuts.Add({2,-45,Leg.X,Leg.Y});
+            PaceCorner=true;
+        }
         if(Set==TEXT("walk"))PaceCuts=March;
         else if(Set==TEXT("stand"))PaceCuts={{2,-25,900,0},{2,-90,240,1},{2,-90,120,0}};
         else if(Set==TEXT("body")){PaceCuts={{2,-25,240,0},{2,0,120,0}};PaceCuts.Append(March);}
@@ -177,15 +191,22 @@
         Dress=0;P->RiggerView=Cut.View;Leather.ProofPose=false;
         P->HideWalkers(); // passers-by step in front of the camera
         const int32 Keys=Rolling?Cut.Walk:0;
-        if((Keys>0)!=(ClockKeys>0))ClockKey(PC,EKeys::W,Keys>0);
-        if((Keys==2)!=(ClockKeys==2))ClockKey(PC,EKeys::LeftShift,Keys==2);
+        auto KeyOf=[](int32 Way){return Way==3||Way==5?EKeys::A:Way==4||Way==6?EKeys::D:EKeys::W;};
+        if(Keys!=ClockKeys&&(Keys==0||ClockKeys==0||KeyOf(Keys)!=KeyOf(ClockKeys)))
+        {
+            if(ClockKeys>0)ClockKey(PC,KeyOf(ClockKeys),false);
+            if(Keys>0)ClockKey(PC,KeyOf(Keys),true);
+        }
+        auto Runs=[](int32 Way){return Way==2||Way>4;};
+        if(Runs(Keys)!=Runs(ClockKeys))ClockKey(PC,EKeys::LeftShift,Runs(Keys));
         ClockKeys=Keys;
         if(PaceDown&&PaceTickNow==-120)ClockKey(PC,EKeys::Down,true); // held: the view turns down and stops at its limit
         if(Cut.View==2)
         {
             // Aimed from the ground under him, so the camera doesn't bob with his head.
             const FVector Aim=P->RiggerOrigin+FVector(0,0,94);
-            const FVector From=Aim+FRotator(4.,Heading+Cut.Around,0).Vector()*270.;
+            const double Facing=PaceCorner?P->RiggerYaw:Heading;
+            const FVector From=Aim+FRotator(4.,Facing+Cut.Around,0).Vector()*270.;
             P->Eye->SetWorldLocationAndRotation(From,(Aim-From).Rotation());
             P->Eye->SetFieldOfView(FMath::RadiansToDegrees(2.*FMath::Atan(216.*8./9./270.)));
             PC->UpdateCameraManager(0.f);
@@ -200,15 +221,15 @@
                     Lamp->SetLightColor(FLinearColor(1.f,.95f,.88f));Lamp->SetIntensity(Glow);
                     Lamp->RegisterComponent();PaceLamp=Lamp;
                 }
-                PaceLamp->SetWorldLocation(Aim+FRotator(24.,Heading+Cut.Around+28.,0).Vector()*330.);
+                PaceLamp->SetWorldLocation(Aim+FRotator(24.,Facing+Cut.Around+28.,0).Vector()*330.);
             }
         }
         if(Rolling)
         {
             auto At=[&](const TCHAR* Bone){return Legs->GetBoneLocationByName(Bone,EBoneSpaces::ComponentSpace);};
             const FVector L=At(TEXT("foot_L")),R=At(TEXT("foot_R")),HL=At(TEXT("hand_L")),HR=At(TEXT("hand_R"));
-            UE_LOG(LogTemp,Display,TEXT("PACEFILM %d frame %llu cut %d speed %.1f phase %.4f foot %.2f %.2f %.2f %.2f hand %.1f %.1f %.1f %.1f %.1f %.1f"),
-                PaceTickNow,GFrameCounter,PaceCutNow,CurrentSpeed,Phase,L.Y,L.Z,R.Y,R.Z,HL.X,HL.Y,HL.Z,HR.X,HR.Y,HR.Z);
+            UE_LOG(LogTemp,Display,TEXT("PACEFILM %d frame %llu cut %d speed %.1f phase %.4f foot %.2f %.2f %.2f %.2f hand %.1f %.1f %.1f %.1f %.1f %.1f hips %.2f heading %.1f"),
+                PaceTickNow,GFrameCounter,PaceCutNow,CurrentSpeed,Phase,L.Y,L.Z,R.Y,R.Z,HL.X,HL.Y,HL.Z,HR.X,HR.Y,HR.Z,At(TEXT("pelvis")).Z,Heading);
             if(PaceTickNow%2==0)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Pace%04d.jpg"),PaceTotal++),false,false);
             if(++PaceCutTick>=Cut.Frames){++PaceCutNow;PaceCutTick=0;}
         }
