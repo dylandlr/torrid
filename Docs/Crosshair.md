@@ -1,0 +1,60 @@
+# Torrid's own crosshair
+
+dyl, 25 December 2026: "study crosshair design and UI design for video games and create a novel and unique crosshair the same way
+dishonored and fallout have their own". dyl chose The Last Drop, and then asked to "test out making a few of them into high quality
+triple A studio level crosshairs". All three are in the game's code. The Last Drop is the one a player sees.
+
+`Source/Torrid/VeySight.h` holds the designs and their motion in plain C++. `VeySightCanvas.h` puts them on the HUD's canvas.
+`Tools/test_vey_sight.py` checks both the motion and the triangles without Unreal; `--picture FILE.png` draws every state.
+
+**Compare them in play:** the slash key goes through the three in any build but the shipping one. `-Sight=Water` or `-Sight=Mended` starts with another.
+
+## The three
+
+| | The Last Drop | Still Water | Mended |
+|---|---|---|---|
+| Idea | a glass drop of brine under the point | the needle of the game's seal under a waterline | a broken lacquer ring repaired with gold |
+| Load | how full the glass is | how long the water runs, up to a bead at each end | how many pieces are left |
+| A shot would land | two brush strokes close on the point | the water lies flat and takes the gun's colour | the ring pulls tight |
+| Hit | a ring in three strokes | the needle splits, gold | four gold cracks |
+| Target down | a crown of three gold drops | a gold oval on the water | three gold arcs alone |
+| Trigger on empty | the glass breaks, red | the water droops, red | the empty places jump apart, red |
+| Loaded again | a ring leaves the glass | the beads ring out | a thin ring goes outward |
+| Blade | Mended's blade, two faces and a gold crack | two still blades of water | two curved blades |
+| Something to use | a brass ring opens | two brass strokes | two brass pieces |
+
+## Rules all three keep
+
+- **The point is the truth.** It is always at the exact middle, never moves, and nothing covers the 2.4 units round it. The test checks this.
+- **No false spread.** The guns have no random spread and there is no aiming down sights, so nothing opens as if a shot could go astray.
+- **Colour never speaks alone.** Every message also has a shape. Pale is rest, the gun's own colour (teal, or green for the Capstan) is "it will land",
+  gold is a hit, red is only for an empty gun.
+- **Short.** A hit is over in 0.42 s or less and a target down in 0.45 s, so ten shots a second don't pile up.
+- **Quiet streets.** Without a weapon there is nothing on the screen until something can be used.
+- **One dark edge** under each mark keeps it readable on lamps, sky and pale walls.
+
+## Drawing
+
+The canvas has no smoothing, so each line carries its own soft edge of one pixel as triangles with fading corners. Sizes are HUD units
+(the screen is 900 high), so 1080p and 4K get the same mark with the same one-pixel edge. Springs take fixed steps of 1/240 s: the motion is
+the same at any frame rate. A reaction starts when one of the game's countdowns goes up, never from what happened before the sight was on.
+
+## With the steam guns (PR 24, and PR 29 on top of it)
+
+Main has no ammunition yet, so there the glass is always full. Where PR 24's `BellHUD` draws the old cross, keep this branch's block and set:
+
+```cpp
+Aim.Held=B.Weapon==SteamGun::RotarySlot?VeySight::EHeld::Capstan:B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
+if(SteamGun::Loads(B.Weapon))
+{
+    const auto& Kit=SteamGun::Kit(B.Weapon);
+    Aim.Ammo=double(B.Weapon?B.Drum:B.Clip)/Kit.Shots;
+    Aim.Reload=B.Load>0&&B.Load<=Kit.LoadSeconds()?1-B.Load/Kit.LoadSeconds():-1;
+    Aim.Dry=B.Load>Kit.LoadSeconds()?1:0; // the wait between an empty trigger and the reload
+}
+```
+
+## Not checked
+
+Not compiled or run in Unreal yet. A critic judged stills over dark, busy and bright pictures in four rounds, so timing and feel still need
+play. In the last round nothing stopped any of the three; its order was The Last Drop, Still Water, Mended.

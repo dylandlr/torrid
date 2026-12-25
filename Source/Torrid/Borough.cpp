@@ -1,5 +1,6 @@
 #include "Tide.h"
 #include "ViewHands.h"
+#include "VeySightCanvas.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/MemoryReader.h"
 #if !UE_BUILD_SHIPPING
