@@ -1,0 +1,22 @@
+## The War, the Fish and the Water
+
+- Truce of Wells (18): interpreter Wenna Loy swapped *forelip*, the inspector who drinks first, for *overlooker*. Her sister lived at Ladder.
+- Bettany Crewe, of printers Crewe & Daughter, Brassworks, queried "for worms" (19). Growers' Almanac p. 31 gives bluestone against pear bloom; Arden had it cut.
+- Hill towns: Sarn Cross, Upper Sarn, Ladder, Thornhope. One town in the Dryhand rolls (the twenty-second verse) is still unnamed.
+- Dryhands 317 and 318 dressed both Sarn Cross wells: nine days, 6,000 grains, none brought back. The Ministry paid the town's bill.
+- A dosing Dryhand hummed five falling notes and a stop. Organ man Tobit Rusk, Saffron Market, played the waste rolls as The Hill Walker (14).
+- The *Mercy* was taken on the 21st of the month. Her regulars coughed; eleven had hired umbrellas from the Pilots' Row stall.
+- Odo's umbrella, No. 7, was back on the stall's hook on the 30th, rolled and dry. The keeper noted it and told nobody.
+- A gentleman from the Gauge Office bought a page of that stall's daybook six days before the *Mercy* was taken, and asked which boat.
+- Sarn Cross sold its own shad to a dealer, Coyle (13 to 12), who sold to Vey's army: 4 coppers each, then a silver.
+- Sarn Cross people: Garrad, mayor; Josiah Hebble, town clerk; Miss Tibbet, well warden, sole vote against the fish; Purkiss, sexton; Pask.
+- Private Teb Marrin took a shad back to Sarn Cross in a tea urn (12). Owes 90 silver, paid in finger joints at 4 silver; four paid by the peace.
+- Second Water Regiment took Sarn Cross. Army coal spent there is booked as Weather.
+- The surrender (11): eighty men with picks were going to chop out their well. Soldiers fired. Mayor Garrad and Hanne Brock's husband died.
+- The Sarn Cross bed ran out the same week. The next fish on Boiler 61 was tagged Kettle Mile. Keepers there: Nell Dunnock, nights; T. Sallow, days.
+- Spent shad go to Gann, fishmonger, 3 coppers. A shad has two pouches under the jaw, and the boiler house takes both back.
+- Sarn Cross held 48 Dry Loan certificates. The war ended on the twenty-fourth dry quarter; 211 townspeople were left.
+- Hanne Brock's tablecloth hangs in the Victory Room, City Hall, as Captured Colours No. 1. H.B. is read as Hill Brigade, the gravy as blood.
+- Vey's anthem is "Fill High, Fair Vey". Gallery hands sing the Annie's finger verse to it. The Headwater thanksgiving is held yearly.
+- E. Stannard, surgeon to the galleries (6): joints double at quarter day, when water arrears are struck. He claimed for his own finger.
+- Reed tuner Corin Abbs cannot hear *war*, *water*, *door* or *Maud*. His daughter Maud, seven, was renamed Kitty (4) and had no cup for 28 days.
