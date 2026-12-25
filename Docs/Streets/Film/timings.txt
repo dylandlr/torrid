@@ -1,9 +1,31 @@
-Hall Lane film, 25 December 2026 (UTC). new6: commit 6445cc7. new5: commit 1257797. old4 and new4: commit 4dda44f with two local names changed in LanePeople.inl.
+Hall Lane film, 25 December 2026 (UTC). new7: commit 290faa1. new6: commit 6445cc7. new5: commit 1257797. old4 and new4: commit 4dda44f with two local names changed in LanePeople.inl.
 UnrealEditor -game -WideCity -LaneFilm, 1600x900, off-screen, no sound, no frame cap. Not the packaged game.
 300 frames a view, one run each, warm caches. Moonlight was open but not streaming, and used .80 to .87 of one CPU core.
 All times are milliseconds.
 
-== new6: New lane, -VeyStreets, commit 6445cc7. The new pictures are from this run.
+== new7: New lane, -VeyStreets, commit 290faa1. The new pictures are from this run.
+view                   average   worst    game  render     gpu
+01_HallOut                3.47    4.53    2.96    3.47    2.28
+02_HallIn                 3.59    6.92    2.92    3.58    2.42
+03_Arcade                 3.44    4.53    2.80    3.44    2.12
+04_LaneFromHall           3.66    4.71    2.86    3.66    2.38
+05_LaneMiddle             4.30    9.81    3.20    4.30    2.41
+06_LaneFromPlayhouse      3.91    5.36    2.99    3.91    2.52
+07_EastRoad               3.78    5.85    2.93    3.77    2.07
+08_TapCorner              3.62    4.71    2.97    3.61    2.36
+09_CrewCorner             3.83    4.91    3.04    3.83    2.45
+10_SouthCorner            3.26    4.28    2.71    3.26    1.88
+11_Passage                4.01   13.46    3.10    4.01    2.23
+12_NarrowWay              3.44    5.09    2.69    3.44    2.14
+13_OrdinaryEast           3.62    4.97    2.77    3.62    2.29
+14_OrdinaryWest           3.60    4.60    2.82    3.60    2.31
+15_Court                  2.80    3.54    2.32    2.80    1.69
+16_Shop                   3.10   11.71    2.10    3.10    2.03
+all views                 3.59   13.46    2.82    3.59    2.22
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.
+
+== new6: New lane, -VeyStreets, commit 6445cc7.
 view                   average   worst    game  render     gpu
 01_HallOut                3.47   10.56    2.68    3.43    2.28
 02_HallIn                 3.65   11.19    3.04    3.62    2.42
