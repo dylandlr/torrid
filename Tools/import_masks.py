@@ -20,6 +20,8 @@ if only:
     unknown = set(only)-set(facts['meshes'])-set(facts['bodies']); assert not unknown, unknown
     for group in ('meshes', 'bodies'): facts[group] = {k: v for k, v in facts[group].items() if k in only}
 for name, digest in facts['sha256'].items(): assert hashlib.sha256((src/name).read_bytes()).hexdigest() == digest, name+' is not the packed file'
+# A script run doesn't know what already lies in a plugin's folder until it looks there.
+ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([dest], True)
 if not ED.does_directory_exist(dest): ED.make_directory(dest)
 ST = ue.MaterialSamplerType
 plain = lambda s: re.sub('[^a-z0-9]', '', s.lower())

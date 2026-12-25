@@ -3,7 +3,7 @@ All five turn about the axis of the amber pearl and settle as one slim stack fro
 import sys,pickle,numpy as np
 from scipy.ndimage import gaussian_filter,gaussian_filter1d,maximum_filter,distance_transform_edt
 from scipy.interpolate import PchipInterpolator,CubicSpline
-K=sys.argv[1]; P=pickle.load(open(f'/root/w/wear_{K}.pkl','rb')); G0,TH,ZZ,CY,Z0=[P[k] for k in('G','TH','ZZ','CY','Z0')]; KEYS=12; dth=np.radians(1.5); T0,T1,GAP=.10,.05,.022; RIN=.70
+K=sys.argv[1]; P=pickle.load(open(f'/root/w/wear_{K}.pkl','rb')); G0,TH,ZZ,CY,Z0=[P[k] for k in('G','TH','ZZ','CY','Z0')]; KEYS=12; dth=np.radians(1.5); T0,T1,GAP=.10,.042,.015; RIN=.70
 EAR={'oakum':dict(L=(1.70,2.12,159.75,166.2),R=(1.68,2.12,159.6,166.2)),'nerys':dict(L=(1.50,1.97,151.8,157.6),R=(1.50,1.92,151.8,157.2))}[K]
 # outlines as (bearing, height), read off the unrolled mask and face
 if K=='oakum': EDGE=dict(
@@ -51,13 +51,16 @@ for sd,sg in(('L',1),('R',-1)):
     RG=np.arange(.4,18,.02)
     def curve(pts):
         p=np.array(pts,float); s=np.r_[0,np.cumsum(np.hypot(np.diff(p[:,0])*8,np.diff(p[:,1])))]; c=PchipInterpolator(s,p)(np.linspace(0,s[-1],600)); r,f=pol(c[:,0],c[:,1]); f=np.unwrap(np.radians(f)); f=np.degrees(f); k=np.maximum.accumulate(r)<=r+1e-9; r,f=r[k],f[k]; i=r.argmin(); return gaussian_filter1d(np.interp(RG,r[i:],f[i:]),4),r.max()
-    C={k:curve(v) for k,v in EDGE.items()}; LEA,TOP,SUP,SLO,LOW=[C[k][0] for k in('lea','top','sup','slo','low')]; rh=C['sup'][1]
+    # the left leather laps over the right on the bridge of the nose, so no skin shows between the halves
+    lap=lambda k,v: v+[(-.045,2*v[-1][1]-v[-1][1]+(v[-2][1]-v[-1][1])*.045/v[-2][0])] if sg>0 and k in('lea','top') else v
+    C={k:curve(lap(k,v)) for k,v in EDGE.items()}; LEA,TOP,SUP,SLO,LOW=[C[k][0] for k in('lea','top','sup','slo','low')]; rh=C['sup'][1]
     join=smooth((RG-(rh-.25))/.25); SUPm=np.minimum(SUP,LOW); SUPm=SUPm*(1-join)+LOW*join; arm=LOW-np.degrees(.85/np.maximum(RG,.8)); SLm=np.minimum(SLO,LOW); ARM=np.minimum(SLm,np.where(RG<rh*.62,arm,1e9)); SPLIT=[TOP+(SUPm-TOP)*(f*(1-w)+w*np.clip((C[k][0]-TOP)/np.maximum(SUPm-TOP,1),.08,.92)) for k,f in(('s1',.31),('s2',.64)) for w in [smooth((RG-1.0)/.7)]]
     hair=.012                                    # half the width of the line between two blades
     dg=lambda w: np.degrees(w/np.maximum(RG,.5))
     BL=[('lea',LEA,TOP+dg(.45)),('m1',TOP,SPLIT[0]-dg(hair)),('m2',SPLIT[0]+dg(hair),SPLIT[1]-dg(hair)),('m3',SPLIT[1]+dg(hair),SUPm-dg(hair)),('ck',ARM+dg(hair),LOW)]
     a0,a1,z0,z1=EAR[sd]; eb=lambda t,z: look(run,np.array([t]),np.array([z]))[0]; zb_=z0+1.2; f_=eb(a0,zb_); k_=eb(a1-.1,zb_); low_=hz-z0
-    PATH=np.array([[.12,RIN],[f_*.40,low_*.58],[f_*.80,low_*.88],[f_+.55,low_+.92],[(f_+k_)/2+.25,low_+1.18],[k_-.05,low_+.90],[k_+.50,low_+.10]]); s_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(PATH,axis=0),axis=1))]; s_/=s_[-1]; CP=CubicSpline(s_,PATH); WD=PchipInterpolator([0,.12,.35,.62,.85,1],[1.1,1.35,1.75,1.75,1.15,.10])
+    # down in front of the ear, under the lobe, then along the jaw's edge to a point
+    PATH=np.array([[.12,RIN],[f_*.42,low_*.56],[f_*.76,low_*.88],[f_+.08,low_+.72],[(f_+k_)/2-.22,low_+1.45],[(f_+k_)/2+.0,low_+2.15],[(f_+k_)/2+.12,low_+2.9]]); s_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(PATH,axis=0),axis=1))]; s_/=s_[-1]; CP=CubicSpline(s_,PATH); WD=PchipInterpolator([0,.12,.35,.62,.85,1],[1.1,1.35,1.70,1.60,1.0,.14])
     def rest_at(q,a,i):
         c=CP(q); d=CP(q,1); d/=np.linalg.norm(d,axis=-1)[...,None]; n=np.stack([d[...,1],-d[...,0]],-1); ins=.045*(4-i); w=np.maximum(WD(q)-2*ins,.05); return c+n*((a-.5)*w)[...,None]   # inner blades a hair narrower, so only the outer one shows
     ed=np.array([0,.012,.035,.075,.13,.20,.30,.45]); st=[]; NA=13
@@ -66,7 +69,7 @@ for sd,sg in(('L',1),('R',-1)):
         ends=[]
         for a in aa:
             if kind=='ck' or kind=='gr': ends.append(rh-.10); continue
-            t,_=unpol(rr,Lo+(Hi-Lo)*a); k=np.argmax(t<.0016); ends.append(rr[k] if (t<.0016).any() else rr[-1])
+            t,_=unpol(rr,Lo+(Hi-Lo)*a); tm=-.04 if kind=='lea' and sg>0 else .0016; k=np.argmax(t<tm); ends.append(rr[k] if (t<tm).any() else rr[-1])
         ends=np.array(ends); du=np.array([.40,.22,.12,.06,.028,.01,0]); r0=RIN if kind!='gr' else 2.75; nq=128
         def at(q,a,dend=0): e=np.interp(a,aa,ends); ro=r0+(e-r0)*q-dend; ph=np.interp(ro,rr,Lo)*(1-a)+np.interp(ro,rr,Hi)*a; return ro,ph
         Lmax=ends.max()-r0; qs=np.r_[np.linspace(0,1-.5/Lmax,nq),1-du/Lmax]; qs=np.unique(qs)
@@ -79,7 +82,7 @@ for sd,sg in(('L',1),('R',-1)):
         r=look(R0,t,z); skin=look(lea,t,z)
         if kind=='lea':
             tuck=np.degrees(0)+0; w=smooth((d0-.15)/np.maximum(W-.45-.15,.2)); under=smooth((.62-d1)/.35); on=np.maximum(skin,0)+.115; mid=on*(1-w)+np.maximum(r-.02,on)*w; r=mid-under*.13; r=np.maximum(r+.035*np.sin(np.pi*np.clip(d0/np.maximum(W-.45,.3),0,1)),skin+.105)
-            r=gaussian_filter(r,(1.2,1.0),mode='nearest'); r=np.maximum(r,skin+.085); T=np.minimum(.12,np.maximum(r-skin-.012,.05)); T=T*(1-.45*smooth((.22-d0)/.22))
+            r=gaussian_filter(r,(1.2,1.0),mode='nearest'); r=np.maximum(r,skin+.085); T=np.minimum(.12,np.maximum(r-skin-.012,.05)); T=T*(1-.45*smooth((.22-d0)/.22)); lp=smooth((.012-t)/.014)*(sg>0); r=r+.065*lp; T=T*(1-lp)+.05*lp
         elif kind=='gr': r=np.maximum(r-.235,skin+.06); T=.03
         else:
             lip=lambda x,h,w: h*np.exp(-((x-.085)/w)**2)
@@ -116,7 +119,7 @@ for sd,sg in(('L',1),('R',-1)):
             if n==0: g['pos0']=np.stack([g['r0']*np.sin(g['t0']),CY-g['r0']*np.cos(g['t0']),g['z0']],-1)
             if own: ro,ph=cheek(g['q'],g['a'],gg,mc)
             else:
-                q2,a2=(.25+.5*g['q'],.3+.4*g['a']) if g['kind']=='gr' else (g['q']*(.985-.01*(4-i)),.035*(4-i)+(1-.07*(4-i))*g['a']); ro,ph=cheek(q2,a2,gg,mc); ro=g['ro']+(ro-g['ro'])*smooth(m); ph=g['ph']+(ph-g['ph'])*m
+                q2,a2=(.25+.5*g['q'],.3+.4*g['a']) if g['kind']=='gr' else (g['q']*(.955-.02*(4-i)),.045*(4-i)+(1-.09*(4-i))*g['a']); ro,ph=cheek(q2,a2,gg,mc); ro=g['ro']+(ro-g['ro'])*smooth(m); ph=g['ph']+(ph-g['ph'])*m
             t,z=unpol(ro,ph); e=smooth((mc-.15)/.8); f=smooth(m*7); L=lay[id(g)]
             Tn=g['Tm']*(1-f)+T1*f; frac=np.where(g['top'],np.clip(g['dp']/np.maximum(g['Tm'],1e-3),0,1),np.clip(g['dp']/np.maximum(g['Tm'],1e-3),0,1))*Tn
             lift=(g['rs']-look(R0,g['t0'],g['z0']))*(1-e)
@@ -170,6 +173,11 @@ for sd,sg in(('L',1),('R',-1)):
     GRID[sd]=[{k:g[k] for k in('name','kind','pos0','top','d0','d1','de','q','a','F','C','ro','ph','Tm')} for g in order]
     cl=np.concatenate([g['pos0'].reshape(-1,3) for g in st]); op=np.concatenate([g['keys'][-1].reshape(-1,3) for g in st]); gp=lambda x: np.hypot(x[:,0],x[:,1]-CY)-look(bare,np.arctan2(x[:,0],-(x[:,1]-CY)),x[:,2])
     l=st[0]; lt=l['pos0'][:,l['top']]; lg=gp(l['pos0'][:,-1]); print('W',K,sd,'edges end',[f'{g["ro"].max():.1f}' for g in st],'centres',np.round(cs),'END %.0f'%END,'| closed min gap %.3f'%gp(cl).min(),'| leather edge outer face to skin mean %.2f max %.2f'%(gp(l['pos0'][:,2]).mean(),gp(l['pos0'][:,2]).max()),'| open outer face mean %.2f max %.2f, closest over slide %.3f'%(gp(op).mean(),gp(op).max(),low),'faces',[len(g['F']) for g in order]); low_all=min(low_all,low)
+    
+    if P.get('collar') is not None:
+        CO=P['collar'] if sg>0 else P['collar'][(-np.arange(len(TH)))%len(TH)]; room=[]
+        for n in range(KEYS+1): x=np.concatenate([g['keys'][n].reshape(-1,3) for g in st]); t=np.arctan2(x[:,0],-(x[:,1]-CY)); i=np.round((t-TH[0])/dth).astype(int)%len(TH); j=np.clip(np.round((x[:,2]-Z0)/.25).astype(int),0,len(ZZ)-1); room.append(round(float((CO[i,j]-np.hypot(x[:,0],x[:,1]-CY)).min()),2))
+        print('W',K,sd,'room to the inside of the collar, key by key (cm):',room)
     P.setdefault('maps',{})[sd]=dict(bare=bare,half=half,R0=R0,tp=tp,hz=hz)
 fr={}
 for k,L in P['frames'].items():

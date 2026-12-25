@@ -5,7 +5,7 @@ NEW=not os.environ.get('OLDMASK')
 def build(K,helm=False,gear=True,head=True):
     P=pickle.load(open(f'/root/w/'+('wear' if K=='esc' else 'tide')+f'_{K}.pkl','rb'))
     if K=='oakum':
-        bpy.ops.wm.open_mainfile(filepath='/root/w/Oakum_head_fit.blend'); s=bpy.context.scene
+        bpy.ops.wm.open_mainfile(filepath='/root/w/Oakum_head_fit_bare.blend'); s=bpy.context.scene
         for o in list(bpy.data.objects):
             if o.type in('LIGHT','CAMERA'): bpy.data.objects.remove(o)
             elif 'elmet' in o.name: o.hide_render=not helm

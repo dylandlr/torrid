@@ -10,7 +10,7 @@ def verts(o,d=None):
 def app(m,p): m=np.array(m); return p@m[:3,:3].T+m[:3,3]
 from lib import SQUARE
 # ---------- the head as a radius for every bearing and height
-if HEAD=='oakum': bpy.ops.wm.open_mainfile(filepath='/root/w/Oakum_head_fit.blend'); o=bpy.data.objects['Oakum_head']; d=bpy.context.evaluated_depsgraph_get(); V=app(o.evaluated_get(d).matrix_world,verts(o,d)); F=[tuple(p.vertices) for p in o.evaluated_get(d).data.polygons]; CY,Z0,Z1=-1.5,150,177
+if HEAD=='oakum': bpy.ops.wm.open_mainfile(filepath='/root/w/Oakum_head_fit_bare.blend'); o=bpy.data.objects['Oakum_head']; d=bpy.context.evaluated_depsgraph_get(); V=app(o.evaluated_get(d).matrix_world,verts(o,d)); F=[tuple(p.vertices) for p in o.evaluated_get(d).data.polygons]; CY,Z0,Z1=-1.5,150,177
 else:
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath='/root/w/Mara-Rigged.glb'); o=bpy.data.objects['Mesh_0']; d=bpy.context.evaluated_depsgraph_get(); V=app(o.evaluated_get(d).matrix_world,verts(o,d))*100; V=app(SQUARE,V) if K=='nerys' else V; F=[tuple(p.vertices) for p in o.evaluated_get(d).data.polygons]; CY,Z0,Z1=-2.5,141,168
 T=BVHTree.FromPolygons([tuple(v) for v in V],F)
@@ -19,6 +19,22 @@ for i,t in enumerate(TH):
     r=M.Vector((math.sin(t),-math.cos(t),0))
     for j,z in enumerate(ZZ):
         h=T.ray_cast(M.Vector((0,CY,z))+r*30,-r,30); G[i,j]=30-h[3] if h[0] is not None else 0
+COLLAR=None
+if HEAD=='oakum':
+    # his turned-up collar is part of the head's mesh and stands off his jaw up to the ear: below its edge take the skin inside it, and keep how much room there is
+    top=lambda t: np.interp(abs(t),[.50,.75,1.0,1.3,1.7,2.0,2.5,3.15],[150,155.2,157.6,158.9,160.3,161.0,162.3,162.9]); COLLAR=np.full(G.shape,99.); G0_=G.copy()
+    for i,t in enumerate(TH):
+        r=M.Vector((math.sin(t),-math.cos(t),0))
+        for j,z in enumerate(ZZ):
+            if z>top(t): continue
+            o_=M.Vector((0,CY,z)); hs=[]; at=2.5
+            while at<20 and len(hs)<8:
+                h=T.ray_cast(o_+r*at,r,30)
+                if h[0] is None: break
+                at+=h[3]+.002; hs.append((at,h[1].dot(r)))
+            outw=[x for x,n in hs if n>0]
+            nxt=[x for x,n in hs if outw and x>outw[0]+.05]
+            if nxt: G[i,j]=outw[0]; COLLAR[i,j]=nxt[0]
 def look(A,th,z):
     i=((th-TH[0])/math.radians(1.5))%len(TH); j=np.clip((z-Z0)/.25,0,len(ZZ)-1.001); a=np.floor(i).astype(int); b=np.floor(j).astype(int); u,v=i-a,j-b; a2=(a+1)%len(TH); a=a%len(TH)
     return (A[a,b]*(1-u)+A[a2,b]*u)*(1-v)+(A[a,b+1]*(1-u)+A[a2,b+1]*u)*v
@@ -197,4 +213,4 @@ else:
             for n in D: D[n]=about(D[n],parts[n]['pivot1'],parts[n]['pivot'])
     ends={}
     for sd in 'LR': p=parts[sd+'_Temple_Carrier']['co']; b=p[p[:,1]>p[:,1].max()-.6]; ends[sd]=b.mean(0); print('W arm end',sd,ends[sd].round(2))
-pickle.dump(dict(K=K,parts=parts,frames=frames,ends=ends,G=G,TH=TH,ZZ=ZZ,CY=CY,Z0=Z0,Z1=Z1,head=(V,F)),open(f'/root/w/wear_{K}.pkl','wb'))
+pickle.dump(dict(K=K,parts=parts,frames=frames,ends=ends,G=G,TH=TH,ZZ=ZZ,CY=CY,Z0=Z0,Z1=Z1,head=(V,F),collar=COLLAR),open(f'/root/w/wear_{K}.pkl','wb'))

@@ -11,7 +11,7 @@ dyl's two masks, reworked on 25 December 2026 so that they can be worn. The mode
 Nerys herself comes as `SK_Nerys` (298,737 triangles, for Nanite) and `SK_NerysGameplay` (59,999). dyl's file calls her Mara, but she is not the game's Dr. Mara.
 
 ## Making them
-The scripts expect dyl's files, `Oakum_head_fit.blend` and a `pack4` folder in `/root/w`. They need Blender's Python module (`bpy` 5.3) and SciPy.
+The scripts expect dyl's files, `Oakum_head_fit_bare.blend` (his head as the game shows it without the helmet; `Oakum_head_fit.blend` has the hair and ears pressed in and must not be used) and a `pack4` folder in `/root/w`. They need Blender's Python module (`bpy` 5.3) and SciPy.
 
 Blacktide (rebuilt as clean plates; dyl's mask gives the shape):
 
@@ -33,13 +33,13 @@ With `-To /OakumClockHelmet/Blacktide -Only SK_Blacktide_Oakum` it puts Oakum's 
 
 Then `Tools\ImportMasks.ps1 -Pictures` takes six pictures of each mask on its wearer, into `Saved\Masks`.
 
-**What has run.** On 25 December 2026 the earlier version of all three masks came into Unreal with 0 errors, and the 18 pictures were taken. They showed that steel looks almost black when it has nothing to reflect, so the picture script now lights the scene with the engine's daylight picture. That change and the rebuilt Blacktide have not run in Unreal yet.
+**What has run.** On 25 December 2026 the earlier version of all three masks came into Unreal with 0 errors, and the 18 pictures were taken. They showed that steel looks almost black when it has nothing to reflect, so the picture script now lights the scene with the engine's daylight picture. That change has not run in Unreal yet. The rebuilt Blacktide (pack 4) ran in the game the same day: the steel was lit well, but the strap was buried in his hair, because it was fitted to the head as it is under the helmet. Pack 5 is fitted to the bare head and has not run in Unreal yet.
 
 The import never replaces what is already there. Give a newer pack a folder without the earlier version.
 
 - Each mask has the wearer's head joint as its origin, in centimetres, with its axes along the standing body and not along the joint.
 - Oakum's head joint is at (0, -1, 157) in Blender at rest, which is (0, 1, 157) in Unreal. Put the mask's origin exactly there. His standing clip carries the joint another centimetre forward, so a file saved in that pose shows 2 instead of 1.
-- Worn by itself on his bare head, looking ahead, Blacktide's plates clear the collar and coat by at least 4.9 cm through the whole slide. With the head turned only the earlier version was measured (2.8 cm).
+- Oakum's turned-up collar is part of his head's mesh and reaches his ear lobes. It follows the head joint (weight 0.94), so turning the head doesn't change the fit. The open blades run between jaw and collar with at least 0.5 cm to spare.
 - Plates and leaves move by morph targets, so Nanite must stay off for the masks.
 - Unreal drops morph targets that move nothing visible. Oakum's Blacktide arrives with 114 of its 120. `still` in facts.json says how many may go missing.
 - Every clip is at 60 frames a second: `Retract`, `Deploy` and `Cycle`.
