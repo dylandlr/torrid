@@ -42,7 +42,7 @@ swings four fifths as far and is jolted harder. The run builds up over four tent
 |---|---|---|---|
 | 0 to .1 | dips and draws in | starts to open | |
 | .1 to .5 | rises and turns; opens from the little finger to the index; comes up a little too far | comes in, wrist first, index still bent | goes to the seed |
-| .5 to .8 | leans to meet the finger | over the edge of the palm, index out, waits 2.5 cm above the seed | |
+| .5 to .8 | leans to meet the finger | crosses the palm above the seed without a stop, index out | |
 | .88 to 1.08 | gives, palm and fingers | presses and turns a little about the fingertip | nods |
 | 1.08 to 1.6 | springs up, closes over the seed from the little finger, then draws it in | lets go upwards, hand loose | returns |
 
@@ -61,8 +61,8 @@ Preview in Blender, same input for both, wrists at 60 frames a second. "Change" 
 |---|---|---|
 | Steps a minute in a run | 263 | 186 |
 | Stop: change, left / right (cm/s) | 33 / 44 | 8 / 10 |
-| Seed: peak speed, left / right (cm/s) | 143 / 119 | 65 / 38 |
-| Seed: change, left / right (cm/s) | 51 / 36 | 14 / 13 |
+| Seed: peak speed, left / right (cm/s) | 143 / 119 | 65 / 40 |
+| Seed: change, left / right (cm/s) | 51 / 36 | 14 / 14 |
 | Fingertip to seed at the press | 2.4 cm beside it | on it |
 
 The first build in Unreal (24 December) showed two faults that the numbers had missed. The thumb stood out like a thumbs-up for a tenth of a
@@ -78,5 +78,9 @@ It liked the new, slower rhythm. The rest had plain causes, which were measured 
 - The hand never closed over the seed, so the seed vanished from an open palm. Now it closes first.
 - The blade left within two frames, and the right hand came up as fast. Both take longer now.
 - The finger hovered too high and too long over the seed.
+
+That version was built, filmed and judged the same way against the same old film: the **new** motion won four of five. It lost the first half
+of the seed: the right hand came into the picture within three frames, then waited ten above the seed. Now it rises over five frames and moves
+all the way to the touch, the finger is clear before the palm closes, and the closed hand goes lower before it opens again. Not filmed in Unreal yet.
 
 These numbers show smoothness, not looks. Looks were judged from frames and films.

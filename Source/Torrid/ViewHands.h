@@ -546,7 +546,7 @@ namespace ViewHands
             if(Snap){Blade=Want;Swap=-1;return;}
             if(Swap<0){if(Want!=Blade)Swap=0;return;}
             const bool Low=Swap<Dipped;
-            Swap+=Dt*(!Owns(Action,true)||(Action==Seed&&Low)?Leisure:Action==Seed?.85:1); // the seed gives it the time
+            Swap+=Dt*(!Owns(Action,true)||Action==Seed?Leisure:1); // the seed gives it the time
             if(Low){if(Swap>=Dipped){Blade=Want;Hold[1].Grip=1;}} // nobody sees the fingers change down there
             else if(Want!=Blade)Swap=std::fmin(Undip(Dip(Swap)),Dipped-1e-6); // still on the way down, or at the lowest point it would never change hands
             if(Swap>=Risen)Swap=-1;
@@ -599,7 +599,7 @@ namespace ViewHands
                 }
                 // An action gives way to a wall as well, or the wall cuts the hand. Two hands on one seed go down together.
                 const double Post=Busy&&Action==Seed?std::fmax(Tuck[0].X,Tuck[1].X):Tuck[I].X,Low=Clamp(I==1?std::fmax(Post,Dip(Swap)):Post,0,1);
-                const double Back=Withdraw(Action,Busy)*Ease(Low,0,.6),Down=std::fmax(Lower(Busy,Running,I==1&&(Blade||Swap>=0))*Ease(Post,.1,1),I==1?(Action==Seed&&Swap>=Dipped?16:24)*Ease(Dip(Swap),.1,1):0); // back first, then down. Without the blade the hand is out of sight at 16, and comes up for the seed more slowly from there
+                const double Back=Withdraw(Action,Busy)*Ease(Low,0,.6),Down=std::fmax(Lower(Busy,Running,I==1&&(Blade||Swap>=0))*Ease(Post,.1,1),I==1?(Action==Seed&&Swap>=Dipped?11:24)*Ease(Dip(Swap),.1,1):0); // back first, then down. Without the blade the hand is out of sight at 11, and comes up for the seed more slowly from there
                 if(Flow){H.At.P[0]-=Back;H.At.P[2]-=Down;}else{Goal.X-=Back;Goal.Z-=Down;}
                 H.Now=Blend(H.From,Goal,Ease(H.Fade,0,1));
                 if(H.Direct){H.Now.X=Goal.X;H.Now.Y=Goal.Y;H.Now.Z=Goal.Z;H.Now.Pitch=Goal.Pitch;H.Now.Yaw=Goal.Yaw;H.Now.Roll=Goal.Roll;}

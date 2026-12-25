@@ -151,7 +151,7 @@ namespace ViewHands
     // and the left hand closes on it again. The fingers start from the clip's own pose at SeedKey, in which the tip touches the seed.
     struct FSeed
     {
-        static constexpr double Key=.85,Touch=.88,Free=1.08,Shown=.14,Gone=1.54,Up=.35;
+        static constexpr double Key=.85,Touch=.88,Free=1.08,Shown=.14,Gone=1.6,Up=.35;
         // The right hand at the touch, and its fingertip from its wrist.
         static constexpr FTurn Pointing{.05589893,-.85128367,.51309016,-.09449819};
         static constexpr double Tip[3]={4.84,-17.4,.17};
@@ -161,12 +161,12 @@ namespace ViewHands
         {
             static constexpr double At[3]={34.28,-7.01,-8.88},Palm[3]={-.48,.01,.88};
             static constexpr FTurn Q{.96289991,-.03320000,-.24749998,.10229999};
-            const double Dip=Swell(T,-.04,.1,.32),Over=Swell(T,.3,.47,.8),Meet=Smooth(T,.38,.8)*(1-Smooth(T,1.12,1.5)),Down=Press(T),Lift=Swell(T,Free,Free+.15,Free+.48),Leave=Smooth(T,1.26,1.86);
+            const double Dip=Swell(T,-.04,.1,.32),Over=Swell(T,.3,.47,.8),Meet=Smooth(T,.38,.8)*(1-Smooth(T,1.12,1.5)),Down=Press(T),Lift=Swell(T,Free,Free+.15,Free+.48),Leave=Smooth(T,1.32,1.86);
             const double Along=-1.1*Down+.4*Lift;
             FPlace A;
             for(int K=0;K<3;++K)A.P[K]=At[K]+Palm[K]*Along;
             // It sinks for a moment before it rises, comes up a little too far, and leans to meet the finger.
-            A.P[0]+=-.8*Dip-6*Leave;A.P[1]+=-1.*Dip+1.1*Meet-9*Leave;A.P[2]+=-2.4*Dip+.9*Over+.3*Meet-7*Leave;
+            A.P[0]+=-.8*Dip-6*Leave;A.P[1]+=-1.*Dip+1.1*Meet-9*Leave;A.P[2]+=-2.4*Dip+.9*Over+.3*Meet-11*Leave;
             A.Q=FTurn::Tilt(-6*Dip+4*Over+2*Meet-1.6*Down+1.2*Lift-14*Leave,-4*Dip+3*Meet-8*Leave,-5*Dip+3*Over+4*Meet-55*Leave)*Q;
             return A;
         }
@@ -181,13 +181,13 @@ namespace ViewHands
             Moved.Rotate(Arm,Rel);Moved.Rotate(Palm,Lift);
             // Near the touch it goes with the palm; before and after it is its own hand.
             const double Bound=Smooth(T,.5,Touch-.05)*(1-Smooth(T,Free,Free+.3));
-            const double Side=1-Smooth(T,.26,.84,.85),Rise=1-Smooth(T,.1,.5,.85),Reach=1-Smooth(T,.18,.76,.8),Turn=1-Smooth(T,.24,.9,.85);
+            const double Side=1-Smooth(T,.3,.95),Rise=1-Smooth(T,.2,.8),Reach=1-Smooth(T,.2,.9),Turn=1-Smooth(T,.24,.9,.85);
             const double Hover=Smooth(T,.24,.56)*(1-Smooth(T,Touch-.13,Touch+.01));
-            const double Over=Swell(T,.16,.5,.8); // it comes in above the palm: from below, it crossed the seed, rose and came down again
-            const double Off=Swell(T,Free-.02,Free+.2,Free+.6),Out=Smooth(T,Free+.02,Free+.6),Drop=Smooth(T,Free+.16,Free+.85),Loose=Swell(T,Free,Free+.24,Free+.7);
+            const double Over=Swell(T,.2,.6,.95); // it comes in above the palm: from below, it crossed the seed, rose and came down again
+            const double Off=Swell(T,Free-.02,Free+.2,Free+.6),Out=Smooth(T,Free,Free+.5),Drop=Smooth(T,Free+.16,Free+.85),Loose=Swell(T,Free,Free+.24,Free+.7);
             FPlace A;
             const double Way[3]={-7*Far*Reach-5*Out,18*Far*Side+8*Out,-5*Far*Rise-9*Drop};
-            for(int K=0;K<3;++K)A.P[K]=At[K]+Bound*(L.P[K]+Rel[K]-At[K])+Way[K]+Lift[K]*(.5*Hover+2.4*Over+2.*Off);
+            for(int K=0;K<3;++K)A.P[K]=At[K]+Bound*(L.P[K]+Rel[K]-At[K])+Way[K]+Lift[K]*(.2*Hover+1.7*Over+1.4*Off);
             const double Twist=5*Swell(T,Touch,Touch+.11,Free+.12);
 
             double V[3];Moved.Vector(V);for(double& W:V)W*=Bound;
@@ -204,9 +204,9 @@ namespace ViewHands
             const double Late=.05*(4-Digit),Down=Press(T);
             if(!RightHand)
             {
-                if(Digit==0)return 16*(1-Smooth(T,.2,.56))+4*Down+30*Smooth(T,1.16,1.5);
+                if(Digit==0)return 16*(1-Smooth(T,.2,.56))+4*Down+30*Smooth(T,1.23,1.57);
                 const double Give=11*Smooth(T,Touch-.03+.02*Digit,Touch+.1+.02*Digit)*(1-Smooth(T,Free+.02*Digit,Free+.3+.02*Digit));
-                return 58*(1-Smooth(T,.1+Late,.5+Late))-5*Swell(T,.4+Late,.6+Late,.95+Late)+Give+92*Smooth(T,1.08+Late,1.36+Late);
+                return 58*(1-Smooth(T,.1+Late,.5+Late))-5*Swell(T,.4+Late,.6+Late,.95+Late)+Give+92*Smooth(T,1.15+Late,1.43+Late);
             }
             if(Digit==0)return 12*(1-Smooth(T,.3,.75))-8*Swell(T,Free,Free+.25,Free+.7);
             if(Digit==1)return 46*(1-Smooth(T,.26,.66,.85))-3*Swell(T,.7,.86,Touch+.03)+3*Down-6*Swell(T,Free,Free+.18,Free+.5)+30*Smooth(T,Free+.2,Free+.75);
