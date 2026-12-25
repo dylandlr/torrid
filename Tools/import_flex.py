@@ -5,8 +5,8 @@ SK_Thenar, which stays as the leader. The material may get the usage flag for mo
 be drawn; nothing else of the plain hand changes. It saves nothing in /Game, and refuses to stand in for an asset
 made from another FBX. -CheckFlex opens the finished asset and checks it without saving.
 
-With Folds.png beside the FBX, a normal map (OpenGL green) of the skin folds that only a closed fist shows, the mesh wears a copy
-of that material with the folds in it, M_ThenarFolds. FlexHand.inl fades them in, each hand by its own fist. Taking the picture
+The folds of a closed fist are in the mesh's own fist shape. With Creases.png beside the FBX, how deep in a fold each point of the skin
+then lies, the mesh wears a copy of that material whose skin is darker and redder in there, M_ThenarFolds. FlexHand.inl fades them in, each hand by its own fist. Taking the picture
 away and importing again goes back to the plain material.
 """
 import unreal as ue
@@ -21,7 +21,7 @@ SHAPES={f'{n}_{s}' for s in 'RL' for n in ['fist']+[f'roll_{d}_0{j}' for d in('t
 # 'empty' in Fit.json; a Fit.json from before that has these four.
 THUMB={f'roll_thumb_0{j}_{s}' for s in 'RL' for j in(2,3)}
 out='/ThenarHands/Flex';name='SK_ThenarFlex';target=out+'/'+name;BONES=(51,79)   # without and with the helpers
-hand='/ThenarHands/Hand/SK_Thenar';picture=src/'Folds.png';relief=out+'/Folds';creased=out+'/M_ThenarFolds'
+hand='/ThenarHands/Hand/SK_Thenar';picture=src/'Creases.png';relief=out+'/Creases';creased=out+'/M_ThenarFolds'
 verify='-checkflex' in ue.SystemLibrary.get_command_line().lower()
 ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands'],True)
 def read(path):
@@ -40,19 +40,20 @@ shared=read(hand).get_editor_property('skeleton');morph=ue.MaterialUsage.MATUSAG
 editor=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 keys=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
 path=src/(name+'.fbx')
+DEEP=(.42,.10,.07)   # what is left of the skin's own colour at the bottom of a fold: skin pressed together is red, and little light gets in
 def folds(plain):
-    """The plain skin with the folds of a fist over its own normals. Both hands share their texture, so each needs a share of its own."""
+    """The plain skin, darker and redder in the folds of a fist. Both hands share their texture, so each needs a share of its own."""
     stamp=hashlib.sha256(picture.read_bytes()).hexdigest()
     for made in(relief,creased):
         if ED.does_asset_exist(made) and ED.get_metadata_tag(ED.load_asset(made),'TorridPng')!=stamp:
             raise RuntimeError(made+' was made from a different picture. Delete '+relief+' and '+creased+' and import again.')
     if ED.does_asset_exist(creased):return ED.load_asset(creased)
     mat.ART=src;mat.DEST=out
-    t=mat.texture(picture.name,TC.TC_NORMALMAP);props(t,srgb=False,flip_green_channel=True);ED.set_metadata_tag(t,'TorridPng',stamp);save(t)
+    t=mat.texture(picture.name,TC.TC_MASKS);props(t,srgb=False);ED.set_metadata_tag(t,'TorridPng',stamp);save(t)
     skin=ED.duplicate_asset(plain.get_path_name().split('.')[0],creased)
     if not isinstance(skin,ue.Material):raise RuntimeError('Cannot copy the skin to '+creased)
-    under=GRAPH.get_material_property_input_node(skin,MP.MP_NORMAL)
-    if not under:raise RuntimeError('The skin has no normals of its own to lay the folds on')
+    under=GRAPH.get_material_property_input_node(skin,MP.MP_BASE_COLOR);pin=GRAPH.get_material_property_input_node_output_name(skin,MP.MP_BASE_COLOR)
+    if not under:raise RuntimeError('The skin has no colour of its own to darken in the folds')
     def node(kind,x,y,inputs={},**values):
         n=GRAPH.create_material_expression(skin,getattr(ue,'MaterialExpression'+kind),x,y)
         if n is None:raise RuntimeError('Cannot create '+kind)
@@ -64,12 +65,11 @@ def folds(plain):
     left,right,depth=(node('ScalarParameter',-1700,1500+90*i,parameter_name=n,default_value=v) for i,(n,v) in enumerate((('FoldLeft',0.),('FoldRight',0.),('FoldDepth',1.))))
     share=node('Multiply',-1100,1400,{'A':node('LinearInterpolate',-1300,1400,{'A':left,'B':right,'Alpha':side}),'B':depth})
     share=node('VertexInterpolator',-900,1400,{'':share})
-    # Slopes add up. A slope is a normal's x and y over its z.
-    fold=node('TextureSample',-1500,900,texture=t,sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_NORMAL)
-    slope=node('Divide',-1000,900,{'A':fold,'B':node('ComponentMask',-1200,1000,{'':fold},r=False,g=False,b=True,a=False)})
-    fade=node('Multiply',-750,1200,{'A':node('Constant3Vector',-950,1200,constant=ue.LinearColor(1.,1.,0.,1.)),'B':share})
-    done=node('Normalize',-250,900,{'':node('Add',-400,900,{'A':under,'B':node('Multiply',-600,900,{'A':slope,'B':fade})})})
-    if not GRAPH.connect_material_property(done,'',MP.MP_NORMAL) or GRAPH.get_material_property_input_node(skin,MP.MP_NORMAL)!=done:raise RuntimeError('Cannot wire the folds')
+    fold=node('ComponentMask',-1200,900,{'':node('TextureSample',-1500,900,texture=t,sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_MASKS)},r=True,g=False,b=False,a=False)
+    kept=node('LinearInterpolate',-600,900,{'A':node('Constant3Vector',-850,800,constant=ue.LinearColor(1.,1.,1.,1.)),'B':node('Constant3Vector',-850,900,constant=ue.LinearColor(*DEEP,1.)),
+        'Alpha':node('Saturate',-750,1100,{'':node('Multiply',-900,1100,{'A':fold,'B':share})})})
+    done=node('Multiply',-300,900,{'B':kept});wire(under,done,'A',pin)
+    if not GRAPH.connect_material_property(done,'',MP.MP_BASE_COLOR) or GRAPH.get_material_property_input_node(skin,MP.MP_BASE_COLOR)!=done:raise RuntimeError('Cannot wire the folds')
     props(skin,two_sided=False)                       # the last change after the graph, so that the editor takes in the new parameters
     ED.set_metadata_tag(skin,'TorridPng',stamp);save(skin)
     return skin
@@ -117,7 +117,7 @@ if folded or picture.exists():
     # The check can run where the picture is gone, too.
     if picture.exists():
         for made in(relief,creased):assert ED.get_metadata_tag(ED.load_asset(made),'TorridPng')==hashlib.sha256(picture.read_bytes()).hexdigest(),made+' was made from a different picture'
-    t=ED.load_asset(relief);assert t.get_editor_property('compression_settings')==TC.TC_NORMALMAP and t.get_editor_property('flip_green_channel') and not t.get_editor_property('srgb')
+    t=ED.load_asset(relief);assert t.get_editor_property('compression_settings')==TC.TC_MASKS and not t.get_editor_property('srgb')
     if verify:
         assert not GRAPH.recompile_material(skin[0]),'The folds do not compile'
         assert t in list(GRAPH.get_material_used_textures(skin[0])),'The folds are not in the skin'
