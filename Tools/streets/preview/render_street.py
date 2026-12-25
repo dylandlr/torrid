@@ -55,7 +55,11 @@ sun.rotation_euler=look(-32,223).to_track_quat('-Z','Y').to_euler()
 for q in Path(a.bin+'.lamps').read_text().split('\n') if Path(a.bin+'.lamps').exists() else []:
     if not q: continue
     x,y,z,dim=(*map(float,q.split()),1.)[:4]; b=bpy.data.lights.new('lamp','POINT'); b.energy=a.lamp*dim; b.color=(1,.56,.225); b.shadow_soft_size=.19; o=bpy.data.objects.new('lamp',b); o.location=(x,-y,z); sc.collection.objects.link(o)
-w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.42,.50,.62,1); w.node_tree.nodes['Background'].inputs[1].default_value=1.5
+w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; n=w.node_tree.nodes; l=w.node_tree.links; bg=n['Background']; bg.inputs[1].default_value=1.5
+# The game's sky picture is bright on one side only, about yaw -110 (measured on the film). Fronts that face it glow; the others are nearly black.
+tc=n.new('ShaderNodeTexCoord'); dot=n.new('ShaderNodeVectorMath'); dot.operation='DOT_PRODUCT'; dot.inputs[1].default_value=(-.342,.940,0); l.new(tc.outputs['Generated'],dot.inputs[0])
+ramp=n.new('ShaderNodeValToRGB'); half=n.new('ShaderNodeMapRange'); half.inputs['From Min'].default_value=-1; l.new(dot.outputs['Value'],half.inputs['Value']); l.new(half.outputs['Result'],ramp.inputs[0]); l.new(ramp.outputs[0],bg.inputs[0])
+ramp.color_ramp.elements[0].position=.4; ramp.color_ramp.elements[0].color=(.16,.20,.30,1); ramp.color_ramp.elements[1].position=.95; ramp.color_ramp.elements[1].color=(1.7,1.45,.85,1)
 sc.render.engine='CYCLES'; sc.render.threads_mode='FIXED' if a.threads else 'AUTO'; sc.render.threads=a.threads or 4; sc.cycles.samples=a.samples; sc.cycles.use_denoising=True; sc.cycles.max_bounces=4; sc.render.use_persistent_data=True
 sc.render.resolution_x,sc.render.resolution_y=a.size; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.35
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.clip_end=2000; cam.data.sensor_fit='HORIZONTAL'

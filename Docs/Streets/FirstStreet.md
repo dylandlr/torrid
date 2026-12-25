@@ -111,4 +111,8 @@ All five faults dyl was shown are gone. 3.57 ms on average, worst frame 12.5 ms.
 
 ## Sixth film, 25 Dec (290faa1)
 
-No errors, 3.59 ms on average, worst 13.5. The drain reads as built, but its stones stood up like beams and ended unevenly at the gratings. They now lie level with the road and each run between gratings is cut into whole stones. Not yet compiled in Unreal.
+No errors, 3.59 ms on average, worst 13.5. The drain reads as built, but its stones stood up like beams and ended unevenly at the gratings. They now lie level with the road and each run between gratings is cut into whole stones.
+
+## Seventh film, 25 Dec (36604a0)
+
+No errors, 3.76 ms on average, worst 18.5 (south corner). The drain stones lie level.

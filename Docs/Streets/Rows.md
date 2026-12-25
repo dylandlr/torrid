@@ -2,7 +2,7 @@
 
 Hall Lane's rules laid over the twelve blocks round it: blocks I -1 to 1, J 0 to 3. Approved by dyl on 25 Dec ("Yes, once the faults are fixed"). Off unless the game starts with `-VeyStreets -VeyRows`. `-VeyStreets` alone still gives Hall Lane and nothing else, so the lane can be judged first from the same build.
 
-Status: **filmed in Unreal once, on 25 Dec (commit 290faa1, sixth film). The second round below is not yet compiled in Unreal.**
+Status: **filmed in Unreal twice, on 25 Dec (290faa1 and 36604a0, sixth and seventh films). The third round below is not yet compiled in Unreal.**
 
 Code: `Source/Torrid/KettleRows.inl`. Parts come from `FirstStreet.inl`, rules from [DesignSystem.md](DesignSystem.md).
 
@@ -17,7 +17,7 @@ Code: `Source/Torrid/KettleRows.inl`. Parts come from `FirstStreet.inl`, rules f
 |---|---|---|
 | Building within 5 m of the kerb line | 67% | 99% |
 | Doors in the twelve blocks | 217 | 503 |
-| Most block triangles at any of 14 stops (limit 1.6 M) | 1.28 M | 1.597 M |
+| Most block triangles at any of 14 stops (limit 1.6 M) | 1.28 M | 1.600 M |
 
 The 446 new houses: 152 homes, 165 shops, 70 corner houses, 42 workshops, 17 offices, 4.3 storeys on average.
 
@@ -29,11 +29,12 @@ Tram halls, hand-made fronts, any building over seven storeys (there is one, a 6
 
 - 3 to 4, 3 to 5, 4 to 6 or 4 to 7 storeys by street rank. No two neighbours the same height where the rank allows it.
 - Each block draws the words over its doors from one of six sets, and no two blocks side by side share a set where the houses allow it. No roof form twice in five where a third choice exists, ten wall colours.
-- One lit window in eight, three in seventeen on fronts that face away from the sun. One column of louvred boxes to a house.
+- One lit window in eight, three in seventeen on fronts that face away from the light. One column of louvred boxes to a house.
 - Neighbours never share a window rhythm: single, paired, tall with a pointed head, or broad.
 - At least 1.2 m of clear pavement. The least found is 1.8 m.
 - Homes and workshops are locked. Shops, offices and corner houses open.
-- At most fourteen real lamps a block, first where the sun never reaches. The rest are only drawn, because each real one costs light time. (It was two, and the shaded sides came out nearly black.)
+- A front is dark or bright by the sky, not by the sun. The houses opposite stop the low sun, and the sky picture is bright on one side only, about yaw -110. Fronts turned away from it get lighter walls, more lit windows and brighter shop cases.
+- Every lamp over a door is real. A glowing box that leaves its own wall black looks broken.
 - No patches of fallen render upstairs. In small sizes they look like stickers, which was a fault of the third film.
 
 ## Checks
@@ -67,3 +68,17 @@ Frame time is unchanged: 3.39 ms on average with the rows, 3.43 without. The eig
 | Hard outline round bare brick | Thinner, in the wall's own tone, no bright edge |
 
 Whether the rows should keep this stronger Vey character is dyl's choice (asked on 25 Dec).
+
+## What the second film showed, and the third round
+
+3.50 ms on average with the rows, 3.53 without; worst frame 6.3 ms against 22.1 (one run each). The character is back. What was still wrong:
+
+| Seen in the film | Done |
+|---|---|
+| Some near houses nearly black (views 2, 3, 4, 8) although the rule called them sunny | The rule was wrong: it went by the sun. Fifteen filmed places show that the sky decides, so the rule now follows the sky. The preview has the same one-sided sky, so it shows the fault too |
+| Lamps that glowed but lit nothing | All real. The cost is not measured yet |
+| Awnings through door hoods, a balcony over the house joint, a squeezed cast wheel | Moved or made smaller |
+| Orange and green that shout | Toned down |
+| Louvred boxes flat, each with the same white slot | Tilted slats, one box in three with a slat out |
+
+Open: a harsh spot of light beside the street lamp in view 7, source not found.

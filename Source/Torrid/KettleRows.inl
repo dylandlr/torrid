@@ -17,8 +17,9 @@ namespace KettleRow
     static int Roof(const FLot& L){return (L.Row>>3)&7;}
     static int Coat(const FLot& L){return (L.Row>>6)&15;}
     static int Bays(const FLot& L){return (L.Row>>15)&3;}
-    // Greater Vey has one fixed sun (yaw 223). A front that looks away from it never sees it.
-    static bool Dark(V X){return Dot(-Left(X),V(.731,.682))<.12;}
+    // What lights a front at pavement height is the sky, not the sun: the houses opposite stop the low sun, and the sky
+    // picture is bright on one side only, about yaw -110. Read off the film at fifteen places, see Docs/Streets/Rows.md.
+    static bool Dark(V X){return Dot(-Left(X),V(-.342,-.940))<.3;}
     static int Across(const FLot& L,double A)
     {
         const double Wish=2.15+.12*(L.Seed%997%7);
@@ -236,7 +237,7 @@ static void ComposeRows(FBrick& B,const TArray<FWay>& Routes,const TArray<V>& Fo
     // 5. Who lives there. A new house takes over an old one's place in the list, so it keeps its seed and its
     // name in the Directory. The word over a door goes with the place, so each house with a sign looks for a place
     // whose word belongs to this block: six sets, dealt so that no two blocks side by side share one.
-    TArray<int> Trades,Tops,Coats,Tall,Places,Bright;
+    TArray<int> Trades,Tops,Coats,Tall,Places;
     auto Seen=[](const TArray<int>& A,int V0,int Most){for(int N=FMath::Max(0,A.Num()-Most);N<A.Num();++N)if(A[N]==V0)return true;return false;};
     const TArray<FLot> Kept=B.Lots;const int Set=(I+1)*2+(J&1),Turned0=Key(Salt,I+J*7,6204);
     for(int N=0;N<Fresh.Num();++N)Places.Add(N<Spare.Num()?Spare[N]:Kept.Num()+N-Spare.Num());
@@ -279,13 +280,10 @@ static void ComposeRows(FBrick& B,const TArray<FWay>& Routes,const TArray<V>& Fo
         Coats.Add(Tone);L.Row|=(Top<<3)|(Tone<<6);
         // Neighbours never share a window rhythm. A home's balcony door needs a bay to itself.
         const int Rhythm=(N+Turned0)%4;L.Row|=(Rhythm==Pairs && What==Home?Single:Rhythm)<<15;
-        if(Dark(L.X))L.Row|=Shade;
-        if(L.Row&Shade || What==Works || (What==Corner && Rank>0))Bright.Add(N);
+        // Every lamp is real. A glowing box that leaves its own wall black looks broken.
+        L.Row|=Lit;if(Dark(L.X))L.Row|=Shade;
         for(const auto& G:Fresh[N].Walls.Num()?Fresh[N].Walls:Fresh[N].Ground)B.Solid.Add(FObstacle{G.Front+Left(G.X)*(G.Depth*.5),G.X,V(G.Half+.22,G.Depth*.5+.22)});
     }
-    // Real lamps, fourteen to a block at most: they go to the fronts the sun never reaches, evenly along them, and to corners.
-    const int Lamps=FMath::Min(14,(Bright.Num()+1)/2);
-    for(int Q=0;Q<Lamps;++Q)Fresh[Bright[Q*Bright.Num()/Lamps]].L.Row|=Lit;
     for(int N=0;N<Fresh.Num();++N)B.Lots[Slots[N]]=Fresh[N].L;
     // Fewer houses than before is possible in a small block. An unused place is closed up, last first.
     for(int N=Spare.Num()-1;N>=Fresh.Num();--N)B.Lots.RemoveAt(Spare[N]);
@@ -314,7 +312,7 @@ static void RowPane(const FLaneWall& W,const FLaneHole& O,double Deep,double Dra
     RowLedge(W,O.X0-.2,O.X1+.2,O.Z0-.12,O.Z0,.15);RowLedge(W,O.X0-.17,O.X1+.17,O.Z1,O.Z1+.2,.07);
     W.Face(O.X0,O.X1,Q-.035,Q+.035,-Deep+.07,W.C.Wood,4);W.Face(X-.022,X+.022,O.Z0,O.Z1,-Deep+.05,W.C.Wood,4);
     // From the third floor up the thin outer frame is less than a pixel from the pavement.
-    if(O.Z0<9.)for(int S:{-1,1})W.Face(X+S*(O.X1-X-.03)-.03,X+S*(O.X1-X-.03)+.03,O.Z0,O.Z1,-Deep+.05,W.C.Wood,4);
+    if(O.Z0<6.6)for(int S:{-1,1})W.Face(X+S*(O.X1-X-.03)-.03,X+S*(O.X1-X-.03)+.03,O.Z0,O.Z1,-Deep+.05,W.C.Wood,4);
     if(Drawn>0.)W.Face(O.X0+.05,O.X1-.05,O.Z0+(O.Z1-O.Z0)*Drawn,O.Z1,-Deep+.03,0xA8997A,5);
 }
 // Whose shop it is: the same person as in the Directory, by the same arithmetic as TradingName.
@@ -332,7 +330,7 @@ static void RowBoard(const FLaneWall& W,double X0,double X1,double H,const FStri
     static constexpr uint32 Gilt=0xC98F3E;
     W.Face(X0+.06,X1-.06,H+.05,H+.08,.133,Gilt,1);W.Face(X0+.06,X1-.06,H+.72,H+.75,.133,Gilt,1);W.Face(X0+.06,X0+.09,H+.08,H+.72,.133,Gilt,1);W.Face(X1-.09,X1-.06,H+.08,H+.72,.133,Gilt,1);
     W.Mould(X0-.05,X1+.05,H+.8,{V(.13,0),V(.34,.06),V(.34,.13),V(0,.2)},W.C.Trim,4);
-    W.Write(*Word.ToUpper(),(X0+X1)*.5,H+.49,X1-X0-.5,.44,.145,0xF0DDB0,Glow,3);W.Write(*Owner,(X0+X1)*.5,H+.18,X1-X0-1.,.19,.145,Gilt,Glow,1);
+    W.Write(*Word.ToUpper(),(X0+X1)*.5,H+.52,X1-X0-.5,.42,.145,0xF0DDB0,Glow,3);W.Write(*Owner,(X0+X1)*.5,H+.18,X1-X0-.8,.23,.145,Gilt,Glow,1);
 }
 // The guild's pierced sign and the number under it, lit from inside, on both sides of a hanging box.
 static void RowStamp(const FLaneWall& W,double X,double Zc,int Kind,int Number,uint32 Back)
@@ -350,10 +348,19 @@ static void RowStamp(const FLaneWall& W,double X,double Zc,int Kind,int Number,u
 // A louvred box over a window: the Vey shutter. It keeps the salt wind out and shows one bright slot.
 static void RowLouvre(const FLaneWall& W,const FLaneHole& O,uint32 Paint,int Id)
 {
-    const FLaneHole Q{O.X0-.14,O.X1+.14,O.Z0-.12,O.Z1+.1};const int N=W.Near?6:0,Slot=1+Id%4;
-    W.Bar(Q.X0,Q.X1,Q.Z0,Q.Z1,0,.27,Paint,4);
+    const FLaneHole Q{O.X0-.14,O.X1+.14,O.Z0-.12,O.Z1+.1};const int N=W.Near?(O.Z0<8.?5:3):0,Slot=1+Id%2;
+    W.Bar(Q.X0,Q.X1,Q.Z0,Q.Z1,0,N?.16:.27,N?LaneTone(Paint,0x0E0C0A,.6):Paint,4);
     if(!N)return;
-    for(int K=0;K<N;++K){const double Z0=Q.Z0+.1+(Q.Z1-Q.Z0-.2)*K/N,Z1=Z0+(Q.Z1-Q.Z0-.2)/N;const bool On=K==Slot;W.Face(Q.X0+.07,Q.X1-.07,Z0,Z0+(Z1-Z0)*(On?.55:.42),.274,On?0xE9D9B0:LaneTone(Paint,0x0E0C0A,.62),On?2:4,On?.35:0.);}
+    for(int S:{-1,1}){const double X=S<0?Q.X0+.035:Q.X1-.035;W.Bar(X-.035,X+.035,Q.Z0,Q.Z1,.16,.3,Paint,4);}
+    // Tilted slats, so the light and the shade are theirs. One box in three has a slat out and the room shows.
+    const double Pitch=(Q.Z1-Q.Z0-.06)/N;
+    for(int K=0;K<N;++K)
+    {
+        const double Z0=Q.Z0+.03+Pitch*K,Z1=Z0+Pitch*.72;
+        if(K==Slot && Id%3==0){W.Face(Q.X0+.07,Q.X1-.07,Z0+.04,Z1,.165,FLaneWall::Lamp,2,.3);continue;}
+        W.F.P.Quad(W.F.V(Q.X0+.07,Z0,.29),W.F.V(Q.X1-.07,Z0,.29),W.F.V(Q.X1-.07,Z1,.17),W.F.V(Q.X0+.07,Z1,.17),Paint,4);
+        W.F.P.Quad(W.F.V(Q.X0+.07,Z0,.17),W.F.V(Q.X1-.07,Z0,.17),W.F.V(Q.X1-.07,Z0,.29),W.F.V(Q.X0+.07,Z0,.29),LaneTone(Paint,0x0E0C0A,.5),4);
+    }
     W.Bar(Q.X0-.05,Q.X1+.05,Q.Z1,Q.Z1+.07,0,.34,W.C.Trim);
 }
 // A pointed head: render closes the two upper corners of a square opening.
@@ -559,8 +566,8 @@ static void RowShop(const FLaneHouse& H)
     W.Front(-A+Post,A-Post,G,0,1.6,L.Number,Back);
     for(int S:{-1,1})RowGoods(H,W,S<0?-A+Post+.06:1.02,S<0?-1.02:A-Post-.06);
     const uint32 C0=Cloths[(Id/5)%5][0],C1=Cloths[(Id/5)%5][1];
-    if(Id%3==0)W.Awning(-A+.35,A-.35,3.62,1.35,C0,C1,Id%7);
-    else{W.Awning(-A+.32,-1.,3.62,1.4,C0,C1,Id%5);if(Id%3==1)W.Awning(1.,A-.32,3.62,1.4,C0,C1,-1);}
+    if(Id%3==0)W.Awning(-A+.35,A-.35,4.12,1.35,C0,C1,Id%7);
+    else{W.Awning(-A+.32,-1.24,3.62,1.4,C0,C1,Id%5);if(Id%3==1)W.Awning(1.24,A-.32,3.62,1.4,C0,C1,-1);}
     RowBoard(W,-A+.08,A-.08,G,Word,RowOwner(L),Back,Dim?.3:.08);
     TArray<FLaneHole> Holes;RowUpper(H,W,A,G,L.Floors-1,Holes,20,true);
     if(H.Near())
@@ -586,7 +593,7 @@ static void RowHome(const FLaneHouse& H)
     for(int K=1;K<Low.Num();++K)W.Window(Low[K],.35,(Id+K)%3?FLaneWall::Barred:FLaneWall::Blind,(Dim?K==1+Id%(Low.Num()-1):(Id+K)%7==0)?.55:0.,K);
     TArray<FLaneHole> Holes;RowUpper(H,W,A,G,L.Floors-1,Holes,40,true);
     // The one balcony stands before the one tall window.
-    for(const auto& O:Holes)if(O.Z1-O.Z0>2.3)W.Balcony((O.X0+O.X1)*.5,O.Z0-.05,FMath::Min(2.1,A-.3),.9);
+    for(const auto& O:Holes)if(O.Z1-O.Z0>2.3){const double Bx=(O.X0+O.X1)*.5;W.Balcony(Bx,O.Z0-.05,FMath::Min(2.1,2.*(A-FMath::Abs(Bx)-.38)),.9);}
     if(H.Near())
     {
         const double L0=S>0?-A:Dx+.8,L1=S>0?Dx-.8:A;
@@ -645,7 +652,7 @@ static void RowWorks(const FLaneHouse& H)
     if(H.Near() || H.Tier==1)
     {
         // The wheel over the gate says works before the letters can be read.
-        const double Wx=(From+To)*.5,Wz=G+3.69,R=.78;const int M=16;const uint32 Paint=Id%2?0x2E6F54:0x8A4A24;
+        const double Wx=(From+To)*.5,Wz=G+3.69,R=.66;const int M=16;const uint32 Paint=Id%2?0x2E6F54:0x8A4A24;
         for(int K=0;K<M;++K)
         {
             const double O=UE_TWO_PI*K/M,E=UE_TWO_PI*(K+1)/M,C0=FMath::Cos(O),S0=FMath::Sin(O),C1=FMath::Cos(E),S1=FMath::Sin(E);
@@ -774,12 +781,14 @@ static void RowFront(FPen& P,const FLot& L,int Tier)
     // Ten coats: wall, base, trim, joinery, metal. Vey paints its dressings, so half of them are green, oxblood or ochre
     // instead of stone. Light, middle and dark, so neighbours part at 50 m.
     static constexpr FLaneCoat Coats[]={
-        {0xA8602F,0x23443F,0x2F6455,0x7A2E22,0x8E5B36},{0x7A3426,0x23443F,0xC9B07A,0x2E6154,0x8E5B36},{0xB39B72,0x5B3A2C,0x7E3526,0x2E6154,0x8E5B36},
-        {0x3F4A4A,0x2A302F,0xB07A38,0x2E7A6C,0x8E5B36,1},{0x96683F,0x2B443F,0x2F6455,0x6E2A20,0x8E5B36},{0x8D8677,0x2B443F,0xC9BC98,0x7A2E22,0x8E5B36,2},
-        {0xB87838,0x3A342E,0x6E2F24,0x2E6154,0x8E5B36,1},{0xBFAE88,0x2B443F,0x2F6455,0x7A2E22,0x8E5B36},{0x5A2E28,0x2E3330,0xC6A868,0x2E7A6C,0x8E5B36,1},{0x4E6458,0x33302B,0xBE9A58,0x6E2A20,0x8E5B36,2}};
+        {0x98623E,0x23443F,0x35564B,0x7A2E22,0x8E5B36},{0x7A3426,0x23443F,0xC9B07A,0x2E6154,0x8E5B36},{0xB39B72,0x5B3A2C,0x7E3526,0x2E6154,0x8E5B36},
+        {0x3F4A4A,0x2A302F,0xB07A38,0x2E7A6C,0x8E5B36,1},{0x96683F,0x2B443F,0x35584C,0x6E2A20,0x8E5B36},{0x8D8677,0x2B443F,0xC9BC98,0x7A2E22,0x8E5B36,2},
+        {0xA67A4A,0x3A342E,0x6E2F24,0x2E6154,0x8E5B36,1},{0xBFAE88,0x2B443F,0x35584C,0x7A2E22,0x8E5B36},{0x5A2E28,0x2E3330,0xC6A868,0x2E7A6C,0x8E5B36,1},{0x4E6458,0x33302B,0xBE9A58,0x6E2A20,0x8E5B36,2}};
     P.Basis(L.Front,L.X,.14+Height(L.Front));
     const int What=Type(L);const double T=RowTop(L);
-    const FLaneHouse H=What==Corner?FLaneHouse(P,L,Tier,Coats[Coat(L)],CornerRing(L)):FLaneHouse(P,L,Tier,Coats[Coat(L)]);
+    // Render on a front away from the light is limewashed a shade lighter, as people do in a dark street.
+    FLaneCoat Mine=Coats[Coat(L)];if(L.Row&Shade)Mine.Wall=LaneTone(Mine.Wall,0xC8B490,.26);
+    const FLaneHouse H=What==Corner?FLaneHouse(P,L,Tier,Mine,CornerRing(L)):FLaneHouse(P,L,Tier,Mine);
     H.Foot();
     if(Tier<2){RowFar(H,T);RowRoof(H,T);return;}
     switch(What)

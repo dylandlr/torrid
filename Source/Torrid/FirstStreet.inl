@@ -1361,7 +1361,7 @@ static void LaneFloor(FPen& P,int Tier)
             for(int K=0;K<N;++K)P.Box(A+Long*(K+.5)/N,S*.31,-.012,Long/N-.025,.17,.05,LaneTone(0x7A7061,0x4A4238,.55*(Key(int(A*10.)+K,S+5,733)%100)/100.),0);
         }
     }
-    for(double A=72.6;A<101.;A+=1.42)Slab(A,A+1.42,-.225,.225,.008,0x453B32,9);
+    for(double A=72.6;A<101.;A+=1.42)Slab(A,A+1.42,-.225,.225,.008,0x54493E,9);
     for(double A:{76.2,87.4,97.})
     {
         Slab(A-.5,A+.5,-.42,.42,.04,0x141516,1);for(int K=0;K<9;++K)P.Box(A-.44+K*.11,0,.055,.045,.84,.03,Iron,1);
