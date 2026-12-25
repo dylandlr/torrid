@@ -159,4 +159,5 @@ behind it, ring and little finger following. The left fingers open wider while t
 about the line between the pads, the place on the palm or the fingers and how far the left fingers bend found no grip at the rim that hides less than two
 thirds of it. Grips that show it pinch its flat sides or put one hand into the other. So it is lifted sooner and turned to the eye faster instead.
 
-**Known.** The wrists would have to turn further than they can (1.6 times the limit) while the left hand is at the lower edge of the picture. Not yet built in Unreal.
+**Known.** The wrists would have to turn further than they can (1.6 times the limit) while the left hand is at the lower edge of the picture. Built and
+filmed in Unreal on 25 December 2026 (caab553): the hands are as in the preview. The seed's own dark brown is hard to tell from skin in the shade.

@@ -175,8 +175,7 @@ degrees under the horizon. The widest lens sees 32 degrees down in a run.
 
 Only where there is a blade to put away and a body with arms (`-Rigger`, tailored). `-NoCalm` gives the empty fists back, `-Calm` starts with
 the blade away, `view_film.py --calm` films it. Built and filmed in Unreal
-on 25 December 2026: nothing of the body shows ahead, and all of it shows looking down. The hands left in .13 s then, too fast to read; since then they go more slowly (not
-filmed yet). At a run, straight down, one sees into the hollow coat below the belt until the new coat (#60) is in.
+on 25 December 2026: nothing of the body shows ahead, and all of it shows looking down. The hands left in .13 s then, too fast to read; since then they go more slowly. At a run, straight down, one sees into the hollow coat below the belt until the new coat (#60) is in.
 
 ## The hand with real sizes
 
