@@ -85,7 +85,7 @@ namespace Court
             A->WinderCoat.Reset(V.Num());
             for(int32 I=0;I<V.Num();++I)
                 A->WinderCoat.Add({V[I],Normals[I],Tangents[I].TangentX,FMath::SmoothStep(-11.,3.,V[I].X),
-                    FMath::SmoothStep(-6.,6.,V[I].Y),1.-FMath::SmoothStep(-16.,5.,V[I].Z)});
+                    FMath::SmoothStep(-9.,9.,V[I].Y),1.-FMath::SmoothStep(-16.,5.,V[I].Z)});
         }
         TArray<FLinearColor> Colors;
         Colors.SetNum(V.Num());
@@ -437,7 +437,7 @@ void ATidePawn::Animate(float Dt)
                 Now.Dt=Dt;Now.Pitch=View.Pitch;Now.Yaw=View.Yaw;
                 const FVector2D Pace=Momentum.GetRotated(-View.Yaw)*.01;
                 // A step sounds every 152 cm here.
-                Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=Distance/152.*ViewHands::Stride;
+                Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=Distance/152.*ViewHands::Stride;Now.Step=ViewHands::Stride;
                 Now.Still=Prefs[3]!=0;
                 const ViewHands::FEye& Stride=ViewHands::Player().Step(Now);
                 At+=FRotator(0.,View.Yaw,0.).RotateVector(FVector(0.,Stride.Right,0.))+FVector(0.,0.,Stride.Up);

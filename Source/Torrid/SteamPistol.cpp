@@ -5,6 +5,7 @@
 // their own component. The everyday hands hide themselves during the trial and are only read here, never changed.
 #include "SteamPistol.h"
 #include "SteamMove.h"
+#include "ViewHands.h"
 #include "GunFX.h"
 #include "ShotSound.h"
 #include "SteamSound.h"
@@ -399,7 +400,7 @@ namespace SteamPistol
             }
             else Play(TEXT("Idle"),FMath::Fmod(double(B.Time),2.));
             SteamMove::FLook Look;
-            Look.Dt=Dt;Look.Pitch=P->View.Pitch;Look.Yaw=P->View.Yaw;Look.Walked=B.Walked;Look.Still=P->Prefs[3]!=0;
+            Look.Dt=Dt;Look.Pitch=P->View.Pitch;Look.Yaw=P->View.Yaw;Look.Walked=B.Walked;Look.Steps=ViewHands::Player().Steps;Look.Still=P->Prefs[3]!=0;
             M Worn=Carry.Step(Weight,Look,Kit.Palm,Leaning(Kit,Load));
             if(Load>0 && !Dry)Worn=Worn*SteamMove::Worked(Weight,Seconds,Kit.LeanTo,Kit.Palm);
             const M Raise=Mine?SteamMove::Raised(Weight,Since):SteamMove::Lowered(Weight,1-(B.Swap-SteamMove::Rise(B.Weapon))/Weight.Drop);

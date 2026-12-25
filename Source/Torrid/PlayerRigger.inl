@@ -2,6 +2,7 @@
 #include "PlayerGround.inl"
 #include "PlayerJoints.inl"
 #include "PlayerDrape.inl"
+#include "PlayerBuild.inl"
 #include "PlayerExpression.inl"
 #include "OakumLeather.inl"
 #include "WardenHair.inl"
@@ -18,6 +19,8 @@ struct FRigger
     TWeakObjectPtr<UPoseableMeshComponent> Legs;
     TArray<TWeakObjectPtr<USkeletalMeshComponent>> Layers;
     FTake Loc[6];
+    FPlayerBuild Build;
+    bool HumanWalk=false;
     bool Livery=FParse::Param(FCommandLine::Get(),TEXT("Livery"));
     bool Bistre=FParse::Param(FCommandLine::Get(),TEXT("Bistre"));
     bool Ochre=Bistre||FParse::Param(FCommandLine::Get(),TEXT("Ochre"));
@@ -108,7 +111,32 @@ struct FRigger
         CollarGrain(true);
         UE_LOG(LogTemp,Display,TEXT("COLLAR grain on %d slots"),CollarSlots.Num());
     }
+    // A third of the boots' outer surface faces inward in the supplied mesh, so it was not drawn. The plugin's copies of the boot
+    // materials draw both sides. -LegacyBoots keeps the originals.
+    TArray<TStrongObjectPtr<UMaterialInterface>> BootWas,BootNow;
+    void BootSides(bool On)
+    {
+        auto* Boot=Layers.IsValidIndex(0)?Layers[0].Get():nullptr;if(!Boot)return;
+        for(int32 I=0;I<BootNow.Num();++I)if(BootNow[I].IsValid())Boot->SetMaterial(I,On?BootNow[I].Get():BootWas[I].Get());
+    }
+    void InitBoots()
+    {
+        auto* Boot=Layers.IsValidIndex(0)?Layers[0].Get():nullptr;
+        if(!Boot||PlayerEdition()!=TEXT("OakumLeather")||FParse::Param(FCommandLine::Get(),TEXT("LegacyBoots")))return;
+        const auto Slots=Boot->GetMaterialSlotNames();
+        int32 Drawn=0;
+        for(int32 I=0;I<Slots.Num();++I)
+        {
+            const FString Path=TEXT("/OakumClockHelmet/Materials/Boot/M_")+Slots[I].ToString();
+            BootWas.Emplace(Boot->GetMaterial(I));
+            BootNow.Emplace(FPackageName::DoesPackageExist(Path)?LoadObject<UMaterialInterface>(nullptr,*(Path+TEXT(".M_")+Slots[I].ToString())):nullptr);
+            Drawn+=BootNow.Last().IsValid();
+        }
+        BootSides(true);
+        UE_LOG(LogTemp,Display,TEXT("BOOTS both sides on %d of %d slots"),Drawn,Slots.Num());
+    }
     bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
+    double Aback=31.; // cm from the eye back to the body in first person
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
     bool Iris=FParse::Param(FCommandLine::Get(),TEXT("Iris"));
@@ -134,11 +162,28 @@ struct FRigger
     FVector LastFoot=FVector::ZeroVector;
     double Phase=0.,Time=0.,Move=0.,Run=0.,Heading=0.,WalkLength=0.,RunLength=0.;
     bool Located=false;
+    // He sets off, stops and turns with real steps (SettleSteps.h). Seen from outside only. The default; -LegacySteps keeps the old way.
+    FSettleSteps Settle;
+    bool Stepping=false,Stepped=false;
+    // His body comes round after his path as people's do (BodyTurn.h). The default since dyl passed the film; -LegacyTurn turns him at once.
+    FBodyTurn Turning;
+    bool Rounding=false;double TwistLoad=0.;
+    const bool WantTurn=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTurn"));
+    const bool WantSteps=!FParse::Param(FCommandLine::Get(),TEXT("LegacySteps"));
     int Frame=-80;
 #include "PaceMeter.inl"
     uint32 Seen=0;
     static USkeletalMesh* Asset(const TCHAR* Key)
     {
+        // The thicker hands made from the first-person ones (Tools/ImportBodyHand.ps1), worn with the new build. -OldHands keeps the gloves.
+        static const bool Thick=NewBuild()&&!FParse::Param(FCommandLine::Get(),TEXT("OldHands"));
+        const TCHAR* Hands=TEXT("/OakumClockHelmet/Hands/SK_Rigger_BodyHands");
+        if(Thick&&!FCString::Strcmp(Key,TEXT("Gloves"))&&FPackageName::DoesPackageExist(Hands))
+            if(auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("%s.SK_Rigger_BodyHands"),Hands)))
+            {
+                UE_LOG(LogTemp,Display,TEXT("RIGGER HANDS thick"));
+                return Mesh;
+            }
         if(FOakumLeather::Layer(Key))
             return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_%s.SK_Rigger_%s"),Key,Key));
         return LoadObject<USkeletalMesh>(nullptr,*FString::Printf(TEXT("/Game/Workshop/Player/%s/SK_Rigger_%s.SK_Rigger_%s"),*PlayerEdition(),Key,Key));
@@ -205,6 +250,82 @@ struct FRigger
         }
         return true;
     }
+    // Oakum's longer arms and narrower chest (PlayerBuild.inl). The default; -OldBuild keeps the old body.
+    static bool NewBuild(){return PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("OldBuild"));}
+    void ReadBuild(USkeletalMesh* Mesh)
+    {
+        if(!NewBuild())return;
+        const bool Bound=Build.Bind(Mesh->GetRefSkeleton());
+        if(!Bound)Build.Bones.Reset();
+        if(Bound)UE_LOG(LogTemp,Display,TEXT("RIGGER BUILD new, %d bones resized"),Build.Bones.Num());
+        if(!Bound)UE_LOG(LogTemp,Error,TEXT("RIGGER BUILD skeleton doesn't fit, keeping the old build"));
+    }
+    // Oakum's walk fitted to a real person's steps, for 1.5 m/s. It swaps only this clip and its length, so every check for
+    // the edition's name stays true. It is the default since dyl passed the film from the game. -LegacyWalk keeps the old one.
+    // Tools/ImportHumanWalk.ps1 makes the clip.
+    bool ReadWalk(USkeletalMesh* Mesh)
+    {
+        constexpr bool HumanByDefault=true;
+        const TCHAR* Human=TEXT("/OakumClockHelmet/Walk/A_Rigger_Walk_Human");
+        const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("HumanWalk"));
+        if((Asked||HumanByDefault)&&PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyWalk")))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Human)&&Clip.Read(Mesh,TEXT("Walk_Human"),true,Human))
+            {
+                Loc[1]=MoveTemp(Clip);
+                HumanWalk=true;
+                WalkLength=161.; // cm in one stride (both feet), measured on the clip
+                UE_LOG(LogTemp,Display,TEXT("RIGGER WALK human, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER WALK human clip missing or unreadable, keeping the old walk"));
+        }
+        if(!Loc[1].Read(Mesh,TEXT("Walk"),true))return false;
+        UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
+        return true;
+    }
+    // Oakum's run from a captured person's, for the game's 5.96 m/s. The default since dyl passed the film from the game;
+    // -LegacyRun keeps the old one. Clip and stride change together, or his boots would slide. Tools/ImportHumanWalk.ps1 makes this clip too.
+    bool ReadRun(USkeletalMesh* Mesh)
+    {
+        const TCHAR* Human=TEXT("/OakumClockHelmet/Walk/A_Rigger_Run_Human");
+        if(!FParse::Param(FCommandLine::Get(),TEXT("LegacyRun"))&&PlayerEdition()==TEXT("OakumLeather"))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Human)&&Clip.Read(Mesh,TEXT("Run_Human"),true,Human))
+            {
+                Loc[2]=MoveTemp(Clip);
+                RunLength=384.5; // cm in one stride (both feet), from OakumRunStride.txt
+                UE_LOG(LogTemp,Display,TEXT("RIGGER RUN human, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER RUN human clip missing or unreadable, keeping the old run"));
+        }
+        if(!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        UE_LOG(LogTemp,Display,TEXT("RIGGER RUN old, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
+        return true;
+    }
+    // Oakum shifting his weight from leg to leg, 14 s long, with the feet where the old stand has them. The default since
+    // dyl passed the film from the game. -LegacyStand keeps the old one. Tools/ImportHumanWalk.ps1 makes this clip too.
+    bool ReadStand(USkeletalMesh* Mesh)
+    {
+        constexpr bool ShiftByDefault=true;
+        const TCHAR* Shift=TEXT("/OakumClockHelmet/Walk/A_Rigger_Stand_Shift");
+        const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("HumanStand"));
+        if((Asked||ShiftByDefault)&&PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyStand")))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Shift)&&Clip.Read(Mesh,TEXT("Stand_Shift"),true,Shift))
+            {
+                Loc[0]=MoveTemp(Clip);
+                UE_LOG(LogTemp,Display,TEXT("RIGGER STAND shifting, %d frames"),Loc[0].Frames);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER STAND shifting clip missing or unreadable, keeping the old stand"));
+        }
+        return Loc[0].Read(Mesh,TEXT("Stand"),true);
+    }
     bool Init(ATidePawn* P,UPoseableMeshComponent* Arms)
     {
         if(!FitCuffs(P,Arms))return false;
@@ -213,13 +334,14 @@ struct FRigger
         if(!FFileHelper::LoadFileToStringArray(Lines,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Stride.txt"))))||Lines.Num()!=2)return false;
         WalkLength=FCString::Atod(*Lines[0]);RunLength=FCString::Atod(*Lines[1]);
         if(WalkLength<85.||RunLength<=WalkLength)return false;
-        if(!Loc[0].Read(Mesh,TEXT("Stand"),true)||!Loc[1].Read(Mesh,TEXT("Walk"),true)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        if(!ReadStand(Mesh)||!ReadWalk(Mesh)||!ReadRun(Mesh))return false;
         auto* Base=NewObject<UPoseableMeshComponent>(P);
         Legs=Base;Base->SetSkinnedAssetAndUpdate(Mesh);
         Base->SetCollisionEnabled(ECollisionEnabled::NoCollision);Base->SetCastShadow(false);
         Base->SetCanEverAffectNavigation(false);Base->SetGenerateOverlapEvents(false);
         Base->SetBoundsScale(3.f);Base->RegisterComponent();
         if(Base->BoneSpaceTransforms.Num()!=Mesh->GetRefSkeleton().GetNum())return false;
+        ReadBuild(Mesh);
         for(const TCHAR* Name:{TEXT("Boot"),TEXT("Belt"),TEXT("Hide"),TEXT("Coat"),TEXT("Trim"),TEXT("Mantle"),TEXT("Sleeves"),TEXT("Gloves"),TEXT("Hood")})
         {
             auto* Layer=Garment(P,Base,Name);if(!Layer)return false;
@@ -326,6 +448,7 @@ struct FRigger
             if(!Foundation.IsValid()||!Portrait.IsValid())return false;
             if(!Leather.Init(Base,Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get()))return false;
             InitCollar();
+            InitBoots();
             if(!Loc[3].Read(Mesh,TEXT("BodyReach"),true)||!Loc[4].Read(Mesh,TEXT("BodyExamine"),true))return false;
             const auto& Ref=Mesh->GetRefSkeleton();
             if(!MatchCameraSide(Ref,Loc[3])||!MatchCameraSide(Ref,Loc[4]))return false;
@@ -409,18 +532,33 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("RIGGER edition %s"),*PlayerEdition());
         return true;
     }
+    void SettleStand()
+    {
+        const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
+        TArray<FTransform> Still;Still.SetNum(Ref.GetNum());
+        for(int32 I=0;I<Still.Num();++I)Still[I]=Loc[0].At(I,0.);
+        for(int32 I=0;I<2;++I)
+        {
+            const FVector Q=FPlayerGround::Component(Still,Ref,Ref.FindBoneIndex(I?TEXT("toe_R"):TEXT("toe_L"))).GetTranslation();
+            Settle.Stand[I]={Q.X,Q.Y,Q.Z};
+        }
+    }
     double Travel(ATidePawn* P,double Dt,bool Show)
     {
+        P->RiggerSteps=false;
         const bool World=Show&&P->Region&&P->RiggerGrounded;
         const bool Full=World&&P->RiggerView!=0;
-        Cuffs->SetVisibility(Show&&!Full);
+        // Nothing to fight, in first person: the whole coat is on, and his own arms whenever the first-person ones are out of sight.
+        const auto& View=ViewHands::Player();
+        const bool Calm=!Full&&View.Calm(),Arms=!Full&&View.Own>0.;
+        Cuffs->SetVisibility(Show&&!Full&&!View.Sunk());
         Legs->SetVisibility(World);
         Bounce->SetVisibility(World);
         if(PortraitFill.IsValid()) PortraitFill->SetVisibility(World);
         if(WindowGlint.IsValid()) WindowGlint->SetVisibility(World&&P->RiggerView==3);
         Legs->SetCastShadow(Full);
         for(auto Layer:Layers)Layer->SetCastShadow(Full);
-        for(int j=0;j<Layers.Num();++j)Layers[j]->SetVisibility(World&&(Full||j<4));
+        for(int j=0;j<Layers.Num();++j)Layers[j]->SetVisibility(World&&(Full||j<4||(Calm&&(j<6||j>8))||(Arms&&(j==6||j==7))));
         if(Tailored)
         {
             const bool Fitting=Full&&Dress==2;
@@ -472,27 +610,49 @@ struct FRigger
         if(Livery)
         {
             const double Ease=1.-FMath::Exp(-9.*Dt);
-            const double Bank=FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading,Target)*.53,-8.,8.)*Move;
+            const double Bank=(Rounding?Turning.Lean(Speed):FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading,Target)*.53,-8.,8.))*Move;
+            TwistLoad=Rebase?0.:FMath::Lerp(TwistLoad,Rounding?Turning.Shoulders()*Move:0.,Ease);
             TurnLoad=Rebase?0.:FMath::Lerp(TurnLoad,Bank,Ease);
             PitchLoad=Rebase?0.:FMath::Lerp(PitchLoad,FMath::Clamp((Speed-CurrentSpeed)*.055,-4.,6.),Ease);
         }
-        Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));
-        Move=FMath::FInterpTo(Move,FMath::SmoothStep(4.,132.,Speed),Dt,15.);
+        // Only along his own path: standing and going backwards he turns at once. The third-person view must add !ThirdPerson::Armed(P):
+        // with a gun out its Target can be his path too, as long as he aims within 48 degrees of it.
+        Rounding=WantTurn&&Tailored&&Full&&!Rebase&&!Reverse&&Speed>9.&&FMath::Abs(FMath::FindDeltaAngleDegrees(Target,D.Rotation().Yaw))<.01;
+        if(Rounding)Heading+=Turning.Step(Dt,Heading,Target);
+        else{Turning.Rest();Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));}
+        // Settle holds the boots; the body and all that hangs on it follow Base, which trails the game's position by up to 17 cm.
+        Stepping=WantSteps&&Tailored&&Full;
+        FVector Base=P->RiggerOrigin;
+        if(Stepping)
+        {
+            const FSettleSteps::V Here={Base.X,Base.Y,Base.Z};
+            if(Rebase||!Stepped){SettleStand();Settle.Phase=Phase;Settle.Reset(Here,FMath::DegreesToRadians(Heading-90.));}
+            else Settle.Begin(Dt,Here,FMath::DegreesToRadians(Heading-90.),FMath::Lerp(WalkLength,RunLength,Run),Run>.05||Reverse,Reverse,{Base.X-D.X,Base.Y-D.Y,Base.Z});
+            Base=FVector(Settle.Body.X,Settle.Body.Y,Settle.Body.Z);
+            P->RiggerSteps=true;
+        }
+        Stepped=Stepping;
+        Drape.Trail=Base-P->RiggerOrigin;
+        Move=FMath::FInterpTo(Move,FMath::SmoothStep(4.,132.,Stepping?Settle.Speed:Speed),Dt,15.);
         Run=FMath::FInterpTo(Run,FMath::SmoothStep(250.,540.,Speed),Dt,12.);
         Phase+=D.Size()*(Reverse?-1.:1.)/FMath::Lerp(WalkLength,RunLength,Run);
         Phase-=FMath::FloorToDouble(Phase);
+        if(Stepping)Phase=Settle.Phase;
         const FVector Forward=FRotator(0,Yaw,0).Vector();
-        Legs->SetWorldLocationAndRotation(P->RiggerOrigin-(Full?0.:31.)*Forward,FRotator(0,Heading-90.,0));
-        Bounce->SetWorldLocation(P->RiggerOrigin+FRotator(0,Heading+31.,0).Vector()*(Full?99.:58.)+FVector(0,0,Full?175.:102.));
+        // In first person the body stands back from the eye, or the player looks down into his own collar. With nothing to fight it
+        // stands nearer, so that the chest, both hands and the boots are in the picture; a run leans the neck forward by 9 cm. It moves only when that changes.
+        Aback=Rebase&&!Full?(View.Eased()?21.:31.):FMath::FInterpTo(Aback,View.Eased()?FMath::Lerp(21.,30.,Run):31.,Dt,6.);
+        Legs->SetWorldLocationAndRotation(Base-(Full?0.:Aback)*Forward,FRotator(0,Heading-90.,0));
+        Bounce->SetWorldLocation(Base+FRotator(0,Heading+31.,0).Vector()*(Full?99.:58.)+FVector(0,0,Full?175.:102.));
         CurrentSpeed=Speed;
         if(PortraitFill.IsValid())
         {
             if(P->RiggerView==3)
-                PortraitFill->SetWorldLocation(P->RiggerOrigin+FRotator(0,Heading-38.,0).Vector()*68.+FVector(0,0,157.));
+                PortraitFill->SetWorldLocation(Base+FRotator(0,Heading-38.,0).Vector()*68.+FVector(0,0,157.));
             PortraitFill->SetIntensity(P->RiggerView==3?(Sienna?536.f:490.f):0.f);
             if(WindowGlint.IsValid())
             {
-                WindowGlint->SetWorldLocation(P->RiggerOrigin+FRotator(0,Heading-10.,0).Vector()*66.+FVector(0.,0.,182.));
+                WindowGlint->SetWorldLocation(Base+FRotator(0,Heading-10.,0).Vector()*66.+FVector(0.,0.,182.));
                 WindowGlint->SetIntensity(P->RiggerView==3?GlintPower:0.f);
                 if(EyeFilm.IsValid())
                 {
@@ -510,7 +670,7 @@ struct FRigger
         {
             const auto* RearPC=Leather.Live&&Leather.StartNear?P->GetWorld()->GetFirstPlayerController():nullptr;
             const bool RearLook=RearPC&&(OakumRear||RearPC->IsInputKeyDown(EKeys::Backslash));
-            Bounce->SetWorldLocation(P->RiggerOrigin+FRotator(0,Heading+(RearLook?202.:Sienna?17.:23.),0).Vector()*70.+FVector(0,0,Sienna?188.:186.));
+            Bounce->SetWorldLocation(Base+FRotator(0,Heading+(RearLook?202.:Sienna?17.:23.),0).Vector()*70.+FVector(0,0,Sienna?188.:186.));
             Bounce->SetIntensity(Sienna?1105.f:Loom?1320.f:Iris?1610.f:2150.f);
         }
         else Bounce->SetIntensity(Loom&&Full?810.f:445.f);
@@ -581,23 +741,40 @@ struct FRigger
                     if(CueAge>=Duration){CueAge=-1.;CueWeight=0.;}
                 }
                 const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
-                auto Bank=[&](FName Bone,double Gain)
+                auto Bank=[&](FName Bone,double Gain,double Twist)
                 {
                     int32 Index=Ref.FindBoneIndex(Bone);
                     if(Index<0)return;
                     const int Parent=Ref.GetParentIndex(Index);
                     const FQuat ToBody=Parent<0?FQuat::Identity:FPlayerGround::Component(Poses,Ref,Parent).GetRotation();
-                    const FQuat Tilt=FQuat(FVector::RightVector,FMath::DegreesToRadians(-TurnLoad*Gain))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-PitchLoad*Gain));
+                    const FQuat Tilt=FQuat(FVector::RightVector,FMath::DegreesToRadians(-TurnLoad*Gain))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-PitchLoad*Gain))*FQuat(FVector::UpVector,FMath::DegreesToRadians(TwistLoad*Twist));
                     Poses[Index].SetRotation((ToBody.Inverse()*Tilt*ToBody*Poses[Index].GetRotation()).GetNormalized());
                 };
-                Bank(TEXT("spine"),.68);Bank(TEXT("chest"),.32);Bank(TEXT("neck"),-.52);
+                Bank(TEXT("spine"),.68,.5);Bank(TEXT("chest"),.32,.5);Bank(TEXT("neck"),-.52,-1.);
+            }
+            // The first-person arms are about to come up, or have just gone: his own swing back out of sight behind him, and forward again.
+            const double Own=ViewHands::Player().Own;
+            if(P->RiggerView==0&&Own>0.&&Own<1.)
+            {
+                const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
+                const FQuat Back(FVector::ForwardVector,FMath::DegreesToRadians(-75.*(1.-FMath::SmoothStep(0.,1.,Own))));
+                for(const TCHAR* Name:{TEXT("upper_L"),TEXT("upper_R")})
+                {
+                    const int32 I=Ref.FindBoneIndex(FName(Name));
+                    if(I<0)continue;
+                    const FQuat ToBody=FPlayerGround::Component(Poses,Ref,Ref.GetParentIndex(I)).GetRotation();
+                    Poses[I].SetRotation((ToBody.Inverse()*Back*ToBody*Poses[I].GetRotation()).GetNormalized());
+                }
             }
             Expression.Accents(Legs.Get(),Dt);
-            Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase);
+            Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase,Stepping?&Settle:nullptr);
+            if(Stepping&&(Settle.Foot[0].Fell||Settle.Foot[1].Fell)&&P->Sound)P->Sound->Cue(TEXT("Step"));
             Joints.Solve(Legs.Get(),Dt);
             Drape.Solve(P,Legs.Get(),Dt,CurrentSpeed,Heading,Rebase);
             Leather.Animate(P,Legs.Get(),Dt,Rebase,Heading,CurrentSpeed,Run,LastGesture==4?GestureWeight:0.,LastGesture==3?GestureWeight:0.);
         }
+        // Last of all: it changes the bones' sizes, and the solvers above measure with the original ones.
+        Build.Apply(Poses,Legs->GetSkinnedAsset()->GetRefSkeleton(),HumanWalk?Move*(1.-Run):0.);
         Legs->MarkRefreshTransformDirty();Legs->RefreshBoneTransforms();Legs->MarkRenderDynamicDataDirty();
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);
         if(Tailored&&Leather.Live)Leather.Apply(Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get());

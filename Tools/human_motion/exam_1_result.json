@@ -1,0 +1,51 @@
+{
+ "people": 12.0,
+ "walks": 48.0,
+ "speeds_mps": [
+  1.406,
+  1.32,
+  1.184,
+  0.914,
+  1.261,
+  0.938,
+  0.969,
+  0.879,
+  1.115,
+  0.943,
+  1.03,
+  1.017
+ ],
+ "real_middle": [
+  1.037,
+  2.804
+ ],
+ "real_95": [
+  1.491,
+  4.581
+ ],
+ "ours_middle": [
+  1.069,
+  2.943
+ ],
+ "ours_inside": 0.854,
+ "people_inside": 0.917,
+ "told_apart": 0.905,
+ "chance_ours_closer": [
+  0.477,
+  0.547
+ ],
+ "played_critic": 0.812,
+ "forest": 0.939,
+ "played_critic_oakum_now": 0.573,
+ "forest_oakum_now": 0.576,
+ "oakum now, own speed": [
+  1.704,
+  8.447
+ ],
+ "oakum now, game speed": [
+  2.796,
+  9.439
+ ],
+ "told_apart_oakum_now": 1.0,
+ "rehearsal": 0.0
+}

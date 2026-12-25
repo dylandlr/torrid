@@ -4,8 +4,9 @@
 // FWristTwist::Solve still runs last. Hang leaves its wrist limit nothing to do.
 struct FViewArms
 {
-    struct FArmBones{int32 Shoulder=INDEX_NONE,Elbow=INDEX_NONE,Wrist=INDEX_NONE,Shown=-1;double Mixed=1.;};
-    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.,Lean=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;int32 Digit=INDEX_NONE,Knuckle=0;FQuat Fist=FQuat::Identity;ViewHands::FJointPose Lay;}; // Arm: 0 left and the shared root, 1 right
+    struct FArmBones{int32 Shoulder=INDEX_NONE,Elbow=INDEX_NONE,Wrist=INDEX_NONE,Shown=-1;double Mixed=1.,Takes=ViewHands::Cross;FQuat Palm=FQuat::Identity;FTransform Hand,Fore;bool Read=false;}; // Palm is the hand in the bind pose as the eye sees it. Hand and Fore are the clip's own, before any crossing over
+    TArray<int32> Parents; // each bone's parent
+    struct FJoint{int32 Arm=0;double Flex=0.,Turn=0.,Lean=0.;FQuat Basis=FQuat::Identity;FVector Hinge=FVector::ZeroVector;int32 Digit=INDEX_NONE,Knuckle=0;FQuat Fist=FQuat::Identity,Snug=FQuat::Identity,Hilt=FQuat::Identity;ViewHands::FJointPose Lay;}; // Arm: 0 left and the shared root, 1 right
     FArmBones Side[2];
     TArray<FJoint> Joints;
     TArray<FTransform> Before,Clean;
@@ -27,11 +28,11 @@ struct FViewArms
         const auto& Rest=Ref.GetRefBonePose();
         Face=Facing;Across=Facing.Inverse().RotateVector(FVector::RightVector);
         TArray<FTransform> World;
-        World.SetNum(Ref.GetNum());Joints.SetNum(Ref.GetNum());
+        World.SetNum(Ref.GetNum());Joints.SetNum(Ref.GetNum());Parents.SetNum(Ref.GetNum());
         const TCHAR* Digits[]={TEXT("thumb_0"),TEXT("index_0"),TEXT("middle_0"),TEXT("ring_0"),TEXT("pinky_0")};
         for(int32 I=0;I<Ref.GetNum();++I)
         {
-            const int32 Parent=Ref.GetParentIndex(I);
+            const int32 Parent=Parents[I]=Ref.GetParentIndex(I);
             World[I]=Parent==INDEX_NONE?Rest[I]:Rest[I]*World[Parent];
             auto& Joint=Joints[I];
             Joint=FJoint();
@@ -63,17 +64,25 @@ struct FViewArms
         {
             auto& Joint=Joints[I];
             if(Joint.Digit==INDEX_NONE)continue;
-            const ViewHands::FJointPose Part=ViewHands::Fist(Joint.Digit,Joint.Knuckle);
             const double M=Joint.Arm==1?-1.:1.;
-            const FQuat Shut=Close(Joint.Hinge,Part.Flex,M*Part.Turn,Ahead,M*Part.Lean);
-            Joint.Fist=(Rest[I].GetRotation()*Joint.Basis.Inverse()*Shut*Joint.Basis).GetNormalized();
+            for(int32 Kind=0;Kind<3;++Kind)
+            {
+                const ViewHands::FJointPose Part=Kind==2?ViewHands::Hilt(Joint.Digit,Joint.Knuckle):ViewHands::Fist(Joint.Digit,Joint.Knuckle,Kind==1);
+                const FQuat Shut=Close(Joint.Hinge,Part.Flex,M*Part.Turn,Ahead,M*Part.Lean);
+                (Kind==2?Joint.Hilt:Kind==1?Joint.Snug:Joint.Fist)=(Rest[I].GetRotation()*Joint.Basis.Inverse()*Shut*Joint.Basis).GetNormalized();
+            }
             if(Joint.Digit==0){Joint.Lay=ViewHands::Lay(Joint.Knuckle);Joint.Lay.Turn*=M;Joint.Lay.Lean*=M;}
+            if(Joint.Digit==4)Joint.Lay.Flex=ViewHands::Crook(Joint.Knuckle);
         }
         const int32 Knuckle=Ref.FindBoneIndex(TEXT("middle_01_L")),Tip=Ref.FindBoneIndex(TEXT("middle_03_L"));
         if(Knuckle==INDEX_NONE||Tip==INDEX_NONE)return false;
         const FVector Along=World[Tip].GetLocation()-World[Knuckle].GetLocation();
         Lifted=Close(Across,30.,0.).RotateVector(Along).Z-Along.Z;
-        for(const auto& Bones:Side)if(Bones.Shoulder==INDEX_NONE||Bones.Elbow==INDEX_NONE||Bones.Wrist==INDEX_NONE)return false;
+        for(auto& Bones:Side)
+        {
+            if(Bones.Shoulder==INDEX_NONE||Bones.Elbow==INDEX_NONE||Bones.Wrist==INDEX_NONE)return false;
+            Bones.Palm=(Facing*World[Bones.Wrist].GetRotation()).GetNormalized();
+        }
         return true;
     }
     // Read(Clip,Bone) samples a clip at its own time.
@@ -86,10 +95,11 @@ struct FViewArms
             const int32 Clip=ViewHands::Owns(Action,S==1)?Action:Walk;
             if(Clip!=Bones.Shown)
             {
+                Bones.Takes=Clip==ViewHands::Seed||Bones.Shown==ViewHands::Seed?2.*ViewHands::Cross:ViewHands::Cross; // the seed's glide takes longer, and so may its fingers
                 Bones.Mixed=Bones.Shown<0?1.:0.;Bones.Shown=Clip;
                 for(int32 I=0;I<Out.Num();++I)if(Joints[I].Arm==S)Before[I]=Clean[I];
             }
-            Bones.Mixed=Snap?1.:FMath::Min(1.,Bones.Mixed+Dt/ViewHands::Cross);
+            Bones.Mixed=Snap?1.:FMath::Min(1.,Bones.Mixed+Dt/Bones.Takes);
             const float K=float(ViewHands::Ease(Bones.Mixed,0.,1.));
             for(int32 I=0;I<Out.Num();++I)
             {
@@ -97,6 +107,8 @@ struct FViewArms
                 const FTransform M=Read(Clip,I);
                 if(K>=1.f)Clean[I]=M;else Clean[I].Blend(Before[I],M,K);
             }
+            const auto Own=[&](int32 I){FTransform M=Read(Clip,I);while((I=Parents[I])!=INDEX_NONE)M=M*Read(Clip,I);return M;};
+            Bones.Hand=Own(Bones.Wrist);Bones.Fore=Own(Bones.Elbow);Bones.Read=true;
         }
         Out=Clean;
     }
@@ -154,8 +166,17 @@ struct FViewArms
         }
         return LeftTurn;
     }
-    // Returns the left arm's move in view space, which its props share.
-    FTransform Place(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const ViewHands::FView& View) const
+    // Where the seed lies: in the left palm, then between the right hand's fingers. Hands are the two hand bones, left first, and the
+    // answer is in their space. Flat is the way its flat side faces.
+    void Carry(const FTransform (&Hands)[2],double Taken,FVector& Centre,FVector& Flat) const
+    {
+        const auto Vec=[](const double(&V)[3]){return FVector(V[0],V[1],V[2]);};
+        const auto Point=[&](int32 S,const FVector& V){return Hands[S].GetRotation().RotateVector(Side[S].Palm.UnrotateVector(V));};
+        Centre=FMath::Lerp(Hands[0].GetLocation()+Point(0,Vec(ViewHands::FSeed::InLeft)),Hands[1].GetLocation()+Point(1,Vec(ViewHands::FSeed::InRight)),Taken);
+        Flat=FMath::Lerp(Point(0,Vec(ViewHands::FSeed::FlatLeft)),Point(1,Vec(ViewHands::FSeed::FlatRight)),Taken).GetSafeNormal();
+    }
+    // Mount is as in Hang. Returns the move of the left hand's clip in the arms' view space, which its props share.
+    FTransform Place(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,ViewHands::FView& View,const FTransform& Mount=FTransform::Identity) const
     {
         FTransform LeftMove=FTransform::Identity;
         if(Pose.Num()!=Joints.Num())return LeftMove;
@@ -163,16 +184,24 @@ struct FViewArms
         {
             const auto& Joint=Joints[I];
             if(Joint.Digit==INDEX_NONE)continue;
-            const double Curl=View.Hold[Joint.Arm].Now.Curl,Shut=ViewHands::Closing(Joint.Digit,View.Hold[Joint.Arm].Now.Fist);
+            const double Curl=View.Hold[Joint.Arm].Now.Curl,Shut=View.Shut(Joint.Arm,Joint.Digit,Joint.Knuckle);
             Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Curl,Joint.Turn*Curl,Ahead,Joint.Lean*Curl)*Joint.Basis).GetNormalized());
-            const double Aside=Joint.Digit==0?ViewHands::Aside(View.Hold[Joint.Arm].Now):0.;
+            const double Aside=Joint.Digit==0?ViewHands::Aside(View.Hold[Joint.Arm].Now):Joint.Digit==4?View.Hold[Joint.Arm].Now.Lay:0.;
             if(Aside>0.)Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Lay.Flex*Aside,Joint.Lay.Turn*Aside,Ahead,Joint.Lay.Lean*Aside)*Joint.Basis).GetNormalized());
-            if(Shut>0.)Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),Joint.Fist,Shut));
+            if(Shut>0.)Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),FQuat::Slerp(FQuat::Slerp(Joint.Fist,Joint.Snug,View.Hold[Joint.Arm].Now.Snug),Joint.Hilt,View.Hold[Joint.Arm].Now.Hilt),Shut));
             // The idle's own bend comes after the fist, so that a closed hand can loosen.
             const auto& Now=View.Hold[Joint.Arm].Now;
-            const double Bent=Now.Finger[Joint.Digit],Fan=Joint.Knuckle==0?(Joint.Arm==1?-1.:1.)*Now.Spread*ViewHands::Fan(Joint.Digit):0.;
+            const double Bent=View.Bent(Joint.Arm,Joint.Digit,Joint.Knuckle),Fan=Joint.Knuckle==0?(Joint.Arm==1?-1.:1.)*Now.Spread*ViewHands::Fan(Joint.Digit):0.;
             if(Bent!=0.||Fan!=0.)
                 Pose[I].SetRotation((Pose[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Joint.Flex*Bent,Joint.Turn*Bent+Fan,Ahead,Joint.Lean*Bent)*Joint.Basis).GetNormalized());
+            // The seed has whole poses of its own, so nothing of the clip or the fist is left under them.
+            if(const double Taking=ViewHands::Ease(View.Taking[Joint.Arm],0.,1.);Taking>0.)
+            {
+                const ViewHands::FJointPose Part=View.Take(Joint.Arm,Joint.Digit,Joint.Knuckle);
+                const double M=Joint.Arm==1?-1.:1.;
+                const FQuat Entire=(Ref.GetRefBonePose()[I].GetRotation()*Joint.Basis.Inverse()*Close(Joint.Hinge,Part.Flex,M*Part.Turn,Ahead,M*Part.Lean)*Joint.Basis).GetNormalized();
+                Pose[I].SetRotation(FQuat::Slerp(Pose[I].GetRotation(),Entire,Taking));
+            }
         }
         const FTransform Eye(Face);
         const FVector Root(ViewHands::Root[0],ViewHands::Root[1],ViewHands::Root[2]);
@@ -181,13 +210,25 @@ struct FViewArms
             const auto& Bones=Side[S];
             if(Bones.Shoulder==INDEX_NONE||Bones.Elbow==INDEX_NONE||Bones.Wrist==INDEX_NONE)continue;
             const ViewHands::FArm Hold=View.Held(S),Sway=View.Sway(S==1);
-            const FVector Wrist=Face.RotateVector(Whole(Pose,Ref,Bones.Wrist).GetLocation());
-            const FVector Along=(Wrist-Face.RotateVector(Whole(Pose,Ref,Bones.Elbow).GetLocation())).GetSafeNormal();
-            // A rotator's roll about X has the opposite sign to a quaternion's. Hold.Roll is a rotator's.
-            const FQuat Held=FRotator(Hold.Pitch,Hold.Yaw,0.).Quaternion()*FQuat(Along,-FMath::DegreesToRadians(Hold.Roll));
-            const FTransform Move=FTransform(-Wrist)*FTransform(Held,Wrist+FVector(Hold.X,Hold.Y,Hold.Z))
+            const auto& Way=View.Hold[S];
+            // Where a glide carries the hand over, the clips must not cross under it as well.
+            const FTransform Shown=Whole(Pose,Ref,Bones.Wrist)*Eye,Clip=Bones.Read?Bones.Hand*Eye:Shown,From=Way.Direct?Clip:Shown;
+            FTransform Goal;
+            if(Way.Flow)Goal=FTransform(FQuat(Way.At.Q.X,Way.At.Q.Y,Way.At.Q.Z,Way.At.Q.W)*Bones.Palm,FVector(Way.At.P[0],Way.At.P[1],Way.At.P[2]));
+            else
+            {
+                const FVector Wrist=From.GetLocation(),Elbow=((Way.Direct&&Bones.Read?Bones.Fore:Whole(Pose,Ref,Bones.Elbow))*Eye).GetLocation();
+                // A rotator's roll about X has the opposite sign to a quaternion's. Hold.Roll is a rotator's.
+                const FQuat Held=FRotator(Hold.Pitch,Hold.Yaw,0.).Quaternion()*FQuat((Wrist-Elbow).GetSafeNormal(),-FMath::DegreesToRadians(Hold.Roll));
+                Goal=FTransform(Held*From.GetRotation(),Wrist+FVector(Hold.X,Hold.Y,Hold.Z))*Mount;
+            }
+            const FQuat Turn=(Goal.GetRotation()*Bones.Palm.Inverse()).GetNormalized();
+            const FVector Spot=Goal.GetLocation();
+            const ViewHands::FPlace To=View.Land(S,{{Spot.X,Spot.Y,Spot.Z},{Turn.W,Turn.X,Turn.Y,Turn.Z}});
+            const FTransform Last=FTransform((FQuat(To.Q.X,To.Q.Y,To.Q.Z,To.Q.W)*Bones.Palm).GetNormalized(),FVector(To.P[0],To.P[1],To.P[2]))*Mount.Inverse()
                 *FTransform(-Root)*FTransform(FRotator(Sway.Pitch,Sway.Yaw,Sway.Roll).Quaternion(),Root+FVector(Sway.X,Sway.Y,Sway.Z));
-            if(S==0)LeftMove=Move;
+            const FTransform Move=Shown.Inverse()*Last;
+            if(S==0)LeftMove=Clip.Inverse()*Last;
             const int32 Parent=Ref.GetParentIndex(Bones.Shoulder);
             const FTransform Above=Parent==INDEX_NONE?FTransform::Identity:Whole(Pose,Ref,Parent);
             Pose[Bones.Shoulder]=Pose[Bones.Shoulder]*Above*Eye*Move*Eye.Inverse()*Above.Inverse();

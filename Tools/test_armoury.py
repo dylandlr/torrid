@@ -12,6 +12,14 @@ import steam as S, roster
 MODEL = None
 
 
+class Sight(unittest.TestCase):
+    def test_crosshair_knows_the_guns(self):
+        """Main's shorter lines merge over these without a conflict, and still compile."""
+        hud = Path(ROOT, 'Source/Torrid/NinthBell.cpp').read_text(encoding='utf-8'); hud = hud[hud.index('void ATideHUD::BellHUD'):]
+        at = [hud.index(x) for x in ('Aim.Focus=B.Focus>=0;', 'Aim.Focus=!Hidden;', 'EHeld::Capstan', 'Aim.Ammo=', 'Aim.Reload=', 'Aim.Dry=', 'VeySight::Show(')]
+        self.assertEqual(at, sorted(at)); self.assertEqual(hud.count('Aim.Held='), 1)
+
+
 class Physics(unittest.TestCase):
     def test_energy_balances(self):
         for g in roster.GUNS.values():
@@ -170,7 +178,7 @@ int main(){for(int K:{0,4}){const FBody& B=Body(K);const auto& G=SteamGun::Kit(K
  // Turn at 200 degrees a second for half a second, then stop. The same at 30 and 240 frames a second, and still again after.
  M End[2];double Lag=0,Rest=0;int I=0;for(int F:{30,240}){FCarry C;FLook L;L.Dt=1./F;L.Still=true;C.Step(B,L,G.Palm);for(int N=0;N<F/2;++N){L.Yaw+=200./F;End[I]=C.Step(B,L,G.Palm);}Lag=Deg(End[I]);for(int N=0;N<F;++N)Rest=Deg(C.Step(B,L,G.Palm));++I;}
  printf("lag%d %.3f\nframes%d %.4f\nrest%d %.4f\n",K,Lag,K,Deg(End[0]*End[1].Back()),K,Rest);
- FCarry C;FLook L;L.Dt=1/60.;double Breath=0,Walk=0;for(int N=0;N<600;++N)Breath=std::fmax(Breath,Size(C.Step(B,L,G.Palm).At(G.Palm)-G.Palm));for(int N=0;N<600;++N){L.Walked+=2.23/60;Walk=std::fmax(Walk,Size(C.Step(B,L,G.Palm).At(G.Palm)-G.Palm));}
+ FCarry C;FLook L;L.Dt=1/60.;double Breath=0,Walk=0;for(int N=0;N<600;++N)Breath=std::fmax(Breath,Size(C.Step(B,L,G.Palm).At(G.Palm)-G.Palm));for(int N=0;N<600;++N){L.Walked+=2.23/60;L.Steps+=2.23/60/1.36;Walk=std::fmax(Walk,Size(C.Step(B,L,G.Palm).At(G.Palm)-G.Palm));}
  L.Yaw=170;L.Walked=900;const double Cut=Deg(C.Step(B,L,G.Palm));printf("breath%d %.4f\nwalk%d %.4f\ncut%d %.3f\n",K,Breath,K,Walk,K,Cut);
  FCarry S;FLook Q;Q.Still=true;Q.Dt=1/120.;S.Step(B,Q,G.Palm);double Kick=0;for(int N=0;N<240;++N){if(N%26==0)S.Shot(B);Kick=std::fmax(Kick,Deg(S.Step(B,Q,G.Palm)));}printf("twist%d %.3f\n",K,Kick);
  // The kick as the player sees it: how far the muzzle rises, in parts of a hundred of the picture's height at 76 degrees.
