@@ -32,8 +32,16 @@ repository and travel with the content.
     Coat.Init(P,Base);                             // in Init, after the layers; does nothing without -CoatCloth
     Coat.Solve(Legs.Get(),P->RiggerOrigin,Dt,Rebase);  // in Pose, after every solver and after Build.Apply and Refit
 
-The old skirt must then be hidden in each garment that carries a part of it. That can only be settled on the game's own
-assets, so it is still open.
+The old coat is drawn in parts by several garments, all under the slot `OL_Sable`. `Coat.Dress({...},true)` hides those parts and
+shows the cloth coat, which holds the whole supplied piece. Which garments to pass is still open: run the look-only step
+below first. The first-person arms must keep their sleeves.
+
+## Importing it (`Tools/ImportCoatCloth.ps1`, never run yet)
+
+    .\Tools\ImportCoatCloth.ps1 -LookOnly          # imports nothing: lists which garments draw the old coat
+    .\Tools\ImportCoatCloth.ps1 -From <folder>     # mesh, textures and cage, to Plugins/OakumClockHelmet/Content/Coat
+
+The coat gets a skeleton of its own, because its 303 cloth bones must not be added to the body's shared one.
 
 ## State
 

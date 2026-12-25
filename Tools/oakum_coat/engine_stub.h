@@ -33,7 +33,8 @@ struct FReferenceSkeleton{std::vector<std::string>n;std::vector<int>p;TArray<FTr
 struct USkeletalMesh{FReferenceSkeleton S;const FReferenceSkeleton&GetRefSkeleton()const{return S;}};
 extern USkeletalMesh*COAT;template<class T>T*LoadObject(void*,const char*){return COAT;}
 struct AActor{};struct ECollisionEnabled{enum{NoCollision};};
-struct UPoseableMeshComponent{USkeletalMesh*M=nullptr;TArray<FTransform>BoneSpaceTransforms;FQuat Q;FQuat GetComponentQuat(){return Q;}USkeletalMesh*GetSkinnedAsset(){return M;}void SetSkinnedAssetAndUpdate(USkeletalMesh*m){M=m;BoneSpaceTransforms=m->S.r;}
+struct USkinnedMeshComponent{TArray<FName>GetMaterialSlotNames()const{return{};}int GetNumLODs()const{return 1;}void ShowMaterialSection(int,int,bool,int){}};
+struct UPoseableMeshComponent:USkinnedMeshComponent{USkeletalMesh*M=nullptr;TArray<FTransform>BoneSpaceTransforms;FQuat Q;FQuat GetComponentQuat(){return Q;}USkeletalMesh*GetSkinnedAsset(){return M;}void SetSkinnedAssetAndUpdate(USkeletalMesh*m){M=m;BoneSpaceTransforms=m->S.r;}
  void SetupAttachment(void*){}void SetCollisionEnabled(int){}void SetGenerateOverlapEvents(bool){}void SetCanEverAffectNavigation(bool){}void SetBoundsScale(float){}void SetCastShadow(bool){}void RegisterComponent(){}void SetVisibility(bool){}void MarkRefreshTransformDirty(){}void RefreshBoneTransforms(){}void MarkRenderDynamicDataDirty(){}};
 template<class T>T*NewObject(AActor*){return new T;}
 template<class T>struct TWeakObjectPtr{T*p=nullptr;TWeakObjectPtr&operator=(T*q){p=q;return*this;}bool IsValid()const{return p;}T*operator->()const{return p;}};

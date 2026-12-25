@@ -131,5 +131,19 @@ struct FPlayerCoat
         Skirt->MarkRefreshTransformDirty();Skirt->RefreshBoneTransforms();Skirt->MarkRenderDynamicDataDirty();
         Micros+=((FPlatformTime::Seconds()-Start)*1.e6-Micros)*.05;
     }
+    // The supplied coat is drawn in parts by several garments, all under the slot OL_Sable. Those parts give way to this coat, which
+    // holds them all. Pass only the garments that are worn in the same view: the first-person arms keep theirs.
+    void Dress(const TArray<USkinnedMeshComponent*>& Garments,bool On)
+    {
+        if(!Skirt.IsValid())return;
+        for(auto* Piece:Garments)
+        {
+            if(!Piece)continue;
+            const auto Slots=Piece->GetMaterialSlotNames();
+            for(int32 I=0;I<Slots.Num();++I)if(Slots[I].ToString().StartsWith(TEXT("OL_Sable")))
+                for(int32 Lod=0;Lod<Piece->GetNumLODs();++Lod)Piece->ShowMaterialSection(I,0,!On,Lod);
+        }
+        Show(On);
+    }
     void Show(bool On){if(Skirt.IsValid()){Skirt->SetVisibility(On);Skirt->SetCastShadow(On);}}
 };
