@@ -40,23 +40,24 @@ eye and arms move about 15 % less in each: the eye goes up and down 2.2 cm, abou
 Built and filmed in Unreal on 25 December: with .0065, .76 m a step; in the film the street moves 1.9 times a second.
 The change to .805 m is not filmed.
 
-**The run** (`Running`). Each fist goes round a loop: up on the outside, across at the top, down on the inside. It lingers at the ends. The
-wrist trails the forearm and falls over at the top; the hand rolls; the fingers ease on the way down and squeeze at the footfall, which also
-jolts both arms. The left swings a little further than the right, and strides differ by up to 13 %. A fist with a blade
-swings four fifths as far and is jolted harder. The run builds up over four tenths of a second. The eye moves 1.7 cm.
+**The run** (`Running`). Rebuilt on 25 December 2026 from captured runners, see the last section. Each arm is a pendulum: the hand goes back
+and forth over one low arc, thumb up, fist drawn in, elbow bent, and comes up into the lower corner of the picture in turn with the other.
+It lingers at the ends. The hand with the blade swings four fifths as far and is jolted harder, and the blade lies back along the forearm.
+The run builds up over four tenths of a second. The eye moves 1.7 cm.
 
-**The seed** (`FSeed`). 1.6 s as before:
+**The seed** (`FSeed`). Rebuilt on 25 December 2026, see the last section. It lasts 2.3 s, which was 1.6 s:
 
 | s | left hand | right hand | eye |
 |---|---|---|---|
-| 0 to .1 | dips and draws in | starts to open | |
-| .1 to .5 | rises and turns; opens from the little finger to the index; comes up a little too far | comes in, wrist first, index still bent | goes to the seed |
-| .5 to .8 | leans to meet the finger | crosses the palm above the seed without a stop, index out | |
-| .88 to 1.08 | gives, palm and fingers | presses and turns a little about the fingertip | nods |
-| 1.08 to 1.6 | springs up, closes over the seed from the little finger, then draws it in | lets go upwards, hand loose | returns |
+| 0 to .3 | comes up half on its side, loosely closed round the seed | starts out, wrist first | goes to the seed |
+| .3 to .7 | rolls open from the little finger to the index | turns over on the way; thumb and index open to two thirds of their reach | |
+| .7 to .98 | gives a little as it is touched | comes down on the seed from above the palm, slowly; thumb there first, then the index; holds before it lifts | nods |
+| .98 to 1.7 | springs up, loosens, half closes and goes | lifts the seed in an arc and turns its flat side to the eye; thumb and index rub it once | comes up with it |
+| 1.7 to 2.3 | out of the picture | takes the seed away, down to the right | |
 
-The clip now gives only the fingers' pose at the touch (`FSeed::Key`). The right hand's place is worked out from the left palm, so the
-finger stays on the seed whatever the palm does. The seed appears and disappears inside the closed hand.
+The clip gives only the seed's size (`FSeed::Key`). Every finger joint has whole poses of its own (`FSeed::Whole`), so the empty fist and the clip leave
+nothing in them. The right hand's place is worked out from the left palm until it lifts, and the seed hangs on the bones (`FViewArms::Carry`): in
+the left palm, then between the right hand's fingers.
 
 **Between motions** (`FGlide`). Into and out of a run and a seed nothing is cross-faded: the hand keeps the speed it had, less the new
 motion's own, and both the distance and the speed die away on the least-jerk curve in 0.3 to 0.46 s. Other actions still cross over in
@@ -98,3 +99,65 @@ still leaving. Since then the palm closes a little later and the fist goes out o
 on 25 December.
 
 These numbers show smoothness, not looks. Looks were judged from frames and films.
+
+## The second study of the run, 25 December 2026
+
+dyl: "study some running running animations for first person and get them implemented".
+
+**Measured.** Six people running at 2.7 to 4.2 m/s in the CMU motion capture database (subjects 2, 9, 35, 104, 127 and 128).
+
+- The wrist travels 25 to 52 cm forwards and back over a low arc, 17 to 18 cm either way in the first harmonic. It rises 3.6 to 6.4 cm twice in a stride,
+  lowest in the middle, and 2.5 to 4 cm once. So a swing over one arc, not a loop: our first version was an ellipse with the back of the hand up.
+- The forearm swings by some 70 degrees. The elbow is tightest in front, 41 to 72 degrees between the bones, with the fist 20 to 30 degrees in towards the middle.
+- One stride differs from the next by 12 to 13 %, left from right by up to 25 %.
+- The hands stay 28 to 60 cm under the eyes. A real runner looking ahead doesn't see them.
+
+**Read.** At a sprint the shoulder goes 34 degrees forwards and 76 back (Lusby and Atwater 1983). The arms follow the trunk like weights on springs
+(Pontzer and others 2009). DICE put motion capture on the head for Mirror's Edge and dropped it, because the arms were hardly in the picture; every clip
+was then worked over by hand and the camera kept as still as it would go. On Destiny the camera shifts but doesn't turn, and the middle of the picture stays clear.
+
+**So** the arc is that of a runner (127_06: 4.2 m/s, 185 steps a minute; ours is 186), lifted and shortened until its front half is in the picture.
+The shoulders stay where the torso has them, and that decides the rest: a forearm swinging as far as a runner's would break the wrist
+(2.8 times its limit in the first try), so it stands at 48 degrees and swings by 4.
+
+| In a run, preview in Blender | Now |
+|---|---|
+| Left hand in the picture | 64 % of the time |
+| Right hand, with the blade and without | 65 %, 54 % |
+| Neither hand | never |
+| Highest point of a hand's middle knuckle, from the bottom of the picture | .59 |
+| Wrist, against its limit | 1.03 at most |
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. No capture is in this repository.
+
+## The study of taking an item, 25 December 2026
+
+dyl, on a picture of the finger pressing the seed: "i dont like this item selection animation. it looks very robotic."
+
+**What was robotic.** One stiff finger pointed at a thing in a flat palm, pressed it like a button, and left. All fingers of a hand turned by one number,
+both hands stopped at the same moment, and nothing was taken.
+
+**Read.**
+
+- The hand moves fastest at some 41 % of the way, and thumb and index are furthest apart at some 60 %. Towards small things the last part is slower
+  (Smeets and Brenner 1999, "A new view on grasping"). The fingers begin to close at about three quarters of the time (Jeannerod 1984).
+- Thumb and index each go to their own place on the thing, on their own path; the opening between them follows from that (Smeets, van der Kooij and Brenner 2019).
+- First-person animators say the same from the other side: overlap, so that no two parts start or stop together; an arc for every path; a hand that is never
+  quite still; and the thing itself shown plainly, near the middle, for long enough to read (Duffin, GDC 2013, and others).
+
+**So** the seed is taken. The pinch was fitted on the hand's own skin by `Tools/fit_pinch.py`: the pads of thumb and index at the seed's rim, the middle finger
+behind it, ring and little finger following. The left fingers open wider while the right hand is among them.
+
+| Preview in Blender | |
+|---|---|
+| Fastest, left and right hand | 63 and 88 cm/s |
+| Fastest joint | 267 degrees a second |
+| Seed between palm and fingers while both have it | in one place within .4 cm |
+| Deepest that one hand goes into the other | .32 cm for a tenth of a second, .14 cm from .90 s, clear from 1.0 s |
+
+**The item is hidden for .40 s while it is taken**, behind the hand that takes it; .50 s in the first version. A search over the way the hand comes, its lean
+about the line between the pads, the place on the palm or the fingers and how far the left fingers bend found no grip at the rim that hides less than two
+thirds of it. Grips that show it pinch its flat sides or put one hand into the other. So it is lifted sooner and turned to the eye faster instead.
+
+**Known.** The wrists would have to turn further than they can (1.6 times the limit) while the left hand is at the lower edge of the picture. Built and
+filmed in Unreal on 25 December 2026 (caab553): the hands are as in the preview. The seed's own dark brown is hard to tell from skin in the shade.

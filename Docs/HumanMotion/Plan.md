@@ -158,7 +158,41 @@ direction by key: his body spins round at up to 542 degrees a second and is thro
 turns 119 degrees in a whole second while walking on. The path must keep answering the key at once, so the body and the
 boots have to come round after it.
 
-Next, in this order: the lean from that formula; the body turning more slowly than the path; the face leading, then shoulders, then hips.
+**His body now comes round after the path** (`Source/Torrid/BodyTurn.h`, the default, `-LegacyTurn` for the old way; `Tools/test_body_turn.py`). Only while he
+walks or runs freely; standing or going backwards he turns as before, and so he must with a gun out (the third-person branch adds that test). In a curve his hips lead the path by 2.3, 4.3, 6.9
+and 10.7 degrees at 22, 40, 65 and 100 deg/s, his shoulders by up to 2.5 more, and he leans by the formula above, 8 degrees at most. By key he is 90% round
+in 0.22, 0.37, 0.50 and 0.60 s for 45, 90, 135 and 180 degrees, at 233 to 384 deg/s instead of 249 to 2120. That is still quicker than any person
+measured, because the path itself turns at once and his legs must not trail it. On his real bones the boot that flew at 21 m/s at 180 degrees
+now moves at 5.5, as in a straight walk, and the legs cross by 2.5 cm at most there instead of 14. The cost: in a fast curve with the mouse
+(100 deg/s) his feet cross by 8 cm, where before they stayed 2 cm clear, though the boots keep 8 cm apart. The worst hip jolt over all key turns
+goes from 1.5 to 1.9 cm a frame squared. At a run the legs change little. Not yet built in Unreal; the coat, the straps and the guns have to be seen with it.
+
+**Boots kept apart** (`SettleSteps.h`, always on). The first film in Unreal showed one boot going into the other in a U-turn by key. A boot in the air now goes
+round the other one, 12 cm to its own side and a little higher, and stays where it lands. In 16 U-turns outside Unreal boots came closer than 9 cm (centre line to
+centre line) in 67 frames; with this alone in 40, with the slower body too in 6, and never closer than 6 cm. The shins did so in 31 frames, now in none.
+Straight walks, stops and kerbs are unchanged.
+
+Next: the film in Unreal, then his run.
+
+## Running
+CMU has no steady, straight run above 4.2 m/s, and dyl kept the game's 5.96. `on_body_run.py` therefore starts from the fastest usable one,
+127_06: 4.17 m/s at 185 steps a minute, which is the 186 the first-person view already uses. The timing stays, the stride becomes 384.5 cm (the old
+clip: 308 cm, 232 steps a minute), and what changes is what must: less time on the ground (0.15 s instead of about 0.21), more in the air, and hips
+that rise and fall as gravity asks. **Assumed, not measured:** that a standing foot is passed over by 1.1 leg lengths, and that his feet land 3 cm
+further ahead. Trunk and arms are the runner's own, straightened by 10 degrees, because he was still gaining speed and leaned 28; 60% of the
+difference between his left and right is evened out.
+
+| through the game's own files, outside Unreal | old run | new run |
+|---|---|---|
+| hips rise and fall | 10.9 cm | 5.7 |
+| worst hip jolt, cm a frame squared | 3.19 | 0.55 |
+| worst while going from run to walk, and in a stop | 3.2 | 1.2 |
+| elbows bend | 61 to 83 degrees | 74 to 138 (seven captured strides of five people: 63 to 139) |
+| thigh swings back | 19 degrees | 43 (people, at 3.4 to 4.2 m/s: 18 to 37) |
+
+Boots stay within 0.9 cm of the floor's surface. On the back swing his elbows and wrists go 6 and 10 cm further out than the runner's, because
+his hands went into the coat. In Unreal, filmed 25 December 2026: hip jolt 0.55 against 3.2, as outside it. It is the default; `-LegacyRun` keeps the
+old run. `Tools/ImportHumanWalk.ps1` makes the clip, and the stride of 384.5 cm is set with it in `PlayerRigger.inl`.
 
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This

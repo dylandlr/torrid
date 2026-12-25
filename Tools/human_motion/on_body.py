@@ -106,6 +106,10 @@ def clip(t,crowd,rig,mps,old='A_Rigger_Walk'):
     P,info=walker.like(crowd,t,mps,loops=1,body=booted(rig));K=len(P);far=info['stride'];phase=np.arange(K)/K
     D,_=bones(P,info,rig);P,moved=settle(P,D,rig,info['release'])
     whole=np.concatenate([P+[0,0,far*i] for i in range(4)])
+    G,q=fit(P,info,rig,far,old);return G,far*100,whole,dict(boots_and_hips_moved_cm=moved,**q)
+def fit(P,info,rig,far,old):
+    """joints of one stride onto his bones, in step with a present clip"""
+    K=len(P);phase=np.arange(K)/K
     names=list(rig['names']);par=dict(zip(names,rig['parents']));rest=rig['rest'];was=rig[old][:-1]@np.linalg.inv(rest)
     Q=P-phase[:,None,None]*[0,0,far];mid=.5*(Q[:,J['hip_L'],2]+Q[:,J['hip_R'],2]).mean();Q=Q-[0,0,mid]
     # each foot furthest ahead at the same phase as in the present clip
@@ -128,7 +132,7 @@ def clip(t,crowd,rig,mps,old='A_Rigger_Walk'):
         at[b]=np.zeros((K,3))+head[n] if not q else (pel if b=='pelvis' else at[q]+np.einsum('tij,j->ti',D[q],head[n]-head[names.index(q)]))
         G[:,n,:3,:3]=D[b]@rest[n,:3,:3];G[:,n,:3,3]=at[b]
     G=np.concatenate([G,G[:1]]);miss={j:float(np.linalg.norm(at[b+s]-Q[:,J[j+'_'+S]]@C.T*100,axis=1).max()) for S,s in REAL.items() for j,b in(('hip','thigh'),('knee','shin'),('ankle','foot'),('ball','toe'),('shoulder','upper'),('elbow','lower'),('wrist','hand'))}
-    return G,far*100,whole,dict(frames=K,boots_and_hips_moved_cm=moved,shift=shift,apart=float(abs(d[0]-d[1])),miss=max(miss.values()),worst=max(miss,key=miss.get))
+    return G,dict(frames=K,shift=shift,apart=float(abs(d[0]-d[1])),miss=max(miss.values()),worst=max(miss,key=miss.get))
 
 if __name__=='__main__':
     rig=np.load(sys.argv[1]);who=int(sys.argv[3]) if len(sys.argv)>3 else 43;mps=float(sys.argv[4]) if len(sys.argv)>4 else 1.5
