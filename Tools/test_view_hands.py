@@ -107,8 +107,8 @@ static void Tendons()
 static void Flow()
 {
     const auto Gap=[](const FPlace& A,const FPlace& B){return std::sqrt((A.P[0]-B.P[0])*(A.P[0]-B.P[0])+(A.P[1]-B.P[1])*(A.P[1]-B.P[1])+(A.P[2]-B.P[2])*(A.P[2]-B.P[2]));};
-    // The step: .76 m and two a second in the game's walk, near 1.9 m in its run, as people do.
-    CHECK(StepLength(0)==.45&&std::fabs(StepLength(1.5)-Stride)<.001&&std::fabs(1.5/StepLength(1.5)-1.96)<.02&&StepLength(5.96)>1.85&&StepLength(5.96)<2);
+    // The step: .8 m and nearly two a second in the game's walk, near 1.9 m in its run, as people do.
+    CHECK(StepLength(0)==.45&&std::fabs(StepLength(1.5)-Stride)<.001&&std::fabs(1.5/StepLength(1.5)-1.86)<.02&&StepLength(5.96)>1.85&&StepLength(5.96)<2);
     for(double V=0;V<8;V+=.1)CHECK(StepLength(V+.1)>=StepLength(V)&&StepLength(V+.1)-StepLength(V)<.05);
     // The arms go round loops, in turn, never quite the same way twice, and each comes back to its own side.
     double Same=0,Wide=0;
