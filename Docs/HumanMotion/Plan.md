@@ -69,14 +69,27 @@ All were weak calls: 57 to 62% sure on ours and the real one, and one judge rank
 not yet equal. Oakum's present walk was turned down each time for its pace, about 180 steps a minute in a walking pose.
 Two judges said our rear foot leaves the ground early. It was measured: ball, toe and raised toe let go at 57, 63 and 70% of
 the stride, and at 57, 64 and 70% in the same person's own capture. It is that person's habit, not a fault. Two also found our
-left and right steps too alike. Still open. Three judges are few, and stills hide timing.
+left and right steps too alike, and that was true: evener at the thigh than nine captured people in ten. See below. Three judges are few, and stills hide timing.
 
 ## Decided: the walking speed
 dyl chose on 25 December 2026: Oakum walks at about 1.5 m/s and runs as before (5.96 m/s). He walked at 2.23 m/s, and people
 prefer to run from about 2 m/s, so no human walk fitted. His present walk clip is made for 1.54 m/s, so it no longer has to be
 played 45% too fast even before the new walk replaces it. The number is in `BoroughVisit.inl`. Not changed with it:
 - the camera test (`BoroughCameraTest.inl`) and the performance runs still move at 2.23 m/s, so that their timings compare;
-- the step sound still comes every 1.36 m, about every other step. The third-person branch ties it to real footfalls.
+- the step sound still comes every 1.36 m, about every other step. The third-person branch ties it to real footfalls, and the
+  first-person branch (PR 26) has its steps retuned for 1.5 m/s. That one and this one belong together.
+
+## On Oakum's real body
+`on_body.py` puts the captured walk that all three judges took for real (person 43, moved from 1.36 to 1.5 m/s) on his 64
+bones. One stride, 161 cm, 64 frames, because the game plays one stride by the distance walked and shares its phase with the
+sprint. Hands, fingers and coat flaps keep the present clip's turns. It is a separate action; the present clip stays.
+- The loop is the average of two strides in a row by the same person. Alone, one was evener than anyone captured and the other
+  more lopsided than nine people in ten, and a loop repeats that at every step.
+- Boots: at most 0.2 cm off the ground while standing, 1.4 cm clear in mid-swing, sliding 1.4 and 3.8 cm a stride
+  (present clip: 1.2 and 1.3). The right boot's slide is still to be lowered.
+- The leg was pinned at full stretch before the heel landed, and the knee then gave 10 degrees in one frame. The hips now drop
+  up to 1.7 cm there, as people's do.
+- Not seen in Unreal yet.
 
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This

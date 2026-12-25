@@ -16,6 +16,11 @@ and stay out of git.
 | `exam.py` | the final test, taken once, on people nothing was tuned on. Results: `exam_1_result.json` (failed), `exam_2_result.json`, and the same people again after the solver was repaired, `exam_2_after_fix.json` |
 | `dryhand.py` | the Dryhands' geared walk, from the game's own `WinderGait.h`; checked by `Tools/test_winder_gait.py` |
 | `film.py` | films any of these on one plain figure (needs Blender's `bpy`) |
+| `rig_dump.py` | reads Oakum's rest pose, boots and present clips out of his Blender file (not in git) |
+| `on_body.py` | one captured stride on his real bones, as a loop the game can play: boots settled on the ground, hips lowered where a leg would be too short |
+| `sole_check.py` | does the real boot stand, clear the ground and not slide |
+| `write_action.py` | writes the clip as a Blender action, with its `Stride.txt`, and reads it back |
+| `film_body.py` | films a clip on his real body |
 | `split_book.py` | writes `Docs/HumanMotion/Book.md` into the skill's chapters |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
