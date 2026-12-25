@@ -1,8 +1,11 @@
 # Put Vesper into /Game/Workshop/Vesper. Copy the packed folder to Saved\Vesper first. Needs the `unreal` claim.
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
-$content=Get-Item -LiteralPath (Join-Path $root 'Content') -Force
-if($content.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Content is a link to another checkout. Nothing was written.'}
+foreach($part in 'Content','Content\Workshop','Content\Workshop\Vesper'){
+    $folder=Get-Item -LiteralPath (Join-Path $root $part) -Force -ErrorAction SilentlyContinue
+    if(!$folder -and $part -eq 'Content'){throw 'Content is missing.'}
+    if($folder -and $folder.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "$part is a link to another checkout. Nothing was written."}
+}
 if(!(Test-Path -LiteralPath "$root\Saved\Vesper\facts.json")){throw 'Saved\Vesper\facts.json is missing. Copy the packed folder there first.'}
 $ue=if($env:UE_ROOT){$env:UE_ROOT}else{'C:\Program Files\Epic Games\UE_5.9'}
 $exe=Join-Path $ue 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
