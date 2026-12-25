@@ -10,11 +10,13 @@ Needs Nacre, Hand-R.glb, numpy, scipy and Pillow. Run with Blender 5.3 or the bp
     blender -b --factory-startup --disable-autoexec --python-exit-code 5 --python Tools/thenar_fit.py
 """
 from pathlib import Path
-import bpy,numpy as np,json,hashlib
+import bpy,numpy as np,json,hashlib,sys
 from PIL import Image
 from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
 R=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(R/'Tools'))
+from wrist_shape import fuller
 base=R/'Art/References/HandR';src=R/'Art/Rill/Nacre/Hands.blend';out=R/'Art/Rill/Thenar'
 assert not out.exists(),f'{out} already exists. Move it aside, then run this again.'
 DEPTH=.86                       # source hand to game hand, across the bone
@@ -103,6 +105,7 @@ bent=np.flatnonzero((dy<FOLD[1])&(share>0));B=W.copy();B[bent,arm]=held[bent];B[
 cost=np.array([5 if j==arm else 3 if b.startswith('thumb') else 1 for j,b in enumerate(group)])
 for i in bent[(B[bent]>0).sum(1)>4]:                             # a fifth bone: the hand takes over the share that shows least, at times twist_02's (0.026 at most)
     k=[j for j in np.flatnonzero(B[i]) if j!=palm];k=k[(B[i]*cost)[k].argmin()];B[i,palm]+=B[i,k];B[i,k]=0
+fit=fuller(fit)                                                  # a man's wrist: girth and depth, see wrist_shape.py
 shift=np.linalg.norm(fit-v,axis=1);print('FIT max shift cm',shift.max().round(3),flush=True)
 
 out.mkdir(exist_ok=False,parents=True)

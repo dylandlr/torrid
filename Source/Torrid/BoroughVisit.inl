@@ -167,10 +167,35 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
 #if !UE_BUILD_SHIPPING
     RiggerGrounded=false;
 #endif
-    double Bob=Prefs[3]?0:.019*FMath::Sin(R.Paces*2.*PI);
+    static const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
+    double Bob=OldView&&!Prefs[3]?.019*FMath::Sin(R.Paces*2.*PI):0.;
     // In world space the upper floors are instanced at the same reference.
     At=Anchor+Z(R.Floor<0?R.Here-R.Shift:R.In,1.64+Bob+(R.Floor<0?R.Ground:0.))*100.;
-    Angle=R.Look; Fov=78+4*Prefs[1];
+    Angle=R.Look; Fov=OldView?78+4*Prefs[1]:ViewHands::WorldFov(Prefs[1]);
+    ViewHands::FEye Stride;
+    if(!OldView)
+    {
+        ViewHands::FWalk Now;
+        Now.Dt=GetWorld()->GetDeltaSeconds();
+        Now.Pitch=R.Look.Pitch;Now.Yaw=R.Look.Yaw;
+        const V Pace=R.CamMove.GetRotated(-R.Look.Yaw);
+        Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=R.Walk;Now.Ground=R.Ground;
+        Now.Still=Prefs[3]!=0;
+        // The same map that stops the player tells each hand how near the wall is, along two lines on its own side.
+        const bool Inside=R.Floor>=0;
+        const V Stand=Inside?R.In:R.Here;
+        const double Far=.29+ViewHands::BladeReach+ViewHands::Lead(Now.Ahead);
+        for(int32 Hand=0;Hand<2;++Hand)for(const double Off:{12.,42.})
+        {
+            const V Way=V(FRotator(0.,R.Look.Yaw+(Hand?Off:-Off),0.).Vector());
+            double Clear=0.,Shut=.07;
+            while(Shut<Far&&R.Allowed(Stand+Way*Shut,Inside)){Clear=Shut;Shut+=.07;}
+            if(Shut>=Far)continue;
+            for(int32 Pass=0;Pass<4;++Pass){const double Mid=.5*(Clear+Shut);(R.Allowed(Stand+Way*Mid,Inside)?Clear:Shut)=Mid;}
+            Now.Room[Hand]=FMath::Min(Now.Room[Hand],Clear);
+        }
+        Stride=ViewHands::Player().Step(Now);
+    }
     if(R.InspectKind>=0){R.BenchView(At,Angle,Fov);Eye->SetFieldOfView(Fov);return;}
     if(R.Watch)if(auto* Insect=R.NearestCicada())
     {
@@ -283,6 +308,22 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         }
     }
 #endif
+    // The stride moves only the player's own eye: not the third-person camera, the tram or a study lens.
+    bool Own=!OldView&&!R.Cab&&Fov==ViewHands::WorldFov(Prefs[1]);
+#if !UE_BUILD_SHIPPING
+    Own=Own&&!RiggerView;
+#endif
+    if(Own)
+    {
+        const Z Side=FRotator(0.,R.Look.Yaw,0.).RotateVector(Z(0.,1.,0.));
+        At+=Side*Stride.Right+Z(0.,0.,Stride.Up);
+        // With a gun up, the picture must stay on the line of fire.
+        if(!Bell.Active)
+        {
+            Angle.Pitch+=Stride.Pitch;Angle.Yaw+=Stride.Yaw;Angle.Roll+=Stride.Roll;
+            Fov+=Stride.Fov;
+        }
+    }
     if(R.Cab && R.Floor<0)
     {
         const auto Dir=R.Look.Vector();
@@ -561,9 +602,11 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
         R.Step(R.CamMove*Dt);
     }
-    // A walk's step grows with the square root of the pace: .805 m at 1.5 m/s, half the walking clip's stride. The run keeps its 1.36 m.
+    static const bool OldSteps=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
+    // The eye and the arms count the footsteps, so the sound falls as the foot lands. The old view counts its own: a walk's step grows with
+    // the square root of the pace, .805 m at 1.5 m/s, half the walking clip's stride, and the run keeps its 1.36 m.
     R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
-    if(FMath::FloorToInt(R.Paces)!=Before && !R.Tread(R.CamMove.Size()>3.))Sound->Cue(TEXT("Step"));
+    if((OldSteps?FMath::FloorToInt(R.Paces)!=Before:ViewHands::Player().Footfall()) && !R.Tread(R.CamMove.Size()>3.))Sound->Cue(TEXT("Step"));
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
     return true;
 }

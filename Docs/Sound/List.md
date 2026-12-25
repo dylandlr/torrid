@@ -13,7 +13,7 @@ Which one is good is for a person to say: nobody had listened to them when they 
 | Rain score | The Measure of Rain | Kept. |
 | Player's step on city streets: 1 cue for every floor | Made from code | Replaced by a sole for the floor, a coat, and now and then a buckle or leather. |
 | `Lift`: one cue for doors, rides, lifts and buying | Made from code | Replaced by separate door, shop bell, lift, tram and coin sounds in Greater Vey. |
-| City air in Greater Vey | None | Seven of the fourteen places, two layers under them, and sixteen far sounds. |
+| City air in Greater Vey | None | Seven of the fourteen places, one low layer under them, and sixteen far sounds. |
 | Citizens' steps by outfit, bells, trials, wards, works | Made from code, 106 files | Kept. Dryhands get their own step. |
 
 ## The new bank
