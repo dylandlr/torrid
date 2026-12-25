@@ -12,7 +12,7 @@
 namespace ViewHands
 {
     constexpr double Pi=3.14159265358979323846;
-    constexpr double Stride=1.36;  // m walked for each footstep of a walk. StepLength in ViewFlow.h has the run's
+    constexpr double Stride=.765;  // m for each footstep at 1.5 m/s, until the first real one. StepLength in ViewFlow.h has every speed's
     constexpr double HandFov=70.;  // degrees across. The hands keep it whatever the player sets for the city
     constexpr double HandScale=.35; // drawn smaller and nearer, so that the hands stay out of walls. NearClipPlane in DefaultEngine.ini is 10 cm times this
     inline double Clamp(double A,double Lo,double Hi){return A<Lo?Lo:A>Hi?Hi:A;}
@@ -449,7 +449,7 @@ namespace ViewHands
             if(Dt<1e-6)return Eye;
             Clock+=Dt;
             TurnRate=Cut?0:Clamp(Swing/Dt,-420,420);NodRate=Cut?0:Clamp(Tip/Dt,-300,300);Climb=Cut?0:Clamp(Rise/Dt,-4,4);
-            Go=Clamp(Pace.Step(Ease(Speed,.15,1.6),9,.95,Dt),0,1);
+            Go=Clamp(Pace.Step(Ease(Speed,.15,1.4),9,.95,Dt),0,1);
             Rush=Clamp(Sprinting.Step(Ease(Speed,3.2,5.2),8,.95,Dt),0,1);
             Turn.Step(-Clamp(TurnRate*.026,-5.5,5.5),15,.62,Dt);
             Nod.Step(-Clamp(NodRate*.022,-4,4),15,.62,Dt);
@@ -477,11 +477,11 @@ namespace ViewHands
             // The eye is lowest as the foot lands, on the step sound, and passes over each foot in turn.
             // A run shows in the hands: the eye itself moves little more than in a walk.
             const double Foot=2*Pi*Steps;
-            Eye.Up=-Mix(1.3,1.7,Rush)*Go*std::cos(Foot)-.55*Drop.X;
-            Eye.Right=Mix(.8,1.,Rush)*Go*std::sin(Foot*.5);
-            Eye.Pitch=-Mix(.10,.2,Rush)*Go*std::cos(Foot-.6)-.28*Push.X+1.5*Kick.X;
-            Eye.Yaw=.12*Go*std::sin(Foot*.5-.5);
-            Eye.Roll=Mix(.12,.38,Rush)*Go*std::sin(Foot*.5)+.24*Lean.X+1.6*Roll.X;
+            Eye.Up=-Mix(1.1,1.7,Rush)*Go*std::cos(Foot)-.55*Drop.X;
+            Eye.Right=Mix(.7,1.,Rush)*Go*std::sin(Foot*.5);
+            Eye.Pitch=-Mix(.085,.2,Rush)*Go*std::cos(Foot-.6)-.28*Push.X+1.5*Kick.X;
+            Eye.Yaw=Mix(.10,.12,Rush)*Go*std::sin(Foot*.5-.5);
+            Eye.Roll=Mix(.10,.38,Rush)*Go*std::sin(Foot*.5)+.24*Lean.X+1.6*Roll.X;
             Eye.Fov=4*Rush+3*Kick.X;
             // The head goes to the seed a little before the finger, and nods as it presses.
             if(Action==Seed)Eye.Pitch-=1.4*Smooth(Age,.05,.6)*(1-Smooth(Age,FSeed::Free+.05,1.6))+.35*FSeed::Press(Age);
@@ -514,10 +514,10 @@ namespace ViewHands
                 const double Breath=Idle.Breath(Right?.07:0)-.35,Foot=2*Pi*Steps,Arm=(Right?1:-1)*Go*(1-Rush)*std::sin(Foot*.5-.4);
                 const double Even=1+.3*(1-Rush)*Drift(Steps*.6,Right?8:9),Late=Right?.9:.65;
                 A.Yaw=Turn.X;A.Pitch=Nod.X;A.Roll=.55*Lean.X-.5*Turn.X;
-                A.X=-.35*Push.X-.35*Go-.8*Kick.X+.25*Breath+.8*Even*Arm;
-                A.Pitch+=.55*Breath+.9*Even*Arm;A.Roll+=.8*Even*Go*(1-Rush)*std::sin(Foot*.5-.9);
-                A.Y=-.28*Lean.X+Mix(.7,.8,Rush)*Even*Go*std::sin(Foot*.5-.7);
-                A.Z=.55*Drop.X+Mix(.6,.7,Rush)*Even*Go*std::cos(Foot-Late)+.4*(1-.6*Go)*Breath;
+                A.X=-.35*Push.X-.35*Go-.8*Kick.X+.25*Breath+.7*Even*Arm;
+                A.Pitch+=.55*Breath+.75*Even*Arm;A.Roll+=.7*Even*Go*(1-Rush)*std::sin(Foot*.5-.9);
+                A.Y=-.28*Lean.X+Mix(.6,.8,Rush)*Even*Go*std::sin(Foot*.5-.7);
+                A.Z=.55*Drop.X+Mix(.5,.7,Rush)*Even*Go*std::cos(Foot-Late)+.4*(1-.6*Go)*Breath;
             }
             // Looking down at the street or up at the roofs draws the arms in, so that no shoulder shows.
             const double Down=Ease(-In.Pitch,38,80),High=Ease(In.Pitch,35,80);

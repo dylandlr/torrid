@@ -52,12 +52,14 @@ namespace ViewHands
     // Up from A to B and down again by C.
     inline double Swell(double T,double A,double B,double C){return Smooth(T,A,B)*(1-Smooth(T,B,C));}
 
-    // Metres for each footstep. A walk keeps the one its sound was made for. A run lengthens its step instead of hurrying it:
+    // Metres for each footstep. In a walk people keep the length of a step in proportion to how often they take one, .0065 m for each
+    // step a minute (Int J Rehabil Res 34:265, 2011; Sekiya and others 1996; Murakami and Otaka 2017): .76 m and 118 a minute at 1.5 m/s.
+    // From 3 m/s it is a run, which lengthens the step instead of hurrying it:
     // people take 2 x (75.01 + 3.006 v) steps a minute at v m/s (van Oeveren and others 2019, 256 runners, up to 4.7 m/s; beyond that extended).
     inline double StepLength(double Speed)
     {
-        const double Run=60*Speed/(150.02+6.012*Speed);
-        return Run>1.36?Run:1.36;
+        const double Walk=std::sqrt(.0065*60*Speed),Run=60*Speed/(150.02+6.012*Speed);
+        return std::fmax(.45,std::fmax(Walk,Run));
     }
 
     // Carries a hand over from one motion to the next. What it is off by at the change, and how much faster it goes than the new motion
