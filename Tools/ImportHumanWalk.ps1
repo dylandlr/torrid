@@ -1,4 +1,5 @@
-# Import Oakum's human walk into Plugins/OakumClockHelmet. .\Tools\ImportHumanWalk.ps1 -Fbx C:\...\A_Rigger_Walk_Human.fbx
+# Import Oakum's human walk, or his weight-shifting stand, into Plugins/OakumClockHelmet.
+# .\Tools\ImportHumanWalk.ps1 -Fbx C:\...\A_Rigger_Walk_Human.fbx (or A_Rigger_Stand_Shift.fbx)
 # Needs the `unreal` claim and no other Unreal of ours running. Writes one new clip and changes nothing else.
 param([Parameter(Mandatory)][string]$Fbx)
 $ErrorActionPreference='Stop'
