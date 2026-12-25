@@ -357,7 +357,7 @@ He asked if he could be put down under his own name, and told us what it was. Cr
 
 **B.** The shoulders. Made short so it can't reach A. The first ones could. There's one in our cupboard, with saw marks.
 
-**C.** The drawer in the chest, where the paper roll goes. Everything it does makes a hole. That's how it learns.
+**C.** The plate. The drawer behind it is where the paper roll goes. Everything it does makes a hole. That's how it learns.
 
 **D.** The coat. Somebody's old one. It keeps the salt out. Go through the pockets. People put things in there for a person and then lose their nerve.
 
