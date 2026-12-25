@@ -96,3 +96,23 @@
 {"id": "s3_d_four_street", "request_id": "01a2aa80-4009-72d0-ae8e-1b3f500ce19a", "cost": -0.0027702690000000058, "state": "done", "usage": {"input_tokens": 380, "output_text_tokens": 4197, "output_image_tokens": 1120, "cost": 0.077229731}}
 {"id": "s3_d_four_machine", "request_id": "01a2aa80-b98c-71a1-a492-7b315fa1f2f5", "cost": 0.08, "state": "submitted"}
 {"id": "s3_d_four_machine", "request_id": "01a2aa80-b98c-71a1-a492-7b315fa1f2f5", "cost": 0.0015918149999999964, "state": "done", "usage": {"input_tokens": 392, "output_text_tokens": 4689, "output_image_tokens": 1120, "cost": 0.081591815}}
+{"id": "s4_mono_face", "request_id": "01a2aa84-6736-7063-9296-98f75a8edad7", "cost": 0.08, "state": "submitted"}
+{"id": "s4_mono_face", "request_id": "01a2aa84-6736-7063-9296-98f75a8edad7", "cost": -0.022479048, "state": "done", "usage": {"input_tokens": 316, "output_text_tokens": 1976, "output_image_tokens": 1120, "cost": 0.057520952}}
+{"id": "s4_mono_ref_face", "request_id": "01a2aa84-c28b-7e70-95a5-697b09bead10", "cost": 0.08, "state": "submitted"}
+{"id": "s4_mono_ref_face", "request_id": "01a2aa84-c28b-7e70-95a5-697b09bead10", "cost": -0.021936942, "state": "done", "usage": {"input_tokens": 2634, "output_text_tokens": 1574, "output_image_tokens": 1120, "cost": 0.058063058}}
+{"id": "s4_mono_machine", "request_id": "01a2aa85-108e-7bd1-b1c2-a3ab85204b40", "cost": 0.08, "state": "submitted"}
+{"id": "s4_mono_machine", "request_id": "01a2aa85-108e-7bd1-b1c2-a3ab85204b40", "cost": -0.001695597000000007, "state": "done", "usage": {"input_tokens": 329, "output_text_tokens": 4329, "output_image_tokens": 1120, "cost": 0.078304403}}
+{"id": "s4_mono_ref_machine", "request_id": "01a2aa85-9565-7ca1-a009-415595ba5006", "cost": 0.08, "state": "submitted"}
+{"id": "s4_mono_ref_machine", "request_id": "01a2aa85-9565-7ca1-a009-415595ba5006", "cost": -0.009579456, "state": "done", "usage": {"input_tokens": 2647, "output_text_tokens": 2972, "output_image_tokens": 1120, "cost": 0.070420544}}
+{"id": "s4_mono_ref_street", "request_id": "01a2aa86-19e2-75a2-a120-b4688b2f8c41", "cost": 0.08, "state": "submitted"}
+{"id": "s4_mono_ref_street", "request_id": "01a2aa86-19e2-75a2-a120-b4688b2f8c41", "cost": -0.016609613999999995, "state": "done", "usage": {"input_tokens": 2633, "output_text_tokens": 2178, "output_image_tokens": 1120, "cost": 0.063390386}}
+{"id": "s4_wax_face", "request_id": "01a2aa86-8322-7580-a022-d308fc68dfd2", "cost": 0.08, "state": "submitted"}
+{"id": "s4_wax_face", "request_id": "01a2aa86-8322-7580-a022-d308fc68dfd2", "cost": -0.007797605999999999, "state": "done", "usage": {"input_tokens": 366, "output_text_tokens": 3630, "output_image_tokens": 1120, "cost": 0.072202394}}
+{"id": "s4_wax_ref_face", "request_id": "01a2aa87-159c-7621-bfca-787f2f3df6a9", "cost": 0.08, "state": "submitted"}
+{"id": "s4_wax_ref_face", "request_id": "01a2aa87-159c-7621-bfca-787f2f3df6a9", "cost": -0.029965902000000003, "state": "done", "usage": {"input_tokens": 2684, "output_text_tokens": 654, "output_image_tokens": 1120, "cost": 0.050034098}}
+{"id": "s4_wax_machine", "request_id": "01a2aa87-564a-70a0-a0e7-c48b0a5e2e16", "cost": 0.08, "state": "submitted"}
+{"id": "s4_wax_machine", "request_id": "01a2aa87-564a-70a0-a0e7-c48b0a5e2e16", "cost": -0.018512265, "state": "done", "usage": {"input_tokens": 379, "output_text_tokens": 2413, "output_image_tokens": 1120, "cost": 0.061487735}}
+{"id": "s4_wax_ref_machine", "request_id": "01a2aa87-be07-7ae0-b00d-1e55d3bdfe6d", "cost": 0.08, "state": "submitted"}
+{"id": "s4_wax_ref_machine", "request_id": "01a2aa87-be07-7ae0-b00d-1e55d3bdfe6d", "cost": -0.005556197999999998, "state": "done", "usage": {"input_tokens": 2697, "output_text_tokens": 3418, "output_image_tokens": 1120, "cost": 0.074443802}}
+{"id": "s4_wax_ref_street", "request_id": "01a2aa88-b030-7b43-8183-8110a3fda39d", "cost": 0.08, "state": "submitted"}
+{"id": "s4_wax_ref_street", "request_id": "01a2aa88-b030-7b43-8183-8110a3fda39d", "cost": -0.016097910000000007, "state": "done", "usage": {"input_tokens": 2683, "output_text_tokens": 2226, "output_image_tokens": 1120, "cost": 0.06390209}}
