@@ -87,7 +87,9 @@ part-used pistol reloads, and a ring that reads on a tan wall. 8 cicadas fell to
 
 Main itself (c9deaab with this branch, e1cbe86) was built the same evening, no errors: the Ninth Bell's own test passes, and its picture has the drop
 in the middle and no old cross.
+With the pull request that adds a street film with the display on (817b410), the same code was filmed in the street: the drawn blade has its pale mark under
+the dot, and a prompt swaps it for the ring. On a cream sign the ring is at its weakest; its dark edge keeps it readable at 720 lines.
 
 ## Not checked
 
-The mark for the drawn blade in the street. A shot fired at the roost, and a cicada shot off its near side. The slash key by hand, frame cost, and the feel in play. A critic judged stills in four rounds; its order was The Last Drop, Still Water, Mended.
+A shot fired at the roost, and a cicada shot off its near side. The slash key by hand, frame cost, and the feel in play. A critic judged stills in four rounds; its order was The Last Drop, Still Water, Mended.
