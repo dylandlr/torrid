@@ -55,7 +55,8 @@ extern "C"{FSettleSteps* make(){return new FSettleSteps;}void drop(FSettleSteps*
 void reset(FSettleSteps* s,const double* stand,double x,double y,double yaw){for(int i=0;i<2;++i)s->Stand[i]={stand[3*i],stand[3*i+1],stand[3*i+2]};s->Reset({x,y,0},yaw);}
 void begin(FSettleSteps* s,double dt,const double* to,const double* was,double yaw,double length,int loose,int back,double* o){s->Begin(dt,{to[0],to[1],0},yaw,length,loose,back,{was[0],was[1],0});
  o[0]=s->Phase;o[1]=s->Speed;o[2]=s->Body.X;o[3]=s->Body.Y;}
-void feet(FSettleSteps* s,double dt,const double* w,double* o){FSettleSteps::V p[2]={{w[0],w[1],w[2]},{w[3],w[4],w[5]}};s->Feet(dt,p);for(int i=0;i<2;++i){auto& f=s->Foot[i];double* q=o+5*i;q[0]=f.Ball.X;q[1]=f.Ball.Y;q[2]=f.Ball.Z;q[3]=f.Yaw;q[4]=f.Down;}}}'''
+void feet(FSettleSteps* s,double dt,const double* w,double* o){FSettleSteps::V p[2]={{w[0],w[1],w[2]},{w[3],w[4],w[5]}};s->Feet(dt,p);for(int i=0;i<2;++i){auto& f=s->Foot[i];double* q=o+6*i;q[0]=f.Ball.X;q[1]=f.Ball.Y;q[2]=f.Ball.Z;q[3]=f.Yaw;q[4]=f.Down;q[5]=f.Fell;}}
+void held(FSettleSteps* s,int on){s->Held=on;}}'''
 def library():
     """the game's own SettleSteps.h, compiled for this test"""
     import ctypes,hashlib,subprocess,tempfile
@@ -63,7 +64,8 @@ def library():
     src=Path(__file__).resolve().parents[2]/'Source/Torrid';out=Path(tempfile.gettempdir())/('settle_%s.so'%hashlib.sha1((SHIM+(src/'SettleSteps.h').read_text()).encode()).hexdigest()[:12])
     if not out.exists():
         part=out.with_suffix('.%d.tmp'%__import__('os').getpid());subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra','-Werror','-shared','-fPIC','-I',str(src),'-x','c++','-','-o',str(part)],input=SHIM.encode(),check=True);part.replace(out)
-    L=ctypes.CDLL(str(out));L.make.restype=ctypes.c_void_p;d=ctypes.c_double;p=ctypes.c_void_p;L.reset.argtypes=[p,p,d,d,d];L.begin.argtypes=[p,d,p,p,d,d,ctypes.c_int,ctypes.c_int,p];L.feet.argtypes=[p,d,p,p];L.drop.argtypes=[p];return L
+    L=ctypes.CDLL(str(out));L.make.restype=ctypes.c_void_p;d=ctypes.c_double;p=ctypes.c_void_p;L.reset.argtypes=[p,p,d,d,d];L.begin.argtypes=[p,d,p,p,d,d,ctypes.c_int,ctypes.c_int,p];L.feet.argtypes=[p,d,p,p];L.drop.argtypes=[p];L.held.argtypes=[p,ctypes.c_int];return L
+HELD=0
 class Steps:
     """SettleSteps.h, driven the way the game would"""
     L=None
@@ -73,10 +75,10 @@ class Steps:
     def __del__(s):s.L.drop(s.me)
     def step(s,t,x,v,yaw,go,dt=None):
         dt=dt or DT;p=lambda a:a.ctypes.data
-        if s.was is None:s.L.reset(s.me,p(s.stand),0.,x,yaw);s.was=np.array([0.,x])
-        o=np.zeros(4);q=np.zeros(10);to=np.array([0.,x]);s.L.begin(s.me,dt,p(to),p(s.was),yaw,LENGTH,0,0,p(o));s.was=to;s.phase,v,_,s.x=o
+        if s.was is None:s.L.reset(s.me,p(s.stand),0.,x,yaw);s.was=np.array([0.,x]);s.L.held(s.me,HELD)
+        o=np.zeros(4);q=np.zeros(12);to=np.array([0.,x]);s.L.begin(s.me,dt,p(to),p(s.was),yaw,LENGTH,0,0,p(o));s.was=to;s.phase,v,_,s.x=o
         s.move+=(smoothstep(4,132,v)-s.move)*min(1,15*dt);F=s.body.legs(s.phase,t,s.move);w=np.ascontiguousarray([turn(yaw,F[i,0])+[0,s.x,0] for i in(0,1)]);s.L.feet(s.me,dt,p(w),p(q))
-        return F,[(q[5*i:5*i+3].copy(),q[5*i+3],bool(q[5*i+4])) for i in(0,1)]
+        return F,[(q[6*i:6*i+3].copy(),q[6*i+3],bool(q[6*i+4])) for i in(0,1)]
 HEEL=np.array([np.hypot(12,7)*np.array([0,-np.cos(a),np.sin(a)]) for a in np.arctan2(7,12)+np.radians(np.arange(0,56,5))])
 def short(ball,ankle,hip,yaw,leg):
     """how far the leg fails to reach once the heel has come up over the ball as far as a foot allows, 55 degrees"""
