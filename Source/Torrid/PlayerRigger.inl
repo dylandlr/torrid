@@ -167,6 +167,10 @@ struct FRigger
     // He sets off, stops and turns with real steps (SettleSteps.h). Seen from outside only. The default; -LegacySteps keeps the old way.
     FSettleSteps Settle;
     bool Stepping=false,Stepped=false;
+    // His body comes round after his path as people's do (BodyTurn.h). The default since dyl passed the film; -LegacyTurn turns him at once.
+    FBodyTurn Turning;
+    bool Rounding=false;double TwistLoad=0.;
+    const bool WantTurn=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTurn"));
     const bool WantSteps=!FParse::Param(FCommandLine::Get(),TEXT("LegacySteps"));
     int Frame=-80;
 #include "PaceMeter.inl"
@@ -283,6 +287,27 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
         return true;
     }
+    // Oakum's run from a captured person's, for the game's 5.96 m/s. The default since dyl passed the film from the game;
+    // -LegacyRun keeps the old one. Clip and stride change together, or his boots would slide. Tools/ImportHumanWalk.ps1 makes this clip too.
+    bool ReadRun(USkeletalMesh* Mesh)
+    {
+        const TCHAR* Human=TEXT("/OakumClockHelmet/Walk/A_Rigger_Run_Human");
+        if(!FParse::Param(FCommandLine::Get(),TEXT("LegacyRun"))&&PlayerEdition()==TEXT("OakumLeather"))
+        {
+            FTake Clip;
+            if(FPackageName::DoesPackageExist(Human)&&Clip.Read(Mesh,TEXT("Run_Human"),true,Human))
+            {
+                Loc[2]=MoveTemp(Clip);
+                RunLength=384.5; // cm in one stride (both feet), from OakumRunStride.txt
+                UE_LOG(LogTemp,Display,TEXT("RIGGER RUN human, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
+                return true;
+            }
+            UE_LOG(LogTemp,Error,TEXT("RIGGER RUN human clip missing or unreadable, keeping the old run"));
+        }
+        if(!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        UE_LOG(LogTemp,Display,TEXT("RIGGER RUN old, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
+        return true;
+    }
     // Oakum shifting his weight from leg to leg, 14 s long, with the feet where the old stand has them. The default since
     // dyl passed the film from the game. -LegacyStand keeps the old one. Tools/ImportHumanWalk.ps1 makes this clip too.
     bool ReadStand(USkeletalMesh* Mesh)
@@ -311,7 +336,7 @@ struct FRigger
         if(!FFileHelper::LoadFileToStringArray(Lines,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Stride.txt"))))||Lines.Num()!=2)return false;
         WalkLength=FCString::Atod(*Lines[0]);RunLength=FCString::Atod(*Lines[1]);
         if(WalkLength<85.||RunLength<=WalkLength)return false;
-        if(!ReadStand(Mesh)||!ReadWalk(Mesh)||!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
+        if(!ReadStand(Mesh)||!ReadWalk(Mesh)||!ReadRun(Mesh))return false;
         auto* Base=NewObject<UPoseableMeshComponent>(P);
         Legs=Base;Base->SetSkinnedAssetAndUpdate(Mesh);
         Base->SetCollisionEnabled(ECollisionEnabled::NoCollision);Base->SetCastShadow(false);
@@ -600,11 +625,16 @@ struct FRigger
         if(Livery)
         {
             const double Ease=1.-FMath::Exp(-9.*Dt);
-            const double Bank=FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading,Target)*.53,-8.,8.)*Move;
+            const double Bank=(Rounding?Turning.Lean(Speed):FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading,Target)*.53,-8.,8.))*Move;
+            TwistLoad=Rebase?0.:FMath::Lerp(TwistLoad,Rounding?Turning.Shoulders()*Move:0.,Ease);
             TurnLoad=Rebase?0.:FMath::Lerp(TurnLoad,Bank,Ease);
             PitchLoad=Rebase?0.:FMath::Lerp(PitchLoad,FMath::Clamp((Speed-CurrentSpeed)*.055,-4.,6.),Ease);
         }
-        Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));
+        // Only along his own path: standing and going backwards he turns at once. The third-person view must add !ThirdPerson::Armed(P):
+        // with a gun out its Target can be his path too, as long as he aims within 48 degrees of it.
+        Rounding=WantTurn&&Tailored&&Full&&!Rebase&&!Reverse&&Speed>9.&&FMath::Abs(FMath::FindDeltaAngleDegrees(Target,D.Rotation().Yaw))<.01;
+        if(Rounding)Heading+=Turning.Step(Dt,Heading,Target);
+        else{Turning.Rest();Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));}
         // Settle holds the boots; the body and all that hangs on it follow Base, which trails the game's position by up to 17 cm.
         Stepping=WantSteps&&Tailored&&Full;
         FVector Base=P->RiggerOrigin;
@@ -723,16 +753,16 @@ struct FRigger
                     if(CueAge>=Duration){CueAge=-1.;CueWeight=0.;}
                 }
                 const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
-                auto Bank=[&](FName Bone,double Gain)
+                auto Bank=[&](FName Bone,double Gain,double Twist)
                 {
                     int32 Index=Ref.FindBoneIndex(Bone);
                     if(Index<0)return;
                     const int Parent=Ref.GetParentIndex(Index);
                     const FQuat ToBody=Parent<0?FQuat::Identity:FPlayerGround::Component(Poses,Ref,Parent).GetRotation();
-                    const FQuat Tilt=FQuat(FVector::RightVector,FMath::DegreesToRadians(-TurnLoad*Gain))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-PitchLoad*Gain));
+                    const FQuat Tilt=FQuat(FVector::RightVector,FMath::DegreesToRadians(-TurnLoad*Gain))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-PitchLoad*Gain))*FQuat(FVector::UpVector,FMath::DegreesToRadians(TwistLoad*Twist));
                     Poses[Index].SetRotation((ToBody.Inverse()*Tilt*ToBody*Poses[Index].GetRotation()).GetNormalized());
                 };
-                Bank(TEXT("spine"),.68);Bank(TEXT("chest"),.32);Bank(TEXT("neck"),-.52);
+                Bank(TEXT("spine"),.68,.5);Bank(TEXT("chest"),.32,.5);Bank(TEXT("neck"),-.52,-1.);
             }
             Expression.Accents(Legs.Get(),Dt);
             Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase,Stepping?&Settle:nullptr);
