@@ -85,8 +85,8 @@ bones. One stride, 161 cm, 64 frames, because the game plays one stride by the d
 sprint. Hands, fingers and coat flaps keep the present clip's turns. It is a separate action; the present clip stays.
 - The loop is the average of two strides in a row by the same person. Alone, one was evener than anyone captured and the other
   more lopsided than nine people in ten, and a loop repeats that at every step.
-- Boots: at most 0.2 cm off the ground while standing, 1.4 cm clear in mid-swing, sliding 1.4 and 3.8 cm a stride
-  (present clip: 1.2 and 1.3). The right boot's slide is still to be lowered.
+- Boots: at most 0.2 cm off the ground while standing and 1.4 cm clear in mid-swing. They do not slide while flat. What
+  `sole_check.py` counts, 1.4 and 3.8 cm a stride, is the toe rolling off (present clip: 1.2 and 1.3).
 - The leg was pinned at full stretch before the heel landed, and the knee then gave 10 degrees in one frame. The hips now drop
   up to 1.7 cm there, as people's do.
 - Not seen in Unreal yet.
