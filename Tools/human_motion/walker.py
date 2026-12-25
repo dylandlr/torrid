@@ -104,7 +104,7 @@ class Crowd:
         self.people=m
         def main(e,k):
             u,s,vt=np.linalg.svd(e,full_matrices=False);return vt[:k]*(s[:k]/np.sqrt(len(e)))[:,None]
-        many=[p for p in data if (who==p).sum()>3];Y=np.array(Y)
+        many=[p for p in data if (who==p).sum()>3];Y=np.array(Y);self.sides=np.array([Y[who==p].mean(0) for p in data]);self.names=list(data)
         each=lambda Z:np.concatenate([(Z[who==p]-Z[who==p].mean(0))/np.sqrt((who==p).sum()/20) for p in many])
         self.wobble=main(each(r),16);self.uneven=main(np.array([Y[who==p].mean(0) for p in many]),17);self.limp=main(each(Y),12)
         # each person counts once, whatever number of strides they gave
@@ -135,7 +135,7 @@ def bend(p):
     """least-jerk 0 to 1, and the two curves that carry a start and an end velocity"""
     p=np.clip(p,0,1);return p**3*(10+p*(-15+6*p)),p*(1-p)**3*(1+3*p),-(1-p)*p**3*(1+3*(1-p))
 
-DEFAULT=dict(stance=0.,width=1.,length=1.,lift=0.,knee=0.,crouch=.004,elbow=0.,arm_out=0.,heel=1.,push=1.,
+DEFAULT=dict(stance=0.,width=1.,length=1.,lift=0.,knee=0.,crouch=.001,elbow=0.,arm_out=0.,heel=1.,push=1.,
              wobble=0.,uneven=0.,step=0.,tempo=0.,steady=.45,calm=0.,upright=1.,soft=0.,crisp=0.,height=0.,give=.5)
 PART=.48         # thigh as a part of the leg in the captures. A foot lands where it would on those legs, whatever this body's own split
 LATE=.035        # measure.py finds toe-off this much of a stride after the sole has let go
@@ -197,8 +197,8 @@ def embody(trunk,limb,hips,n,M_,release,half,far,body=OAKUM,o=DEFAULT,prints=Non
         return np.where(down,g,g[:,[e]]+(nx[:,[0]]-g[:,[e]])*s0+v0[:,None]*Ls*s1+v1[:,None]*Ls*s2)
     for f,sg in ((0,1),(1,-1)):
         m=np.array([sg,1,1.]);r=f*(n//2)
-        own=lambda x:np.roll(x,-r,0).reshape((M_,n)+x.shape[1:])            # from this foot's own strike
-        back=lambda x:np.roll(x.reshape((T,)+x.shape[2:]),r,0)
+        own=lambda x,r=r:np.roll(x,-r,0).reshape((M_,n)+x.shape[1:])            # from this foot's own strike; r is bound here, since the name is used again below
+        back=lambda x,r=r:np.roll(x.reshape((T,)+x.shape[2:]),r,0)
         hip=np.einsum('tij,j->ti',turn['pelvis'],body.hip*m-body.pelvis)
         d_th=direction(c('thigh',f),c('thigh_out',f)*sg);d_sh=direction(c('shank',f)-o['knee'],c('shank_out',f)*sg)
         free=hip+body.leg*(PART*d_th+(1-PART)*d_sh)         # where the capture's leg would put the ankle, from the hips
@@ -272,8 +272,9 @@ def embody(trunk,limb,hips,n,M_,release,half,far,body=OAKUM,o=DEFAULT,prints=Non
     return P,dict(frames=T,release=release,turn=turn,parts=out,down=[L['down'] for L in legs])
 
 SWAP=[J[n[:-1]+dict(L='R',R='L').get(n[-1],'')] if n[-2:] in('_L','_R') else J[n] for n in capture.JOINTS]
-def replay(P,R,ss,body=OAKUM,loops=3):
-    """A real person's own steps, as captured, on this body: the longest unbroken run of clean strides, closed into a loop."""
+def take(P,R,ss):
+    """A real person's own steps as channels, frame by frame: the longest unbroken run of clean strides, closed into a loop.
+    Lengths are in legs."""
     runs=[]
     for side in 'LR':
         for s in sorted([s for s in ss if s['side']==side],key=lambda s:s['start']):
@@ -285,7 +286,7 @@ def replay(P,R,ss,body=OAKUM,loops=3):
     at=[run[0]['start']]
     for s in run:
         m=[h for h in hit if s['start']<h<s['end']];at+=[m[0] if m else s['start']+s['scalars']['step_ratio']*(s['end']-s['start']),s['end']]
-    leg=np.median([s['leg'] for s in run]);k=body.leg/leg;M_=len(run);n=max(24,2*int(round(np.mean([s['end']-s['start'] for s in run])/2)))
+    leg=np.median([s['leg'] for s in run]);k=1/leg;M_=len(run);n=max(24,2*int(round(np.mean([s['end']-s['start'] for s in run])/2)))
     P=smooth(P,10.);R=smooth(R.reshape(len(R),-1),10.).reshape(R.shape)
     clock=np.interp(np.arange(M_*n+1)/(n/2),np.arange(len(at)),at);lo=np.minimum(np.floor(clock).astype(int),len(P)-2);f=clock-lo
     hip=.5*(P[:,J['hip_L']]+P[:,J['hip_R']]);z=(hip[at[-1]]-hip[at[0]])*[1,0,1];far=np.linalg.norm(z);z/=far;F=np.stack([np.cross([0,1,0],z),[0,1,0],z])
@@ -310,17 +311,42 @@ def replay(P,R,ss,body=OAKUM,loops=3):
     for q in (trunk,*limb):q-=(q[:,[-1]]-q[:,[0]])*ramp
     for q in(0,1):h[:,q]-=(h[-1,q]-h[0,q])*ramp
     far=h[-1,2]-h[0,2]
-    stance=np.median([s['scalars']['stance'] for s in run]);half=.5*np.median([s['scalars']['width'] for s in run])*body.leg
-    Q,info=embody(trunk[:,:-1],[q[:,:-1] for q in limb],h[:-1],n,M_,float(np.clip(stance-LATE,.5,.74)),half,far,body)
-    time=clock-clock[0];even=np.arange(int(time[-1]))*time[-1]/int(time[-1]);j=np.interp(even,time,np.arange(T+1))
+    mid=lambda q:float(np.median([s['scalars'][q] for s in run]))
+    return dict(trunk=trunk[:,:-1],limb=[q[:,:-1] for q in limb],hips=h[:-1],far=far,n=n,strides=M_,clock=clock-clock[0],stance=mid('stance'),half=.5*mid('width'),
+        froude=far*leg/((clock[-1]-clock[0])/FPS)/np.sqrt(G*leg))
+def perform(t,body=OAKUM,loops=3,o=DEFAULT,seconds=None):
+    """a take, on this body. seconds: how long the whole run lasts, if not as long as it did"""
+    n,M_=t['n'],t['strides'];T=n*M_;far=t['far']*body.leg
+    Q,info=embody(t['trunk'],t['limb'],t['hips']*body.leg,n,M_,float(np.clip(t['stance']-LATE+o['stance'],.5,.74)),t['half']*o['width']*body.leg,far,body,o)
+    time=t['clock']*(1 if seconds is None else seconds*FPS/t['clock'][-1]);even=np.arange(int(time[-1]))*time[-1]/int(time[-1]);j=np.interp(even,time,np.arange(T+1))
     Q=np.concatenate([Q,Q[:1]+[0,0,far]]);lo=np.minimum(j.astype(int),T-1);f=(j-lo)[:,None,None];Q=Q[lo]*(1-f)+Q[lo+1]*f
-    info.update(strides=M_,at=j,mps=far/(time[-1]/FPS));return np.concatenate([Q+[0,0,far*i] for i in range(loops)]),info
+    info.update(strides=M_,at=j,mps=far/(time[-1]/FPS),down=[np.tile(d[lo],loops) for d in info['down']]);return np.concatenate([Q+[0,0,far*i] for i in range(loops)]),info
+def replay(P,R,ss,body=OAKUM,loops=3):return perform(take(P,R,ss),body,loops)
+
+def like(crowd,t,mps,push=None,lean=None,body=OAKUM,gain=None,add=None,how=None,loops=3,fade=0.):
+    """A new walk that keeps every small thing one real person did: a take, moved to another speed the way people change with
+    speed, and pushed towards other habits. push: shared habits, lean: lopsided ones, both as in Crowd.
+    fade: how fast the push dies out in the quicker parts of a stride, above the hips. Two people's quick parts don't line up, so adding them only shakes."""
+    o={**DEFAULT,**(how or {})};fr=mps/np.sqrt(G*body.leg)
+    x=((basis(fr)-basis(t['froude']))@crowd.coef)[0]
+    Q,num=crowd.split(x);B,more=crowd.split(0*x if push is None else push);W=0*Q if lean is None else crowd.split(lean)[0]
+    k=np.exp(-fade*np.maximum(0,np.arange(H+1)-1));top=np.array([c not in LEGS for c in NAMES])[:,None];k=np.where(top,k,1);Q=Q+B*k;W=W*k;num={a:num[a]+more[a] for a in num}
+    n,M_=t['n'],t['strides'];ph=np.arange(n)/n;c=lambda F,d=0:np.tile(curve(F,ph+d),M_)
+    trunk=t['trunk']+c(Q)+c(W);limb=[t['limb'][0]+c(Q)+c(W),t['limb'][1]+c(Q,.5)-c(W,.5)]
+    for ch,g in(gain or {}).items():
+        for q in(trunk,*limb):a=q[K[ch]];a[:]=a.mean()+(a-a.mean())*g
+    for ch,a in(add or {}).items():
+        for q in(trunk,*limb):q[K[ch]]+=a
+    hips=t['hips']+np.stack([(c(Q)+c(W))[K['side']],c(Q)[K['rise']],c(Q)[K['surge']]],1)
+    was=t['far']/M_;now=max(.5*was,(was+num['length'])*o['length']);hips[:,2]+=np.arange(n*M_)/n*(now-was)
+    v=dict(t,trunk=trunk,limb=limb,hips=hips,far=now*M_,stance=t['stance']+num['stance'],half=max(.01,t['half']+.5*num['width']))
+    P,i=perform(v,body,loops,o,seconds=now*M_*body.leg/mps);i['stride']=now*body.leg;return P,i
 
 def slide(P,info,body=OAKUM):
     """Metres of sole travel per stride while pressed to the ground: ankle, against the rolling sole's own answer, at mid-stance."""
     got=[]
     for S,d in zip('LR',info['down']):
         a=P[:,J['ball_'+S]];v=np.linalg.norm(np.diff(a[:,[0,2]],axis=0),axis=1)*FPS;h=a[:,1]
-        still=d[1:]&d[:-1]&(h[1:]<body.ball[1]+.004)
+        still=d[1:]&d[:-1]&(h[1:]<h[d].min()+.004)                  # its own lowest: some people stand with the ball a little up
         got.append(v[still].mean() if still.any() else 9)
     return float(max(got))
