@@ -18,6 +18,7 @@ and stay out of git.
 | `film.py` | films any of these on one plain figure (needs Blender's `bpy`) |
 | `rig_dump.py` | reads Oakum's rest pose, boots and present clips out of his Blender file (not in git) |
 | `on_body.py` | one captured stride on his real bones, as a loop the game can play: boots settled on the ground, hips lowered where a leg would be too short |
+| `on_body_stand.py` | a captured person waiting, on his real bones: his feet and posture stay, the person's weight shifts, sway, head and arms are added |
 | `sole_check.py` | does the real boot stand, clear the ground and not slide |
 | `write_action.py` | writes the clip as a Blender action, with its `Stride.txt`, and reads it back |
 | `film_body.py` | films a clip on his real body |

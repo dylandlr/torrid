@@ -107,6 +107,10 @@ Measured with `still.py`. The takes are ordinary people waiting, and walks that 
 The game loops the standing clip by time, so a longer clip needs no code. Setting off and stopping are blends between clips,
 so a real first and last step does need code, in files that belong to Oakum's own branch.
 
+**Standing, made** (`on_body_stand.py`, seen in Blender only). Two loops, feet still to the hundredth of a centimetre, no jolt at the join:
+calm, 6.8 s, hips move 4 cm (CMU 82_08), and shifting weight, 14 s, hips move 14 cm (CMU 77_02). Nodding opens his collar, so nods
+and tilts are held to about 4 degrees; a sliver of throat still shows when he looks to his left.
+
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This
 branch adds tools, documents and motion data only. Changes to those files come after their owners agree.
