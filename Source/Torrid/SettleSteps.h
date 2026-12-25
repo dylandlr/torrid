@@ -18,7 +18,7 @@ struct FSettleSteps
     static constexpr double Close=11.,Wait=.12,Far=50.;     // once he has stood still so long, s, no boot stays farther off than this
     static constexpr double Over=12.;              // he may come to rest so far ahead of the game's position, over the boot in front
     static constexpr double Place=.36,Rise=5.;     // one placing step: seconds, height
-    static constexpr double Slack=14.,Catch=.2;     // a planted boot farther than this from where the walk wants it, cm, is brought there in so many seconds
+    static constexpr double Slack=14.,Catch=.2,Heard=.3;     // a planted boot farther than this from where the walk wants it, cm, is brought there in so many seconds; until this phase it makes a sound of its own
     static constexpr double Beside=12.,Boot=26.,Aside=24.;     // a boot in the air passes the other this far to its own side, cm; how long a boot is; the most it goes round
     static constexpr double Trail=9.,Most=17.;     // the body closes on the game's position at this rate, 1/s; at most so far behind
     static constexpr double Ease=13.;              // the game's speed closes on the wanted speed at this rate (BoroughVisit.inl)
@@ -36,7 +36,7 @@ struct FSettleSteps
     struct FFoot
     {
         V Ball;double Yaw=0.;bool Down=true;       // the answer: where the ball goes, how the boot is turned, whether it bears weight
-        bool Fell=false;                           // true for the one frame in which it comes down: the step sound belongs here
+        bool Fell=false;                           // true for the one frame in which its step sound belongs
         double Last=0.;                            // its phase a frame ago
         EFly Fly=Ground;
         V From,Pace,To;                            // Walking: From is the gap to the walk that is closed on the way
@@ -179,7 +179,7 @@ struct FSettleSteps
             {
                 F.Since+=Dt;const double P=Clamp(F.Since/Catch),K=1.-Smooth(P);
                 F.Ball=W+F.From*K;F.Ball.Z+=Rise*Hump(P);F.Yaw=Yaw+F.YawFrom*K;F.Down=P>=1.;
-                if(F.Down){F.Fly=Ground;F.Fell=true;LastFoot=I;}
+                if(F.Down){F.Fly=Ground;F.Fell=T<Heard;LastFoot=I;}     // later than that the other boot lands almost with it: one sound
             }
             else if(F.Fly==Placing)
             {

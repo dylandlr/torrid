@@ -16,8 +16,7 @@ struct FBodyTurn
         if(!Live){Live=true;Last=Target;}
         const double Now=std::clamp(Near(Target-Last)/Dt,-Sharp,Sharp);Last=Target;
         Path+=(Now-Path)*(1.-std::exp(-4.*Dt));
-        double Left=Near(Target+Path*(1./Quick+Hips)-Heading);
-        if(std::fabs(Left)>150.&&Left*Rate<0.&&std::fabs(Rate)>30.)Left+=Rate>0.?360.:-360.;     // half round: keep to the side he began on
+        const double Left=Near(Target+Path*(1./Quick+Hips)-Heading);
         const double Cap=Most*std::max(1.,std::fabs(Left)/90.);
         Rate+=(std::clamp(Left*Quick,-Cap,Cap)-Rate)*(1.-std::exp(-Ease*Dt));
         return Rate*Dt;

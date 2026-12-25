@@ -37,4 +37,7 @@ if __name__=='__main__':
                         assert abs(abs(near(H[-1,0]))-a)<.3 and abs(h[-1])<181,(a,h[-1])
                         assert late<.75 and over<11 and h.min()>-1 and np.abs(H[:,1]).max()<420,(a,rate,late,over,h.min())
                         if rate==60 and s==1 and not jitter:print(f'{a:6.0f} | {late:14.2f} | {over:18.1f} | {np.abs(H[:,1]).max():.0f}')
+        # At a run: right, back, ahead and right again within a second. He may not spin round on the spot to get there.
+        for rate in(30,60,144):
+            P=path(lambda t:270 if t<1 else 180 if t<1.333 else 0 if t<1.867 else 270,4.5,rate,596);h=np.unwrap(turn(P)[:,0],period=360);assert abs(h[-1]-h[0])<30 and np.ptp(h)<300,(rate,h[-1]-h[0],np.ptp(h))
     print('PASS')
