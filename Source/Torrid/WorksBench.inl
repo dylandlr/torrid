@@ -54,8 +54,8 @@
                 UE_LOG(LogTemp,Error,TEXT("VEY movement read failed %d"),J.Kind);
             }
         }
-        // -StepMachineTextures: begin a little before the machine loads and bring its maps in step by step.
-        static const bool Step=FParse::Param(FCommandLine::Get(),TEXT("StepMachineTextures"));
+        // Begin a little before the machine loads and bring its maps in step by step. -NoStepMachineTextures: all at once when it loads.
+        static const bool Step=!FParse::Param(FCommandLine::Get(),TEXT("NoStepMachineTextures")) && !FParse::Param(FCommandLine::Get(),TEXT("NoMachineTextures"));
         if(Step && !Bench && (Close || (J.Position-(Floor<0?Here:In)).Size()<24.))StepMaps(J);
         HoldDetail[J.Kind]-=Dt;
         if(Close && T.Links.Num() && (!T.Detailed || HoldDetail[J.Kind]<=0.))
