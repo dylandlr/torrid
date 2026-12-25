@@ -109,6 +109,22 @@ int main()
     Check(Up[0]<Up[2]+6.&&Up[1]>Up[0]+4.,"facing about at once throws the hem little further than walking: cm further out",Up[0]-Up[2]);
     printf("      (felt in full it would be %.1f)\n",Up[1]-Up[2]);
 
+    // A thigh kicks up under the skirt as fast as in his run. How high does the hem sail?
+    double High[2]={};
+    for(int Way=0;Way<2;++Way)
+    {
+        C->Load(CAGE.c_str());C->Set.Loft=Way?Settings().Loft:0.;Stride(P,0,0);C->Reset(P);
+        for(int k=1;k<150;++k)
+        {
+            Stride(P,0,0);const double t=std::fmin(1.,std::fmax(0.,(k-60)/6.)),a=1.1*t*(k<66?1.:std::fmax(0.,1.-(k-66)/12.));
+            for(int b:{3,5}){P[b].Q={std::sin(a/2),0,0,std::cos(a/2)};P[b].T=V3(9,0,92)-P[b].Q.Turn(V3(9,0,92));}
+            C->Advance(P,1./60,{});if(k>60)for(int i=0;i<Around;++i)High[Way]=std::fmax(High[Way],C->X[(Down-1)*Around+i].z-P[0].T.z-55.);
+        }
+    }
+    C->Set=Settings();
+    printf("      (without resistance to rising: %.1f)\n",High[0]);
+    Check(High[1]<High[0]-3.&&High[1]>2.,"thrown up, the hem swings but doesn't sail: cm up",High[1]);
+
     // A hand pressed against the side of the coat.
     double In[2]={};
     for(int Hands=0;Hands<2;++Hands){C->Load(CAGE.c_str());Stride(P,0,0);C->Reset(P);

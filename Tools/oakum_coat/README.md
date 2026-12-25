@@ -8,6 +8,8 @@ a skirt that is glued to the legs.
 | `Source/Torrid/OakumCoatCloth.h` | The solver. Plain C++, no engine types, so tests and film tools run the same code as the game. |
 | `Source/Torrid/PlayerCoat.inl` | The adapter: poses in, bones out. Off unless the game starts with `-CoatCloth`. |
 | `Tools/oakum_coat/test_cloth.cpp` | Checks both on a made-up skirt, with a stub of the engine's math (`engine_stub.h`). |
+| `Source/Torrid/OakumFolds.h` | Trousers and upper coat: picks fold shapes (morph weights) from his pose with a small taught network. No engine types. Not used by the game yet. |
+| `Tools/oakum_coat/test_folds.cpp` | Checks it on a made-up network; with a real garment file also against the Python that taught it. |
 
 Run the checks:
 

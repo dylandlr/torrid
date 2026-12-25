@@ -79,6 +79,7 @@ struct Settings
     double Hold=1.5e-5;        // pull toward the waist's own skin where Hold is under 1
     double Damp=9.;            // 1/s, relative movement between neighbours
     double Drag=.25;           // 1/s, movement against the wearer
+    double Loft=40.;           // 1/s, against rising further once thrown well above where it hangs: a panel lifts the air over it too
     double Whirl=2.6;          // rad/s, fastest turn of the hips the cloth feels; what goes beyond carries it along
     double Lurch=900.;         // cm/s2, the same for a change of speed along the ground
     double Friction=.35;
@@ -363,7 +364,11 @@ private:
             const V3 Rel=Wind-V[i];const double vn=Dot(Rel,Now_[i].C);
             const double F=.5*1.2e-3*1.2*16.*Set.Air*std::fabs(vn)*vn;
             const V3 Carry=(To[Pelvis].At(Rest[i])-From[Pelvis].At(Rest[i]))*(1./h);
-            V[i]=Carry+(V[i]-Carry)*Ease;
+            V3 Own=(V[i]-Carry)*Ease;
+            // A running thigh kicks the tail with 5 m/s. Left to itself it would sail up to his elbow.
+            const double High=(X[i].z-To[Pelvis].At(Rest[i]).z-6.)*(1./16.);
+            if(High>0.&&Own.z>0.)Own.z*=std::exp(-Set.Loft*(High<1.?High:1.)*h);
+            V[i]=Carry+Own;
             V[i]+=(Now_[i].C*(F*Inv[i])+V3(0,0,-Set.Gravity))*h;
             X[i]+=V[i]*h;
         }
