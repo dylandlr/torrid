@@ -1,5 +1,6 @@
 // Opt-in movement and contact study. No saved progress or story events.
 #include "Tide.h"
+#include "SettleSteps.h"
 #include "Misc/PackageName.h"
 #include "GroomComponent.h"
 #include "GroomAsset.h"
@@ -41,7 +42,6 @@ bool TorridThroughLoupe(const ATidePawn* P);
 void TorridFrameArcade(ATidePawn* P,int T);
 void TorridCheckSites(ATidePawn* P,int N);
 void TorridReviewProp(ATidePawn* P,int N);
-#include "SettleSteps.h"
 namespace VeyHands
 {
 #include "HandProps.inl"
