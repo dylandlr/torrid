@@ -30,6 +30,9 @@
     enum{StoryWalk,StoryPull,StoryCarry,StoryWaitPull,StoryWaitCarry,StoryStand,StoryPorterClips};
     TStrongObjectPtr<UAnimSequence> PorterClip[StoryPorterClips];
     bool PorterHuman=false;
+    // The clip she plays. PlayAnimation leaves AnimationData.AnimToPlay as it was, so asking that would start the clip
+    // again on every frame and hold her in its first pose.
+    const UAnimSequence* PorterPlays=nullptr;
     double PorterStopped=0.;
     bool LoadPorterClips(const USkeletalMesh* Body)
     {
@@ -59,8 +62,9 @@
         if(!Walks && Now-PorterStopped<.15){C->SetPlayRate(0.f);return;}
         const int Chosen=Walks?(Pulls?StoryPull:Carries?StoryCarry:StoryWalk):(Pulls?StoryWaitPull:Carries?StoryWaitCarry:StoryStand);
         auto* Want=PorterClip[Chosen].Get();
-        if(C->AnimationData.AnimToPlay!=Want)
+        if(PorterPlays!=Want)
         {
+            PorterPlays=Want;
             C->PlayAnimation(Want,true);
             // At the counter she shows Orso the block soon after she has come to a stop: the gesture begins at 7 s.
             if(Chosen==StoryStand)C->SetPosition(6.4f,false);

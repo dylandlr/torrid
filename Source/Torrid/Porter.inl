@@ -310,6 +310,7 @@
     }
     void RetirePorter()
     {
+        PorterPlays=nullptr;
         for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
         if(Porter.IsValid())Porter->DestroyComponent();
         StopExchange();ExchangeStart=0.;
@@ -433,6 +434,7 @@
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
         if(PorterHuman)HangIce(C,IceCarried,PorterClip[StoryCarry].Get());
+        PorterPlays=nullptr;
         // Seated further along her haul, her clock starts as if she had walked there from her seat.
         PorterLast=StoryNow();PorterStart=PorterLast-(SeatX-FarX)/PorterSpeed;PorterStage=0;
         PorterHeld=0.;PorterParkSince=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterCounted=MAX_uint64;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*SeatX+Left(Stall->Axis)*WalkY;
@@ -649,7 +651,7 @@
     {
         if(!Porter.IsValid() || Porter->GetAnimationMode()!=EAnimationMode::AnimationSingleNode)return;
         auto* Want=On?PorterWalk:PorterGesture;
-        if(Porter->AnimationData.AnimToPlay!=Want){Porter->PlayAnimation(Want,true);}
+        if(PorterPlays!=Want){PorterPlays=Want;Porter->PlayAnimation(Want,true);}
     }
     // The holder as her hold log names it: player, vendor <index in Vendors>, or resident <index> <name> (the name
     // from the resident's round, spaces made underscores, Pil<index> when it has none).
