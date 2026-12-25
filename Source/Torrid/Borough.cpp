@@ -1063,6 +1063,7 @@ struct FRun
 #include "CastRun.inl"
 #include "ExchangeRun.inl"
 #include "BoroughCameraTest.inl"
+#include "VesperFilm.inl"
 #endif
     void ClearRoom()
     {
