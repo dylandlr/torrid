@@ -71,14 +71,12 @@ Two judges said our rear foot leaves the ground early. It was measured: ball, to
 the stride, and at 57, 64 and 70% in the same person's own capture. It is that person's habit, not a fault. Two also found our
 left and right steps too alike. Still open. Three judges are few, and stills hide timing.
 
-## Decision needed: the walking speed
-The game walks at 2.23 m/s. People prefer to run from about 2 m/s, so **no** human walk fits that speed. The present walk
-clip has to be played about 45% too fast to keep up. Three ways out:
-- walk at about 1.5 to 1.7 m/s and keep the run for hurry. Most human; the city feels larger;
-- keep 2.23 m/s and use a light jog there. Same pace, less calm;
-- keep both, as now. It can be improved but won't pass for a person.
-
-Until that is decided, work and scores are for 0.9 to 1.8 m/s.
+## Decided: the walking speed
+dyl chose on 25 December 2026: Oakum walks at about 1.5 m/s and runs as before (5.96 m/s). He walked at 2.23 m/s, and people
+prefer to run from about 2 m/s, so no human walk fitted. His present walk clip is made for 1.54 m/s, so it no longer has to be
+played 45% too fast even before the new walk replaces it. The number is in `BoroughVisit.inl`. Not changed with it:
+- the camera test (`BoroughCameraTest.inl`) and the performance runs still move at 2.23 m/s, so that their timings compare;
+- the step sound still comes every 1.36 m, about every other step. The third-person branch ties it to real footfalls.
 
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This
