@@ -23,12 +23,13 @@ def read(text):
     first = rows[0][1]
     steps = [(c - first) / RATE for c in cues if c >= first]
     lands = []
-    for side, (y, z) in enumerate(((5, 6), (7, 8))):
-        low = min(r[z] for r in rows)
-        for a, b in zip(rows, rows[1:]):
-            # The ankle comes down through 3 cm above its lowest while he moves.
-            if b[3] > 60 and a[z] > low + 3 >= b[z]:
-                lands.append((b[0] / RATE, side))
+    for a, b in zip(rows, rows[1:]):
+        # The heel of one foot lands at phase 0, the other's at .5, on kerbs too.
+        if b[3] > 60:
+            if b[4] < a[4] - .5:
+                lands.append((b[0] / RATE, 0))
+            elif a[4] < .5 <= b[4]:
+                lands.append((b[0] / RATE, 1))
     return rows, steps, sorted(lands)
 
 
@@ -37,6 +38,7 @@ def check(rows, steps, lands):
     walk = [s for s in steps if 100 < rows[min(len(rows) - 1, round(s * RATE))][3] < 200]
     every = [b - a for a, b in zip(walk, walk[1:]) if b - a < 1]
     return dict(steps=steps, landings=lands, sound_to_nearest_landing=gaps, walking_steps_a_minute=60 * len(every) / sum(every) if every else None,
+                sound_phase=[(round(s, 3), rows[min(len(rows) - 1, round(s * RATE))][4]) for s in steps],
                 speeds=[max(r[3] for r in rows if r[2] == c) for c in sorted({r[2] for r in rows})])
 
 
