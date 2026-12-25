@@ -112,6 +112,10 @@ def clip(t,crowd,rig,mps,old='A_Rigger_Walk'):
     ahead=lambda y:np.angle(np.sum(y*np.exp(-2j*np.pi*np.arange(len(y))/len(y))))/(2*np.pi)
     i={S:names.index('foot'+s) for S,s in REAL.items()};d=np.array([ahead(Q[:,J['ankle_'+S],2])-ahead(-rig[old][:-1,i[S],1,3]) for S in'LR']);d=(d+.5)%1-.5
     shift=int(round(np.mean(d)*K));D,pel=bones(Q,info,rig);roll=lambda x:np.roll(x,shift,0);D={b:roll(x) for b,x in D.items()};pel=roll(pel);Q=roll(Q)
+    # Where a marker sat on the captured neck shows as a tilt that never goes away, and the head tilts back against it. Keep how they
+    # move; take how they are held from the present clip.
+    for b in('neck','head'):
+        own=tidy(D[b].mean(0));held=tidy(was[:,names.index(b),:3,:3].mean(0));D[b]=D[b]@own.T@held
     # hands, fingers and coat flaps keep the present clip's own turns against their parent
     u=np.arange(K)/K*len(was);lo=u.astype(int);f=(u-lo)[:,None,None]
     for b in names:

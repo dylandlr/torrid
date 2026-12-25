@@ -89,6 +89,8 @@ sprint. Hands, fingers and coat flaps keep the present clip's turns. It is a sep
   `sole_check.py` counts, 1.4 and 3.8 cm a stride, is the toe rolling off (present clip: 1.2 and 1.3).
 - The leg was pinned at full stretch before the heel landed, and the knee then gave 10 degrees in one frame. The hips now drop
   up to 1.7 cm there, as people's do.
+- The captured neck leans 15 degrees to one side for good and the head tilts back against it: a marker's place, not a
+  movement. It opened his collar. Neck and head now move as captured but are held as in the present clip.
 - Not seen in Unreal yet.
 
 ## Who owns what
