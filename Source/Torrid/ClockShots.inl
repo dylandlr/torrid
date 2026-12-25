@@ -144,12 +144,13 @@
     {
         PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
     }
-    // -ClockSet=walk, stand, body, turn, eye or down: a continuous film, 30 pictures a second, instead of stills.
+    // -ClockSet=walk, stand, body, turn, turnrun, eye or down: a continuous film, 30 pictures a second, instead of stills.
     // walk: his left side, front quarter and back, then a stop. stand: one full turn of the standing clip, then he sets off.
     // body: a short stand and the walk. turn: he walks and changes direction by key, 90 and 180 degrees, while the camera keeps its side.
+    // turnrun: the same, running.
     // eye: first person, walking, running and stopping.
     // down: first person, looking as far down as the game allows, standing, walking and running. Tools/pace_film.py runs it and adds the sound.
-    struct FPaceCut{int32 View;double Around;int32 Frames,Walk;}; // Walk: 0 stand, 1 walk, 2 run, 3 walk to the left, 4 to the right
+    struct FPaceCut{int32 View;double Around;int32 Frames,Walk;}; // Walk: 0 stand, 1 walk, 2 run, 3 walk to the left, 4 to the right, 5 and 6 the same running
     TArray<FPaceCut> PaceCuts;
     TWeakObjectPtr<UPointLightComponent> PaceLamp; // -PaceLamp=11500: a lamp beside the camera, for judging cloth and hands. Not the game's light.
     int32 PaceTickNow=-120,PaceCutNow=0,PaceCutTick=0,PaceTotal=0;
@@ -169,6 +170,11 @@
                 PaceCuts.Append({{2,Side,120,1},{2,Side,72,3},{2,Side,72,4},{2,Side,60,1},{2,Side,60,3},{2,Side,60,1},{2,Side,60,4},{2,Side,90,0}});
             PaceTurn=true;
         }
+        else if(Set==TEXT("turnrun"))
+        {
+            PaceCuts={{2,-32,60,2},{2,-32,20,5},{2,-32,40,2},{2,-32,20,6},{2,-32,40,2},{2,-32,20,5},{2,-32,20,6},{2,-32,40,2},{2,-32,90,0}};
+            PaceTurn=true;
+        }
         else if(Set==TEXT("eye"))PaceCuts={{0,0,60,0},{0,0,360,1},{0,0,150,2},{0,0,90,0}};
         else if(Set==TEXT("down")){PaceCuts={{0,0,90,0},{0,0,240,1},{0,0,180,2},{0,0,90,0}};PaceDown=true;}
         return PaceCuts.Num()>0;
@@ -185,10 +191,11 @@
         Dress=0;P->RiggerView=Cut.View;Leather.ProofPose=false;
         P->HideWalkers(); // passers-by step in front of the camera
         const int32 Keys=Rolling?Cut.Walk:0;
-        const auto Go=[](int32 K){return K==3?EKeys::A:K==4?EKeys::D:EKeys::W;};
+        const auto Go=[](int32 K){return K==3||K==5?EKeys::A:K==4||K==6?EKeys::D:EKeys::W;};
+        const auto Runs=[](int32 K){return K==2||K>4;};
         if(ClockKeys>0&&(Keys==0||Go(Keys)!=Go(ClockKeys)))ClockKey(PC,Go(ClockKeys),false);
         if(Keys>0&&(ClockKeys==0||Go(Keys)!=Go(ClockKeys)))ClockKey(PC,Go(Keys),true);
-        if((Keys==2)!=(ClockKeys==2))ClockKey(PC,EKeys::LeftShift,Keys==2);
+        if(Runs(Keys)!=Runs(ClockKeys))ClockKey(PC,EKeys::LeftShift,Runs(Keys));
         ClockKeys=Keys;
         if(PaceDown&&PaceTickNow==-120)ClockKey(PC,EKeys::Down,true); // held: the view turns down and stops at its limit
         if(Cut.View==2)
