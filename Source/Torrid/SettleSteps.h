@@ -18,6 +18,7 @@ struct FSettleSteps
     static constexpr double Close=11.,Wait=.12,Far=50.;     // once he has stood still so long, s, no boot stays farther off than this
     static constexpr double Over=12.;              // he may come to rest so far ahead of the game's position, over the boot in front
     static constexpr double Place=.36,Rise=5.;     // one placing step: seconds, height
+    static constexpr double Slack=14.,Catch=.2;     // a planted boot farther than this from where the walk wants it, cm, is brought there in so many seconds
     static constexpr double Trail=9.,Most=17.;     // the body closes on the game's position at this rate, 1/s; at most so far behind
     static constexpr double Ease=13.;              // the game's speed closes on the wanted speed at this rate (BoroughVisit.inl)
     static constexpr double Pi=3.14159265358979323846;
@@ -30,7 +31,7 @@ struct FSettleSteps
         V operator*(double S)const{return{X*S,Y*S,Z*S};}
         double Level()const{return sqrt(X*X+Y*Y);}
     };
-    enum EFly{Ground,Walking,Placing};
+    enum EFly{Ground,Walking,Placing,Catching};     // Catching: the path has turned away from a planted boot, and it steps after it
     struct FFoot
     {
         V Ball;double Yaw=0.;bool Down=true;       // the answer: where the ball goes, how the boot is turned, whether it bears weight
@@ -43,6 +44,7 @@ struct FSettleSteps
     V Body,Stand[2];                               // the body's place; the balls when standing: across, ahead
     double Phase=0.,Speed=0.,LastSpeed=0.,Yaw=0.;  // Speed: the body's own
     bool Going=false,Loose=false;                  // Loose: running or walking backwards, where only the gaps are closed
+    V LastStep;                                    // the game's velocity a frame ago, cm/s
     V Rest;                                        // how far ahead of the game's position he comes to rest
     V End;                                         // where the body comes to rest if he stops now
     int LastFoot=1,Steady=0;double Quiet=0.;        // Quiet: how long he has stood on both boots
@@ -60,7 +62,7 @@ struct FSettleSteps
 
     void Reset(V Where,double Facing)
     {
-        Body=End=Where;Yaw=Facing;Speed=LastSpeed=0.;Going=Loose=false;Steady=0;Quiet=0.;Rest=V();
+        Body=End=Where;Yaw=Facing;Speed=LastSpeed=0.;Going=Loose=false;Steady=0;Quiet=0.;Rest=LastStep=V();
         for(int I=0;I<2;++I){Foot[I]=FFoot();Foot[I].Ball=Home(I);Foot[I].Yaw=Yaw;}
     }
     // Where: the game's position. Length: of a stride now. Free: running or backwards; then Back turns the phase round.
@@ -82,12 +84,12 @@ struct FSettleSteps
         // He is stopping as soon as the game's speed falls away, and going again when it rises or holds.
         const bool Before=Going;
         Steady=Pace>20.&&Pace>=.98*LastSpeed?Steady+1:0;
-        // Slowing from a run to a walk is not stopping: the wanted speed can be told from how fast the speed falls.
-        const double Closing=Ease*Dt<1.?Ease*Dt:1.,Want=LastSpeed+(Pace-LastSpeed)/Closing;
+        // Slowing from a run to a walk is not stopping, and nor is turning a corner: the wanted velocity can be told from how the velocity changes.
+        const double Closing=Ease*Dt<1.?Ease*Dt:1.,Want=(LastStep+(Step*(1./Dt)-LastStep)*(1./Closing)).Level();
         // A runner stops by running slower first: planted at full speed, a leg would be dragged past its reach.
         if(Pace<4.||(Pace<.93*LastSpeed&&Want<60.&&!(Loose&&Pace>200.)))Going=false;
         else if(Pace>8.&&(Pace>1.02*LastSpeed||Steady>2))Going=true;
-        LastSpeed=Pace;
+        LastSpeed=Pace;LastStep=Step*(1./Dt);LastStep.Z=0.;
         if(Going&&!Before)Start();
         if(!Going&&Before)Stop(Length,Pace);
         if(Going&&Free!=Loose)
@@ -156,6 +158,8 @@ struct FSettleSteps
         {
             auto& F=Foot[I];const V Was=F.Ball,W=Pose[I];const double T=At(I);
             if(Going&&F.Fly==Ground&&T>Gone){F.Fly=Walking;F.Since=-1.;F.Lift=0.;LastFoot=I;}
+            if(Going&&!Loose&&F.Fly==Ground&&T>Flat){V Off=F.Ball-W;Off.Z=0.;if(Off.Level()>Slack){F.Fly=Catching;F.From=F.Ball-W;F.Since=0.;F.YawFrom=Turned(F.Yaw-Yaw);}}
+            if(Going&&F.Fly==Catching&&T>Gone){F.Fly=Walking;F.Since=-1.;F.Lift=0.;}
             if(Going)F.Fell=Reverse?F.Last>=Gone&&T<Gone&&T>Flat:F.Last>Gone&&T<.5*Gone;
             F.Last=T;
             if(F.Fly==Walking)
@@ -168,6 +172,12 @@ struct FSettleSteps
                     const double P=T<=Flat||F.Since>=1.?1.:Clamp((T-F.Since)/(1.-F.Since)),K=1.-Smooth(P);
                     F.Ball=W+F.From*K;F.Ball.Z+=F.Lift*Hump(P);F.Yaw=Yaw+F.YawFrom*K;F.Down=false;
                 }
+            }
+            else if(F.Fly==Catching)
+            {
+                F.Since+=Dt;const double P=Clamp(F.Since/Catch),K=1.-Smooth(P);
+                F.Ball=W+F.From*K;F.Ball.Z+=Rise*Hump(P);F.Yaw=Yaw+F.YawFrom*K;F.Down=P>=1.;
+                if(F.Down){F.Fly=Ground;F.Fell=true;LastFoot=I;}
             }
             else if(F.Fly==Placing)
             {
