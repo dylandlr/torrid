@@ -25,7 +25,9 @@ The scripts expect dyl's files, `Oakum_head_fit.blend` and a `pack2` folder in `
 ## Bringing them into Unreal
 Copy the packed folder to `Saved\Incoming\Escapement`, claim `unreal`, then run `Tools\ImportMasks.ps1`. It writes only to `Content\Workshop\Escapement`, and stops if that folder is a link to another checkout.
 
-**Not run yet.** The import script has never been tried in Unreal.
+Then `Tools\ImportMasks.ps1 -Pictures` takes six pictures of each mask on its wearer, into `Saved\Masks`.
+
+**Not run yet.** Neither script has been tried in Unreal.
 
 - Each mask has the wearer's head joint as its origin, in centimetres, with its axes along the standing body and not along the joint.
 - Plates and leaves move by morph targets, so Nanite must stay off for the masks.
