@@ -6,7 +6,7 @@ a skirt that is glued to the legs.
 | File | What it is |
 |---|---|
 | `Source/Torrid/OakumCoatCloth.h` | The solver. Plain C++, no engine types, so tests and film tools run the same code as the game. |
-| `Source/Torrid/PlayerCoat.inl` | The adapter: poses in, bones out. **Nothing includes it yet**, so it changes nothing in the game. |
+| `Source/Torrid/PlayerCoat.inl` | The adapter: poses in, bones out. Off unless the game starts with `-CoatCloth`. |
 | `Tools/oakum_coat/test_cloth.cpp` | Checks both on a made-up skirt, with a stub of the engine's math (`engine_stub.h`). |
 
 Run the checks:
@@ -25,7 +25,7 @@ repository and travel with the content.
 - The back flap stays outside the side panel it overlaps.
 - A jump of more than 65 cm in a frame (a door, a loaded save) puts the coat back in its cut shape.
 
-## Hooking it up (`PlayerRigger.inl`, not done here)
+## How the player wears it (`PlayerRigger.inl`)
 
     #include "PlayerCoat.inl"                      // beside the other solvers
     FPlayerCoat Coat;                              // a member of FRigger
@@ -45,13 +45,19 @@ Counted on the game's assets on 25 December 2026 with the look-only step below: 
 69,609 triangles exactly once. The new mesh keeps 49,579 of them. The 20,030 it replaces (skirt, rope, straps) all lie below
 95 cm. In first person, check on film that nothing above the belt goes missing.
 
-## Importing it (`Tools/ImportCoatCloth.ps1`; only the look-only step has run)
+## Importing it (`Tools/ImportCoatCloth.ps1`)
 
     .\Tools\ImportCoatCloth.ps1 -LookOnly          # imports nothing: lists which garments draw the old coat
     .\Tools\ImportCoatCloth.ps1 -From <folder>     # mesh, textures and cage, to Plugins/OakumClockHelmet/Content/Coat
+    .\Tools\ImportCoatCloth.ps1 -Looks -Lift 2.2    # imports nothing: changes the imported coat's materials
+
+Run `-Looks` after every import. The binding and the rope in the mesh are inside out, so without it Unreal leaves out their
+outer side and the edges look dotted. It also brightens the cloth, which reflects only 2% of the light and goes black in shade.
+`-Lift 1` gives the supplied darkness back.
 
 The coat gets a skeleton of its own, because its 303 cloth bones must not be added to the body's shared one.
 
 ## State
 
-Never compiled in Unreal and never run in the game. Solver cost has only been measured on a shared cloud machine.
+Built, imported and filmed in the game on 25 December 2026. `-Looks` has not run in Unreal yet. Solver cost has only been
+measured on a shared cloud machine.

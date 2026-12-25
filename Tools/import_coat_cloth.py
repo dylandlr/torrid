@@ -1,7 +1,7 @@
 """Import Oakum's cloth coat to /OakumClockHelmet/Coat. Run Tools/ImportCoatCloth.ps1.
 
 The coat gets a skeleton of its own. Bound to the body's shared skeleton, its 303 cloth bones would be added to that one and
-change every garment. No /Game package is ever saved. Only the look-only step has run in Unreal so far.
+change every garment. No /Game package is ever saved. Run it with -Looks afterwards.
 """
 import os
 import unreal
