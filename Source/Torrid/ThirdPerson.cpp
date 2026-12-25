@@ -379,6 +379,9 @@ namespace ThirdPerson
             const FVector Middle=P->RiggerOrigin+FVector(0.,0.,122.);
             Angle=FRotator(-4.,S.Yaw-double(Orbit),0.);
             At=Middle-Angle.Vector()*265.;
+            // -ThirdNear=110 is a close-up of the gun and both hands, from that many centimetres. 225 round is the front left, where the reloading hand is.
+            static const float Near=[]{float Off=0;FParse::Value(FCommandLine::Get(),TEXT("ThirdNear="),Off);return Off;}();
+            if(Near>0)At=P->RiggerOrigin+FRotator(0.,S.Yaw,0.).Vector()*42.+FVector(0.,0.,138.)-Angle.Vector()*double(Near);
         }
 #endif
         Sweep(P,S,At,Angle.Vector());

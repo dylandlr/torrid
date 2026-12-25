@@ -4,6 +4,7 @@ python Tools/third_film.py walk walk1                     look about, walk, run,
 python Tools/third_film.py lacquer lacquer1               the gun test: aim, fire, reload, fire, swap, 9.5 s
 python Tools/third_film.py capstan capstan1 --more=-GunWalk    the same on the move
 python Tools/third_film.py lacquer side1 --more=-ThirdOrbit=90,-BareShots    from the body's right side
+python Tools/third_film.py lacquer near1 --more=-ThirdOrbit=225,-ThirdNear=110    a close-up of both hands from the front left
 Writes Saved/ThirdFilm/<name>/ with the frames, the log, film.mp4 and sheet.jpg. An existing folder is never overwritten.
 The frames are JPG, a ninth of the disk space of PNG."""
 from pathlib import Path
