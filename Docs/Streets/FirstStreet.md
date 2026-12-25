@@ -68,7 +68,9 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 - Anything that stands on the pavement goes 0.5 m below it, and the footing follows cut corners.
 - The tap's waste line now runs down the kerb. The channel and plates sit 26 to 45 mm above the setts.
 - The oil shop's bay starts above its sign. The Playhouse sign stands in front of its columns.
-- Tea room lamps: 2300 for the first, 1150 for the others.
+- Tea room: three shaded lamps at 2300, spill lamps at 900. Other shops keep 1900.
+- Shop window cases sit 2 cm inside their posts; the shared plane showed as a ragged pale patch in the second film.
+- The tap's waste runs in a stone runnel from the trough's foot.
 - Known: view 15 (Court) has a blank panel over its left third, in both versions.
 - Kerbs near the lane lose the tiled granite and go grey. The dispensary, tap and tap house colours are darker, because
   the game's grade pushes mid greens to lime. The Playhouse sign is larger.

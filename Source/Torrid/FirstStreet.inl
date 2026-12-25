@@ -356,7 +356,7 @@ struct FLaneWall
             Bar(H.X0,H.X1,0,Riser-.08,D,-.02,C.Base,2);
             Bar(H.X0,H.X1,Riser-.08,Riser,D,.1,C.Trim,4);
             // A shallow lit case behind the glass, so there is something to look into.
-            const FLaneHole In{H.X0,H.X1,Riser,Transom};
+            const FLaneHole In{H.X0+.02,H.X1-.02,Riser,Transom};   // clear of the posts, or the two sides fight for the same place
             Jambs(In,-1.05,D,0x5A4028,4);
             Face(H.X0,H.X1,Riser,Transom,-1.05,0x8A6238,2,.32);
             F.Lantern((H.X0+H.X1)*.5,(Transom+Board)*.5,H.X1-H.X0,Board-Transom,D,Lamp,.7,Key(Seed,int(H.X0*10),5),FMath::Max(2,int((H.X1-H.X0)/.6)));
@@ -1114,13 +1114,18 @@ static void LaneFloor(FPen& P,int Tier)
     // Waste from the trough, a wet line in a gutter that has a reason to be wet.
     // It crosses the pavement, runs down the kerb and on over the setts.
     {
-        const V Site=Survey(0,1);const auto Kerb=Footprint(Streets(0,1,Site),true);const V Mid=At(87.77,0)-Site,Down=Left(Run());
+        const V Site=Survey(0,1);const auto Kerb=Footprint(Streets(0,1,Site),true);const V Mid=At(88.81,0)-Site,Down=Left(Run());
         auto Inside=[&](const V& Q){bool In=false;for(int A=0,B=Kerb.Num()-1;A<Kerb.Num();B=A++)
             if((Kerb[A].Y>Q.Y)!=(Kerb[B].Y>Q.Y) && Q.X<(Kerb[B].X-Kerb[A].X)*(Q.Y-Kerb[A].Y)/(Kerb[B].Y-Kerb[A].Y)+Kerb[A].X)In=!In;return In;};
-        double Edge=-4.6;while(Edge<-.6 && Inside(Mid+Down*Edge))Edge+=.02;
-        Slab(87.6,87.95,-4.6,Edge,.158,0x2A2C2C,0);
-        P.Quad({87.6,Edge+.03,.158},{87.6,Edge+.03,0},{87.95,Edge+.03,0},{87.95,Edge+.03,.158},0x2A2C2C,0);
-        Slab(87.6,87.95,Edge+.03,-.45,.03,0x2A2C2C,0);
+        double Edge=-5.5;while(Edge<-.6 && Inside(Mid+Down*Edge))Edge+=.02;
+        // A stone runnel: two kerbs of setts and a wet bed between them, from the trough's foot to the channel.
+        for(int K=0;K<3;++K)
+        {
+            const double A=88.62+(K?K==1?.08:.3:0.),B=A+(K==1?.22:.08);const uint32 Tint=K==1?0x35332F:0x6A6459;
+            Slab(A,B,-5.5,Edge,.158,Tint,0);
+            P.Quad({A,Edge+.03,.158},{A,Edge+.03,0},{B,Edge+.03,0},{B,Edge+.03,.158},Tint,0);
+            Slab(A,B,Edge+.03,-.45,.032,Tint,0);
+        }
     }
 }
 
@@ -1333,10 +1338,14 @@ static void LaneTeaRoom(FPen& P,FInside& Room)
     P.Box(3.05,8.75,.012,1.1,1.1,.03,Iron,1);P.Box(3.05,8.75,.03,.98,.98,.012,Dark,4);P.Prism({3.05,9.28,.48},{.5,0,0},{0,.02,.0},{0,.06,.46},0x5E422C,4,0.);Room.Block(3.05,8.8,1.1,1.1);
     P.Beam({3.05,8.75,3.95},{3.05,8.75,2.6},.018,Iron,1);R.Tube({3.05,8.7,3.7},{3.05,8.8,3.7},.11,Iron,1,12);P.Beam({3.05,8.75,2.6},{3.05,8.82,2.48},.03,Iron,1);
 
-    // One main light over the counter, everything else is spill: window, boiler, a low lamp by the stair.
-    P.Beam({.95,5.2,T},{.95,5.2,2.72},.02,Iron,1);R.Tube({.95,5.2,2.46},{.95,5.2,2.74},.36,0x1D3532,1,18,.07);R.Tube({.95,5.2,2.44},{.95,5.2,2.46},.36,Brass,1,18);R.Tube({.95,5.2,2.36},{.95,5.2,2.5},.08,Lamp,2,10,.06);
-    P.Quad({.88,5.13,2.36},{.88,5.27,2.36},{1.02,5.27,2.36},{1.02,5.13,2.36},Lamp,2,2.4);
-    Room.Lamps.Add({.95,5.2,2.28});
+    // Three shaded lamps carry the room, everything else is spill: window, boiler, a low lamp by the stair.
+    for(const V& At:{V(.95,5.2),V(-1.55,2.7),V(1.5,8.3)})
+    {
+        const double X=At.X,Y=At.Y;
+        P.Beam({X,Y,T},{X,Y,2.72},.02,Iron,1);R.Tube({X,Y,2.46},{X,Y,2.74},.36,0x1D3532,1,18,.07);R.Tube({X,Y,2.44},{X,Y,2.46},.36,Brass,1,18);R.Tube({X,Y,2.36},{X,Y,2.5},.08,Lamp,2,10,.06);
+        P.Quad({X-.07,Y-.07,2.36},{X-.07,Y+.07,2.36},{X+.07,Y+.07,2.36},{X+.07,Y-.07,2.36},Lamp,2,2.4);
+        Room.Lamps.Add({X,Y,2.28});
+    }
     Room.Lamps.Add({-W+.42,5.33,2.6});Room.Lamps.Add({1.75,11.35,1.15});Room.Lamps.Add({-1.2,12.2,3.});
     P.Beam({-1.2,12.2,T},{-1.2,12.2,3.3},.02,Iron,1);R.Tube({-1.2,12.2,3.1},{-1.2,12.2,3.3},.26,Iron,1,12,.06);P.Beam({-1.2,12.2,3.02},{-1.2,12.2,3.16},.1,Lamp,2,1.8);
     Le.Bar(5.3,5.36,2.6,2.9,0,.2,Iron,1);P.Box(-W+.27,5.33,2.62,.13,.13,.2,Lamp,2,1.6);

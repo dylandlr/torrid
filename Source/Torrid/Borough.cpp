@@ -1329,7 +1329,7 @@ struct FRun
             Light->SetCastShadows(!Under() && Pendant==0 && Home.Arcade<4);
             ++Pendant;
             Light->SetLightColor(FLinearColor(1,.69f,.43f));
-            Light->SetIntensity(Under()?1140:Home.Lane==HallLane::Tea && Pendant>1?1150:2300);Light->SetAttenuationRadius(Under()?596:671);
+            Light->SetIntensity(Under()?1140:Home.Lane==HallLane::Tea?(Pendant>3?900:2300):1900);Light->SetAttenuationRadius(Under()?596:671);
             Light->SetSourceRadius(27);Light->RegisterComponent();
             Lights.Add(Light);
         }

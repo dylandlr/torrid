@@ -246,7 +246,7 @@ Phases 0 to 3 cost nothing: code, Blender and assets the project has. Generated 
 
 | Phase | Status |
 |---|---|
-| 0 Film and measure today | 0.1 done. The 16 views are written (`-LaneFilm`), not yet filmed in Unreal |
+| 0 Film and measure today | Done 25 Dec. Sixteen views filmed and timed in Unreal, old and new (`Docs/Streets/Film`) |
 | 1 One finished street | 1.1 to 1.4b written and checked outside Unreal, see `Docs/Streets/FirstStreet.md`. Next: compile, film old and new, then 1.5 wear and Checkpoint A |
 | 2 Rules | tried on a copy of the layout code only |
 | 3 to 6 | not started |
