@@ -158,7 +158,7 @@ direction by key: his body spins round at up to 542 degrees a second and is thro
 turns 119 degrees in a whole second while walking on. The path must keep answering the key at once, so the body and the
 boots have to come round after it.
 
-**His body now comes round after the path** (`Source/Torrid/BodyTurn.h`, off by default, `-BodyTurn`; `Tools/test_body_turn.py`). Only while he
+**His body now comes round after the path** (`Source/Torrid/BodyTurn.h`, the default, `-LegacyTurn` for the old way; `Tools/test_body_turn.py`). Only while he
 walks or runs freely; standing or going backwards he turns as before, and so he must with a gun out (the third-person branch adds that test). In a curve his hips lead the path by 2.3, 4.3, 6.9
 and 10.7 degrees at 22, 40, 65 and 100 deg/s, his shoulders by up to 2.5 more, and he leans by the formula above, 8 degrees at most. By key he is 90% round
 in 0.22, 0.37, 0.50 and 0.60 s for 45, 90, 135 and 180 degrees, at 233 to 384 deg/s instead of 249 to 2120. That is still quicker than any person
@@ -190,8 +190,9 @@ difference between his left and right is evened out.
 | elbows bend | 61 to 83 degrees | 74 to 138 (seven captured strides of five people: 63 to 139) |
 | thigh swings back | 19 degrees | 43 (people, at 3.4 to 4.2 m/s: 18 to 37) |
 
-Boots stay within 0.9 cm of the floor's surface. Not in the game yet: it needs the clip imported, a stride of 384.5 in the stride file, and the
-step sound checked.
+Boots stay within 0.9 cm of the floor's surface. On the back swing his elbows and wrists go 6 and 10 cm further out than the runner's, because
+his hands went into the coat. In Unreal, filmed 25 December 2026: hip jolt 0.55 against 3.2, as outside it. It is the default; `-LegacyRun` keeps the
+old run. `Tools/ImportHumanWalk.ps1` makes the clip, and the stride of 384.5 cm is set with it in `PlayerRigger.inl`.
 
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This

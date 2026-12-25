@@ -164,10 +164,10 @@ struct FRigger
     // He sets off, stops and turns with real steps (SettleSteps.h). Seen from outside only. The default; -LegacySteps keeps the old way.
     FSettleSteps Settle;
     bool Stepping=false,Stepped=false;
-    // His body comes round after his path as people's do (BodyTurn.h). Tried with -BodyTurn; off by default.
+    // His body comes round after his path as people's do (BodyTurn.h). The default since dyl passed the film; -LegacyTurn turns him at once.
     FBodyTurn Turning;
     bool Rounding=false;double TwistLoad=0.;
-    const bool WantTurn=FParse::Param(FCommandLine::Get(),TEXT("BodyTurn"));
+    const bool WantTurn=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTurn"));
     const bool WantSteps=!FParse::Param(FCommandLine::Get(),TEXT("LegacySteps"));
     int Frame=-80;
 #include "PaceMeter.inl"
@@ -284,12 +284,12 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
         return true;
     }
-    // Oakum's run from a captured person's, for the game's 5.96 m/s. Tried with -HumanRun; off by default until dyl passes the film
-    // from the game. Clip and stride change together, or his boots would slide. Tools/ImportHumanWalk.ps1 makes this clip too.
+    // Oakum's run from a captured person's, for the game's 5.96 m/s. The default since dyl passed the film from the game;
+    // -LegacyRun keeps the old one. Clip and stride change together, or his boots would slide. Tools/ImportHumanWalk.ps1 makes this clip too.
     bool ReadRun(USkeletalMesh* Mesh)
     {
         const TCHAR* Human=TEXT("/OakumClockHelmet/Walk/A_Rigger_Run_Human");
-        if(FParse::Param(FCommandLine::Get(),TEXT("HumanRun"))&&PlayerEdition()==TEXT("OakumLeather"))
+        if(!FParse::Param(FCommandLine::Get(),TEXT("LegacyRun"))&&PlayerEdition()==TEXT("OakumLeather"))
         {
             FTake Clip;
             if(FPackageName::DoesPackageExist(Human)&&Clip.Read(Mesh,TEXT("Run_Human"),true,Human))
