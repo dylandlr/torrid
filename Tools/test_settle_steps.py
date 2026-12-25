@@ -23,18 +23,21 @@ def run(want,seconds,rate,yaw=lambda t:0.,first=0.,jitter=0.,back=False,seed=0,h
         rows.append([t,dt,o[2],o[3],V,*q[[0,1,2,3,4,6,7,8,9,10]],*x,q[5],q[11],*(np.hypot(*(q[6*i:6*i+2]-w[i,:2])) if q[6*i+4]>0 else 0 for i in(0,1))])
     L.drop(s);return np.array(rows)
 def check(name,R,quick=9.,end=True):
-    assert np.isfinite(R).all(),name;out=[]
+    assert np.isfinite(R).all(),name;out=[];turned=name.startswith(('corner','again'))
     assert np.linalg.norm(R[:,2:4]-R[:,15:17],axis=1).max()<17.01,(name,'the body left the game position')
     for i in(0,1):
         q=R[:,5+5*i:10+5*i];on=(q[1:,4]>0)&(q[:-1,4]>0);d=np.diff(q[:,:3],axis=0);slide=np.linalg.norm(d[:,:2],axis=1)[on].sum();twist=np.abs(np.diff(q[:,3]))[on].sum();fast=(np.linalg.norm(d,axis=1)/R[1:,1]).max()/100
         assert slide<1e-6 and twist<1e-6,(name,'a boot slides or twists on the ground, cm',slide,twist)
         assert fast<quick,(name,'a boot is thrown, m/s',fast);assert q[:,2].min()>2.9,(name,'a boot goes under the ground',q[:,2].min());out.append(fast)
         if not name.startswith(('run','back')):                  # every time a boot comes to bear weight there was one footfall, and no other
-            falls=R[1:,17+i].sum();lands=((q[1:,4]>0)&(q[:-1,4]==0)).sum();assert falls==lands,(name,'footfalls against landings',falls,lands)
+            falls=R[1:,17+i].sum();lands=((q[1:,4]>0)&(q[:-1,4]==0)).sum();assert falls<=lands if turned else falls==lands,(name,'footfalls against landings',falls,lands)
         if end:
             home=R[-1,2:4]+turn(R[-1,8+5*i],STAND[i])[:2]        # with the facing it stands at
             assert q[-1,4]>0 and np.linalg.norm(q[-1,:2]-home)<13,(name,'comes to rest where he cannot stand',np.linalg.norm(q[-1,:2]-home))
             late=R[1:,0][np.linalg.norm(d,axis=1)>1e-3];assert not len(late) or late[-1]<R[-1,0]-.5,(name,'never comes to rest')
+    if turned:                                # a boot that steps after the path almost with the other one makes no second sound
+        t=R[1:,0];heard=t[(R[1:,17:19]>0).any(1)];lands=t[((R[1:,[9,14]]>0)&(R[:-1,[9,14]]==0)).any(1)]
+        assert np.diff(heard).min()>.2,(name,'two step sounds too close, s',np.diff(heard).min());far=max(np.abs(heard-x).min() for x in lands);assert far<.3,(name,'a boot lands with no sound near it, s',far)
     return max(out)
 if __name__=='__main__':
     top={}

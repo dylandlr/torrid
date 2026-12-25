@@ -155,6 +155,31 @@ opens 4 degrees in a run. It settles level when the player stops; the old bob fr
 
 **Head movement: Still** turns all of this off, for the eye and for the hands. The framing stays.
 
+## Nothing to fight
+
+dyl, 25 December 2026: "we also need to work out a non fighting mode first person POV where hands and arms and legs and torso can be seen only when
+looking downwards".
+
+Putting the blade away (Caps Lock) is that mode. The hands sink out of the picture in about two thirds of a second and stay out, standing, walking and running. Then the
+first-person arms are no longer drawn, and the player's own body has its arms and its whole coat: they show by looking down. An action still
+brings up the hand it needs, and it goes down again. Taking the blade out brings the hands back. `FView` in `ViewHands.h` decides:
+
+- `Eased()`: the blade is away. `Calm()`: and no action holds a hand up. `Sunk()`: and both hands are out of sight, so they aren't drawn.
+- `Own`: 0 to 1, how far the body's arms are back. The two pairs are never in the picture together: the body's arms swing back behind him
+  within .14 s before the others come up, and forward again in .3 s after they have gone.
+- The body stands 21 cm behind the eye instead of 31. Nearer, the player looks into his own collar; further back, the chest is gone.
+- In a run, with the blade out or away, it stands 23 cm behind the furthest the clip carries his neck: 34 cm for the old run (11 cm), 45 for the
+  captured one (22 cm). `MeasureRun` in `PlayerRigger.inl` reads that from the clip, so a new run can't open the coat again: on 25 December 2026 the
+  captured run did, because the distance was a number fitted to the old one. It grows with the run's own weight in his pose, and never
+  moves with the view, or the boots would slide.
+
+Checked in Blender on every second frame of the walk and the run and every eighteenth of the stand, at 25 cm, and 31 for the run too: nothing of the body is higher than 70
+degrees under the horizon. The widest lens sees 32 degrees down in a run.
+
+Only where there is a blade to put away and a body with arms (`-Rigger`, tailored). `-NoCalm` gives the empty fists back, `-Calm` starts with
+the blade away, `view_film.py --calm` films it. Built and filmed in Unreal
+on 25 December 2026: nothing of the body shows ahead, and all of it shows looking down. The hands left in .13 s then, too fast to read; since then they go more slowly. The hollow coat at a run came from the distance above; the new one is checked in Blender and not yet filmed.
+
 ## The hand with real sizes
 
 The hand dyl chose on 24 December 2026 is `SK_ThenarFlex` (PR 25, `Docs/HandStudy.md`): today's hand with corrected shapes, on the same 51 bones. It takes
