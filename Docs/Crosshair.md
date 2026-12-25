@@ -85,6 +85,9 @@ that since 95e7175.
 A third build the same day (3671544 and 95e7175 on 12df614, with the block above, no errors) shows the rest: no promise on the bare roost, no red mark when a
 part-used pistol reloads, and a ring that reads on a tan wall. 8 cicadas fell to 9 shots, as before.
 
+Main itself (c9deaab with this branch, e1cbe86) was built the same evening, no errors: the Ninth Bell's own test passes, and its picture has the drop
+in the middle and no old cross.
+
 ## Not checked
 
-A build on plain main. A shot fired at the roost, and a cicada shot off its near side. The slash key by hand, frame cost, and the feel in play. A critic judged stills in four rounds; its order was The Last Drop, Still Water, Mended.
+The mark for the drawn blade in the street. A shot fired at the roost, and a cicada shot off its near side. The slash key by hand, frame cost, and the feel in play. A critic judged stills in four rounds; its order was The Last Drop, Still Water, Mended.
