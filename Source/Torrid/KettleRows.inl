@@ -10,11 +10,20 @@ namespace KettleRow
 {
     enum EType{Shop=1,Home,Works,Office,Corner};                  // the lowest three bits of FLot::Row
     enum ERoof{Cloth,Mansard,Steep,Teeth,Fins,Gable,Hip,Roofs};   // the next three
-    enum EMark{OpenLeft=1<<10,OpenRight=1<<11,Bridge=1<<12,Lit=1<<13};
+    enum EMark{OpenLeft=1<<10,OpenRight=1<<11,Bridge=1<<12,Lit=1<<13,Shade=1<<14};
+    enum EBays{Single,Pairs,Lofty,Broad};                          // two more bits: how the windows upstairs stand
     constexpr double Way=2.1,Least=7.6,Turned=10.;                // passage, least depth, depth of a corner house
     static int Type(const FLot& L){return L.Row&7;}
     static int Roof(const FLot& L){return (L.Row>>3)&7;}
     static int Coat(const FLot& L){return (L.Row>>6)&15;}
+    static int Bays(const FLot& L){return (L.Row>>15)&3;}
+    // Greater Vey has one fixed sun (yaw 223). A front that looks away from it never sees it.
+    static bool Dark(V X){return Dot(-Left(X),V(.731,.682))<.12;}
+    static int Across(const FLot& L,double A)
+    {
+        const double Wish=2.15+.12*(L.Seed%997%7);
+        return FMath::Max(1,FMath::RoundToInt(2.*A/(Wish*(Bays(L)==Pairs?1.42:Bays(L)==Broad?1.3:1.))));
+    }
 
     // A house's ground as a rectangle: middle of the front, direction, half width and depth.
     struct FGround{V Front,X;double Half,Depth;};
@@ -176,7 +185,7 @@ static void ComposeRows(FBrick& B,const TArray<FWay>& Routes,const TArray<V>& Fo
             for(int Guard=0;Guard<24;++Guard)
             {
                 const double Roll=Rand.FRand();
-                static constexpr double Shops[]={.15,.32,.62,.56},Homes[]={.72,.82,.84,.80};
+                static constexpr double Shops[]={.34,.38,.62,.56},Homes[]={.82,.84,.84,.80};
                 int Kind=Roll<Shops[E.Rank]?Shop:Roll<Homes[E.Rank]?Home:E.Rank>1 && Rand.FRand()<.6?Office:Works;
                 if(Kind==Last && Kind>Home)Kind=Home;
                 const double W=Kind==Shop?Rand.FRandRange(7.8,10.6):Kind==Home?Rand.FRandRange(6.8,8.8):Kind==Works?Rand.FRandRange(9.4,12.):Rand.FRandRange(10.,12.5);
@@ -225,20 +234,35 @@ static void ComposeRows(FBrick& B,const TArray<FWay>& Routes,const TArray<V>& Fo
     Spare.Sort();
 
     // 5. Who lives there. A new house takes over an old one's place in the list, so it keeps its seed and its
-    // name in the Directory. No trade and no roof comes twice in five.
-    TArray<int> Trades,Tops,Coats,Tall;TArray<int> Doors;Doors.SetNumZeroed(Count);
+    // name in the Directory. The word over a door goes with the place, so each house with a sign looks for a place
+    // whose word belongs to this block: six sets, dealt so that no two blocks side by side share one.
+    TArray<int> Trades,Tops,Coats,Tall,Places,Bright;
     auto Seen=[](const TArray<int>& A,int V0,int Most){for(int N=FMath::Max(0,A.Num()-Most);N<A.Num();++N)if(A[N]==V0)return true;return false;};
-    int Lamps=0;TArray<FLot> Kept=B.Lots;
+    const TArray<FLot> Kept=B.Lots;const int Set=(I+1)*2+(J&1),Turned0=Key(Salt,I+J*7,6204);
+    for(int N=0;N<Fresh.Num();++N)Places.Add(N<Spare.Num()?Spare[N]:Kept.Num()+N-Spare.Num());
+    for(int N=Spare.Num();N<Fresh.Num();++N)B.Lots.Add(FLot{});
+    TArray<int> Slots;Slots.SetNumZeroed(Fresh.Num());
+    for(int Pass=0;Pass<2;++Pass)for(int N=0;N<Fresh.Num();++N)
+    {
+        // Homes carry no sign and take what is left.
+        FLot& L=Fresh[N].L;const int What=Type(L);if((What==Home)!=(Pass==1))continue;
+        static constexpr int Uses[6][3]={{0,0,0},{6,1,4},{0,0,0},{2,2,2},{3,5,3},{1,7,6}};
+        int Best=-1,Kind=0,Mark=-1;
+        for(int M=0;M<Places.Num() && Mark<3;++M)for(int Q=0;Q<3 && Mark<3;++Q)
+        {
+            FLot Try=L;Try.Directory=Plot+Places[M];Try.Kind=Uses[What][(N+Q)%3];
+            const int Word=Try.Kind*16+TradeOf(Try),Score=What==Home?3:(Seen(Trades,Word,48)?0:2)+(Key(Word,5,95)%6==Set?1:0);
+            if(Score>Mark){Mark=Score;Best=M;Kind=Try.Kind;}
+        }
+        Slots[N]=Places[Best];L.Kind=Kind;L.Directory=Plot+Slots[N];if(What!=Home)Trades.Add(Kind*16+TradeOf(L));
+        Places.RemoveAt(Best);
+    }
     for(int N=0;N<Fresh.Num();++N)
     {
-        FLot& L=Fresh[N].L;const int Slot=N<Spare.Num()?Spare[N]:Kept.Num()+N-Spare.Num(),Edge=int(Fresh[N].Order/1000.),Rank=Fresh[N].Rank;
+        FLot& L=Fresh[N].L;const int Slot=Slots[N],Edge=int(Fresh[N].Order/1000.),Rank=Fresh[N].Rank;
         const int What=Type(L);
-        L.Seed=N<Spare.Num()?Kept[Spare[N]].Seed:Key(Salt,Slot,6203);
-        L.Number=(Edges[Edge].Id%87)*10+Slot+1;L.Directory=Plot+Slot;
-        static constexpr int Uses[6][3]={{0,0,0},{6,1,4},{0,0,0},{2,2,2},{3,5,3},{1,7,6}};
-        const int Pick=Key(L.Seed,What,91)%3;
-        for(int Q=0;Q<3;++Q){L.Kind=Uses[What][(Pick+Q)%3];if(!Seen(Trades,L.Kind*16+TradeOf(L),5))break;}
-        Trades.Add(L.Kind*16+TradeOf(L));
+        L.Seed=Slot<Kept.Num()?Kept[Slot].Seed:Key(Salt,Slot,6203);
+        L.Number=(Edges[Edge].Id%87)*10+Slot+1;
         static constexpr int Low[]={3,3,4,4},High[]={4,5,6,7};
         L.Floors=Low[Rank]+Key(L.Seed,Slot,92)%(High[Rank]-Low[Rank]+1);
         if(What==Corner)L.Floors=FMath::Min(High[Rank],L.Floors+1);
@@ -253,10 +277,16 @@ static void ComposeRows(FBrick& B,const TArray<FWay>& Routes,const TArray<V>& Fo
         Tops.Add(Top);
         int Tone=Key(L.Seed,Slot,94)%10;for(int Q=0;Q<10 && Seen(Coats,Tone,4);++Q)Tone=(Tone+3)%10;
         Coats.Add(Tone);L.Row|=(Top<<3)|(Tone<<6);
-        if(What==Corner && Lamps<2 && Rank>0){L.Row|=Lit;++Lamps;}
-        if(N<Spare.Num())B.Lots[Slot]=L;else B.Lots.Add(L);
+        // Neighbours never share a window rhythm. A home's balcony door needs a bay to itself.
+        const int Rhythm=(N+Turned0)%4;L.Row|=(Rhythm==Pairs && What==Home?Single:Rhythm)<<15;
+        if(Dark(L.X))L.Row|=Shade;
+        if(L.Row&Shade || What==Works || (What==Corner && Rank>0))Bright.Add(N);
         for(const auto& G:Fresh[N].Walls.Num()?Fresh[N].Walls:Fresh[N].Ground)B.Solid.Add(FObstacle{G.Front+Left(G.X)*(G.Depth*.5),G.X,V(G.Half+.22,G.Depth*.5+.22)});
     }
+    // Real lamps, fourteen to a block at most: they go to the fronts the sun never reaches, evenly along them, and to corners.
+    const int Lamps=FMath::Min(14,(Bright.Num()+1)/2);
+    for(int Q=0;Q<Lamps;++Q)Fresh[Bright[Q*Bright.Num()/Lamps]].L.Row|=Lit;
+    for(int N=0;N<Fresh.Num();++N)B.Lots[Slots[N]]=Fresh[N].L;
     // Fewer houses than before is possible in a small block. An unused place is closed up, last first.
     for(int N=Spare.Num()-1;N>=Fresh.Num();--N)B.Lots.RemoveAt(Spare[N]);
 }
@@ -287,40 +317,98 @@ static void RowPane(const FLaneWall& W,const FLaneHole& O,double Deep,double Dra
     if(O.Z0<9.)for(int S:{-1,1})W.Face(X+S*(O.X1-X-.03)-.03,X+S*(O.X1-X-.03)+.03,O.Z0,O.Z1,-Deep+.05,W.C.Wood,4);
     if(Drawn>0.)W.Face(O.X0+.05,O.X1-.05,O.Z0+(O.Z1-O.Z0)*Drawn,O.Z1,-Deep+.03,0xA8997A,5);
 }
-// A sign board with a lip, lettered in the lightest cut of the type.
-static void RowBoard(const FLaneWall& W,double X0,double X1,double H,const FString& Word,uint32 Back)
+// Whose shop it is: the same person as in the Directory, by the same arithmetic as TradingName.
+static FString RowOwner(const FLot& L)
 {
-    W.Bar(X0,X1,H,H+.58,0,.11,Back,4);
-    if(W.Near)W.Mould(X0-.05,X1+.05,H+.58,{V(.11,0),V(.3,.07),V(.3,.14),V(0,.22)},W.C.Trim,4);
-    W.Write(*Word,(X0+X1)*.5,H+.29,X1-X0-.4,.5,.135,0xE2C58B,0.,3);
+    using namespace RegisterNames;
+    int N=int((int64(L.Directory)*104729+59377)%(64*32*32*26*16))/16;const int G=N%64;N/=64*26;
+    return (FString(Given[G])+TEXT(" ")+Roots[N%32]+Ends[N/32]).ToUpper();
+}
+// A sign board with a gilt line round it: the trade large, the owner small below.
+static void RowBoard(const FLaneWall& W,double X0,double X1,double H,const FString& Word,const FString& Owner,uint32 Back,double Glow)
+{
+    W.Bar(X0,X1,H,H+.8,0,.13,Back,4);
+    if(!W.Near)return;
+    static constexpr uint32 Gilt=0xC98F3E;
+    W.Face(X0+.06,X1-.06,H+.05,H+.08,.133,Gilt,1);W.Face(X0+.06,X1-.06,H+.72,H+.75,.133,Gilt,1);W.Face(X0+.06,X0+.09,H+.08,H+.72,.133,Gilt,1);W.Face(X1-.09,X1-.06,H+.08,H+.72,.133,Gilt,1);
+    W.Mould(X0-.05,X1+.05,H+.8,{V(.13,0),V(.34,.06),V(.34,.13),V(0,.2)},W.C.Trim,4);
+    W.Write(*Word.ToUpper(),(X0+X1)*.5,H+.49,X1-X0-.5,.44,.145,0xF0DDB0,Glow,3);W.Write(*Owner,(X0+X1)*.5,H+.18,X1-X0-1.,.19,.145,Gilt,Glow,1);
+}
+// The guild's pierced sign and the number under it, lit from inside, on both sides of a hanging box.
+static void RowStamp(const FLaneWall& W,double X,double Zc,int Kind,int Number,uint32 Back)
+{
+    constexpr double B=.6,T=1.3;const FVector Foot=W.F.V(X,0,.3);
+    W.F.P.Beam(W.F.V(X,Zc+T*.5+.1,0),W.F.V(X,Zc+T*.5+.1,B+.36),.05,FLaneWall::Iron,1);
+    for(int S:{-1,1})
+    {
+        const FStreetElevation E{W.F.P,Foot+W.F.Across*(S*.07)+W.F.Out*(B*.5),W.F.Out*double(-S),W.F.Across*double(S),B};const FLaneWall G{E,W.C,W.Seed,W.Near};
+        G.Bar(-B*.5,B*.5,Zc-T*.5,Zc+T*.5,-.07,0,Back,4);
+        for(int K:{-1,1})G.Bar(-B*.5-.03,B*.5+.03,Zc+K*T*.5-.035,Zc+K*T*.5+.035,-.07,.02,0xC98F3E,1);
+        BoroughStamp(E,Kind,Zc+.2,.23,0xF2C98A);E.EnamelNumber(Number,0,Zc-.38,.2,.012,0xF2C98A);
+    }
+}
+// A louvred box over a window: the Vey shutter. It keeps the salt wind out and shows one bright slot.
+static void RowLouvre(const FLaneWall& W,const FLaneHole& O,uint32 Paint,int Id)
+{
+    const FLaneHole Q{O.X0-.14,O.X1+.14,O.Z0-.12,O.Z1+.1};const int N=W.Near?6:0,Slot=1+Id%4;
+    W.Bar(Q.X0,Q.X1,Q.Z0,Q.Z1,0,.27,Paint,4);
+    if(!N)return;
+    for(int K=0;K<N;++K){const double Z0=Q.Z0+.1+(Q.Z1-Q.Z0-.2)*K/N,Z1=Z0+(Q.Z1-Q.Z0-.2)/N;const bool On=K==Slot;W.Face(Q.X0+.07,Q.X1-.07,Z0,Z0+(Z1-Z0)*(On?.55:.42),.274,On?0xE9D9B0:LaneTone(Paint,0x0E0C0A,.62),On?2:4,On?.35:0.);}
+    W.Bar(Q.X0-.05,Q.X1+.05,Q.Z1,Q.Z1+.07,0,.34,W.C.Trim);
+}
+// A pointed head: render closes the two upper corners of a square opening.
+static void RowPoint(const FLaneWall& W,const FLaneHole& O)
+{
+    const double X=(O.X0+O.X1)*.5,A=O.X1-X,T=FMath::Min(A*.95,.6);const auto& F=W.F;constexpr double D=.012;
+    F.P.Quad(F.V(X-A,O.Z1,D),F.V(X-A,O.Z1-T,D),F.V(X-.62*A,O.Z1-.38*T,D),F.V(X,O.Z1,D),W.C.Trim,0);
+    F.P.Quad(F.V(X+A,O.Z1,D),F.V(X,O.Z1,D),F.V(X+.62*A,O.Z1-.38*T,D),F.V(X+A,O.Z1-T,D),W.C.Trim,0);
+}
+// The iron fan that stands in the lower half of a first floor window.
+static void RowFan(const FLaneWall& W,const FLaneHole& O,uint32 Paint)
+{
+    const double X=(O.X0+O.X1)*.5,A=O.X1-X+.1,B=O.Z0+.05;
+    for(int K=-2;K<=2;++K)W.F.Stroke(X+.05*K,B,X+A*.48*K,B+1.06-.07*K*K,.035,.1,Paint,1);
+    W.Bar(X-A,X+A,B-.03,B+.03,.02,.13,Paint,1);
 }
 // The floors above the street door: one bay width to a house, one odd bay in five, one lit window in six at most.
 static void RowUpper(const FLaneHouse& H,const FLaneWall& W,double A,double G,int Floors,TArray<FLaneHole>& Holes,int Salt,bool Main)
 {
     using namespace KettleRow;
-    const int What=Type(H.L),Id=H.L.Seed%997;const double Wish=2.15+.12*(Id%7);
-    const int N=FMath::Max(1,FMath::RoundToInt(2.*A/Wish)),From=Holes.Num();const double Bay=2.*A/N,Half=FMath::Min(Bay*.5-.42,.46+.05*(Id%5));
-    const int Odd=Main && N>2?Id%N:-1;const bool Shutters=What==Home && Id%3==0 && Bay-2.*Half>1.1;
+    const int What=Type(H.L),Id=H.L.Seed%997,Form=Bays(H.L),N=Across(H.L,A),From=Holes.Num(),Per=Form==Pairs?2:1;const double Bay=2.*A/N;
+    const double Half=Form==Pairs?FMath::Min(Bay*.25-.2,.4):Form==Lofty?FMath::Min(Bay*.5-.46,.42+.03*(Id%5)):Form==Broad?FMath::Min(Bay*.5-.45,.78+.05*(Id%4)):FMath::Min(Bay*.5-.42,.46+.05*(Id%5));
+    const int Odd=Main && N>2?Id%N:-1;const bool Shutters=What==Home && Id%3==0 && Bay-2.*Half>1.1 && Half<.75;
     for(int F=0;F<Floors;++F)
     {
-        const bool Attic=F==Floors-1 && Floors>2;const double Z0=G+3.6*F+(Attic?1.1:.85),Tall=Attic?1.45:F==0?2.05:1.8;
-        for(int K=0;K<N;++K)
+        const bool Attic=F==Floors-1 && Floors>2,Sign=F==0 && What==Shop;
+        const double Z0=G+3.6*F+(Attic || Sign?1.12:Form==Lofty && What!=Corner?.55:Form==Broad?1.:.85),Tall=Attic?(Form==Broad?1.2:1.45):Form==Lofty?(Sign || What==Corner?1.95:2.25):Form==Broad?1.6:F==0 && !Sign?2.05:1.8;
+        for(int K=0;K<N;++K)for(int U=0;U<Per;++U)
         {
-            const double X=(K+.5)*Bay-A;const bool Door=What==Home && K==(Id/7)%N && F==1 && Main;
-            Holes.Add({X-Half,X+Half,Door?G+3.6*F+.15:Z0,Z0+Tall});
+            const double X=(K+.5)*Bay-A+(Per==2?(U?1.:-1.)*(Half+.1):0.);const bool Door=What==Home && K==(Id/7)%N && F==1 && Main;
+            const double Side=Door?FMath::Min(Half,.62):Half;
+            Holes.Add({X-Side,X+Side,Door?G+3.6*F+.15:Z0,Door?G+3.6*F+.15+2.5:Z0+Tall});
         }
     }
     W.Wall(-A,A,G,G+3.6*Floors,Holes,H.C.Wall,What==Office?7:0);
+    // One column of louvred boxes to a house, painted, and never the same paint as the wall.
+    static constexpr uint32 Paints[]={0x2E6154,0x7A2E22,0x2E6F68,0x8A4A24};const uint32 Paint=Paints[(Id/3+Coat(H.L))%4];
     for(int K=From;K<Holes.Num();++K)
     {
-        const int F=(K-From)/N,C=(K-From)%N,D=W.Dice(K+Salt,17);
-        const FLaneWall::EPane Pane=What==Office?FLaneWall::Casement:C==Odd && F%2==0?FLaneWall::Boarded:D<5?FLaneWall::Blind:D==5?FLaneWall::Boarded:Id%2?FLaneWall::Casement:FLaneWall::Sash;
+        const bool Tallest=Holes[K].Z1-Holes[K].Z0>2.3;
+        if((K-From)%(N*Per)/Per==Odd && What!=Office && !Tallest)
+        {
+            if(Per==1 || (K-From)%2==0)RowLouvre(W,Per==1?Holes[K]:FLaneHole{Holes[K].X0,Holes[K+1].X1,Holes[K].Z0,Holes[K].Z1},Paint,Id+(K-From)/(N*Per));
+            continue;
+        }
+        if(W.Near && Form==Lofty && !Tallest)RowPoint(W,Holes[K]);
+        if(W.Near && What==Home && Main && Id%3==1 && (K-From)/(N*Per)==0)RowFan(W,Holes[K],Paint==0x7A2E22?0x8E5B36:0x3C8A7C);
+        const int F=(K-From)/(N*Per),C=(K-From)%(N*Per)/Per,D=W.Dice(K+Salt,17);const double Glow=D==8 || D==13 || (D==16 && H.L.Row&Shade)?.6:0.;
+        const FLaneWall::EPane Pane=What==Office?FLaneWall::Casement:D<5?FLaneWall::Blind:D==5?FLaneWall::Boarded:Id%2?FLaneWall::Casement:FLaneWall::Sash;
         // Full joinery only on the first floor of a home, a workshop or an office. An awning or a board hides a shop's.
-        if(F>0 || !Main || What==Shop){RowPane(W,Holes[K],What==Office?.5:What==Home?.35:.27,D<5?.2+.13*(D%4):0.,D==8 || D==13?.6:0.,K+Salt);
-            if(C==Odd && W.Near)for(int M=0;M<4;++M){const FLaneHole& O=Holes[K];const double Q=O.Z0+(O.Z1-O.Z0)*(.13+.235*M);W.Face(O.X0-.08,O.X1+.08,Q-.12,Q+.1,.03,M%2?0x5A4632:0x6B553C,4);}
-            if(Shutters && C!=Odd && W.Near)for(int S:{-1,1}){const FLaneHole& O=Holes[K];const double E=S<0?O.X0-.09-Half*.9:O.X1+.09;W.Face(E,E+Half*.9,O.Z0,O.Z1,.05,H.C.Wood,4);W.Face(E+.06,E+Half*.9-.06,O.Z0+.1,O.Z1-.1,.055,LaneTone(H.C.Wood,0x14110E,.35),4);}
+        if(F>0 || !Main || What==Shop){RowPane(W,Holes[K],What==Office?.5:What==Home?.35:.27,D<5?.2+.13*(D%4):0.,Glow,K+Salt);
+            if(D==5 && W.Near)for(int M=0;M<4;++M){const FLaneHole& O=Holes[K];const double Q=O.Z0+(O.Z1-O.Z0)*(.13+.235*M);W.Face(O.X0-.08,O.X1+.08,Q-.12,Q+.1,.03,M%2?0x5A4632:0x6B553C,4);}
+            if(Shutters && W.Near)for(int S:{-1,1}){const FLaneHole& O=Holes[K];const double E=S<0?O.X0-.09-Half*.9:O.X1+.09;W.Face(E,E+Half*.9,O.Z0,O.Z1,.05,H.C.Wood,4);W.Face(E+.06,E+Half*.9-.06,O.Z0+.1,O.Z1-.1,.055,LaneTone(H.C.Wood,0x14110E,.35),4);}
             continue;}
-        W.Window(Holes[K],What==Office?.5:What==Home?.35:.27,Pane,D==8 || D==13?.6:0.,K+Salt,Id%4!=1);
+        W.Window(Holes[K],What==Office?.5:What==Home?.35:.27,Pane,Glow,K+Salt,Id%4!=1);
     }
 }
 // Party walls: nothing where a neighbour stands, a few small lights where one does not.
@@ -464,7 +552,7 @@ static void RowGoods(const FLaneHouse& H,const FLaneWall& W,double X0,double X1)
 }
 static void RowShop(const FLaneHouse& H)
 {
-    const FLaneWall W=H.On(0);W.Burns=false;const FLot& L=H.L;const double A=L.Width*.5,G=4.2,T=RowTop(L),Post=.26;const int Id=L.Seed%997;
+    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=4.2,T=RowTop(L),Post=.26;const int Id=L.Seed%997;
     static constexpr uint32 Backs[]={0x1D3532,0x3A2A1C,0x3B1F1A,0x20303A,0x2E3322},Cloths[5][2]={{0x8C3B2A,0xB9A47C},{0x5F6B4E,0xA8946B},{0x4A5A60,0xB3A27E},{0x9A6B3C,0x6E3A2C},{0x7F715A,0xA08A60}};
     const uint32 Back=Backs[Id%5];const FString Word=RowTrade(L);
     for(int S:{-1,1})W.Bar(S*(A-Post*.5)-Post*.5,S*(A-Post*.5)+Post*.5,0,G,-.9,.09,H.C.Trim);
@@ -473,20 +561,21 @@ static void RowShop(const FLaneHouse& H)
     const uint32 C0=Cloths[(Id/5)%5][0],C1=Cloths[(Id/5)%5][1];
     if(Id%3==0)W.Awning(-A+.35,A-.35,3.62,1.35,C0,C1,Id%7);
     else{W.Awning(-A+.32,-1.,3.62,1.4,C0,C1,Id%5);if(Id%3==1)W.Awning(1.,A-.32,3.62,1.4,C0,C1,-1);}
-    RowBoard(W,-A+.08,A-.08,G,Word,Back);
+    RowBoard(W,-A+.08,A-.08,G,Word,RowOwner(L),Back,Dim?.3:.08);
     TArray<FLaneHole> Holes;RowUpper(H,W,A,G,L.Floors-1,Holes,20,true);
     if(H.Near())
     {
         W.Soot(-A,A,T-.2,.6,H.C.Wall);W.Age(-A,A,G+.95,T-.4,Holes,0,1,2);
         // The first word again on a blade, for whoever comes along the wall.
         const FString Lead=Word.Left(FMath::Max(0,Word.Find(TEXT(" "))));const FString Say=(Lead.Len()?Lead:Word).ToUpper();
-        if(Say.Len()<8 && Id%5<2)W.Blade((Id%2?1.:-1.)*(A-.25),6.4,.52,FMath::Max(1.2,.34*Say.Len()),*Say,Back,0xE8C98E,3);
+        if(Id%5>2)RowStamp(W,(Id%2?1.:-1.)*(A-.25),6.5,L.Kind,L.Number,Back);
+        else if(Say.Len()<8 && Id%5<2)W.Blade((Id%2?1.:-1.)*(A-.25),6.4,.52,FMath::Max(1.2,.34*Say.Len()),*Say,Back,0xE8C98E,3);
     }
     W.Mould(-A,A,T-.22,{V(0,0),V(.12,.07),V(.12,.22),V(.38,.34),V(.38,.47),V(0,.55)},H.C.Trim);
 }
 static void RowHome(const FLaneHouse& H)
 {
-    const FLaneWall W=H.On(0);W.Burns=false;const FLot& L=H.L;const double A=L.Width*.5,G=3.75,T=RowTop(L);const int Id=L.Seed%997;double S=Id%2?1.:-1.;
+    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=3.75,T=RowTop(L);const int Id=L.Seed%997;double S=Id%2?1.:-1.;
     // The tram hall's porch columns reach past its own front. The door goes to the other side of one.
     for(const auto& O:H.P.BlockData.Solid)if(O.Contains(RowStep(L))){S=-S;break;}
     const double Dx=S*(A-1.55);TArray<FLaneHole> Low;Low.Add({Dx-.6,Dx+.6,0,3.05});
@@ -494,7 +583,7 @@ static void RowHome(const FLaneHouse& H)
     for(int K=0;K<N;++K){const double X=From+(To-From)*(K+.5)/N;Low.Add({X-.55,X+.55,1.2,2.85});}
     W.Wall(-A,A,0,G,Low,H.C.Wall);
     W.Door(Dx,1.2,3.05,.95,H.C.Wood,3,false,L.Number);
-    for(int K=1;K<Low.Num();++K)W.Window(Low[K],.35,(Id+K)%3?FLaneWall::Barred:FLaneWall::Blind,(Id+K)%7==0?.55:0.,K);
+    for(int K=1;K<Low.Num();++K)W.Window(Low[K],.35,(Id+K)%3?FLaneWall::Barred:FLaneWall::Blind,(Dim?K==1+Id%(Low.Num()-1):(Id+K)%7==0)?.55:0.,K);
     TArray<FLaneHole> Holes;RowUpper(H,W,A,G,L.Floors-1,Holes,40,true);
     // The one balcony stands before the one tall window.
     for(const auto& O:Holes)if(O.Z1-O.Z0>2.3)W.Balcony((O.X0+O.X1)*.5,O.Z0-.05,FMath::Min(2.1,A-.3),.9);
@@ -508,13 +597,13 @@ static void RowHome(const FLaneHouse& H)
         // Water comes down one pipe to one tank with a gauge. A house without one queues.
         if(Id%3){const double Px=-S*(A-.2);W.Down(Px,1.4,T+.3,.06,FLaneWall::Copper);W.Bar(Px-(S<0?.5:0.),Px+(S<0?0.:.5),.63,1.4,0,.32,FLaneWall::Verdigris,1);}
         static const TCHAR* Says[4][3]={{TEXT("ROOMS"),TEXT("NO CUPS"),TEXT("NO DOGS")},{TEXT("TAP SHUT"),TEXT("UNTIL"),TEXT("FURTHER NOTICE")},{TEXT("QUIET"),TEXT("NIGHT SHIFT"),TEXT("SLEEPS HERE")},{TEXT("TO LET"),TEXT("THIRD FLOOR"),TEXT("WATER EXTRA")}};
-        if(Id%7==2){const auto& Q=Says[(Id/7)%4];W.Bill(Dx-S*.98,1.9,.4,.56,Q[0],Q[1],Q[2],Id%9,3);}
+        if(Id%7==2 && To-From>1.5){const auto& Q=Says[(Id/7)%4];W.Bill(Dx-S*1.18,1.9,.4,.56,Q[0],Q[1],Q[2],Id%9,3);}
     }
     W.Mould(-A,A,T-.3,{V(0,0),V(.1,.06),V(.16,.2),V(.42,.3),V(.42,.44),V(0,.5)},H.C.Trim);
 }
 static void RowWorks(const FLaneHouse& H)
 {
-    const FLaneWall W=H.On(0);W.Burns=false;const FLot& L=H.L;const double A=L.Width*.5,G=4.8,T=RowTop(L);const int Id=L.Seed%997;const double S=Id%2?1.:-1.;
+    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=4.8,T=RowTop(L);const int Id=L.Seed%997;const double S=Id%2?1.:-1.;
     const double Cx=S*(A-2.6),X0=Cx-1.6,X1=Cx+1.6;TArray<FLaneHole> Holes;
     Holes.Add({X0,X1,0,3.75});
     const double From=S>0?-A+.5:X1+.6,To=S>0?X0-.6:A-.5;const int N=FMath::Max(1,FMath::RoundToInt((To-From)/2.2));
@@ -543,6 +632,7 @@ static void RowWorks(const FLaneHouse& H)
         W.Bar(O.X0-.12,O.X1+.12,O.Z0-.14,O.Z0,0,.3,H.C.Base);W.Bar(O.X0-.12,O.X1+.12,O.Z1,O.Z1+.2,0,.08,H.C.Trim);
     }
     W.Bar(X0-.4,X1+.4,3.75,4.12,0,.14,FLaneWall::Iron,1);
+    if(H.Near())W.LampOn(S>0?X0-.32:X1+.32,3.3,.6);
     const auto& F=W.F;
     if(H.Near())
     {
@@ -552,13 +642,29 @@ static void RowWorks(const FLaneHouse& H)
         W.Soot(-A,A,T-.12,1.,H.C.Wall);W.Soot(-A,A,3.7,.35,H.C.Wall);W.Age(-A,A,4.95,T-.4,Holes,0,2,2);
         W.Down(-S*(A-.2),.2,T,.06,FLaneWall::Copper);
     }
+    if(H.Near() || H.Tier==1)
+    {
+        // The wheel over the gate says works before the letters can be read.
+        const double Wx=(From+To)*.5,Wz=G+3.69,R=.78;const int M=16;const uint32 Paint=Id%2?0x2E6F54:0x8A4A24;
+        for(int K=0;K<M;++K)
+        {
+            const double O=UE_TWO_PI*K/M,E=UE_TWO_PI*(K+1)/M,C0=FMath::Cos(O),S0=FMath::Sin(O),C1=FMath::Cos(E),S1=FMath::Sin(E);
+            auto At=[&](double Q,double Cq,double Sq,double D){return F.V(Wx+R*Q*Cq,Wz+R*Q*Sq,D);};
+            H.P.Quad(F.V(Wx,Wz,.02),At(1.04,C0,S0,.02),At(1.04,C1,S1,.02),F.V(Wx,Wz,.02),LaneTone(H.C.Wall,0x14110E,.6),0);
+            H.P.Quad(At(.8,C0,S0,.34),At(1.,C0,S0,.34),At(1.,C1,S1,.34),At(.8,C1,S1,.34),Paint,1);
+            H.P.Quad(At(1.,C0,S0,.02),At(1.,C1,S1,.02),At(1.,C1,S1,.34),At(1.,C0,S0,.34),Paint,1);
+            H.P.Quad(At(.8,C1,S1,.02),At(.8,C0,S0,.02),At(.8,C0,S0,.34),At(.8,C1,S1,.34),Paint,1);
+            if(K%2==0)F.Stroke(Wx+R*.12*C0,Wz+R*.12*S0,Wx+R*.84*C0,Wz+R*.84*S0,.075,.28,Paint,1);
+        }
+        W.Bar(Wx-.16,Wx+.16,Wz-.16,Wz+.16,.02,.38,FLaneWall::Copper,1);
+    }
     H.P.Beam(F.V(Cx,T+.25,-1.2),F.V(Cx,T+.25,1.35),.2,FLaneWall::Iron,1);H.P.Beam(F.V(Cx,T-.6,.05),F.V(Cx,T+.15,1.),.1,FLaneWall::Iron,1);
     H.P.Beam(F.V(Cx,T,1.15),F.V(Cx,5.6,1.15),.035,FLaneWall::Iron,1);H.P.Beam(F.V(Cx,5.15,1.15),F.V(Cx,5.6,1.15),.12,FLaneWall::Copper,1);
     W.Mould(-A,A,T-.12,{V(0,0),V(.12,.05),V(.12,.22),V(0,.28)},H.C.Trim);
 }
 static void RowOffice(const FLaneHouse& H)
 {
-    const FLaneWall W=H.On(0);W.Burns=false;const FLot& L=H.L;const double A=L.Width*.5,G=5.,T=RowTop(L);
+    const FLot& L=H.L;const bool Dim=(L.Row&KettleRow::Shade)!=0;const FLaneWall W=H.On(0);W.Burns=(L.Row&KettleRow::Lit)!=0;W.Warm=Dim?.85:.32;const double A=L.Width*.5,G=5.,T=RowTop(L);
     TArray<FLaneHole> Low;Low.Add({-.85,.85,0,3.5});
     for(int S:{-1,1})for(int K=0;K<(A>5.2?2:1);++K){const double X=S*(A>5.2?2.35+K*1.9:(A+1.25)*.5);Low.Add({X-.32,X+.32,1.9,3.7});}
     W.Wall(-A,A,0,G,Low,H.C.Base,7);W.Door(0,1.7,3.5,1.15,0x23282A,2,true,L.Number);
@@ -582,7 +688,7 @@ static void RowCorner(const FLaneHouse& H)
     static constexpr uint32 Backs[]={0x1D3532,0x3A2A1C,0x3B1F1A,0x20303A};const uint32 Back=Backs[Id%4];
     for(int S=0;S<3;++S)
     {
-        const FLaneWall W=H.On(S);W.Burns=false;const double A=W.F.Width*.5;TArray<FLaneHole> Holes;
+        const FLaneWall W=H.On(S);W.Burns=false;const bool Dim=Dark(L.X*FMath::Cos(L.Turn)+Left(L.X)*((S-1)*FMath::Sin(L.Turn)));const double A=W.F.Width*.5;TArray<FLaneHole> Holes;
         if(S==1)
         {
             TArray<FLaneHole> Low;Low.Add({-.68,.68,0,3.1});W.Wall(-A,A,0,G,Low,H.C.Wall);
@@ -600,8 +706,8 @@ static void RowCorner(const FLaneHouse& H)
             W.Wall(-A,A,0,G,Low,H.C.Wall);
             for(int K=0;K<Low.Num();++K)
             {
-                if(K || !Pane){W.Window(Low[K],.3,FLaneWall::Barred,0.,K+90);continue;}
-                const FLaneHole& O=Low[0];W.Jambs(O,-1.05,0,0x5A4028,4);W.Face(O.X0,O.X1,O.Z0,O.Z1,-1.05,0x8A6238,2,.32);
+                if(K || !Pane){W.Window(Low[K],.3,FLaneWall::Barred,Dim && K%2==1?.5:0.,K+90);continue;}
+                const FLaneHole& O=Low[0];W.Jambs(O,-1.05,0,0x5A4028,4);W.Face(O.X0,O.X1,O.Z0,O.Z1,-1.05,0x8A6238,2,Dim?.85:.32);
                 if(H.Near())for(int M=0;M<=3;++M){const double X=O.X0+(O.X1-O.X0)*M/3.;W.Bar(X-.03,X+.03,O.Z0,O.Z1,-.2,-.1,H.C.Wood,4);}
                 if(H.Near()){W.Bar(O.X0,O.X1,2.6,2.68,-.2,-.09,H.C.Wood,4);W.Bar(O.X0-.12,O.X1+.12,O.Z0-.12,O.Z0,0,.16,H.C.Trim);W.Bar(O.X0-.1,O.X1+.1,O.Z1,O.Z1+.2,0,.08,H.C.Trim);}
             }
@@ -611,7 +717,7 @@ static void RowCorner(const FLaneHouse& H)
             if(H.Near())
             {
                 W.Bar(-A,A,0,.6,0,.08,H.C.Base);W.Soot(-A,A,T-.3,.8,H.C.Wall);W.Age(-A,A,G+.9,T-.5,Holes,0,1,2);
-                if(A>2.3)W.Write(*Word.ToUpper(),0,G+.33,2.*A-.8,.44,.125,0xE2C58B,0.,3);
+                if(A>2.3)W.Write(*Word.ToUpper(),0,G+.33,2.*A-.8,.44,.125,0xE2C58B,Dim?.22:0.,3);
             }
         }
         W.Bar(-A,A,G+.02,G+.64,0,.11,Back,4);W.Mould(-A,A,G+.64,{V(.11,0),V(.28,.07),V(.28,.14),V(0,.22)},H.C.Trim);
@@ -623,7 +729,8 @@ static void RowCorner(const FLaneHouse& H)
             if(H.Near()){for(int K=0;K<12;++K){const double O=UE_TWO_PI*K/12.;W.F.Stroke(.56*FMath::Cos(O),Q+.56*FMath::Sin(O),.67*FMath::Cos(O),Q+.67*FMath::Sin(O),.04,.2,FLaneWall::Iron);}
                 W.F.Stroke(0,Q,.34,Q+.22,.06,.21,FLaneWall::Iron);W.F.Stroke(0,Q,-.1,Q+.56,.04,.215,FLaneWall::Iron);}
         }
-        if(S==1 && Mark==2 && H.Near()){const FString Lead=Word.Left(FMath::Max(0,Word.Find(TEXT(" "))));const FString Say=(Lead.Len()?Lead:Word).ToUpper();if(Say.Len()<9)W.Blade(0,G+5.,.6,.36*Say.Len()+.3,*Say,Back,0xEAD9AE,3);}
+        // It hangs from the solid wall beside the corner, never across the window over the door.
+        if(S==0 && Mark==2 && H.Near()){const FString Lead=Word.Left(FMath::Max(0,Word.Find(TEXT(" "))));const FString Say=(Lead.Len()?Lead:Word).ToUpper();if(Say.Len()<9)W.Blade(A-.16,G+4.5,.6,.36*Say.Len()+.3,*Say,Back,0xEAD9AE,3);}
     }
     if(Mark==1)
     {
@@ -648,7 +755,7 @@ static void RowFar(const FLaneHouse& H,double T)
         const bool Sells=What==Shop || Bent;
         if(Sells){W.Face(-A,A,G,G+.6,.05,0x26302C,4);W.Face(-A+.3,A-.3,.7,3.2,.02,S==1?FLaneWall::Dark:0x8A6238,2,S==1?0.:.32);}
         else W.Face(What==Works?-1.6:-.6,What==Works?1.6:.6,0,3.1,.02,FLaneWall::Dark,4);
-        const int N=FMath::Max(1,FMath::RoundToInt(2.*A/(2.15+.12*(Id%7))));const double Bay=2.*A/N;
+        const int N=Across(L,A);const double Bay=2.*A/N;
         for(int F=0;F<L.Floors-1;++F)
         {
             if(H.Tier==0){W.Face(-A+Bay*.28,A-Bay*.28,G+3.6*F+1.1,G+3.6*F+2.5,.012,LaneTone(H.C.Wall,FLaneWall::Glass,.55),0);continue;}
@@ -664,11 +771,12 @@ static void RowFar(const FLaneHouse& H,double T)
 static void RowFront(FPen& P,const FLot& L,int Tier)
 {
     using namespace KettleRow;
-    // Ten coats from the lane's palette: wall, base, trim, joinery, metal. Light, middle and dark, so neighbours part at 50 m.
+    // Ten coats: wall, base, trim, joinery, metal. Vey paints its dressings, so half of them are green, oxblood or ochre
+    // instead of stone. Light, middle and dark, so neighbours part at 50 m.
     static constexpr FLaneCoat Coats[]={
-        {0x9A7C56,0x55504A,0xC6B28A,0x3B4A3E,0x8E5B36},{0x6E3A2C,0x23443F,0xBFAA80,0x2A211B,0x8E5B36},{0xAE9A78,0x5B5750,0xD6C7A0,0x3C2A22,0x8E5B36},
-        {0x4C4640,0x38352F,0x8F8265,0x4A3324,0x8E5B36,1},{0x8A6847,0x4A453E,0xC6B28A,0x2C3E3B,0x8E5B36},{0x8D8677,0x2B443F,0xB9AF93,0x2F4A44,0x8E5B36,2},
-        {0x5E4632,0x3A342E,0xB09C74,0x26322F,0x8E5B36,1},{0xBBAA86,0x6A6459,0xDCCDA6,0x3C2A22,0x8E5B36},{0x6A3D2E,0x4A443D,0xA8956F,0x33291F,0x8E5B36,1},{0x6B6A5C,0x3E403A,0xB4A98A,0x3A2A20,0x8E5B36,2}};
+        {0xA8602F,0x23443F,0x2F6455,0x7A2E22,0x8E5B36},{0x7A3426,0x23443F,0xC9B07A,0x2E6154,0x8E5B36},{0xB39B72,0x5B3A2C,0x7E3526,0x2E6154,0x8E5B36},
+        {0x3F4A4A,0x2A302F,0xB07A38,0x2E7A6C,0x8E5B36,1},{0x96683F,0x2B443F,0x2F6455,0x6E2A20,0x8E5B36},{0x8D8677,0x2B443F,0xC9BC98,0x7A2E22,0x8E5B36,2},
+        {0xB87838,0x3A342E,0x6E2F24,0x2E6154,0x8E5B36,1},{0xBFAE88,0x2B443F,0x2F6455,0x7A2E22,0x8E5B36},{0x5A2E28,0x2E3330,0xC6A868,0x2E7A6C,0x8E5B36,1},{0x4E6458,0x33302B,0xBE9A58,0x6E2A20,0x8E5B36,2}};
     P.Basis(L.Front,L.X,.14+Height(L.Front));
     const int What=Type(L);const double T=RowTop(L);
     const FLaneHouse H=What==Corner?FLaneHouse(P,L,Tier,Coats[Coat(L)],CornerRing(L)):FLaneHouse(P,L,Tier,Coats[Coat(L)]);

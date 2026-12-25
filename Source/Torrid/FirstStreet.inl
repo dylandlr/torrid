@@ -92,6 +92,7 @@ struct FLaneWall
     int Seed;
     bool Near;
     mutable bool Burns=true;   // its lamps light the street, not only themselves
+    mutable double Warm=.32;   // how bright the case behind a shop window is
     static constexpr uint32 Dark=0x17191A,Glass=0x2B3A3C,Lamp=0xF2B566,Iron=0x23282A,Copper=0x8E5B36,Verdigris=0x4C7A6C;
     int Dice(int N,int Of)const{return Key(Seed,N,611)%Of;}
     void Face(double X0,double X1,double Z0,double Z1,double D,uint32 Tint,int Mat=0,double Glow=0.)const
@@ -235,12 +236,12 @@ struct FLaneWall
         for(int K=N-1;K>=0;--K)Up[K]=FMath::Min(Up[K],Up[K+1]+Climb);
         {const TArray<double> Raw=Up;for(int K=1;K<N;++K)Up[K]=FMath::Min(Raw[K]+.012,(Raw[K-1]+Raw[K]+Raw[K+1])/3.);}
         auto X=[&](int K){return X0+(X1-X0)*K/N;};
-        const uint32 Lip=LaneTone(C.Wall,0xD8CDB4,.12);
+        const uint32 Lip=LaneTone(C.Wall,0xD8CDB4,.04),Under=LaneTone(0x5E5244,0x1E1814,.62);
         for(int K=0;K<N;++K)
         {
             const double E=.018+.02*Dice(Id+K+3900,100)/100.,G=.018+.02*Dice(Id+K+3901,100)/100.;
             F.P.Quad(F.V(X(K),Z0,.011),F.V(X(K+1),Z0,.011),F.V(X(K+1),Z0+Up[K+1],.011),F.V(X(K),Z0+Up[K],.011),0x5E5244,0);
-            F.P.Quad(F.V(X(K),Z0+Up[K]-.045,.017),F.V(X(K+1),Z0+Up[K+1]-.045,.017),F.V(X(K+1),Z0+Up[K+1],.017),F.V(X(K),Z0+Up[K],.017),0x1E1814,0);
+            F.P.Quad(F.V(X(K),Z0+Up[K]-.024,.017),F.V(X(K+1),Z0+Up[K+1]-.024,.017),F.V(X(K+1),Z0+Up[K+1],.017),F.V(X(K),Z0+Up[K],.017),Under,0);
             F.P.Quad(F.V(X(K),Z0+Up[K],.008),F.V(X(K+1),Z0+Up[K+1],.008),F.V(X(K+1),Z0+Up[K+1]+G,.008),F.V(X(K),Z0+Up[K]+E,.008),Lip,0);
         }
         Brick(X0,X1,Z0,Z0+Most,Id,[&](double Px,double Pz)
@@ -547,7 +548,7 @@ struct FLaneWall
             // A shallow lit case behind the glass, so there is something to look into.
             const FLaneHole In{H.X0+.02,H.X1-.02,Riser,Transom};   // clear of the posts, or the two sides fight for the same place
             Jambs(In,-1.05,D,0x5A4028,4);
-            Face(H.X0,H.X1,Riser,Transom,-1.05,0x8A6238,2,.32);
+            Face(H.X0,H.X1,Riser,Transom,-1.05,0x8A6238,2,Warm);
             F.Lantern((H.X0+H.X1)*.5,(Transom+Board)*.5,H.X1-H.X0,Board-Transom,D,Lamp,.7,Key(Seed,int(H.X0*10),5),FMath::Max(2,int((H.X1-H.X0)/.6)));
             if(!Near)continue;
             const int N=FMath::Max(1,FMath::RoundToInt((H.X1-H.X0)/1.15));
@@ -1349,19 +1350,18 @@ static void LaneFloor(FPen& P,int Tier)
     P.Basis(From,Run(),0,true);
     auto Slab=[&](double U0,double U1,double Y0,double Y1,double H,uint32 Tint,int Mat){P.Quad({U0,Y0,H},{U1,Y0,H},{U1,Y1,H},{U0,Y1,H},Tint,Mat);};
     // A stone channel down the middle takes the tap's waste to three gratings.
-    // The bed is the road's own setts, wetter. Two rows of dressed stones stand a little proud, or it reads as a stain.
-    for(double A=72.6;A<101.;A+=1.42)
+    // The bed is the road's own setts, wetter. A row of dressed stones on each side lies level with the road, or it reads
+    // as a stain. Each run between two gratings is cut into whole stones, so both sides end where the iron begins.
+    for(int S:{-1,1})
     {
-        for(int S:{-1,1})
+        static constexpr double Ends[]={72.6,75.67,76.73,86.87,87.93,96.47,97.53,101.},Taps[]={72.6,75.67,76.73,86.87,87.93,88.56,89.,96.47,97.53,101.};
+        for(int R=0;R<(S<0?10:8);R+=2)
         {
-            double U0=A,U1=A+1.39;
-            for(double G:{76.2,87.4,97.}){if(U0<G && U1>G-.53)U1=G-.53;else if(U0>=G && U0<G+.53)U0=G+.53;}
-            if(S<0 && U0<89. && U1>88.56){if(88.56-U0>U1-89.)U1=88.56;else U0=89.;}
-            if(U1-U0<.12)continue;
-            P.Box((U0+U1)*.5,S*.31,.02,U1-U0-.02,.17,.075,LaneTone(0x8A7F6D,0x4A4238,.55*(Key(int(A*10.),S+5,733)%100)/100.),0);
+            const double A=S<0?Taps[R]:Ends[R],Long=(S<0?Taps[R+1]:Ends[R+1])-A;const int N=FMath::Max(1,FMath::RoundToInt(Long/1.42));
+            for(int K=0;K<N;++K)P.Box(A+Long*(K+.5)/N,S*.31,-.012,Long/N-.025,.17,.05,LaneTone(0x7A7061,0x4A4238,.55*(Key(int(A*10.)+K,S+5,733)%100)/100.),0);
         }
-        Slab(A,A+1.42,-.225,.225,.008,0x453B32,9);
     }
+    for(double A=72.6;A<101.;A+=1.42)Slab(A,A+1.42,-.225,.225,.008,0x453B32,9);
     for(double A:{76.2,87.4,97.})
     {
         Slab(A-.5,A+.5,-.42,.42,.04,0x141516,1);for(int K=0;K<9;++K)P.Box(A-.44+K*.11,0,.055,.045,.84,.03,Iron,1);

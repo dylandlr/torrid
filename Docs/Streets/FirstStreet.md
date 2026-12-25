@@ -108,3 +108,7 @@ All five faults dyl was shown are gone. 3.57 ms on average, worst frame 12.5 ms.
 - The drain down the middle read as a long stain, because its stones were nearly the road's colour. Its two rows of dressed stones now stand 5 cm proud and its bed is the road's own setts, wetter.
 - The cart plates read as shadows. They have ribs now.
 - Repairs on red walls looked like stuck-on paper. They are closer to the wall's colour.
+
+## Sixth film, 25 Dec (290faa1)
+
+No errors, 3.59 ms on average, worst 13.5. The drain reads as built, but its stones stood up like beams and ended unevenly at the gratings. They now lie level with the road and each run between gratings is cut into whole stones. Not yet compiled in Unreal.

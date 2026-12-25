@@ -2,7 +2,7 @@
 
 Hall Lane's rules laid over the twelve blocks round it: blocks I -1 to 1, J 0 to 3. Approved by dyl on 25 Dec ("Yes, once the faults are fixed"). Off unless the game starts with `-VeyStreets -VeyRows`. `-VeyStreets` alone still gives Hall Lane and nothing else, so the lane can be judged first from the same build.
 
-Status: **compiled in Unreal on 25 Dec, not yet filmed there.**
+Status: **filmed in Unreal once, on 25 Dec (commit 290faa1, sixth film). The second round below is not yet compiled in Unreal.**
 
 Code: `Source/Torrid/KettleRows.inl`. Parts come from `FirstStreet.inl`, rules from [DesignSystem.md](DesignSystem.md).
 
@@ -16,10 +16,10 @@ Code: `Source/Torrid/KettleRows.inl`. Parts come from `FirstStreet.inl`, rules f
 | | Today | With the rows |
 |---|---|---|
 | Building within 5 m of the kerb line | 67% | 99% |
-| Doors in the twelve blocks | 217 | 505 |
-| Most block triangles at any of 14 stops (limit 1.6 M) | 1.28 M | 1.55 M |
+| Doors in the twelve blocks | 217 | 503 |
+| Most block triangles at any of 14 stops (limit 1.6 M) | 1.28 M | 1.597 M |
 
-The 451 new houses: 193 homes, 126 shops, 70 corner houses, 49 workshops, 13 offices, 8.8 m wide on average and 4.3 storeys.
+The 446 new houses: 152 homes, 165 shops, 70 corner houses, 42 workshops, 17 offices, 4.3 storeys on average.
 
 ## What stays
 
@@ -28,11 +28,12 @@ Tram halls, hand-made fronts, any building over seven storeys (there is one, a 6
 ## Rules it keeps
 
 - 3 to 4, 3 to 5, 4 to 6 or 4 to 7 storeys by street rank. No two neighbours the same height where the rank allows it.
-- No trade twice in five houses, no roof form twice in five where a third choice exists, ten wall colours.
-- At most one lit window in six and one odd bay in five.
+- Each block draws the words over its doors from one of six sets, and no two blocks side by side share a set where the houses allow it. No roof form twice in five where a third choice exists, ten wall colours.
+- One lit window in eight, three in seventeen on fronts that face away from the sun. One column of louvred boxes to a house.
+- Neighbours never share a window rhythm: single, paired, tall with a pointed head, or broad.
 - At least 1.2 m of clear pavement. The least found is 1.8 m.
 - Homes and workshops are locked. Shops, offices and corner houses open.
-- At most two real lamps a block. The rest are only drawn, because each real one costs light time.
+- At most fourteen real lamps a block, first where the sun never reaches. The rest are only drawn, because each real one costs light time. (It was two, and the shaded sides came out nearly black.)
 - No patches of fallen render upstairs. In small sizes they look like stickers, which was a fault of the third film.
 
 ## Checks
@@ -49,3 +50,18 @@ Film: `-WideCity -LaneFilm -RowFilm -VeyStreets -VeyRows`, and once more without
 - The courts behind the rows are large and mostly bare.
 - No arcades on the sunny side, no cloth across the street and no shortage traces beyond notices and tanks yet.
 - Towers in the blocks just outside still show over the roofs.
+
+## What the first film showed, and the second round
+
+Frame time is unchanged: 3.39 ms on average with the rows, 3.43 without. The eight places look like streets of touching houses, and the open crossing (2) and the south corner (6) gained most. But next to today's fronts the new ones were plain, and that was the bigger fault:
+
+| Seen in the film | Done |
+|---|---|
+| Today's fronts have bolder signs, paint, shutters and dials; the new ones lost them | Painted dressings on half the coats, louvred boxes with one bright slot, pointed windows, iron fans, a cast wheel over each works, two-line gilt signs with the owner's name, lit guild signs with the number |
+| Shaded sides nearly black | Up to fourteen real lamps a block instead of two, brighter shop cases, more lit windows, a lamp at every works gate |
+| Side ways with no shop | Twice as many shops on the smallest ways |
+| Same words in two views, same window shapes | Words dealt by block, four window rhythms |
+| A hanging sign across an upstairs window, a notice cut off by a door frame | Both moved onto solid wall |
+| Hard outline round bare brick | Thinner, in the wall's own tone, no bright edge |
+
+Whether the rows should keep this stronger Vey character is dyl's choice (asked on 25 Dec).
