@@ -167,6 +167,11 @@ now moves at 5.5, as in a straight walk, and the legs cross by 2.5 cm at most th
 (100 deg/s) his feet cross by 8 cm, where before they stayed 2 cm clear, though the boots keep 8 cm apart. The worst hip jolt over all key turns
 goes from 1.5 to 1.9 cm a frame squared. At a run the legs change little. Not yet built in Unreal; the coat, the straps and the guns have to be seen with it.
 
+**Boots kept apart** (`SettleSteps.h`, always on). The first film in Unreal showed one boot going into the other in a U-turn by key. A boot in the air now goes
+round the other one, 12 cm to its own side and a little higher, and stays where it lands. In 16 U-turns outside Unreal boots came closer than 9 cm (centre line to
+centre line) in 67 frames; with this alone in 40, with the slower body too in 6, and never closer than 6 cm. The shins did so in 31 frames, now in none.
+Straight walks, stops and kerbs are unchanged.
+
 Next: the film in Unreal, then his run.
 
 ## Running
