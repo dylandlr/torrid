@@ -32,14 +32,16 @@ repository and travel with the content.
     Coat.Init(P,Base);                             // in Init, after the layers; does nothing without -CoatCloth
     Coat.Solve(Legs.Get(),P->RiggerOrigin+Drape.Trail,Dt,Rebase);  // in Pose, after every solver and after Build.Apply and Refit
 
-The old coat is drawn in parts by several garments, all under the slot `OL_Sable`. `Coat.Dress({...},On,Upper)` hides those
+The old coat is drawn in parts by several garments, all under the slot `OL_Sable`. `Coat.Dress({...},On,Upper,Full)` hides those
 parts and shows the cloth coat, which holds the whole supplied piece. Call it when the view changes:
 
 | View | Call |
 |---|---|
-| Whole body | `Dress({Legs,Sleeves,Coat,Belt,Mantle,Hide},true)` |
-| Looking down in first person | `Dress({all six},true,false)`: torso, no sleeves |
-| Fitting view, body hidden | `Dress({all six},false)`: `Base` keeps its own full copy |
+| Whole body | `Dress({Legs,Sleeves,Coat,Belt,Mantle,Hide},true,true,Full)` |
+| Looking down in first person | `Dress({all six},true,false,false)`: torso, no sleeves |
+| Fitting view, body hidden | `Dress({all six},false,true,Full)`: `Base` keeps its own full copy |
+
+`Full` says whether the camera is outside him. Only a change of `Full` starts the cloth afresh.
 
 Counted on the game's assets on 25 December 2026 with the look-only step below: those six garments draw the supplied coat's
 69,609 triangles exactly once. The new mesh keeps 49,579 of them. The 20,030 it replaces (skirt, rope, straps) all lie below
