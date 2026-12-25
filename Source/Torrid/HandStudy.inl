@@ -6,6 +6,8 @@
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
 #include "TideAudio.h"
+#include "ViewHands.h"
+#include "ViewTorso.h"
 #include "InputKeyEventArgs.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/AudioComponent.h"
@@ -157,6 +159,16 @@ struct FTake
 
 #include "PlayerRigger.inl"
 #include "WristTwist.inl"
+#if __has_include("FlexHand.inl")
+#include "FlexHand.inl"
+#define TORRID_FLEX 1
+#endif
+#ifdef TORRID_SLEEVE
+#include "SleeveArm.inl"
+#include "SleeveWear.inl"
+#endif
+#include "ViewArms.inl"
+#include "ViewBlade.inl"
 struct FViewer
 {
     FRigger Rigger;
@@ -169,6 +181,12 @@ struct FViewer
     TStrongObjectPtr<UTideSlot> Scratch;
     const bool Focus=!FParse::Param(FCommandLine::Get(),TEXT("LegacyFocus"));
     FWristTwist Forearm;
+#ifdef TORRID_FLEX
+    FFlexWear Flex;
+#endif
+#ifdef TORRID_SLEEVE
+    FSleeveWear Sleeve;
+#endif
     const bool Twist=!FParse::Param(FCommandLine::Get(),TEXT("LegacyTwist"));
     double StreamTime=0.,Lift=0.,Turn=0.;
     void DressCuffs()
@@ -238,6 +256,12 @@ struct FViewer
     FTake Takes[13];
     FInspector Inspector;
     TArray<FTransform> Before;
+    // First-person framing: each arm plays its own clip. See ViewHands.h.
+    const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
+    FViewArms Arms;
+    FViewBlade Sword;
+    int32 Loco=0;
+    double LocoAge=0.;
     FVector Last=FVector::ZeroVector;
     FQuat Facing=FQuat::Identity;
     FVector Shift=FVector(5,0,-5);
@@ -262,6 +286,7 @@ struct FViewer
     {
         Check=FParse::Param(FCommandLine::Get(),TEXT("HandsQA"));
         Film=FParse::Param(FCommandLine::Get(),TEXT("HandsFilm"));
+        ViewHands::Player().Tendons=FParse::Param(FCommandLine::Get(),TEXT("TendonHands"));
         Owner=P;
         auto* Mesh=Rigger.Active?FRigger::Asset(TEXT("Hands")):LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/FirstPerson/SK_Hands.SK_Hands"));
         // The archive supplies one mesh for both sleeves. No changes to the
@@ -326,6 +351,8 @@ struct FViewer
         FVector Across=Bind(R)-Bind(L);
         Facing=FQuat(FVector::UpVector,UE_DOUBLE_HALF_PI-FMath::Atan2(Across.Y,Across.X));
         UE_LOG(LogTemp,Display,TEXT("TORRID STUDY bind %s %s yaw %.2f"),*Bind(L).ToString(),*Bind(R).ToString(),Facing.Rotator().Yaw);
+        if(!Arms.Bind(Ref,Facing))UE_LOG(LogTemp,Error,TEXT("VIEW HANDS arms not bound"));
+        UE_LOG(LogTemp,Display,TEXT("VIEW HANDS a closed finger lifts %.2f cm%s"),Arms.Lifted,Arms.Lifted>0.?TEXT(""):TEXT(": WRONG WAY"));
         auto* Rig=NewObject<UPoseableMeshComponent>(P,TEXT("WorkshopHands"));
         Body=Rig;
         Rig->SetSkinnedAssetAndUpdate(Mesh);
@@ -340,6 +367,12 @@ struct FViewer
         if(Rigger.Active)Rig->PrestreamTextures(30.f,false);
         if(Rigger.Active&&!Rigger.Init(P,Rig))return false;
         if(Rigger.Active&&Focus){DressCuffs();PrimeFirstPerson();}
+#ifdef TORRID_SLEEVE
+        if(Rigger.Active)Sleeve.Begin(P,Rig,Rigger.Cuffs.Get());
+#endif
+#ifdef TORRID_FLEX
+        if(Rigger.Active)Flex.Begin(P,Rig);
+#endif
         auto Prop=[&](const TCHAR* Key,const TCHAR* Surface)
         {
             auto* Obj=NewObject<UStaticMeshComponent>(P,FName(Key));
@@ -379,6 +412,21 @@ struct FViewer
             SkylightBounce=Sky;
             UE_LOG(LogTemp,Display,TEXT("FOLIO sky %.3f"),SkyStrength);
         }
+        if(!OldView&&Rigger.Active)Sword.Begin(P,Rig,Ref,Facing);
+        // The hands keep one lens whatever the player sets for the city, so they never stretch or shrink.
+        if(!OldView&&!FParse::Param(FCommandLine::Get(),TEXT("WorldHandFov")))
+        {
+            P->Eye->SetEnableFirstPersonFieldOfView(true);
+            P->Eye->SetFirstPersonFieldOfView(float(ViewHands::HandFov));
+            // Drawn smaller and nearer, the hands look the same but stay out of walls. Too small, and the near plane cuts the sleeves.
+            float Scale=float(ViewHands::HandScale);
+            FParse::Value(FCommandLine::Get(),TEXT("HandScale="),Scale);
+            P->Eye->SetEnableFirstPersonScale(Scale<1.f);
+            P->Eye->SetFirstPersonScale(FMath::Clamp(Scale,.2f,1.f));
+            for(UPrimitiveComponent* Piece:{static_cast<UPrimitiveComponent*>(Rig),static_cast<UPrimitiveComponent*>(Rigger.Cuffs.Get()),
+                static_cast<UPrimitiveComponent*>(Seed.Get()),static_cast<UPrimitiveComponent*>(Bead.Get()),static_cast<UPrimitiveComponent*>(Sword.Part.Get())})
+                if(Piece)Piece->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+        }
         Scratch.Reset(NewObject<UTideSlot>());
         Last=P->Eye->GetComponentLocation();
         return true;
@@ -386,7 +434,7 @@ struct FViewer
     void Play(int I)
     {
         if(I==Which)return;
-        Before=Body->BoneSpaceTransforms;
+        if(OldView)Before=Body->BoneSpaceTransforms;
         Which=I;Age=0;Blend=0;
     }
     // Draw the left hand back toward neutral as the fingers open. The action
@@ -431,13 +479,23 @@ struct FViewer
     void Draw(int Action,double Seconds,float Dt)
     {
         auto& Pose=Body->BoneSpaceTransforms;
-        for(int I=0;I<Pose.Num();I++)
+        if(!OldView)
+        {
+            auto& View=ViewHands::Player();
+            View.Play(Action,Seconds,Takes[Action].End());
+            // A walk holds the resting pose and only bobs. The stride clip swings each hand through a third of the picture.
+            const int32 Under=ViewHands::Carried(Loco);
+            View.Hands(Dt,Check,Under==ViewHands::Run);
+            Arms.Play(Pose,Action,Under,Dt,Check,[&](int32 Clip,int32 Bone){return Takes[Clip].At(Bone,Clip==0&&!Check?0.: /* its first pose only: the clip is a 3.6 s loop, the same for both hands. ViewHands::FIdle moves them */ Clip==Action?ViewHands::ClipTime(Action,Seconds):LocoAge);});
+            Blend=FMath::Min(1.,Blend+double(Dt)/ViewHands::Cross);
+        }
+        else for(int I=0;I<Pose.Num();I++)
         {
             const auto M=Takes[Action].At(I,Seconds);
             if(Blend>=1. || Before.Num()!=Pose.Num())Pose[I]=M;
             else Pose[I].Blend(Before[I],M,float(Blend*Blend*(3.-2.*Blend)));
         }
-        Blend=FMath::Min(1.,Blend+double(Dt)*8.5);
+        if(OldView)Blend=FMath::Min(1.,Blend+double(Dt)*8.5);
         // The first-person clips own these wrists. The Atelier layer is keyed for the body rig, whose hand bones have another
         // bind pose, and only the two hand bones share a name with this rig: copied over, they bend the wrists far back.
         // -AtelierArms brings that copy back, for comparison only.
@@ -461,13 +519,14 @@ struct FViewer
         // to show the seed, leaving the forward sight line clear during traversal.
         float Load=float(FMath::Clamp(FMath::Min(Seconds,Takes[Action].End()-Seconds)*3.,0.,1.));
         Load=Load*Load*(3.f-2.f*Load);
-        double Inspect=Action==6?Load:0.;
+        double Inspect=OldView&&Action==6?Load:0.; // ViewFlow.h places the hands on the seed by itself
         double Lower=Action==0?8.9:Action==1?7.8:Action==2?6.8:0.;
         if(Rigger.Active&&Action<3)
         {
             const double LookDown=FMath::SmoothStep(43.,81.,-Body->GetAttachParent()->GetComponentRotation().Pitch);
             Lower=(Action==0?6.4:Action==1?4.4:2.85)+4.6*LookDown;
         }
+        if(!OldView)Lower=0.; // each arm has its own height
         const FVector Aim(5.-Inspect*4.,0.,3.-Lower-Inspect*10.2-(Action==11?4.:0.));
         FQuat Angle=FRotator(14.*Inspect,0,0).Quaternion();
         const double Amount=Check?1.:1.-FMath::Exp(-16.*double(Dt));
@@ -489,20 +548,35 @@ struct FViewer
         const FQuat Raise=FRotator(38.*Lift+22.*Turn,-27.*Turn,0.).Quaternion();
         const FVector Offset=Wrist-Raise.RotateVector(Wrist)+FVector(-12.,2.7,.45)*Lift+FVector(-1.,.4,-.45)*Turn;
         if(Rigger.Active)InspectWrist(Seconds,Raise*Tilt*Facing,Study&&Body->IsVisible());
+        FTransform LeftMove=FTransform::Identity;
+        if(!OldView)
+        {
+            const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+            LeftMove=Arms.Place(Pose,Ref,ViewHands::Player(),FTransform(Raise*Tilt,Shift+Offset));
+            // For comparison only: the arms as they were, with nothing at their upper end.
+            static const bool Loose=FParse::Param(FCommandLine::Get(),TEXT("LooseArms"));
+            if(!Loose)LeftMove=LeftMove*Arms.Hang(Pose,Ref,FTransform(Raise*Tilt,Shift+Offset));
+        }
         if(Twist)Forearm.Solve(Pose);
         Body->SetRelativeLocationAndRotation(Shift+Offset,Raise*Tilt*Facing);
         Body->MarkRefreshTransformDirty();
         Body->RefreshBoneTransforms();
         Body->MarkRenderDynamicDataDirty();
+        Sword.Tick(Body.Get(),Body->IsVisible());
+#ifdef TORRID_SLEEVE
+        Sleeve.Tick(Body.Get(),Dt);
+#endif
         FVector Centre=FVector::ZeroVector,Axis=FVector::UpVector;
         double Radius=0,Half=0;
-        bool Show=Action<11 && SampleHandProp(Action,FMath::RoundToInt(Seconds*60.),Centre,Axis,Radius,Half) && Blend>=.95;
+        bool Show=Action<11 && SampleHandProp(Action,FMath::RoundToInt((OldView?Seconds:ViewHands::ClipTime(Action,Seconds))*60.),Centre,Axis,Radius,Half) && Blend>=.95;
+        // It comes up in the closed hand and goes away in it.
+        if(!OldView&&Action==6)Show=Show&&Seconds>ViewHands::FSeed::Shown&&Seconds<ViewHands::FSeed::Gone;
         Seed->SetVisibility(Show && Action==6);
         Bead->SetVisibility(Show && Action!=6);
         if(Show)
         {
             auto* Obj=Action==6?Seed.Get():Bead.Get();
-            Obj->SetRelativeLocationAndRotation(Tilt.RotateVector(Centre)+Shift,Tilt*FQuat::FindBetweenNormals(FVector::UpVector,Axis.GetSafeNormal()));
+            Obj->SetRelativeLocationAndRotation(Tilt.RotateVector(LeftMove.TransformPosition(Centre))+Shift,Tilt*LeftMove.GetRotation()*FQuat::FindBetweenNormals(FVector::UpVector,Axis.GetSafeNormal()));
             Obj->SetRelativeScale3D(FVector(Radius,Radius,Half)*.02);
         }
     }
@@ -556,6 +630,7 @@ struct FViewer
             }
             return;
         }
+        if(Shot<3){Loco=Shot;LocoAge=Shot==0?1.:Shot==1?.28:.15;}else Loco=0;
         const double Times[]={1.,.28,.15,.275,1.35,.11,.8333,1.2,.25,.25,.25};
         Draw(Shot,Times[Shot],Dt);
         if((Step-75)%7==5)
@@ -616,10 +691,12 @@ struct FViewer
         }
         ++Step;
     }
+#include "ViewFilm.inl"
     void Update(ATidePawn* P,APlayerController* PC,float Dt)
     {
         if(!Body.IsValid() || !Fill.IsValid() || !Seed.IsValid() || !Bead.IsValid())return;
-        if(Film){Record(P,PC);Dt=1.f/24.f;}
+        if(Film&&ViewWalk){RecordWalk(P,PC);Dt=1.f/60.f;}
+        else if(Film){Record(P,PC);Dt=1.f/24.f;}
         const FVector At=P->Eye->GetComponentLocation();
         double Speed=FVector::Dist2D(At,Last)/FMath::Max(double(Dt),.001);
         Last=At;
@@ -649,10 +726,14 @@ struct FViewer
             if(P->Region&&P->RiggerGrounded)Speed=Feet;
             Full=Rigger.Located&&P->RiggerView!=0;
         }
-        Body->SetVisibility(Visible&&!Full);Fill->SetVisibility(Visible&&!Full);
+        Body->SetVisibility(Visible&&!Full);if(!Visible)Sword.Hide();Fill->SetVisibility(Visible&&!Full);
         if(SkylightBounce.IsValid())SkylightBounce->SetVisibility(Visible&&!Full);
         if(!Visible){Seed->SetVisibility(false);Bead->SetVisibility(false);Which=0;Age=0;Blend=1;return;}
         if(Check){Test(P,Dt);return;}
+        // Puts the blade away and takes it out again.
+        if(Sword.Part.IsValid()&&!Full&&Press(EKeys::CapsLock))ViewHands::Player().Armed=!ViewHands::Player().Armed;
+        // Changes over between the two sets of finger motion.
+        if(!Full&&Press(EKeys::Semicolon))ViewHands::Player().Tendons=!ViewHands::Player().Tendons;
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
         const bool Move=Speed>8. && Speed<900.;
         const int Locomotion=Move?(Speed>399.?2:1):0;
@@ -675,11 +756,24 @@ struct FViewer
         if(Which<3 || Which==4)Age=FMath::Fmod(Age,Takes[Which].End());
         if(Rigger.Active&&Rigger.Located&&Which>=1&&Which<=2)
             Age=Rigger.Phase*Takes[Which].End();
+        // In first person the arms swing on the same two steps as the eye.
+        if(!OldView&&!Full&&(Which==1||Which==2))
+            Age=FMath::Frac(ViewHands::Player().Steps*.5)*Takes[Which].End();
+        // The arm that is not acting goes on with the walk.
+        if(Which<3){Loco=Which;LocoAge=Age;}
+        else
+        {
+            Loco=Locomotion;
+            LocoAge=Loco?FMath::Frac(ViewHands::Player().Steps*.5)*Takes[Loco].End():FMath::Fmod(LocoAge+FMath::Min(.08,double(Dt)),Takes[0].End());
+        }
         if(Rigger.Active&&Rigger.Located)Rigger.Pose(P,Which,Age,Dt);
         if(Focus&&Rigger.Active&&!Full&&(StreamTime-=Dt)<=0.)
         {
             StreamTime=10.;
             Body->PrestreamTextures(22.f,false);
+#ifdef TORRID_FLEX
+            if(Flex.Worn.IsValid())Flex.Worn->PrestreamTextures(22.f,false);
+#endif
             if(Rigger.Cuffs.IsValid())Rigger.Cuffs->PrestreamTextures(22.f,false);
         }
         Draw(Which,Age,Dt);
@@ -712,6 +806,11 @@ static void Tick(UWorld* World,ELevelTick Type,float Delta)
             if(Preview->Check||Preview->Rigger.Review)FPlatformMisc::RequestExit(false);
         }
     }
-    if(!Preview->Failed)Preview->Update(P,PC,Delta);
+    if(Preview->Failed)return;
+    Preview->Update(P,PC,Delta);
+#ifdef TORRID_FLEX
+    // Out here, because Update returns early wherever the hands are hidden, and the drawn hand has to go with them.
+    Preview->Flex.Tick(Preview->Body.Get());
+#endif
 }
 }

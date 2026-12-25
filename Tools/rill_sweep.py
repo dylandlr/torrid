@@ -37,4 +37,6 @@ for clip in bpy.data.actions:
     results[clip.name]=values
 assert results
 if not os.getenv("SEED_ONLY"):(root/'Saved/Studio/Rill'/f'{variant}{mode}.json').write_text(json.dumps(results,indent=1))
+if mode=='Full' and not os.getenv("SEED_ONLY"):   # the record travels with the FBX it was made for
+    fit=root/'Art/Rill'/variant/'Fit.json';report=json.loads(fit.read_text());report['contacts']=results;fit.write_text(json.dumps(report,indent=1))
 print('SWEEP total',sum(len(x) for x in results.values()),sum(bool(y) for x in results.values() for y in x.values()))

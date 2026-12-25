@@ -12,6 +12,8 @@ Needs numpy. Run with Blender 5.3 or the bpy wheel. The last two numbers are opt
 from pathlib import Path
 import bpy,numpy as np,sys
 R=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(R/'Tools'))
+from wrist_shape import fuller
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 sleeve=None
 if '--sleeve' in args:
@@ -147,7 +149,7 @@ def main():
     cloth=garment() if sleeve else {}
     old=None
     if BEFORE.exists():
-        bpy.ops.wm.open_mainfile(filepath=str(BEFORE),load_ui=False,use_scripts=False);old=skin()
+        bpy.ops.wm.open_mainfile(filepath=str(BEFORE),load_ui=False,use_scripts=False);old=skin();old=(fuller(old[0]),*old[1:])   # with the girth it was given later
     else:print('NOTE Art/Rill/ThenarBefore is not here, so nothing is compared with the hand before the wrist was fixed')
     bpy.ops.wm.open_mainfile(filepath=str(blend),load_ui=False,use_scripts=False)
     new=v,W,group,f,uv=skin()
