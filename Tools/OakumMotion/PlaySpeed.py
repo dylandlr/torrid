@@ -2,7 +2,7 @@
 
 python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum,oakum,now] [--check]
 A run may add one trial setting. now+spread builds each detailed block that is over 120 m away in steps, one a frame;
-now+one builds one city block a frame instead of two. Compare now,now+spread,now+spread,now.
+now+stock keeps shop shelves in a mesh of their own; now+spread+stock does both; now+one builds one city block a frame instead of two. Compare now,now+spread,now+spread,now.
 Each run opens on the title page, enters the city with M and walks the same 60 second route (Source/Torrid/PlaySpeed.inl)
 at 1600x900, without captures or sound. Only the outfit's options differ. After the timed part it leaves the city, enters it
 again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
@@ -14,7 +14,7 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-TRIALS={'one':['-BlocksPerFrame=1'],'spread':['-SpreadBlocks']}
+TRIALS={'one':['-BlocksPerFrame=1'],'spread':['-SpreadBlocks'],'stock':['-OwnStock']}
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]
@@ -63,6 +63,10 @@ def read(name,folder,code,busy):
     out['spread']={k:dict(steps=len(v),total_ms=round(sum(v),2),worst_ms=max(v)) for i,k in enumerate('ground houses pieces swap parts'.split()) if (v:=[x[3] for x in steps if x[2]==i])}
     out['spread_slowest']=[x for x in sorted(steps,key=lambda x:-x[3])[:12]]
     out['spread_blocks']=len({x[:2] for x in steps})
+    clock=re.search(r'PLAYSPEED start .* clock ([\d.]+)',log)
+    if clock:
+        shelves=[(round(float(m[0])-float(clock[1]),2),*map(int,m[1:])) for m in re.findall(r'PLAYSPEED restock clock ([\d.]+) site -?\d+ -?\d+ lod (\d) block triangles (\d+) shelf triangles (\d+)',log)]
+        out['restock_seconds_lod_block_shelf']=[x for x in shelves if 0<=x[0]<=60]
     out['gc_at']=[float(x) for x in re.findall(r'PLAYSPEED gc at ([\d.]+)',log)]
     out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
     files=list(folder.rglob('PlaySpeed.csv'))
@@ -73,7 +77,7 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +one or +spread if wanted, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +spread, +stock or +one if wanted, separated by commas')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
     for n in names:

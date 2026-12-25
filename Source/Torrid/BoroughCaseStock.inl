@@ -284,7 +284,23 @@ static void VeyRestock(FBrick& Block,ATidePawn* Pawn,V Eye)
         Shelf.Close=Detail;
     }
     if(!Dirty)return;
-    if(Block.StockStart<0)Block.StockStart=Block.Mesh->GetNumSections();
+    // Changing one section makes the engine copy the whole mesh again, which for a detailed block means a long frame.
+    // -OwnStock keeps the shelves in a small mesh of their own.
+    static const bool OwnStock=FParse::Param(FCommandLine::Get(),TEXT("OwnStock"));
+    if(OwnStock && !Block.Stock)
+    {
+        auto* Shelves=NewObject<UProceduralMeshComponent>(Pawn);
+        Shelves->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Shelves->SetCanEverAffectNavigation(false);
+        Shelves->SetCastShadow(Block.LOD>=1);
+        Shelves->SetupAttachment(Block.Mesh);
+        Shelves->RegisterComponent();
+        Block.Pieces.Add(Shelves);
+        Block.Stock=Shelves;
+        Block.StockStart=Block.StockEnd=0;
+    }
+    auto* Holder=OwnStock?Block.Stock:Block.Mesh;
+    if(Block.StockStart<0)Block.StockStart=Holder->GetNumSections();
     FPen P(Block);
     for(const auto& S:Block.Counters)
     {
@@ -312,11 +328,14 @@ static void VeyRestock(FBrick& Block,ATidePawn* Pawn,V Eye)
         auto& A=P.B[I];
         if(!A.Points.Num())continue;
         Block.StockFaces+=A.Indices.Num()/3;
-        Block.Mesh->SetMaterial(Section,Pawn->BoroughMaterials[I]);
-        Block.Mesh->CreateMeshSection(Section++,A.Points,A.Indices,A.Normals,A.UV,A.Surface,A.Light,{},A.Colors,A.Tangents,false);
+        Holder->SetMaterial(Section,Pawn->BoroughMaterials[I]);
+        Holder->CreateMeshSection(Section++,A.Points,A.Indices,A.Normals,A.UV,A.Surface,A.Light,{},A.Colors,A.Tangents,false);
     }
-    for(;Section<Block.StockEnd;++Section)Block.Mesh->ClearMeshSection(Section);
-    Block.StockEnd=Block.Mesh->GetNumSections();
+    for(;Section<Block.StockEnd;++Section)Holder->ClearMeshSection(Section);
+    Block.StockEnd=Holder->GetNumSections();
     Block.Count+=Block.StockFaces;
+    static const bool Clocks=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
+    if(Clocks)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED restock clock %.3f site %.0f %.0f lod %d block triangles %d shelf triangles %d"),
+        FPlatformTime::Seconds(),Block.Site.X,Block.Site.Y,Block.LOD,Block.Count,Block.StockFaces);
 }
 

@@ -9,6 +9,12 @@
 #include "Components/SkinnedMeshComponent.h"
 #include "Engine/SkinnedAsset.h"
 #include "UObject/UObjectGlobals.h"
+// The walk of a speed run in steps of 1/120 s: X ahead, Y turn, Z running. Collision depends on the length of a step,
+// so with a step per frame two runs could slip past or catch on the same corner. BoroughVisit.inl takes these instead.
+extern bool GPlaySpeedFixed;
+extern TArray<FVector> GPlaySpeedSteps;
+bool GPlaySpeedFixed=false;
+TArray<FVector> GPlaySpeedSteps;
 namespace PlaySpeed
 {
     struct FLeg { double At; FKey Key; bool Down; };
@@ -22,7 +28,8 @@ namespace PlaySpeed
         TArray<FString> Rows;
         EStage Stage=EStage::Title;
         double Since=0.,Start=0.,Last=0.;
-        int32 Next=0,Mark=0,Tap=0;
+        int32 Next=0,Mark=0,Tap=0,Stepped=0,StepLeg=0;
+        FVector Walk=FVector::ZeroVector;
         bool Ok=true;
         FDelegateHandle Sweep;
         ~FRun(){FCoreUObjectDelegates::GetPreGarbageCollectDelegate().Remove(Sweep);}
@@ -119,8 +126,8 @@ namespace PlaySpeed
         {
             const int32 Jobs=GShaderCompilingManager?GShaderCompilingManager->GetNumRemainingJobs():0;
             if(Waited<FRun::Settle||(Jobs>0&&Waited<FRun::SettleLimit))return;
-            UE_LOG(LogTemp,Display,TEXT("PLAYSPEED start waited %.1f shader jobs %d"),Waited,Jobs);
-            S.Start=S.Last=Now;Go(EStage::Route);break;
+            UE_LOG(LogTemp,Display,TEXT("PLAYSPEED start waited %.1f shader jobs %d clock %.3f"),Waited,Jobs,Now);
+            S.Start=S.Last=Now;GPlaySpeedFixed=true;Go(EStage::Route);break;
         }
         case EStage::Route:break;
         case EStage::Before:
@@ -151,6 +158,19 @@ namespace PlaySpeed
                 FPlatformTime::ToMilliseconds(GRenderThreadTime),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())));
         S.Last=Now;
         for(;S.Next<S.Legs.Num()&&T>=S.Legs[S.Next].At;++S.Next)Press(PC,S.Legs[S.Next].Key,S.Legs[S.Next].Down);
+        for(;S.Stepped/120.<FMath::Min(T,FRun::Seconds);++S.Stepped)
+        {
+            for(;S.StepLeg<S.Legs.Num()&&S.Legs[S.StepLeg].At<=S.Stepped/120.;++S.StepLeg)
+            {
+                const auto& Leg=S.Legs[S.StepLeg];
+                const double On=Leg.Down?1.:0.;
+                if(Leg.Key==EKeys::W)S.Walk.X=On;
+                else if(Leg.Key==EKeys::Right)S.Walk.Y=On;
+                else if(Leg.Key==EKeys::Left)S.Walk.Y=-On;
+                else if(Leg.Key==EKeys::LeftShift)S.Walk.Z=On;
+            }
+            GPlaySpeedSteps.Add(S.Walk);
+        }
         if(Outfit&&T>=FRun::Behind)P->RiggerView=1;
         if(T>=S.Mark*5.)
         {
@@ -162,6 +182,7 @@ namespace PlaySpeed
         }
         if(T<FRun::Seconds)return;
         PC->FlushPressedKeys();
+        GPlaySpeedFixed=false;GPlaySpeedSteps.Reset();
         const bool Saved=FFileHelper::SaveStringArrayToFile(S.Rows,*(FPaths::ProjectSavedDir()/TEXT("PlaySpeed.csv")));
         UE_LOG(LogTemp,Display,TEXT("PLAYSPEED timed frames %d saved %d"),S.Rows.Num()-1,Saved?1:0);
         Go(EStage::Before);

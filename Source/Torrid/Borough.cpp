@@ -10,6 +10,9 @@
 #include "RenderTimer.h"
 #include "DynamicRHI.h"
 #include "HAL/PlatformMemory.h"
+// Speed runs only, see PlaySpeed.inl.
+extern bool GPlaySpeedFixed;
+extern TArray<FVector> GPlaySpeedSteps;
 #endif
 #include "UObject/StrongObjectPtr.h"
 #include "Engine/Texture2D.h"
@@ -125,6 +128,8 @@ struct FBrick
     TArray<V> Fans;
     TArray<FShopCounter> Counters;
     int StockStart=-1,StockEnd=0,StockFaces=0;
+    // With -OwnStock, the mesh that holds only the shelves. It is one of the Pieces.
+    UProceduralMeshComponent* Stock=nullptr;
     TArray<FCopperFixture> Copper;
     TArray<FCarillon> Bells;
     int LOD=-1;
@@ -151,7 +156,7 @@ struct FBrick
         for(auto* Fill:BounceLights)Fill->DestroyComponent();
         BounceLights.Reset();
         for(auto* Piece:Pieces){Piece->ClearAllMeshSections();Piece->DestroyComponent();}
-        Pieces.Reset();
+        Pieces.Reset();Stock=nullptr;
         if(Mesh){Mesh->ClearAllMeshSections();Mesh->DestroyComponent();Mesh=nullptr;}
     }
     TArray<FObstacle> Solid;
@@ -1600,7 +1605,7 @@ struct FRun
         Coach.Settle(Dt,Wheel,Throttle,Brake);
         Ground=Height(Here);Stream(false);
     }
-    void Step(V Delta)
+    void Step(V Delta,bool Load=true)
     {
         V& Point=Floor<0?Here:In;
         int Count=FMath::Max(1,FMath::CeilToInt(Delta.Size()/.12));
@@ -1618,7 +1623,7 @@ struct FRun
             }
             Walk+=(Point-Start).Size();
         }
-        if(Floor<0)Stream(false);
+        if(Load && Floor<0)Stream(false);
     }
     bool Under()const{return Floor>=101 && Floor<=104;}
     FString ClueFlag(int Level)const{return FString::Printf(TEXT("drainfile%d"),Level-100);}
