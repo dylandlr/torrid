@@ -24,3 +24,7 @@ Model `eleven_text_to_sound_v3`, prompt influence .5 (.45 for loops).
 - Bells, steam, insects, doors, powers: ask for one event in 3 to 10 seconds and run it several times. In a series they smear together.
 - Loops: name things that can be heard. "Steady" and mood words give flat noise.
 - Plain words work better than Torrid's own names.
+
+## Recording the game's own mix
+
+`python -B Tools/OakumMotion/PlaySpeed.py --runs now+tape+newsounds,now+tape` walks the same 60 seconds of Greater Vey twice, with the new sounds and with the old, and writes `Game/.../CityTape.wav` for each run into `Saved/OakumMotion/<time>-speed`. `Speed.json` gives each run's errors, any sound that is not installed (`missing_sounds`) and the tape's length and peak (`tape`). A run with `+tape` is not a timing. The walk stays outdoors, so doors, lifts, trams and fights are not on the tape.
