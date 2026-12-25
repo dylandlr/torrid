@@ -56,7 +56,7 @@ The original has 1,782,458 triangles, 115 MB, 39 joints, a 2.8 s stalk on the sp
 
 LOD0 has a new normal map made from the original's surface. The old one dented the brass hoops once there were fewer triangles.
 
-The repo is public, so the model, the light versions and the pictures are **not** in it. They are in the project's files under `vesper/`.
+The repo is public, so the model, the light versions and the pictures are **not** in it. The packed files are in the project's files as `vesper/vesper_pack.zip`. Keep them zipped there: that folder adds data to loose PNGs, and the import then refuses them.
 
 ```
 python3 Tools/vesper/build_vesper.py <original.glb> <out> 150000    # and 50000, 15000
@@ -67,4 +67,4 @@ python3 Tools/vesper/check_pack.py <original.glb> <pack>
 
 `check_pack.py` reads the FBX files back. On 25 December every joint was within 0.002 mm of the original through the whole stalk, and each version was within 0.7 mm of the original's size.
 
-On DylPC, with dyl's yes, free disk space and the `unreal` claim: copy the pack (70 MB) to `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
+On DylPC, with dyl's yes, free disk space and the `unreal` claim: unpack `vesper_pack.zip` (70 MB) into `Saved\Vesper` and run `Tools\ImportVesper.ps1`. It writes only to `/Game/Workshop/Vesper`.
