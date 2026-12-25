@@ -104,6 +104,14 @@ int main(int N,char** A)
         CHECK(Amount(State("kill",Kind),Sun)>Amount(State("hit",Kind),Sun)+20);
         CHECK(Amount(State("dry",Kind),Red)>20&&Amount(State("empty",Kind),Red)==0);
         CHECK(Amount(State("capstan",Kind),Red)==0);
+        // The gun's own colour promises a hit: on the last shot too, never for a low gun aimed at nothing, never for an empty one.
+        for(double Left:{1/6.,0.})
+        {
+            FSight S,T;S.Kind=T.Kind=Kind;FInput I=Gun();I.Ammo=Left;Run(S,I,1.2);I.Focus=true;Run(T,I,1.2);
+            const double Rest=Amount(S,Blue),On=Amount(T,Blue);
+            CHECK(Rest<=Amount(State("full",Kind),Blue)+1);
+            CHECK(Left>0?T.Aim.X>.9&&On>Rest+3:T.Aim.X<.01&&std::fabs(On-Rest)<1);
+        }
         {FSight S;S.Kind=Kind;FInput I=Gun(EHeld::Capstan);I.Focus=true;Run(S,I,1);CHECK(Amount(S,Leaf)>20&&Amount(S,Blue)<Amount(State("target",Kind),Blue)-15);}
         // Calm: nothing at all, until something can be used.
         {

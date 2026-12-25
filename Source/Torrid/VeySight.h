@@ -120,7 +120,7 @@ namespace VeySight
             Ease(Move,Clamp(In.Speed),.12);
             Ease(Use,In.Use?1:0,.06);
             Ease(Show,In.Calm&&!In.Use?0:1,.12);
-            const double On=In.Focus&&In.Reload<0?1:0;
+            const double On=In.Focus&&In.Reload<0&&In.Ammo>0?1:0;
             for(Left+=Dt;Left>=Tick-1e-9;Left-=Tick)
             {
                 Swing.V+=(-260*Swing.X-13*Swing.V+Clamp(In.Turn,-1,1)*160)*Tick;Swing.X+=Swing.V*Tick;
@@ -145,8 +145,10 @@ namespace VeySight
             for(int I=0;I<M.N;++I)Ink(M.All[I],M.All[I].Alpha*Show,Pixel,Out);
         }
         bool Gun()const{return In.Held==EHeld::Lacquer||In.Held==EHeld::Capstan;}
-        // The gun's own colour, warmer when little is left.
-        FTint Lit()const{return Mix(In.Held==EHeld::Capstan?Green:Teal,Ember,In.Reload<0?1-Smooth(In.Ammo,.2,.36):0);}
+        // The gun's own colour says a shot would land, on the last shot too.
+        FTint Own()const{return In.Held==EHeld::Capstan?Green:Teal;}
+        // What is left in the glass, warmer when that is little.
+        FTint Lit()const{return Mix(Own(),Ember,In.Reload<0?1-Smooth(In.Ammo,.2,.36):0);}
     private:
         static constexpr double Tick=1/240.;
         double Left=0,Barrel=0;bool Fresh=true;
@@ -172,7 +174,7 @@ namespace VeySight
             }
             // Two brush strokes close on the point when a shot would land.
             const double Near=Gun()?Aim.X*(Kill<.42?Smooth(Kill,.2,.42):Hit<.36?Smooth(Hit,.16,.36):1):0;
-            if(Near>.02)for(double Side:{0.,180.})Out.Put(Mix(Lamp,White,.15),2,Near*1.3).Path.Arc(Mix(13,7,Near),Side-50,Side+50,0,0,12,.85);
+            if(Near>.02)for(double Side:{0.,180.})Out.Put(Mix(Own(),White,.15),2,Near*1.3).Path.Arc(Mix(13,7,Near),Side-50,Side+50,0,0,12,.85);
             if(Kill<.42)
             {
                 // A splash: three drops thrown up in a crown, and they fall.
@@ -247,9 +249,9 @@ namespace VeySight
                 const double Slip=.9*(1-Smooth(Dry,.12,.34));
                 int First=0;while(First<Glass.N&&Glass.Y[First]<Belly+1.8)++First;
                 int Last=Glass.N-1;while(Last>0&&Glass.Y[Last]<Belly-3.6)--Last;
-                for(int Layer:{0,1}) // a dark line under each, or red is lost before lanterns
+                for(int Layer:{0,1,2}) // a dark line under each and a pale one on it, or red is lost before lanterns
                 {
-                    const FTint Glow=Layer?Warn:Black;const double Thick=Layer?2.1:4.6,Full=Layer?1:.75;
+                    const FTint Glow=Layer>1?Mix(Warn,White,.8):Layer?Warn:Black;const double Thick=Layer>1?.75:Layer?2.4:4.8,Full=Layer?1:.75;
                     auto& L=Out.Put(Glow,Thick,Full);for(int I=First;I<=Last;++I)L.Path.Add(Glass.X[I],Glass.Y[I]);
                     L.Bare=true;L.Shift(-.5*Slip,Slip);Lay(L);
                     auto& U=Out.Put(Glow,Thick,Full);for(int I=Last+1;I<Glass.N+First;++I)U.Path.Add(Glass.X[I%Glass.N],Glass.Y[I%Glass.N]);
@@ -299,7 +301,7 @@ namespace VeySight
         void Ring(FMarks& Out)const
         {
             const double R=Mix(2.5,7.2,Use)+.35*std::sin(Time*3.2)*Use;
-            auto& M=Out.Put(Metal,1.7,Use);M.Shut=true;M.Path.Ring(R);M.Shade(Mix(Metal,White,.45),Mix(Metal,Black,.12),-R*.7,-R,R*.7,R);
+            auto& M=Out.Put(Metal,1.7,Use);M.Shut=true;M.Path.Ring(R);M.Shade(Mix(Metal,White,.85),Metal,-R*.5,-R,R*.5,R);
         }
 
         // ---------------------------------------------------------------- Still Water
@@ -307,7 +309,7 @@ namespace VeySight
         void StillWater(FMarks& Out)const
         {
             const double On=Gun()?Clamp(Aim.X,0,1.15):0,Lean=Swing.X*.28,Push=Shake();
-            const FTint Lamp=Lit(),Face=Mix(Pale,Lamp,Clamp(On*1.4-.3));
+            const FTint Lamp=Own(),Face=Mix(Pale,Lamp,Clamp(On*1.4-.3));
             Point(Out);
             // Rings lie on the water, so they are seen from the side. A hit makes one, a kill a wide gold pair.
             auto Lap=[&](double T,double Over,double Near,double Reach,double Thick,FTint Tint)
@@ -320,7 +322,7 @@ namespace VeySight
             if(Down)Lap(Kill+.02,.45,15,13,2.7,Gold);
             if(!Gun()&&Use>.02)
             {
-                for(double Side:{0.,180.}){auto& M=Out.Put(Metal,2.1,Use);M.Path.Arc(Mix(3,7.4,Use)+.3*std::sin(Time*3.2),Side-52,Side+52,0,0,12,.8);M.Shade(Mix(Metal,White,.4),Metal,0,-7,0,7);}
+                for(double Side:{0.,180.}){auto& M=Out.Put(Metal,2.1,Use);M.Path.Arc(Mix(3,7.4,Use)+.3*std::sin(Time*3.2),Side-52,Side+52,0,0,12,.8);M.Shade(Mix(Metal,White,.85),Metal,0,-7,0,7);}
                 return;
             }
             if(In.Held==EHeld::None)return;
@@ -360,8 +362,8 @@ namespace VeySight
             const double Fill=Loading?Smooth(In.Reload,.1,.97):Clamp(In.Ammo); // the far water goes first
             const double Rough=Clamp(1-On)*(.65+1.15*Move)+std::fabs(Clamp(Surf.X*1.1,-1.7,1.7)),Run=Time*(3.2+4*Move),Bright=Ready<.35?1-Ready/.35:0;
             const double From=6.4-.5*On,Long=17;
-            const FTint Sheen=Gun()&&!Loading&&In.Ammo<.36?Lamp:Face;
-            const double Snap=Dry<.34?1-Smooth(Dry,.12,.34):0,Quiet=Down?Smooth(Kill,.24,.45):1;
+            const FTint Sheen=Gun()&&!Loading&&In.Ammo<.36?Mix(Lit(),Lamp,Clamp(On)):Face;
+            const double Snap=Dry<.34?1-Smooth(Dry,.12,.34):0,Quiet=Down?Smooth(Kill,.12,.28):1;
             if(Quiet>.02)for(int Side:{-1,1})
             {
                 auto Sea=[&](double Q){return Rough*1.25*std::sin(Q*Pi/7.4-Run)*Smooth(Q,-.5,6)*Mix(1,.75,Q/Long)+Side*Swing.X*.16*(From+Q)+.55*Snap*Q;};
@@ -373,10 +375,17 @@ namespace VeySight
                     const double Q=Ready/.4;auto& B=Out.Put(Mix(Lamp,White,.6),1.5*(1-Q)+.4,1-Q*Q);B.Shut=true;B.Path.Ring(2+2.6*std::sqrt(Q),0,0,24);
                     B.Shift(Side*(From+Long+2.4),Sea(Long+2.4));
                 }
-                const double Reach=Dry<.34?Long*.62:Long*Fill;
+                if(Dry>=.34&&Fill>.01&&Fill<.97)
+                {
+                    // A thin line on to the bead: how much is missing, and something to see when little is left.
+                    auto& T=Out.Put(Stone,.9,.7*Quiet);
+                    for(int K=0;K<=12;++K){const double Q=Mix(Long*Fill+1.6,Long+.4,K/12.);T.Path.Add(Side*(From+Q)+Push,Sea(Q));}
+                }
+                const double Low=Loading?0:1-Smooth(Fill,.2,.36);
+                const double Reach=Dry<.34?Long*.62:Fill>.01?std::fmax(Long*Fill,3.2):0;
                 if(Reach<.6)continue;
                 constexpr int Parts=20;
-                auto& M=Out.Put(Dry<.34?Warn:Sheen,2.9+.9*Bright,Quiet);
+                auto& M=Out.Put(Dry<.34?Warn:Sheen,2.9+.9*Bright+Low,Quiet);
                 for(int K=0;K<=Parts;++K){const double Q=Reach*K/Parts;M.Path.Add(Side*(From+Q),Sea(Q),Mix(1,.42,Q/Long));}
                 M.Path.Shift(Push,0);
                 if(Dry>=.34)M.Shade(Mix(Sheen,White,.7+Bright),Mix(Mix(Sheen,Black,.22),White,Bright),0,-1.5,0,1.5);
@@ -390,11 +399,11 @@ namespace VeySight
         {
             static constexpr double Six[]={-98,-41,17,79,139,203,262},Five[]={-92,-18,53,124,197,268};
             const double On=Gun()?Clamp(Aim.X,0,1.15):0;
-            const FTint Lamp=Lit();
+            const FTint Lamp=Own();
             Point(Out);
             if(!Gun()&&Use>.02)
             {
-                for(int K=0;K<2;++K){auto& M=Out.Put(Metal,0,Use);Piece(M,6+1.2*(1-Use),8.5+1.2*(1-Use),K?22:198,K?160:338,K);M.Shade(Mix(Metal,White,.5),Mix(Metal,Black,.15),-6,-8,6,8);}
+                for(int K=0;K<2;++K){auto& M=Out.Put(Metal,0,Use);Piece(M,6+1.2*(1-Use),8.5+1.2*(1-Use),K?22:198,K?160:338,K);M.Shade(Mix(Metal,White,.85),Metal,-5,-8,5,8);}
                 return;
             }
             if(In.Held==EHeld::None)return;
@@ -415,7 +424,7 @@ namespace VeySight
             const double Load=(Loading?Clamp((In.Reload-.1)/.86):Clamp(In.Ammo))*N,Gone=N-Load,Whirl=(Drum?std::fmod(Spin.X,360.):0)+Swing.X*16;
             const double Loose=Clamp(1-On)*(.75+1.1*Move)+std::fmax(0.,Kick.X)*1.05,In0=Mix(11.2,8.4,On),Out0=Mix(14.4,11.7,On),Push=Shake();
             const double Bright=Ready<.4?1-Ready/.4:0,Gild=std::fmax(Kill<.36?1-Smooth(Kill,.12,.36):0,0.);
-            const double Veil=Kill<.36?Smooth(Kill,.18,.36):1; // on a kill the gold arcs stand alone
+            const double Veil=Kill<.36?Smooth(Kill,.1,.26):1; // on a kill the gold arcs stand alone
             auto Have=[&](int I){return Clamp(I+1-Gone);};
             double SX[6]={},SY[6]={};
             for(int I=0;I<N;++I)
@@ -430,7 +439,7 @@ namespace VeySight
                     M.Path.Arc(.5*(In0+Out0),A+3+Skew,B-3+Skew,Push+Off*std::cos(Mid)*(I%2?1.3:.2),Off*std::sin(Mid)*(I%2?1.3:.2),8,.5);} // the empty places jump apart
                 if(Whole*(Coming?9:1)>(Drum?.28:.02))
                 {
-                    const FTint Face=Mix(Mix(Pale,Lamp,Clamp(On*1.3-.2)*.85),Lamp,In.Ammo<.36&&!Loading?1:0),Clay=Mix(Face,Gold,Gild);
+                    const FTint Face=Mix(Mix(Pale,Lamp,Clamp(On*1.3-.2)*.85),Mix(Lit(),Lamp,Clamp(On)),In.Ammo<.36&&!Loading?1:0),Clay=Mix(Face,Gold,Gild);
                     const double Lift=.5*(1-std::sin(Mid+.6)); // light from the upper left
                     auto& M=Out.Put(Clay,0,(Coming?Clamp(Whole*3):1)*Veil);Piece(M,In0,Out0,A+Tilt,Mix(A,B,Part)+Tilt,I);M.Path.Shift(X,Y);M.CoreX+=X;M.CoreY+=Y;
                     const double C=std::cos(Mid),S=std::sin(Mid);

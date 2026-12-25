@@ -28,7 +28,7 @@ triple A studio level crosshairs". All three are in the game's code. The Last Dr
 
 - **The point is the truth.** It is always at the exact middle, never moves, and nothing covers the 2.4 units round it. The test checks this.
 - **No false spread.** The guns have no random spread and there is no aiming down sights, so nothing opens as if a shot could go astray.
-- **Colour never speaks alone.** Every message also has a shape. Pale is rest, the gun's own colour (teal, or green for the Capstan) is "it will land",
+- **Colour never speaks alone.** Every message also has a shape. Pale is rest, the gun's own colour (teal, or green for the Capstan) is "it will land", on the last shot too,
   gold is a hit, red is only for an empty gun.
 - **Short.** A hit is over in 0.42 s or less and a target down in 0.45 s, so ten shots a second don't pile up.
 - **Quiet streets.** Without a weapon there is nothing on the screen until something can be used.
@@ -45,6 +45,17 @@ the same at any frame rate. A reaction starts when one of the game's countdowns 
 Main has no ammunition yet, so there the glass is always full. Where PR 24's `BellHUD` draws the old cross, keep this branch's block and set:
 
 ```cpp
+// The guns take aim by angle alone. A shot stops at the first wall, so look for one before the sight promises a hit.
+if(B.Street && B.Focus>=0)
+{
+    static uint64 Looked=0;static int32 Mark=-1;static bool Hidden=false;
+    if(Mark!=B.Focus || GFrameCounter>=Looked+4)
+    {
+        FVector Spot,Face;
+        Looked=GFrameCounter;Mark=B.Focus;Hidden=P->ShotWall(P->Position,B.Cicadas[Mark].At,Spot,Face);
+    }
+    Aim.Focus=!Hidden;
+}
 Aim.Held=B.Weapon==SteamGun::RotarySlot?VeySight::EHeld::Capstan:B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
 if(SteamGun::Loads(B.Weapon))
 {
@@ -55,7 +66,17 @@ if(SteamGun::Loads(B.Weapon))
 }
 ```
 
+In the first build the sight lit up on a hanging copper globe with a cicada far behind it; the first lines above are for that. They change only
+what the sight shows. The aim itself still leads a hidden cicada, and so does the shot. On main nothing needs this: there a Starling's shot
+always reaches the moth it is on.
+
+## Seen in the game
+
+Built with both steam guns and filmed on 25 December 2026 (39519e4 on PR 29's 12df614, no errors): exactly in the middle, soft edges, load and
+reload shown, the old cross gone, nothing in a quiet street, the ring at a prompt. Changed because of those films, and **not built since**:
+the wall check above, the load stays longer in view after a kill, a stronger nearly empty Still Water, a pale line on the red marks, a paler ring
+for things to use, and "will land" keeps the gun's colour on the last shot.
+
 ## Not checked
 
-Not compiled or run in Unreal yet. A critic judged stills over dark, busy and bright pictures in four rounds, so timing and feel still need
-play. In the last round nothing stopped any of the three; its order was The Last Drop, Still Water, Mended.
+The slash key by hand, frame cost, and the feel in play. A critic judged stills in four rounds; its order was The Last Drop, Still Water, Mended.
