@@ -17,6 +17,7 @@ extern int32 GPlaySpeedBurst;
 extern bool GPlaySpeedReturn;
 #endif
 #include "UObject/StrongObjectPtr.h"
+#include "Async/Async.h"
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
@@ -1045,7 +1046,7 @@ struct FRun
     FLot Home{};
     bool MapOpen=false,HoldLift=false;
     int Floor=-1,Pick=0,Destination=0;
-    double Walk=0,Ground=0;
+    double Walk=0,Paces=0,Ground=0;     // Paces: footsteps, whole as a foot lands
     int Generated=0,Evicted=0;
     TPair<V,V> Paths[VeyResidents]{};
     double ErrandStops[VeyResidents]{};
