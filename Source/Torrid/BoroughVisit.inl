@@ -70,8 +70,8 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
                     for(double Out=-1.;Clear&&Out<=3.6;Out+=.5)Clear=R.Allowed(At+Go*Far+Side*Out,false);
                     if(!Clear||(Far>=-.5&&Far<=27.5&&R.OnWalk(At+Go*Far)!=Kerb))break;
                 }
-                // Then the sun on the side the cameras are on: it stands at a yaw of 43 degrees.
-                const double Score=Far+3.*FMath::Cos(FMath::DegreesToRadians(K*15.-88.))-.03*(At-Mid).Size();
+                // Then the brighter side for the cameras. The first film headed 90 degrees and showed him from his dark side.
+                const double Score=Far+6.*FMath::Cos(FMath::DegreesToRadians(K*15.-270.))-.03*(At-Mid).Size();
                 if(Far>=27.&&Score>Best){Best=Score;From=At;Way=K*15.;}
             }
         }
@@ -594,6 +594,26 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
         }
         GPlaySpeedSteps.Reset();
         if(R.Floor<0)R.Stream(false);
+        // -PlaySpeedPorter, picture runs only: watch the porter's machine from close by, with a burst of pictures as it loads.
+        // The player still walks the same route, so it loads at the same moment.
+        static const bool Porter=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedShots")) &&
+            FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedPorter"));
+        if(Porter)
+        {
+            const auto& J=R.Jobs[2];
+            R.ReviewFov=0;
+            if(J.Active && J.Root && !GPlaySpeedReturn)
+            {
+                static bool Seen=false;
+                if(!Seen && (J.Drive.Reading || J.Drive.Links.Num())){Seen=true;GPlaySpeedBurst=30;}
+                const Z Spot=J.Root->GetComponentLocation();
+                Z Side=Z(R.Here-J.Position,0.).GetSafeNormal();
+                if(Side.IsNearlyZero())Side=Z(1.,0.,0.);
+                R.ReviewEye=Spot+Side*260.+Z(0.,0.,140.);
+                R.ReviewAim=(Spot+Z(0.,0.,55.)-R.ReviewEye).Rotation();
+                R.ReviewFov=60.f;
+            }
+        }
     }
 #endif
     if(!Walked)

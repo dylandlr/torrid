@@ -37,5 +37,6 @@ if defined MISSING (
     goto play
 )
 set "LOOK=-HandsStudy -Rigger -Weave -RiggerEdition=OakumLeather -ClockHelmet -NoTestKeys"
+rem -DisablePython: the editor's Python plugin makes every memory clean-up about 10 ms longer. The game does not use it.
 :play
-start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Torrid.uproject" -game %LOOK% -windowed -ResX=1600 -ResY=900 -NoSplash -NoLiveCoding
+start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Torrid.uproject" -game %LOOK% -windowed -ResX=1600 -ResY=900 -NoSplash -NoLiveCoding -DisablePython

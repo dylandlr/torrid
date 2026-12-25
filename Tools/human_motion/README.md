@@ -23,6 +23,8 @@ and stay out of git.
 | `write_action.py` | writes the clip as a Blender action, with its `Stride.txt`, and reads it back |
 | `film_body.py` | films a clip on his real body |
 | `still.py` | how captured people stand (`stand`), set off and stop (`go`): what our own will be held against |
+| `settle_steps.py` | setting off, stopping and turning with the game's formulas, now and with `Source/Torrid/SettleSteps.h`: slide, twist, speed and reach of the boots |
+| `settle_body.py` | the same on his real bones, as a run of poses for `film_body.py` |
 | `split_book.py` | writes `Docs/HumanMotion/Book.md` into the skill's chapters |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF

@@ -244,11 +244,11 @@ struct FRigger
         if(!Bound)UE_LOG(LogTemp,Error,TEXT("RIGGER BUILD skeleton doesn't fit, keeping the old build"));
     }
     // Oakum's walk fitted to a real person's steps, for 1.5 m/s. It swaps only this clip and its length, so every check for
-    // the edition's name stays true. Set HumanByDefault once a film from the game has passed. -LegacyWalk keeps the old one.
+    // the edition's name stays true. It is the default since dyl passed the film from the game. -LegacyWalk keeps the old one.
     // Tools/ImportHumanWalk.ps1 makes the clip.
     bool ReadWalk(USkeletalMesh* Mesh)
     {
-        constexpr bool HumanByDefault=false;
+        constexpr bool HumanByDefault=true;
         const TCHAR* Human=TEXT("/OakumClockHelmet/Walk/A_Rigger_Walk_Human");
         const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("HumanWalk"));
         if((Asked||HumanByDefault)&&PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyWalk")))
@@ -268,11 +268,11 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
         return true;
     }
-    // Oakum shifting his weight from leg to leg, 14 s long, with the feet where the old stand has them. Set ShiftByDefault once a
-    // film from the game has passed. -LegacyStand keeps the old one. Tools/ImportHumanWalk.ps1 makes this clip too.
+    // Oakum shifting his weight from leg to leg, 14 s long, with the feet where the old stand has them. The default since
+    // dyl passed the film from the game. -LegacyStand keeps the old one. Tools/ImportHumanWalk.ps1 makes this clip too.
     bool ReadStand(USkeletalMesh* Mesh)
     {
-        constexpr bool ShiftByDefault=false;
+        constexpr bool ShiftByDefault=true;
         const TCHAR* Shift=TEXT("/OakumClockHelmet/Walk/A_Rigger_Stand_Shift");
         const bool Asked=FParse::Param(FCommandLine::Get(),TEXT("HumanStand"));
         if((Asked||ShiftByDefault)&&PlayerEdition()==TEXT("OakumLeather")&&!FParse::Param(FCommandLine::Get(),TEXT("LegacyStand")))

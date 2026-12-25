@@ -149,6 +149,7 @@
     // body: a short stand and the walk. eye: first person, walking, running and stopping. Tools/pace_film.py runs it and adds the sound.
     struct FPaceCut{int32 View;double Around;int32 Frames,Walk;};
     TArray<FPaceCut> PaceCuts;
+    TWeakObjectPtr<UPointLightComponent> PaceLamp; // -PaceLamp=11500: a lamp beside the camera, for judging cloth and hands. Not the game's light.
     int32 PaceTickNow=-120,PaceCutNow=0,PaceCutTick=0,PaceTotal=0;
     bool PaceFilm()
     {
@@ -184,6 +185,19 @@
             P->Eye->SetWorldLocationAndRotation(From,(Aim-From).Rotation());
             P->Eye->SetFieldOfView(FMath::RadiansToDegrees(2.*FMath::Atan(216.*8./9./270.)));
             PC->UpdateCameraManager(0.f);
+            float Glow=0.f;
+            if(FParse::Value(FCommandLine::Get(),TEXT("PaceLamp="),Glow)&&Glow>0.f)
+            {
+                if(!PaceLamp.IsValid())
+                {
+                    auto* Lamp=NewObject<UPointLightComponent>(P);
+                    Lamp->SetAttenuationRadius(900.f);Lamp->SetCastShadows(false);
+                    Lamp->SetSourceRadius(40.f);Lamp->SetSoftSourceRadius(60.f);
+                    Lamp->SetLightColor(FLinearColor(1.f,.95f,.88f));Lamp->SetIntensity(Glow);
+                    Lamp->RegisterComponent();PaceLamp=Lamp;
+                }
+                PaceLamp->SetWorldLocation(Aim+FRotator(24.,Heading+Cut.Around+28.,0).Vector()*330.);
+            }
         }
         if(Rolling)
         {

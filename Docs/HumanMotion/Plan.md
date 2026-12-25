@@ -111,6 +111,22 @@ so a real first and last step does need code, in files that belong to Oakum's ow
 calm, 6.8 s, hips move 4 cm (CMU 82_08), and shifting weight, 14 s, hips move 14 cm (CMU 77_02). Nodding opens his collar, so nods
 and tilts are held to about 4 degrees; a sliver of throat still shows when he looks to his left.
 
+**Setting off and stopping, written** (`Source/Torrid/SettleSteps.h`, not yet called by the game; run by `settle_steps.py` with the
+game's own formulas, 24 starts and 24 stops spread over the stride). A boot on the ground is held where it is; it leaves the ground
+when the walk lifts it, or to be placed where he can stand. The body trails the game's position by at most 17 cm.
+
+| | the game now | with `SettleSteps.h` |
+|---|---|---|
+| boots slide while setting off, both together | 38 cm, worst 49 | 0 |
+| boots slide while stopping | 41 cm, worst 62 | 0 |
+| turning 90 degrees on the spot | boots twist 180 degrees in all on the ground | 0, he steps round |
+| standing to 90% of walking pace | about 0.15 s | 0.33 s (people 0.6 to 1.7) |
+| last boot down after letting go of the key | at once, by sliding | 0.5 s, worst 0.8 |
+
+He still starts faster than people do, because the player's key must answer at once. `Tools/test_settle_steps.py` checks 24 to 144
+frames a second, walking, running, backwards, curving and turning. Floors are flat in all of this; steps and kerbs belong to
+`PlayerGround.inl`.
+
 ## Who owns what
 Oakum's body, clips and clip loader belong to his own branch. The Dryhands' code is shared with the winders work. This
 branch adds tools, documents and motion data only. Changes to those files come after their owners agree.

@@ -9,7 +9,7 @@ from mathutils import Matrix,Vector
 a=argparse.ArgumentParser();a.add_argument('blend');a.add_argument('rig');a.add_argument('clip');a.add_argument('out')
 for k,v in dict(view='side',step=1,part='0/1',size='420x720',samples=10,only=None,threads=1).items():a.add_argument('--'+k,default=v,type=type(v) if v is not None else str)
 a=a.parse_args();rig=np.load(a.rig);new=a.clip.endswith('.npz');z=np.load(a.clip) if new else None
-M=z['walk'] if new else rig[a.clip];stride=float(z['stride']) if new else 144.;names=list(rig['names']);K=len(M)-1
+M=z['walk'] if new else rig[a.clip];stride=float(z['stride']) if new else 144.;names=list(rig['names']);K=len(M)-1;way_there=z['travel'] if new and 'travel' in z else None
 os.makedirs(a.out,exist_ok=True);bpy.ops.wm.open_mainfile(filepath=a.blend);sc=bpy.context.scene;A=bpy.data.objects['Armature']
 for o in list(bpy.data.objects):
     if o.type in('LIGHT','CAMERA'):bpy.data.objects.remove(o)
@@ -40,4 +40,4 @@ W,H=map(int,a.size.split('x'));r=sc.render;r.resolution_x,r.resolution_y,r.resol
 r.threads_mode='FIXED';r.threads=a.threads;r.use_persistent_data=False;r.image_settings.file_format='JPEG';r.image_settings.quality=95;sc.view_settings.view_transform='AgX';sc.view_settings.exposure=.2
 i,n=map(int,a.part.split('/'));todo=list(range(0,K,a.step))[i::n] if a.only is None else [int(x) for x in a.only.split(',')]
 for t in todo:
-    pose(M[t]);G.location.y=t/K*stride;bpy.context.view_layer.update();r.filepath='%s/%04d.jpg'%(os.path.abspath(a.out),t);bpy.ops.render.render(write_still=True)
+    pose(M[t]);G.location.y=t/K*stride if way_there is None else way_there[t]%(4*D);bpy.context.view_layer.update();r.filepath='%s/%04d.jpg'%(os.path.abspath(a.out),t);bpy.ops.render.render(write_still=True)

@@ -200,7 +200,7 @@ namespace PlaySpeed
         static const bool Shots=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedShots"));
         if(Shots&&!FScreenshotRequest::IsScreenshotRequested())
         {
-            static const double Times[]={12.,18.,22.,23.6,23.8,24.,24.2,24.4,24.7,25.,26.,28.,28.4,34.,50.9,51.2,51.5,52.,55.,59.};
+            static const double Times[]={6.,6.3,6.6,7.,8.,12.,18.,22.,23.6,23.8,24.,24.2,24.4,24.7,25.,26.,28.,28.4,34.,50.9,51.2,51.5,52.,55.,59.};
             FString Name;
             if(S.Shot<UE_ARRAY_COUNT(Times)&&T>=Times[S.Shot])Name=FString::Printf(TEXT("at_%05.1f"),Times[S.Shot++]);
             else if(GPlaySpeedBurst>0)Name=FString::Printf(TEXT("swap_%06.2f_%d"),T,GPlaySpeedBurst--);
