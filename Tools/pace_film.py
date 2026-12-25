@@ -1,6 +1,6 @@
 """Film Oakum walking in the real game, 1280x720 at 30 pictures a second, with the game's own step sound.
 
-python Tools/pace_film.py walk|stand|body|eye|down|corner|cornerrun NAME --more=-HumanWalk,-HumanStand
+python Tools/pace_film.py walk|stand|body|eye|down NAME --more=-HumanWalk,-HumanStand
 Writes Saved/PaceFilm/NAME/ with the pictures, the log, film.mp4 and pace.json. Never overwrites a folder.
 pace.json compares each step sound with the moment a boot comes down."""
 import argparse, array, json, re, shutil, subprocess, sys, wave
@@ -92,22 +92,18 @@ def film(kind, name, more):
     pictures = sorted(dest.rglob('Pace*.jpg'))
     assert len(pictures) == (len(rows) + 1) // 2, (len(pictures), len(rows))
     result = check(rows, steps, lands)
-    hips = [float(x) for x in re.findall(r'PACEFILM \d+ frame .* hips (\S+) heading', text)]
-    # In an even walk the hips change speed by about .2 cm a frame; 3 or more is a visible drop.
-    result['hips_worst_jolt'] = max((abs(a - 2 * b + c) for a, b, c in zip(hips, hips[1:], hips[2:])), default=None)
-    result['hips_lowest_highest'] = [min(hips), max(hips)] if hips else None
     (dest / 'pace.json').write_text(json.dumps(result, indent=1))
     sound = track(steps, len(pictures) / 30, dest / 'steps.wav')
     real([str(executable()), '-v', 'error', '-nostdin', '-framerate', '30', '-i', str(pictures[0].parent / 'Pace%04d.jpg'),
           *(['-i', str(dest / 'steps.wav'), '-c:a', 'aac', '-b:a', '160k', '-shortest'] if sound else []),
           '-vf', 'scale=in_range=full:out_range=tv', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(dest / 'film.mp4')], check=True)
-    print('steps a minute', result['walking_steps_a_minute'], 'top speed in each cut', result['speeds'], 'step sound', sound, 'hips worst jolt', result['hips_worst_jolt'])
+    print('steps a minute', result['walking_steps_a_minute'], 'top speed in each cut', result['speeds'], 'step sound', sound)
     print(dest / 'film.mp4')
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('kind', choices=['walk', 'stand', 'body', 'eye', 'down', 'corner', 'cornerrun'])
+    p.add_argument('kind', choices=['walk', 'stand', 'body', 'eye', 'down'])
     p.add_argument('name')
     p.add_argument('--more', default='', help='further game switches, separated by commas')
     a = p.parse_args()
