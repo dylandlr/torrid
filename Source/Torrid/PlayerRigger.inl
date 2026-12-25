@@ -5,6 +5,7 @@
 #include "PlayerExpression.inl"
 #include "OakumLeather.inl"
 #include "WardenHair.inl"
+#include "PlayerCoat.inl"
 struct FRigger
 {
     bool Active=FParse::Param(FCommandLine::Get(),TEXT("Rigger"));
@@ -81,6 +82,8 @@ struct FRigger
         }
     }
     bool ClockWorn=false;
+    FPlayerCoat Coat;
+    int32 CoatView=-1; // 0 the old coat, 1 the cloth coat whole, 2 the cloth coat without torso and sleeves
     // The collar band's UVs stretch its leather grain into streaks. The plugin's copy of that material spaces the grain by height.
     // -LegacyCollar keeps the original.
     TArray<TPair<TWeakObjectPtr<USkeletalMeshComponent>,int32>> CollarSlots;
@@ -351,6 +354,7 @@ struct FRigger
             if(!Leather.Init(Base,Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get()))return false;
             InitCollar();
             InitBoots();
+            if(PlayerEdition()==TEXT("OakumLeather"))Coat.Init(P,Base); // does nothing without -CoatCloth
             if(!Loc[3].Read(Mesh,TEXT("BodyReach"),true)||!Loc[4].Read(Mesh,TEXT("BodyExamine"),true))return false;
             const auto& Ref=Mesh->GetRefSkeleton();
             if(!MatchCameraSide(Ref,Loc[3])||!MatchCameraSide(Ref,Loc[4]))return false;
@@ -484,6 +488,14 @@ struct FRigger
             if(Worn!=ClockWorn){ClockWorn=Worn;ClockShell(!Worn);}
         }
         if(Tailored&&Leather.Live)Locks.Show(Legs.Get(),Full&&Dress!=0);
+        // The fitting view wears the base, which has a coat of its own. Looking down in first person, torso and sleeves would sit at the camera.
+        const int32 View=!World||(Full&&Dress==2)?0:Full?1:2;
+        if(Coat.Skirt.IsValid()&&View!=CoatView)
+        {
+            CoatView=View;
+            Coat.Dress({Legs.Get(),Layers[1].Get(),Layers[2].Get(),Layers[3].Get(),Layers[5].Get(),Layers[6].Get()},View!=0,View==1); // Legs, Belt, Hide, Coat, Mantle, Sleeves
+            Coat.Skirt->SetCastShadow(View==1);
+        }
         if(!World){Located=false;Move=0.;Run=0.;LastGesture=0;GestureWeight=0.;return 0.;}
         FVector D=P->RiggerOrigin-LastFoot;LastFoot=P->RiggerOrigin;D.Z=0;
         const double Yaw=P->RiggerYaw;
@@ -624,6 +636,7 @@ struct FRigger
             Leather.Animate(P,Legs.Get(),Dt,Rebase,Heading,CurrentSpeed,Run,LastGesture==4?GestureWeight:0.,LastGesture==3?GestureWeight:0.);
         }
         Legs->MarkRefreshTransformDirty();Legs->RefreshBoneTransforms();Legs->MarkRenderDynamicDataDirty();
+        Coat.Solve(Legs.Get(),P->RiggerOrigin,Dt,Rebase); // last: it hangs from the finished body and changes only itself
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);
         if(Tailored&&Leather.Live)Leather.Apply(Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get());
         if(Tailored&&Leather.Live)Locks.Pose(Legs.Get(),Rebase,Dt);
