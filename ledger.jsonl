@@ -434,3 +434,11 @@
 {"id": "c7_cloakroom", "request_id": "01a2ab89-aad2-7b21-b82c-bbbef587d6b7", "cost": -0.014527016000000004, "state": "done", "usage": {"input_tokens": 3824, "output_text_tokens": 3336, "output_image_tokens": 1680, "cost": 0.095472984}}
 {"id": "c7_steady", "request_id": "01a2ab8a-591b-7152-9b78-b30ed118bfa2", "cost": 0.11, "state": "submitted"}
 {"id": "c7_steady", "request_id": "01a2ab8a-591b-7152-9b78-b30ed118bfa2", "cost": -0.038303281999999994, "state": "done", "usage": {"input_tokens": 3900, "output_text_tokens": 626, "output_image_tokens": 1680, "cost": 0.071696718}}
+{"id": "c8_treads", "request_id": "01a2ab8c-4bc2-7402-9090-f68c539f5c83", "cost": 0.11, "state": "submitted"}
+{"id": "c8_treads", "request_id": "01a2ab8c-4bc2-7402-9090-f68c539f5c83", "cost": 0.002107842999999998, "state": "done", "usage": {"input_tokens": 3866, "output_text_tokens": 5213, "output_image_tokens": 1680, "cost": 0.112107843}}
+{"id": "c8_buckets", "request_id": "01a2ab8d-223f-7112-9a43-13ce15d6555b", "cost": 0.11, "state": "submitted"}
+{"id": "c8_buckets", "request_id": "01a2ab8d-223f-7112-9a43-13ce15d6555b", "cost": -0.036861593, "state": "done", "usage": {"input_tokens": 3882, "output_text_tokens": 793, "output_image_tokens": 1680, "cost": 0.073138407}}
+{"id": "c8_onebreath", "request_id": "01a2ab8d-72b3-7322-9ba9-2091486df3a6", "cost": 0.11, "state": "submitted"}
+{"id": "c8_onebreath", "request_id": "01a2ab8d-72b3-7322-9ba9-2091486df3a6", "cost": -0.03025493, "state": "done", "usage": {"input_tokens": 3881, "output_text_tokens": 1542, "output_image_tokens": 1680, "cost": 0.07974507}}
+{"id": "c8_behind", "request_id": "01a2ab8e-0281-74f2-b050-9d1443632d31", "cost": 0.11, "state": "submitted"}
+{"id": "c8_behind", "request_id": "01a2ab8e-0281-74f2-b050-9d1443632d31", "cost": -0.015631661000000005, "state": "done", "usage": {"input_tokens": 3833, "output_text_tokens": 3209, "output_image_tokens": 1680, "cost": 0.094368339}}
