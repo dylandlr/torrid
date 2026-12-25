@@ -10,6 +10,8 @@
 #define UE_TWO_PI 6.28318530717958647692
 #define UE_ARRAY_COUNT(a) (sizeof(a)/sizeof(a[0]))
 #define UE_BUILD_SHIPPING 1
+#include <optional>
+template<class T>using TOptional=std::optional<T>;
 #define WITH_EDITOR 0
 typedef char TCHAR; typedef uint8_t uint8; typedef int16_t int16; typedef uint64_t uint64;
 #define ANSI_TO_TCHAR(x) (x)

@@ -52,7 +52,7 @@ sun.rotation_euler=look(-32,223).to_track_quat('-Z','Y').to_euler()
 # The game hangs an 18 candela lamp at each of these.
 for q in Path(a.bin+'.lamps').read_text().split('\n') if Path(a.bin+'.lamps').exists() else []:
     if not q: continue
-    x,y,z=map(float,q.split()); b=bpy.data.lights.new('lamp','POINT'); b.energy=a.lamp; b.color=(1,.56,.225); b.shadow_soft_size=.19; o=bpy.data.objects.new('lamp',b); o.location=(x,-y,z); sc.collection.objects.link(o)
+    x,y,z,dim=(*map(float,q.split()),1.)[:4]; b=bpy.data.lights.new('lamp','POINT'); b.energy=a.lamp*dim; b.color=(1,.56,.225); b.shadow_soft_size=.19; o=bpy.data.objects.new('lamp',b); o.location=(x,-y,z); sc.collection.objects.link(o)
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.42,.50,.62,1); w.node_tree.nodes['Background'].inputs[1].default_value=1.5
 sc.render.engine='CYCLES'; sc.render.threads_mode='FIXED' if a.threads else 'AUTO'; sc.render.threads=a.threads or 4; sc.cycles.samples=a.samples; sc.cycles.use_denoising=True; sc.cycles.max_bounces=4; sc.render.use_persistent_data=True
 sc.render.resolution_x,sc.render.resolution_y=a.size; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.35
@@ -60,5 +60,5 @@ cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objec
 def height(x,y): return 6.6*math.sin(x*.0033+y*.002)+3.4*math.cos(y*.0051)+.14*math.sin(x*.018-y*.027)+.042*math.sin(y*.089+x*.052)
 for name in a.views or views:
     x,y,pitch,yaw,*rest=views[name]; fov=rest[0] if rest else 84; up=rest[1] if len(rest)>1 else 1.64
-    cam.location=(x,-y,height(x,y)+up); cam.data.angle=math.radians(fov); cam.rotation_euler=look(pitch,yaw).to_track_quat('-Z','Y').to_euler()
+    cam.location=(x,-y,(0 if name.startswith('Room') else height(x,y))+up); cam.data.angle=math.radians(fov); cam.rotation_euler=look(pitch,yaw).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=str(Path(a.out).resolve()/f'{name}.png'); bpy.ops.render.render(write_still=True)

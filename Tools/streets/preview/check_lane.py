@@ -77,4 +77,16 @@ for n,m in(('off','on'),('ash','ashon')):
             pts+=[inside((q[k][0]-L[2]*s*c,q[k][1]-L[3]*s*c),K[b]),inside((q[k][0]-L[3]*c,q[k][1]+L[2]*c),K[b])] if c and out==min(inside(z,K[b]) for z in q) else [out]
         room.append(min(pts)); print(f'      number {int(L[9])}: at least {min(pts):.2f} m of pavement in front')
     ok('at least 1.2 m of pavement before every front',min(room)>=1.2,f'least {min(room):.2f} m')
+# The tea shop: walk it on a 5 cm grid with the game's own walls.
+with tempfile.TemporaryDirectory() as t:
+    said=subprocess.run([sys.executable,tool,t+'/r.bin','--room'],check=True,capture_output=True,text=True).stdout.split('\n')
+walls=[tuple(map(float,x.split()[1:])) for x in said if x.startswith('wall')]; x0,y0,x1,y1=[tuple(map(float,x.split()[1:])) for x in said if x.startswith('bounds')][0]
+free=lambda x,y: x0<=x<=x1 and y0<=y<=y1 and not any(a<=x<=c and b<=y<=d for a,b,c,d in walls)
+G=.05; seen={(0,30)}; todo=[(0,30)]; print('-- the tea shop'); ok('you arrive on free floor',free(0,1.5))
+while todo:
+    i,j=todo.pop()
+    for p in((i+1,j),(i-1,j),(i,j+1),(i,j-1)):
+        if p not in seen and free(p[0]*G,p[1]*G): seen.add(p); todo.append(p)
+near=lambda x,y,r: any(math.hypot(i*G-x,j*G-y)<=r for i,j in seen)
+for n,x,y,r in(('the door',0,.13,.3),('the counter at the urns',1.3,5.2,.3),('the till',1.3,7.5,.3),('the bench tables',-2.4,2.9,.3),('the notice',-3.2,5.3,.6),('the chained stair',-3.0,5.4,.5),('the boiler',1.6,11.3,.5),('the locked tap',.7,12.6,.5)): ok(f'you can reach {n}',near(x,y,r))
 print('FAILED '+'; '.join(bad) if bad else 'all passed'); sys.exit(bool(bad))

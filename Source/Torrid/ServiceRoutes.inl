@@ -148,7 +148,7 @@
                     {
                         // Match the metal fascia above BoroughShop's front canopy.
                         // The collection pipe meets the pavement below the lip.
-                        if(L.Arcade || Dot(L.X,Axis)<.9999)continue;
+                        if(L.Arcade || L.Lane || Dot(L.X,Axis)<.9999)continue;
                         const bool Theatre=L.Kind==5 || L.Kind==7;
                         // Narrow boards use a projecting iron saddle for rotor clearance.
                         const double Depth=Theatre?1.49:1.24;

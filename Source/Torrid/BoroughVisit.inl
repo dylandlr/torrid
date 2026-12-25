@@ -900,7 +900,7 @@ void ATidePawn::BoroughTour()
             {
                 double Score=(R.Here-L.Front).Size();
                 V Spot=L.Front-Left(L.X)*6;
-                if(L.Kind!=Wish || Score>=Best || !R.Allowed(Spot,false) || !R.Allowed(L.Front-Left(L.X)*1.72,false))continue;
+                if(L.Kind!=Wish || LaneShut(L) || Score>=Best || !R.Allowed(Spot,false) || !R.Allowed(L.Front-Left(L.X)*1.72,false))continue;
                 Best=Score;Target=L;
             }
             if(Best>324.)return Fail(TEXT("no shop"));

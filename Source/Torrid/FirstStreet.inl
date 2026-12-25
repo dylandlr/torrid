@@ -1067,7 +1067,7 @@ static void LaneFloor(FPen& P,int Tier)
     Slab(87.6,87.95,-4.6,-.45,.158,0x2A2C2C,7);
 }
 
-static void LaneFront(FPen& P,const FLot& L,int Tier)
+static void LaneFront(FPen& P,const FLot& L,int Tier,double Alt)
 {
     using namespace HallLane;
     // Wall, base, trim, joinery, metal. Three wall values that part at 50 m.
@@ -1077,7 +1077,7 @@ static void LaneFront(FPen& P,const FLot& L,int Tier)
         {0xAE9A78,0x5B5750,0xD6C7A0,0x3C2A22,0x8E5B36},{0x4A4A46,0x5A5953,0x8B8672,0x23282A,0x8E5B36},
         {0x9B967F,0x2F5A4E,0xC9C1A2,0x2F4A44,0x8E5B36,2},{0x7A4632,0x4C4841,0xB7A27A,0x33291F,0x8E5B36,1},
         {0xBBAA86,0x6A6459,0xDCCDA6,0x3C2A22,0x8E5B36}};
-    P.Basis(L.Front,L.X,.14+Height(L.Front));
+    P.Basis(L.Front,L.X,Alt);
     const FLaneHouse H(P,L,Tier,Coats[L.Lane],L.Lane==Crew?2.:0.,L.Lane==Spout?1.8:0.);
     H.Foot();
     switch(L.Lane)
@@ -1085,4 +1085,202 @@ static void LaneFront(FPen& P,const FLot& L,int Tier)
         case Rake:LaneRake(H);break;case Tea:LaneTea(H);break;case Valve:LaneValve(H);break;case Candle:LaneCandle(H);break;case Crew:LaneCrew(H);break;
         case Meter:LaneMeter(H);break;case Dose:LaneDose(H);break;case Spout:LaneSpout(H);break;case Playhouse:LanePlayhouse(H);break;
     }
+}
+static void LaneFront(FPen& P,const FLot& L,int Tier){LaneFront(P,L,Tier,.14+Height(L.Front));}
+
+// ---- Behind the doors. ----
+// A front is either a room you can walk into or a locked house. Only the tea shop and the
+// Playhouse open. The other seven are homes and workplaces, not empty halls behind a sign.
+static bool LaneShut(const FLot& L){return L.Lane && L.Lane!=HallLane::Tea && L.Lane!=HallLane::Playhouse;}
+static const TCHAR* LaneName(const FLot& L)
+{
+    static const TCHAR* Names[]={TEXT(""),TEXT("21 Hall Lane"),TEXT("Tea by the Cup"),TEXT("Valves Seated"),TEXT("Oil and Candles"),TEXT("Crew Beds"),
+        TEXT("The Valve Office"),TEXT("The Dispensary"),TEXT("26 Hall Lane"),TEXT("The Lantern Playhouse")};
+    return Names[L.Lane];
+}
+// 23, Tea by the Cup. As wide and as deep as the house is outside, with the lane in its windows.
+// Goods come in at the floor hatch, water at the ceiling, people at the door. The three meet at the counter.
+static void LaneTeaRoom(FPen& P,FInside& Room)
+{
+    using namespace HallLane;
+    constexpr double W=4.4,D=13.6,T=4.,Part=9.6;
+    constexpr uint32 Oak=0x4B3524,Dado=0x23403A,Lime=0xA58E66,Smoke=0x7B6748,Copper=0x9A5F38,Iron=0x23282A,Brass=0xB88B4A,Bone=0xCFC4A6,Lamp=0xF2B566,Red=0x6E3A2C,Dark=0x17140F;
+    Room.Bounds=FBox2D(V(-W,.08),V(W,D-.1));Room.Spawn=V(0,1.5);Room.Exit=V(0,.13);
+    Room.Lift=V(0,-1000.);                      // the stair is the family's, behind a chain
+    Room.Yaw=82.;Room.Label=TEXT("Tea by the Cup   /   23 Hall Lane");
+    P.Basis(V::ZeroVector,V(1,0));
+    const FLaneCoat C{Lime,Dado,Oak,Oak,Copper};const FLaneRoof R{P,C,true};
+    auto Side=[&](Z At,Z Across,Z Out,double Wide,int Seed){return FStreetElevation{P,At,Across,Out,Wide};};
+    const FStreetElevation FrontF=Side({0,0,0},{-1,0,0},{0,1,0},2*W,1),LeftF=Side({-W,0,0},{0,1,0},{1,0,0},D,2),RightF=Side({W,0,0},{0,-1,0},{-1,0,0},D,3),BackF=Side({0,D,0},{1,0,0},{0,-1,0},2*W,4),PartF=Side({0,Part,0},{1,0,0},{0,-1,0},2*W,5);
+    const FLaneWall Fr{FrontF,C,101,true},Le{LeftF,C,102,true},Ri{RightF,C,103,true},Ba{BackF,C,104,true},Pa{PartF,C,105,true};
+    auto Solid=[&](double X,double Y,double H,double A,double B,double Tall,uint32 Tint,int M){P.Box(X,Y,H,A,B,Tall,Tint,M);Room.Block(X,Y,A,B);};
+    auto Cup=[&](double X,double Y,double H,uint32 Tint){R.Tube({X,Y,H},{X,Y,H+.085},.031,Tint,2,8,.043);};
+
+    // The lane outside. The same two fronts that stand there, not a painted sheet.
+    for(const FPlot& S:Plots)if(S.House==Meter || S.House==Dose || S.House==Spout)
+    {
+        FLot L{};L.Front=V(S.U+S.W*.5-75.3,S.R-4.9);L.X=V(-1,0);L.Width=S.W;L.Depth=S.D;L.Floors=S.Floors;L.Seed=Key(S.House,S.Number,4127);L.Number=S.Number;L.Lane=S.House;
+        LaneFront(P,L,1,-.05);
+    }
+    P.Basis(V::ZeroVector,V(1,0));
+    P.Box(0,-1.2,-.13,30.,2.3,.1,0x6B6154,10);P.Box(0,-4.9,-.23,30.,5.1,.1,0x4A443E,9);P.Box(0,-8.7,-.13,30.,2.5,.1,0x6B6154,10);
+    // The house above and behind this room keeps the sun off the lane, as it does outside.
+    P.Box(0,D+.7,8.,34.,.3,20.,Dark,7);
+
+    // Floor: boards, and a run of worn flags where thirty years of queues have stood.
+    for(int K=0;K<22;++K){const double X=-W+.2+K*.4;P.Box(X,D*.5,-.06,.39,D,.12,K%5==2?0x5A3F2A:K%3?0x4F3826:0x483222,4);}
+    for(int K=0;K<11;++K)for(int M=0;M<2;++M)P.Box(.02+M*.86-.0,.5+K*.82,-.028,.84,.8,.07,(K+M)%3?0x7F7663:0x90866F,10);
+    for(int K=0;K<4;++K)P.Box(.45+K*.02,9.5+K*.82,-.028,1.5,.8,.07,K%2?0x7F7663:0x6F6756,10);
+
+    // Front wall from inside. The case backs stay open, so the shop sees the street and the street sees the shop.
+    TArray<FLaneHole> Lights;Lights.Add({-4.2,-1.01,.62,3.6});Lights.Add({1.01,4.2,.62,3.6});Lights.Add({-.85,.85,0,3.45});
+    Fr.Wall(-W,W,0,T,Lights,Lime);
+    for(int S:{0,1})
+    {
+        const FLaneHole& H=Lights[S];Fr.Jambs(H,-.25,0,Oak,4);
+        Fr.Bar(H.X0-.1,H.X1+.1,.1,.62,0,.05,Dado,4);Fr.Bar(H.X0-.1,H.X1+.1,.56,.62,-.25,.62,Oak,4);
+        for(int K=0;K<=3;++K){const double Q=H.X0+(H.X1-H.X0)*K/3;Fr.Bar(Q-.028,Q+.028,.62,3.6,-.25,-.18,Oak,4);}
+        for(double Q:{1.9,3.15})Fr.Bar(H.X0,H.X1,Q-.03,Q+.03,-.25,-.18,Oak,4);
+        // Urns and cups stand where they stand from outside.
+        for(int K=0;K<3;++K)
+        {
+            const double X=(S?-1.:1.)*(1.75+K*.95);
+            R.Tube({X,.37,.66},{X,.37,1.12},.2,Copper,1,12);R.Tube({X,.37,1.12},{X,.37,1.22},.2,Copper,1,12,.05);R.Tube({X,.37,1.22},{X,.37,1.27},.04,Brass,1,8);
+        }
+        const double Mid=(H.X0+H.X1)*.5;
+        // Half curtain on a rail: the sitters are seen from the chest up.
+        Fr.Tube(FrontF.V(H.X0,2.62,.07),FrontF.V(H.X1,2.62,.07),.018,Brass,1,6);
+        for(int K=0;K<6;++K){const double A=S?H.X1-.62+K*.1:H.X0+.02+K*.1;Fr.Bar(A,A+.09,.7,2.6,.05+(K%2)*.035,.07+(K%2)*.035,K%2?0x7C4232:Red,5);}
+        P.Box(-Mid,.03,3.86,3.3,.1,.1,Oak,4);
+    }
+    Fr.Jambs(Lights[2],-.95,0,Oak,4);
+    for(int S:{-1,1})
+    {
+        const double X=S*.43;P.Box(X,-.06,1.2,.8,.06,2.3,Dado,4);P.Box(X,-.02,.55,.56,.03,.7,0x1B322E,4);P.Box(X,-.02,1.72,.56,.03,1.,Bone,2,.35);
+        for(int K=-1;K<2;++K)P.Box(X+K*.19,.0,1.72,.025,.02,1.,Oak,4);
+        R.Tube({S*.09,.0,1.05},{S*.09,.07,1.05},.02,Brass,1,8);R.Tube({S*.09,.07,.93},{S*.09,.07,1.17},.018,Brass,1,8);
+    }
+    P.Box(0,-.05,1.2,.07,.09,2.3,Oak,4);P.Box(0,-.05,2.42,1.7,.12,.1,Oak,4);P.Box(0,-.06,2.95,1.66,.02,.95,Bone,2,.4);for(int K=-1;K<2;++K)P.Box(K*.42,-.03,2.95,.03,.03,.95,Oak,4);
+    Fr.Bar(-.95,.95,3.45,3.55,0,.08,Oak,4);
+
+    // Side and back walls: dado, rail, limewash browned by steam towards the ceiling.
+    auto Clothe=[&](const FLaneWall& E,double X0,double X1,const TArray<FLaneHole>& Holes)
+    {
+        E.Wall(X0,X1,0,3.05,Holes,Lime);E.Wall(X0,X1,3.05,T,Holes,Smoke);
+        double A=X0;
+        auto Run=[&](double B){if(B-A<.1)return;E.Bar(A,B,0,1.22,0,.035,Dado,4);E.Bar(A,B,1.22,1.29,0,.07,Oak,4);E.Bar(A,B,0,.16,.035,.06,Oak,4);
+            const int N=FMath::Max(1,FMath::RoundToInt((B-A)/.62));for(int K=0;K<=N;++K){const double Q=A+(B-A)*K/N;E.Bar(FMath::Max(A,Q-.035),FMath::Min(B,Q+.035),.16,1.22,.035,.055,Dado,4);}};
+        for(const auto& H:Holes)if(H.Z0<1.2){Run(H.X0-.08);A=H.X1+.08;}
+        Run(X1);
+    };
+    const TArray<FLaneHole> None;
+    Clothe(Le,0,D,None);Clothe(Ri,-D,0,None);
+    TArray<FLaneHole> Yard;Yard.Add({-3.6,-2.2,2.,3.2});Ba.Wall(-W,W,0,T,Yard,0x6D6455,7);Ba.Window(Yard[0],.2,FLaneWall::Barred,.8,1);
+    TArray<FLaneHole> Arch;Arch.Add({-.55,1.45,0,2.75});Clothe(Pa,-3.2,W,Arch);
+    Pa.Jambs(Arch[0],-.3,0,Oak,4);for(int S:{0,1})Pa.Bar(S?1.45:-.71,S?1.61:-.55,0,2.75,0,.07,Oak,4);Pa.Bar(-.78,1.68,2.75,2.95,0,.1,Oak,4);
+    // Its far face, seen on the way back out.
+    const FStreetElevation RearF=Side({0,Part+.3,0},{-1,0,0},{0,1,0},2*W,6);const FLaneWall Re{RearF,C,106,true};
+    TArray<FLaneHole> Back;Back.Add({-1.45,.55,0,2.75});Re.Wall(-W,W,0,T,Back,0x6D6455,7);
+    Room.Block(-2.6,Part+.15,3.7,.3);Room.Block(3.,Part+.15,2.8,.3);
+
+    // Ceiling: boards on five beams, with the well over the stair left open and dark.
+    for(int K=0;K<11;++K)
+    {
+        const double X=-W+.4+K*.8,Y1=X< -3.25?6.9:D;P.Box(X,Y1*.5-.15,T+.03+.012*(K%2),.82,Y1+.3,.06,K%2?0x6B583E:0x62513A,4);
+    }
+    P.Box(-3.85,8.2,T+2.4,1.2,2.8,.06,Dark,4);P.Box(-3.2,8.2,T+1.2,.06,2.8,2.4,0x3B3226,4);P.Box(-3.8,Part,T+1.2,1.3,.06,2.4,0x3B3226,4);P.Box(-3.8,6.85,T+1.2,1.3,.06,2.4,0x3B3226,4);P.Box(-W-.03,8.2,T+1.2,.06,2.8,2.4,0x3B3226,4);
+    for(double Y:{1.75,3.7,5.65,7.6})P.Box(Y>7.?.62:0,Y,T-.13,Y>7.?7.55:8.8,.2,.26,Oak,4);
+
+    // Counter: a stone top on panelled legs, cut by the flap. It bends the queue to the right hand.
+    constexpr double Cx=1.95,Cy=5.35,Cl=5.9;
+    Solid(Cx,Cy,.5,.62,Cl,1.,Dado,4);P.Box(Cx-.02,Cy,1.035,.82,Cl+.12,.07,0x3A3834,7);P.Box(Cx-.42,Cy,1.035,.02,Cl+.12,.05,Copper,1);
+    for(int K=0;K<9;++K){const double Y=Cy-Cl*.5+.33+K*.655;P.Box(Cx-.325,Y,.55,.03,.5,.68,0x2B4D46,4);P.Box(Cx-.345,Y,.55,.02,.36,.54,0x1B322E,4);}
+    R.Tube({Cx-.5,Cy-Cl*.5+.1,.17},{Cx-.5,Cy+Cl*.5-.1,.17},.024,Brass,1,8);for(int K=0;K<5;++K)P.Beam({Cx-.5,Cy-2.7+K*1.35,.17},{Cx-.31,Cy-2.7+K*1.35,.17},.022,Brass,1);
+    // Three pressure urns on the counter, fed from the ceiling. The middle one is cold.
+    for(int K=0;K<3;++K)
+    {
+        const double Y=4.1+K*1.15,X=2.08;const uint32 Skin=K==1?0x6D6A5C:Copper;
+        R.Tube({X,Y,1.07},{X,Y,1.16},.27,Iron,1,14,.23);R.Tube({X,Y,1.16},{X,Y,1.82},.24,Skin,1,16,.27);R.Tube({X,Y,1.82},{X,Y,2.02},.27,Skin,1,16,.07);
+        for(double Q:{1.3,1.7})R.Tube({X,Y,Q},{X,Y,Q+.035},.275,Brass,1,16);
+        R.Tube({X,Y,2.02},{X,Y,3.3},.032,K==1?0x4C7A6C:Copper,1,8);R.Tube({X,Y,2.35},{X,Y,2.45},.06,Brass,1,8);
+        P.Beam({X-.25,Y,1.34},{X-.42,Y,1.34},.045,Brass,1);P.Beam({X-.42,Y,1.36},{X-.42,Y,1.26},.04,Brass,1);P.Beam({X-.4,Y-.07,1.4},{X-.4,Y+.07,1.4},.025,Iron,1);
+        R.Tube({X-.26,Y,1.62},{X-.3,Y,1.62},.075,Brass,1,12);R.Tube({X-.3,Y,1.62},{X-.301,Y,1.62},.06,Bone,2,12,.0);
+        if(K==1){P.Box(X-.29,Y,1.5,.02,.34,.17,Bone,5);}
+    }
+    // Feed main: in from the lane, over the counter, through the partition, to the boiler.
+    R.Tube({2.08,.0,3.3},{2.08,Part+1.9,3.3},.07,Copper,1,12);for(double Y:{1.2,3.2,5.8,8.2,10.4}){R.Tube({2.08,Y,3.3},{2.08,Y+.1,3.3},.105,Iron,1,12);P.Beam({2.08,Y+.05,3.4},{2.08,Y+.05,3.9},.03,Iron,1);}
+    // The day's cups: thirty hooks over the counter, and what is left on them.
+    P.Box(1.5,5.25,2.62,.05,3.4,.1,Oak,4);for(double Y:{3.65,6.85})P.Beam({1.5,Y,2.65},{1.5,Y,3.75},.03,Iron,1);
+    for(int K=0;K<15;++K){const double Y=3.75+K*.215;P.Beam({1.5,Y,2.57},{1.5,Y,2.52},.012,Brass,1);if(K<4 || K==7 || K==12)Cup(1.5,Y,2.435,K%3?Bone:0x4C7A6C);}
+    for(int K=0;K<9;++K)Cup(1.72+(K%3)*.1,2.75+(K/3)*.11,1.07,K%4?Bone:0x4C7A6C);
+    // Till, slate and the spike of ration slips, at the end where the queue pays.
+    P.Box(1.98,7.55,1.24,.4,.46,.34,0x3A2418,4);P.Box(1.86,7.55,1.45,.2,.42,.1,Brass,1);P.Box(1.77,7.55,1.52,.03,.3,.14,Bone,2,.2);
+    P.Beam({1.76,7.05,1.07},{1.76,7.05,1.32},.012,Iron,1);for(int K=0;K<6;++K)P.Box(1.76,7.05,1.09+K*.022,.12+.01*(K%3),.09,.006,K%2?Bone:0xB9A47C,5);
+
+    // Back shelves: tins to the beam, thinning out as they go up.
+    for(int K=0;K<4;++K)P.Box(4.22,2.3+K*2.05,1.72,.32,.06,2.9,Oak,4);
+    Solid(4.14,5.37,.46,.46,6.2,.92,0x33261B,4);P.Box(4.12,5.37,.94,.52,6.26,.05,Oak,4);
+    for(int Q=0;Q<4;++Q)
+    {
+        const double Z=1.36+Q*.5;P.Box(4.22,5.37,Z,.32,6.15,.035,Oak,4);
+        for(int K=0;K<26;++K)
+        {
+            const int Pick=Key(K,Q,77)%12;const double Y=2.48+K*.232;
+            if(FMath::Abs(Y-4.35)<.09 || FMath::Abs(Y-6.4)<.09 || Pick<Q*3)continue;
+            static constexpr uint32 Tins[]={0x6E3A2C,0x2F5A4E,0x8E6A34,0x33433F,0x8A8264};
+            if(Pick%3)R.Tube({4.2,Y,Z+.02},{4.2,Y,Z+.27+.02*(Pick%4)},.088,Tins[Pick%5],1,10);else P.Box(4.2,Y,Z+.16,.17,.17,.28,Tins[Pick%5],1);
+            if(Pick%3==1)P.Box(4.105,Y,Z+.16,.008,.09,.1,Bone,5);
+        }
+    }
+    Ri.Bar(-6.9,-3.9,3.33,3.86,.02,.07,0x1B1E1D,4);Ri.Write(TEXT("ONE CUP EACH"),-5.4,3.67,2.7,.27,.08,0xE8DDBE);Ri.Write(TEXT("TODAY   TILL THE BELL"),-5.4,3.43,2.7,.16,.08,0xB9A47C);
+
+    // Left: a bench on the wall, three tables, coats that belong to somebody.
+    Solid(-4.16,2.85,.24,.44,3.9,.46,Oak,4);P.Box(-4.14,2.85,.49,.5,3.94,.05,0x5E422C,4);
+    for(int K=0;K<3;++K)
+    {
+        const double Y=1.55+K*1.35,X=-3.35;
+        R.Tube({X,Y,.02},{X,Y,.06},.24,Iron,1,12,.2);R.Tube({X,Y,.06},{X,Y,.7},.035,Iron,1,8);R.Tube({X,Y,.7},{X,Y,.735},.33,0x5E422C,4,16);TArray<V> Disc;for(int M=0;M<12;++M)Disc.Add(V(X+.33*FMath::Cos(UE_TWO_PI*M/12.),Y+.33*FMath::Sin(UE_TWO_PI*M/12.)));R.Lid(Disc,.735,0x6B4C33,4);
+        Room.Block(X,Y,.5,.5);
+        if(K!=1)Cup(X-.1,Y+.08,.737,Bone);if(K==2)Cup(X+.13,Y-.1,.737,0x4C7A6C);
+        if(K<2){const double Sx=X+.68;R.Tube({Sx,Y,.42},{Sx,Y,.46},.17,0x5E422C,4,12);TArray<V> Seat;for(int M=0;M<12;++M)Seat.Add(V(Sx+.17*FMath::Cos(UE_TWO_PI*M/12.),Y+.17*FMath::Sin(UE_TWO_PI*M/12.)));R.Lid(Seat,.46,0x6B4C33,4);
+            for(int M=0;M<3;++M){const double A=M*2.094+.4;P.Beam({Sx+.09*FMath::Cos(A),Y+.09*FMath::Sin(A),.43},{Sx+.18*FMath::Cos(A),Y+.18*FMath::Sin(A),.0},.03,Iron,1);}Room.Block(Sx,Y,.2,.2);}
+    }
+    Le.Bar(.9,4.8,1.92,2.02,0,.04,Oak,4);
+    for(int K=0;K<9;++K){const double Y=1.1+K*.43;P.Beam({-W+.03,Y,1.97},{-W+.12,Y,2.01},.02,Brass,1);
+        if(K==1 || K==4 || K==5){const uint32 Coat=K==1?0x2C3331:K==4?0x4A3527:0x3D2C2C;P.Prism({-W+.1,Y,1.5},{.055,0,.0},{0,.17,0},{0,0,.46},Coat,5,0.);P.Prism({-W+.13,Y,1.22},{.05,0,0},{0,.22,0},{0,0,.3},Coat,5,0.);}}
+    // Notices, one pasted over the last. Nobody took the old one down.
+    Le.Bar(5.0,5.62,1.55,2.4,0,.006,0xA89C7E,5);Le.Bar(5.1,5.74,1.42,2.2,.006,.012,Bone,5);Le.Write(TEXT("NO CUP"),5.42,2.02,.56,.13,.016,0x3A2418);Le.Write(TEXT("LEAVES THE"),5.42,1.84,.56,.1,.016,0x3A2418);Le.Write(TEXT("HOUSE"),5.42,1.66,.56,.13,.016,0x3A2418);
+
+    // The family's stair, chained at the foot.
+    for(int K=0;K<19;++K){const double Y=5.95+K*.19;P.Box(-3.85,Y+.1,.1+K*.1055,1.04,.2,.2+K*.211,K%2?0x5E422C:0x553B28,4);P.Box(-3.85,Y+.0,.205+K*.211,1.08,.05,.03,Oak,4);}
+    Room.Block(-3.85,7.75,1.1,3.7);
+    P.Box(-3.28,5.92,.62,.1,.1,1.24,Oak,4);R.Tube({-3.28,5.92,1.24},{-3.28,5.92,1.34},.06,Brass,1,8,.02);P.Beam({-3.28,5.92,1.1},{-3.28,8.55,4.},.06,Oak,4);
+    for(int K=1;K<12;++K){const double Y=5.92+K*.219;const double A=.19+K*.243;P.Beam({-3.28,Y,FMath::Min(A,3.)},{-3.28,Y,1.1+K*.2415},.022,Iron,1);}
+    for(int K=0;K<7;++K){const double A=K/7.,B=(K+1)/7.;auto Sag=[](double Q){return .92-.5*Q*(1.-Q);};P.Beam({-3.28-1.1*A,5.9,Sag(A)},{-3.28-1.1*B,5.9,Sag(B)},.022,Brass,1);}
+    P.Box(-3.83,5.88,.66,.34,.012,.17,Bone,5);
+
+    // Boiler room: the drum, its glow, and the tap in a cage with the Valve Office seal on it.
+    R.Tube({2.9,11.7,.32},{2.9,11.7,2.5},.72,0x7A4A2C,1,22);R.Tube({2.9,11.7,2.5},{2.9,11.7,2.85},.72,0x7A4A2C,1,22,.16);R.Tube({2.9,11.7,0.},{2.9,11.7,.32},.82,0x4A3A30,7,22,.78);
+    for(double Q:{.5,1.2,1.9,2.42})R.Tube({2.9,11.7,Q},{2.9,11.7,Q+.06},.735,Iron,1,22);Room.Block(2.9,11.7,1.5,1.5);
+    R.Tube({2.08,11.5,3.3},{2.9,11.7,3.3},.07,Copper,1,12);R.Tube({2.9,11.7,2.85},{2.9,11.7,3.36},.07,Copper,1,12);R.Tube({3.3,12.1,2.6},{3.3,12.1,T},.14,Iron,1,12);
+    P.Box(2.2,11.35,.78,.12,.5,.42,Iron,1);P.Box(2.13,11.35,.78,.02,.36,.26,0xF08A3A,2,2.2);for(int K=0;K<5;++K)P.Box(2.115,11.2+K*.075,.78,.02,.02,.28,Iron,1);
+    R.Tube({2.21,11.9,1.75},{2.14,11.9,1.75},.13,Brass,1,16);R.Tube({2.14,11.9,1.75},{2.139,11.9,1.75},.11,Bone,2,16,.0);P.Beam({2.13,11.9,1.75},{2.13,11.96,1.83},.012,Red,1);
+    Ba.Down(.7,0,T,.055,0x4C7A6C);P.Beam({.7,D-.16,1.05},{.7,D-.42,1.05},.06,Brass,1);P.Beam({.7,D-.42,1.06},{.7,D-.42,.93},.05,Brass,1);
+    for(int K=0;K<6;++K){P.Beam({.4+K*.12,D-.55,.72},{.4+K*.12,D-.55,1.42},.016,Iron,1);if(K<5)for(int S:{-1,1})P.Beam({.7+S*.3,D-.05-K*.12,.72},{.7+S*.3,D-.05-K*.12,1.42},.016,Iron,1);}
+    for(double Q:{.72,1.42}){P.Beam({.4,D-.55,Q},{1.,D-.55,Q},.03,Iron,1);for(int S:{-1,1})P.Beam({.7+S*.3,D,Q},{.7+S*.3,D-.55,Q},.03,Iron,1);}
+    P.Box(.7,D-.58,1.05,.1,.03,.12,Brass,1);P.Box(.7,D-.6,.86,.16,.012,.2,Bone,5);R.Tube({.7,D-.608,.82},{.7,D-.62,.82},.035,0x9C2E22,1,10);
+    P.Box(.7,D-.35,.2,.7,.55,.06,0x6A6459,7);P.Box(.7,D-.62,.3,.7,.06,.26,0x6A6459,7);Room.Block(.7,D-.3,.7,.6);
+    for(int K=0;K<7;++K){const double X=-3.9+.52*(K%3)+.1*(K/3),Y=12.9-.5*(K/3);P.Prism({X,Y,.2+.36*(K>4)},{.24,.05,0},{-.04,.19,0},{0,.02,.2},K%2?0x7A6A4C:0x6B5C42,5,0.);}
+    Room.Block(-3.3,12.7,2.,1.4);
+    // Goods: the hatch in the boards behind the counter, one leaf up, and a sling on the beam.
+    P.Box(3.05,8.75,.012,1.1,1.1,.03,Iron,1);P.Box(3.05,8.75,.03,.98,.98,.012,Dark,4);P.Prism({3.05,9.28,.48},{.5,0,0},{0,.02,.0},{0,.06,.46},0x5E422C,4,0.);Room.Block(3.05,8.8,1.1,1.1);
+    P.Beam({3.05,8.75,3.95},{3.05,8.75,2.6},.018,Iron,1);R.Tube({3.05,8.7,3.7},{3.05,8.8,3.7},.11,Iron,1,12);P.Beam({3.05,8.75,2.6},{3.05,8.82,2.48},.03,Iron,1);
+
+    // One main light over the counter, everything else is spill: window, boiler, a low lamp by the stair.
+    P.Beam({.95,5.2,T},{.95,5.2,2.72},.02,Iron,1);R.Tube({.95,5.2,2.46},{.95,5.2,2.74},.36,0x1D3532,1,18,.07);R.Tube({.95,5.2,2.44},{.95,5.2,2.46},.36,Brass,1,18);R.Tube({.95,5.2,2.36},{.95,5.2,2.5},.08,Lamp,2,10,.06);
+    P.Quad({.88,5.13,2.36},{.88,5.27,2.36},{1.02,5.27,2.36},{1.02,5.13,2.36},Lamp,2,2.4);
+    Room.Lamps.Add({.95,5.2,2.28});
+    Room.Lamps.Add({-W+.42,5.33,2.6});Room.Lamps.Add({1.75,11.35,1.15});Room.Lamps.Add({-1.2,12.2,3.});
+    P.Beam({-1.2,12.2,T},{-1.2,12.2,3.3},.02,Iron,1);R.Tube({-1.2,12.2,3.1},{-1.2,12.2,3.3},.26,Iron,1,12,.06);P.Beam({-1.2,12.2,3.02},{-1.2,12.2,3.16},.1,Lamp,2,1.8);
+    Le.Bar(5.3,5.36,2.6,2.9,0,.2,Iron,1);P.Box(-W+.27,5.33,2.62,.13,.13,.2,Lamp,2,1.6);
 }

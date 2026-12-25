@@ -1225,7 +1225,7 @@ struct FRun
 #endif
     FString Address(const FLot& L)const
     {
-        return TradingName(L);
+        return L.Lane?FString(LaneName(L)):TradingName(L);
     }
     const FLot* Door(int Id=-1)const
     {
@@ -1235,7 +1235,7 @@ struct FRun
         for(const auto& L:Pair.Value.Lots)
         {
             double D=(L.Front-Here).Size();
-            if(D>=Best || Dot(Here-L.Front,Left(L.X))>0 || (Id>=0 && Id!=L.Seed))continue;
+            if(LaneShut(L) || D>=Best || Dot(Here-L.Front,Left(L.X))>0 || (Id>=0 && Id!=L.Seed))continue;
             Answer=&L;Best=D;
         }
         return Answer;
@@ -1258,7 +1258,8 @@ struct FRun
         if(Home.Arcade>=4)ReedFloor(Pen,Home,Floor,Room,Claim);
         else
 #endif
-        {if(Under())Below(Pen,Home,Floor-100,Room);else Interior(Pen,Home,Floor,Room);}
+        if(Home.Lane==HallLane::Tea)LaneTeaRoom(Pen,Room);
+        else {if(Under())Below(Pen,Home,Floor-100,Room);else Interior(Pen,Home,Floor,Room);}
 #if !UE_BUILD_SHIPPING
         if(Home.Arcade && Home.Arcade<4 && Floor==0)AshTrade(Pen,Room,Home.Arcade);
 #endif
@@ -1284,7 +1285,7 @@ struct FRun
         }
         if(Floor==0 && Home.Arcade>=4){ReedPlayer(Home.Arcade==4?TEXT("Nib"):TEXT("Sedge"),1.42,4.54,165.);if(Home.Arcade==5){ReedPlayer(TEXT("Sef"),-1.57,4.45,195.);MountListener();}}
 #endif
-        if(!Under() && !(Home.Arcade>=4 && Floor==0))
+        if(!Under() && !(Home.Arcade>=4 && Floor==0) && Home.Lane!=HallLane::Tea)
         {
             // Window light gives each room a cool edge opposite the kerosene pendants.
             const V Dim=Room.Bounds.GetSize();
@@ -1327,7 +1328,7 @@ struct FRun
             Light->SetCastShadows(!Under() && Pendant==0 && Home.Arcade<4);
             ++Pendant;
             Light->SetLightColor(FLinearColor(1,.69f,.43f));
-            Light->SetIntensity(Under()?1140:1900);Light->SetAttenuationRadius(Under()?596:671);
+            Light->SetIntensity(Under()?1140:Home.Lane==HallLane::Tea && Pendant>1?620:1900);Light->SetAttenuationRadius(Under()?596:671);
             Light->SetSourceRadius(27);Light->RegisterComponent();
             Lights.Add(Light);
         }

@@ -9,7 +9,7 @@ does not replace a film made in Unreal.
 """
 import argparse, re, subprocess, sys, tempfile
 from pathlib import Path
-a=argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--on',nargs='*',default=[]); a.add_argument('--near',nargs='*',default=['0,0','0,1','-1,1','-1,0','1,0','1,1']); a.add_argument('--ring',type=int,default=2); a.add_argument('--lots',action='store_true',help='write every building and kerb to OUT.lots as well'); a.add_argument('--cxx',default='-O1')
+a=argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--on',nargs='*',default=[]); a.add_argument('--near',nargs='*',default=['0,0','0,1','-1,1','-1,0','1,0','1,1']); a.add_argument('--ring',type=int,default=2); a.add_argument('--room',action='store_true',help='draw the shop you can enter instead of the city'); a.add_argument('--lots',action='store_true',help='write every building and kerb to OUT.lots as well'); a.add_argument('--cxx',default='-O1')
 a=a.parse_args()
 HERE=Path(__file__).resolve().parent; SRC=HERE.parents[2]/'Source/Torrid'
 src=(SRC/'Borough.cpp').read_text(encoding='utf-8-sig')
@@ -34,7 +34,7 @@ PATCH={'BoroughCaseStock.inl':lambda t:drop(t,'static void VeyRestock('),
 out+=[inl(n) for n in ['BoroughLetters.inl','BoroughGates.inl','BoroughFacades.inl','BoroughKerbs.inl','BoroughParks.inl','BoroughCourts.inl']]
 for s in ['struct FWay','static V Survey(','static void Clip(','static TArray<FWay> Streets(','static TArray<V> Footprint(','static const FWay& On(','static bool Overlaps(','static double Density(','static void Subdivide(','static bool Outwash(','static void Fan(']: out.append(cut(s))
 out.append('static V Landing(int I,int J);static bool HasTram(int I,int J);\nstatic void SpindleRows(FPen&,const TArray<FWay>&,const TArray<V>&,int,double,int,int){}\nstatic void SaltRoad(FPen&,int,int,int){}\n'+inl('BoroughHalls.inl'))
-if (SRC/'FirstStreet.inl').exists(): out.append(inl('FirstStreet.inl'))
+if (SRC/'FirstStreet.inl').exists(): out.append(cut('struct FInside')+'#define VEY_STREETS\n'+inl('FirstStreet.inl'))
 stock=cut('static void VeyRestock(',(SRC/'BoroughCaseStock.inl').read_text(encoding='utf-8-sig')); goods=cut('for(const auto& S:Block.Counters)',stock)
 # -AshStairs: only its ground is reserved, so the lots are right. Its imported shops are not drawn.
 ash=(SRC/'AshMarket.inl').read_text(encoding='utf-8-sig'); file=re.search(r' \|\| IFileManager.*<8',ash)[0]; reeds=(SRC/'ReedFloor.inl').read_text(encoding='utf-8-sig')
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as t:
     for n in SRC.glob('*.inl'):
         x=n.read_text(encoding='utf-8-sig'); Path(t,n.name).write_text(PATCH.get(n.name,lambda y:y)(x))
     subprocess.run(['g++','-std=c++20',a.cxx,'-w','-fmax-errors=25','-ffp-contract=off','-I',str(HERE),t+'/street.cpp','-o',t+'/street'],check=True)
-    said=subprocess.run([t+'/street',a.out,str(a.ring),','.join(a.on+['Lots']*a.lots),*a.near],check=True,capture_output=True,text=True).stdout.splitlines()
+    said=subprocess.run([t+'/street',a.out,str(a.ring),','.join(a.on+['Lots']*a.lots+['Room']*a.room),*a.near],check=True,capture_output=True,text=True).stdout.splitlines()
     Path(a.out+'.lamps').write_text('\n'.join(x[5:] for x in said if x.startswith('lamp')))
     if a.lots: Path(a.out+'.lots').write_text('\n'.join(x for x in said if x.startswith(('lot ','solid ','kerb '))))
-    print('\n'.join(x for x in said if x.startswith(('block','all'))))
+    print('\n'.join(x for x in said if x.startswith(('block','all','wall','bounds'))))
