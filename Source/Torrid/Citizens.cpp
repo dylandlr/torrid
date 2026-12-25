@@ -134,7 +134,7 @@ namespace VeyStreet
         const FQuat Level=FRotator(0.,Heading,0.).Quaternion();
         const FQuat Shoe=FRotator(Pitch,Heading,0.).Quaternion();
         const FQuat Front=FRotator(ToePitch,Heading,0.).Quaternion();
-        const FVector EndPoint(Pitch<0.?12.:-6.64,0.,-7.7);
+        const FVector EndPoint((Pitch<0.?12.:-6.64)*(Geared?WinderGait::Shoe:1.),0.,-7.7);
         Local.Z+=7.71;
         return {Local+Level.RotateVector(EndPoint)-Shoe.RotateVector(EndPoint),Shoe,Front};
     }
@@ -291,7 +291,10 @@ void ATidePawn::PoseCitizens(float Dt)
         const bool Talking=TalkingCitizen==I;
         const double Pause=CitizenPause[I];
         auto P=CurrentRounds[I];
-        const double S=Route.Scale;
+        const double S=Route.Scale*(Clockwork?WinderGait::Body:1.);
+        // A Dryhand's head and shoes were cast too big for its frame: 6.2 heads tall, where a person is about 7.5.
+        const double Skull=Clockwork?WinderGait::Skull:1.;
+        const FVector ShoeSize=Clockwork?FVector(WinderGait::Shoe,WinderGait::Shoe,1.):FVector::OneVector;
         FVector Look=Position-P.Base;
         FJobLeg LocalRoute;
         if(Region && !MetroWalker(I,LocalRoute,P,Look))
@@ -483,7 +486,7 @@ void ATidePawn::PoseCitizens(float Dt)
         const double Following=Region && Leg.Partner>=0?ListenBeat:0.;
         double Glance=EyeContact*FMath::Clamp(Bearing,-49.,49.)+12.61*TaskLook-4.27*Following+
                  (1.-EyeContact)*(5.14*FMath::Sin(.81*Now)+1.73*Breath+2.33*Rock);
-        const double PitchLook=FMath::Clamp((Look-FVector(0,0,162.47*S)).Rotation().Pitch,-13.,11.);
+        const double PitchLook=FMath::Clamp((Look-FVector(0,0,(150.93+11.54*Skull)*S)).Rotation().Pitch,-13.,11.);
         const double Thought=FMath::Sin(2.843*Now+.63*FMath::Sin(1.291*Now));
         double Nod=Voice*.79+Pause*(2.19*Thought+PitchLook)-TaskLook*16.4
                          -3.11*Contact+Greet*FMath::Sin(3.44*Now)*2.03
@@ -504,9 +507,9 @@ void ATidePawn::PoseCitizens(float Dt)
         const FQuat Neck=Lean*FRotator(-1.56+.731*Breath+Nod,Glance,
                                   -1.06*Sway+.74*Breath+1.632*Pause*Thought).Quaternion()*FRotator(-Spring.Nod,0,Spring.Tilt).Quaternion();
         const FVector Pivot=Root+Torso.RotateVector(FVector(0,0,57+.27*Breath));
-        const FVector Eyes=Pivot+Neck.RotateVector(FVector(7.7,0,11.54));
+        const FVector Eyes=Pivot+Neck.RotateVector(FVector(7.7,0,11.54)*Skull);
         StreetPeople[I]=P.Base+World.RotateVector(Eyes*S);
-        Put(TEXT("H"),Pivot,Neck);
+        Put(TEXT("H"),Pivot,Neck,FVector(Skull));
         // Two small fixations per glance. Close the lid to a hairline on
         // the downstroke and take longer over reopening it.
         const double Tick=FMath::Fmod(Now,6.52+.24*(I%7));
@@ -521,7 +524,7 @@ void ATidePawn::PoseCitizens(float Dt)
             auto Hinge=[&](const TCHAR* Part,const FVector& Pin,double Down,const FVector& Size)
             {
                 const FQuat Q=FRotator(-Down,0,0).Quaternion();
-                Put(Part,Pivot+Neck.RotateVector(Pin-Q.RotateVector(Pin*Size)),Neck*Q,Size);
+                Put(Part,Pivot+Neck.RotateVector(Pin-Q.RotateVector(Pin*Size))*Skull,Neck*Q,Size*Skull);
             };
             Hinge(TEXT("Jaw"),FVector(-.3,0,4.),WinderSpring::JawOpen*FMath::Clamp(Spring.Jaw+W.Jaw,0.,1.),FVector(1,.988,1));
             const double Lid=FMath::Max(Spring.Lid,(1.-Blink)*Spring.Rate);
@@ -529,7 +532,7 @@ void ATidePawn::PoseCitizens(float Dt)
             if(Lid>.6 && !W.Shut && Metres<1.9 && W.Spring==WinderSpring::Running && State==EPage::Walk)
                 WinderSound(I,TEXT("DH_Lid"),.22f,true);
             W.Shut=Lid>.6;
-            LightWinder(I,float(Spring.Glow),P.Base+World.RotateVector((Pivot+Neck.RotateVector(FVector(27,0,10)))*S));
+            LightWinder(I,float(Spring.Glow),P.Base+World.RotateVector((Pivot+Neck.RotateVector(FVector(27,0,10)*Skull))*S));
         }
         const double Saccade=FMath::Tanh(7.91*FMath::Sin(1.57*Now+I+.76*Thought));
         const double Fixation=(.089-.046*EyeContact)*Saccade+.096*EyeContact*FMath::Tanh(.113*(Bearing-Glance))+.048*TaskLook;
@@ -569,8 +572,8 @@ void ATidePawn::PoseCitizens(float Dt)
             const FVector LegSize(.995,.965+.035*FrameWidth,1);
             Put(Key+TEXT("U"),Hip,FQuat::FindBetweenNormals(Down,(Knee-Hip).GetSafeNormal()),LegSize);
             Put(Key+TEXT("L"),Knee,FQuat::FindBetweenNormals(Down,(Foot.Ankle-Knee).GetSafeNormal()),LegSize);
-            Put(Key+TEXT("A"),Foot.Ankle,Foot.Heel);
-            Put(Key+TEXT("Toe"),Foot.Ankle+Foot.Heel.RotateVector(FVector(12,0,-7.7)),Foot.Toes);
+            Put(Key+TEXT("A"),Foot.Ankle,Foot.Heel,ShoeSize);
+            Put(Key+TEXT("Toe"),Foot.Ankle+Foot.Heel.RotateVector(FVector(12.*ShoeSize.X,0,-7.7)),Foot.Toes,ShoeSize);
 
             // Offset shoulder, elbow and wrist beats to give a hand gesture
             // preparation and follow-through. The spoken envelope drives only

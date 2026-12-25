@@ -529,6 +529,7 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
 #if !UE_BUILD_SHIPPING
     if(R.Inspecting){Scale*=.29;SX*=.29f;SY*=.29f;}
 #endif
+    const double LastYaw=R.Look.Yaw;
     R.Look.Yaw=FRotator::NormalizeAxis(R.Look.Yaw+MX*Scale+Dt*(96*(Held(EKeys::Right)-Held(EKeys::Left))+(FMath::Abs(SX)>.18?121*SX:0)));
     R.Look.Pitch=FMath::Clamp(R.Look.Pitch+(Prefs[2]?-1:1)*MY*Scale+Dt*(73*(Held(EKeys::Up)-Held(EKeys::Down))+(FMath::Abs(SY)>.18?86*SY:0)),FParse::Param(FCommandLine::Get(),TEXT("Rigger"))?-86.:-76.,86.);
     V D(Held(EKeys::W)-Held(EKeys::S),Held(EKeys::D)-Held(EKeys::A));
@@ -536,10 +537,42 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     if(Stick.Size()>.18)D+=Stick;
     D=D.GetClampedToMaxSize(1.).GetRotated(R.Look.Yaw);
     double Pace=Held(EKeys::LeftShift)||Held(EKeys::Gamepad_RightShoulder)?5.96:1.5;       // metres a second. People run from about 2, so no human walk fits a quicker one
-    R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
     static const bool OldSteps=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
     int Before=FMath::FloorToInt(R.Walk/1.36);
-    R.Step(R.CamMove*Dt);
+    bool Walked=false;
+#if !UE_BUILD_SHIPPING
+    if(GPlaySpeedFixed)
+    {
+        Walked=true;
+        R.Look.Yaw=LastYaw;
+        // After the timed part the player glides back to where the route began, where the shelves were full.
+        static bool Kept=false;
+        static V Home;
+        static FRotator HomeLook;
+        if(!Kept){Kept=true;Home=R.Here;HomeLook=R.Look;}
+        if(GPlaySpeedReturn)
+        {
+            const V Rest=Home-R.Here;
+            R.Here+=Rest.GetClampedToMaxSize(5.96*FMath::Min(double(Dt),.1));
+            R.Look=HomeLook;
+        }
+        constexpr double Beat=1./120.;
+        for(const FVector& Keys:GPlaySpeedSteps)
+        {
+            R.Look.Yaw=FRotator::NormalizeAxis(R.Look.Yaw+Beat*96.*Keys.Y);
+            const V Way=V(Keys.X,0.).GetRotated(R.Look.Yaw)*(Keys.Z>0.?5.96:2.23);
+            R.CamMove=FMath::Vector2DInterpTo(R.CamMove,Way,float(Beat),13.f);
+            R.Step(R.CamMove*Beat,false);
+        }
+        GPlaySpeedSteps.Reset();
+        if(R.Floor<0)R.Stream(false);
+    }
+#endif
+    if(!Walked)
+    {
+        R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
+        R.Step(R.CamMove*Dt);
+    }
     // The eye and the arms count the footsteps, so the sound falls as the foot lands.
     if(OldSteps?FMath::FloorToInt(R.Walk/1.36)!=Before:ViewHands::Player().Footfall())Sound->Cue(TEXT("Step"));
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
