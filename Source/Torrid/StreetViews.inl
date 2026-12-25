@@ -21,7 +21,7 @@
             {TEXT("OrdinaryEast"),143.28,90.31,7.,155.6},
             {TEXT("OrdinaryWest"),-69.18,-15.56,7.,107.7},
             {TEXT("Court"),.86,9.68,8.,40.},
-            {TEXT("Shop"),0.,.55,-3.,80.}};
+            {TEXT("Shop"),0.,.55,-3.,82.}};
         return Views;
     }
     int FilmTick=0,FilmCut=0;

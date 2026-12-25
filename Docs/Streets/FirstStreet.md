@@ -56,8 +56,6 @@ Only 23 and the Playhouse open. The other seven are locked houses, not empty hal
 - `Tools/streets/preview/` draws the same code without Unreal. It has stand-in materials and no people, machines or imported models, so it judges shape and never finish.
 
 ## Known gaps
-- Not yet compiled or filmed in Unreal.
-- The queue at the tap and the tea shop's keeper are not there yet.
 - Wear so far: salt drawn up the wall feet, runs under the sills, soot over the lamps, the patched cloth, worn slabs and the seals. Hand polish and steam stains wait until the finish can be judged in Unreal.
 
 ## What the first Unreal film changed (25 Dec)
@@ -83,3 +81,15 @@ dyl looked at the second film and chose "Right direction, finish it first". Adde
 - **The queue.** Five of the street's own residents (8, 9, 10, 12 and 13) stand in line at the tap. Each gets 17 seconds, steps aside to drink, and walks round to the end again, because it is one cup each. Four numbered pails against the wall hold places for people who are not there. They come out while the player is within 76 m and go back to their errands past 84 m.
 - **The tea shop.** Resident 14 keeps it, moving between the urns, the middle of the counter and the till. Three customers stand: one paying, one waiting, one at the last table. Greater Vey's residents are Dryhands now, so the keeper and the queue are too.
 - `LanePeople.inl` is a function of the clock only. `Tools/streets/preview/people.cpp` walks it for 200 seconds and fails on a jump, a spin, an overlap or a foot off the pavement.
+
+## What the third Unreal film changed (25 Dec)
+dyl looked at it and chose "Yes, once the faults are fixed": fix these, film once more, then take the rules to the 12 blocks around the lane.
+
+- **No flat dirt on patterned ground.** Silt, wet and drips use the paving's own material (9 on the road, 10 on the pavement), two or three shades darker in steps. A plain dark quad reads as a hole cut in the stone.
+- **No outlined patches.** Fallen render has a wandering edge, shadow only under its upper lip, light only on its lower one. Behind red render the brick is sooted, or only the outline tells them apart.
+- **No single dark wedges.** Runs under sills, slime on the trough and damp on the tiles fade in four steps.
+- Kerbs, wheel wear and gutter aprons near the lane lose the tiled granite too.
+- The bill between number 29's two end windows is gone. The gap was narrower than the paper.
+- The tap's wheel is a wheel now. It was a tube seen end on.
+- **Tea shop.** The urns stand together at the far half of the counter, the keeper spends most of his time at the near end, and the waiter stands a step back, so all four people can be seen from the door. The last table moved to the foot of the stair under a fourth lamp.
+- The pale line across the courtyard in view 15 is sunlight between two buildings. It is gone when the sun is off in the preview.

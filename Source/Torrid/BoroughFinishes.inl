@@ -49,14 +49,15 @@
         }
         // Three surfaces per kerbstone. Rounded shoulders catch the low sun
         // and the battered apron slopes down into a darker open channel.
+        const bool Plain=KerbPlain(P.Base);   // the tiled granite reads as plaid along Hall Lane
         for(int J=0;J<JointCount;++J)
         {
             double L0=A+Pitch*J+.011,R0=L0+Pitch-.022;
             const uint32 Edge=J%4==0?0xbba384:0xb09879;
-            P.Quad({L0,-.015,.108},{R0,-.015,.108},{R0,.042,.158},{L0,.042,.158},Edge,7);
-            P.Quad({L0,.042,.158},{R0,.042,.158},{R0,.233,.158},{L0,.233,.158},0xae9576,7);
+            P.Quad({L0,-.015,.108},{R0,-.015,.108},{R0,.042,.158},{L0,.042,.158},Plain?0x8A8272:Edge,Plain?0:7);
+            P.Quad({L0,.042,.158},{R0,.042,.158},{R0,.233,.158},{L0,.233,.158},Plain?0x8F8776:0xae9576,Plain?0:7);
             P.Quad({L0,-.196,.012},{R0,-.196,.012},{R0,-.009,.061},{L0,-.009,.061},
-                   J%3?0x766253:0x685a50,7);
+                   Plain?0x5A4C41:J%3?0x766253:0x685a50,Plain?9:7);
         }
         // Interrupted wheel wear, tarred seams and patches of windblown dust.
         // Each panel owns only its half of the carriageway. No road crown step.
@@ -67,15 +68,15 @@
             const double V0=-Track+.084*(Wear.FRand()-.5);
             double W=.062+.133*Wear.FRand();
             P.Quad({U,V0-W,.009},{T-.089,V0-.027-W*.71,.009},{T-.015,V0+.061,.009},
-                   {U+.04,V0+.047,.009},J==1?0x514842:0x4c4440,6);
+                   {U+.04,V0+.047,.009},Plain?0x4F4339:J==1?0x514842:0x4c4440,Plain?9:6);
             if(Wear.FRand()<.64f)
             {
                 const double Y=Rank?-.686:-.323;
                 const double Run=.087+.369*Wear.FRand();
                 P.Quad({U,Y-.043,.015},{T-.19,Y-Run,.014},{T,Y-.013,.016},
-                       {U+.253,Y-.005,.014},J%2?0x805c42:0x745742,6);
+                       {U+.253,Y-.005,.014},Plain?0x5A4C41:J%2?0x805c42:0x745742,Plain?9:6);
                 P.Quad({T-.73,Y-Run*.86,.016},{T-.19,Y-Run,.016},
-                       {T-.094,Y-.044,.017},{T-.094,Y-.044,.017},0x967452,6);
+                       {T-.094,Y-.044,.017},{T-.094,Y-.044,.017},Plain?0x4F4339:0x967452,Plain?9:6);
             }
         }
         if(!Crossing && (Mark%5)==1)

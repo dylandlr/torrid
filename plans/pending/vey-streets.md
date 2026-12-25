@@ -247,8 +247,8 @@ Phases 0 to 3 cost nothing: code, Blender and assets the project has. Generated 
 | Phase | Status |
 |---|---|
 | 0 Film and measure today | Done 25 Dec. Sixteen views filmed and timed in Unreal, old and new (`Docs/Streets/Film`) |
-| 1 One finished street | Built, filmed twice in Unreal and corrected, see `Docs/Streets/FirstStreet.md`. 3.56 ms a frame against 3.49 today (one run each). Checkpoint A, 25 Dec 02:58Z: "Right direction, finish it first". Walls, dirt, a tap queue and a tea keeper added after that, to be filmed next. The last fixes (889ecb2) are not compiled in Unreal yet |
-| 2 Rules | tried on a copy of the layout code only |
+| 1 One finished street | Built, filmed twice in Unreal and corrected, see `Docs/Streets/FirstStreet.md`. 3.56 ms a frame against 3.49 today (one run each). Checkpoint A, 25 Dec 02:58Z: "Right direction, finish it first". Walls, dirt, a tap queue and a tea keeper added and filmed (3.53 ms against 3.41). Checkpoint A again, 25 Dec 05:15Z: "Yes, once the faults are fixed". Faults fixed, to be filmed once more |
+| 2 Rules | approved 25 Dec for the 12 blocks around the lane (I -1..1, J 0..3), behind the switch. Next |
 | 3 to 6 | not started |
 
 ## Revisions

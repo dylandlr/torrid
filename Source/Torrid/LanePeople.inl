@@ -94,12 +94,12 @@ namespace VeyMetro::LanePeople
     static bool InShop(int I,double Clock,FAct& Out)
     {
         if(I==Payer){Out=Stand(V(1.16,7.0),0.,0.,0.,FMath::Fmod(Clock,900.)+Pivot,2000.,.7);return true;}
-        if(I==Waiter){Out=Stand(V(.98,5.98),76.,76.,76.,FMath::Fmod(Clock+3.,900.)+Pivot,2000.,0.);return true;}
-        if(I==Drinker){Out=Stand(V(-2.6,4.25),180.,180.,180.,FMath::Fmod(Clock+7.,900.)+Pivot,2000.,.75);return true;}
+        if(I==Waiter){Out=Stand(V(.3,5.9),52.,52.,52.,FMath::Fmod(Clock+3.,900.)+Pivot,2000.,0.);return true;}
+        if(I==Drinker){Out=Stand(V(-2.1,5.2),180.,180.,180.,FMath::Fmod(Clock+7.,900.)+Pivot,2000.,.75);return true;}
         if(I!=Keeper)return false;
-        // Urn, middle of the counter, till, and back again.
-        static const FTrack Up({V(2.92,4.2),V(2.92,7.35)}),Down({V(2.92,7.35),V(2.92,4.2)});
-        constexpr double KeeperStops[]={0.,1.6,3.15};constexpr double Holds[]={9.,5.5,10.};
+        // He stands at the near end most of the time, in view of the door: the cups, the first urn, the till, and back again.
+        static const FTrack Up({V(2.92,3.45),V(2.92,7.35)}),Down({V(2.92,7.35),V(2.92,3.45)});
+        constexpr double KeeperStops[]={0.,1.05,3.9};constexpr double Holds[]={11.,9.,4.5};
         const double A=Takes(KeeperStops[1]),B=Takes(KeeperStops[2]-KeeperStops[1]),C=Takes(KeeperStops[2]);
         double T=FMath::Fmod(Clock,Holds[0]+A+Holds[1]+B+Holds[2]+C);
         if(T<Holds[0]){Out=Stand(Up.At(0.),-90.,180.,90.,T,Holds[0],1.);return true;}T-=Holds[0];
