@@ -19,6 +19,10 @@ description: "Human-like movement for Torrid's characters: walk numbers, contact
 
 **Four Signs of a Fake**, in checking order: contact (feet slide, float, sink), weight (hips ignore the legs, or drop sharply at heel strike), order (all joints start and stop together), sameness (every step, side and person a copy).
 
+**Keep captured steps whole.** Pick one real person near the wanted speed and change only the speed, by at most 0.3 m/s. Critics then can't tell (50–52%). Averaging people, or mixing two, is what gives a walk away.
+
+**Test the test.** Real people passed off as ours must score 50% with any critic, or its verdicts mean nothing.
+
 **Inside the range, not at the middle.** The average person is too smooth and too even. Aim to be one believable person.
 
 **Rolling Foot.** Heel, flat, ball, toe. The pressed part of the sole stands still and the ankle moves over it. Don't lock the ankle.

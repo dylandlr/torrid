@@ -17,6 +17,17 @@ bends 60% as far as it should, know that before you trust it.
 5. Train a new critic. Keep the old ones too, or the walker goes round in circles.
 6. Stop when new critics are guessing.
 
+**The Untouched Control.** Before trusting a critic, give it real walks and call them ours. It must score 50%. Our first
+critic "caught" untouched real people 90% of the time, so nobody could have passed it. It had learnt who was in the cast,
+not what was fake. The cure is the same people on both sides: learn on some people's walks against ours made from those
+people, then test on other people the same way. One walk against one walk, never against an average of many (ours).
+
+**Keep the Steps Whole.** Our first walker rebuilt people from averages and a few main directions, and critics caught it
+about 90% of the time whatever we tuned. The next kept one person's captured steps whole and changed only their speed, by up
+to 0.3 m/s. Critics scored 50 to 52%. Mixing in a quarter of someone else's habits brought it to about 60%, a half to about
+65%. Tuning sixty joint settings against the critic only made walks *easier* to catch. So: pick the right person, move their
+steps as little as possible, and let the feet be solved again on the new body (ours).
+
 **The Sealed Exam.** Put some people aside before the first walk. Use them once, at the end. A result on people you tuned
 against proves nothing.
 

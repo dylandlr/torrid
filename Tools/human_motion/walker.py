@@ -347,6 +347,6 @@ def slide(P,info,body=OAKUM):
     got=[]
     for S,d in zip('LR',info['down']):
         a=P[:,J['ball_'+S]];v=np.linalg.norm(np.diff(a[:,[0,2]],axis=0),axis=1)*FPS;h=a[:,1]
-        still=d[1:]&d[:-1]&(h[1:]<body.ball[1]+.004)
+        still=d[1:]&d[:-1]&(h[1:]<h[d].min()+.004)                  # its own lowest: some people stand with the ball a little up
         got.append(v[still].mean() if still.any() else 9)
     return float(max(got))

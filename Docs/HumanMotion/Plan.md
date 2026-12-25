@@ -8,9 +8,10 @@ Nothing here replaces the present animation until the owner says yes.
 ## The method, the same for every movement
 1. **Reference.** Real captures whose licence allows a sold game. CMU's database first.
 2. **Measure.** The same numbers from any skeleton (`measure.py`).
-3. **Learn.** A small model of how people do it, with speed and personal differences (`walker.py`).
+3. **Choose and move.** One captured person whose speed is near the one we need. Their steps stay whole; only the change that
+   speed brings is learnt from everyone (`walker.like`).
 4. **Fit.** Onto our own bodies, with a contact solver so nothing slides.
-5. **Self-play.** The walker against a critic trained to spot it (`selfplay.py`).
+5. **Self-play.** Against critics trained to spot it (`selfplay.py`). First run its control: untouched people must score 50%.
 6. **Exam.** People kept sealed until the end (`exam.py`), then human eyes.
 7. **Game.** On the real character in the streets, in Unreal, filmed beside the present version.
 
@@ -30,6 +31,23 @@ Nothing here replaces the present animation until the owner says yes.
 
 Walking comes first because everything else starts from it or ends in it.
 
+## Results for the walk
+Chance that a critic picks the real one. 50% means it can't tell.
+
+| | critic 1 | critic 2 |
+|---|---|---|
+| untouched real walks, the control | 47% | 49% |
+| first walker, built from averages | 86 to 89% | 88 to 91% |
+| **now: one person's steps, moved up to 0.3 m/s** | **50%** | **52%** |
+| the same with a quarter of another person's habits | 57% | 60% |
+| now, on the 12 people of the first exam | 49% | 48% |
+| now, second exam, 11 people never opened before | 50% (45 to 56) | 57% (46 to 68) |
+
+The first exam, taken with the first walker, was failed (`exam_1_result.json`); its test was unsound too. The second was fixed
+and committed before it was opened (`exam_2_result.json`). It is the gentler one: those 11 walk between other actions, and only
+4% of their own walks look like plain walking to the judge. The 12 plain walkers of the first exam are the stronger evidence.
+Oakum's present walk is outside the human range on both scores at any speed.
+
 ## Decision needed: the walking speed
 The game walks at 2.23 m/s. People prefer to run from about 2 m/s, so **no** human walk fits that speed. The present walk
 clip has to be played about 45% too fast to keep up. Three ways out:
@@ -45,5 +63,6 @@ branch adds tools, documents and motion data only. Changes to those files come a
 
 ## Known limits
 - The scorer sees joints, not cloth, faces or hands. CMU did not capture fingers.
-- 18 people to learn from and 12 for the exam. Enough for a walk, thin for old, heavy or young people.
+- 18 people to learn from. Enough for a walk, thin for old, heavy or young people.
+- A character's walk is one real person's. A cast needs one captured person each, not one person with sliders.
 - The strides are from straight, level, steady walking.
