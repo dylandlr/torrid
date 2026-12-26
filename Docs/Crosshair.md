@@ -54,7 +54,7 @@ if(B.Street && B.Focus>=0)
         FVector Spot,Face;
         Looked=GFrameCounter;Mark=B.Focus;Hidden=P->ShotWall(P->Position,B.Cicadas[Mark].At,Spot,Face);
     }
-    Aim.Focus=!Hidden;
+    Aim.Focus=!Hidden && !B.Cicadas[B.Focus].Rests; // not one at rest on the roost: life size, too small to make out
 }
 Aim.Held=B.Weapon==SteamGun::RotarySlot?VeySight::EHeld::Capstan:B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
 if(SteamGun::Loads(B.Weapon))

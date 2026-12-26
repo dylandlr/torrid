@@ -741,7 +741,8 @@ void ATideHUD::BellHUD()
             FVector Spot,Face;
             Looked=GFrameCounter;Mark=B.Focus;Hidden=P->ShotWall(P->Position,B.Cicadas[Mark].At,Spot,Face);
         }
-        Aim.Focus=!Hidden;
+        // On the roost a cicada is life size and cannot be made out from the street. It can be hit, but the sight does not point it out.
+        Aim.Focus=!Hidden && !B.Cicadas[B.Focus].Rests;
     }
     Aim.Held=B.Weapon==SteamGun::RotarySlot?VeySight::EHeld::Capstan:B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
     if(SteamGun::Loads(B.Weapon))

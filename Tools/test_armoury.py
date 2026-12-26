@@ -16,7 +16,7 @@ class Sight(unittest.TestCase):
     def test_crosshair_knows_the_guns(self):
         """Main's shorter lines merge over these without a conflict, and still compile."""
         hud = Path(ROOT, 'Source/Torrid/NinthBell.cpp').read_text(encoding='utf-8'); hud = hud[hud.index('void ATideHUD::BellHUD'):]
-        at = [hud.index(x) for x in ('Aim.Focus=B.Focus>=0;', 'Aim.Focus=!Hidden;', 'EHeld::Capstan', 'Aim.Ammo=', 'Aim.Reload=', 'Aim.Dry=', 'VeySight::Show(')]
+        at = [hud.index(x) for x in ('Aim.Focus=B.Focus>=0;', 'Aim.Focus=!Hidden && !B.Cicadas[B.Focus].Rests;', 'EHeld::Capstan', 'Aim.Ammo=', 'Aim.Reload=', 'Aim.Dry=', 'VeySight::Show(')]
         self.assertEqual(at, sorted(at)); self.assertEqual(hud.count('Aim.Held='), 1)
 
 
