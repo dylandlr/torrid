@@ -1,4 +1,6 @@
 #include "Tide.h"
+#include "TideWeld.h"
+#include "Async/ParallelFor.h"
 #include "ViewHands.h"
 #include "TideAudio.h"
 #include "Camera/CameraComponent.h"
@@ -110,9 +112,56 @@ namespace Court
         }
     }
 
+    // One part of a file, unpacked and ready to show. Everything here can be made on any thread.
+    struct FPart
+    {
+        FString Key;
+        int32 Style=0,Size=0,Packed=0;
+        FVector3f Pivot;
+        int64 At=0;
+        bool Ready=false;
+        FProcMeshSection Mesh;
+    };
+    void Unpack(FPart& Part,const TArray<uint8>& Data)
+    {
+        TArray<float> Buffer;
+        Buffer.SetNumUninitialized(Part.Size/4);
+        if(!FCompression::UncompressMemory(NAME_Zlib,Buffer.GetData(),Part.Size,Data.GetData()+Part.At,Part.Packed))return;
+        const int32 N=Part.Size/72;
+        TArray<int32> First;
+        First.SetNumUninitialized(N);
+        auto& Mesh=Part.Mesh;
+        Mesh.ProcIndexBuffer.SetNumUninitialized(N);
+        int32 Kept=N;
+        // District::Pennants takes the banners' corners three by three, so theirs stay apart.
+        if(Part.Key==TEXT("WdsPennants"))for(int32 I=0;I<N;++I){First[I]=I;Mesh.ProcIndexBuffer[I]=I;}
+        else
+        {
+            TArray<int32> Table;
+            Table.Init(INDEX_NONE,int32(FMath::RoundUpToPowerOfTwo(uint32(N)*2)));
+            Kept=TideWeld::Merge(reinterpret_cast<const uint8*>(Buffer.GetData()),N,Table.GetData(),Table.Num(),Mesh.ProcIndexBuffer.GetData(),First.GetData());
+        }
+        Mesh.ProcVertexBuffer.SetNum(Kept);
+        for(int32 I=0;I<Kept;++I)
+        {
+            const float* P=Buffer.GetData()+18*First[I];
+            auto& V=Mesh.ProcVertexBuffer[I];
+            V.Position=FVector(P[0],P[1],P[2]);
+            V.Normal=FVector(P[3],P[4],P[5]);
+            V.Tangent=FProcMeshTangent(FVector(P[6],P[7],P[8]),false);
+            V.UV0=FVector2D(P[9],P[10]);
+            V.UV1=FVector2D(P[11],P[12]);
+            V.UV2=FVector2D(P[13],0);
+            V.Color=FLinearColor(P[14],P[15],P[16],P[17]).ToFColor(false);
+            Mesh.SectionLocalBox+=V.Position;
+        }
+        Part.Ready=true;
+    }
+
     // Blender writes independent triangle corners to retain hard normals and UV seams.
     bool Load(ATidePawn* A,bool Kit=false,const TCHAR* StreetAsset=nullptr,bool Citizen=false)
     {
+        const double Began=FPlatformTime::Seconds();
         TArray<uint8> Data;
         if(!FFileHelper::LoadFileToArray(Data,*(FPaths::ProjectContentDir()/(StreetAsset?StreetAsset:Kit?TEXT("Models/Ninth.tide"):TEXT("Models/Vey.tide"))))||Data.Num()<8) return false;
         FMemoryReader In(Data);
@@ -135,26 +184,8 @@ namespace Court
             Mats.Add(M);
         }
         int Total=0;
-        for(int k=0;k<Parts;++k)
+        auto Holder=[&](const FString& Key,const FVector3f& Pivot)
         {
-            ANSICHAR Id[17]={};
-            int32 Style=0,Size=0,Packed=0;
-            FVector3f Pivot;
-            In.Serialize(Id,16);
-            In << Style << Pivot.X << Pivot.Y << Pivot.Z << Size << Packed;
-            if(In.IsError() || !Mats.IsValidIndex(Style) || Size<=0 || Size>128*1024*1024 || Size%216 || Packed<=0 || In.Tell()+Packed>In.TotalSize()) return false;
-            TArray<float> Buffer;
-            Buffer.SetNumUninitialized(Size/4);
-            if(!FCompression::UncompressMemory(NAME_Zlib,Buffer.GetData(),Size,Data.GetData()+In.Tell(),Packed)) return false;
-            In.Seek(In.Tell()+Packed);
-            FString Key(ANSI_TO_TCHAR(Id));
-            if(Style>=9)
-            {
-                if(!Key.RemoveFromStart(TEXT("Dry")))return false;
-                Dress(A,Key,Buffer,Mats[Style]);
-                Total+=Size/216;
-                continue;
-            }
             auto& C=A->Shapes.FindOrAdd(Key);
             if(!C)
             {
@@ -175,6 +206,71 @@ namespace Court
                 }
                 C->RegisterComponent();
             }
+            return C.Get();
+        };
+        // -QuickCity: unpack the parts on all cores and keep each set of identical corners once. The picture is the same.
+        static const bool Quick=FParse::Param(FCommandLine::Get(),TEXT("QuickCity"));
+        TArray<FPart> Ahead;
+        if(Quick)
+        {
+            Ahead.SetNum(Parts);
+            for(auto& Part:Ahead)
+            {
+                ANSICHAR Id[17]={};
+                In.Serialize(Id,16);
+                In << Part.Style << Part.Pivot.X << Part.Pivot.Y << Part.Pivot.Z << Part.Size << Part.Packed;
+                Part.At=In.Tell();
+                if(In.IsError() || !Mats.IsValidIndex(Part.Style) || Part.Size<=0 || Part.Size>128*1024*1024 || Part.Size%216 || Part.Packed<=0 || Part.At+Part.Packed>In.TotalSize()) return false;
+                In.Seek(Part.At+Part.Packed);
+                Part.Key=ANSI_TO_TCHAR(Id);
+            }
+            // The Dryhands' parts weld themselves in Dress, so that file goes the usual way.
+            if(Ahead.ContainsByPredicate([](const FPart& Part){return Part.Style>=9;})){Ahead.Reset();In.Seek(8);}
+        }
+        // A group at a time, so that the unpacked copies never all sit in memory together.
+        constexpr int32 Group=64;
+        for(int32 From=0;From<Ahead.Num();From+=Group)
+        {
+            const int32 Count=FMath::Min(Group,Ahead.Num()-From);
+            ParallelFor(Count,[&](int32 I){Unpack(Ahead[From+I],Data);},EParallelForFlags::Unbalanced);
+            for(int32 I=From;I<From+Count;++I)
+            {
+                auto& Part=Ahead[I];
+                if(!Part.Ready)return false;
+                auto* C=Holder(Part.Key,Part.Pivot);
+                const int32 Section=C->GetNumSections();
+                C->SetMaterial(Section,Mats[Part.Style]);
+                // The component copies what it is given. Hand over the size first and move the rest in; it draws at the end of the frame.
+                FProcMeshSection Outline;
+                Outline.SectionLocalBox=Part.Mesh.SectionLocalBox;
+                C->SetProcMeshSection(Section,Outline);
+                auto* Kept=C->GetProcMeshSection(Section);
+                Total+=Part.Mesh.ProcIndexBuffer.Num()/3;
+                Kept->ProcVertexBuffer=MoveTemp(Part.Mesh.ProcVertexBuffer);
+                Kept->ProcIndexBuffer=MoveTemp(Part.Mesh.ProcIndexBuffer);
+            }
+        }
+        for(int k=Ahead.Num();k<Parts;++k)
+        {
+            ANSICHAR Id[17]={};
+            int32 Style=0,Size=0,Packed=0;
+            FVector3f Pivot;
+            In.Serialize(Id,16);
+            In << Style << Pivot.X << Pivot.Y << Pivot.Z << Size << Packed;
+            if(In.IsError() || !Mats.IsValidIndex(Style) || Size<=0 || Size>128*1024*1024 || Size%216 || Packed<=0 || In.Tell()+Packed>In.TotalSize()) return false;
+            TArray<float> Buffer;
+            Buffer.SetNumUninitialized(Size/4);
+            if(!FCompression::UncompressMemory(NAME_Zlib,Buffer.GetData(),Size,Data.GetData()+In.Tell(),Packed)) return false;
+            In.Seek(In.Tell()+Packed);
+            FString Key(ANSI_TO_TCHAR(Id));
+            if(Style>=9)
+            {
+                if(!Key.RemoveFromStart(TEXT("Dry")))return false;
+                Dress(A,Key,Buffer,Mats[Style]);
+                Total+=Size/216;
+                continue;
+            }
+            auto* C=Holder(Key,Pivot);
             int32 N=Size/72;
             TArray<FVector> V,Normals;
             TArray<int32> Index;
@@ -201,6 +297,8 @@ namespace Court
             C->CreateMeshSection_LinearColor(Section,V,Index,Normals,UV,Surface,Emissive,{},Colors,Tangents,false,false);
             Total+=N/3;
         }
+        UE_LOG(LogTemp,Display,TEXT("TORRID CITY FILE %s took %.0f ms quick %d"),StreetAsset?StreetAsset:Kit?TEXT("Models/Ninth.tide"):TEXT("Models/Vey.tide"),
+            (FPlatformTime::Seconds()-Began)*1000.,int(Ahead.Num()>0));
         if(StreetAsset) {UE_LOG(LogTemp,Display,TEXT("TORRID DISTRICT %s %d triangles in %d sections"),StreetAsset,Total,Parts);return true;}
         if(Kit) { UE_LOG(LogTemp,Display,TEXT("TORRID KIT %d triangles"),Total);return true; }
         UE_LOG(LogTemp,Display,TEXT("TORRID COURT %d triangles in %d sections"),Total,Parts);

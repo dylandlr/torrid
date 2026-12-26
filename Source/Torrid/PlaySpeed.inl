@@ -37,6 +37,7 @@ namespace PlaySpeed
         EStage Stage=EStage::Title;
         double Since=0.,Start=0.,Last=0.;
         int32 Next=0,Mark=0,Tap=0,Stepped=0,StepLeg=0,Shot=0;
+        double Seen=0.,Longest=0.;
         FVector Walk=FVector::ZeroVector;
         bool Ok=true;
         FDelegateHandle Sweep;
@@ -106,6 +107,9 @@ namespace PlaySpeed
         if(S.Stage==EStage::Done)return;
         if(S.Owner.Get()!=P){Fail(TEXT("the player was replaced"));return;}
         const double Waited=Now-S.Since;
+        // How long the picture stands still when the city opens: the longest frame from the key press to eight seconds after.
+        if(S.Seen>0.&&(S.Stage==EStage::Enter||S.Stage==EStage::Arrive))S.Longest=FMath::Max(S.Longest,Now-S.Seen);
+        S.Seen=Now;
         auto Go=[&](EStage Next){S.Stage=Next;S.Since=Now;S.Tap=0;};
         // Press M the way a player does, down for one frame, and wait until the city is open or closed.
         auto Toggle=[&](bool Open)
@@ -128,6 +132,7 @@ namespace PlaySpeed
         case EStage::Arrive:
             if(Outfit)P->RiggerView=1;
             if(Waited<8.)return;
+            UE_LOG(LogTemp,Display,TEXT("PLAYSPEED entry longest frame %.0f ms"),S.Longest*1000.);
             Look(P,TEXT("entered"),true,true);
             P->RiggerView=0;Go(EStage::Settle);return;
         case EStage::Settle:
