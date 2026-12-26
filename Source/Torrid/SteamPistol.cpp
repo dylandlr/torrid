@@ -32,6 +32,15 @@ bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 namespace SteamPistol
 {
 #if __has_include("FlexHand.inl")
+    // FlexHand.inl needs this from the file that includes it. The same as in HandStudy.inl: the box must reach past the eye, or a narrow lens drops the hands.
+    static float ReachEye(const USkinnedAsset* Mesh)
+    {
+        if(!Mesh)return 3.f;
+        const FBoxSphereBounds Rest=Mesh->GetBounds();
+        double Scale=3.;
+        for(int32 A=0;A<3;++A)Scale=FMath::Max(Scale,(FMath::Abs(Rest.Origin[A])+20.)/FMath::Max(Rest.BoxExtent[A],1.));
+        return float(FMath::Min(Scale,80.));
+    }
 #include "FlexHand.inl"
 #define TORRID_FLEX_GUNS 1
 #else
