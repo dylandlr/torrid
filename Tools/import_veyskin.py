@@ -44,6 +44,13 @@ def sunk(m,uv,t,deep):
     for kind,y in(('DDX',-330),('DDY',-230)):
         n=m.node(kind,-1820,y); wire(uv,n); steps.append(n)
     return shader,steps
+slab=(Path(__file__).resolve().parent/'VeySlab.ush').read_text(encoding='utf-8-sig')
+def slabbed(m,at,bond):
+    # No two paving slabs came off the same bed: each gets its own shade, which the picture alone could only repeat.
+    pins={'UV':at,'Bond':m.node('Constant4Vector',-1500,-900,constant=ue.LinearColor(*bond))}
+    shader=m.node('Custom',-1180,-820,description='Vey slab',code=slab,inputs=[props(ue.CustomInput(),input_name=k) for k in pins],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT1)
+    wire(at,shader,'UV'); wire(pins['Bond'],shader,'Bond')
+    return shader
 def read_at(at,steps,t):
     props(t,mip_value_mode=ue.TextureMipValueMode.TMVM_DERIVATIVE); wire(at,t,'UVs')
     names=[str(n) for n in GRAPH.get_material_expression_input_names(t)]
@@ -68,6 +75,7 @@ for r in rows:
             for t in(paint,normal,orm): wire(uv,t,'UVs')
         rgb=m.binary('Divide',-1180,-580,paint,m.rgb(-1390,-420,r['mean']))
         stain=m.node('LinearInterpolate',-960,-522,const_a=1.,const_alpha=r['mix']); wire(rgb,stain,'B')
+        if r.get('bond'): stain=m.binary('Multiply',-840,-620,stain,slabbed(m,at,r['bond']))
         sat=m.node('Saturate',-305,-435); wire(m.binary('Multiply',-543,-433,tint,stain),sat)
         grit=m.binary('LinearInterpolate',-650,133,m.channel(pbr,-990,146,'r'),m.channel(orm,-990,370,'g'),const_alpha=.70)
         metal=m.binary('Multiply',-420,437,m.channel(pbr,-765,283,'g'),m.channel(orm,-990,546,'b'))

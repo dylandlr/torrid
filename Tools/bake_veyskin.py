@@ -15,7 +15,7 @@ LOOK={'Render':(.92,0.,.4),'RenderWorn':(.92,0.,.45),'Brick':(.9,0.,.55),'Stone'
 # Tooling marks that read as wood grain at full depth.
 RELIEF={'Stone':.6,'Render':.9,'RenderWorn':1.,'Setts':1.35,'Flags':1.6,'Brick':1.2}
 # Matt walls get no help from glare, so the pits are darkened in the colour too, as dust and soot do it: how much light the deepest loses.
-JOINT={'Render':.5,'RenderWorn':.55,'Brick':.4,'Stone':.5,'BareWood':.35,'Copper':.25,'Slate':.35,'Setts':.8,'Flags':.6}
+JOINT={'Render':.5,'RenderWorn':.55,'Brick':.4,'Stone':.5,'BareWood':.35,'Copper':.25,'Slate':.35,'Setts':.8,'Flags':.8}
 # The deepest pit in cm, for the depth the game follows into the wall (Tools/VeyRelief.ush). A little over life, as a street is seen from 2 to 10 m.
 DEEP={'Render':.8,'RenderWorn':1.3,'Brick':1.6,'Stone':.5,'BareWood':1.,'Copper':2.,'Slate':1.8,'Canvas':0.,'Setts':3.,'Flags':1.4}
 # The big maps came back smoother than the drafts on these. Their grit is read out of the picture that came with the maps
@@ -55,6 +55,29 @@ def courses(high):
         if k==len(joints)-1: near.append(joints[0]+slides[0])
         tries=np.arange(0,size,16); score=[min([apart(j+s,q) for q in near] or [0]) for s in tries]; slides.append(int(tries[int(np.argmax(score))]) if near else 0)
     return cuts,slides
+def joints(high):
+    """Where the slabs' joints lie: [first row, its cross joint, second row, its cross joint], as parts of the picture."""
+    size=high.shape[0]; low=blur(high,2.); row=low.mean(1); a=int(row.argmin()); far=np.minimum((np.arange(size)-a)%size,(a-np.arange(size))%size)>size*.2
+    a,b=sorted((a,int(np.where(far,row,9).argmin()))); out=[]
+    for x,y in((a,b),(b,a+size)): m=(y-x)//5; out+=[x/size,int(low[np.arange(x+m,y-m)%size].mean(0).argmin())/size]
+    return out
+def slabs(high):
+    """Which slab each point belongs to, across the picture's edges too, by spreading the largest number inside the joints."""
+    size=high.shape[0]; s=size//8; low=high.reshape(s,8,s,8).min((1,3)); face=low>.5
+    mark=np.where(face,np.arange(1,s*s+1).reshape(s,s),0)
+    while True:
+        new=mark
+        for k in(0,1):
+            for step in(1,-1): new=np.maximum(new,np.roll(new,step,k))
+        new=np.where(face,new,0)
+        if (new==mark).all(): break
+        mark=new
+    keep=[i for i,c in zip(*np.unique(mark,return_counts=True)) if i and c>s*s*.01]; mark=np.where(np.isin(mark,keep),mark,0)
+    for _ in range(s):   # the joints themselves go with a neighbour
+        if mark.all(): break
+        for k in(0,1):
+            for step in(1,-1): mark=np.where(mark==0,np.roll(mark,step,k),mark)
+    return np.repeat(np.repeat(np.unique(mark,return_inverse=True)[1].reshape(s,s),8,0),8,1)
 def slide(x,cuts,slides):
     out=x.copy()
     for a,b,s in zip(cuts,cuts[1:]+[cuts[0]+x.shape[0]],slides): at=np.arange(a,b)%x.shape[0]; out[at]=np.roll(x[at],s,1)
@@ -115,9 +138,14 @@ def main():
         if name in PITTED: tilt-=.75*np.dstack([blur(tilt[...,k],24) for k in(0,1)])   # soft blisters would repeat down a wall
         if name in('Render','RenderWorn'):   # quiet the trowel's strokes, keep the cracks
             tilt*=(.4+.6*np.clip((1-blur(high,3))*4,0,1))[...,None]
+        own=np.ones(high.shape,'f'); bond=None
         if name=='Flags':   # slabs worn round at their edges and stained by the street, not cut from one sheet
             worn=blur(high,16)*1.1; tilt+=np.dstack([(np.roll(worn,1,k)-np.roll(worn,-1,k))/(2*cm) for k in(1,0)])
-            toss=np.random.default_rng(8); stain=sum(w*(lambda q:q/q.std())(blur(toss.standard_normal(high.shape,dtype='f'),s)) for s,w in((9.,.4),(45.,.6))); rgb=np.clip(rgb*(1+.07*stain)[...,None],0,1)
+            # Each slab has its own piece of the stain, so no cloud runs on across a joint. Its own shade comes from
+            # the material (VeySlab.ush), as two slabs a picture would only draw light and dark rows down a pavement.
+            toss=np.random.default_rng(8); stain=sum(w*(lambda q:q/q.std())(blur(toss.standard_normal(high.shape,dtype='f'),s)) for s,w in((9.,.4),(45.,.6)))
+            which=slabs(high); bond=joints(high)
+            for q in range(which.max()+1): own=np.where(which==q,1+.035*np.roll(stain,tuple(toss.integers(0,2048,2)),(0,1)),own)
         if name=='BareWood':   # dished knots looked like dents in wax
             flat=.8*np.clip((blur(high,3)-.45)/.3,0,1)[...,None]; tilt-=flat*np.dstack([blur(tilt[...,k],5) for k in(0,1)])
         if name=='Setts':
@@ -135,14 +163,14 @@ def main():
         n=np.dstack((tilt,np.ones_like(high))); n/=np.linalg.norm(n,axis=2,keepdims=True)
         lin=np.where(rgb<.04045,rgb/12.92,((rgb+.055)/1.055)**2.4); mean=lin.mean((0,1),dtype='d'); mix,metal,pit=LOOK[name]
         # A tile that is lighter on one side shows as a chequer on a long wall. Keep the detail, level the rest.
-        wide=blur(lin.mean(2),220); lin=np.clip(lin*(mean.mean()/np.maximum(.004,wide))[...,None]**.7,0,1)*(1-JOINT.get(name,0.)*(1-high)**1.3)[...,None]; mean=lin.mean((0,1),dtype='d')
+        wide=blur(lin.mean(2),220); lin=np.clip(lin*(mean.mean()/np.maximum(.004,wide))[...,None]**.7,0,1)*(own*(1-JOINT.get(name,0.)*(1-high)**1.3))[...,None]; mean=lin.mean((0,1),dtype='d')
         rgb=np.where(lin<.0031308,lin*12.92,1.055*lin**(1/2.4)-.055)
         cavity=np.clip((blur(high,14)-blur(high,1.2))/max(1e-3,float(high.std()))*.5,0,1)
         ao=np.clip(1-cavity*pit*2,.45,1); worn=np.clip(high-blur(high,9),0,1)/max(1e-3,float(high.std()))
         orm=np.stack((ao,np.clip(ROUGH[name]+(rough-rough.mean())*min(1.,.05/max(1e-4,float(rough.std()))),.3,.98),np.clip(metal+worn*(.3 if metal else 0),0,1)),2)
         steps={'colour':seam(rgb),'height':seam(high)}
         if any(u>2.2 and m>1.1 for u,m in steps.values()): bad.append(f'{name}: the tile shows a seam {steps}')
-        row={'name':name,'metres':briefs[name]['metres'],'mean':mean.tolist(),'mix':mix,'deep':DEEP.get(name,0.),'lean':np.degrees(np.arctan(np.hypot(*lean))).item(),'green_flipped':flip,'agree':agree,'seam':steps,'maps':{}}
+        row={'name':name,'metres':briefs[name]['metres'],'mean':mean.tolist(),'mix':mix,'deep':DEEP.get(name,0.),'lean':np.degrees(np.arctan(np.hypot(*lean))).item(),'green_flipped':flip,'agree':agree,'seam':steps,'maps':{},**({'bond':bond} if bond else {})}
         for k,x in(('B',np.dstack((rgb,blur(high,.8)))),('N',n*.5+.5),('ORM',orm)):
             p=a.to/f'T_Skin_{name}_{k}.png'; Image.fromarray(np.rint(np.clip(x,0,1)*255).astype('u1')).save(p,compress_level=2); row['maps'][k]=sha(p)
         rows.append(row); print(f"{name:12s} mean {np.round(mean,3)} seam {steps['colour'][0]:.2f} {steps['height'][0]:.2f} green {'flipped' if flip else 'kept'}",flush=True)

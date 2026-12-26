@@ -1,0 +1,10 @@
+// One shade for each paving slab, 1 on average. Bond says where the joints lie in the picture:
+// first row, its cross joint, second row, its cross joint. Fades out where a slab is smaller than a few pixels.
+float2 cell = floor(UV);
+float v = UV.y-cell.y;
+float row = v<Bond.x ? -1.0 : (v<Bond.z ? 0.0 : 1.0);
+float cross0 = row==0.0 ? Bond.y : Bond.w;
+float2 id = float2(floor(UV.x-cross0),cell.y*2.0+row);
+float toss = frac(sin(dot(id,float2(12.9898,78.233)))*43758.5453);
+float wide = max(length(ddx(UV)),length(ddy(UV)));
+return 1.0+(toss-.5)*.34*saturate(1.5-wide*6.0);
