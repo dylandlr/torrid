@@ -1149,12 +1149,7 @@ void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meter
         return;
     }
     // A crowd down the street never takes the voices of what is close.
-    if (Iron && Meters > 8.f)
-    {
-        int32 Shots = 0;
-        for (const auto& Item : Cues) if (Item.IsValid() && Item->ComponentHasTag(TideBank::ShotTag)) ++Shots;
-        if (Shots >= 8) return;
-    }
+    if (Iron && Meters > 8.f && ShotsPlaying() >= 8) return;
 
     // A Dryhand's padded iron shoe, with the hip gear in it. Its own voice, so it is never taken for a person.
     if (Clockwork && !AtWork && Shot(TEXT("DH_Step"), &Contact))

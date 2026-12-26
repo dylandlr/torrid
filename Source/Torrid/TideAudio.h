@@ -55,6 +55,7 @@ public:
     // A call that could play returns false when its sound is missing, so the caller can fall back to the old cue.
     static bool NewSounds();
     bool HasBank(const FString& Name);
+    int32 ShotsPlaying() const;
     bool Shot(const FString& Name, const FVector* At = nullptr, USceneComponent* Parent = nullptr, float Level = 1.f, float Spread = .03f);
     bool Footfall(const FString& Surface, bool Running);
     void Bed(const FString& Name, const FString& Under = FString());

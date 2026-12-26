@@ -45,7 +45,7 @@ UObject* UTideAudio::EarSet()
     {
         const auto* Curve = FindFProperty<FStructProperty>(Class, TEXT("PanningIntensityOverDistance"));
         const auto* Level = FindFProperty<FBoolProperty>(Class, TEXT("bEnableILD"));
-        if (Curve && Level && Curve->Struct == FRuntimeFloatCurve::StaticStruct())
+        if (Curve && Level && Curve->Struct && Curve->Struct->GetName() == TEXT("RuntimeFloatCurve"))
         {
             Set = NewObject<UObject>(this, Class);
             Level->SetPropertyValue_InContainer(Set, true);

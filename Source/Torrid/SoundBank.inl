@@ -54,6 +54,13 @@ FString UTideAudio::NextTake(const FString& Name, int32 Takes)
     return Name + FString::FromInt(Take);
 }
 
+int32 UTideAudio::ShotsPlaying() const
+{
+    int32 Busy = 0;
+    for (const auto& Item : Cues) if (Item.IsValid() && Item->ComponentHasTag(TideBank::ShotTag)) ++Busy;
+    return Busy;
+}
+
 // Played on Parent, at a point in the world, or in the player's own ears when neither is given.
 bool UTideAudio::Shot(const FString& Name, const FVector* At, USceneComponent* Parent, float Level, float Spread)
 {
@@ -67,8 +74,7 @@ bool UTideAudio::Shot(const FString& Name, const FVector* At, USceneComponent* P
     const bool Talk = bDialogueQuiet || Speech.IsValid();
     if (Talk && Entry.Rank == TideBank::ERank::City) return true;
     Cues.RemoveAllSwap([](const TWeakObjectPtr<UAudioComponent>& Item) { return !Item.IsValid(); });
-    int32 Busy = 0;
-    for (const auto& Item : Cues) if (Item.IsValid() && Item->ComponentHasTag(TideBank::ShotTag)) ++Busy;
+    const int32 Busy = ShotsPlaying();
     // The city gives up its voices first, then the player's own cloth and leather.
     if (Busy >= (Entry.Rank == TideBank::ERank::City ? 8 : Entry.Rank == TideBank::ERank::Body ? 14 : 24))
     {
