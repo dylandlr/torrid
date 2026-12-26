@@ -25,11 +25,13 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); TRI
 GUNS = {
     'lacquer': dict(trigger=(.15, -1.45, -3.85), web=(.1, -7.0, -1.2), thumb=(-1.55, -3.6, -2.3), wrap=((.5, -4.55, -5.2), (.5, -5.45, -6.7), (.5, -6.0, -8.1)), hinge=(0, -1.8, -2.85), pull=12.0, shift=(0, 0, 0), box=((-4.5, -14, -13), (4.5, 5, 5)), start=None),
     'capstan': dict(trigger=(0, -11.35, -6.3), web=(.1, -18.2, -4.7), thumb=(-1.9, -14.3, -5.4), wrap=((.5, -14.9, -9.1), (.5, -15.6, -10.7), (.5, -15.9, -12.2)), hinge=TRIGGER, pull=13.0, shift=(0, -11.2, -3.5), box=((-5, -27, -18), (5, -7, .5)), start='lacquer_grip.json')}
+SIZE = dict(lacquer=1.10, capstan=1.10)                        # how many times as large as it was modelled each gun is held, SteamGun::FGun::Size. The marks above are on the model
+for k, g in GUNS.items(): g.update({n: tuple(np.array(g[n], float) * SIZE[k]) for n in ('trigger', 'web', 'thumb', 'hinge', 'shift')}, wrap=tuple(np.array(g['wrap']) * SIZE[k]), box=tuple(tuple(np.array(q) * SIZE[k]) for q in g['box']))
 GIVE = .12                                                     # cm the flesh yields before it counts as a clash
 EASY = 25.                                                     # degrees the left wrist may bend for free
 
 
-def pull(gun, hands, out):
+def pull(gun, hands, out, item='lacquer'):
     import bpy
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.open_mainfile(filepath=gun, use_scripts=False, load_ui=False); V, F, tag, n = [], [], [], 0
@@ -37,7 +39,7 @@ def pull(gun, hands, out):
         if o.type != 'MESH' or not o.name.startswith('SM_'): continue
         me = o.data; me.calc_loop_triangles(); v = np.array([o.matrix_world @ q.co for q in me.vertices]) * 100; names = [g.name for g in o.vertex_groups]
         V.append(np.c_[-v[:, 1], v[:, 0], v[:, 2]]); F.append(np.array([t.vertices[:] for t in me.loop_triangles]) + n); n += len(v); tag += [names[max(q.groups, key=lambda g: g.weight).group] for q in me.vertices]
-    np.savez(os.path.join(out, 'gun.npz'), v=np.concatenate(V), f=np.concatenate(F), bone=np.array(tag))
+    np.savez(os.path.join(out, 'gun.npz'), v=np.concatenate(V) * SIZE[item], f=np.concatenate(F), bone=np.array(tag))
     bpy.ops.wm.open_mainfile(filepath=hands, use_scripts=False, load_ui=False); rig = bpy.data.objects['Armature']; d = {}
     for name in ('SK_Ember', 'SK_Rigger_Cuffs'):
         o = bpy.data.objects.get(name) or bpy.data.objects.get('SK_ThenarFlex') or bpy.data.objects['SK_Thenar']; me = o.data; me.calc_loop_triangles(); m = rig.matrix_world.inverted() @ o.matrix_world; W = np.zeros((len(me.vertices), len(o.vertex_groups)), 'f4')
@@ -165,13 +167,14 @@ def press(folder, item='lacquer'):
 
 # The left hand takes the ampoule clip by its rails once it has sprung out: thumb below, two fingers over the top.
 # The index finger is the one nearer the eye. The other way round the hand has to stand straight up and fold over, which looks like a broken wrist.
-PINCH = {'thumb_03': (-1.1, 4.7, -.95), 'index_03': (-1.1, 4.3, .95), 'middle_03': (-1.1, 6.0, .95)}; COMES = np.array((.808, .505, .303))      # the way the hand should point, in the eye's frame: in from the lower left
-POP = np.array((-1.4, 0, 0))       # lacquer.POP, cm
+PINCH = {'thumb_03': (-1.1, 4.7, -.95), 'index_03': (-1.1, 4.3, .95), 'middle_03': (-1.1, 6.0, .95)}; PINCH = {k: tuple(np.array(v) * SIZE['lacquer']) for k, v in PINCH.items()}; COMES = np.array((.808, .505, .303))      # the way the hand should point, in the eye's frame: in from the lower left
+POP = np.array((-1.4, 0, 0)) * SIZE['lacquer']       # lacquer.POP, cm
 
 
 # The Capstan's hopper is held like a jar: palm on the glass, fingers round the far side, thumb over the lid. The glass is too
 # short for a fourth finger, so the little one curls in under the ring finger.
-def ring(deg, r, z): a = np.radians(deg); return r * np.sin(a), HOPPER + r * np.cos(a), z                # round the hopper: 0 ahead, 90 right, 180 toward the eye
+HOPPER *= SIZE['capstan']
+def ring(deg, r, z): a = np.radians(deg); r, z = r * SIZE['capstan'], z * SIZE['capstan']; return r * np.sin(a), HOPPER + r * np.cos(a), z                # round the hopper: 0 ahead, 90 right, 180 toward the eye
 JAR = {'thumb_03': ring(175, 2.5, 8.6), 'index_03': ring(75, 2.6, 9.6), 'middle_03': ring(85, 2.45, 8.0), 'ring_03': ring(80, 1.7, 6.7)}      # capstan.HOP, cm
 
 
@@ -184,8 +187,10 @@ def jar(folder, warm=None):
     # The forearm comes in from the left. Straight up, it hides the gun just as the hand takes hold.
     import view
     rest = {n: m for n, m in zip(hand.bones, hand.rest)}; along = rest['hand.L'][:3, 3] - rest['lowerarm.L'][:3, 3]; along /= np.linalg.norm(along); lean = view.place(view.ROTARY[1])[:3, :3]; comes = np.array((.609, .508, .609))
+    was = nudged(warm, 'pinch.npz')[0] if warm else None             # a refit stays near the hold that was looked at: a few degrees more and the arm swings right over on its way in
     def cost(x):
         q = hand.pose(x); d = field(q); r = [np.minimum(0, d + .03) * 5]      # glass does not hide a pad that sinks in
+        if warm: r.append(6 * (hand.wrist(x) - hand.wrist(was)).ravel()); r.append(4 * (x[3:6] - was[3:6]))
         for name, to in JAR.items(): e = hand.pads[name]; r.append(2.2 * (q[e].mean(0) - to)); r.append([1.2 * np.mean(np.clip(d[e], -.1, 1.5))])      # the whole pad lies on the glass
         for name, w in (('middle_02', .9), ('ring_02', .7), ('hand', 1.3)): e = d[hand.pads[name]]; r.append([w * np.clip(-np.log(np.mean(np.exp(-e / .3))) * .3, -1, 2)])
         r.append((x[6:] - want) / 57.3 * hold); r.append(3 * (lean @ hand.wrist(x) @ along - comes)); return np.concatenate([np.ravel(a) for a in r])
@@ -249,4 +254,4 @@ def show(folder, samples=24, views='right,left,under,front', size=900, item='lac
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('what', choices=('pull', 'fit', 'press', 'pinch', 'show')); p.add_argument('--dir', required=True); p.add_argument('--views', default='right,left,under,front'); p.add_argument('--item', default='lacquer', choices=tuple(GUNS)); p.add_argument('--gun'); p.add_argument('--warm', help='folder with fit.npz and pinch.npz of an earlier hand'); p.add_argument('--hands'); a = p.parse_args()
-    {'pull': lambda: pull(a.gun, a.hands, a.dir), 'fit': lambda: fit(a.dir, a.item, a.warm), 'press': lambda: press(a.dir, a.item), 'pinch': lambda: pinch(a.dir, a.item, a.warm), 'show': lambda: show(a.dir, views=a.views, item=a.item)}[a.what]()
+    {'pull': lambda: pull(a.gun, a.hands, a.dir, a.item), 'fit': lambda: fit(a.dir, a.item, a.warm), 'press': lambda: press(a.dir, a.item), 'pinch': lambda: pinch(a.dir, a.item, a.warm), 'show': lambda: show(a.dir, views=a.views, item=a.item)}[a.what]()

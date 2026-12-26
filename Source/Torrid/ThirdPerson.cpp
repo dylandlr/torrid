@@ -485,7 +485,7 @@ namespace ThirdPerson
         if(Bare)Edge->SetWorldTransform(FTransform(S.Tip)*Swap(Hand*Hilted(Right.Limb,Handle))*Standing(P,S));
         if(!Aimed)return;
         S.Body=Hand*S.InHand;
-        Part->SetWorldTransform(FTransform(S.Gun.Fix)*Swap(S.Body)*Standing(P,S));
+        Part->SetWorldTransform(S.Gun.Fix*Swap(S.Body)*Standing(P,S));
     }
     void Refit(ATidePawn* P,UPoseableMeshComponent* Body)
     {

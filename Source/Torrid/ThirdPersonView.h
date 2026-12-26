@@ -19,8 +19,8 @@ namespace ThirdPerson
     {
         FHeld Held;                    // Weapon, Load, Press, Kick, Rail, Raise, Worn
         bool Fired=false;              // a shot left this frame
-        USceneComponent* Part=nullptr; // the gun's component, and the turn from its mesh to X ahead
-        FQuat Fix=FQuat::Identity;
+        USceneComponent* Part=nullptr; // the gun's component, and what takes its mesh to X ahead and to its size
+        FTransform Fix;
     };
 
     // Player input. True when the pad's press was meant for this and nothing else should hear it.

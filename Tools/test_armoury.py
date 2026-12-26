@@ -221,6 +221,13 @@ int main(){for(int K:{0,4}){const FBody& B=Body(K);const auto& G=SteamGun::Kit(K
     def test_the_pistol_is_held_as_dyl_approved(self):
         held = re.search(r'BlackLacquer\{.*?\n\s*(\{\{.*?\}.*?\}),', (Path(__file__).parent.parent / 'Source/Torrid/SteamPistol.h').read_text(), re.S).group(1); self.assertEqual(held, '{{8.2,30.5,-8.6},1,2.2,5}')
 
+    def test_both_guns_are_drawn_at_the_size_their_grips_were_fitted_to(self):
+        """dyl, 26 Dec 2026: "size the guns up a little". One factor, in the game and in the tool that fits the hands, and every place that draws the gun uses it."""
+        src = Path(__file__).parent.parent / 'Source/Torrid'; kit = (src / 'SteamPistol.h').read_text(); code = (src / 'SteamPistol.cpp').read_text(); fit = (Path(__file__).parent / 'armoury/grip.py').read_text()
+        size = [float(re.search(name + r'\{\d+,([\d.]+),', kit).group(1)) for name in ('BlackLacquer', 'Rotary')]; self.assertEqual(size, [float(v) for v in re.search(r'SIZE = dict\(lacquer=([\d.]+), capstan=([\d.]+)\)', fit).groups()]); self.assertEqual(size, [1.1, 1.1])
+        self.assertNotIn('FTransform(GunFix)', code); self.assertEqual(code.count('Sized(GunFix)'), 3); self.assertIn('Kind.Muzzle*Kit.Size)', code); self.assertIn('Rail.ScaleTranslation(Kit.Size)', code)
+        self.assertIn('.Muzzle*SteamGun::Kit(Slot).Size', (src / 'SteamShot.h').read_text()); self.assertNotIn('FTransform(S.Gun.Fix)', (src / 'ThirdPerson.cpp').read_text())
+
     def test_the_gun_trails_the_head_and_comes_to_rest(self):
         for k in (0, 4):
             self.assertGreater(self.n[f'lag{k}'], 2); self.assertLess(self.n[f'lag{k}'], 6); self.assertLess(self.n[f'frames{k}'], .35); self.assertLess(self.n[f'rest{k}'], .05); self.assertLess(self.n[f'cut{k}'], 2, 'a cut is not a turn')
