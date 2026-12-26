@@ -18,7 +18,7 @@ Blacktide (rebuilt as clean plates; dyl's mask gives the shape):
 1. `ofit.py bare|nerys` finds the size and place of the mask on a face, and `wear.py oakum|nerys` pulls it in until it follows the cheeks, jaw and nose.
 2. `blade.py oakum|nerys` builds the plates on that shape and works out the slide.
 3. `dress.py oakum|nerys` makes the hinge, amber, strap and buckle, and lays out both picture sheets. Oakum goes first, because Nerys uses the same sheets.
-4. `paint.py` computes the two sheets (`T_Blacktide`, `T_BlacktideStrap`): colour, normal, and occlusion/roughness/metal.
+4. `unroll2.py` reads the original mask's own colour, roughness, metal and relief once, and `paint.py` lays them on the two sheets (`T_Blacktide`, `T_BlacktideStrap`). The shell only gets a metallic finish; its look is dyl's and stays as it is. `ref.py` renders the original for comparison.
 5. `measure.py oakum|nerys` checks the plates against the ear, collar and coat through the slide.
 6. `export.py` writes the FBX files, `check.py` loads them back and measures them, and `pack_blacktide.py` adds checksums.
 
