@@ -8,6 +8,9 @@ namespace Comfort
     constexpr auto Group=TEXT("Torrid.Preferences");
     constexpr int Number=7;
     constexpr int Range[Number]={6,7,2,2,2,3,2};
+    // With the new sounds the Audio row also says what the game is heard through. 1 has always been off.
+    int Choices(int Index){return Index==4 && UTideAudio::NewSounds()?4:Range[Index];}
+    const TCHAR* const Heard[]={TEXT("On"),TEXT("Off"),TEXT("Headphones"),TEXT("Speakers")};
     const TCHAR* Names[Number]={TEXT("Look"),TEXT("FieldOfView"),TEXT("Invert"),TEXT("Bobbing"),TEXT("Audio"),TEXT("Guide"),TEXT("Film")};
 }
 
@@ -17,10 +20,10 @@ void ATidePawn::ReadPreferences()
         for(int i=0;i<Comfort::Number;i++)
         {
             int32 Read=0;
-            if(GConfig->GetInt(Comfort::Group,Comfort::Names[i],Read,GGameUserSettingsIni)) Prefs[i]=FMath::Clamp(Read,0,Comfort::Range[i]-1);
+            if(GConfig->GetInt(Comfort::Group,Comfort::Names[i],Read,GGameUserSettingsIni)) Prefs[i]=Read>=0 && Read<Comfort::Choices(i)?Read:i==4?0:FMath::Clamp(Read,0,Comfort::Range[i]-1);
         }
-    bMuted=Prefs[4]!=0;
-    Sound->SetMuted(bMuted);
+    bMuted=Prefs[4]==1;
+    Sound->SetMuted(bMuted);Sound->SetOutput(FMath::Max(0,Prefs[4]-1));
 }
 
 void ATidePawn::PreferenceRows()
@@ -31,7 +34,7 @@ void ATidePawn::PreferenceRows()
         FString::Printf(TEXT("Field of view|%d degrees"),ViewHands::WorldFov(Prefs[1])),
         FString::Printf(TEXT("Vertical look|%s"),Prefs[2]?TEXT("Inverted"):TEXT("Standard")),
         FString::Printf(TEXT("Head movement|%s"),Prefs[3]?TEXT("Still"):TEXT("Natural")),
-        FString::Printf(TEXT("Audio|%s"),Prefs[4]?TEXT("Off"):TEXT("On")),
+        FString::Printf(TEXT("Audio|%s"),Comfort::Heard[Prefs[4]]),
         FString::Printf(TEXT("Navigation|%s"),Guides[Prefs[5]]),
         FString::Printf(TEXT("Cinematics|%s"),Prefs[6]?TEXT("Skip"):TEXT("Play")),
         TEXT("Restore defaults"),
@@ -48,9 +51,9 @@ void ATidePawn::Tune(int32 Index,int32 Step)
         int Defaults[]={2,2,0,0,0,0,0};
         for(int i=0;i<Comfort::Number;i++) Prefs[i]=Defaults[i];
     }
-    else Prefs[Index]=(Prefs[Index]+Comfort::Range[Index]+Step)%Comfort::Range[Index];
-    bMuted=Prefs[4]!=0;
-    Sound->SetMuted(bMuted);
+    else Prefs[Index]=(Prefs[Index]+Comfort::Choices(Index)+Step)%Comfort::Choices(Index);
+    bMuted=Prefs[4]==1;
+    Sound->SetMuted(bMuted);Sound->SetOutput(FMath::Max(0,Prefs[4]-1));
     if(!bTest)
     {
         for(int i=0;i<Comfort::Number;i++)

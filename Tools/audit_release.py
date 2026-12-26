@@ -160,7 +160,7 @@ def run(runtime_only=False):
     passed('22 trade timetables, 95 stops in 18 buildings, 48 work and footfall cues. Tracking tests sampled all 22 paths.')
     passed('All 361 combinations of lift and record desks have obstacle-free routes. All 22 resident dialogue entry and exit checks passed.')
     passed('All 15 local 192-frame reels opened in Unreal and completed the sequential playback check.')
-    for phase,count in [('Start',47),('Finish',40),('Guard',4),('Meet',7),('Directory',17),('City',186)]:
+    for phase,count in [('Streets',4),('Start',47),('StreetsKept',1),('Finish',40),('Guard',4),('Meet',7),('Directory',17),('City',186)]:
         path=ROOT/f'Saved/Logs/Journey-{phase}.log'
         data=path.read_text(errors='replace')
         need(path.stat().st_mtime>=staged.stat().st_mtime and 'TORRID JOURNEY PASS '+phase in data,phase+' incomplete')

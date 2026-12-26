@@ -1,0 +1,11 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Warden Armor",
+	"Description": "Torrid | The Warden 06 power armor, its materials and five clips",
+	"Category": "Torrid",
+	"EnabledByDefault": true,
+	"CanContainContent": true,
+	"Installed": false
+}

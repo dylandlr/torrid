@@ -2,12 +2,13 @@
 
 python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum,oakum,now] [--check]
 A run may add one trial setting. now+nospread builds each detailed city block in one frame instead of in steps;
-now+nostock puts shop shelves back in the block's own mesh; now+nospread+nostock does both, as the game did before; +nomachine loads the porter's machine in one frame, as the game did before; +gclog has the engine log what its memory clean-ups do; +shots takes pictures on the route into the run's Game folder and is not a timing; +shots+porter films the porter's machine from close by instead; +notextures leaves out the texture request made when a machine loads (a test, not a setting to keep); +nostepmaps brings a machine's textures in all at once when it loads, as the game did before; +nopython starts Unreal without its Python plugin, which may lengthen every memory clean-up; now+one builds one city block a frame instead of two. Compare now,now+nospread,now+nospread,now.
+now+nostock puts shop shelves back in the block's own mesh; now+nospread+nostock does both, as the game did before; +nomachine loads the porter's machine in one frame, as the game did before; +gclog has the engine log what its memory clean-ups do; +shots takes pictures on the route into the run's Game folder and is not a timing; +shots+porter films the porter's machine from close by instead; +notextures leaves out the texture request made when a machine loads (a test, not a setting to keep); +nostepmaps brings a machine's textures in all at once when it loads, as the game did before; +nopython starts Unreal without its Python plugin, which may lengthen every memory clean-up; +tape plays the sound and records the walk to Screenshots/CityTape.wav, and is not a timing; +newsounds plays the city's sound bank (Docs/Sound); +soundwalk walks past a test sound instead, for Tools/soundbank/walk.py, and is not a timing; +speakers or +headphones says what the sound is made for instead of asking Windows; now+one builds one city block a frame instead of two. Compare now,now+nospread,now+nospread,now.
 Each run opens on the title page, enters the city with M and walks the same 60 second route (Source/Torrid/PlaySpeed.inl)
 at 1600x900, without captures or sound. Only the outfit's options differ. After the timed part it leaves the city, enters it
 again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
 """
 import argparse,csv,json,math,os,re,shutil,statistics,subprocess
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 PROJECT=Path(__file__).resolve().parents[2]
@@ -18,6 +19,9 @@ TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else ['-VeyStreets'] if outfit=='streets' else [])+[x for t in trials for x in TRIALS[t]]
+# The sound tests. None of them is a timing.
+TRIALS.update({'tape':['-CityTape'],'newsounds':['-NewSounds'],'soundwalk':['-CityTape','-NewSounds','-SoundWalk'],
+    'speakers':['-SoundOut=Speakers'],'headphones':['-SoundOut=Headphones']})
 def command(name,user,log):
     exe=Path(os.getenv('UE_ROOT','C:/Program Files/Epic Games/UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor.exe'
     same=['-PlaySpeed','-windowed','-ResX=1600','-ResY=900','-ForceRes','-RenderOffscreen','-Unattended','-NoSound','-NoSplash','-NoLiveCoding','-NoP4',
@@ -28,6 +32,7 @@ def command(name,user,log):
         '-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)','-LocalDataCachePath='+str(PROJECT/'Saved/HandPreviewCache'),
         '-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100,r.VSync 0,t.MaxFPS 0','-UserDir='+str(user),'-Abslog='+str(log)]
     own=options(name)
+    if '-CityTape' in own:same.remove('-NoSound')
     return [str(exe),str(PROJECT/'Torrid.uproject'),'-game',*own,*same]
 def cpu(pid):
     r=subprocess.run(['powershell','-NoProfile','-Command',f'(Get-Process -Id {pid} -ErrorAction SilentlyContinue).TotalProcessorTime.TotalSeconds'],capture_output=True,text=True)
@@ -87,6 +92,11 @@ def read(name,folder,code,busy):
         if maps:out['map_second_name_had_of']=maps
     # Reported as they stand: the engine's own lines.
     if (lines:=[x[:240] for x in log.splitlines() if 'LogGarbage' in x]):out['garbage_log']=lines[-60:]
+    out['tape']=next((x.split('CITYTAPE ')[1] for x in log.splitlines() if 'CITYTAPE saved' in x),None)
+    out['headphones']=re.findall(r'TORRID SOUND OUT (.*)',log)
+    if (walk:=re.findall(r'TORRID SOUNDWALK (.*)',log)):out['sound_walk']=walk
+    out['missing_sounds']=sorted(set(re.findall(r'TORRID BANK (\w+) is not installed',log)))
+    out['bank_sounds']=dict(sorted(Counter(re.findall(r'TORRID BANK (?:play|bed) (\w+)',log)).items()))
     out['gc_at']=[float(x) for x in re.findall(r'PLAYSPEED gc at ([\d.]+)',log)]
     out['worst_build_frame_ms']=max((float(x) for x in re.findall(r'PLAYSPEED blocks \d+ of \d+ ms ([\d.]+)',log)),default=None)
     files=list(folder.rglob('PlaySpeed.csv'))
@@ -98,8 +108,10 @@ def read(name,folder,code,busy):
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +nomachine, +gclog, +shots, +porter, +notextures, +nostepmaps, +nopython, +quick or +one if wanted, separated by commas')
+    p.add_argument('--min-free',type=int,default=40,metavar='GIB',help='stop before a run that finds less free space than this; 40 unless dyl allows less for now, never under 33')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
+    if a.min_free<33:p.error('--min-free is 33 or more')
     for n in names:
         outfit,*trials=n.split('+')
         if outfit not in ('now','oakum') or set(trials)-set(TRIALS):p.error('runs are now or oakum, with +'+' or +'.join(TRIALS))
@@ -109,7 +121,7 @@ def main():
         return
     result=dict(resolution='1600x900',note='Editor -game, offscreen, no sound, no frame cap. Not the packaged game.',runs=[])
     for i,n in enumerate(names,1):
-        if shutil.disk_usage(PROJECT).free<40*2**30:raise SystemExit('Less than 40 GiB free: stopped before run %d'%i)
+        if shutil.disk_usage(PROJECT).free<a.min_free*2**30:raise SystemExit('Less than %d GiB free: stopped before run %d'%(a.min_free,i))
         folder=dest/f'{i}-{n}';(folder/'Game').mkdir(parents=True)
         before=cpu(STUCK);print('Running',n,folder,flush=True)
         try:code=subprocess.run(command(n,folder/'Game',folder/'Torrid.log'),cwd=PROJECT,timeout=900,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode

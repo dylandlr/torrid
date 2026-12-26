@@ -190,6 +190,9 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
     // In world space the upper floors are instanced at the same reference.
     At=Anchor+Z(R.Floor<0?R.Here-R.Shift:R.In,1.64+Bob+(R.Floor<0?R.Ground:0.))*100.;
     Angle=R.Look; Fov=OldView?78+4*Prefs[1]:ViewHands::WorldFov(Prefs[1]);
+#if !UE_BUILD_SHIPPING
+    if(R.WardenShooting){At=Anchor+Z(V(R.WardenEye)-R.Shift,R.WardenEye.Z)*100.;Angle=R.WardenLook;Fov=R.WardenFov;Eye->SetFieldOfView(Fov);return;}
+#endif
     ViewHands::FEye Stride;
     if(!OldView)
     {
@@ -364,6 +367,11 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         Angle=(Nose-At).Rotation();Fov=85;
     }
 }
+bool ATidePawn::CityTread(bool Running)
+{
+    return Region && Sound && Region->Tread(Running);
+}
+
 bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
 {
     using namespace VeyMetro;
@@ -402,6 +410,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     R.TickBells(Dt);
     if((Press(EKeys::V)||Press(EKeys::Gamepad_Special_Left)) && !R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab && R.Floor<0 && R.InspectKind<0 && StartGuns())return true;
     R.FocusStock();
+    R.TendCitySound();
     R.ReviewDockets(Dt);
     if(!R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab)
     {
@@ -442,6 +451,8 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         {R.RequestService(R.InReach());return true;}
     }
 #if !UE_BUILD_SHIPPING
+    if(R.WardenTake){bClean=true;R.Stream(false);R.FilmWarden();return true;}
+    if(R.WardenHere)R.SeatWarden();
     // Works in the ordinary city as well as the -AshStairs one. Needs -WideCity, which skips the title page.
     if(FParse::Param(FCommandLine::Get(),TEXT("LaneWalk"))){bClean=true;R.LaneWalk();return true;}
     if(FParse::Param(FCommandLine::Get(),TEXT("LaneFilm"))){bClean=true;R.LaneFilm();return true;}
@@ -538,14 +549,14 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
             R.Destination=(R.Destination-Delta+NumStops)%NumStops;
             if(SelectKey)
             {
-                R.Ride(R.Destination);Sound->Cue(TEXT("Lift"));Checkpoint();
+                R.Ride(R.Destination);if(!Sound->Shot(TEXT("MC_TramArrive")))Sound->Cue(TEXT("Lift"));Checkpoint();
             }
         }
         return true;
     }
     if(SelectKey){R.UseDoor();return true;}
     if((Press(EKeys::C)||Press(EKeys::Gamepad_DPad_Left)) && R.Floor>=0)
-    {R.Out();Sound->Cue(TEXT("Lift"));Checkpoint();return true;}
+    {R.Out();if(!Sound->Shot(TEXT("OB_DoorClose")))Sound->Cue(TEXT("Lift"));Checkpoint();return true;}
 #if !UE_BUILD_SHIPPING
     if(AshVisit())
     {
@@ -606,6 +617,8 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
             R.Here+=Rest.GetClampedToMaxSize(5.96*FMath::Min(double(Dt),.1));
             R.Look=HomeLook;
         }
+        static const bool Sounded=FParse::Param(FCommandLine::Get(),TEXT("SoundWalk"));
+        if(Sounded && !GPlaySpeedReturn){R.TakeSoundWalk();GPlaySpeedSteps.Reset();}
         constexpr double Beat=1./120.;
         for(const FVector& Keys:GPlaySpeedSteps)
         {
@@ -647,13 +660,62 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     // the square root of the pace, .805 m at 1.5 m/s, half the walking clip's stride, and the run keeps its 1.36 m.
     R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
     const bool Fell=OldSteps?FMath::FloorToInt(R.Paces)!=Before:ViewHands::Player().Footfall();
-    if(Fell&&!RiggerSteps)Sound->Cue(TEXT("Step"));       // seen from outside, his own boots give the sound
+    if(Fell&&!RiggerSteps&&!R.Tread(R.CamMove.Size()>3.))Sound->Cue(TEXT("Step"));       // seen from outside, his own boots give the sound
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
+}
+
+// Ride(0) stands on a sewer cover and faces the nearest houses, and the region's own tests rely on that. A new arrival
+// stands a few steps back in the middle of the road instead, clear of the cover's prompt, and looks down the arcade.
+void ATidePawn::ClearOfGrate()
+{
+    using namespace VeyMetro;
+    if(!Region)return;
+    auto& R=*Region;
+    if(!R.AtGrate())return;
+    const V From=R.Here;
+    // The road runs along the edge of the block whose middle the cover sits on.
+    V Along=V::ZeroVector;
+    double Least=1.;
+    for(const auto& Pair:R.Blocks)
+    {
+        const auto& B=Pair.Value;
+        if(B.LOD!=2 || !B.Hatch)continue;
+        for(int I=0;I<B.Edge.Num();++I)
+        {
+            const V A=B.Site+B.Edge[I],End=B.Site+B.Edge[(I+1)%B.Edge.Num()];
+            const double Off=((A+End)*.5-From).Size();
+            if(Off<Least){Least=Off;Along=(End-A).GetSafeNormal();}
+        }
+    }
+    if(Dot(Along,V(1,0).GetRotated(R.Look.Yaw))<0.)Along=Along*-1.;
+    // Back first, for the longer view. The road ahead must be free for a few metres, so no post stands in front.
+    if(Least<1.)for(double Way:{-1.,1.})for(double Far=3.25;Far<=8.;Far+=.25)
+    {
+        const V Spot=From+Along*(Way*Far);
+        bool Free=true;
+        for(double T=0.;T<=6. && Free;T+=.25)for(double Side:{-.6,0.,.6})
+            Free=Free && R.Allowed(Spot+Along*T+Left(Along)*Side,false);
+        if(!Free)continue;
+        R.Here=Spot;
+        if(R.AtGrate() || R.Door()){R.Here=From;continue;}
+        R.Ground=Height(Spot)+(R.OnWalk(Spot)?.14:0.);
+        R.Look=FRotator(4.,Z(Along,0.).Rotation().Yaw,0.);
+        UE_LOG(LogTemp,Display,TEXT("TORRID SPAWN %.2f m from the sewer cover, looking %.1f degrees"),Way*Far,R.Look.Yaw);
+        return;
+    }
+    UE_LOG(LogTemp,Warning,TEXT("TORRID SPAWN no clear view down the road, so the start stays on the sewer cover"));
 }
 
 void ATideHUD::BoroughHUD()
 {
     using namespace VeyMetro;
+    // Black for the first half second after a spawn, then the street comes up, and only then the text. Drawn here and
+    // not as a camera fade, because the first pictures are drawn before the pawn's first Tick.
+    if(P->Dawn>0)
+    {
+        Rect(0,0,W,H,VeyUI::Fade(FLinearColor::Black,FMath::Clamp(P->Dawn/.9f,0.f,1.f)));
+        return;
+    }
     auto& R=*P->Region;
     const auto Chalk=VeyUI::Bone,Gold=VeyUI::Brass,Paper=VeyUI::Mute,Soot=VeyUI::Fade(VeyUI::Night,.97f);
     const VeyUI::Instrument Trim{*this,Unit};
@@ -913,8 +975,10 @@ void ATideHUD::BoroughHUD()
     }
     if(P->NotifyTime>0 && P->Notification==TEXT("Call a steam cab from the road"))
         Ribbon(P->Notification,148,21,Gold);
-    Ribbon(R.Floor<0?(P->bPad?TEXT("Y    Tram and streets        D-pad up   Cab       RS + Y    Return"):TEXT("J    Tram and streets        F    Steam cab        Shift    Run        M    Return")):
-        (P->bPad?TEXT("D-pad left    Street       RS + Y    Return"):TEXT("C    Street        M    Return")),H-53,18,Chalk);
+    // M closes the wide city over the place that waits behind it.
+    const FString Behind=P->bCity?TEXT("Six Wards"):TEXT("Auction hall");
+    Ribbon((R.Floor<0?(P->bPad?TEXT("Y    Tram and streets        D-pad up   Cab       RS + Y    "):TEXT("J    Tram and streets        F    Steam cab        Shift    Run        M    ")):
+        (P->bPad?TEXT("D-pad left    Street       RS + Y    "):TEXT("C    Street        M    ")))+Behind,H-53,18,Chalk);
 }
 
 void ATidePawn::BoroughTour()
