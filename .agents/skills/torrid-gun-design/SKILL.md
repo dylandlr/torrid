@@ -83,6 +83,7 @@ There are no points for being unusual. A gate the judge finds failed caps the sc
 - List every visible part with its job in the rule. A part with no job goes, however good it looks. A job with no visible part gets one.
 - Fix the faults the prior art warned about in the open, as visible parts.
 - Decide the marks of use from the cycle: where the thumb, the holster and the steam really touch.
+- **Build it on a real gun.** dyl, 26 Dec: it must "still come out looking like a manufactured product". Pick the nearest real gun, get its measurements and a side drawing (old patents are free to use: `patentimages.storage.googleapis.com/pdfs/US<number>.pdf`), and lay yours over it at one scale after every change, as `Tools/armoury/driver_compare.py` does. Do this for the grey blockouts too. Only what the rule forces may differ. Look for: one frame that everything is fixed to, a visible way to fix and remove each part, flat machined faces, a shouldered barrel root, a normal grip and guard.
 - Repeat the strip, the collision test and the sight line.
 
 ## 7. Show dyl, then finish

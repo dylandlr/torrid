@@ -11,11 +11,11 @@ from steam import Gun, fire, PA, TC, G, R
 
 SHOTS, STEP = 7, 360 / 7                                # degrees from spoke to spoke
 CRANK, START = 11.0, 90 - STEP / 2                      # mm and degrees: the rocker swings evenly either side of upright
-BORE, SHOT, TRAVEL = .0114, .0125, .088                 # m, kg, m of barrel after the wheel
+BORE, SHOT, TRAVEL = .0114, .0125, .105                 # m, kg, m of barrel after the wheel
 CELL, WATER = 1.5e-6, .45e-3                            # m3 behind the rivet, kg of water in one charge
 WAIT = 120.0                                            # C: a loaded spoke that waits beside the warm hub, port shut. 2 bar, far too little to move a rivet
 HOT, WARM = 350.0, .60                                  # C at full charge, and the seconds the reed needs to get there
-PISTON, LEAK = .0095, 2.2                               # m bore of the drive cylinder; ms, how fast the barrel empties past the vent
+PISTON, LEAK = .0105, 2.2                               # m bore of the drive cylinder; ms, how fast the barrel empties past the vent
 WHEEL = 7 * (.014 * .021 ** 2 + .0125 * .029 ** 2) + .040 * .030 ** 2 + .03 * .006 ** 2     # kg m2: spokes, rivets, rims, hub
 DETENT = .030                                           # Nm that the click spring and the seals ask for through the step
 HELD = 1.25 * .105 ** 2 + .0006                         # kg m2: gun and hand about the wrist

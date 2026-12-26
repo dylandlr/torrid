@@ -10,7 +10,7 @@ import surfaces, sevenpenny_bold as B
 from surfaces import ramp, noise, mix, edges, bump, g
 
 HUB = (-23.0, 0.0)
-WEEPS = [(50, 13, -7), (8, 11, -34), (-7.4, 11, -38.5), (-46, 11, -34.5), (-79, 11, -3), (-86.5, 15, 9), (24, 9, 6)]      # joints that leak: x, y, z in mm
+WEEPS = [(80, 5, -13), (31, 8, -40), (31, 8, -15), (-64, 9, -4), (-79, 9, -5), (-86.5, 15, 9), (3, 8, 33)]      # joints that leak: x, y, z in mm
 PLATE = (-100, 128, -62, 36)                                                                                         # x0, x1, z0, z1 of the engraving, mm
 
 
@@ -26,10 +26,11 @@ def engraving(px=26):
         for k in range(-n, n + 1):
             r = long * (1 - .19 * abs(k)); a, b = (k - .5) * step, (k + .5) * step; gap = .06 * step; line([at(a + gap, long * .2), at(a + gap, r), at(b - gap, r), at(b - gap, long * .2)], .17)
         line([at(a, long * .16) for a in np.linspace(-spread, spread, 9)], .2); line([at(a, long * .11) for a in np.linspace(-spread, spread, 9)], .2)
-    for z, s in ((0, .42), (7.3, .34), (-7.3, .34)):
-        fan(58.5, z, 0, 24, 19, squash=s * 1.9); fan(109.5, z, 180, 24, 11, squash=s * 1.9)
-        for e in (3.1 if z == 0 else 2.3, -3.1 if z == 0 else -2.3): line([(80, z + e), (97, z + e)], .16)
-    fan(-61, -50, 78, 52, 25, 4); fan(14, 17.5, 40, 34, 11); fan(17, -22, 78, 26, 12); fan(-77, 2, 60, 40, 11)
+    # barrel: one flat only, from the breech, between two lines that run to the muzzle
+    fan(41, 0, 0, 22, 27, 3, .55); line([(41, 3.5), (127, 3.2)], .2); line([(41, -3.5), (127, -3.2)], .2); line([(127, 3.2), (127, -3.2)], .2); fan(127, 0, 180, 22, 11, 2, .7)
+    # frame, left side: a border that follows the window and the bone, and the fan inside it
+    arc_ = lambda c, r, a, b: [(c[0] + r * cos(radians(t)), c[1] + r * sin(radians(t))) for t in np.linspace(a, b, 40)]
+    line(arc_(HUB, 41.6, 206, 247), .22); line(arc_((-64, -17), 35.2, 214, 273), .22); fan(-69, -48, 97, 40, 21, 3)
     im = im.filter(ImageFilter.GaussianBlur(px * .03)); p = os.path.join(tempfile.gettempdir(), 'driver_engraving.png'); im.save(p); return bpy.data.images.load(p, check_existing=False)
 
 
@@ -92,11 +93,11 @@ def heat(nt, b):
     nt.links.new(t, n.inputs[0]); over(nt, b, M(nt, 'MULTIPLY', smooth(nt, r, 23.0, 15.0), .85), n.outputs[0], .30)
 
 
-def cut(nt, b, image, deep=.55, dark=(.012, .011, .010)):
+def cut(nt, b, image, deep=.55, dark=(.012, .011, .010), left=False):
     x, y, z = place(nt); x0, x1, z0, z1 = PLATE; v = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(M(nt, 'DIVIDE', M(nt, 'SUBTRACT', x, x0), x1 - x0), v.inputs[0]); nt.links.new(M(nt, 'DIVIDE', M(nt, 'SUBTRACT', z, z0), z1 - z0), v.inputs[1])
     t = nt.nodes.new('ShaderNodeTexImage'); t.image = image; t.extension = 'CLIP'; t.image.colorspace_settings.name = 'Non-Color'; nt.links.new(v.outputs[0], t.inputs[0])
     f = nt.nodes.new('ShaderNodeNewGeometry'); s = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(f.outputs['True Normal'], s.inputs[0]); flat = smooth(nt, M(nt, 'ABSOLUTE', s.outputs[1]), .45, .65)
-    worn = M(nt, 'ADD', M(nt, 'MULTIPLY', smooth(nt, noise(nt, 45, 4).outputs[0], .36, .58), .75), .25); mask = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', t.outputs[0], flat), worn)
+    worn = M(nt, 'ADD', M(nt, 'MULTIPLY', smooth(nt, noise(nt, 45, 4).outputs[0], .36, .58), .75), .25); worn = M(nt, 'MULTIPLY', worn, smooth(nt, y, 5.0, 7.0)) if left else worn; mask = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', t.outputs[0], flat), worn)
     over(nt, b, M(nt, 'MULTIPLY', mask, .9), dark, .7, .4); u = nt.nodes.new('ShaderNodeBump'); u.invert = True; u.inputs['Strength'].default_value = deep; u.inputs['Distance'].default_value = .00025; nt.links.new(mask, u.inputs['Height'])
     if b.inputs['Normal'].links: nt.links.new(b.inputs['Normal'].links[0].from_socket, u.inputs['Normal'])
     nt.links.new(u.outputs[0], b.inputs['Normal'])
@@ -110,6 +111,24 @@ def scratched(nt, b, amount=.5):
         bump(nt, b, q, .12, .00006)
 
 
+SKINS = os.environ.get('DRIVER_SKINS', '')                        # folder with <Name>_final_basecolor.png and so on; empty: everything in code
+
+
+def skin(name, tone, dark, size=.06, contrast=1.0, depth=.00012, rough=(.18, .55)):
+    """A photographed metal laid on from three sides. Only its variation is used: the metal's own colour stays ours, so every part matches."""
+    def f(nt, b):
+        c = nt.nodes.new('ShaderNodeTexCoord'); m = nt.nodes.new('ShaderNodeMapping'); m.inputs['Scale'].default_value = (1 / size,) * 3; nt.links.new(c.outputs['Object'], m.inputs[0])
+        def tex(kind):
+            t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SKINS, f'{name}_final_{kind}.png'), check_existing=True); t.projection = 'BOX'; t.projection_blend = .25
+            if kind != 'basecolor': t.image.colorspace_settings.name = 'Non-Color'
+            nt.links.new(m.outputs[0], t.inputs[0]); a = np.empty(len(t.image.pixels), dtype=np.float32); t.image.pixels.foreach_get(a); g_ = a.reshape(-1, t.image.channels)[::97, :3] @ (.2126, .7152, .0722); return t.outputs[0], np.percentile(g_, (4, 50, 96))
+        col, (lo, mid, hi) = tex('basecolor'); v = node(nt, 'RGBToBW', _0=col); n = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(v, n.inputs[0]); n.inputs[1].default_value = lo; n.inputs[2].default_value = hi
+        r = ramp(nt, n.id_data.nodes[n.name], [(.5 - .5 * contrast, dark), (.5, tone), (1, tuple(min(1, 1.45 * q) for q in tone))]); own = mix(nt, .25, r, (1, 1, 1)); own.inputs[0].default_value = .22; nt.links.new(col, own.inputs[7]); worn = mix(nt, edges(nt), own, tuple(min(1, 1.7 * q + .08) for q in tone)); nt.links.new(worn.outputs[2], b.inputs['Base Color']); b.inputs['Metallic'].default_value = 1
+        ro, (lo, mid, hi) = tex('roughness'); n = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(ro, n.inputs[0]); n.inputs[1].default_value = lo; n.inputs[2].default_value = max(hi, lo + .02); n.inputs[3].default_value, n.inputs[4].default_value = rough; nt.links.new(n.outputs[0], b.inputs['Roughness'])
+        h, _ = tex('height'); u = nt.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .6; u.inputs['Distance'].default_value = depth; nt.links.new(h, u.inputs['Height']); nt.links.new(u.outputs[0], b.inputs['Normal'])
+    return f
+
+
 def finishes():
     B.finishes(); m = surfaces.metal; art = engraving()
     def new(name, *layers):
@@ -119,7 +138,7 @@ def finishes():
     new('Copper', m((.56, .235, .125), (.23, .080, .048), (.86, .50, .34), (.24, .46), 1.8), hammered, grime, weep)
     new('HotCopper', m((.56, .235, .125), (.25, .085, .050), (.86, .50, .34), (.20, .42), 2.2), hammered, heat, grime)
     new('Brass', m((.44, .275, .085), (.150, .082, .028), (.84, .62, .30), (.22, .48), 1.2), lambda nt, b: scratched(nt, b, .10), grime, weep)
-    new('Iron', m((.052, .050, .048), (.018, .017, .017), (.40, .38, .35), (.30, .58), 3.2), lambda nt, b: cut(nt, b, art, .5, (.13, .125, .115)), grime, weep)
+    new('Iron', m((.052, .050, .048), (.018, .017, .017), (.40, .38, .35), (.30, .58), 3.2), lambda nt, b: cut(nt, b, art, .5, (.13, .125, .115), True), grime, weep)
     new('Nickel', m((.50, .485, .455), (.27, .255, .235), (.86, .85, .81), (.17, .40), .9), scratched, grime)
     new('BarrelSteel', m((.42, .41, .395), (.19, .183, .175), (.84, .83, .80), (.20, .44), 1.0), scratched, lambda nt, b: cut(nt, b, art), grime)
     def flat(col, rough): return lambda nt, b: (b.inputs['Base Color'].__setattr__('default_value', (*col, 1)), b.inputs['Roughness'].__setattr__('default_value', rough))
