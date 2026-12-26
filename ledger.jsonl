@@ -632,3 +632,5 @@
 {"id": "p8_the_presidents", "request_id": "01a2afe7-5ba2-7592-93e4-173b611ae91d", "cost": -0.05209010900000001, "state": "done", "usage": {"input_tokens": 3853, "output_text_tokens": 2473, "output_image_tokens": 1680, "cost": 0.087909891}}
 {"id": "p8_third_deal", "request_id": "01a2afe7-f4d1-7ab2-ae7a-8982eafa1604", "cost": 0.14, "state": "submitted"}
 {"id": "p8_third_deal", "request_id": "01a2afe7-f4d1-7ab2-ae7a-8982eafa1604", "cost": -0.04743509300000001, "state": "done", "usage": {"input_tokens": 3851, "output_text_tokens": 3001, "output_image_tokens": 1680, "cost": 0.092564907}}
+{"id": "p8_air_since", "request_id": "01a2afe8-990e-7f13-acd7-6d248ef215c8", "cost": 0.14, "state": "submitted"}
+{"id": "p8_air_since", "request_id": "01a2afe8-990e-7f13-acd7-6d248ef215c8", "cost": -0.03835269800000002, "state": "done", "usage": {"input_tokens": 3853, "output_text_tokens": 4030, "output_image_tokens": 1680, "cost": 0.101647302}}
