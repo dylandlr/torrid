@@ -349,6 +349,11 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         Angle=(Nose-At).Rotation();Fov=85;
     }
 }
+bool ATidePawn::CityTread(bool Running)
+{
+    return Region && Sound && Region->Tread(Running);
+}
+
 bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
 {
     using namespace VeyMetro;
@@ -387,6 +392,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     R.TickBells(Dt);
     if((Press(EKeys::V)||Press(EKeys::Gamepad_Special_Left)) && !R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab && R.Floor<0 && R.InspectKind<0 && StartGuns())return true;
     R.FocusStock();
+    R.TendCitySound();
     R.ReviewDockets(Dt);
     if(!R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab)
     {
@@ -522,14 +528,14 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
             R.Destination=(R.Destination-Delta+NumStops)%NumStops;
             if(SelectKey)
             {
-                R.Ride(R.Destination);Sound->Cue(TEXT("Lift"));Checkpoint();
+                R.Ride(R.Destination);if(!Sound->Shot(TEXT("MC_TramArrive")))Sound->Cue(TEXT("Lift"));Checkpoint();
             }
         }
         return true;
     }
     if(SelectKey){R.UseDoor();return true;}
     if((Press(EKeys::C)||Press(EKeys::Gamepad_DPad_Left)) && R.Floor>=0)
-    {R.Out();Sound->Cue(TEXT("Lift"));Checkpoint();return true;}
+    {R.Out();if(!Sound->Shot(TEXT("OB_DoorClose")))Sound->Cue(TEXT("Lift"));Checkpoint();return true;}
 #if !UE_BUILD_SHIPPING
     if(AshVisit())
     {
@@ -590,6 +596,8 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
             R.Here+=Rest.GetClampedToMaxSize(5.96*FMath::Min(double(Dt),.1));
             R.Look=HomeLook;
         }
+        static const bool Sounded=FParse::Param(FCommandLine::Get(),TEXT("SoundWalk"));
+        if(Sounded && !GPlaySpeedReturn){R.TakeSoundWalk();GPlaySpeedSteps.Reset();}
         constexpr double Beat=1./120.;
         for(const FVector& Keys:GPlaySpeedSteps)
         {
@@ -631,7 +639,7 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     // the square root of the pace, .805 m at 1.5 m/s, half the walking clip's stride, and the run keeps its 1.36 m.
     R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
     const bool Fell=OldSteps?FMath::FloorToInt(R.Paces)!=Before:ViewHands::Player().Footfall();
-    if(Fell&&!RiggerSteps)Sound->Cue(TEXT("Step"));       // seen from outside, his own boots give the sound
+    if(Fell&&!RiggerSteps&&!R.Tread(R.CamMove.Size()>3.))Sound->Cue(TEXT("Step"));       // seen from outside, his own boots give the sound
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
 }
 

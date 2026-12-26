@@ -357,6 +357,7 @@ public:
     double RiggerFloorZ(const FVector& World) const;
     void BoroughCamera(FVector& At,FRotator& Angle,float& Fov);
     bool BoroughInput(APlayerController* PC,float Dt);
+    bool CityTread(bool Running);          // the step of the city's sound bank; false when the old step should play
     void BoroughTour();
     bool MetroWalker(int I,FJobLeg& Leg,FRoundPose& Pose,FVector& Relative);
     void DriverTour();

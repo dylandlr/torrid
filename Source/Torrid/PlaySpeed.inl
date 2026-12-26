@@ -2,6 +2,7 @@
 // how fast the game ran. Then leave the city, enter it again and check the character once more. No screenshots.
 // Tools/OakumMotion/PlaySpeed.py starts it once for each set of launch options and compares the logs.
 #include "RenderTimer.h"
+#include "CityTape.h"
 #include "UnrealClient.h"
 #include "Misc/Paths.h"
 #include "DynamicRHI.h"
@@ -145,7 +146,9 @@ namespace PlaySpeed
             const int32 Jobs=GShaderCompilingManager?GShaderCompilingManager->GetNumRemainingJobs():0;
             if(Waited<FRun::Settle||(Jobs>0&&Waited<FRun::SettleLimit))return;
             UE_LOG(LogTemp,Display,TEXT("PLAYSPEED start waited %.1f shader jobs %d clock %.3f"),Waited,Jobs,Now);
-            S.Start=S.Last=Now;GPlaySpeedFixed=true;Go(EStage::Route);break;
+            S.Start=S.Last=Now;GPlaySpeedFixed=true;Go(EStage::Route);
+            if(FParse::Param(FCommandLine::Get(),TEXT("CityTape")))FCityTape::Begin(World->GetAudioDeviceRaw());
+            break;
         }
         case EStage::Route:break;
         case EStage::Shops:
@@ -221,6 +224,7 @@ namespace PlaySpeed
             ++S.Mark;
         }
         if(T<FRun::Seconds)return;
+        FCityTape::End(World->GetAudioDeviceRaw());
         PC->FlushPressedKeys();
         const bool Saved=FFileHelper::SaveStringArrayToFile(S.Rows,*(FPaths::ProjectSavedDir()/TEXT("PlaySpeed.csv")));
         UE_LOG(LogTemp,Display,TEXT("PLAYSPEED timed frames %d saved %d"),S.Rows.Num()-1,Saved?1:0);
