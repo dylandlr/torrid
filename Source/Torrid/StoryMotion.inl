@@ -1,8 +1,8 @@
     // Captured people's movement for the story people of the row: the stallholders' stands and the ice porter's walks.
-    // Behind -HumanStory until it has been judged in the game; without it nothing here is loaded or runs. The clips are
+    // On by default; with -LegacyStory nothing here is loaded and the old clips play. They are
     // made by Tools/human_motion (story_walk.py, story_stand.py) and imported by Tools/ImportStoryClips.ps1. Her route,
     // stages and times stay as they are: only what she plays on the way changes.
-    const bool HumanStory=FParse::Param(FCommandLine::Get(),TEXT("HumanStory"));
+    const bool HumanStory=!FParse::Param(FCommandLine::Get(),TEXT("LegacyStory"));
     // The clock of the ice porter, the stallholders and the exchange: the computer's, except while StoryFilm.inl films
     // them, when every frame of the film is a thirtieth of a second for them however long it takes to draw.
     double StoryClock=0.;

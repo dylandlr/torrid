@@ -2,7 +2,7 @@
 
 Nine clips for Sef and Mara (made by Tools/human_motion/story_walk.py, story_stand.py and story_fbx.py) and SK_EX_Mara_Hands, a copy
 of SK_EX_Mara whose gloves no longer follow her thighs. Nothing of the game's own is changed. What is there already is kept, so a
-stopped run can be repeated; only the two clips in AGAIN replace their first version. The game uses them only with -HumanStory
+stopped run can be repeated; only the two clips in AGAIN replace their first version. The game uses them unless -LegacyStory is given
 (Source/Torrid/StoryMotion.inl).
 """
 import hashlib, os

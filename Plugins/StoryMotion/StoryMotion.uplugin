@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "1.0",
 	"FriendlyName": "Story Motion",
-	"Description": "Content-only plugin holding captured people's movement for Sef and Mara. Mounted at /StoryMotion/. Used only with -HumanStory. Filled by Tools/ImportStoryClips.ps1.",
+	"Description": "Content-only plugin holding captured people's movement for Sef and Mara. Mounted at /StoryMotion/. Not used with -LegacyStory. Filled by Tools/ImportStoryClips.ps1.",
 	"Category": "Torrid",
 	"CanContainContent": true,
 	"EnabledByDefault": true,

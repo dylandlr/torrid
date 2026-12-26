@@ -51,7 +51,7 @@
         auto* SefIdle=ShopIdle();
         auto* Mara=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/SK_EX_Mara.SK_EX_Mara"));
         auto* MaraIdle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/A_EX_Mara_indicate.A_EX_Mara_indicate"));
-        // With -HumanStory: two stands each, from captured people who wait (StoryMotion.inl).
+        // Without -LegacyStory: two stands each, from captured people who wait (StoryMotion.inl).
         UAnimSequence *SefStands[2]={},*MaraStands[2]={};
         if(HumanStory)
         {

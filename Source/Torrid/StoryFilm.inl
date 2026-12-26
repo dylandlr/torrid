@@ -1,5 +1,5 @@
     // Films the story people at work, for holding the old movement against the new: the same run is made once plain and once
-    // with -HumanStory (Tools/story_shots.py does both). -SpindleCheck -StoryFilm -MarketPhase=Morning -usefixedtimestep
+    // with -LegacyStory for the old one (Tools/story_shots.py does both). -SpindleCheck -StoryFilm -MarketPhase=Morning -usefixedtimestep
     // -fps=30. Three parts: the ice porter's round with nobody in her way; the same with the player standing in her way as
     // she pulls and as she carries; two stallholders, one of each person, waiting, and one turning to a customer who changes sides.
     // Each picture is a thirtieth of a second for them (StoryNow). Each view logs a 'STORYFILM cut' line with its first picture.

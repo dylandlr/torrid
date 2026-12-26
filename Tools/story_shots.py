@@ -25,7 +25,7 @@ def film(run, out):
                '-RenderOffscreen', '-windowed', '-ResX=1280', '-ResY=720', '-ForceRes', '-unattended', '-AudioMixer',
                '-AudioMixerPlatform=AudioMixerNull', '-NoSplash', '-NoLiveCoding', '-NoP4', '-usefixedtimestep', '-fps=%d' % RATE, '-NoGamepad',
                '-DisablePlugins=XInputDevice,ModelContextProtocol', '-UserDir=' + str(dest), '-Abslog=' + str(log),
-               '-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100'] + (['-HumanStory'] if run == 'new' else [])
+               '-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100'] + (['-LegacyStory'] if run == 'old' else [])
         enc = [str(executable()), '-v', 'error', '-nostdin', '-y', '-framerate', str(RATE), '-f', 'image2pipe', '-vcodec', 'png', '-i', 'pipe:0',
                '-threads', '4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', '-maxrate', '1800k', '-bufsize', '3600k', '-preset', 'fast',
                '-movflags', '+faststart', str(out / (run + '.mp4'))]
