@@ -34,8 +34,11 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
         }
     }
     UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
-    if(!bCityBuilt)bCityBuilt=LoadStreets();
-    if(!bCityBuilt)return;
+    // Greater Vey only borrows the walkers. The Six Wards' houses, canals and dockhands are never
+    // drawn here, so they wait until EnterCity asks for them. -NoLateWards goes back.
+    static const bool LateWards=!FParse::Param(FCommandLine::Get(),TEXT("NoLateWards"));
+    if(!bCityBuilt && !LateWards)bCityBuilt=LoadStreets();
+    if(LateWards?!LoadCitizens():!bCityBuilt)return;
     LoadWinders();
     if(bWinders)HideWalkers();
     Region=MakeShared<FRun>(this);
