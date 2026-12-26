@@ -266,8 +266,9 @@ struct FRigger
     void ReadHands(USkeletalMesh* Mesh)
     {
         if(PlayerEdition()!=TEXT("OakumLeather")||!FParse::Param(FCommandLine::Get(),TEXT("RestingHands")))return;
-        if(Resting.Bind(Mesh->GetRefSkeleton()))UE_LOG(LogTemp,Display,TEXT("RIGGER HANDS resting pose on %d bones"),Resting.Bone.Num());
-        else UE_LOG(LogTemp,Error,TEXT("RIGGER HANDS skeleton doesn't fit, keeping the clips' fingers"));
+        const bool Bound=Resting.Bind(Mesh->GetRefSkeleton());
+        if(Bound)UE_LOG(LogTemp,Display,TEXT("RIGGER HANDS resting pose on %d bones"),Resting.Bone.Num());
+        if(!Bound)UE_LOG(LogTemp,Error,TEXT("RIGGER HANDS skeleton doesn't fit, keeping the clips' fingers"));
     }
     // Oakum's walk fitted to a real person's steps, for 1.5 m/s. It swaps only this clip and its length, so every check for
     // the edition's name stays true. It is the default since dyl passed the film from the game. -LegacyWalk keeps the old one.

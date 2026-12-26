@@ -383,8 +383,8 @@ namespace ThirdPerson
             // -ThirdNear=110 is a close-up of the gun and both hands, from that many centimetres. 225 round is the front left, where the reloading hand is.
             static const float Reach=[]{float Span=0;FParse::Value(FCommandLine::Get(),TEXT("ThirdNear="),Span);return Span;}();
             // With -ThirdAim=82 as well, a close-up at that height over the feet instead: his hanging hands.
-            static const float Aim=[]{float Up=0;FParse::Value(FCommandLine::Get(),TEXT("ThirdAim="),Up);return Up;}();
-            if(Reach>0)At=P->RiggerOrigin+FRotator(0.,S.Yaw,0.).Vector()*(Aim>0?0.:42.)+FVector(0.,0.,Aim>0?double(Aim):138.)-Angle.Vector()*double(Reach);
+            static const float Height=[]{float Up=0;FParse::Value(FCommandLine::Get(),TEXT("ThirdAim="),Up);return Up;}();
+            if(Reach>0)At=P->RiggerOrigin+FRotator(0.,S.Yaw,0.).Vector()*(Height>0?0.:42.)+FVector(0.,0.,Height>0?double(Height):138.)-Angle.Vector()*double(Reach);
         }
 #endif
         Sweep(P,S,At,Angle.Vector());

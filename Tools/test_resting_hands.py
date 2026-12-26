@@ -50,4 +50,9 @@ def main():
         subprocess.run([str(Path(d)/'t')],check=True)
     s=(R/'Source/Torrid/PlayerRigger.inl').read_text()
     assert s.index('Resting.Apply(')<s.index('ThirdPerson::Hold('),'the grip must come after the resting pose'
+    # Unreal's UE_LOG is a block, so the semicolon after it ends an `if`, and an `else` behind it doesn't compile.
+    for f in sorted((R/'Source').rglob('*.*')):
+        if f.suffix in('.inl','.cpp','.h'):
+            m=re.search(r'^[ \t]*(?:else )?if\b[^;{}\n]*UE_LOG\([^\n]*\);\s*else\b',f.read_text(errors='replace'),re.M)
+            assert not m,f.name+': else after UE_LOG: '+m.group(0).strip()[:80]
 if __name__=='__main__':main()
