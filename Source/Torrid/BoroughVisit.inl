@@ -172,6 +172,9 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
     // In world space the upper floors are instanced at the same reference.
     At=Anchor+Z(R.Floor<0?R.Here-R.Shift:R.In,1.64+Bob+(R.Floor<0?R.Ground:0.))*100.;
     Angle=R.Look; Fov=OldView?78+4*Prefs[1]:ViewHands::WorldFov(Prefs[1]);
+#if !UE_BUILD_SHIPPING
+    if(R.WardenShooting){At=Anchor+Z(V(R.WardenEye)-R.Shift,R.WardenEye.Z)*100.;Angle=R.WardenLook;Fov=R.WardenFov;Eye->SetFieldOfView(Fov);return;}
+#endif
     ViewHands::FEye Stride;
     if(!OldView)
     {
@@ -424,6 +427,8 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         {R.RequestService(R.InReach());return true;}
     }
 #if !UE_BUILD_SHIPPING
+    if(R.WardenTake){bClean=true;R.Stream(false);R.FilmWarden();return true;}
+    if(R.WardenHere)R.SeatWarden();
     if(AshVisit())
     {
         if(FParse::Param(FCommandLine::Get(),TEXT("LatheFilm"))){bClean=true;R.LatheFilm();return true;}
