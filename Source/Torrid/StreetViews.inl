@@ -124,14 +124,14 @@
         }
         const FStreetView& W=Walks[WalkCut];
         const V Ahead=V(FMath::Cos(FMath::DegreesToRadians(W.Yaw)),FMath::Sin(FMath::DegreesToRadians(W.Yaw)));
-        auto Tread=[&](V Q){return Height(Q)+(OnWalk(Q)?.14:0.);};
+        auto Footing=[&](V Q){return Height(Q)+(OnWalk(Q)?.14:0.);};
         if(!WalkTick)
         {
             if(!WalkCut)Ride(0);
             ClearRoom();ReviewFov=0;
             Here=V(W.X,W.Y);CamMove=V::ZeroVector;
             Stream(true);
-            Ground=Tread(Here);
+            Ground=Footing(Here);
             Look=FRotator(-4.,W.Yaw,0.);
             WalkTick=1;return;
         }
@@ -143,7 +143,7 @@
         if(Allowed(Next,false))Here=Next;
         else if(Gone%96==0){UE_LOG(LogTemp,Warning,TEXT("VEY LANE WALK %s stopped by something at %.2f %.2f"),W.Name,Here.X,Here.Y);}
         Stream(false);
-        Ground=FMath::Lerp(Ground,Tread(Here),.08);   // a kerb is a step, not a jump
+        Ground=FMath::Lerp(Ground,Footing(Here),.08);   // a kerb is a step, not a jump
         if(Gone%Stride==0)
         {
             const FString Name=FString::Printf(TEXT("Walk_%s_%04d.jpg"),FParse::Param(FCommandLine::Get(),TEXT("VeySkins"))?TEXT("skin"):TEXT("plain"),WalkShot++);
