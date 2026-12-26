@@ -205,6 +205,7 @@ public:
     void StopGuns();
     double StreetGuns(float Dt,const FRotator* Aim=nullptr);
     bool ShowFallen(int Look_); // development builds only
+    bool StrideGuns(int Step,FRotator& Sight); // development builds only
     void BoroughWalk(APlayerController* PC,float Dt);
     void LeaveBell();
     void BellSound(const TCHAR* Key, const FVector* Impact = nullptr);
