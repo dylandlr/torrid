@@ -1,29 +1,47 @@
-"""Build an additive first person skin in UE using the existing immutable bind."""
+"""Build an additive first person skin in UE using the existing immutable bind.
+
+TORRID_PALM=Thenar brings the refitted sleeve into the ThenarHands plugin as SK_TesseraThenar. It wears the materials
+and textures that the default Nacre import built. It saves nothing in /Game, and refuses to stand in for an asset made
+from another FBX.
+"""
 import unreal as ue
 from pathlib import Path
 import sys,os,json,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import materials as mat
-from materials import ED,GRAPH,MP,TC,TOOLS,props,save
+from materials import ED,GRAPH,MP,TC,TOOLS,props,save as keep
 base=Path(__file__).resolve().parents[1]/'Art'
 variant='Tessera'
 mat.DEST=dest='/Game/Workshop/Tessera'
+palm=os.environ.get('TORRID_PALM','Nacre')
+assert palm in ('Nacre','Thenar')
+thenar=palm=='Thenar'
+out='/ThenarHands/Sleeve' if thenar else dest
 src=base/'Tessera'
-name='SK_Tessera'
-path=src/(name+'.fbx')
+fit=src/'Thenar' if thenar else src
+name='SK_TesseraThenar' if thenar else 'SK_Tessera'
+path=fit/(name+'.fbx')
+def save(asset):
+    # The Thenar run reads /Game and writes only to its own plugin.
+    if thenar and not asset.get_path_name().startswith('/ThenarHands/'):raise RuntimeError('Refused to save '+asset.get_path_name())
+    keep(asset)
 verify='-checktessera' in ue.SystemLibrary.get_command_line().lower()
+build=not verify and not thenar                      # only the Nacre import makes the shared surfaces
 if not verify:
-    report=json.loads((src/'Gauge.json').read_text())
+    report=json.loads((fit/'Gauge.json').read_text())
     assert hashlib.sha256(path.read_bytes()).hexdigest()==report['fbx']
-    tiles=json.loads((src/'Tiles.json').read_text())
-    if not ED.does_directory_exist(dest):ED.make_directory(dest)
+    if build:tiles=json.loads((src/'Tiles.json').read_text())
+    if not ED.does_directory_exist(out) and not ED.make_directory(out) and thenar:raise RuntimeError('The ThenarHands plugin is not mounted')
+if thenar:
+    # A commandlet may not have scanned these yet, and does_asset_exist then answers no for assets that are there.
+    ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/ThenarHands','/Game/Workshop'],True)
 def read(path,kind):
     obj=ED.load_asset(path)
     if not isinstance(obj,kind):raise ValueError((path,kind,obj))
     return obj
 
 def fbx(name,path,bind=None):
-    target=dest+'/'+name
+    target=out+'/'+name
     kind=ue.SkeletalMesh if name.startswith('SK_') else ue.AnimSequence
     if ED.does_asset_exist(target) or verify:return read(target,kind)
     opt=ue.FbxImportUI()
@@ -43,16 +61,32 @@ def fbx(name,path,bind=None):
         obj=opt.get_editor_property('anim_sequence_import_data')
         props(obj,use_default_sample_rate=False,custom_sample_rate=60,remove_redundant_keys=False,
               import_bone_tracks=True,convert_scene=True,convert_scene_unit=True)
-    job=props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=dest,destination_name=name,
-              factory=ue.FbxFactory(),automated=True,replace_existing=False,save=True,options=opt)
+    job=props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=out,destination_name=name,
+              factory=ue.FbxFactory(),automated=True,replace_existing=False,save=not thenar,options=opt)
     TOOLS.import_asset_tasks([job])
     ue.log('TORRID_ARMS_LOAD '+name+' '+str([i.get_name() for i in job.get_objects()]))
     return read(target,kind)
 
 
 
+stems={'Leather':'Grain','Brass':'Alloy','Braid':'Braid','Piping':'Weft','Cistern':'Cistern','Pointer':'Alloy'}
+def home(stem):return dest if stem in ['Cistern','Braid'] else '/Game/Workshop/Player/Patina/Shared'
+if thenar:
+    # Everything that could stop the run is checked before anything is made.
+    need=[dest+'/M_Tessera_'+tag for tag in stems]
+    need+=sorted({home(s)+'/'+s+k for s in stems.values() for k in ('Base','Normal','Masks')})
+    missing=[p for p in need if not ED.does_asset_exist(p)]
+    if missing:raise RuntimeError('Run ImportTessera.ps1 for Nacre first. Missing '+', '.join(missing))
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    made=ED.does_asset_exist(out+'/'+name)
+    if made and ED.get_metadata_tag(read(out+'/'+name,ue.SkeletalMesh),'TorridFbx')!=digest:
+        raise RuntimeError(out+'/'+name+' was made from a different FBX. Delete that asset and import again.')
+
 skeleton=read('/Game/Workshop/FirstPerson/SK_Hands',ue.SkeletalMesh).get_editor_property('skeleton')
 mesh=fbx(name,path,skeleton)
+if thenar and not verify and not made:
+    ED.set_metadata_tag(mesh,'TorridFbx',digest)
+    save(mesh)
 assert mesh.get_editor_property('skeleton')==skeleton
 editor=ue.get_editor_subsystem(ue.SkeletalMeshEditorSubsystem)
 keys=dict(use_full_precision_u_vs=True,use_high_precision_tangent_basis=True,recompute_normals=False,recompute_tangents=False)
@@ -75,9 +109,8 @@ channels=[('Base',TC.TC_BC7,ue.MaterialSamplerType.SAMPLERTYPE_COLOR),
           ('Masks',TC.TC_MASKS,ue.MaterialSamplerType.SAMPLERTYPE_MASKS)]
 def texture(stem,suffix,kind):
     label=stem+suffix
-    unique=stem in ['Cistern','Braid']
-    folder=dest if unique else '/Game/Workshop/Player/Patina/Shared'
-    if unique and not verify:
+    folder=home(stem)
+    if folder==dest and build:
         f=label+'.png'
         assert hashlib.sha256((src/f).read_bytes()).hexdigest()==tiles[f]
         if not ED.does_asset_exist(folder+'/'+label):
@@ -93,9 +126,9 @@ def texture(stem,suffix,kind):
     return t
 for i,label in enumerate(names):
     tag=label.removeprefix('M_Tessera_')
-    stem={'Leather':'Grain','Brass':'Alloy','Braid':'Braid','Piping':'Weft','Cistern':'Cistern','Pointer':'Alloy'}[tag]
+    stem=stems[tag]
     maps=[texture(stem,suffix,k) for suffix,k,_ in channels]
-    if not verify:
+    if build:
         m=mat.Material(label)
         rgb,n,mask=[m.node('TextureSample',-1250,y,texture=t,sampler_type=mode)
             for t,(_,_,mode),y in zip(maps,channels,(-630,460,-90))]

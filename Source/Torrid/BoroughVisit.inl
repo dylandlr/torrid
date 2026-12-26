@@ -33,6 +33,8 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
     if(!bCityBuilt)bCityBuilt=LoadStreets();
     if(!bCityBuilt)return;
+    LoadWinders();
+    if(bWinders)HideWalkers();
     Region=MakeShared<FRun>(this);
     auto& R=*Region;
     if(ResumeFile && !ResumeFile->BoroughAt.ContainsNaN() && FMath::Abs(ResumeFile->BoroughAt.X)<=East && FMath::Abs(ResumeFile->BoroughAt.Y)<=North)
@@ -63,6 +65,34 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtSpindle"))){R.Ride(1);R.FindPitch(0);}
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtCarillon")))R.ToBell(0);
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtMercer")))R.CabinetFilm(2);
+    if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("PaceStreet")))
+    {
+        // The walking film needs 27 m of level street with room for its cameras on his left. Take the clearest line near the stop.
+        const V Mid=R.Here;
+        double Best=-1.;V From=Mid;double Way=R.Look.Yaw;
+        for(int32 I=-14;I<=14;++I)for(int32 J=-14;J<=14;++J)
+        {
+            const V At=Mid+V(I,J)*3.;
+            if(!R.Allowed(At,false))continue;
+            const bool Kerb=R.OnWalk(At);
+            for(int32 K=0;K<24;++K)
+            {
+                const V Go=V(1,0).GetRotated(K*15.),Side=V(1,0).GetRotated(K*15.-90.);
+                double Far=-3.5;
+                for(;Far<31.;Far+=.5)
+                {
+                    bool Clear=true;
+                    for(double Out=-1.;Clear&&Out<=3.6;Out+=.5)Clear=R.Allowed(At+Go*Far+Side*Out,false);
+                    if(!Clear||(Far>=-.5&&Far<=27.5&&R.OnWalk(At+Go*Far)!=Kerb))break;
+                }
+                // Then the brighter side for the cameras. The first film headed 90 degrees and showed him from his dark side.
+                const double Score=Far+6.*FMath::Cos(FMath::DegreesToRadians(K*15.-270.))-.03*(At-Mid).Size();
+                if(Far>=27.&&Score>Best){Best=Score;From=At;Way=K*15.;}
+            }
+        }
+        if(Best>0.){R.Here=From;R.Look=FRotator(0.,Way,0.);R.CamMove=V::ZeroVector;R.Stream(true);}
+        UE_LOG(LogTemp,Display,TEXT("PACEFILM street %s at %.1f %.1f, %.1f m from the stop, heading %.0f, kerb %d"),Best>0.?TEXT("found"):TEXT("NOT FOUND"),From.X,From.Y,(From-Mid).Size(),Way,int32(R.OnWalk(From)));
+    }
     if(!ResumeFile && FParse::Param(FCommandLine::Get(),TEXT("AtDunborne")))
     {
         R.HallTick=16*43;
@@ -109,7 +139,8 @@ void ATidePawn::LeaveRegion()
     if(!Region)return;
     Region->Reset();Region.Reset();
     SetHarbourMeshes();
-    if(!bCity)for(auto& Part:Shapes)if(Part.Key.StartsWith(TEXT("Pil")))Part.Value->SetVisibility(false);
+    HideWalkers(!bCity);
+    WinderLit=INDEX_NONE;WinderShine=WinderWant=0.f;ShineWinder(0.f);
     BoroughSky->SetRelativeLocation(FVector::ZeroVector);
     Sun->SetRelativeRotation(bCity?FRotator(-36,213,0):FRotator(-13,198,0));
     Ambient->SetIntensity(bCity?.69f:.48f);
@@ -156,10 +187,35 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
 #if !UE_BUILD_SHIPPING
     RiggerGrounded=false;
 #endif
-    double Bob=Prefs[3]?0:.019*FMath::Sin(R.Walk*4.62);
+    static const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
+    double Bob=OldView&&!Prefs[3]?.019*FMath::Sin(R.Paces*2.*PI):0.;
     // In world space the upper floors are instanced at the same reference.
     At=Anchor+Z(R.Floor<0?R.Here-R.Shift:R.In,1.64+Bob+(R.Floor<0?R.Ground:0.))*100.;
-    Angle=R.Look; Fov=78+4*Prefs[1];
+    Angle=R.Look; Fov=OldView?78+4*Prefs[1]:ViewHands::WorldFov(Prefs[1]);
+    ViewHands::FEye Stride;
+    if(!OldView)
+    {
+        ViewHands::FWalk Now;
+        Now.Dt=GetWorld()->GetDeltaSeconds();
+        Now.Pitch=R.Look.Pitch;Now.Yaw=R.Look.Yaw;
+        const V Pace=R.CamMove.GetRotated(-R.Look.Yaw);
+        Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=R.Walk;Now.Ground=R.Ground;
+        Now.Still=Prefs[3]!=0;
+        // The same map that stops the player tells each hand how near the wall is, along two lines on its own side.
+        const bool Inside=R.Floor>=0;
+        const V Stand=Inside?R.In:R.Here;
+        const double Far=.29+ViewHands::BladeReach+ViewHands::Lead(Now.Ahead);
+        for(int32 Hand=0;Hand<2;++Hand)for(const double Off:{12.,42.})
+        {
+            const V Way=V(FRotator(0.,R.Look.Yaw+(Hand?Off:-Off),0.).Vector());
+            double Clear=0.,Shut=.07;
+            while(Shut<Far&&R.Allowed(Stand+Way*Shut,Inside)){Clear=Shut;Shut+=.07;}
+            if(Shut>=Far)continue;
+            for(int32 Pass=0;Pass<4;++Pass){const double Mid=.5*(Clear+Shut);(R.Allowed(Stand+Way*Mid,Inside)?Clear:Shut)=Mid;}
+            Now.Room[Hand]=FMath::Min(Now.Room[Hand],Clear);
+        }
+        Stride=ViewHands::Player().Step(Now);
+    }
     if(R.InspectKind>=0){R.BenchView(At,Angle,Fov);Eye->SetFieldOfView(Fov);return;}
     if(R.Watch)if(auto* Insect=R.NearestCicada())
     {
@@ -170,7 +226,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
             for(auto& Pair:R.Blocks)
             {
                 auto& A=Pair.Value.Storm;
-                if(A && A->Flock[1].Part[0]==Insect && A->Elapsed>1.19 && A->Elapsed<8.16)
+                if(A && A->Flock[1].Body==Insect && A->Elapsed>1.19 && A->Elapsed<8.16)
                     R.FlockView(Insect,A->Elapsed*.1);
             }
         }
@@ -189,7 +245,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         RiggerOrigin=At-Z(0.,0.,164.+100.*Bob);
         RiggerYaw=R.Look.Yaw;
         if(RiggerView!=3)PortraitOrbitDegrees=0.;
-        if(RiggerView)
+        if(RiggerView&&!ThirdPerson::Showing(this))
         {
             const Z Front=FRotator(0.,RiggerYaw,0.).Vector();
             const Z Right(-Front.Y,Front.X,0.);
@@ -214,7 +270,10 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
                    FParse::Value(FCommandLine::Get(),TEXT("SilkAngle="),ReviewAngle))
                     PortraitOrbitDegrees=FMath::Clamp(double(ReviewAngle),-52.,52.);
             }
-            const Z CameraAxis=SilkPortrait?FRotator(0.,RiggerYaw+PortraitOrbitDegrees,0.).Vector():Front;
+            const auto* RearPC=SilkPortrait?GetWorld()->GetFirstPlayerController():nullptr;
+            const bool RearLook=RearPC&&FParse::Param(FCommandLine::Get(),TEXT("OakumMotion"))&&
+                (RearPC->IsInputKeyDown(EKeys::Backslash)||FParse::Param(FCommandLine::Get(),TEXT("OakumRear")));
+            const Z CameraAxis=SilkPortrait?FRotator(0.,RiggerYaw+PortraitOrbitDegrees+(RearLook?180.:0.),0.).Vector():Front;
             const Z Boom=CameraAxis*(RiggerView==1?-Reach:Reach)+Right*(RiggerView==1?106.:LoomPortrait?0.:74.);
             const auto Free=[&](const Z& Dir)
             {
@@ -260,14 +319,40 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
                     const bool Cloth=FParse::Param(FCommandLine::Get(),TEXT("LoomCollar"))||
                         (GetWorld()->GetFirstPlayerController()&&GetWorld()->GetFirstPlayerController()->IsInputKeyDown(EKeys::MiddleMouseButton));
                     const bool Zoom=FParse::Param(FCommandLine::Get(),TEXT("LoomLoupe"))||(GetWorld()->GetFirstPlayerController()&&GetWorld()->GetFirstPlayerController()->IsInputKeyDown(EKeys::RightMouseButton));
-                    const double Height=Cloth?147.5:Zoom?165.5:162.;
+                    const bool Harness=Cloth&&Zoom&&!RearLook&&FParse::Param(FCommandLine::Get(),TEXT("OakumMotion"));
+                    const double Height=Harness?134.:Cloth?147.5:RearLook?(Zoom?159.:160.5):Zoom?165.5:162.;
                     Angle=(RiggerOrigin+Z(0.,0.,Height)-At).Rotation();
-                    Fov=FMath::RadiansToDegrees(2.*FMath::Atan((Cloth?14.:Zoom?15.:41.)/Arm));
+                    Fov=FMath::RadiansToDegrees(2.*FMath::Atan((Harness?36.:Cloth?14.:Zoom?15.:41.)/Arm));
                 }
             }
         }
     }
+    if(!R.Cab&&!R.Inspecting&&!R.MapOpen)
+    {
+        const bool Indoors=R.Floor>=0;
+        const V Foot=Indoors?R.In:R.Here;
+        const Z Seat=At;
+        for(auto& Job:R.Jobs)if(Job.Active)ThirdPerson::Machine(this,Job.Root,Job.Body);
+        if(ThirdPerson::Camera(this,At,Angle,Fov,Indoors,[&](const FVector& Spot,bool Posts){return R.Allowed(Foot+V(Spot-Seat)*.01,Indoors,Posts);}))return;
+    }
+    else if(ThirdPerson::Showing(this))RiggerView=0;
 #endif
+    // The stride moves only the player's own eye: not the third-person camera, the tram or a study lens.
+    bool Own=!OldView&&!R.Cab&&Fov==ViewHands::WorldFov(Prefs[1]);
+#if !UE_BUILD_SHIPPING
+    Own=Own&&!RiggerView;
+#endif
+    if(Own)
+    {
+        const Z Side=FRotator(0.,R.Look.Yaw,0.).RotateVector(Z(0.,1.,0.));
+        At+=Side*Stride.Right+Z(0.,0.,Stride.Up);
+        // With a gun up, the picture must stay on the line of fire.
+        if(!Bell.Active)
+        {
+            Angle.Pitch+=Stride.Pitch;Angle.Yaw+=Stride.Yaw;Angle.Roll+=Stride.Roll;
+            Fov+=Stride.Fov;
+        }
+    }
     if(R.Cab && R.Floor<0)
     {
         const auto Dir=R.Look.Vector();
@@ -296,9 +381,10 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     auto& R=*Region;
 #if !UE_BUILD_SHIPPING
     if(FParse::Param(FCommandLine::Get(),TEXT("ValveInput")))R.CheckValveKeys(PC);
-    if(FParse::Param(FCommandLine::Get(),TEXT("Rigger")) && Press(EKeys::F6))
+    const bool Trials=!FParse::Param(FCommandLine::Get(),TEXT("NoTestKeys"));
+    if(Trials && FParse::Param(FCommandLine::Get(),TEXT("Rigger")) && Press(EKeys::F6))
         RiggerView=RiggerView==3?0:(RiggerView+1)%3;
-    if(FParse::Param(FCommandLine::Get(),TEXT("Weave")) && Press(EKeys::O))
+    if(Trials && FParse::Param(FCommandLine::Get(),TEXT("Weave")) && Press(EKeys::O))
         RiggerView=RiggerView==3?2:3;
     if(AshVisit() && (R.ExchangeVisit || R.ExchangeProof)){bClean=true;R.ExchangeTour(PC,Dt);return true;}
     if(AshVisit() && R.CastTest){bClean=true;R.CastSurvey();return true;}
@@ -316,6 +402,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     R.ParkedCoach();
     R.TickCopper(Dt);
     R.TickBells(Dt);
+    if((Press(EKeys::V)||Press(EKeys::Gamepad_Special_Left)) && !R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab && R.Floor<0 && R.InspectKind<0 && StartGuns())return true;
     R.FocusStock();
     R.ReviewDockets(Dt);
     if(!R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab)
@@ -350,6 +437,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
             if(R.Guide==4)R.Guide=-1;
             return true;
         }
+        if((Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left)) && WindWinder(StoppedWinder()))return true;
         if(Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left))
             if(auto* D=R.NearCopper()){R.Operate(*D);return true;}
         if((Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Left)) && (R.CallBell() || R.ReadPitch()))return true;
@@ -363,6 +451,10 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         if(FParse::Param(FCommandLine::Get(),TEXT("CabinetFilm"))){bClean=true;R.CabinetFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("TradeFilm"))){bClean=true;R.TradeFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("StreetFilm"))){bClean=true;R.StreetFilm();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("WinderFilm"))){bClean=true;R.WinderFilm();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("WinderLife"))){bClean=true;R.LifeFilm();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("WinderBench"))){bClean=true;R.WinderBench();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("VesperFilm"))){bClean=true;R.VesperFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("HallCheck"))){bClean=true;R.HallCheck();return true;}
         if(!R.MapOpen && !R.HoldLift && !R.Cab && R.Floor<0 && Press(EKeys::U))
         {R.HallView(Closest(R.Here),0);Sound->Cue(TEXT("Lift"));return true;}
@@ -370,7 +462,10 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         if(FParse::Param(FCommandLine::Get(),TEXT("ReedCheck"))){bClean=true;R.ReedCheck();return true;}
         if(!R.MapOpen && !R.HoldLift && !R.Cab && R.Floor<0 && (Press(EKeys::Six)||Press(EKeys::Y)))
         {R.ReedSite(Press(EKeys::Y)?5:4,3.8);Sound->Cue(TEXT("Lift"));return true;}
-        const bool Inspect=!R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab &&
+        // In Oakum's portrait only, keep the close lens on the player. The street
+        // magnifier normally suspends the character by invalidating RiggerGrounded.
+        const bool PlayerLens=RiggerView==3 && FParse::Param(FCommandLine::Get(),TEXT("OakumMotion"));
+        const bool Inspect=!PlayerLens && !R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab &&
             (Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_LeftTrigger));
         if(Inspect!=R.Inspecting && FParse::Param(FCommandLine::Get(),TEXT("AshDetails")))
             UE_LOG(LogTemp,Display,TEXT("TORRID LENS %d"),int(Inspect));
@@ -468,6 +563,15 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         }
     }
 #endif
+    BoroughWalk(PC,Dt);
+    return true;
+}
+// Looking and walking out of doors or in a room. The gun test uses it too.
+void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
+{
+    using namespace VeyMetro;
+    auto& R=*Region;
+    auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.:0.;};
     double MX=0,MY=0;
     if(PC->PlayerInput){MX=PC->PlayerInput->GetRawKeyValue(EKeys::MouseX);MY=PC->PlayerInput->GetRawKeyValue(EKeys::MouseY);}
     float SX=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX),SY=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY);
@@ -475,19 +579,76 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
 #if !UE_BUILD_SHIPPING
     if(R.Inspecting){Scale*=.29;SX*=.29f;SY*=.29f;}
 #endif
+    const double LastYaw=R.Look.Yaw;
     R.Look.Yaw=FRotator::NormalizeAxis(R.Look.Yaw+MX*Scale+Dt*(96*(Held(EKeys::Right)-Held(EKeys::Left))+(FMath::Abs(SX)>.18?121*SX:0)));
     R.Look.Pitch=FMath::Clamp(R.Look.Pitch+(Prefs[2]?-1:1)*MY*Scale+Dt*(73*(Held(EKeys::Up)-Held(EKeys::Down))+(FMath::Abs(SY)>.18?86*SY:0)),FParse::Param(FCommandLine::Get(),TEXT("Rigger"))?-86.:-76.,86.);
     V D(Held(EKeys::W)-Held(EKeys::S),Held(EKeys::D)-Held(EKeys::A));
     V Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY),PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX));
     if(Stick.Size()>.18)D+=Stick;
     D=D.GetClampedToMaxSize(1.).GetRotated(R.Look.Yaw);
-    double Pace=Held(EKeys::LeftShift)||Held(EKeys::Gamepad_RightShoulder)?5.96:2.23;
-    R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
-    int Before=FMath::FloorToInt(R.Walk/1.36);
-    R.Step(R.CamMove*Dt);
-    if(FMath::FloorToInt(R.Walk/1.36)!=Before)Sound->Cue(TEXT("Step"));
+    double Pace=Held(EKeys::LeftShift)||Held(EKeys::Gamepad_RightShoulder)?5.96:1.5;       // metres a second. People run from about 2, so no human walk fits a quicker one
+    static const bool OldSteps=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
+    const int Before=FMath::FloorToInt(R.Paces);const double Begun=R.Walk;
+    bool Walked=false;
+#if !UE_BUILD_SHIPPING
+    if(GPlaySpeedFixed)
+    {
+        Walked=true;
+        R.Look.Yaw=LastYaw;
+        // After the timed part the player glides back to where the route began, where the shelves were full.
+        static bool Kept=false;
+        static V Home;
+        static FRotator HomeLook;
+        if(!Kept){Kept=true;Home=R.Here;HomeLook=R.Look;}
+        if(GPlaySpeedReturn)
+        {
+            const V Rest=Home-R.Here;
+            R.Here+=Rest.GetClampedToMaxSize(5.96*FMath::Min(double(Dt),.1));
+            R.Look=HomeLook;
+        }
+        constexpr double Beat=1./120.;
+        for(const FVector& Keys:GPlaySpeedSteps)
+        {
+            R.Look.Yaw=FRotator::NormalizeAxis(R.Look.Yaw+Beat*96.*Keys.Y);
+            const V Way=V(Keys.X,0.).GetRotated(R.Look.Yaw)*(Keys.Z>0.?5.96:2.23);
+            R.CamMove=FMath::Vector2DInterpTo(R.CamMove,Way,float(Beat),13.f);
+            R.Step(R.CamMove*Beat,false);
+        }
+        GPlaySpeedSteps.Reset();
+        if(R.Floor<0)R.Stream(false);
+        // -PlaySpeedPorter, picture runs only: watch the porter's machine from close by, with a burst of pictures as it loads.
+        // The player still walks the same route, so it loads at the same moment.
+        static const bool Porter=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedShots")) &&
+            FParse::Param(FCommandLine::Get(),TEXT("PlaySpeedPorter"));
+        if(Porter)
+        {
+            const auto& J=R.Jobs[2];
+            R.ReviewFov=0;
+            if(J.Active && J.Root && !GPlaySpeedReturn)
+            {
+                static bool Seen=false;
+                if(!Seen && (J.Drive.Reading || J.Drive.Links.Num())){Seen=true;GPlaySpeedBurst=30;}
+                const Z Spot=J.Root->GetComponentLocation();
+                Z Side=Z(R.Here-J.Position,0.).GetSafeNormal();
+                if(Side.IsNearlyZero())Side=Z(1.,0.,0.);
+                R.ReviewEye=Spot+Side*260.+Z(0.,0.,140.);
+                R.ReviewAim=(Spot+Z(0.,0.,55.)-R.ReviewEye).Rotation();
+                R.ReviewFov=60.f;
+            }
+        }
+    }
+#endif
+    if(!Walked)
+    {
+        R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
+        R.Step(R.CamMove*Dt);
+    }
+    // The eye and the arms count the footsteps, so the sound falls as the foot lands. The old view counts its own: a walk's step grows with
+    // the square root of the pace, .805 m at 1.5 m/s, half the walking clip's stride, and the run keeps its 1.36 m.
+    R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
+    const bool Fell=OldSteps?FMath::FloorToInt(R.Paces)!=Before:ViewHands::Player().Footfall();
+    if(Fell&&!RiggerSteps)Sound->Cue(TEXT("Step"));       // seen from outside, his own boots give the sound
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
-    return true;
 }
 
 void ATideHUD::BoroughHUD()
@@ -700,6 +861,16 @@ void ATideHUD::BoroughHUD()
             P->bPad?TEXT("Left stick   Drive      A   Brake      D-pad up   Park"):TEXT("WASD   Drive      Space   Brake      F   Park")),H-58,20,Chalk);
         return;
     }
+    // Nothing in the middle of a quiet street. A ring comes up where something can be used, and the blade has its own mark.
+    // Not in the test cameras; 4 is the third-person view, which aims like the first.
+    if(!bReading && (P->RiggerView==0 || P->RiggerView==4))
+    {
+        VeySight::FInput Aim;
+        Aim.Calm=!ViewHands::Player().Blade;
+        Aim.Held=Aim.Calm?VeySight::EHeld::None:VeySight::EHeld::Blade;
+        Aim.Use=Prompt.Len()>0 || P->StoppedWinder()>=0 || R.NearCopper() || R.NearBell() || R.NearPitch() || R.InReach()>=0;
+        VeySight::Show(Canvas,PlayerOwner,Unit,Mid,H*.5f,Aim);
+    }
 #if !UE_BUILD_SHIPPING
     if(AshVisit() && R.Floor<0)
     {
@@ -719,7 +890,8 @@ void ATideHUD::BoroughHUD()
     {
         const int K=R.InReach();
         if(R.NoticeTime>0.)Ribbon(R.Notice,H-236,20,Chalk);
-        if(auto* D=R.NearCopper())Ribbon(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),H-181,19,Gold);
+        if(P->StoppedWinder()>=0)Ribbon(P->bPad?TEXT("X    Wind the Dryhand"):TEXT("G    Wind the Dryhand"),H-181,19,Gold);
+        else if(auto* D=R.NearCopper())Ribbon(FString::Printf(TEXT("%s    %s"),P->bPad?TEXT("X"):TEXT("G"),D->Flow?TEXT("Draw water"):TEXT("Check till")),H-181,19,Gold);
         else if(R.NearBell())Ribbon(P->bPad?TEXT("X    Wind the hoopoe"):TEXT("G    Wind the hoopoe"),H-181,19,Gold);
         else if(R.NearPitch() && R.Helper.Num()==2 && R.LooksAt(R.Helper[1],1.9))Ribbon(FString::Printf(TEXT("%s    Brine helper    /    %s valve        %s    Inspect"),
             P->bPad?TEXT("X"):TEXT("G"),R.BrineValve?TEXT("Shut"):TEXT("Open"),P->bPad?TEXT("D-pad right"):TEXT("R")),H-181,19,Gold);
@@ -739,6 +911,7 @@ void ATideHUD::BoroughHUD()
         if(R.Guide>=0 || K>=0)Hint(P->bPad?TEXT("D-pad right    Inspect works"):TEXT("R    Inspect works"),Chalk);
         if((R.Floor<0 || R.Under()) && !R.AtWell())Hint(P->bPad?TEXT("D-pad down    Locate automata"):TEXT("K    Locate automata"),Chalk);
         if(R.NearestCicada())Hint(P->bPad?TEXT("RS    Cicada loupe"):TEXT("T    Cicada loupe"),Gold);
+        if(R.NearestCicada())Hint(P->bPad?TEXT("View    Try the guns"):TEXT("V    Try the guns"),Gold);
     }
     if(P->NotifyTime>0 && P->Notification==TEXT("Call a steam cab from the road"))
         Ribbon(P->Notification,148,21,Gold);

@@ -2,6 +2,29 @@
     bool CutAway=false;
     double Spin=0.,Tilt=0.,Zoom=1.;
     double HoldDetail[4]{};
+    double NextMap[4]{};
+    // The housing's three 4096 maps, one size of one map at a time. Asking for all of them at once probably causes the long render frames after a load.
+    // A map that is complete is held; the next one waits until the one before it has arrived.
+    void StepMaps(FService& J)
+    {
+        const double Now=FPlatformTime::Seconds();
+        if(Now<NextMap[J.Kind] || !J.Body->GetMaterial(0))return;
+        NextMap[J.Kind]=Now+.1;
+        static const bool Clocks=FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed"));
+        TArray<UTexture*> Used;
+        J.Body->GetMaterial(0)->GetUsedTextures(Used);
+        for(auto* Tex:Used)if(auto* Map=Cast<UTexture2D>(Tex))
+        {
+            if(!Map->IsStreamable())continue;
+            if(Map->HasPendingInitOrStreaming())return;
+            if(Map->IsFullyStreamedIn()){Map->SetForceMipLevelsToBeResident(7.f);continue;}
+            const int32 Have=Map->GetNumResidentMips();
+            Map->StreamIn(FMath::Min(Have+1,Map->GetNumMips()),true);
+            if(Clocks)UE_LOG(LogTemp,Display,TEXT("PLAYSPEED map clock %.3f %s has %d of %d"),Now,*Map->GetName(),Have,Map->GetNumMips());
+            return;
+        }
+        NextMap[J.Kind]=Now+2.;
+    }
     FBrick Alcove;
     static double Span(int K)
     {
@@ -19,18 +42,29 @@
         T.Motor(J.Kind,FMath::Min(.25,Dt),J.Work,Motion);
         if(Close && !T.Failed && T.Links.IsEmpty())
         {
-            if(!T.Read(Pawn,J.Body,J.Kind,J.Body->GetMaterial(0)))
+            // A machine the player walks up to comes in over several frames. Its plain body stays until then. -NoSpreadMachine: at once.
+            static const bool Spread=!FParse::Param(FCommandLine::Get(),TEXT("NoSpreadMachine"));
+            bool AtOnce=!Spread || Bench;
+#if !UE_BUILD_SHIPPING
+            AtOnce|=ServiceTest;
+#endif
+            if(!T.Read(Pawn,J.Body,J.Kind,J.Body->GetMaterial(0),AtOnce))
             {
                 T.Release();T.Failed=true;
                 UE_LOG(LogTemp,Error,TEXT("VEY movement read failed %d"),J.Kind);
             }
         }
+        // Begin a little before the machine loads and bring its maps in step by step. -NoStepMachineTextures: all at once when it loads.
+        static const bool Step=!FParse::Param(FCommandLine::Get(),TEXT("NoStepMachineTextures")) && !FParse::Param(FCommandLine::Get(),TEXT("NoMachineTextures"));
+        if(Step && !Bench && (Close || (J.Position-(Floor<0?Here:In)).Size()<24.))StepMaps(J);
         HoldDetail[J.Kind]-=Dt;
         if(Close && T.Links.Num() && (!T.Detailed || HoldDetail[J.Kind]<=0.))
         {
             // Procedural links have no baked UV density. Keep the three housing
             // maps resident when animated, then let the streamer reclaim them.
-            J.Body->PrestreamTextures(12.f,false);
+            // -NoMachineTextures: only to find out whether this request causes the long render frames just after a load.
+            static const bool Keep=!FParse::Param(FCommandLine::Get(),TEXT("NoMachineTextures"));
+            if(Keep && (!Step || Bench))J.Body->PrestreamTextures(12.f,false);
             HoldDetail[J.Kind]=6.;
         }
         T.Pose(Close,Bench && CutAway);

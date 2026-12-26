@@ -1,0 +1,30 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "d2_cutaway",
+   "refs": [
+    "stage3/d1_views.jpg",
+    "stage2b/v4_throat.jpg"
+   ],
+   "prompt": "A technical CUTAWAY drawing of the exact insect in the first attached sheet: strict side view, head to the LEFT, the whole near half of the body cut away along the centre line, large, filling the wide page. Ink and soft watercolour on warm off-white paper, like a great nineteenth-century engine drawing crossed with an anatomical plate. The insides are arranged EXACTLY like a real male cicada's organs, but every organ is a steam part of brass, copper, glass and woven steel braid. Draw these, each clearly readable, each connected:\n\nHEAD: behind the ribbed face, a small round pump chamber with a leather diaphragm, pulled by a fan of six fine short rods that run forward to the ribs of the face. The hollow needle feeds it from below. Eye with iris blades above.\nNECK: the voice box, a short ring of amber horn with two pale folds, facing forward and down through its window; a thin brass windpipe comes to it from behind.\nCHEST, by far the largest contents, two sets of FLIGHT MUSCLES, each a fat spindle of woven steel braid with brass end caps, like a braided hydraulic hose swollen in the middle: one bundle of THREE LONG ones lying lengthwise high under the back, from the front wall to the rear wall of the chest; and in front of the cut, TWO UPRIGHT ones standing from the belly floor to the springy curved back plate. At their crossing on the floor, one small brass slide valve with a thin upright trip rod touching the back plate.\nFRONT OF ABDOMEN: a large EMPTY sound chamber with a thin silvered lining. In it two slim braided muscles rise from one point on the belly keel in a wide V, the near one reaching a ribbed oval brass plate at the side; below, a round mica eardrum behind a hinged belly flap.\nREST OF ABDOMEN: the amber glass tank, two thirds full of water with a few bubbles, steam above it.\nPIPES: along the very top, like an insect's heart, one straight copper steam pipe from the steam space forward to the valve; along the middle, one thin brass feed pipe from the head pump back to the tank, making one neat flat coil where it enters the tank; along the very bottom, like a nerve cord, one thin steel control rod on small guides with a branch at each leg; small side pipes ending in the round vent holes.\n\nCalm, exact, uncluttered, plenty of dark empty space between parts, no part floating, no invented extra machinery. No key, no wind-up spring, no gears, no clock parts. No text, no letters, no numbers, no arrows, no dimension lines, no logo, no border."
+  },
+  {
+   "name": "d3_wingdrive",
+   "refs": [
+    "stage3/d1_views.jpg",
+    "stage3/d2_cutaway.jpg",
+    "stage1b/m2_drumback.jpg"
+   ],
+   "prompt": "Three attached pictures show one brass steam-driven cicada and its insides. Draw its WING DRIVE in exactly THREE drawings in one row on warm off-white paper, ink and soft watercolour, nineteenth-century engine drawing.\n\nLEFT and MIDDLE: the same strict FRONT cross-section through the chest at the wing roots, same size, same outline: an oval brass shell; across its open top a thin springy curved back plate; at each side wall, one fixed hinge pin; on each pin a straight wing lever whose short INNER end lies just UNDER the edge of the back plate, linked to it, and whose outer end carries the wing, cropped. TWO upright spindle muscles of woven steel braid with brass end caps stand side by side from the floor to the underside of the back plate. Between them, end on, three small round ends of the lengthwise muscles. \nIn the LEFT drawing the two upright muscles are SHORT and FAT, swollen with steam; the back plate is pulled DOWN nearly flat; the inner lever ends are LOW and both wings point HIGH.\nIn the MIDDLE drawing the two upright muscles are LONG and THIN, empty; the back plate is bowed UP into a high arch; the inner lever ends are HIGH and both wings slope DOWN.\nRIGHT: a side section of the same chest during the downstroke: three lengthwise braided muscles, short and fat, pull the front and rear walls together so the back plate bows up high between them, a tiny slide valve on the floor with its trip rod to the plate.\n\nPerfect left-right symmetry. Nothing else in the shell. No key, no wind-up spring, no gears, no clock parts. No text, no letters, no numbers, no arrows, no dimension lines, no logo, no border."
+  }
+ ]
+}

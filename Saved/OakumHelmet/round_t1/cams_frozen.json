@@ -1,0 +1,27 @@
+{
+ "yaw0": -90.0,
+ "views": {
+  "0": {
+   "az": -4,
+   "el": 6,
+   "iou": 0.9483
+  },
+  "1": {
+   "az": 116,
+   "el": 0,
+   "iou": 0.9474,
+   "note": "constrained search 95..160 deg (rear three-quarter side); the free search had picked the front three-quarter with the same outline"
+  },
+  "2": {
+   "az": 183,
+   "el": 4,
+   "iou": 0.9767
+  },
+  "3": {
+   "az": 233,
+   "el": 6,
+   "iou": 0.9504
+  }
+ },
+ "frozen": "2026-12-23"
+}

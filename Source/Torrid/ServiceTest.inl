@@ -24,9 +24,10 @@
         }
         for(auto& Pair:Blocks)if(Pair.Value.Storm)
         {
-            int Tri=0;
-            for(auto* Mesh:Pair.Value.Storm->Flock[0].Drive.Piece)Tri+=DetailTriangles(Mesh);
-            UE_LOG(LogTemp,Display,TEXT("VEY detail rig 4 tris %d"),Tri);
+            // The cicada's works are part of its skinned mesh.
+            const auto* Bug=Pair.Value.Storm->Flock[0].Bug;
+            const auto* Data=Bug?Bug->GetSkeletalMeshRenderData():nullptr;
+            UE_LOG(LogTemp,Display,TEXT("VEY detail rig 4 tris %d"),Data && Data->LODRenderData.Num()>1?int(Data->LODRenderData[1].GetTotalFaces()):0);
             break;
         }
     }
@@ -91,7 +92,7 @@
         {
             constexpr int Attendants[]={15,18,6,3};
             if(J.Person!=Attendants[K])return TEXT("attendant identity");
-            const auto Id=FString::Printf(TEXT("Pil%dT"),J.Person);
+            const auto Id=Pawn->WalkerId(J.Person)+TEXT("T");
             auto* Body=Pawn->Shapes.FindRef(Id).Get();
             if(!Body || !Body->IsVisible() || Body->GetComponentTransform().ContainsNaN())return TEXT("missing attendant");
             const Z Desk=Anchor+Z(Floor<0?J.Desk-Shift:J.Desk,0.)*100.;

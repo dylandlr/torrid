@@ -1,0 +1,32 @@
+{
+ "front": {
+  "iou": 0.954,
+  "brass_ref": 20.0,
+  "brass": 7.9,
+  "iou_pass": true,
+  "brass_pass": false
+ },
+ "left": {
+  "iou": 0.941,
+  "brass_ref": 13.4,
+  "brass": 10.2,
+  "iou_pass": true,
+  "brass_pass": true
+ },
+ "back": {
+  "iou": 0.977,
+  "brass_ref": 13.0,
+  "brass": 8.9,
+  "iou_pass": true,
+  "brass_pass": true
+ },
+ "right": {
+  "iou": 0.955,
+  "brass_ref": 12.8,
+  "brass": 6.0,
+  "iou_pass": true,
+  "brass_pass": false
+ },
+ "all_iou_pass": true,
+ "all_brass_pass": false
+}

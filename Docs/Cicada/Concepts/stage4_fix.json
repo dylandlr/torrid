@@ -1,0 +1,20 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "shared": "",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "16:9",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "jobs": [
+  {
+   "name": "r3_fixed",
+   "refs": [
+    "stage4/fix_input.jpg"
+   ],
+   "prompt": "Redraw these two brass parts side by side, one centred in the left half and one centred in the right half, same views, same old brass, same plain flat pale grey background, no cast shadows, wide clear margins, no text, no divider line. LEFT part, the amber horn ring in its brass cradle: REMOVE the shield-shaped emblem and its bracket completely. In its place put one small plain smooth rounded brass plate, like a curved spoon or tongue, with no point, no border and no rivets, hinged on one simple pin at the top of the ring and leaning slightly back so that the open middle of the ring stays fully clear and empty. RIGHT part, the brass thigh: REMOVE all the teeth along the TOP edge so that the top edge is perfectly smooth, and keep the five teeth along the BOTTOM edge only. Keep its eye joint at the left and fork joint at the right."
+  }
+ ]
+}
