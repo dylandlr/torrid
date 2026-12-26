@@ -18,6 +18,8 @@ C = (HUB.x, 0)
 ROCK, ARM, ROD, HEAD = radians(D.START), D.CRANK, 42.0, 4.5      # rocker at rest, its length, the rod's length, height of the crosshead
 MOUTH, SHIELD = 360 / 7, (138, 322)                              # where a charge goes in, and the solid iron round the back and the bottom
 PIVOT, NUT = V((-49, 0, -46)), V((20.5, 0, 10.2))
+DIAL, FACE = V((-66, 6, 25)), V((-.9, .25, .38))
+PAWL, TIP = HUB + V((cos(.907), 0, sin(.907))) * 11.3, HUB + V((cos(1.27), 0, sin(1.27))) * 7.9
 G = dict(grey=False)
 e_ = lambda t: V((cos(t), 0, sin(t)))
 
@@ -48,8 +50,8 @@ def wheel():
             plate(f'Water{i}{y}', [(13.2, -2.1), (21.4, -2.1), (21.4, 2.1), (13.2, 2.1)], .5, 'Water', at=c + f * 7.65, u=d, v=m)
     for y in (1, -1): ring(f'Rim{y}', R - 3.0, 1.5, 'Nickel', c + V((0, y * 8.0, 0)), sq=1.2, seg=120)
     lathe('HubL', [(0, 8.6), (7.6, 8.6), (8.0, 8.0), (8.0, 0)], 'Nickel', at=c, axis=(0, 1, 0), n=64, smooth=35); lathe('HubR', [(0, 8.6), (7.6, 8.6), (8.6, 7.6), (9, 5.6), (10.4, 5.2), (11, 4.4), (11, 0)], 'Brass', at=c, axis=(0, -1, 0), n=64, smooth=35)
-    teeth = []                                                   # one tooth to a spoke: the pawl can only push the wheel one way
-    for i in range(7): a = STEP * (i + .5); teeth += [tuple(9.8 * x for x in (cos(a), sin(a)))] + [tuple(r * x for x in (cos(a + f), sin(a + f))) for f, r in ((.06, 6.6), (.32, 7.2), (.58, 8.4), (.80, 9.5))]
+    teeth = []                                                   # one tooth to a spoke, steep on its lower side: the pawl can only push the wheel upward
+    for i in range(7): a = STEP * (i + .5); teeth += [tuple(r * x for x in (cos(a - f), sin(a - f))) for f, r in ((.80, 9.5), (.58, 8.4), (.32, 7.2), (.06, 6.6), (0, 9.8))]
     plate('Ratchet', teeth, 2.0, 'Polished', at=c + V((0, 9.2, 0)), bevel=.2)
     of('wheel', was)
 
@@ -61,13 +63,13 @@ def drive():
     for t in (292, 236): lathe(f'Clip{t}', [(-2, 2.6), (-2, 3.9), (2, 3.9), (2, 2.6)], 'Brass', at=(HUB.x + 41.5 * cos(radians(t)), 10.6, 41.5 * sin(radians(t))), axis=(-sin(radians(t)), 0, cos(radians(t))), n=32, cap=False, bevel=.3)
     lathe('Cylinder', [(-95.5, 0), (-95.5, 3), (-94.5, 5.2), (-92.6, 6.8), (-91, 7.4), (-90, 7.4), (-89.4, 6.6), (-81.6, 6.6), (-81, 7.4), (-78.4, 7.4), (-77.8, 6.8), (-77.8, 2.0)], 'Brass', at=(0, 11.4, HEAD), n=56, smooth=32)
     lathe('Exhaust', [(0, 2.8), (3.6, 2.4), (4.4, 3.2), (5.2, 3.3), (5.2, 2.2), (3, 1.8)], 'Copper', at=(-88, 14, HEAD + 5.6), axis=(-.4, .4, 1), n=32, cap=False)
-    for z in (HEAD + 5.7, HEAD - 5.7): plate(f'Slide{z}', [(-79, z - 1.1), (-53.4, z - 1.1), (-53.4, z + 1.1), (-79, z + 1.1)], 3.4, 'Nickel', at=(0, 11.4, 0), bevel=.4)
-    plate('SlideFoot', [(-55.4, HEAD - 7), (-52.6, HEAD - 7), (-52.6, HEAD + 7), (-55.4, HEAD + 7)], 2.8, 'Brass', at=(0, 11.4, 0), bevel=.4)
+    for z in (HEAD + 5.7, HEAD - 5.7): plate(f'Slide{z}', [(-79, z - 1.1), (-50.6, z - 1.1), (-50.6, z + 1.1), (-79, z + 1.1)], 2.8, 'Nickel', at=(0, 11.4, 0), bevel=.4)
+    plate('SlideFoot', [(-53.0, HEAD - 7), (-50.4, HEAD - 7), (-50.4, HEAD + 7), (-53.0, HEAD + 7)], 2.8, 'Brass', at=(0, 11.4, 0), bevel=.4)
     was = made(); h = crosshead(0); plate('Crosshead', [(h.x - 4.6, HEAD - 4.3), (h.x + 4.6, HEAD - 4.3), (h.x + 4.6, HEAD + 4.3), (h.x - 4.6, HEAD + 4.3)], 4.2, 'Brass', at=(0, 11.4, 0), bevel=.6)
     lathe('HeadPin', [(11, 2.3), (18.6, 2.3), (19.1, 0)], 'Polished', at=h, axis=(0, 1, 0), n=28); bar('PistonRod', (h.x - 4, 11.4, HEAD), (h.x - 22, 11.4, HEAD), 1.7, 'Polished'); of('piston', was)
     was = made(); cr = ROCK; plate('Rocker', smoothloop([(-5, -4), (4, -4.4), (12, -3.6), (14.6, 0), (12, 3.6), (4, 4.4), (-5, 4), (-6.6, 0)], 5), 2.4, 'Nickel', at=HUB + V((0, 12.4, 0)), u=e_(cr), v=V((-sin(cr), 0, cos(cr))), bevel=.5)
     lathe('RockerBoss', [(10.6, 5.4), (14.4, 5.4), (15.4, 4.4), (15.4, 0)], 'Brass', at=HUB, axis=(0, 1, 0), n=48, smooth=35); lathe('CrankPin', [(12, 2.5), (18.6, 2.5), (19.1, 0)], 'Polished', at=pin(0), axis=(0, 1, 0), n=32)
-    k = STEP * 1.5; p = HUB + e_(k + .10) * 9.6; plate('Pawl', smoothloop([(-1.6, 1.2), (1.6, 1.4), (6.5, -2.6), (5.6, -4.4), (1, -1.4), (-1.8, -1.0)], 4), 2.2, 'Steel', at=p + V((0, 10.0, 0)), u=e_(k + pi / 2 + .5), v=e_(k + pi + .5), bevel=.3); of('rocker', was)
+    d = TIP - PAWL; L = d.length; d /= L; plate('Pawl', [(-1.7, 0), (-1.1, -1.4), (1, -1.5), (L * .6, -1.1), (L, -.8), (L, .7), (L * .6, 1.0), (1, 1.5), (-1.1, 1.4)], 2.4, 'Steel', at=PAWL + V((0, 9.6, 0)), u=d, v=V((-d.z, 0, d.x)), bevel=.2); lathe('PawlPin', [(8.2, 0), (8.2, 1.2), (11.4, 1.2), (11.4, 0)], 'Brass', at=PAWL, axis=(0, 1, 0), n=20); of('pawl', {o for o in made() if o != 'Pawl'}); of('rocker', was | {'Pawl'})
     was = made(); d = (h - pin(0)).normalized(); n = V((-d.z, 0, d.x)); L = ROD; a = pin(0); plate('Rod', [(0, -2.2), (L * .5, -2.9), (L, -2.0), (L, 2.0), (L * .5, 2.9), (0, 2.2)], 2.4, 'Nickel', at=a + V((0, 16.4, 0)), u=d, v=n, bevel=.4)
     plate('RodFlute', [(6.5, -.9), (L * .5, -1.5), (L - 6.5, -.9), (L - 6.5, .9), (L * .5, 1.5), (6.5, .9)], .5, 'Red', at=a + V((0, 17.6, 0)), u=d, v=n)
     for nm, x in (('A', a), ('B', h)): lathe(f'RodEye{nm}', [(14.9, 2.4), (14.9, 4.5), (18.0, 4.5), (18.0, 2.4)], 'Brass', at=x, axis=(0, 1, 0), n=48, cap=False, bevel=.4)
@@ -83,15 +85,15 @@ def frame():
     d = e_(radians(MOUTH)); lathe('LoadingMouth', [(R + 2.6, 6.3), (R + 2.6, 8.4), (R + 7.6, 9.0), (R + 9.2, 10.2), (R + 10.0, 10.0), (R + 10.0, 9.2), (R + 6.4, 6.6), (R + 4, 6.3)], 'Brass', at=HUB, axis=d, n=64, cap=False, smooth=40)
     plate('Throat', [(13, 16), (9, 22), (12, 26), (25, 15), (28, 11), (28, -11), (24, -15), (11, -30), (7, -26), (13, -16)], 14, 'Iron', bevel=1.6, seg=4); lathe('Breech', [(15, 10), (15, 12.6), (24, 12.6), (24.4, 12), (28, 12), (28.4, 12.8), (32, 12.8), (33, 12), (35, 11.8), (35, 9)], 'Brass', n=64, cap=False, smooth=30)
     cut(bpy.data.objects['Throat'], [rod((0, 0, 0), (1, 0, 0), 9.2, 0, 40)], 0)
-    plate('Tang', smoothloop([(-58, 20), (-66, 19), (-78, 15), (-88, 5), (-91, -6), (-85, -14), (-83, -24), (-78, -42), (-68, -56), (-58, -55), (-42, -51), (-32, -44), (-48, -36), (-60, -18), (-63, 0)], 6), 14, 'Iron', bevel=2.4, seg=4, smooth=50)
+    plate('Tang', smoothloop([(-58, 20), (-66, 19), (-78, 15), (-88, 5), (-91, -6), (-85, -14), (-83, -24), (-78, -42), (-68, -56), (-58, -55), (-42, -51), (-32, -44), (-48, -36), (-60, -18), (-63, 0)], 6), 14, 'Iron', bevel=2.4, seg=4, smooth=50); cut(bpy.data.objects['Tang'], [box(-63, -28, -3.8, 3.8, -72, -40)], .3, 2, 50)      # the slot the trigger swings in
     octbarrel(34, 122, 10.9, 9.7); lathe('Muzzle', [(111, 9), (111, 11.3), (114, 11.3), (115, 12), (121, 12), (122.4, 11), (122.4, 6.4), (111, 6.4)], 'Brass', n=80, cap=False, smooth=30)
     lathe('MastFoot', [(-7, 0), (-7, 4.2), (7, 4.2), (7, 0)], 'Brass', at=(104, 0, 12), axis=(0, 1, 0), n=32, bevel=.6)
     for y in (1, -1): tube(f'Mast{y}', [(104, y * 5, 12), (107.6, y * 1.6, 43)], [1.35, .9], 'Nickel', n=14)
     for k, f in enumerate((.3, .52, .72)): bar(f'MastTie{k}', V((104, 5, 12)).lerp(V((107.6, 1.6, 43)), f), V((104, -5, 12)).lerp(V((107.6, -1.6, 43)), f), .7, 'Brass')
     ring('Aim', 3.0, .55, 'Brass', (107.8, 0, 46), (1, 0, 0), 40); lathe('AimBead', [(-1.1, 0), (-.8, .8), (0, 1.1), (.8, .8), (1.1, 0)], 'Porcelain', at=(107.8, 0, 46), n=20); bar('AimPost', (107.8, 0, 43), (107.8, 0, 45.2), .4, 'Nickel')
     plate('RearSight', [(-9, 0), (9, 0), (7, 2), (4.8, 6.4), (1.4, 6.4), (1.4, 3.4), (-1.4, 3.4), (-1.4, 6.4), (-4.8, 6.4), (-7, 2)], 4, 'Blackened', at=(-31, 0, 40.6), u=(0, 1, 0), bevel=.3)
-    gauge((-66, 6, 25), (-.9, .25, .38), .85); bar('GaugePipe', (-64, 5, 21), (-61, 3, 12), 2.6, 'Brass')
-    guard([(-28, -41), (-28, -56), (-34, -72), (-46, -80), (-58, -74), (-67, -56)], 'Iron'); grip('palm', strap='Iron')
+    was = made(); gauge(DIAL, FACE, .85, 0); of('needle', {o for o in made() if o != 'Needle'}); bar('GaugePipe', (-64, 5, 21), (-61, 3, 12), 2.6, 'Brass')
+    guard([(-27, -41), (-25.5, -56), (-31, -75), (-45, -85.5), (-60, -79), (-68, -56)], 'Iron'); grip('palm', strap='Iron')
 
 
 def lock():
@@ -110,18 +112,21 @@ def spare():
     d = e_(radians(MOUTH)); was = made(); lathe('ChargeRivet', [(0, 0), (0, 5.4), (9, 5.4), (10.6, 4.4), (11.6, 2.4), (12, 0)], 'Copper', at=HUB, axis=d, n=40); lathe('ChargeCup', [(-9, 0), (-9, 3.8), (-8, 5.2), (0, 5.4), (2.6, 5.7), (2.6, 5.4)], 'Brass', at=HUB, axis=d, n=40, smooth=40); of('charge', was)
 
 
-def pose(step=0.0, rock=0.0, pull=0.0, spent=(), charge=None, rivet=None):
-    """step: spokes turned, may be a fraction. rock: 0 to 1, the piston's stroke. pull: 0 to 1. charge: mm outside its seat. rivet: mm down the barrel."""
+def pose(step=0.0, rock=0.0, pull=0.0, spent=(), charge=None, rivet=None, needle=-115.0, lift=None, kick=(0.0, 0.0), at=0):
+    """step: spokes turned, may be a fraction. rock: 0 to 1, the piston's stroke. pull: 0 to 1. charge: mm outside its seat. rivet: mm down the barrel, for
+    spoke number at. needle: degrees on the gauge. lift: 1 holds the pawl clear of the ratchet, as it is whenever the piston is home. kick: mm back, degrees up."""
+    lift = (1.0 if rock < .02 else 0.0) if lift is None else lift
     def about(p, a): return Matrix.Translation(p * .001) @ Matrix.Rotation(-a, 4, 'Y') @ Matrix.Translation(-p * .001)
     a = rock * STEP; dh = crosshead(a) - crosshead(0); r0, r1 = crosshead(0) - pin(0), crosshead(a) - pin(a); sw = np.arctan2(r1.z, -r1.x) - np.arctan2(r0.z, -r0.x)
-    M_ = {'wheel': about(HUB, step * STEP), 'rocker': about(HUB, a), 'piston': Matrix.Translation(dh * .001), 'rod': Matrix.Translation((pin(a) - pin(0)) * .001) @ about(pin(0), -sw),
-          'trigger': about(PIVOT, radians(15) * pull), 'bar': Matrix.Translation(V((3.2 * pull * .001, 0, 0))), 'nut': about(NUT, radians(24) * pull), 'charge': Matrix.Translation(e_(radians(MOUTH)) * ((charge if charge is not None else 0) + 21) * .001)}
+    M_ = {'wheel': about(HUB, step * STEP), 'rocker': about(HUB, a), 'pawl': about(HUB, a) @ about(PAWL, -radians(52) * lift), 'needle': Matrix.Translation(DIAL * .001) @ Matrix.Rotation(-radians(needle), 4, FACE.normalized()) @ Matrix.Translation(-DIAL * .001), 'piston': Matrix.Translation(dh * .001), 'rod': Matrix.Translation((pin(a) - pin(0)) * .001) @ about(pin(0), -sw),
+          'trigger': about(PIVOT, -radians(15) * pull), 'bar': Matrix.Translation(V((3.2 * pull * .001, 0, 0))), 'nut': about(NUT, radians(24) * pull), 'charge': Matrix.Translation(e_(radians(MOUTH)) * ((charge if charge is not None else 0) + 21) * .001)}
+    J = Matrix.Translation(V((-kick[0], 0, 0)) * .001) @ about(V((-100, 0, -90)), radians(kick[1]))
     for o in bpy.data.objects:
-        if o.type != 'MESH': continue
-        o.matrix_world = M_.get(o['bone'], Matrix())
+        if o.type != 'MESH' or 'bone' not in o: continue
+        o.matrix_world = J @ M_.get(o['bone'], Matrix())
         i = int(o.name[5]) if o.name[:5] in ('Rivet', 'Water') and o.name[5:6].isdigit() else None
         o.hide_render = (i in spent) or (o['bone'] == 'charge' and charge is None)
-        if o.name == 'Rivet0' and rivet is not None: o.hide_render = False; o.matrix_world = Matrix.Translation(V((rivet, 0, 0)) * .001)
+        if o.name == f'Rivet{at}' and rivet is not None: o.hide_render = False; o.matrix_world = J @ Matrix.Translation(V((rivet, 0, 0)) * .001) @ about(HUB, -at * STEP)
 
 
 def grey():
@@ -139,9 +144,9 @@ def crossings(only=''):
             o.data.calc_loop_triangles(); k = len(co); co += [o.matrix_world @ v.co * 1000 for v in o.data.vertices]; tr += [tuple(k + i for i in t.vertices) for t in o.data.loop_triangles]
         lo, hi = [min(c[k] for c in co) for k in range(3)], [max(c[k] for c in co) for k in range(3)]; return BVHTree.FromPolygons(co, tr), lo, hi
     M_ = [o for o in bpy.data.objects if o.type == 'MESH']; by = lambda *b: [o for o in M_ if o['bone'] in b]; still = by('frame', 'grip'); bad = {}
-    pairs = [('wheel', ['frame', 'grip', 'rocker', 'rod', 'piston', 'bar']), ('rocker', ['frame', 'piston']), ('rod', ['frame', 'grip', 'wheel']), ('piston', ['frame', 'grip', 'wheel']), ('trigger', ['frame', 'grip']), ('nut', ['wheel']), ('charge', ['frame', 'rod', 'rocker'])]
-    fine = {('Pawl', 'Ratchet'), ('PistonRod', 'Cylinder'), ('CrankPin', 'RodEyeA'), ('HeadPin', 'RodEyeB')}
-    runs = [('turn', [dict(step=s, rock=s) for s in np.linspace(0, 1, 22)]), ('return', [dict(step=1, rock=s) for s in np.linspace(1, 0, 8)]), ('trigger', [dict(pull=s) for s in np.linspace(0, 1, 6)]), ('load', [dict(step=1, spent=(0,), charge=c) for c in np.linspace(40, 0, 12)])]
+    pairs = [('wheel', ['frame', 'grip', 'rocker', 'pawl', 'rod', 'piston', 'bar']), ('rocker', ['frame', 'piston']), ('pawl', ['frame', 'rod', 'piston']), ('rod', ['frame', 'grip', 'wheel']), ('piston', ['frame', 'grip', 'wheel']), ('trigger', ['frame', 'grip']), ('nut', ['wheel']), ('charge', ['frame', 'rod', 'rocker'])]
+    fine = {('PawlPin', 'Pawl'), ('PistonRod', 'Cylinder'), ('CrankPin', 'RodEyeA'), ('HeadPin', 'RodEyeB')}
+    runs = [('turn', [dict(step=s, rock=s, lift=0) for s in np.linspace(0, 1, 22)]), ('return', [dict(step=1, rock=s, lift=1) for s in np.linspace(1, 0, 8)]), ('trigger', [dict(pull=s) for s in np.linspace(0, 1, 6)]), ('load', [dict(step=1, spent=(0,), charge=c) for c in np.linspace(40, 0, 12)])]
     pose(); bpy.context.view_layer.update(); fixed = {o.name: tree([o]) for o in still}
     for run, states in runs:
         if only and run != only: continue
@@ -159,8 +164,8 @@ def crossings(only=''):
 
 
 STATES = {'ready': {}, 'fire': dict(pull=1, rivet=118, spent=(0,)), 'turn': dict(step=.5, rock=.5, pull=1, spent=(0,)), 'load': dict(step=1, spent=(0,), charge=17), 'back': dict(step=.35)}
-CAM = {'side': ((-.002, 1.0, -.030), (-.002, 0, -.030), 104), 'right': ((-.002, -1.0, -.030), (-.002, 0, -.030), 104), 'three': ((.34, .60, .16), (-.002, 0, -.028), 78), 'eye': ((-.34, .11, .15), (.01, 0, -.022), 58), 'aim': ((-.34, .0, .0460), (.1078, 0, .0460), 70), 'cycle': ((.16, .62, .15), (-.004, 0, -.012), 92)}
-SHOTS = {**{k: (v, 'cycle') for k, v in STATES.items()}, **{k: ({}, k) for k in ('side', 'right', 'three', 'eye', 'aim')}}
+CAM = {'side': ((-.002, 1.0, -.030), (-.002, 0, -.030), 104), 'right': ((-.002, -1.0, -.030), (-.002, 0, -.030), 104), 'three': ((.34, .60, .16), (-.002, 0, -.028), 78), 'eye': ((-.34, .11, .15), (.01, 0, -.022), 58), 'aim': ((-.34, .0, .0460), (.1078, 0, .0460), 70), 'film': ((.18, .66, .15), (.018, 0, -.020), 66), 'gear': ((-.02, .3, .02), (-.02, 0, .002), 200), 'cycle': ((.16, .62, .15), (-.004, 0, -.012), 92)}
+SHOTS = {**{k: (v, 'cycle') for k, v in STATES.items()}, **{k: ({}, k) for k in ('gear', 'side', 'right', 'three', 'eye', 'aim')}}
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--shots', default='ready,side,eye'); p.add_argument('--samples', type=int, default=12); p.add_argument('--scale', type=float, default=.5); p.add_argument('--grey', action='store_true'); p.add_argument('--check', default='', help='turn, return, trigger or load'); a = p.parse_args(); os.makedirs(a.out, exist_ok=True)

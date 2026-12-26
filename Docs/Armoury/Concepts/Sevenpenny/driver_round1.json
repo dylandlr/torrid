@@ -1,0 +1,45 @@
+{
+ "about": "The Driver, first round of finishes. Cap $5 for the whole gun, on its own ledger; run with Tools/armoury/paint.py --cap 5. Pictures only decide the finish: the shape is the model in Tools/armoury/driver.py.",
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "png",
+  "num_images": 1
+ },
+ "shared": "World: an original first-person game set in Vey, a vast arid steam city where water is rationed by the cup and boilermakers are the most important trade. This is Oakum's own revolver. It works by steam and by nothing else.\n\nThe two pictures show one working model from both sides. It is mechanically finished and every part has a job, so keep all of it exactly: the camera and scale of the first picture, the outline, and the number and place of the parts. An upright wheel like a locomotive's driving wheel, with exactly SEVEN copper spokes; each spoke is one sealed chamber with a small oval window over water. A brass funnel at the upper front of the wheel, where a charge is dropped in. A copper pipe from a band on the barrel, under the wheel, to a small brass cylinder at the back. A connecting rod with a red flute from that cylinder to a crank on the wheel's hub. A black iron cradle round the back and the bottom of the wheel. An eight-sided bright barrel with a brass muzzle ring. A thin ladder-like front sight. A small gauge beside the notched rear sight. An open trigger guard, a curved bone grip, a brass butt cap and a lanyard ring.\n\nChange only the finish: turn the plain model into a believable, beautiful game weapon, the best in its class. Show how each part was made: cast iron with a fine sand grain and filed edges, turned brass with faint tool rings, copper raised by hammer with brazed seams, drawn tube, scraped steel slides, hand-cut bone with pores and brown cracks. Tight joints, real slotted screws, small chamfers that catch the light. Thin restrained Art Deco engraving of rising steam in stepped fans, cut by hand and half worn away, on the iron cradle and the barrel flats only.\n\nNever add: extra barrels, extra spokes, a normal cylinder, a hammer, loose gears, clock faces, tanks, glowing parts, atomic or radiation signs, wings, skulls, letters or numbers other than the gauge's ticks. No fire and no smoke. One gun, whole in the picture, on a plain dark grey studio ground with soft light from the upper left.",
+ "jobs": [
+  {
+   "name": "driver_trade",
+   "prompt": "Finish: an honest working tool, ten years carried. Black iron worn to grey steel where the holster rubs the cradle edges and the muzzle ring. Brass brown in the hollows and bright only where the thumb rolls the wheel and the fingers reach the funnel. Copper spokes dull red-brown, rainbow heat colours at the hub end. White lime crust, very thin, at the pipe joints.",
+   "refs": [
+    "driver_three.png",
+    "driver_right.png"
+   ]
+  },
+  {
+   "name": "driver_steam",
+   "prompt": "Finish: shaped by steam. The copper near the hub shows straw, violet and blue heat bands; pipe and cylinder carry thin green and white water stains that run downward from each joint; the iron is oil-black and slightly wet-looking; brass is deep and warm. The seven windows have thick, slightly wavy glass with a clear line where the water stands.",
+   "refs": [
+    "driver_three.png",
+    "driver_right.png"
+   ]
+  },
+  {
+   "name": "driver_fine",
+   "prompt": "Finish: the best piece of a proud maker, well kept and well used. Bright nickel rims and barrel with fine brushed lines, dark blue-black iron, rich yellow brass, red copper. The engraving is at its clearest. Wear is small and exact: rubbed corners, hairline scratches along the barrel from the holster, a darker hand stain on the bone.",
+   "refs": [
+    "driver_three.png",
+    "driver_right.png"
+   ]
+  },
+  {
+   "name": "driver_dust",
+   "prompt": "Finish: a desert city’s gun. Pale ochre dust packed in the corners of the cradle, the rivets and the engraving; metal scoured to satin on the forward faces; brass gone brown; bone yellowed and cracked by dry heat with a repaired split held by two copper pins; a dark leather wrap where the little finger rests.",
+   "refs": [
+    "driver_three.png",
+    "driver_right.png"
+   ]
+  }
+ ]
+}

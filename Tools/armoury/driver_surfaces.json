@@ -1,0 +1,26 @@
+{
+ "about": "Metals and bone for the Driver, for fal PATINA (colour, normal, roughness, height, metalness). Run with the same ledger and cap as the pictures.",
+ "every": "Seamless texture photographed straight on in flat even light, filling the whole frame, the same density of detail everywhere, no objects, no edges, no text.",
+ "surfaces": [
+  {
+   "id": "Copper",
+   "prompt": "Macro of old hammered copper boiler plate, 6 cm wide: small overlapping planishing marks, fine scratches in all directions, red-brown oxide skin with brighter rubbed tops, a little dark tarnish in the hollows"
+  },
+  {
+   "id": "Brass",
+   "prompt": "Macro of old turned yellow brass, 6 cm wide: faint regular lathe lines, brown patina broken up by rubbed bright patches, tiny dents and random hairline scratches"
+  },
+  {
+   "id": "Iron",
+   "prompt": "Macro of black sand-cast iron, 6 cm wide: fine casting grain, file marks, thin worn oil-black finish going grey on the high points, small pits with brown rust"
+  },
+  {
+   "id": "Nickel",
+   "prompt": "Macro of worn nickel plated steel, 6 cm wide: long brushed lines, a web of hairline scratches, small spots where the plating has gone and dark steel shows, faint yellowing"
+  },
+  {
+   "id": "Bone",
+   "prompt": "Macro of old polished bone, 6 cm wide: cream and honey colour, short dark brown pores all in one direction, fine age cracks filled with brown grime, soft sheen"
+  }
+ ]
+}
