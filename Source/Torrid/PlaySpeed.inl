@@ -63,8 +63,9 @@ namespace PlaySpeed
             const auto* Asset=Part->GetSkinnedAsset();
             if(!Asset||!Part->IsVisible()||!Part->WasRecentlyRendered(.5f))continue;
             const FString Path=Asset->GetPathName();
-            if(Path.StartsWith(TEXT("/OakumClockHelmet/")))++Helmet;
-            else if(Path.StartsWith(TEXT("/Game/Workshop/Player/")))++Body;
+            // The helmet's plugin also holds his hands and his cloth coat, which are parts of the body.
+            if(Path.StartsWith(TEXT("/OakumClockHelmet/SK_Helmet")))++Helmet;
+            else if(Path.StartsWith(TEXT("/OakumClockHelmet/"))||Path.StartsWith(TEXT("/Game/Workshop/Player/")))++Body;
         }
         static const bool Outfit=FParse::Param(FCommandLine::Get(),TEXT("Rigger"));
         static const bool Hat=FParse::Param(FCommandLine::Get(),TEXT("ClockHelmet"));
