@@ -16,7 +16,7 @@ namespace SteamShot
         double Damage;                     // at the muzzle's energy
         double Fluid;                      // kg of green medium inside, 0 for a solid ball
         double Density,Tension,Viscosity;  // of that medium
-        V Muzzle;                          // cm from the gun's origin: X right, Y ahead, Z up
+        V Muzzle;                          // cm from the gun's origin on the model as it was made, before FGun::Size: X right, Y ahead, Z up
         double Area()const{return Pi*Bore*Bore/4;}
         double Energy(double Is)const{return .5*Mass*Is*Is;}
     };
@@ -90,7 +90,7 @@ namespace SteamShot
         return S.Age-(S.Path-Range)/Size(S.Way);
     }
     // Where the muzzle is while aiming, in cm from the eye: X right, Y ahead, Z up.
-    inline V Muzzle(int Slot){return SteamGun::Gun(SteamGun::Kit(Slot),0,{}).At(Load(Slot).Muzzle);}
+    inline V Muzzle(int Slot){return SteamGun::Gun(SteamGun::Kit(Slot),0,{}).At(Load(Slot).Muzzle*SteamGun::Kit(Slot).Size);}
     // Seconds a shot is followed before it is dropped, about 200 m.
     constexpr double Life=2;
     // Finds what stands in a shot's way. Ray(A,B,At,Face) gives the first scenery between two points in metres. Chords of

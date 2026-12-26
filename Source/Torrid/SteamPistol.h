@@ -69,6 +69,7 @@ namespace SteamGun
     struct FGun
     {
         int Shots;
+        double Size;            // the gun is drawn this many times as large as it was modelled. The hands are not: grip.py fits them to the larger gun, so refit when it changes
         double Interval;        // s between shots
         double ClipSeconds;     // length of the reload clip; the left hand needs Reach to get to the gun first
         double Reach,ClickSeconds,FireLead;
@@ -88,13 +89,13 @@ namespace SteamGun
         bool Dry(double Load)const{return Load>LoadSeconds()+.001;}
     };
     // Six ampoules. Solver: frame kick 12.7 mm.
-    static const FGun BlackLacquer{6,.215,1.9,.25,.22,.05,1.27,15.,11,.72,{0,-5,-7},
-        {{8.2,30.5,-8.6},1,2.2,5},{{4.0,35.0,-3.0},20,38,14},145,80,1.58,1.9,.13,1.46,1.8,1.4,
+    static const FGun BlackLacquer{6,1.10,.215,1.9,.25,.22,.05,1.27,15.,11,.72,{0,-5.5,-7.7},
+        {{8.2,30.5,-8.6},1,2.2,5},{{4.0,35.0,-3.0},20,38,14},145,80,1.58,1.9,.13,1.46,1.8,1.54,
         {Lacquer::GripHand,Lacquer::GripFingers},{Lacquer::PressHand,Lacquer::PressFingers},{Lacquer::PinchHand,Lacquer::PinchFingers},{-9,-7,-24},{},nullptr};
     // Twenty capsules, five barrels. Solver: kick 3.9 mm, and the wheel takes 44 of every 100 parts of the climb.
-    static const FGun Rotary{20,.17,2.3,.25,.22,.034,.39,3.2,9,.85,{0,-16,-10},
+    static const FGun Rotary{20,1.10,.17,2.3,.25,.22,.034,.39,3.2,9,.85,{0,-17.6,-11},
         {{10,46.5,-7.2},2.5,8,3},{{9.0,47.0,-7.0},5,20,6},105,100,1.9,2.25,.04,1.86,2.15,0,
-        {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers},{-14,-7,-20},{-8,-2,1},Capstan::OpenFingers};
+        {Capstan::GripHand,Capstan::GripFingers},{Capstan::PressHand,Capstan::PressFingers},{Capstan::PinchHand,Capstan::PinchFingers},{-14,1,-20},{-8,6,1},Capstan::OpenFingers};
     constexpr int RotarySlot=4; // Bell.Weapon: 0 is the Black Lacquer, 1 to 3 are the older pieces
     inline const FGun& Kit(int Weapon){return Weapon==RotarySlot?Rotary:BlackLacquer;}
     inline bool Loads(int Weapon){return Weapon==0 || Weapon==RotarySlot;}

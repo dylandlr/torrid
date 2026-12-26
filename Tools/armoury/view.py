@@ -9,7 +9,7 @@ This is the reference for Source/Torrid/SteamPistol.cpp, which does the same sum
 import argparse, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from grip import Hand, POP, opened, turn
+from grip import Hand, POP, SIZE, opened, turn
 import grip
 
 HOLD = dict(at=(8.2, 30.5, -8.6), pitch=1.0, yaw=2.2, roll=5.0)           # chamber place and attitude in the eye's frame. dyl marked this angle as correct on 23 Dec 2026: do not turn it
@@ -18,7 +18,7 @@ ROTARY = dict(at=(10.0, 46.5, -7.2), pitch=2.5, yaw=8.0, roll=3.0), dict(at=(9.0
 
 
 # How the left hand comes to the Capstan's hopper: up from below, then in from the left with the fingers open. SteamGun::Rotary has the same.
-FROM, SIDE, OPENINGS = np.array((-14.0, -7, -20)), np.array((-8.0, -2, 1)), 3
+FROM, SIDE, OPENINGS = np.array((-14.0, 1, -20)), np.array((-8.0, 6, 1)), 3
 
 
 def ease(t, a, b): k = min(1, max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k)
@@ -136,7 +136,7 @@ def stills(folder, gunfile, handfile, out, samples, names, item='lacquer'):
     for o in dst.objects:
         sc.collection.objects.link(o)
         if o.type == 'ARMATURE': body = o; o.parent = gun
-    turned = np.array(((0, -100, 0, 0), (100, 0, 0, 0), (0, 0, 100, 0), (0, 0, 0, 1.0)))
+    turned = np.array(((0, -100, 0, 0), (100, 0, 0, 0), (0, 0, 100, 0), (0, 0, 0, 1.0))); turned[:3] *= SIZE[item]
     for o in bpy.data.objects:
         o.hide_render = False
         for c in o.constraints: c.mute = True

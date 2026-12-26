@@ -331,6 +331,8 @@ namespace SteamPistol
             if(Worn)for(auto* C:Pieces)Sleeve(Full?Fitted(C):C->GetSkeletalMeshAsset(),C);
             else Sleeve(Full?Fitted(nullptr):Load(TEXT("Game/Workshop/Tessera"),TEXT("Tessera")),nullptr);
         }
+        // From the mesh to the gun as it is held: X ahead, and at its size.
+        FTransform Sized(const FQuat& Turn)const{return FTransform(Turn,FVector::ZeroVector,FVector(Kit.Size));}
         void DropArms()
         {
             for(auto& C:Sleeves)if(C.IsValid())C->DestroyComponent();
@@ -456,22 +458,23 @@ namespace SteamPistol
             auto* C=Gun.Get();
             FTransform World=Held*FTransform(Angle,At);
             if(C->IsUsingAbsoluteLocation()!=Outside){C->SetAbsolute(Outside,Outside,false);C->SetCastShadow(Outside);}
-            if(!Outside)C->SetRelativeTransform(FTransform(GunFix)*Held);
-            // How far the clip has carried the ampoule rail from its seat, in the gun's own frame.
+            if(!Outside)C->SetRelativeTransform(Sized(GunFix)*Held);
+            // How far the clip has carried the ampoule rail from its seat, in the gun's own frame and at its size in the hand.
             const FTransform Fix(GunFix);
-            const FTransform Rail=Fix.Inverse()*GunBind[ClipBone].Inverse()*C->GetSocketTransform(Kind.Carried,RTS_Component)*Fix;
+            FTransform Rail=Fix.Inverse()*GunBind[ClipBone].Inverse()*C->GetSocketTransform(Kind.Carried,RTS_Component)*Fix;
+            Rail.ScaleTranslation(Kit.Size); // component space is the model's own size
             if(Outside)
             {
                 ThirdPerson::FDrawn Now;
                 Now.Held.Weapon=Kind.Slot;Now.Held.Load=Load;Now.Held.Raise=Raise;Now.Held.Worn=Worn;Now.Held.Press=Press;
                 Now.Held.Kick=Kick;Now.Held.Rail=Flip(Rail);
-                Now.Fired=Fired;Now.Part=C;Now.Fix=GunFix;
+                Now.Fired=Fired;Now.Part=C;Now.Fix=Sized(GunFix);
                 ThirdPerson::Carry(P,Now,World);
-                C->SetWorldTransform(FTransform(GunFix)*World);
+                C->SetWorldTransform(Sized(GunFix)*World);
             }
             else Pose(Grip,Flip(Rail),Press,Load);
             Follow(Dt);
-            Muzzle=World.TransformPosition(Kind.Muzzle);
+            Muzzle=World.TransformPosition(Kind.Muzzle*Kit.Size);
             if(P->Physics && Steam>=0)
             {
                 TideRig::FDrive Drive;Drive.Work=Clouds?0:.6; // steady below the relief valve, see Config/TidePhysics.json
