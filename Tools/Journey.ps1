@@ -19,9 +19,17 @@ function Invoke-TorridScenario([string]$Scenario,[string]$UserFolder){
         throw "Failed $Scenario. See $log"
     }
 }
+# A first launch with no file must open on the street.
+$new=(New-Item -ItemType Directory -Path "$root\Saved\$suite-Streets").FullName
+Invoke-TorridScenario Streets $new
+if(!(Test-Path "$new\Saved\SaveGames\Torrid_LastRain.sav")){throw 'The new story was not saved'}
 Invoke-TorridScenario Start $qa
 $slot="$qa\Saved\SaveGames\Torrid_LastRain2.sav"
 if(!(Test-Path $slot) -or (Test-Path "$qa\Saved\SaveGames\Torrid_LastRain.sav")){throw 'Wrong profile'}
+# A file saved in the auction hall must open on the street too and lose nothing. Run it on a copy.
+$kept=(New-Item -ItemType Directory -Path "$root\Saved\$suite-Kept").FullName
+Copy-Item -LiteralPath "$qa\Saved" -Destination $kept -Recurse
+Invoke-TorridScenario StreetsKept $kept
 Invoke-TorridScenario Finish $qa
 if(!(Test-Path "$qa\Saved\SaveGames\Torrid_Collection.sav")){throw 'Missing ending archive'}
 # Simulate an obsolete property on a separate COPY of the synthetic save.

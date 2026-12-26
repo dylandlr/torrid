@@ -50,6 +50,7 @@ extern bool GPlaySpeedReturn;
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "UnrealClient.h"
+#include "Misc/PackageName.h"
 #include "ContentStreaming.h"
 
 namespace VeyMetro
@@ -1136,6 +1137,7 @@ struct FRun
 #include "CastRun.inl"
 #include "ExchangeRun.inl"
 #include "BoroughCameraTest.inl"
+#include "WardenStreet.inl"
 #include "VesperFilm.inl"
 #endif
     void ClearRoom()
@@ -1158,6 +1160,9 @@ struct FRun
     }
     void Reset()
     {
+#if !UE_BUILD_SHIPPING
+        ClearWarden();
+#endif
         ClearCoach();
         ClearRoom();
         Pawn->Sound->StormCall(nullptr);
@@ -1182,6 +1187,9 @@ struct FRun
     bool Allowed(V Q,bool Indoors,bool Posts=true)const
     {
         if(!Indoors && !Cab && CoachBlocks(Q))return false;
+#if !UE_BUILD_SHIPPING
+        if(!Indoors && WardenBlocks(Q))return false;
+#endif
         if(Indoors)
         {
             if(!Room.Bounds.IsInside(Q))return false;
