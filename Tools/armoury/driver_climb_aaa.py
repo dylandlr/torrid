@@ -13,7 +13,7 @@ import driver_care as C, driver_form as R, driver_finish as F, starling as T, su
 from driver_care import *
 from surfaces import ramp, noise, mix, bump, g
 
-A = dict(world='studio', power=.85, spin=122, key=1.0, clean=1, barrel='blued', engrave='deco', geo=2048)
+A = dict(world='studio', power=.85, spin=122, key=1.0, clean=1, barrel='blued', engrave='deco', geo=2048, link=0, rim=17)
 Q = lambda nt, a, b: M(nt, 'MULTIPLY', a, b)
 
 
@@ -97,6 +97,18 @@ def rubbed(nt, b):
     for sc, st, tone, most in ((2600, .035, (.130, .122, .125), .6), (5200, .030, (.29, .28, .27), .75)): n = noise(nt, sc, 4, .6, (st, 1, 1)).outputs[0]; q = Q(nt, smooth(nt, M(nt, 'ADD', k, Q(nt, M(nt, 'SUBTRACT', n, .5), 1.5)), .52 if sc < 3000 else .60, .60 if sc < 3000 else .66), high); over(nt, b, Q(nt, q, most), tone, .30, 1.0)
 
 
+def palmed(nt, b):
+    """The back of the frame, all the player sees of it: the blue there went to a dull plum brown years ago, sweat-stained and matt, thinned to grey only where the web of the hand rides."""
+    x, y, z = place(nt); soft = Q(nt, M(nt, 'SUBTRACT', noise(nt, 85, 8, .66).outputs[0], .5), 14.0); v = smooth(nt, M(nt, 'ADD', x, soft), -60.0, -74.0); over(nt, b, Q(nt, v, .72), (.058, .043, .040), .47)
+    bloom = Q(nt, v, torn(nt, noise(nt, 150, 6).outputs[0], .52, 700, .25, .05)); over(nt, b, Q(nt, bloom, .6), (.034, .023, .018), .66); web = Q(nt, near(nt, [(-92, -36, 15), (-104, -52, 13)]), smooth(nt, noise(nt, 520, 10, .74).outputs[0], .50, .62)); over(nt, b, Q(nt, web, .6), (.170, .155, .142), .36)
+
+
+def thumbed(nt, b):
+    """Hammer: dark at the nose from powder and oil, polished by the thumb on top of the spur and nowhere else."""
+    x, y, z = place(nt); n = M(nt, 'SUBTRACT', noise(nt, 170, 7, .65).outputs[0], .5); s = smooth(nt, M(nt, 'ADD', near(nt, [(-66, 8, 15)]), Q(nt, n, .7)), .15, .60); over(nt, b, Q(nt, s, .85), (.020, .017, .015), .72, .3)
+    p = Q(nt, near(nt, [(-97, 1, 10)]), smooth(nt, noise(nt, 600, 10, .74).outputs[0], .42, .58)); over(nt, b, Q(nt, p, .85), (.36, .345, .325), .27)
+
+
 def greasy(nt, b, amount=.05):
     """Finger marks: only in the shine."""
     s = b.inputs['Roughness']; w = nt.nodes.new('ShaderNodeTexWave'); w.inputs['Scale'].default_value = 900; w.inputs['Distortion'].default_value = 9; w.inputs['Detail'].default_value = 1; w.inputs['Detail Scale'].default_value = .12; c = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(c.outputs['Object'], w.inputs[0]); m = Q(nt, smooth(nt, noise(nt, 95, 2).outputs[0], .58, .64), amount)
@@ -106,7 +118,7 @@ def greasy(nt, b, amount=.05):
 # ---------------------------------------------------------------- finishes
 
 HOLSTER = [(112, 6, 46), (112, -10, 40)]             # muzzle and its underside
-WEARS = (('Slide', 'Blackened'), ('Arm', 'Steel'), ('Weight', 'Blackened'), ('RodFlute', 'Steel'), ('Whip', 'Cord'), ('Crosshead', 'Steel'))        # one bright chain: brass cylinder, steel rod, steel wheel; everything round it dark
+WEARS = (('Hammer', 'HammerSteel'), ('Thumb', 'HammerSteel'), ('LatchLever', 'HammerSteel'), ('LockCover', 'HammerSteel'), ('LockRib', 'Blackened'), ('ReturnCrank', 'Steel'), ('Slide', 'Blackened'), ('Arm', 'Steel'), ('Weight', 'Blackened'), ('RodFlute', 'Steel'), ('Whip', 'Cord'), ('Crosshead', 'Steel'))        # one bright chain: brass cylinder, steel rod, steel wheel; everything round it dark
 HANDS = [(-34, -76, 17), (-101, -58, 15), (-117, -98, 24), (4, -46, 11), (-70, 8, 9), (-78, -26, 9)]
 WET = [(-19, -52, 17), (-52, -20, 15), (-6, -30, 16), (-14, 8, 14), (-88, -46, 12), (40, -12, 18)]
 
@@ -124,11 +136,12 @@ def finishes():
         while len(e) < 4: e.new(.5)
         for q, (p, c) in zip(e, ((.15, (.030, .036, .055)), (.38, (.060, .040, .070)), (.58, (.090, .052, .038)), (.80, (.130, .095, .060)))): q.position = p; q.color = (*c, 1)
         nt.links.new(v, n.inputs[0]); over(nt, b, Q(nt, smooth(nt, v, .10, .45), .8), n.outputs[0])
-    new('Iron', blue(), tempered, matted, gap_soot, lambda nt, b: handled_through(nt, b, HANDS), lambda nt, b: scratches(nt, b, amount=.35, dense=.70), lambda nt, b: worn_edges(nt, b, bare, .0009, .20, .22), lambda nt, b: corroded(nt, b, WET), dirt, greasy)
+    new('Iron', blue(rough=(.31, .50)), tempered, palmed, matted, gap_soot, lambda nt, b: handled_through(nt, b, HANDS), lambda nt, b: scratches(nt, b, amount=.35, dense=.70), lambda nt, b: worn_edges(nt, b, bare, .0009, .20, .22), lambda nt, b: corroded(nt, b, WET), dirt, greasy)
     if A['barrel'] == 'blued': new('BarrelSteel', blue((.088, .102, .132), (.27, .38), (.05, 1.7, 1.7)), ribbed, dressed, gap_soot, lambda nt, b: rubbed(nt, b), lambda nt, b: scratches(nt, b, amount=.35, dense=.70), lambda nt, b: worn_edges(nt, b, bare, .0009, .045, .10), lambda nt, b: corroded(nt, b, WET), dirt)
     else: new('BarrelSteel', lambda nt, b: ground(nt, b, (.20, .195, .185), .22, (.24, .44), (.03, 1, 1)), lambda nt, b: scratches(nt, b), lambda nt, b: worn_edges(nt, b, (.55, .53, .50)), lambda nt, b: corroded(nt, b, WET), dirt, greasy)
     for n in ('Steel', 'Nickel'): new(n, lambda nt, b: ground(nt, b, (.235, .225, .210), .12, (.30, .48), (.2, 1, 1)), lambda nt, b: scratches(nt, b, (.62, .60, .57)), lambda nt, b: worn_edges(nt, b, (.58, .56, .53)), lambda nt, b: corroded(nt, b, WET, .70), dirt, greasy)
     new('Blackened', blue((.028, .030, .036), (.30, .48)), lambda nt, b: worn_edges(nt, b, bare, .0007), dirt)
+    new('HammerSteel', lambda nt, b: ground(nt, b, (.088, .080, .074), .14, (.34, .52), (.2, 1, 1), .16), thumbed, lambda nt, b: scratches(nt, b, (.42, .40, .38), .6), lambda nt, b: worn_edges(nt, b, (.40, .385, .36), .0009, .16, .24), lambda nt, b: corroded(nt, b, [(-74, -14, 14)], .60), lambda nt, b: dirt(nt, b, at=.30), greasy)
     new('Dusk', blue((.030, .038, .062), (.20, .36)), lambda nt, b: worn_edges(nt, b, bare, .0006, .08), dirt)
     brass = lambda nt, b: ground(nt, b, (.225, .135, .046), .16, (.30, .50)); lit = (.62, .42, .17)
     def soot(nt, b): x, y, z = place(nt); r = M(nt, 'SQRT', M(nt, 'ADD', Q(nt, y, y), Q(nt, z, z))); over(nt, b, Q(nt, Q(nt, smooth(nt, x, 103.0, 109.5), smooth(nt, M(nt, 'ADD', r, Q(nt, noise(nt, 160, 6).outputs[0], 5.0)), 15.5, 10.5)), .85), (.018, .015, .013), .8, .2)
@@ -217,7 +230,7 @@ def studio(samples, size):
     nt = sc.world.node_tree; bg = nt.nodes['Background']; out = nt.nodes['World Output']; t = nt.nodes.new('ShaderNodeTexEnvironment'); t.image = bpy.data.images.load(os.path.join(bpy.utils.resource_path('LOCAL') or bpy.utils.resource_path('SYSTEM'), 'datafiles/studiolights/world', A['world'] + '.exr'))
     c = nt.nodes.new('ShaderNodeTexCoord'); m = nt.nodes.new('ShaderNodeMapping'); m.inputs['Rotation'].default_value = (0, 0, radians(A['spin'])); nt.links.new(c.outputs['Generated'], m.inputs[0]); nt.links.new(m.outputs[0], t.inputs[0]); e = nt.nodes.new('ShaderNodeBackground'); e.inputs[1].default_value = A['power']; nt.links.new(t.outputs[0], e.inputs[0])
     lp = nt.nodes.new('ShaderNodeLightPath'); x = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(lp.outputs['Is Camera Ray'], x.inputs[0]); nt.links.new(e.outputs[0], x.inputs[1]); nt.links.new(bg.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], out.inputs[0]); bg.inputs[0].default_value = (.045, .050, .058, 1)
-    for loc, power, sx, sy, col in (((.25, .45, .75), 17, .45, .22, (1, .93, .84)), ((-.55, -.25, .45), 17, .10, .7, (.78, .88, 1)), ((.55, .50, -.30), 3.0, .5, .35, (.75, .86, 1)), ((-.55, .40, .12), 3.0, .12, .6, (1, .90, .78)), ((.10, 1.0, .22), 3.2, .9, .6, (.80, .89, 1)), ((.10, -1.0, .22), 3.2, .9, .6, (.80, .89, 1))):
+    for loc, power, sx, sy, col in (((.25, .45, .75), 17, .45, .22, (1, .93, .84)), ((-.55, -.25, .45), A['rim'], .10, .7, (.78, .88, 1)), ((.55, .50, -.30), 3.0, .5, .35, (.75, .86, 1)), ((-.55, .40, .12), 3.0, .12, .6, (1, .90, .78)), ((.10, 1.0, .22), 3.2, .9, .6, (.80, .89, 1)), ((.10, -1.0, .22), 3.2, .9, .6, (.80, .89, 1))):
         l = bpy.data.lights.new('L', 'AREA'); l.energy = power * A['key']; l.shape = 'RECTANGLE'; l.size, l.size_y, l.color = sx, sy, col; o = bpy.data.objects.new('L', l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector((-.01, 0, -.04)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 
 
@@ -249,8 +262,10 @@ def make():
         if not os.path.exists(p): do(); [i.pack() for i in bpy.data.images if i.name.startswith('driver_')]; q = p[:-6] + f'_{os.getpid()}.blend'; bpy.ops.wm.save_as_mainfile(filepath=q); os.replace(q, p)
         return p
     k1 = read('driver_form.py', 'driver_care.py') + json.dumps([d['shape'], d['care']]).encode(); first = keep('shape', k1, lambda: build(d['care']))
-    def more(): import driver_aaa_parts as X; bpy.ops.wm.open_mainfile(filepath=first); X.add(); X.unwrap(); X.geometry_maps(A['geo'])
-    kept = keep('full', k1 + read('driver_aaa_parts.py') + str(A['geo']).encode(), more)
+    LINK = None
+    if A['link']: import driver_link as LINK; LINK.use()
+    def more(): import driver_aaa_parts as X; bpy.ops.wm.open_mainfile(filepath=first); X.add(); LINK and LINK.add(); X.unwrap(); X.geometry_maps(A['geo'])
+    kept = keep('full', k1 + read('driver_aaa_parts.py') + (read('driver_link.py') if A['link'] else b'') + str(A['geo']).encode(), more)
     bpy.ops.wm.open_mainfile(filepath=kept); [o.__setitem__('bone', 'top') for o in bpy.data.objects if o.name.startswith(('Crown', 'MuzzleLine', 'Bead', 'LugScrew', 'Proof'))]; C.CARE.update(d['care']); want = {o.name: [m.name if m else None for m in o.data.materials] for o in bpy.data.objects if o.type == 'MESH'}
     for m in list(bpy.data.materials): m.name = 'zz' + m.name
     surfaces.build(); C.finishes = finishes; finishes(); engraved()
@@ -263,5 +278,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--name', default='aaa'); p.add_argument('--check'); p.add_argument('--shots', default='hero'); p.add_argument('--samples', type=int, default=32); p.add_argument('--scale', type=float, default=.7); p.add_argument('--set', default='{}'); a = p.parse_args()
     A.update(json.loads(a.set)); os.makedirs(a.out, exist_ok=True); import time; t0 = time.time(); make(); print('made', time.time() - t0)
     if a.check: [print(run, R.crossings_side(run)) for run in a.check.split(',')]; sys.exit()
+    if A['link']: R.pose_side(turn=A.get('turn', 0))
     studio(a.samples, (int(1800 * a.scale), int(1200 * a.scale)))
     for s in a.shots.split(','): e, t, l = CAMS[s]; T.shoot(os.path.join(a.out, f'{a.name}_{s}.png'), e, t, lens=l)

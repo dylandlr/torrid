@@ -68,3 +68,5 @@ Turning, firing, opening, ejecting and the gauge: no part passes through another
 - The guard, the butt cap and the cylinder's front are still plain.
 - The drawn insides of the lock are not in the model yet.
 - The spent chambers in the film still switch by the old windows; the film has to be adapted to the new ones.
+
+The climb to the AAA bar (DriverClimbAAA.md) replaced parts of this study: the grip staples and the water lines on the frame are gone, sun rays stand round the wheel instead, and the proof line moved to the barrel's flat.

@@ -33,9 +33,28 @@ Final test, new parts fixed and full-size maps, three fresh judges:
 | Side, judge 2 | 54 | 63 | 62 | | 48 |
 | Player's view | 50 | 58 | | 68 | 46 |
 
-Verdict: **above the weakest shipped gun, not yet level with the best.** All of the last five judges rejected the Call of Duty revolver first. Every judge in the climb named the same main fault
+Verdict: **above the weakest shipped gun, not yet level with the best.** All of the last five judges rejected the Call of Duty revolver first. Judges kept naming the same main fault
 in ours: nothing shows how the small wheel turns the cylinder, so the side engine looks stuck on. The link exists in the design (a hand lifted by the wheel's shaft) but is hidden in the frame.
 From the player's view the hammer and the back of the frame are too bright and too clean.
+
+## Rounds 9 and 10: a second version, the open link
+
+`Tools/armoury/driver_link.py`, switched on with `--set '{"link": 1}'`. The version above is untouched in shape (its pictures were made at commit e9ab5a6).
+
+- **How it works:** a return crank on the wheel's crank pin works a steel pawl. Its roller lifts one of seven pins on the back of the cylinder by one chamber, then drops behind the next pin. The lift takes .424 of the wheel's turn.
+- **What had to change:** the recoil shield stands 3 mm back, with a pad left behind the firing chamber and a window low on the left. The gauge moved 11 mm (10 up, 5.5 back). The latch lever now points back beside the hammer. The cylinder turns the other way.
+- **Checked:** no part passes through another in the turn (81 steps), shot, opening, ejecting or gauge movements.
+- **Not checked:** the strength of the thinner shield, the spring that brings the pawl forward (not modelled), the steam numbers with the new crank, and the chamber numbers, which now count down.
+- **Round 10, both versions:** darker hammer worn on its spur, browned and pitted back of the frame. The new player's view is also lit more softly from behind, so part of the change there is light.
+
+| View | Ours, open link | Hunt | Wolfenstein | Metro Exodus | Call of Duty |
+| --- | --- | --- | --- | --- | --- |
+| Side, judge 1 | 61 | 53 | 62 | | 44 |
+| Side, judge 2 | 53 | 61 | 61 | | 45 |
+| Player's view | 52 | 64 | | 68 | 43 |
+
+Mean from the side 57, against 54.5 before: inside the judges' spread, so **not a proven gain**. The score for mechanics did not move (6, 6 and 5, as before), and all three judges
+still say that the linkage has no readable job. Showing the link did not answer the complaint in a still picture. The second complaint, too many bright accents round the cylinder, is now as common.
 
 ## What it taught
 
