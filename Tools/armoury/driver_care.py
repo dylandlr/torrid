@@ -181,7 +181,7 @@ def bonework(s, view, side):
     if CARE['grip'] == 'check':                                  # diamonds two and a half long, inside a border, round a plain diamond that holds the medallion
         p = 1.25; t = lambda q: np.abs((q / p) % 1 - .5) * 2; a, b = t(w * .92 + u * .40), t(w * .92 - u * .40); h = 1 - np.maximum(a, b); lozenge = np.abs(u) / 13 + np.abs(w) / 7.4; keep = (D > 2.5) & (lozenge > 1); s.paint(keep * h, 2); s.paint(~keep * (D > 0) * 1.0, 2); s.paint(keep * np.clip(np.maximum(a, b) * 6 - 5, 0, 1) * .75, 1); s.paint(rule(D, 1.8, .22), 0); s.paint(np.clip((.13 - np.abs(lozenge - .86) * 6) * PX * .5 + .5, 0, 1) * (D > 2), 0)
     elif CARE['grip'] == 'flute':                                # a fan carved from the heel: seven broad flutes, one for each shot
-        f = (c.x + ax.x * -46, c.z + ax.y * -46); a = np.degrees(np.arctan2(-(x - f[0]) * ax.y + (z - f[1]) * ax.x, (x - f[0]) * ax.x + (z - f[1]) * ax.y)); q = a / 6.2; t = np.abs(q - np.round(q)) * 2; hollow = np.sqrt(np.clip(1 - t ** 2, 0, 1)); rr = np.hypot(x - f[0], z - f[1]); end = np.clip((25.5 - 2.2 * t ** 2 - rr) / 1.3, 0, 1) if CARE['mend'] else 1; keep = (D > 1.7) & (r > 7.6); s.paint(np.where(keep, 1 - hollow * end, 1) * (D > -.3), 2); s.paint(keep * np.clip((t - .90) * 8, 0, 1) * .5 * end, 1); s.paint(rule(r, 7.1, .2) * (D > 1), 0)
+        f = (c.x + ax.x * -46, c.z + ax.y * -46); a = np.degrees(np.arctan2(-(x - f[0]) * ax.y + (z - f[1]) * ax.x, (x - f[0]) * ax.x + (z - f[1]) * ax.y)); q = a / 6.2; t = np.abs(q - np.round(q)) * 2; hollow = np.sqrt(np.clip(1 - t ** 2, 0, 1)); rr = np.hypot(x - f[0], z - f[1]); end = np.clip((25.5 - 2.2 * t ** 2 - rr) / 1.3, 0, 1) if CARE['mend'] or CARE.get('cord') else 1; keep = (D > 1.7) & (r > 7.6); s.paint(np.where(keep, 1 - hollow * end, 1) * (D > -.3), 2); s.paint(keep * np.clip((t - .90) * 8, 0, 1) * .5 * end, 1); s.paint(rule(r, 7.1, .2) * (D > 1), 0)
     else:                                                        # the river at Vey as a sailor would prick it: chimneys, smoke, water, a heron
         s.paint((D > 0) * 1.0, 2); s.paint(rule(D, 1.5, .24), 0); s.paint(rule(D, 2.05, .10), 0); inside = D > 2.4; at = lambda a, b: (c.x + ax.x * a - ax.y * b, c.z + ax.y * a + ax.x * b); e = Sheet(); scene(e, at)
         for k in (0, 1): s.paint(np.asarray(e.im[k]) / 255 * inside * (r > 6.6), k)
@@ -406,7 +406,7 @@ def mend():
     from mathutils.bvhtree import BVHTree
     o = bpy.data.objects['GripBone']; o.data.calc_loop_triangles(); tree = BVHTree.FromPolygons([v.co * 1000 for v in o.data.vertices], [tuple(t.vertices) for t in o.data.loop_triangles]); sc = bpy.data.objects['GripScrew1'].data.vertices; c = sum((v.co for v in sc), V()) / len(sc) * 1000; ax = K_axis(); at = lambda a, b: V((c.x + ax[0] * a - ax[1] * b, 0, c.z + ax[1] * a + ax[0] * b)); was = R.made()
     def skin(p): return tree.ray_cast(V((p.x, 40, p.z)), V((0, -1, 0)))[0]
-    for i, (a, b, l, t) in enumerate(HELD):
+    for i, (a, b, l, t) in enumerate(HELD if CARE['mend'] else ()):
         pts = [skin(at(a + l * cos(t) * k, b + l * sin(t) * k)) for k in np.linspace(-1, 1, 7)]; pts = [p + V((0, .55, 0)) for p in pts]; pts = [pts[0] - V((0, 1.2, 0))] + pts + [pts[-1] - V((0, 1.2, 0))]; tube(f'Staple{i}', pts, [.8] + [.95 - .12 * sin(k * 2.1 + i) for k in range(7)] + [.8], 'Brass', n=14)
     r = bpy.data.objects['LanyardRing'].data.vertices; m = sum((v.co for v in r), V()) / len(r) * 1000; d = V((-ax[0], 0, -ax[1])); s_ = V((d.z, 0, -d.x)); path = []
     for k in np.linspace(0, 1, 40): t = tau * k; path.append(m + d * (5.4 + 3.4 * cos(t) + 2.4) + V((0, 3.2 * sin(t), 0)))
@@ -421,7 +421,7 @@ def build(care=None):
     """The gun with its care taken. Use in place of driver_form.side."""
     CARE.update(care or {}); was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), finishes())
     def shape():
-        R.side(); CARE['small'] and small_parts(); CARE['mend'] and mend(); art = maps() if CARE['art'] != 'now' or CARE['grip'] != 'now' else {}
+        R.side(); CARE['small'] and small_parts(); (CARE['mend'] or CARE.get('cord')) and mend(); art = maps() if CARE['art'] != 'now' or CARE['grip'] != 'now' else {}
         if 'metal' in art: engrave('Iron', art['metal'], (.016, .013, .011), .35); [engrave(n, art['metal'], (.016, .014, .012), .6) for n in ('BarrelSteel', 'Steel', 'Nickel')]
         if 'bone' in art:
             m = bpy.data.materials['OldBone']; nt = m.node_tree; b = nt.nodes['Principled BSDF']; r, gr, h, sq = sheet(nt, art['bone']); on = smooth(nt, sq, .25, .5); over(nt, b, M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', r, on), .88), (.045, .024, .014), .5); over(nt, b, M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', gr, on), .72), (.105, .052, .024), .5); press(nt, b, M(nt, 'SUBTRACT', M(nt, 'MULTIPLY', h, on), M(nt, 'MULTIPLY', r, .3)), .9, .00055, False)

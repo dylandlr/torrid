@@ -1049,6 +1049,7 @@
   "art": "wake",
   "grip": "flute",
   "small": 1,
-  "mend": 1
+  "mend": 0,
+  "cord": 1
  }
 }
