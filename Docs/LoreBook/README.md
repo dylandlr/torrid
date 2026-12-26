@@ -5,6 +5,7 @@ Draft text for an illustrated in-world book of found papers from Vey. It changes
 - [SPINE.md](SPINE.md): the story bible. Full spoilers.
 - [CANON.md](CANON.md): facts invented chapter by chapter.
 - [chapters](chapters): the edited chapters. Each entry carries notes for the page designer and the painter.
+- [plain](plain): the first half, "Vey, Told Plainly": eight chapters by one plain narrator (the rain, the main players, the deep sea, the machinery, the experiments, the cults, the gangs, the black market). The older chapters are the second half, "The Papers". New facts of the plain half are in its files, not in CANON.md.
 - Pictures and how they are made: [Tools/lorebook](../../Tools/lorebook).
 
 - [GameChanges.md](GameChanges.md): what the game would have to change to match.

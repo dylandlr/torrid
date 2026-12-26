@@ -55,6 +55,7 @@ def build(n):
         kind,bd=(('light',f'salt{(s//2+n)%4+1}') if s%2==0 else ('dark',f'tar{(s//2+n)%3+1}'))
         for side in 'lr': pages.append(f'<section class="page {kind} {side}"><div class="sp"><img class="bd" src="../PL/board/{bd}.jpg"><div class="shade {kind}"></div></div><span class="no">{len(pages)+1}</span></section>')
     os.makedirs(f'P{n}',exist_ok=True)
+    o=dict(o,title=o['title'].replace(' to the ',' to\u00a0the '))
     data=json.dumps(dict(plan=plan,E=E,open=o),ensure_ascii=False).replace('</','<\\/')
     open(f'P{n}/index.html','w').write(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>…</title><style>\n{faces}{open("PL/style.css").read()}</style></head><body>{defs}\n'+'\n'.join(pages)+f'\n<script type="application/json" id="src">{data}</script><script src="../PL/fit.js"></script></body></html>')
     return pos,{k:w+1 for k,w in where.items()},[e['title'] for e in c['entries']],c['title']
