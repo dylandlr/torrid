@@ -1,0 +1,21 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "v2_throat",
+   "refs": [
+    "stage2/c2_eye.jpg",
+    "stage2b/v1_voice.jpg"
+   ],
+   "prompt": "Edit the first attached photograph: the same extreme macro of the same brass insect head, same angle, same background, same head shape, rivets, antennae, wing roots and legs, and EXACTLY the same eyes: stepped glass rings, dark steel iris blades, honey lens, a little amber water.\n\nCHANGE one: remove the comb of steel reeds completely. In its place, in the brass throat directly under the ribbed face and between the front legs, is a round THROAT WINDOW in a thin copper rim as wide as two thirds of the eye, open to the front, and inside it the voice box from the second attached sheet, plainly visible: THE VOICE BOX, a tiny crafted larynx: a short round tube of polished translucent amber HORN rings, like the ringed cartilage of a windpipe, in a brass cradle. Across its mouth lie TWO VOCAL FOLDS, two smooth pale cream bands of fine oiled goldbeater's skin with a pearly edge, side by side, running front to back, with one slit between them. FRONT ends: both folds are fixed together to the inside of one small curved brass SHIELD, hinged at its lower corners so that it can tilt forward and stretch them. REAR ends: each fold is fixed to its own small three-cornered horn ROCKER on a pin; the two rockers swing apart to open the slit into a V and swing together to close it. It is clean instrument-maker's work, like the mouthpiece of a fine woodwind, not flesh: no blood, no wetness, no pink tissue. The slit is slightly open. Warm light from the amber tank behind comes softly through the horn rings.\nCHANGE two: the hollow steel needle beak comes from the exact centre line at the bottom tip of the ribbed face, and lies folded back beside nothing: straight down in front of the throat window's lower rim, thin enough not to hide the folds.\nCHANGE three: the round knob on the flank becomes a TYMBAL: a thin oval domed brass plate with six curved raised ribs, flush with the side.\n\nPhotoreal, true materials, eye and throat both sharp. No key, no spring, no gears, no flat steel reeds. No text, no letters, no numbers, no arrows, no logo, no border."
+  }
+ ]
+}

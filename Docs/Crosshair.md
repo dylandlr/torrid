@@ -40,9 +40,9 @@ The canvas has no smoothing, so each line carries its own soft edge of one pixel
 (the screen is 900 high), so 1080p and 4K get the same mark with the same one-pixel edge. Springs take fixed steps of 1/240 s: the motion is
 the same at any frame rate. A reaction starts when one of the game's countdowns goes up, never from what happened before the sight was on.
 
-## With the steam guns (PR 24 from 95e7175, and PR 29 on top of it)
+## With the steam guns (PR 24, joined with the crosshair on 25 December 2026)
 
-Main has no ammunition yet, so there the glass is always full. Where PR 24's `BellHUD` draws the old cross, keep this branch's block and put this in place of its `Aim.Held` line, after `Aim.Focus`:
+`BellHUD` has these lines after `Aim.Focus=`. They bring the sight each gun's ammunition, reload and empty trigger, and stop it from promising a hit through a wall. `Tools/test_armoury.py` checks that a merge has not dropped them.
 
 ```cpp
 // The guns take aim by angle alone. A shot stops at the first wall, so look for one before the sight promises a hit.
@@ -54,7 +54,7 @@ if(B.Street && B.Focus>=0)
         FVector Spot,Face;
         Looked=GFrameCounter;Mark=B.Focus;Hidden=P->ShotWall(P->Position,B.Cicadas[Mark].At,Spot,Face);
     }
-    Aim.Focus=!Hidden;
+    Aim.Focus=!Hidden && !B.Cicadas[B.Focus].Rests; // not one at rest on the roost: life size, too small to make out
 }
 Aim.Held=B.Weapon==SteamGun::RotarySlot?VeySight::EHeld::Capstan:B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
 if(SteamGun::Loads(B.Weapon))

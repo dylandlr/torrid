@@ -1,0 +1,22 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "l1_mains_warden",
+   "refs": [
+    "stage1/s2_leadlight.jpg",
+    "stage1b/e_eyes.jpg",
+    "stage1b/m2_drumback.jpg"
+   ],
+   "prompt": "Three attached sheets: the first is the storm cicada's body, the second its eye options, the third its wing mechanism. Combine them into ONE final creature and redraw it.\n\nKEEP from sheet one: the proportions, four leaded-glass wings in pale sea-green and honey, clear amber glass abdomen held in dark lead bands, six jointed legs, long needle beak, riveted plates.\nCHANGE one, METAL: head, thorax and legs are old warm BRASS, worn bright on the raised edges and dark brown in the recesses, not black iron. City property, handled for years, never shiny gold.\nCHANGE two, EYES: the pair at the BOTTOM LEFT of sheet two, clear glass beads half full of amber water with a small black float: each is a tiny boiler gauge glass showing how much is left in the insect.\nCHANGE three, BACK: the roof of the thorax is one thin springy curved brass plate, visibly a separate flexing part with a fine gap along its edge, as in sheet three.\nCHANGE four, THROAT: under the head, between the front legs, a small open comb of FIVE thin flat steel reeds of stepped lengths, like the inside of a harmonica. This is what it listens with.\nCHANGE five: NO wind-up mechanism at all. No key, no keyhole, no spring, no gears.\n\nIt is refilled like a real cicada feeding: perched on a steam main it pushes its hollow needle beak into a small round brass filling valve on the pipe and drinks hot water and steam under pressure into its glass abdomen.\n\nDraw exactly three drawings: at the left, large, strictly from above with all four wings spread flat and level, perfectly symmetrical; at the upper right, in flight from the side, wings high, legs tucked, abdomen one third full; at the lower right, large three-quarter view from the front, perched on a riveted pipe, wings folded like a roof along the body, needle seated in the filling valve, a small wisp of steam at the joint, abdomen nearly full with rising bubbles, the throat reeds visible.\n\nImage: a design SKETCH on one sheet of warm off-white paper by a veteran film concept artist and mechanical engineer, soft graphite and brown ink with one thin wash of watercolour, crisp enough to build from. Original design. No text, no letters, no numbers, no arrows, no logo, no signature, no border."
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 #include "Tide.h"
 #include "ViewHands.h"
+#include "ThirdPersonView.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/MemoryReader.h"
 #include "VeySightCanvas.h"
@@ -23,6 +24,7 @@ extern bool GPlaySpeedReturn;
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -109,7 +111,6 @@ struct FBatch
     TArray<FColor> Colors;
     TArray<FProcMeshTangent> Tangents;
 };
-#include "ClockDrive.inl"
 #include "StormRig.inl"
 #include "CopperFixture.inl"
 #include "Carillon.inl"
@@ -155,7 +156,7 @@ struct FBrick
         Copper.Reset();
         for(auto& C:Bells)C.Clear();
         Bells.Reset();
-        if(Storm)for(auto& M:Storm->Flock)M.Drive.Clear();
+        if(Storm)Storm->Clear();
         Storm.Reset();
         for(auto* Exhibit:Exhibits)Exhibit->DestroyComponent();
         Exhibits.Reset();
@@ -479,7 +480,7 @@ struct FPen
             UE_LOG(LogTemp,Display,TEXT("TORRID NATIVE %s %d triangles %s"),*E.Asset->GetName(),E.Asset->GetNumTriangles(0),*GetNameSafe(C->GetMaterial(0)));
         }
         if(!BitByBit)for(auto& Device:BlockData.Copper)Device.Mount(Pawn,G);
-        if(BlockData.Storm)BlockData.Storm->Mount(Pawn,G,BlockData.Exhibits);
+        if(BlockData.Storm)BlockData.Storm->Mount(Pawn,G);
         Clocked[2]=FPlatformTime::Seconds();
         return true;
     }
@@ -489,7 +490,6 @@ struct FPen
 #include "ServiceChassis.inl"
 #include "CopperCoach.inl"
 #include "CopperMovement.inl"
-#include "ClockGeometry.inl"
 #include "BoroughLetters.inl"
 #include "BoroughGates.inl"
 #include "BoroughFacades.inl"
@@ -1106,7 +1106,7 @@ struct FRun
         }
         return false;
     }
-    bool Allowed(V Q,bool Indoors)const
+    bool Allowed(V Q,bool Indoors,bool Posts=true)const
     {
         if(!Indoors && !Cab && CoachBlocks(Q))return false;
         if(Indoors)
@@ -1120,7 +1120,8 @@ struct FRun
         {
             const FBrick& B=Pair.Value;
             if(B.LOD<1 || (B.Site-Q).SizeSquared()>156*156)continue;
-            for(auto& O:B.Solid)if(O.Contains(Q))return false;
+            // A post is no thicker than 48 cm, and 22 cm of room for a walker is added on each side.
+            for(auto& O:B.Solid)if(O.Contains(Q) && (Posts || O.Half.GetMax()>.46))return false;
         }
         return true;
     }
@@ -1846,5 +1847,6 @@ void TorridCheckSites(ATidePawn* P,int N)
 void TorridFrameArcade(ATidePawn* P,int T){if(P->Region)P->Region->FrameArcade(T);}
 #endif
 #include "BoroughVisit.inl"
+#include "StreetGuns.inl"
 #include "BoroughWalkers.inl"
 #include "Winders.inl"

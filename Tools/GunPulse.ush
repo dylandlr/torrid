@@ -1,0 +1,80 @@
+// The heat of a spent ampoule running through the Black Lacquer's mended cracks to the steam drum. One file for the game and the preview,
+// like GunOoze.ush, and it uses that file's noise.
+// Lore (Docs/Rainbook/Vespers.md): two tuned reeds carry the charge of a finite ampoule into the steam. So the light starts at the glass
+// that was just used, runs the seams to the drum behind the barrel, and swells with the beat of the reeds. With no charge left there is no light.
+// E: the baked glow. Base, Metal: the baked surface. P: where this point sits on the resting gun, mm, X to the muzzle, Y left, Z up.
+// From: the ampoule being used. Front: how far the pulse has run, 0 at the glass, 1 at the drum. Power: its strength.
+// Gain: how loud the pulse is against the scene, on its teal and never its white, so a bright street gets more colour and not more glare.
+// Bolt: the golden lightning. X seconds since it struck, Y which strike it is, Z its strength. It leaves the glass with the pulse, forks
+// over the lacquer for a sixth of a second and runs into the gold, which stays hot longer: the gold lies where earlier strikes split the lacquer.
+// Rest, RestPower: the same for the slow pulse between shots. Swell: the reeds' beat, 0 to 1. Charge: share of ampoules left.
+// One jagged stroke from A to B over the unrolled gun, mm. X is the hot core, Y the glow round it.
+float GpKink(float x,float n){float i=floor(x);return lerp(OzHash(float3(i,n,2.7)),OzHash(float3(i+1.,n,2.7)),frac(x))-.5;}
+float2 GpStroke(float2 p,float2 A,float2 B,float n,float Wide)
+{
+    float2 v=B-A;float Long=max(length(v),1.);v/=Long;
+    float t=dot(p-A,v)/Long,e=dot(p-A,float2(-v.y,v.x)),k=saturate(t);
+    float Bend=(GpKink(k*Long*.10,n)*.62+GpKink(k*Long*.31,n+31.)*.24)*min(Long*.30,14.)*smoothstep(0.,.12,k)*smoothstep(0.,.12,1.-k);
+    float Off=length(float2(e-Bend,(t-k)*Long));
+    return float2(exp(-Off*Off/(Wide*Wide)),exp(-Off/(Wide*3.)));
+}
+// Round the barrel from the glass, in mm of a 16 mm radius.
+float GpRound(float3 P,float3 From){float2 a=From.yz,b=P.yz;return atan2(a.x*b.y-a.y*b.x,dot(a,b))*16.;}
+// A bolt from the glass to one crack, with one fork. Each strike takes some of the cracks: Odds is the share of strikes that reach this one.
+float2 GpBolt(float2 p,float3 From,float3 To,float n,float Seed,float Odds)
+{
+    n=n*7.+Seed*3.;
+    if(OzHash(float3(n,1.3,4.1))>Odds)return float2(0.,0.);
+    float2 A=float2((OzHash(float3(n,5.1,.7))-.5)*18.,(OzHash(float3(n,8.3,.2))-.5)*8.),B=float2(To.x-From.x,GpRound(To,From));
+    float2 v=B-A,q=A+v*(.35+.35*OzHash(float3(n,2.2,9.1)));
+    float Turn=OzHash(float3(n,6.6,3.3))<.5?-.62:.62;
+    return GpStroke(p,A,B,n,.62)+.6*GpStroke(p,q,q+(v+float2(-v.y,v.x)*Turn)*.34,n+3.,.40);
+}
+// The places where the baked cracks come nearest to the glass, mm on the resting gun, measured on the model. The last bolt goes with every shot, on from the
+// crack on top over the back of the gun and finds no gold: that one has not split the lacquer yet.
+// There is none to the crack high on the far side: it crossed the top of the barrel, where the sky on the lacquer turns gold light white.
+float2 GpFork(float3 P,float3 From,float Seed)
+{
+    float2 p=float2(P.x-From.x,GpRound(P,From));
+    float2 f=GpBolt(p,From,float3(9.6,9.4,21.5),1.,Seed,.65)+GpBolt(p,From,float3(102.9,12.5,8.7),2.,Seed,.35)+GpBolt(p,From,float3(38.5,14.5,-8.9),3.,Seed,.28)
+            +GpBolt(p,From,float3(91.7,10.,-20.2),4.,Seed,.28)+GpBolt(p,From,float3(144.7,12.5,-1.7),5.,Seed,.28)+GpBolt(p,From,float3(3.,15.9,-17.3),6.,Seed,.4)
+            +GpBolt(p,From,float3(-37.8,14.6,-8.3),7.,Seed,.4)+GpBolt(p,From,float3(38.7,-14.2,-8.7),9.,Seed,.28)
+            +GpBolt(p,From,float3(82.2,-13.2,-8.6),10.,Seed,.28);
+    f*=1.-smoothstep(23.,28.,p.y); // forks too stay off the top of the barrel
+    float2 Top=float2(-8.-From.x,GpRound(float3(-8.,10.,21.),From)),End=float2(-62.-From.x,GpRound(float3(-62.,-6.,18.),From));
+    if(Seed<10.||OzHash(float3(Seed,3.9,7.7))<.75)f+=.7*GpStroke(p,Top,End,Seed*3.+90.,.55)+.4*GpStroke(p,lerp(Top,End,.45),End+float2(6.,-16.),Seed*3.+97.,.38);
+    return min(f,float2(1.2,1.5));
+}
+float3 GpMain(float3 E,float3 Base,float Metal,float3 P,float3 From,float Front,float Power,float Rest,float RestPower,float Swell,float Charge,float Clock,float Gain,float3 Bolt)
+{
+    float3 Drum=float3(-27.,0.,-3.);
+    float a=length(P-From),b=length(P-Drum),Whole=length(From-Drum);
+    float s=a/max(a+b,1.),Far=exp(-max((a+b)/max(Whole,1.)-1.15,0.)*.55);
+    float Crawl=.55+.9*OzNoise(P*.42+float3(-Clock*5.,0.,Clock*1.3));
+    float x=(s-Front)/.10,Run=exp(-x*x)+.55*step(s,Front)*exp(-(Front-s)*3.2);
+    float y=(s-Rest)/.16,Slow=exp(-y*y)+.25*step(s,Rest)*exp(-(Rest-s)*4.);
+    float Beat=.72+.55*Swell;
+    float Live=Power*Run*Far*Beat+RestPower*Slow*Far;
+    float Teal=saturate(max(E.g,E.b)*1.6);
+    // The gold is a skin over the crack, so it only lights while the heat passes under it.
+    float Gold=saturate(Metal*2.-1.)*smoothstep(.45,.70,(Base.r-Base.b)/max(Base.r,.02))*smoothstep(.10,.30,Base.r);
+    float Black=saturate(1.-Metal*2.)*(1.-Teal)*(1.-smoothstep(.05,.14,max(Base.r,Base.g)));
+    float3 Cold=E*(.10+.75*Charge)*(.75+.5*Crawl*.8);
+    float3 Hot=float3(.10,1.,.82),White=float3(.75,1.,.92);
+    // The pulse itself: a shell of light that swells out of the glass under the lacquer, and the glow left round the glass behind it.
+    float u=(a-Front*150.)/9.,w=(a-Rest*150.)/13.;
+    float Shell=Power*(exp(-u*u)*exp(-a/120.)+.8*exp(-a/17.))*Beat+RestPower*(exp(-w*w)*exp(-a/75.)+.35*exp(-a/15.));
+    float3 Way=(P-From)/max(a,1.);
+    float Ray=OzNoise(Way*5.+float3(Clock*.9,0.,0.))*.6+OzNoise(Way*13.+float3(0.,Clock*1.7,0.))*.4;
+    float3 Wash=Hot*Shell*(.12+1.5*smoothstep(.38,.78,Ray))*Black*.12*Gain;
+    // The lightning: out over the gun in .05 s, struck again at .07 s, gone by .2 s.
+    float t=Bolt.x-a/4000.,Again=(Bolt.x-.075)/.016;
+    float Struck=Bolt.z*saturate(t/.006)*(exp(-max(t,0.)/.035)+.75*exp(-Again*Again));
+    float2 Fork=float2(0.,0.);if(Struck>.004)Fork=GpFork(P,From,Bolt.y)*Struck;
+    float Heat=Bolt.z*step(0.,t)*(.8*exp(-max(t,0.)/.05)+.55*exp(-max(t,0.)/.30))*(.45+.9*OzNoise(P*.30+float3(Clock*14.,0.,Bolt.y)));
+    float3 Amber=float3(1.,.40,.03),Core=float3(1.,.55,.05);
+    float3 Bright=(Core*Fork.x*4.5+Amber*Fork.y*.45)*saturate(Black+.5*Gold+.25)+Gold*(Amber*(Heat*1.5+.05)+Core*Heat*Heat*.8);
+    // Gold on top of teal adds up to white, so the pulse gives way where a bolt runs through it.
+    float Clear=1.-saturate(Fork.x*1.5+Fork.y*.9);
+    return Cold+Teal*Crawl*(Hot*Live*2.2*Gain+White*Live*Live*.55)+(Gold*Hot*Live*.04*Gain*Crawl+Wash)*Clear+Bright;
+}

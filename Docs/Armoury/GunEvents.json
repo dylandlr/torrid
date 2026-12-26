@@ -1,0 +1,543 @@
+{
+ "version": 1,
+ "units": "seconds, bones of SK_BlackLacquer and SK_Capstan",
+ "guns": [
+  {
+   "name": "Black Lacquer",
+   "slot": 0,
+   "key": "1",
+   "shots": 6,
+   "interval": 0.215,
+   "lead": 0.05,
+   "bones": {
+    "muzzle": "open end of the barrel",
+    "slide": "barrel, reeds and ampoule rail, one sliding piece",
+    "striker": "rear of the drum",
+    "clip": "ampoule rail",
+    "fill_0": "first of six brine ampoules, front to back, to fill_5",
+    "reed_top": "upper reed",
+    "reed_low": "lower reed",
+    "trigger": "trigger",
+    "spring": "recoil spring",
+    "frame": "lacquered body, drum and grip"
+   },
+   "fire": [
+    {
+     "event": "striker_falls",
+     "t": -0.014,
+     "at": "striker",
+     "what": "steel pin on the valve seat, dry tick"
+    },
+    {
+     "event": "muzzle_blast",
+     "t": 0,
+     "to": 0.0255,
+     "at": "muzzle",
+     "what": "dry steam leaves at 35 bar; crack, then a short roar; no powder flame"
+    },
+    {
+     "event": "ampoule_spends",
+     "t": 0,
+     "to": 0.1451,
+     "at": "fill_n",
+     "what": "the n-th ampoule empties as its heat goes into the drum; glass creaks, light drains from it"
+    },
+    {
+     "event": "pulse",
+     "t": 0,
+     "to": 0.1451,
+     "at": "frame",
+     "what": "the heat runs from the ampoule through the gold seams to the drum"
+    },
+    {
+     "event": "reeds_ring",
+     "t": 0.001,
+     "to": 0.5,
+     "at": "reed_top",
+     "what": "both reeds ring at 180 Hz and die away with a time constant of .22 s"
+    },
+    {
+     "event": "slide_back",
+     "t": 0,
+     "to": 0.01,
+     "at": "slide",
+     "what": "barrel slides back 9.0 mm on its spring"
+    },
+    {
+     "event": "slide_home",
+     "t": 0.034,
+     "at": "slide",
+     "what": "steel on the brass post ring; the loudest mechanical sound of the shot"
+    },
+    {
+     "event": "drum_refills",
+     "t": 0.012,
+     "to": 0.0971,
+     "at": "frame",
+     "what": "hiss of steam climbing back to pressure"
+    },
+    {
+     "event": "striker_cocks",
+     "t": 0.15,
+     "to": 0.25,
+     "at": "striker",
+     "what": "pin drawn back, soft double click at the end"
+    },
+    {
+     "event": "trigger_resets",
+     "t": 0.11,
+     "to": 0.19,
+     "at": "trigger",
+     "what": "small click"
+    }
+   ],
+   "dry": [
+    {
+     "event": "trigger_pulled",
+     "t": 0,
+     "to": 0.035,
+     "at": "trigger",
+     "what": "take-up"
+    },
+    {
+     "event": "striker_falls",
+     "t": 0.05,
+     "at": "striker",
+     "what": "hollow tick, no steam"
+    },
+    {
+     "event": "striker_cocks",
+     "t": 0.16,
+     "to": 0.26,
+     "at": "striker",
+     "what": "pin drawn back"
+    }
+   ],
+   "reload": [
+    {
+     "event": "hand_sets_off",
+     "t": -0.25,
+     "to": 0.13,
+     "at": "hand_L",
+     "what": "sleeve and leather; the gun rolls to show its left side"
+    },
+    {
+     "event": "latch_opens",
+     "t": 0.04,
+     "to": 0.1,
+     "at": "clip",
+     "what": "latch lets go and the rail springs out 14 mm"
+    },
+    {
+     "event": "hand_takes_rail",
+     "t": 0.13,
+     "at": "clip",
+     "what": "finger and thumb close on the tab"
+    },
+    {
+     "event": "rail_draws_clear",
+     "t": 0.15,
+     "to": 0.45,
+     "at": "clip",
+     "what": "steel rail slides out of the lugs, six glasses chatter"
+    },
+    {
+     "event": "old_rail_away",
+     "t": 0.4,
+     "to": 0.9,
+     "at": "clip",
+     "what": "carried down and out of sight; dropped in the pouch at .90"
+    },
+    {
+     "event": "new_rail_up",
+     "t": 1.0,
+     "to": 1.35,
+     "at": "clip",
+     "what": "full glasses clink, brine sloshes, glow comes up into view"
+    },
+    {
+     "event": "rail_slides_in",
+     "t": 1.1,
+     "to": 1.44,
+     "at": "clip",
+     "what": "rail back along the lugs"
+    },
+    {
+     "event": "hand_lets_go",
+     "t": 1.46,
+     "to": 1.8,
+     "at": "hand_L",
+     "what": "fingers open, sleeve"
+    },
+    {
+     "event": "latch_shuts",
+     "t": 1.47,
+     "to": 1.55,
+     "at": "clip",
+     "what": "latch pulls the rail home the last 14 mm: solid double clack at 1.55"
+    },
+    {
+     "event": "reeds_wake",
+     "t": 1.55,
+     "to": 1.9,
+     "at": "reed_top",
+     "what": "the clack sets both reeds humming"
+    },
+    {
+     "event": "seams_light",
+     "t": 1.55,
+     "to": 1.9,
+     "at": "frame",
+     "what": "glow runs from the full rail back along the seams"
+    },
+    {
+     "event": "gun_returns",
+     "t": 1.58,
+     "to": 1.9,
+     "at": "frame",
+     "what": "back to the aim; ready to fire at 1.90"
+    }
+   ],
+   "planned": {
+    "equip": [
+     {
+      "event": "gun_rises",
+      "t": 0,
+      "to": 0.3,
+      "at": "frame",
+      "what": "cloth and leather, up from below right"
+     },
+     {
+      "event": "striker_cocks",
+      "t": 0.22,
+      "to": 0.3,
+      "at": "striker",
+      "what": "double click"
+     },
+     {
+      "event": "reeds_wake",
+      "t": 0.3,
+      "to": 0.75,
+      "at": "reed_top",
+      "what": "low hum swells and settles"
+     },
+     {
+      "event": "seams_light",
+      "t": 0.3,
+      "to": 0.75,
+      "at": "frame",
+      "what": "glow runs from the ampoules to the drum"
+     },
+     {
+      "event": "ready",
+      "t": 0.3,
+      "at": "frame",
+      "what": "may fire from here"
+     }
+    ],
+    "holster": [
+     {
+      "event": "gun_drops",
+      "t": 0,
+      "to": 0.2,
+      "at": "frame",
+      "what": "cloth"
+     }
+    ]
+   }
+  },
+  {
+   "name": "Capstan",
+   "slot": 4,
+   "key": "5",
+   "shots": 20,
+   "interval": 0.17,
+   "lead": 0.034,
+   "bones": {
+    "muzzle": "lowest barrel, the one that fires; it does not turn",
+    "barrels": "five barrels and their gears",
+    "feed": "feed gear under the hopper",
+    "pump": "sight bar and upper ram",
+    "ram": "index ram and pawl, below",
+    "wheel": "brass counter-wheel under the frame",
+    "counter": "rear gear",
+    "hopper": "glass hopper",
+    "cap_00": "first of twenty capsules, to cap_19",
+    "charge": "capsule in the feed tube",
+    "medium": "green tank in the frame, seen through the window",
+    "relief": "relief valve",
+    "lever": "winding lever",
+    "needle_a": "boiler dial",
+    "needle_b": "tank dial",
+    "buffer": "buffer spring",
+    "trigger": "trigger",
+    "frame": "body and boiler"
+   },
+   "fire": [
+    {
+     "event": "striker_falls",
+     "t": -0.004,
+     "at": "trigger",
+     "what": "light tick, covered by the shot"
+    },
+    {
+     "event": "muzzle_blast",
+     "t": 0,
+     "to": 0.0219,
+     "at": "muzzle",
+     "what": "steam leaves at 36 bar; shorter and drier than the pistol"
+    },
+    {
+     "event": "ram_back",
+     "t": 0,
+     "to": 0.012,
+     "at": "pump",
+     "what": "sight bar thrown back 4 mm"
+    },
+    {
+     "event": "ram_home",
+     "t": 0.03,
+     "to": 0.11,
+     "at": "pump",
+     "what": "and returns"
+    },
+    {
+     "event": "medium_surges",
+     "t": 0,
+     "to": 0.125,
+     "at": "medium",
+     "what": "green fluid is pushed down, froths and rises again"
+    },
+    {
+     "event": "barrels_turn",
+     "t": 0.011,
+     "to": 0.0472,
+     "at": "barrels",
+     "what": "a fifth of a turn; eleven ring teeth pass the pinion, quickest half way"
+    },
+    {
+     "event": "barrels_lock",
+     "t": 0.0472,
+     "at": "barrels",
+     "what": "escapement drops in: the hard clank of each shot"
+    },
+    {
+     "event": "wheel_spins",
+     "t": 0,
+     "to": 0.132,
+     "at": "wheel",
+     "what": "one full turn, slowing to a stop"
+    },
+    {
+     "event": "capsule_drops",
+     "t": 0.026,
+     "to": 0.106,
+     "at": "hopper",
+     "what": "one capsule falls through the neck; the pile settles"
+    },
+    {
+     "event": "capsule_seats",
+     "t": 0.106,
+     "at": "feed",
+     "what": "glassy tap in the feed tube"
+    },
+    {
+     "event": "pawl_resets",
+     "t": 0.096,
+     "to": 0.126,
+     "at": "ram",
+     "what": "small ratchet click"
+    },
+    {
+     "event": "boiler_refills",
+     "t": 0.008,
+     "to": 0.0811,
+     "at": "frame",
+     "what": "hiss; both needles dip and climb"
+    },
+    {
+     "event": "trigger_resets",
+     "t": 0.056,
+     "to": 0.116,
+     "at": "trigger",
+     "what": "small click"
+    }
+   ],
+   "dry": [
+    {
+     "event": "trigger_pulled",
+     "t": 0,
+     "to": 0.03,
+     "at": "trigger",
+     "what": "take-up"
+    },
+    {
+     "event": "ram_knocks",
+     "t": 0.034,
+     "to": 0.05,
+     "at": "pump",
+     "what": "dull knock with a breath of steam"
+    },
+    {
+     "event": "ram_home",
+     "t": 0.07,
+     "to": 0.13,
+     "at": "pump",
+     "what": "returns"
+    },
+    {
+     "event": "trigger_resets",
+     "t": 0.12,
+     "to": 0.2,
+     "at": "trigger",
+     "what": "small click"
+    }
+   ],
+   "reload": [
+    {
+     "event": "hand_sets_off",
+     "t": -0.25,
+     "to": 0.04,
+     "at": "hand_L",
+     "what": "sleeve; the gun drops and rolls left; the fingers close round the glass from the open hand"
+    },
+    {
+     "event": "hand_takes_hopper",
+     "t": 0.04,
+     "at": "hopper",
+     "what": "palm on glass"
+    },
+    {
+     "event": "hopper_unlocks",
+     "t": 0.05,
+     "to": 0.16,
+     "at": "hopper",
+     "what": "a sixth of a turn, then it springs up 12 mm"
+    },
+    {
+     "event": "relief_opens",
+     "t": 0.08,
+     "to": 0.34,
+     "at": "relief",
+     "what": "valve unscrews; steam bleeds off and both needles fall"
+    },
+    {
+     "event": "lever_out",
+     "t": 0.12,
+     "to": 0.42,
+     "at": "lever",
+     "what": "lever swings out, stop at .42"
+    },
+    {
+     "event": "hopper_lifts",
+     "t": 0.34,
+     "to": 0.96,
+     "at": "hopper",
+     "what": "lifted off and carried down; loose capsules rattle if any are left"
+    },
+    {
+     "event": "new_hopper_up",
+     "t": 1.02,
+     "to": 1.36,
+     "at": "hopper",
+     "what": "twenty capsules rattle, bright green"
+    },
+    {
+     "event": "hopper_sets_down",
+     "t": 1.12,
+     "to": 1.52,
+     "at": "hopper",
+     "what": "glass and steel on the neck, contact at 1.52"
+    },
+    {
+     "event": "hopper_locks",
+     "t": 1.7,
+     "to": 1.84,
+     "at": "hopper",
+     "what": "twist and catch at 1.84"
+    },
+    {
+     "event": "relief_shuts",
+     "t": 1.72,
+     "to": 2.0,
+     "at": "relief",
+     "what": "valve screws shut, hiss stops"
+    },
+    {
+     "event": "medium_fills",
+     "t": 1.72,
+     "to": 2.12,
+     "at": "medium",
+     "what": "green rises in the window"
+    },
+    {
+     "event": "lever_winds",
+     "t": 1.86,
+     "to": 2.12,
+     "at": "lever",
+     "what": "fourteen ratchet clicks, wheel makes a full turn, hard stop at 2.12"
+    },
+    {
+     "event": "hand_lets_go",
+     "t": 1.86,
+     "to": 2.15,
+     "at": "hand_L",
+     "what": "fingers open, sleeve"
+    },
+    {
+     "event": "pressure_up",
+     "t": 1.9,
+     "to": 2.2,
+     "at": "frame",
+     "what": "needles climb"
+    },
+    {
+     "event": "gun_returns",
+     "t": 1.9,
+     "to": 2.25,
+     "at": "frame",
+     "what": "back to the aim; ready to fire at 2.30"
+    }
+   ],
+   "planned": {
+    "equip": [
+     {
+      "event": "gun_rises",
+      "t": 0,
+      "to": 0.38,
+      "at": "frame",
+      "what": "heavier; capsules rattle in the hopper"
+     },
+     {
+      "event": "barrels_spin_up",
+      "t": 0.16,
+      "to": 0.55,
+      "at": "barrels",
+      "what": "one full free turn, ratchet slowing"
+     },
+     {
+      "event": "barrels_lock",
+      "t": 0.55,
+      "at": "barrels",
+      "what": "clank"
+     },
+     {
+      "event": "ready",
+      "t": 0.42,
+      "at": "frame",
+      "what": "may fire from here; a shot cuts the spin short"
+     }
+    ],
+    "holster": [
+     {
+      "event": "gun_drops",
+      "t": 0,
+      "to": 0.24,
+      "at": "frame",
+      "what": "cloth and a rattle"
+     }
+    ]
+   }
+  }
+ ]
+}
