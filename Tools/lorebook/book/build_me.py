@@ -62,9 +62,16 @@ for n,(name,spreads) in M.items():
             p=dict(e=[f'{s[0][0]}:{s[0][1]}'],l=l if l=='TT' else l[0],p=[a,b]);toc.append((d['title'],pg))
             if v is not None: p['v']=v
             plan.append(p)
+        dk='';di=0
+        if s[0]=='K':
+            from PIL import Image,ImageStat
+            di=0 if s[3]=='L' else 1;q=R+f'castart/{s[2]}_fig.jpg'
+            if os.path.exists(q):
+                im=Image.open(q).convert('L');W,H=im.size;x0=.85 if di else .06
+                if ImageStat.Stat(im.crop((int(x0*W),int(.955*H),int((x0+.09)*W),int(.99*H)))).mean[0]>105: dk=' dk'
         j=(pg//2);bd=f'salt{j%4+1}' if k=='light' else f'tar{j%3+1}'
         for i,side in enumerate('lr'):
-            html.append(f'<section class="page {k} {side}"><div class="sp"><img class="bd" src="../PL/board/{bd}.jpg"><div class="shade {k}"></div></div><span class="no">{pg+i}</span></section>')
+            html.append(f'<section class="page {k} {side}"><div class="sp"><img class="bd" src="../PL/board/{bd}.jpg"><div class="shade {k}"></div></div><span class="no{dk if i==di else ''}">{pg+i}</span></section>')
             ORDER.append([pg+i,'IMG',*img[i]] if i in img else [pg+i,f'M{n}',m+i+1])
         m+=2;pg+=2
     TOC[n]=toc

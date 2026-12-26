@@ -8,6 +8,7 @@ html,body{background:#555}body{width:7.5in}
 .shade.dark{background:linear-gradient(125deg,rgba(255,246,225,.05) 0,rgba(255,246,225,0) 40%)}
 .no{position:absolute;bottom:.15in;font:15pt/1 'goudy';z-index:5}.l .no{left:.5in}.r .no{right:.5in}
 .light{color:#16110c}.dark{color:#ece7da}.dark .no{color:#ece7da}.light .no{color:#16110c}
+.page .no.dk.no{color:#16110c;text-shadow:0 0 4px #efe8da,0 0 2px #efe8da}
 .no.on{color:#f3eee2;text-shadow:0 0 5px #000,0 0 3px #000,0 0 2px #000}
 .pic{position:absolute;background-size:cover;background-position:50% 50%;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-composite:source-in;mask-composite:intersect}
 .num{position:absolute;font:16pt/1 'goudy';color:#fff8e6;text-shadow:0 0 4px #000,0 0 4px #000,0 0 2px #000,0 0 7px #000;transform:translate(-50%,-50%);z-index:4}
