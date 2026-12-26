@@ -34,9 +34,25 @@ def bring(name, skeleton=None):
     return got
 
 
-def skins():
-    maps = {}
-    for k, c in (("B", TC.TC_BC7), ("N", TC.TC_NORMALMAP), ("ORM", TC.TC_MASKS)):      # always read again, so a redrawn atlas gets in
+def asked(switch):
+    """True if the import was started with this switch, such as -WingLate."""
+    return f" -{switch.lower()} " in f" {ue.SystemLibrary.get_command_line().lower()} "
+
+
+def wings():
+    """Draw the wing material again and touch nothing else, so that a change to it can be tried alone."""
+    global DEST
+    DEST = mat.DEST = "/Game/Workshop/Cicada"
+    maps = {k: ED.load_asset(f"{DEST}/T_Cicada_{k}") for k in ("B", "N", "ORM")}
+    assert all(isinstance(t, ue.Texture2D) for t in maps.values()), "Import the whole cicada first"
+    skins(maps)
+    ue.log("CICADA_IMPORT_OK wings only")
+
+
+def skins(ready=None):
+    """All six materials, or only the wing's when its textures are ready."""
+    maps = ready or {}
+    for k, c in () if ready else (("B", TC.TC_BC7), ("N", TC.TC_NORMALMAP), ("ORM", TC.TC_MASKS)):      # always read again, so a redrawn atlas gets in
         TOOLS.import_asset_tasks([props(ue.AssetImportTask(), filename=(FBX / f"T_Cicada_{k}.jpg").as_posix(), destination_path=DEST, factory=ue.TextureFactory(),
                                         automated=True, save=False, replace_existing=True)])
         t = maps[k] = ED.load_asset(f"{DEST}/T_Cicada_{k}")
@@ -44,15 +60,20 @@ def skins():
         props(t, compression_settings=c, srgb=k == "B", flip_green_channel=k == "N", max_texture_size=4096)      # Blender's green points the other way
         save(t)
     out = {}
-    for name in ("M_Cicada", "M_CicadaWing"):
+    for name in ("M_CicadaWing",) if ready else ("M_Cicada", "M_CicadaWing"):
         m = mat.Material(name)
         b, n, o = (m.node("TextureSample", -1200, y, texture=maps[k]) for k, y in (("B", -400), ("N", 0), ("ORM", 400)))
         props(n, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_NORMAL); props(o, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_MASKS)
         metal = m.channel(o, -900, 500, "b")
         m.outputs = {MP.MP_BASE_COLOR: b, MP.MP_NORMAL: n, MP.MP_ROUGHNESS: m.channel(o, -900, 380, "g"), MP.MP_METALLIC: metal}
-        if name == "M_CicadaWing":      # panes are bright and not metal; lead and brass stay solid
+        if name == "M_CicadaWing":
+            late = asked("WingLate")      # after the upscaler (TSR), which breaks a fast wing into dots
+            # panes are bright and not metal; lead and brass stay solid
             props(m.asset, blend_mode=ue.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING,
-                  output_translucent_velocity=True)      # without it a beating wing dissolves
+                  # In the usual pass a beating wing dissolves unless it reports its motion. In the late pass it must not:
+                  # the wing is no longer in the picture that the upscaler moves.
+                  output_translucent_velocity=not late,
+                  translucency_pass=ue.MaterialTranslucencyPass.MTP_AFTER_MOTION_BLUR if late else ue.MaterialTranslucencyPass.MTP_AFTER_DOF)
             # 0 is clear glass. The gun test sets 1: a fuller pane with lamplight in it, so that a target can be seen.
             lit = m.node("ScalarParameter", -760, -650, parameter_name="Lit", default_value=0., use_custom_primitive_data=True, primitive_data_index=0)
             grey = m.node("Desaturation", -900, -500); wire(b, grey); wire(m.node("Constant", -1050, -430, r=1.), grey, "Fraction")
@@ -62,9 +83,16 @@ def skins():
             see = m.binary("Multiply", -450, -500, pane, clear)
             m.outputs[MP.MP_EMISSIVE_COLOR] = m.binary("Multiply", -150, -800, m.binary("Multiply", -300, -800, m.rgb(-600, -850, (.42, .20, .05)), pane), lit)
             solid = m.node("OneMinus", -300, -500); wire(see, solid)
-            m.outputs[MP.MP_OPACITY] = m.binary("Max", -150, -500, solid, metal)
+            opacity = m.binary("Max", -150, -500, solid, metal)
+            if late:      # Unreal does not hide this pass behind anything, so fade out within 2 cm behind whatever stands in front
+                gap = m.binary("Subtract", -450, -250, m.node("SceneDepth", -650, -280), m.node("PixelDepth", -650, -180))
+                front = m.node("Saturate", -200, -250); wire(m.binary("Add", -260, -250, m.binary("Multiply", -350, -250, gap, .5), 1.), front)
+                opacity = m.binary("Multiply", 0, -500, opacity, front)
+            m.outputs[MP.MP_OPACITY] = opacity
         props(m.asset, used_with_skeletal_mesh=True)
         m.commit(); out[name] = m.asset
+    if ready:
+        return out
     # Glass in Unreal looks milky unless its own colour is nearly black
     for name, tint, solid, rough, glow in (("AmberGlass", (.16, .06, .01), .13, .05, 0), ("Water", (.42, .13, .01), .55, .04, .10), ("ClearGlass", (.012, .02, .02), .05, .04, 0), ("Honey", (.8, .27, .02), 1, .08, .35)):
         m = mat.Material("M_Cicada_" + name)
