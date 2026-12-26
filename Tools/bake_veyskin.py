@@ -16,9 +16,17 @@ LOOK={'Render':(.92,0.,.4),'RenderWorn':(.92,0.,.45),'Brick':(.9,0.,.55),'Stone'
 RELIEF={'Stone':.45}
 # The deepest pit in cm, for the depth the game follows into the wall (Tools/VeyRelief.ush). A little over life, as a street is seen from 2 to 10 m.
 DEEP={'Render':.8,'RenderWorn':1.3,'Brick':1.6,'Stone':.5,'BareWood':1.,'Copper':2.,'Slate':1.8,'Canvas':0.,'Setts':3.,'Flags':1.4}
-def face(x):
-    """The height with its broad swells taken out and its face at 1, so that a wall stays flat and its joints sink."""
-    x=x-blur(x,220); lo,hi=np.percentile(x[::4,::4],(1,97)); return np.clip((x-lo)/max(1e-4,hi-lo),0,1)
+# The big maps came back smoother than the drafts on these. Their grit is read out of the picture that came with the maps
+# (NAME_final_1), where a pit is a dark speck: how far the darkest specks sink, in cm.
+GRIT={'Render':.1,'RenderWorn':.13,'Stone':.07,'Flags':.1}
+# Plaster and stone are a flat face with cracks and pits in it, copper is flat pans between raised seams.
+PITTED={'Render','RenderWorn','Stone','Flags'}
+def face(x,name):
+    """The height as the depth reads it: 1 at the face, 0 in the deepest joints. Broad swells are taken out, or a wall would swim."""
+    x=blur(x,1.)   # the maps have only 256 steps
+    if name in PITTED:
+        sink=np.clip(blur(x,45)-x,0,None); sink=np.clip(sink-np.percentile(sink[::4,::4],60),0,None); return 1-np.clip(sink/max(1e-4,np.percentile(sink[::4,::4],99.3)),0,1)
+    x=x-blur(x,220); lo,hi=np.percentile(x[::4,::4],(60 if name=='Copper' else 1,97)); return np.clip((x-lo)/max(1e-4,hi-lo),0,1)
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def blur(x,s):
     # A wrapped gaussian, done on frequencies so that only numpy is needed.
@@ -48,8 +56,14 @@ def main():
         flip=agree[1]<0
         if flip: n[...,1]*=-1
         if agree[0]<.1 or abs(agree[1])<.1: bad.append(f'{name}: normal and height hardly agree {agree}')
-        n[...,:2]*=RELIEF.get(name,1.)
-        n/=np.maximum(1e-6,np.linalg.norm(n,axis=2,keepdims=True))
+        tilt=n[...,:2]/np.maximum(.15,n[...,2:])
+        # The maps lean to one side as a whole, which would light entire walls wrongly.
+        lean=tilt.mean((0,1),dtype='d'); tilt=(tilt-lean)*RELIEF.get(name,1.); cm=briefs[name]['metres']*100/2048; high=face(high,name)
+        if name in GRIT:
+            speck=read('1','L'); speck=blur(speck,.7)-blur(speck,8); speck=np.clip(speck/max(1e-4,-float(np.percentile(speck[::4,::4],1))),-1.5,.5)*GRIT[name]
+            tilt-=np.dstack([(np.roll(speck,-1,k)-np.roll(speck,1,k))/(2*cm) for k in(1,0)])
+            high=np.clip(high+speck/DEEP[name],0,1)
+        n=np.dstack((tilt,np.ones_like(high))); n/=np.linalg.norm(n,axis=2,keepdims=True)
         lin=np.where(rgb<.04045,rgb/12.92,((rgb+.055)/1.055)**2.4); mean=lin.mean((0,1),dtype='d'); mix,metal,pit=LOOK[name]
         # A tile that is lighter on one side shows as a chequer on a long wall. Keep the detail, level the rest.
         wide=blur(lin.mean(2),220); lin=np.clip(lin*(mean.mean()/np.maximum(.004,wide))[...,None]**.7,0,1); mean=lin.mean((0,1),dtype='d')
@@ -59,8 +73,8 @@ def main():
         orm=np.stack((ao,np.clip(rough,.18,.98),np.clip(metal+worn*(.3 if metal else 0),0,1)),2)
         steps={'colour':seam(rgb),'height':seam(high)}
         if any(u>2.2 and m>1.1 for u,m in steps.values()): bad.append(f'{name}: the tile shows a seam {steps}')
-        row={'name':name,'metres':briefs[name]['metres'],'mean':mean.tolist(),'mix':mix,'deep':DEEP.get(name,0.),'green_flipped':flip,'agree':agree,'seam':steps,'maps':{}}
-        for k,x in(('B',np.dstack((rgb,blur(face(high),.8)))),('N',n*.5+.5),('ORM',orm)):
+        row={'name':name,'metres':briefs[name]['metres'],'mean':mean.tolist(),'mix':mix,'deep':DEEP.get(name,0.),'lean':np.degrees(np.arctan(np.hypot(*lean))).item(),'green_flipped':flip,'agree':agree,'seam':steps,'maps':{}}
+        for k,x in(('B',np.dstack((rgb,blur(high,.8)))),('N',n*.5+.5),('ORM',orm)):
             p=a.to/f'T_Skin_{name}_{k}.png'; Image.fromarray(np.rint(np.clip(x,0,1)*255).astype('u1')).save(p,compress_level=2); row['maps'][k]=sha(p)
         rows.append(row); print(f"{name:12s} mean {np.round(mean,3)} seam {steps['colour'][0]:.2f} {steps['height'][0]:.2f} green {'flipped' if flip else 'kept'}",flush=True)
     (a.to/'Skins.json').write_text(json.dumps(rows,indent=1))

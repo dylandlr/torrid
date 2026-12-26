@@ -1,6 +1,6 @@
 // Draws one flat wall through Tools/VeyRelief.ush without Unreal: the shader's own text is compiled here as C++.
 //   g++ -O2 -std=c++17 -I Tools relief.cpp && ./a.out height.raw size metres depth_cm yaw distance_m floor(0/1) out.ppm
-// height.raw is size*size bytes of B,G,R,A. The upper picture is flat, the lower one has the depth. It also walks
+// height.raw is size*size bytes of B,G,R,A. The upper picture is the colour alone, the lower one has the depth and its light. It also walks
 // the real pits in space with fine steps and prints how far the shader lands from them.
 #include <cmath>
 #include <cstdio>
@@ -37,7 +37,7 @@ int main(int c,char**v){
  for(int low=0;low<2;low++)for(int y=0;y<H;y++)for(int x=0;x<W;x++){Pair Q;if(!ray(x,y,Q.p[0],Q.u[0])||!ray(x+1,y,Q.p[1],Q.u[1])||!ray(x,y+1,Q.p[2],Q.u[2]))continue;
   float2 at=!low?Q.u[0]:Sink(Q,Q.u[0],Q.p[0],N,T,deep);most=max(most,std::hypot(at.x-Q.u[0].x,at.y-Q.u[0].y)*metres*100);
   if(low && x%9==0 && y%9==0 && length(Q.p[0])<1200 && dot(N,normalize(-Q.p[0]))>.2f){float3 d=normalize(Q.p[0]);float s=0,sink=-dot(d,N);float2 u=Q.u[0];for(int k=0;k<4000;k++){s=k*deep/4000;float3 w=cam+Q.p[0]+d*(s/sink);u=ground?float2(w.x/100/metres,-w.y/100/metres):float2(w.x/100/metres,-w.z/100/metres);if(s>=deep*(1-T.at(u).a))break;}miss.push_back(std::hypot(u.x-at.x,u.y-at.y)*metres*100);}
-  float e=1.f/T.n,hx=T.at({at.x+e,at.y}).a-T.at({at.x-e,at.y}).a,hy=T.at({at.x,at.y+e}).a-T.at({at.x,at.y-e}).a,k=deep/(2*e*metres*100);float3 n=normalize(float3(-hx*k,hy*k,1)),l=normalize(float3(-.35f,.75f,.56f));float s=.25f+.95f*saturate(dot(n,l));float4 q=T.at(at);
+  float e=1.f/T.n,hx=T.at({at.x+e,at.y}).a-T.at({at.x-e,at.y}).a,hy=T.at({at.x,at.y+e}).a-T.at({at.x,at.y-e}).a,k=deep/(2*e*metres*100);float3 n=low?normalize(float3(-hx*k,hy*k,1)):float3(0,0,1),l=normalize(float3(-.35f,.75f,.56f));float s=.25f+.95f*saturate(dot(n,l));float4 q=T.at(at);
   for(int i=0;i<3;i++)o[3*((y+low*H)*W+x)+i]=(unsigned char)(255*saturate((i==0?q.x:i==1?q.y:q.z)*s));}
  f=fopen(v[8],"wb");fprintf(f,"P6 %d %d 255\n",W,H*2);fwrite(o.data(),1,o.size(),f);fclose(f);std::sort(miss.begin(),miss.end());printf("largest shift %.2f cm; against the real pits %.3f cm off in the middle, %.3f cm at 95 of 100\n",most,miss[miss.size()/2],miss[miss.size()*95/100]);
 }

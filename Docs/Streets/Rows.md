@@ -152,7 +152,7 @@ Sizes follow real pieces: a brick picture is 0.8 m wide (ten courses), setts 2.7
 dyl, 26 December: the surfaces need "3D properties like dishonored textured walls". Unreal's Nanite displacement does not apply, as the streets are drawn at run time as procedural meshes, so the depth comes from three places:
 
 - **The height map.** `Tools/VeyRelief.ush` follows the look down into the wall, so near bricks and setts cover the joints behind them. The bake keeps the height in the colour picture's alpha (no extra texture) and the pit depth in cm in `Skins.json`: setts 3.0, copper 2.0, slate 1.8, brick 1.6, flags 1.4, worn render 1.3, bare wood 1.0, render 0.8, stone 0.5, canvas none. It fades from 12 m and stops at 20 m, where it could not be seen, so far walls pay nothing.
-- **Normals and pits**, as before.
+- **Normals and pits.** The finals' normal maps lean 1 to 14 degrees to one side as a whole; the bake takes the lean out, or entire walls would catch the light wrongly. Render, stone and flags came back smoother than their drafts, so their fine grit is read from the picture fal sends with the maps (`NAME_final_1`). On those, only cracks and pits sink; broad swells would make a wall swim.
 - **Drawn edges.** Where render has fallen off brick, its broken edge now stands 2.5 cm proud and falls back to the wall, for the same number of triangles.
 
 `Tools/streets/preview/relief.cpp` compiles the shader's own text without Unreal and compares it with the real pits: 0.015 cm off or less for 95 of 100 points nearer than 12 m. Outlines stay straight: a wall's corner does not show the notches of its bricks. The cost in Unreal is not measured yet.
