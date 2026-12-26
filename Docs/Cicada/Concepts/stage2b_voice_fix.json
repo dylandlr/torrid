@@ -1,0 +1,20 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "v3_voice",
+   "refs": [
+    "stage2b/v1_voice.jpg"
+   ],
+   "prompt": "Edit this design sheet. Keep the layout, the five drawings, the paper, the style, the brass shield at the top of each ring, the two horn rockers at the bottom and everything else.\n\nCHANGE one, in all three rings of the top row: The two folds are SHELVES, not straps: each is a half-moon sheet of smooth pearly cream goldbeater's skin whose whole curved outer edge is sealed into the amber horn ring, so that together they close the ring like a pair of curtains, and steam can pass ONLY through the single slit between their thick rounded inner lips. First ring: rockers apart, the slit is a tall open V, narrow at the shield and wide at the rockers, dark empty pipe seen through it, and no gap anywhere else. Second ring: rockers together, slit closed to one softly rippling line. Third ring: shield tilted forward and up, the sheets stretched flat and tight with fine straight tension lines, slit one straight hairline.\nCHANGE two: in the side section, the voice box sits INSIDE the throat behind a round window at the front of the neck, its folds facing forward and down.\nCHANGE three: the round mica eardrum at the lower right is whole, smooth and faintly shiny, no cracks.\nNo text, no letters, no numbers, no arrows."
+  }
+ ]
+}

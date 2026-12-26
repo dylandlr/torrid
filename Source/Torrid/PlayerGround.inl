@@ -68,7 +68,7 @@ struct FPlayerGround
 
     void Solve(ATidePawn* P,UPoseableMeshComponent* Legs,double Dt,double Move,double Run,double Phase,bool Reset,FSettleSteps* Settle=nullptr)
     {
-        if(!P||!Legs||!P->Region||!P->RiggerGrounded||!Legs->GetSkinnedAsset()){PreviousView=-1;return;}
+        if(!P||!Legs||!(P->Region||ThirdPerson::Showing(P))||!P->RiggerGrounded||!Legs->GetSkinnedAsset()){PreviousView=-1;return;}
         const auto& Ref=Legs->GetSkinnedAsset()->GetRefSkeleton();
         auto& Local=Legs->BoneSpaceTransforms;
         if(Local.Num()!=Ref.GetNum()||(!Ready&&!Bind(Ref)))return;

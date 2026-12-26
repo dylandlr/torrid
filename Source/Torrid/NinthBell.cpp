@@ -3,26 +3,51 @@
 #include "VeySightCanvas.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
+#include "SteamMove.h"
+#include "ThirdPersonView.h"
+#include "GunTape.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
 #include "UnrealClient.h"
+#include "InputKeyEventArgs.h"
+
+// SteamPistol.cpp: draws the steam gun in hand, slot 0 or 4. False when it is not one of those or its assets are not installed.
+bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVector& Muzzle);
+// The same file: true when that gun has a sound installed for each moving part and plays them itself.
+bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
+// True while GunFX.cpp draws that gun's steam, wakes and splashes.
+bool TorridSteamClouds(const ATidePawn* P,int32 Weapon);
 
 namespace Chimes
 {
     const TCHAR* Gear[]={TEXT("Starling"),TEXT("Sunbell"),TEXT("Crescent"),TEXT("Mallet")};
-    const TCHAR* Names[]={TEXT("Starling"),TEXT("Sunbell"),TEXT("Crescent"),TEXT("Vesper")};
-    const TCHAR* Acts[]={TEXT("Starshot"),TEXT("Fanburst"),TEXT("CrescentArc"),TEXT("IronPeal")};
+    const TCHAR* Names[]={TEXT("Black Lacquer"),TEXT("Sunbell"),TEXT("Crescent"),TEXT("Vesper"),TEXT("Capstan")};
+    const TCHAR* Acts[]={TEXT("Starshot"),TEXT("Fanburst"),TEXT("CrescentArc"),TEXT("IronPeal"),TEXT("Starshot")};
     const TCHAR* Arts[]={TEXT("Still"),TEXT("Toll"),TEXT("Slip")};
     const TCHAR* Spells[]={TEXT("StillHour"),TEXT("FullToll"),TEXT("SlipWind")};
-    constexpr float Delay[]={.215f,.64f,.39f,.83f};
+    constexpr float Delay[]={.215f,.64f,.39f,.83f,.17f};
+    constexpr int Kinds=5;
+    // Commands 5 to 10 were taken before the fifth weapon came.
+    constexpr int Pick(int Weapon){return Weapon==SteamGun::RotarySlot?11:Weapon+1;}
+    constexpr int Picked(int Command){return Command>=1&&Command<=4?Command-1:Command==11?SteamGun::RotarySlot:-1;}
+    constexpr bool Blade(int Weapon){return Weapon==2||Weapon==3;}
+    constexpr double CicadaKg=.06; // of brass and spring
     constexpr float Cost[]={40,55,16};
     FString Id(const TCHAR* Prefix,int I){return FString(Prefix)+FString::FromInt(I);}
+    // The steam guns' own cues are installed with their models. Without them, use the older ones.
+    FString Cue(const FString& Name,const TCHAR* Older)
+    {
+        static TMap<FString,bool> Known;
+        bool* Have=Known.Find(Name);
+        if(!Have)Have=&Known.Add(Name,FPaths::FileExists(FPaths::ProjectContentDir()/TEXT("AudioSource")/(Name+TEXT(".wav"))));
+        return *Have?Name:FString(Older);
+    }
 }
 
 void ATidePawn::BellSound(const TCHAR* Key, const FVector* Impact)
 {
-    if(!bTest)
+    if(Heard())
     {
         if(Impact) Sound->CueAt(Key,*Impact);
         else Sound->Cue(Key);
@@ -41,6 +66,8 @@ void ATidePawn::StartBell(bool Practice)
     Bell=FBellRun();
     Bell.Active=true; Bell.Practice=Practice;
     Bell.Workshop=Practice?0:WorkshopTrial();
+    Bell.Baker=BakerVoice::FVoice(uint32(Clock*977)+1);
+    Bell.Swap=float(SteamMove::Rise(0));
     Bell.Home=ReturnAt; Bell.Facing=ReturnView;
     if(!Practice)
     {
@@ -68,6 +95,7 @@ void ATidePawn::StartBell(bool Practice)
 
 void ATidePawn::LeaveBell()
 {
+    if(Bell.Street){StopGuns();return;}
     bool Practice=Bell.Practice, Won=Bell.Result==1;
     if(!bTest) Sound->SetTrial(false);
     Bell.Active=false;
@@ -107,24 +135,35 @@ void ATidePawn::BellControl(float Dt,APlayerController* PC)
     if(Key(EKeys::Escape)||Key(EKeys::Gamepad_Special_Right))
     {
         Bell.Paused=!Bell.Paused;
-        if(!bTest) Sound->SetTrialPaused(Bell.Paused);
+        if(!bTest && !Bell.Street) Sound->SetTrialPaused(Bell.Paused);
         return;
     }
     if(Bell.Paused)return;
-    MoveInCourt(Dt);
-    Position.X=FMath::Clamp(Position.X,-1490.,-1000.);
-    Position.Y=FMath::Clamp(Position.Y,-245.,245.);
+    if(Bell.Street)
+    {
+        if(!Region){LeaveBell();return;}
+        BoroughWalk(PC,Dt);StreetGuns(Dt);
+    }
+    else
+    {
+        MoveInCourt(Dt);Bell.Walked=Distance/152.*1.36;
+        Position.X=FMath::Clamp(Position.X,-1490.,-1000.);
+        Position.Y=FMath::Clamp(Position.Y,-245.,245.);
+    }
     Focus=INDEX_NONE;
     int Cmd=0;
-    FKey Numbers[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
-    for(int i=0;i<4;i++) if(Key(Numbers[i])) Cmd=i+1;
-    if(Key(EKeys::MouseScrollUp)||Key(EKeys::Gamepad_FaceButton_Top)) Cmd=1+(Bell.Weapon+1)%4;
-    if(Key(EKeys::MouseScrollDown)) Cmd=1+(Bell.Weapon+3)%4;
+    const int Other=Chimes::Pick(Bell.Weapon?0:SteamGun::RotarySlot);
+    FKey Numbers[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
+    for(int i=0;i<Chimes::Kinds;i++) if(Key(Numbers[i])) Cmd=Chimes::Pick(i);
+    if(Key(EKeys::MouseScrollUp)||Key(EKeys::Gamepad_FaceButton_Top)) Cmd=Bell.Street?Other:Chimes::Pick((Bell.Weapon+1)%Chimes::Kinds);
+    if(Key(EKeys::MouseScrollDown)) Cmd=Bell.Street?Other:Chimes::Pick((Bell.Weapon+Chimes::Kinds-1)%Chimes::Kinds);
     if(Key(EKeys::F)||Key(EKeys::Gamepad_FaceButton_Left)) Cmd=5;
     if(Key(EKeys::RightMouseButton)||Key(EKeys::Gamepad_LeftTrigger)) Cmd=6;
     if(Key(EKeys::SpaceBar)||Key(EKeys::Gamepad_FaceButton_Bottom)) Cmd=7;
     if(Key(EKeys::H)||Key(EKeys::Gamepad_DPad_Down)) Cmd=8;
     if(Key(EKeys::G)||Key(EKeys::Gamepad_DPad_Up)) Cmd=9;
+    // Out in the street the right shoulder button is for running.
+    if(Key(EKeys::R)||Key(Bell.Street?EKeys::Gamepad_FaceButton_Left:EKeys::Gamepad_RightShoulder)) Cmd=10;
     BellStep(Dt,Cmd,PC->IsInputKeyDown(EKeys::LeftMouseButton)||PC->IsInputKeyDown(EKeys::Gamepad_RightTrigger));
 }
 
@@ -133,15 +172,136 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     using namespace Chimes;
     auto& B=Bell;
     if(!B.Active || B.Result || B.Paused)return;
+    if(B.Street && Command!=Pick(0) && Command!=Pick(SteamGun::RotarySlot) && Command!=10)Command=0;
     B.Time+=Dt;
     for(auto* Time:{&B.Lock,&B.Shot,&B.Hit,&B.Cast,&B.Freeze,&B.Dodge,&B.Drink,&B.Damage,&B.Swap,&B.Shard,&B.HintTime,&B.Music})
         *Time=FMath::Max(0.f,*Time-Dt);
-    if(B.Music==0){BellSound(TEXT("BellDrive"));B.Music=12;}
+    if(B.Music==0 && !B.Street){BellSound(TEXT("BellDrive"));B.Music=12;}
     B.Flux=FMath::Min(100.f,B.Flux+Dt*(Has(TEXT("ninth"))&&!B.Practice?11.f:7.f));
-    auto Hint=[&](const TCHAR* S){B.Hint=S;B.HintTime=1.36f;};
-    if(Command>=1 && Command<=4 && B.Weapon!=Command-1)
+    // With a sound for each moving part installed, SteamPistol.cpp plays them on the gun and the single takes below stay silent.
+    auto Parts=[&](){return TorridSteamVoice(this,B.Weapon);};
+    if(const auto Line=B.Baker.Tick(B.Time,B.Damage>0,false);Line.Number)
     {
-        B.Weapon=Command-1; B.Swap=.24f;B.Shot=0;BellSound(TEXT("Chamber"));
+        char Name[40];
+        const FString File=Cue(FString(BakerVoice::File(Line,Name)),TEXT(""));
+        if(**File)BellSound(*File);
+    }
+    auto Say=[&](BakerVoice::EEvent Event){if(SteamGun::Loads(B.Weapon))B.Baker.Say(Event,B.Weapon!=0,B.Time);};
+    if(B.Time<=Dt*1.5f)Say(BakerVoice::EEvent::Draw);
+    if(B.Streak && B.Lock==0 && !Strike)
+    {
+        if(B.Streak>=10)Say(BakerVoice::EEvent::LongBurst);
+        B.Streak=0;
+    }
+    auto Hint=[&](const TCHAR* S){B.Hint=S;B.HintTime=1.36f;};
+    int Alive=0;
+    auto Hurt=[&](int i,float Hit,bool Stagger)
+    {
+        if(B.Street)
+        {
+            auto& C=B.Cicadas[i];
+            B.Hit=.15f;C.Health-=Hit;
+            if(C.Health<=0)
+            {
+                C.Up=false;C.Fell=true;
+                ++B.Kills;B.Burst=C.At;B.Shard=.46f;BellSound(TEXT("BreakWing"),&C.At);
+                bool More=false;
+                for(const auto& Other:B.Cicadas)More|=Other.Up;
+                Say(More?BakerVoice::EEvent::Kill:BakerVoice::EEvent::Clear);
+            }
+            else BellSound(TEXT("Shard"),&C.At);
+            return;
+        }
+        auto& M=B.Moths[i];
+        B.Hit=.15f;M.Flash=.16f;M.Health-=Hit;
+        if(M.Health<=0)
+        {
+            --Alive;++B.Kills;B.Burst=M.At;B.Shard=.46f;
+            B.Flux=FMath::Min(100.f,B.Flux+11);BellSound(TEXT("BreakWing"),&M.At);
+            Say(BakerVoice::EEvent::Kill);
+        }
+        else
+        {
+            if(Stagger){M.Mode=1;M.Wind=2.3f;}
+            BellSound(TEXT("Shard"),&M.At);
+        }
+    };
+    // A steam gun's shot takes its time to arrive. Everything that follows from it, the hit, its sound and the damage, happens there.
+    auto SI=[](const FVector& A){return SteamShot::V{A.X*.01,A.Y*.01,A.Z*.01};};
+    auto Cm=[](const SteamShot::V& A){return FVector(A.X*100,A.Y*100,A.Z*100);};
+    // The square's four moths or the street's twelve cicadas.
+    const int Many=B.Street?int(UE_ARRAY_COUNT(B.Cicadas)):int(UE_ARRAY_COUNT(B.Moths));
+    FVector Was[UE_ARRAY_COUNT(B.Cicadas)];
+    for(int i=0;i<Many;i++)Was[i]=B.Street?B.Cicadas[i].Was:B.Moths[i].At;
+    auto Aloft=[&](int i){return B.Street?B.Cicadas[i].Up:B.Moths[i].Health>0;};
+    auto Where=[&](int i){return B.Street?B.Cicadas[i].At:B.Moths[i].At;};
+    auto Flight=[&]
+    {
+        for(auto& S:B.Shots)
+        {
+            if(!S.Live)continue;
+            const auto From=S.At;
+            const double Left=S.End-S.Age,Go=FMath::Min(double(Dt),Left);
+            SteamShot::Fly(S,Go);
+            int Target=-1;double First=2;
+            for(int i=0;i<Many;i++)
+                if(Aloft(i))
+                    if(const double T=SteamShot::Meet(From,S.At,SI(Was[i]),SI(Where(i)),B.Street?B.Cicadas[i].Radius*.01:i==3?.80:.49);T<First){First=T;Target=i;}
+            const bool Wall=Target<0 && Left<=Dt;
+            if(Target<0 && !Wall){S.Live=S.Age<SteamShot::Life;continue;}
+            S.Live=false;
+            auto& Hit=B.Strikes[B.Struck++%8];
+            Hit.Way=S.Way;Hit.Slot=S.Slot;Hit.Serial=S.Serial;Hit.Target=Target;Hit.Time=B.Time;
+            Hit.At=Wall?S.Stop:From+(S.At-From)*First;
+            Hit.Normal=Wall?S.Face:SteamShot::Unit(Hit.At-(SI(Was[Target])+(SI(Where(Target))-SI(Was[Target]))*First));
+            B.Impact=Cm(Hit.At);
+            if(Target>=0 && B.Street)
+            {
+                // The shot stops in it. It takes the momentum, and an off-centre hit turns it.
+                auto& C=B.Cicadas[Target];
+                C.Push=Cm(S.Way)*(SteamShot::Load(S.Slot).Mass/CicadaKg);
+                const auto Turn=SteamShot::Cross(Hit.Normal,SI(C.Push))*(1/FMath::Max(.02,C.Radius*.01));
+                const double Rate=SteamShot::Size(Turn);
+                C.Spin=FVector(Turn.X,Turn.Y,Turn.Z)*(Rate>25?25/Rate:1);
+            }
+            else if(Target<0 && S.Slot==0)Say(BakerVoice::EEvent::Miss);
+            if(Target>=0)Hurt(Target,float(SteamShot::Damage(S.Slot,SteamShot::Size(S.Way))),false);
+        }
+    };
+    // Six ampoules or twenty capsules, then a real reload. Changing weapon or drinking takes the left hand away and stops it.
+    auto Load=[&](double Seconds)
+    {
+        B.Load=float(Seconds);
+        Say(SteamGun::Kit(B.Weapon).Dry(Seconds)?BakerVoice::EEvent::Dry:BakerVoice::EEvent::Reload);
+        if(!Parts() && SteamGun::Kit(B.Weapon).Dry(Seconds))BellSound(*Cue(B.Weapon?TEXT("CapstanDry"):TEXT("LacquerDry"),TEXT("Chamber")));
+    };
+    if(B.Load>0)
+    {
+        const auto& Kit=SteamGun::Kit(B.Weapon);
+        const float Before=B.Load;
+        B.Load=FMath::Max(0.f,B.Load-Dt);
+        if(!Parts() && Before>=Kit.ClipSeconds && B.Load<Kit.ClipSeconds)BellSound(*Cue(B.Weapon?TEXT("CapstanReload"):TEXT("LacquerReload"),TEXT("Chamber")));
+        if(B.Load==0)(B.Weapon?B.Drum:B.Clip)=Kit.Shots;
+    }
+    if(const int Next=Picked(Command);Next>=0 && B.Weapon!=Next)
+    {
+        B.Held=SteamMove::InHand(B.Held,B.Weapon,B.Swap);B.Weapon=Next;
+        B.Swap=float((B.Held==Next?0:SteamMove::Drop(B.Held))+SteamMove::Rise(Next));B.Shot=0;B.Load=0;B.Streak=0;
+        Say(BakerVoice::EEvent::Draw);
+        if(Parts()){}
+        else if(SteamGun::Loads(Next))BellSound(*Cue(Next?TEXT("CapstanDraw"):TEXT("LacquerDraw"),TEXT("Chamber")));
+        else BellSound(TEXT("Chamber"));
+    }
+    const bool Loads=SteamGun::Loads(B.Weapon);
+    const auto& Kit=SteamGun::Kit(B.Weapon);
+    int& Ammo=B.Weapon?B.Drum:B.Clip;
+    // Between flights a part-used clip is changed without asking.
+    // Asked for while the last shot still locks the gun, or while it is coming up, it is remembered for a moment.
+    B.Asked=Command==10?.6f:FMath::Max(0.f,B.Asked-Dt);
+    if(Loads && B.Load==0 && Ammo<Kit.Shots && B.Lock==0 && B.Swap==0 && B.Drink==0 && (B.Asked>0 || B.Next>0))
+    {
+        B.Asked=0;
+        Load(Kit.LoadSeconds());
     }
     if(Command==8 || Command==9)
     {
@@ -152,7 +312,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         else if(Stat>=Limit) Hint(TEXT("Already full"));
         else if(B.Drink==0)
         {
-            --Units; B.Item=Command-8;B.Drink=.62f;
+            --Units; B.Item=Command-8;B.Drink=.62f;B.Load=0;
             BellSound(B.Item?TEXT("ChargeDew"):TEXT("Flask"));
             Stat=FMath::Min(Limit,Stat+(B.Item?65:48));
         }
@@ -178,6 +338,7 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
     }
     if(B.Next>0)
     {
+        Flight();
         B.Next-=Dt;
         if(B.Next<=0)
         {
@@ -194,9 +355,10 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         }
         return;
     }
+    if(B.Street)B.Next=0;
     float Step=B.Freeze>0?.045f*Dt:Dt;
     B.WaveTime+=Step;
-    int Alive=0; B.Focus=-1;
+    B.Focus=-1;
     double Best=1e6;
     float Dist[4]={},Miss[4]={};
     for(int i=0;i<4;i++)
@@ -240,12 +402,62 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         if(Miss[i]<(i==3?80:49) && Miss[i]<Best){Best=Miss[i];B.Focus=i;}
         ++Alive;
     }
-    const bool Fire=Strike && B.Lock==0 && B.Swap==0 && B.Drink==0;
+    // A cicada is small and quick, so the sights take one within a degree or so of the crosshair.
+    if(B.Street)
+        for(int i=0;i<Many;i++)
+        {
+            if(!Aloft(i))continue;
+            const FVector D=Where(i)-Position;
+            const double Along=D.Dot(View.Vector()),Off=(D-View.Vector()*Along).Size();
+            if(Along>50 && Off<FMath::Max(B.Cicadas[i].Radius,Along*.022) && Off/Along<Best){Best=Off/Along;B.Focus=i;}
+        }
+    Flight();
+    const bool Ready=Strike && B.Lock==0 && B.Swap==0 && B.Drink==0 && B.Load==0;
+    const bool Fire=Ready && (!Loads || Ammo>0);
+    // The striker falls on an empty clip, and the hand goes for a new one.
+    if(Ready && !Fire)Load(Kit.LoadSeconds()+Kit.ClickSeconds);
     if(Fire)
     {
         B.Lock=Delay[B.Weapon]; B.Shot=B.Lock;
-        BellSound(Acts[B.Weapon]);
-        B.Impact=B.Focus<0?Position+View.Vector()*1030:B.Moths[B.Focus].At;
+        // One cue for each of the six ampoules, and one for each of the Capstan's five barrels.
+        if(Loads)
+        {
+            const int Used=Kit.Shots-Ammo--;
+            B.Baker.Shot(B.Time);++B.Streak;
+            if(!B.Weapon && Ammo==1)Say(BakerVoice::EEvent::LastShot);
+            if(!Parts())BellSound(*Cue(B.Weapon?Id(TEXT("CapstanShot"),1+Used%5):Id(TEXT("LacquerShot"),1+Used),Acts[0]));
+        }
+        else BellSound(Acts[B.Weapon]);
+        const FVector Ahead=View.Vector();
+        if(Loads)
+        {
+            // From the muzzle to whatever the eye is looking at: a moth near the crosshair, else the wall behind it.
+            auto Ray=[&](const SteamShot::V& A,const SteamShot::V& C,SteamShot::V& At,SteamShot::V& Face)
+            {
+                FVector Spot,Normal;
+                if(!ShotWall(Cm(A),Cm(C),Spot,Normal))return false;
+                At=SI(Spot);Face={Normal.X,Normal.Y,Normal.Z};return true;
+            };
+            const auto From=SI(Position);const SteamShot::V Look{Ahead.X,Ahead.Y,Ahead.Z};
+            SteamShot::V Spot,Face;
+            const bool Lead=B.Street && B.Focus>=0;
+            const double Range=Lead?1:B.Focus>=0?(B.Moths[B.Focus].At-Position).Dot(Ahead)*.01:Ray(From,From+Look*150,Spot,Face)?SteamShot::Size(Spot-From):60;
+            auto& S=B.Shots[B.Serial%UE_ARRAY_COUNT(B.Shots)];
+            S=SteamShot::FShot();S.Slot=B.Weapon;S.Serial=++B.Serial;S.Live=true;
+            const SteamShot::V Right=SteamShot::Unit(SteamShot::V{-Look.Y,Look.X,0}),Up=SteamShot::Cross(Look,Right),Out=SteamShot::Muzzle(B.Weapon)*.01;
+            S.At=From+Look*Out.Y+Right*Out.X+Up*Out.Z;
+            auto Point=From+Look*FMath::Max(Range,.8);
+            if(Lead)
+            {
+                // Ahead of it by as long as the shot takes to get there.
+                const auto& C=B.Cicadas[B.Focus];
+                Point=SI(C.At);
+                for(int K=0;K<3;K++)Point=SI(C.At)+SI(C.Go)*SteamShot::Time(B.Weapon,SteamShot::Size(Point-S.At));
+            }
+            S.Way=SteamShot::Aim(B.Weapon,S.At,Point);
+            SteamShot::Plan(S,Ray);
+        }
+        else B.Impact=B.Focus<0?Position+Ahead*1030:B.Moths[B.Focus].At;
     }
     for(int i=0;i<4;i++)
     {
@@ -253,28 +465,18 @@ void ATidePawn::BellStep(float Dt,int Command,bool Strike)
         float Hit=Shock?61:0;
         if(Fire)
         {
-            if(B.Weapon==0 && B.Focus==i)Hit+=32;
             if(B.Weapon==1 && Miss[i]<68+Dist[i]*.17f) Hit+=Dist[i]<355?96:43;
             if(B.Weapon==2 && Dist[i]<315 && Miss[i]<180) Hit+=124;
             if(B.Weapon==3 && Dist[i]<247) Hit+=183;
         }
-        if(Hit==0)continue;
-        B.Hit=.15f;M.Flash=.16f;M.Health-=Hit;
-        if(M.Health<=0)
-        {
-            --Alive;++B.Kills;B.Burst=M.At;B.Shard=.46f;
-            B.Flux=FMath::Min(100.f,B.Flux+11);BellSound(TEXT("BreakWing"),&M.At);
-        }
-        else
-        {
-            if(Shock||B.Weapon>=2){M.Mode=1;M.Wind=2.3f;}
-            BellSound(TEXT("Shard"),&M.At);
-        }
+        if(Hit>0)Hurt(i,Hit,Shock||Blade(B.Weapon));
     }
+    if(B.Street)return;
     if(!Alive && B.Wave<3)
     {
         B.Focus=-1;
         B.Next=1.45f;
+        Say(BakerVoice::EEvent::Clear);
     }
     if(B.Life<=0 || (!Alive && B.Wave==3))
     {
@@ -316,8 +518,8 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     float Progress=B.Shot/Delay[B.Weapon];
     float Swing=FMath::Sin(UE_PI*Progress);
     float Bob=Prefs[3]?0:FMath::Sin(B.Time*5)*.7f+FMath::Sin(Distance*.034)*.9f;
-    bool Hand=B.Weapon>=2;
-    FVector P(41-6*Progress,21+Bob,-13+Bob-17*FMath::Sin(B.Swap/.24f*UE_PI));
+    bool Hand=Blade(B.Weapon);
+    FVector P(41-6*Progress,21+Bob,-13+Bob-17*FMath::Sin(FMath::Min(1.f,B.Swap/.24f)*UE_PI));
     FRotator Pose(4+11*Progress,-13,-8+Bob);
     if(Hand)
     {
@@ -325,7 +527,15 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
         Pose=FRotator(-25-38*Swing,-6+27*Swing,16-81*Swing);
     }
     FVector HandAt=At+Angle.RotateVector(P);
-    for(int i=0;i<4;i++) Show(Gear[i],B.Weapon==i,HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
+    FVector Muzzle=HandAt+Angle.RotateVector({30,-7,4});
+    const bool Steam=TorridSteamPistol(this,At,Angle,Muzzle);
+    const bool Outside=Steam && ThirdPerson::Showing(this);
+    if(Outside)
+    {
+        const auto Out=SteamShot::Muzzle(B.Weapon);
+        ThirdPerson::Lead(this,Muzzle-(At+Angle.RotateVector(FVector(Out.Y,Out.X,Out.Z))));
+    }
+    for(int i=0;i<4;i++) Show(Gear[i],!Steam&&i==(B.Weapon==SteamGun::RotarySlot?0:B.Weapon),HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
     for(int i=0;i<2;++i)
     {
         float U=1-B.Drink/.62f;
@@ -339,10 +549,28 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     {
         FVector A,Z;
         bool On=false;
-        if(i<3)
+        double Wide=1.35;
+        if(i<3 && SteamGun::Loads(B.Weapon))
+        {
+            // The newest three shots in the air. A streak is as long as the shot flies in 1/120 s, half a frame's blur, and
+            // widens with distance by just enough to stay about two pixels across.
+            const auto& S=B.Shots[(B.Serial-1-i+2*UE_ARRAY_COUNT(B.Shots))%UE_ARRAY_COUNT(B.Shots)];
+            On=S.Live && S.Age>0 && !(S.Slot==SteamGun::RotarySlot && TorridSteamClouds(this,S.Slot)); // a green capsule has its own wake
+            const FVector Head(S.At.X*100,S.At.Y*100,S.At.Z*100),Way(S.Way.X,S.Way.Y,S.Way.Z);
+            Z=Head;A=Head-Way.GetSafeNormal()*FMath::Min(S.Path*100,Way.Size()*100/120);
+            Wide=.13*(1+(Head-At).Size()/150);
+            if(Outside && S.Slot==B.Weapon)
+            {
+                // It flies from the first-person muzzle. Draw it leaving the gun in the character's hand and joining that path.
+                const double Flown=S.Path*100;
+                A+=ThirdPerson::Aside(this,Flown-(Z-A).Size());
+                Z+=ThirdPerson::Aside(this,Flown);
+            }
+        }
+        else if(i<3)
         {
             On=!Hand && B.Shot>Delay[B.Weapon]-.082f && (i==0 || B.Weapon==1);
-            A=HandAt+Angle.RotateVector({30,-7,4});
+            A=Muzzle;
             Z=B.Impact+Angle.RotateVector({0,i==1?-89.:i==2?89.:0.,i?20.:0.});
         }
         else
@@ -352,14 +580,17 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             FVector V=FRotator(47*FMath::Sin(i*5.f),137.5*i,0).Vector()*(175+19*i);
             A=B.Burst+V*T-FVector(0,0,290*T*T);
             Z=A+V*B.Shard*.11;
+            if(B.Street)Wide=.45;
         }
-        Show(Id(TEXT("Trace"),i),On,A,(Z-A).Rotation(),FVector(1.35,(Z-A).Size()*.01,1.35));
+        Show(Id(TEXT("Trace"),i),On,A,(Z-A).Rotation(),FVector((Z-A).Size()*.01,Wide,Wide));
     }
     if(FlashLight)
     {
-        FlashLight->SetRelativeLocation(B.Shard>.28f?B.Burst:HandAt+Angle.Vector()*65);
+        FlashLight->SetRelativeLocation(B.Shard>.28f?B.Burst:Outside?Muzzle+Angle.Vector()*45:HandAt+Angle.Vector()*65);
         FlashLight->SetLightColor(B.Shard>.28f||B.Weapon%2?FLinearColor(1,.24f,.055f):FLinearColor(.1f,.75f,1));
-        FlashLight->SetIntensity(B.Active&&!B.Result?180+2000*Progress*Progress+1100*B.Cast+1100*B.Shard:0);
+        // The steady part and the flash of a shot light the gun before the player's own eye. From outside they only paint the sleeve
+        // cyan, and the steam at the muzzle shows the shot.
+        FlashLight->SetIntensity(B.Active&&!B.Result?(Outside?0:180+2000*Progress*Progress)+1100*B.Cast+1100*B.Shard:0);
     }
 }
 
@@ -371,7 +602,7 @@ void ATideHUD::BellHUD()
     const VeyUI::Instrument Trim{*this,Unit};
     const float C=.5f*W,M=.5f*H;
     const FString Trial=B.Workshop==1?TEXT("Counterpoint"):B.Workshop==2?TEXT("The spindle"):
-        B.Workshop==3?TEXT("Lost seconds"):TEXT("The Ninth Bell");
+        B.Workshop==3?TEXT("Lost seconds"):B.Street?TEXT("The cicadas"):TEXT("The Ninth Bell");
     if(B.Result || B.Paused)
     {
         const bool Lost=B.Result<0;
@@ -391,9 +622,10 @@ void ATideHUD::BellHUD()
         if(Measure>W*.51f)Size*=W*.51f/Measure;
         Text(Heading,X-4,M-156,Size,Ivory,2);
         Line(X,M-28,X+552,M-28,VeyUI::Fade(Brass,.53f));
-        for(int I=0;I<9;++I)
+        if(B.Street)Text(FString::Printf(TEXT("%d CICADAS DOWN      %d SHOTS"),B.Kills,B.Serial),X,M+5,23,Ivory,3);
+        for(int I=0;I<9 && !B.Street;++I)
             Jewel(X+8+I*25+(I/3)*10,M+20,7,I<B.Kills?Accent:VeyUI::Mute,I<B.Kills);
-        Text(FString::Printf(TEXT("%d OF 9 CLOCK MOTHS BROKEN"),B.Kills),X+280,M+5,23,Ivory,3);
+        if(!B.Street)Text(FString::Printf(TEXT("%d OF 9 CLOCK MOTHS BROKEN"),B.Kills),X+280,M+5,23,Ivory,3);
         if(B.Result>0 && !B.Practice)
             Wrap(B.Workshop?TEXT("Return to the workshop to collect your Ninth Bell bonus."):
                 TEXT("Return to keep the bell seal and prime the basin pump."),X,M+66,664,27,Ivory,2);
@@ -413,7 +645,7 @@ void ATideHUD::BellHUD()
     // Two opposed scales share one pivot. The syringe counts stay beside their respective reserves.
     const float DX=109,DY=103;
     constexpr int Rad=67;
-    Trim.Brush(-90,25,557,148,VeyUI::Fade(Night,.94f),-2,1);
+    if(!B.Street)Trim.Brush(-90,25,557,148,VeyUI::Fade(Night,.94f),-2,1);
     // A spun brass bezel and a recessed enamel face. Keep marks in logical pixels.
     const auto InkBlack=FLinearColor(.004f,.008f,.011f),Bronze=FLinearColor(.23f,.10f,.036f);
     const auto Glint=FLinearColor(.98f,.81f,.45f),Scarlet=FLinearColor(.97f,.085f,.032f);
@@ -439,6 +671,8 @@ void ATideHUD::BellHUD()
             A=D;
         }
     };
+    if(!B.Street)
+    {
     // Each horizontal strip is a different shade of enamel under the glass.
     for(int I=-Rad;I<=Rad;++I)
     {
@@ -482,10 +716,12 @@ void ATideHUD::BellHUD()
     Text(TEXT("CHARGE"),255,103,20,Glass,3);
     Text(FString::Printf(TEXT("%s   Tonic  %d"),P->bPad?TEXT("Down"):TEXT("H"),B.Flasks),255,73,17,Brass);
     Text(FString::Printf(TEXT("%s   Dew  %d"),P->bPad?TEXT("Up"):TEXT("G"),B.Drops),255,128,17,Brass);
+    }
     Trim.Brush(W-390,18,461,118,VeyUI::Fade(Night,.85f),2,1);
     Trim.Icon(7,W-76,79,95,1,-14);
     Text(Trial,W-132,34,34,Ivory,2,1);
-    Text(FString::Printf(TEXT("FLIGHT  %d / 3     %d OF 9"),FMath::Max(1,B.Wave),B.Kills),W-133,82,21,Brass,3,1);
+    if(B.Street)Text(FString::Printf(TEXT("%d DOWN     %d SHOTS"),B.Kills,B.Serial),W-133,82,21,Brass,3,1);
+    else Text(FString::Printf(TEXT("FLIGHT  %d / 3     %d OF 9"),FMath::Max(1,B.Wave),B.Kills),W-133,82,21,Brass,3,1);
     if(B.HintTime>0)
     {
         Trim.Brush(C-351,20,702,66,VeyUI::Fade(Night,.82f),-1);
@@ -513,19 +749,51 @@ void ATideHUD::BellHUD()
     }
     VeySight::FInput Aim;
     Aim.Focus=B.Focus>=0;
-    Aim.Held=B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
+    // The guns take aim by angle alone. A shot stops at the first wall, so look for one before the sight promises a hit.
+    if(B.Street && B.Focus>=0)
+    {
+        static uint64 Looked=0;static int32 Mark=-1;static bool Hidden=false;
+        if(Mark!=B.Focus || GFrameCounter>=Looked+4)
+        {
+            FVector Spot,Face;
+            Looked=GFrameCounter;Mark=B.Focus;Hidden=P->ShotWall(P->Position,B.Cicadas[Mark].At,Spot,Face);
+        }
+        // On the roost a cicada is life size and cannot be made out from the street. It can be hit, but the sight does not point it out.
+        Aim.Focus=!Hidden && !B.Cicadas[B.Focus].Rests;
+    }
+    Aim.Held=B.Weapon==SteamGun::RotarySlot?VeySight::EHeld::Capstan:B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
+    if(SteamGun::Loads(B.Weapon))
+    {
+        const auto& Kit=SteamGun::Kit(B.Weapon);
+        Aim.Ammo=double(B.Weapon?B.Drum:B.Clip)/Kit.Shots;
+        Aim.Reload=B.Load>0&&!Kit.Dry(B.Load)?FMath::Max(0.,1-B.Load/Kit.LoadSeconds()):-1;
+        Aim.Dry=Kit.Dry(B.Load)?1:0; // the wait between an empty trigger and the reload
+    }
     Aim.Shot=B.Shot;Aim.Hit=B.Hit;Aim.Kills=B.Kills;
     VeySight::Show(Canvas,PlayerOwner,Unit,C,M,Aim);
     Text(Names[B.Weapon],W-54,H-123,41,Ivory,2,1);
-    for(int K=0;K<4;++K)Jewel(W-57-(3-K)*19,H-64,5,B.Weapon==K?Glass:Brass,B.Weapon==K);
-    Text(P->bPad?TEXT("Y   CYCLE     RT   ATTACK"):TEXT("1 - 4   SWITCH      LMB   ATTACK"),W-53,H-48,20,Ivory,3,1);
+    for(int K=0;K<5;++K)if(!B.Street || SteamGun::Loads(K))Jewel(W-57-(4-K)*(B.Street?5:19),H-64,5,B.Weapon==K?Glass:Brass,B.Weapon==K);
+    const bool Loads=SteamGun::Loads(B.Weapon);
+    if(Loads)
+    {
+        // One mark for each ampoule or capsule.
+        const auto& Kit=SteamGun::Kit(B.Weapon);
+        const float Pitch=B.Weapon?9:14;
+        for(int K=0;K<Kit.Shots;++K)
+        {
+            const bool Full=K<SteamGun::Marks(Kit,B.Load,B.Weapon?B.Drum:B.Clip);
+            const float X=W-160-Pitch*(Kit.Shots-K);
+            Rect(X,Full?H-67:H-63,Pitch-4,Full?6:2,Full?(B.Weapon?FLinearColor(.25f,1,.30f):Glass):VeyUI::Mute); // a spent one leaves a thin foot; a thick Line closes the gaps
+        }
+    }
+    Text(P->bPad?(B.Street?TEXT("Y   CYCLE     RT   FIRE     X   RELOAD     VIEW   LEAVE"):Loads?TEXT("Y   CYCLE     RT   FIRE     RB   RELOAD"):TEXT("Y   CYCLE     RT   ATTACK")):B.Street?TEXT("1  5   SWITCH      LMB   FIRE      R   RELOAD      V   LEAVE"):Loads?TEXT("1 - 5   SWITCH      LMB   FIRE      R   RELOAD"):TEXT("1 - 5   SWITCH      LMB   ATTACK"),W-53,H-48,20,Ivory,3,1);
     if(B.Freeze>0)
     {
         Trim.Brush(C-178,H-132,356,67,Night,-2);
         Text(TEXT("TIME HELD"),C,H-119,28,Glass,3,.5f);
         Line(C-90,H-77,C-90+60*B.Freeze,H-77,Glass,3);
     }
-    else
+    else if(!B.Street)
     {
         for(int K=0;K<3;++K)
         {
@@ -598,10 +866,10 @@ void ATidePawn::BellTest()
         BellStep(.03f,7,false);
         bool Slip=Bell.Flux==84 && Bell.Dodge>0 && FMath::Abs(Position.Y-BeforeSlip)>150;
         bool Gear=true;
-        for(int i=1;i<=4;i++)
+        for(int i=0;i<Chimes::Kinds;i++)
         {
-            BellStep(.03f,i,false);
-            Gear&=Bell.Weapon==i-1;
+            BellStep(.03f,Chimes::Pick(i),false);
+            Gear&=Bell.Weapon==i;
         }
         BellRender(Position,View);
         auto VisibleKit=[this]()
@@ -636,7 +904,124 @@ void ATidePawn::BellTest()
         UE_LOG(LogTemp,Display,TEXT("TORRID BELL %s defeat=%d heal=%d dew=%d gear=%d win=%d seal=%d entry=%d retry=%d bonus=%d noTarget=%d still=%d pause=%d toll=%d slip=%d cleanup=%d"),
             Pass?TEXT("PASS"):TEXT("FAIL"),Fall,Heal,Dew,Gear,Win,Reward,Entry,Retry,Bonus,
             NoTarget,Still,PauseOK,Toll,Slip,Clean);
-        StartBell(true);InputStep=1;
+        InputStep=1;
+        // The guns are filmed in the city streets. -Court films them in the old square.
+        const bool Square=!FParse::Param(FCommandLine::Get(),TEXT("LacquerShots")) || FParse::Param(FCommandLine::Get(),TEXT("Court"));
+        if(Square || !StartGuns())StartBell(true);
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("LacquerShots")))
+    {
+        // One gun alone, one saved picture a frame at 60 steps a second: hold, four shots, an early reload, hold.
+        // With -Capstan it is one shot, then the trigger held for six.
+        static const bool Drum=FParse::Param(FCommandLine::Get(),TEXT("Capstan"));
+        // -ViewFov=0 to 6 as in ViewFilm.inl: the player's own setting, 67 to 91 degrees.
+        static int32 FilmLens=-1;
+        if(FilmLens<0 && FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),FilmLens))Prefs[1]=FilmLens=FMath::Clamp(FilmLens,0,6);
+        if(Bell.Street && InputStep==1)
+        {
+            // Let the street stream in, then wait until the flock is halfway to the player. Its first ones are about 3 m away at the first shot, and turn back half a second later.
+            static int Warm=0;
+            const double Out=StreetGuns(1.f/60);
+            BellStep(1.f/60,Warm==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):0,false);
+            if(++Warm<240 || Out<3.4 || Out>3.5)
+            {
+                if(Warm<2400)return;
+                UE_LOG(LogTemp,Error,TEXT("TORRID LACQUER SHOTS no flock came out"));
+            }
+        }
+        // -GunTape: the same steps against the wall clock, to write down the game's own sound instead of pictures.
+        static const bool Taped=FParse::Param(FCommandLine::Get(),TEXT("GunTape"));
+        if(Taped)
+        {
+            auto& Tape=FGunTape::Only_();
+            if(!Tape){Tape=MakeShared<FGunTape,ESPMode::ThreadSafe>();Tape->Begin(GetWorld()->GetAudioDeviceRaw());}
+            if(!Tape->Due(InputStep-1))return;
+        }
+#if !UE_BUILD_SHIPPING
+        // -DownShots: stop the film once the first four have settled, and look at each of them.
+        static const bool Low=FParse::Param(FCommandLine::Get(),TEXT("DownShots"));
+        if(Low && InputStep-1==225)
+        {
+            static int Look=0;
+            if(ShowFallen(Look))
+            {
+                if(Look%30==26)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Fallen%d.png"),Look/30),false,false);
+                ++Look;return;
+            }
+            FPlatformMisc::RequestExit(false);return;
+        }
+#endif
+        const int Step=InputStep++-1;
+#if !UE_BUILD_SHIPPING
+        // -StrideShots: walk, run, then fire at the roost and at a cicada that rests on it, and reload with shots left.
+        static const bool Striding=FParse::Param(FCommandLine::Get(),TEXT("StrideShots"));
+        if(Striding && Bell.Street && Step<640)
+        {
+            FRotator Sight=View;
+            const bool Pull=StrideGuns(Step,Sight);
+            Sight=FMath::RInterpTo(View,Sight,1.f/60,11.f);
+            StreetGuns(1.f/60,&Sight);
+            BellStep(1.f/60,Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==480?10:0,Pull);
+            if(!Taped)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.jpg"),Step),true,false);
+            return;
+        }
+#endif
+        if(Step<(Bell.Street?(Drum?640:570):300))
+        {
+            // -BareShots leaves the interface out, to see the arms behind it.
+            static const bool Bare=FParse::Param(FCommandLine::Get(),TEXT("BareShots"));
+            if(auto* PC=Cast<APlayerController>(GetController());Bare && PC && PC->GetHUD())PC->GetHUD()->bShowHUD=false;
+            // Follow the nearest moth, so that the shots land where they can be seen.
+            FRotator Want(2,0,0);double Nearest=1.e9;
+            for(const auto& M:Bell.Moths)
+                if(const double Away=(M.At-Position).Size();M.Health>0 && Away<Nearest){Nearest=Away;Want=(M.At-Position).Rotation();}
+            if(Bell.Street)
+            {
+                // Follow the closest cicada in front, a little ahead of it, as a player does, and stay with it until it is down, gone past or farther off than 12 m. Beyond that it is a speck, so look for a closer one, also overhead.
+                static int Prey=-1;
+                auto Front=[&](int I){return ((Bell.Cicadas[I].At-Position).GetSafeNormal()|View.Vector());};
+                if(Prey>=0 && !(Bell.Cicadas[Prey].Up && Front(Prey)>.60 && (Bell.Cicadas[Prey].At-Position).Size()>250 && (Bell.Cicadas[Prey].At-Position).Size()<1200))Prey=-1;
+                double Close=1.e9;
+                if(Prey<0)for(int I=0;I<int(UE_ARRAY_COUNT(Bell.Cicadas));++I)
+                    if(const double Off=(Bell.Cicadas[I].At-Position).Size();Bell.Cicadas[I].Up && Off>350 && Off<Close && Front(I)>.70){Close=Off;Prey=I;}
+                FRotator Sight=View;
+                if(Prey>=0)
+                {
+                    const auto& C=Bell.Cicadas[Prey];
+                    const FVector To=C.At-Position;
+                    Sight=(To+C.Go*(To.Size()/16600+.09)).Rotation();
+                }
+                Sight=FMath::RInterpTo(View,Sight,1.f/60,11.f);
+                // -GunWalk plays the keys as well: a step ahead, a sidestep during the reload, back again while firing, then a run.
+                static const bool Walks=FParse::Param(FCommandLine::Get(),TEXT("GunWalk"));
+                if(auto* Keys=Cast<APlayerController>(GetController());Walks && Keys)
+                {
+                    struct FCue{FKey Key;int Down,Up;};
+                    static const TArray<FCue> Cues={{EKeys::W,20,75},{EKeys::D,120,225},{EKeys::A,265,400},{EKeys::W,400,450},{EKeys::S,470,560},{EKeys::LeftShift,470,560}};
+                    for(const auto& Cue:Cues)
+                        if(Step==Cue.Down || Step==Cue.Up)
+                            Keys->InputKey(FInputKeyEventArgs::CreateSimulated(Cue.Key,Step==Cue.Down?IE_Pressed:IE_Released,Step==Cue.Down?1.f:0.f));
+                    BoroughWalk(Keys,1.f/60);
+                }
+                StreetGuns(1.f/60,&Sight);
+            }
+            else View=Step?FMath::RInterpTo(View,Want,1.f/60,9.f):FRotator(2,0,0);
+            // In the street there is time for a second burst after the reload. The Capstan first fires until its hopper is nearly empty, so that the refill can be seen.
+            const bool Again=Bell.Street && (Drum?Step>400&&Step<500:Step>=250&&Step<325&&(Step-250)%15==0);
+            // It ends by putting this gun away and drawing the other.
+            const int Command=Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==(Drum?(Bell.Street?236:134):110)?10:Bell.Street&&Step==(Drum?520:450)?Chimes::Pick(Drum?0:SteamGun::RotarySlot):0;
+            // Baker speaks by chance, but the balance of the mix is measured against him, so a tape always has a line.
+            if(Taped && Command==10)Bell.Baker.Order(Drum,Bell.Time);
+            BellStep(1.f/60,Command,(Drum?Step==40||(Step>62&&Step<(Bell.Street?222:120)):Step>=40&&Step<100&&(Step-40)%15==0)||Again);
+            // -JpgFrames: a tenth of the disk space, at the engine's default quality of 85. The other film tools look for PNG.
+            static const TCHAR* Kind=FParse::Param(FCommandLine::Get(),TEXT("JpgFrames"))?TEXT("jpg"):TEXT("png");
+            if(!Taped)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.%s"),Step,Kind),true,false);
+            return;
+        }
+        if(Taped)FGunTape::Only_()->End(GetWorld()->GetAudioDeviceRaw());
+        UE_LOG(LogTemp,Display,TEXT("TORRID LACQUER SHOTS clip=%d drum=%d load=%.2f street=%d shots=%d down=%d"),Bell.Clip,Bell.Drum,Bell.Load,int(Bell.Street),Bell.Serial,Bell.Kills);
+        bShotDone=true;InputTime=Clock;
+        return;
     }
     if(InputStep<=120){BellDemo(InputStep-1);InputStep++;return;}
     if(InputStep++<133)return;

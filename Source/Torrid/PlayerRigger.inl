@@ -563,7 +563,8 @@ struct FRigger
     double Travel(ATidePawn* P,double Dt,bool Show)
     {
         P->RiggerSteps=false;
-        const bool World=Show&&P->Region&&P->RiggerGrounded;
+        ThirdPerson::Ready(P);
+        const bool World=Show&&(P->Region||ThirdPerson::Showing(P))&&P->RiggerGrounded;
         const bool Full=World&&P->RiggerView!=0;
         // Nothing to fight, in first person: the whole coat is on, and his own arms whenever the first-person ones are out of sight.
         const auto& View=ViewHands::Player();
@@ -623,7 +624,7 @@ struct FRigger
         double Speed=D.Size()/FMath::Max(.001,Dt);
         Time+=Dt;
         const bool Reverse=D.Dot(FRotator(0,Yaw,0).Vector())<-.18*D.Size();
-        double Target=Speed>9.?D.Rotation().Yaw+(Reverse?180.:0.):Yaw;
+        const double Target=ThirdPerson::Stance(P,Yaw,Speed>9.?D.Rotation().Yaw+(Reverse?180.:0.):Yaw);
         if(Livery)
         {
             const double Ease=1.-FMath::Exp(-9.*Dt);
@@ -632,9 +633,9 @@ struct FRigger
             TurnLoad=Rebase?0.:FMath::Lerp(TurnLoad,Bank,Ease);
             PitchLoad=Rebase?0.:FMath::Lerp(PitchLoad,FMath::Clamp((Speed-CurrentSpeed)*.055,-4.,6.),Ease);
         }
-        // Only along his own path: standing and going backwards he turns at once. The third-person view must add !ThirdPerson::Armed(P):
-        // with a gun out its Target can be his path too, as long as he aims within 48 degrees of it.
-        Rounding=WantTurn&&Tailored&&Full&&!Rebase&&!Reverse&&Speed>9.&&FMath::Abs(FMath::FindDeltaAngleDegrees(Target,D.Rotation().Yaw))<.01;
+        // Only along his own path: standing, going backwards and with a gun out in third person he turns at once.
+        // The gun has its own test, because Stance gives his path too as long as he aims within 48 degrees of it.
+        Rounding=WantTurn&&Tailored&&Full&&!Rebase&&!Reverse&&!ThirdPerson::Armed(P)&&Speed>9.&&FMath::Abs(FMath::FindDeltaAngleDegrees(Target,D.Rotation().Yaw))<.01;
         if(Rounding)Heading+=Turning.Step(Dt,Heading,Target);
         else{Turning.Rest();Heading+=FMath::FindDeltaAngleDegrees(Heading,Target)*(1.-FMath::Exp(-15.*Dt));}
         // Settle holds the boots; the body and all that hangs on it follow Base, which trails the game's position by up to 17 cm.
@@ -786,15 +787,18 @@ struct FRigger
                     Poses[I].SetRotation((ToBody.Inverse()*Back*ToBody*Poses[I].GetRotation()).GetNormalized());
                 }
             }
+            ThirdPerson::Hold(P,Legs.Get(),Dt,Heading,Leather.Live);
             Expression.Accents(Legs.Get(),Dt);
             Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase,Stepping?&Settle:nullptr);
             if(Stepping&&(Settle.Foot[0].Fell||Settle.Foot[1].Fell)&&P->Sound&&!P->CityTread(Run>.5))P->Sound->Cue(TEXT("Step"));
             Joints.Solve(Legs.Get(),Dt);
             Drape.Solve(P,Legs.Get(),Dt,CurrentSpeed,Heading,Rebase);
             Leather.Animate(P,Legs.Get(),Dt,Rebase,Heading,CurrentSpeed,Run,LastGesture==4?GestureWeight:0.,LastGesture==3?GestureWeight:0.);
+            ThirdPerson::Settle(P,Legs.Get());
         }
         // Last of all: it changes the bones' sizes, and the solvers above measure with the original ones.
         Build.Apply(Poses,Legs->GetSkinnedAsset()->GetRefSkeleton(),HumanWalk?Move*(1.-Run):0.);
+        ThirdPerson::Refit(P,Legs.Get()); // the hands go back to the gun and the blade
         Legs->MarkRefreshTransformDirty();Legs->RefreshBoneTransforms();Legs->MarkRenderDynamicDataDirty();
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);
         if(Tailored&&Leather.Live)Leather.Apply(Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get());

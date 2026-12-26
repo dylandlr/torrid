@@ -1,0 +1,7 @@
+{
+ "model": "tripo3d/h3.5/multiview-to-3d",
+ "jobs": [
+  {"name": "lacquer_body", "price": 0.45, "refs": ["shell_front_fit.jpg", "shell_left.jpg", "shell_back_fit.jpg", "shell_right_final.jpg"],
+   "input": {"texture": false, "pbr": false, "geometry_quality": "detailed", "face_limit": 1500000, "orientation": "default", "model_seed": 7}}
+ ]
+}

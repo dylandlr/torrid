@@ -104,41 +104,21 @@ def index(folder):
     return lookup
 
 def flight(issues):
-    meshes = index(ROOT / "Art/Flight/Native")
-    parts = ("Carapace", "WingL", "WingR")
-    tris = sum(int(meshes[part]["triangles"]) for part in parts)
+    """Triangles in the closest level the street uses, and the size of the flock. The full model is only for the loupe."""
     source = (ROOT / "Source/Torrid/StormRig.inl").read_text(encoding="utf-8-sig")
     match = re.search(r"static\s+constexpr\s+int\s+Count\s*=\s*(\d+)\s*;", source)
-    require(match and tris > 0 and int(match.group(1)) == 12, "Review the changed flight rig")
-    count = int(match.group(1))
-    folder = ROOT / "Art/Copper/Native"
-    check = folder / "Scouts.json"
-    manifest = folder / "ScoutSources.json"
-    verified = read(check) if check.is_file() else {}
-    exported = {row["code"]: row for row in read(manifest)} if manifest.is_file() else {}
-    if f"N<{LEADERS}?Sections[K]:Scouts[K]" not in source:
-        issues.append("Review leader and scout assignments in StormRig.inl")
-        return tris, tris, count
-    scout = 0
-    for part in parts:
-        high = int(meshes[part]["triangles"])
-        data = verified.get(part, {})
-        original = exported.get(part, {})
-        low = int(data.get("triangles", 0))
-        fbx = folder / f"SM_Vey_Scout{part}.fbx"
-        native = ROOT / "Content/Workshop/Flight" / f"SM_Vey_Scout{part}.uasset"
-        if (0 < low < high and high == data.get("full") == original.get("full")
-                and low == original.get("triangles")
-                and data.get("material") == "/Game/Workshop/Sirocco/M_Vey_Cicada.M_Vey_Cicada"
-                and 0 <= data.get("max_bounds_delta_cm", 1) < 1
-                and native.is_file() and native.stat().st_size and fbx.is_file()
-                and sha256(fbx.read_bytes()).hexdigest() == original.get("sha256")):
-            scout += low
-        else:
-            # The runtime falls back to the corresponding full-detail section.
-            issues.append(f"Verify scout {part}. Budgeting its full-detail geometry.")
-            scout += high
-    return tris, scout, count
+    require(match and int(match.group(1)) == 12, "Review the changed flight rig")
+    if f"SetCastShadow(N<{LEADERS})" not in source:
+        issues.append("Review which cicadas cast shadows in StormRig.inl")
+    levels = read(ROOT / "Docs/Cicada/Model/levels.json")
+    require(len(levels) == 4 and levels == sorted(levels, reverse=True) and levels[-1] > 0, "Review the cicada's levels of detail")
+    for name in ("SK_Cicada", "A_Cicada_Fly", "A_Cicada_Sing", "A_Cicada_Spread"):
+        native = ROOT / "Content/Workshop/Cicada" / (name + ".uasset")
+        if not native.is_file() or not native.stat().st_size:
+            issues.append(f"Import {name} with Tools/ImportCicada.ps1")
+    if levels[1] > 40_000:
+        issues.append(f"The cicada's street level has {levels[1]:,} triangles. Keep it under 40,000.")
+    return levels[1], int(match.group(1))
 
 def observed(issues):
     log = ROOT / "Saved/Logs/ServiceCheck.log"
@@ -149,7 +129,7 @@ def observed(issues):
     for k, n in re.findall(r'VEY detail rig (\d+) tris (\d+)', records):
         measured[int(k)] = max(measured.get(int(k),0),int(n))
     if set(measured)!=set(range(5)) or not all(measured.values()):
-        issues.append('Incomplete counts for the chassis or clockwork')
+        issues.append('Incomplete counts for the chassis or cicadas')
     routes = set(re.findall(r'VEY service route (\d+) (\d+)', records))
     if len(routes)!=49: issues.append('Review coverage of the 49 service routes')
     return measured, len(routes)
@@ -229,11 +209,8 @@ def render(path, baseline=None):
     sets, maps, size = texture_audit(issues)
     measured, covered = observed(issues)
     roles, limits = services(issues, measured)
-    leader, scout, number = flight(issues)
-    scouts = number - LEADERS
-    drive = measured.get(4, 0)
-    flock = (leader + drive) * LEADERS + (scout + drive) * scouts
-    savings = (leader - scout) * scouts
+    each, number = flight(issues)
+    flock = each * number
     proposed = sum(limits[k] for k in OUTSIDE)
     def estimate(r):
         if r.name == "The Salt Apron":
@@ -287,7 +264,7 @@ def render(path, baseline=None):
         "",
         "| Model | Job | Indexed triangles | Unreal mesh | Verified GLB digest | Rig triangles | Planned with rig |",
         "| --- | --- | ---: | --- | --- | ---: | ---: |", *roles, "",
-        f"Live coverage {covered}/49. Measured drive assembly {measured.get(4,0):,} triangles per cicada. "
+        f"Live coverage {covered}/49. Measured street level {measured.get(4,0):,} triangles per cicada. "
         f"Allow {BUDGET:,} triangles per body plus the greater of {RIG:,} or the measured rig cost. "
         "Use the larger of the target and indexed body count when estimating load. "
         f"One Dew, Sweep and Porter outdoors add {proposed:,}. The isolated Mole reserves {limits['Mole']:,} below ground. "
@@ -297,10 +274,8 @@ def render(path, baseline=None):
         f"{WATER_BAY:,} for a water bay and {CONTROLS:,} for interactive parts. "
         "The Salt Apron has no urban service patrol, parked coach or water bay at arrival.",
         "",
-        f"**Stress estimate** · At each of four roosts add {LEADERS} leaders at {leader:,} triangles "
-        f"and {scouts} scouts at {scout:,}, plus {drive:,} per drive. "
+        f"**Stress estimate** · At each of four roosts add {number} cicadas at {each:,} triangles, all at their closest street level. "
         f"The flock adds {flock:,} without subtracting hidden docked copies. "
-        f"Scout meshes save {savings:,} triangles per flock. "
         f"{busiest.name} peaks at **{estimate(busiest):,}**. "
         f"Proposed review thresholds are {STATIC:,} block triangles and {PEAK:,} combined. "
         "The estimate assumes the new service units are separate from block counts. The fitted joint liners are included in the rig count. "
