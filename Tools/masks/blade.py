@@ -85,6 +85,7 @@ for sd,sg in(('L',1),('R',-1)):
         if kind=='lea':
             tuck=np.degrees(0)+0; w=smooth((d0-.15)/np.maximum(W-.45-.15,.2))**2.6; under=smooth((.62-d1)/.35); on=np.maximum(skin,0)+.115; mid=on*(1-w)+np.maximum(r-.02,on)*w; r=mid-under*.13; r=np.maximum(r+.0*np.sin(np.pi*np.clip(d0/np.maximum(W-.45,.3),0,1)),skin+.105)
             r=gaussian_filter(r,(1.2,1.0),mode='nearest'); r=np.maximum(r,skin+.085); T=np.minimum(.12,np.maximum(r-skin-.012,.05)); T=T*(1-.45*smooth((.22-d0)/.22)); lp=smooth((.012-t)/.014)*(sg>0); r=r+.065*lp; T=T*(1-lp)+.05*lp
+            if sg<0: u0=.08*smooth((.030-t)/.020); r=np.maximum(r-u0,np.minimum(r,skin+.035)); T=np.minimum(T,np.maximum(r-skin-.012,.03))      # the covered edge lies a little lower, or it pokes through the lap
         elif kind=='gr': r=np.maximum(r-.235,skin+.06); T=.03
         else:
             lip=lambda x,h,w: h*np.exp(-((x-.085)/w)**2)
@@ -121,7 +122,10 @@ for sd,sg in(('L',1),('R',-1)):
             if own: ro,ph=cheek(g['q'],g['a'],gg,mc)
             else:
                 q2,a2=(.25+.5*g['q'],.3+.4*g['a']) if g['kind']=='gr' else (g['q']*(.955-.02*(4-i)),.045*(4-i)+(1-.09*(4-i))*g['a']); ro,ph=cheek(q2,a2,gg,mc); ro=g['ro']+(ro-g['ro'])*smooth(m); ph=g['ph']+(ph-g['ph'])*m
-            t,z=unpol(ro,ph); e=smooth((mc-.15)/.8); f=smooth(m*7); L=lay[id(g)]
+            t,z=unpol(ro,ph)
+            # the leather goes straight down behind the shell first and only then swings away, so the halves never part over the nose
+            hold=(1-smooth((m-.33)/.2)) if g['kind']=='lea' and n else 0.; t=t+(g['t0']-t)*hold*smooth((g['q']-.3)/.4); lap_=.065*smooth((.012-g['t0'])/.014)*hold*(sg>0)
+            e=smooth((mc-.15)/.8); f=smooth(m*7); L=lay[id(g)]
             Tn=g['Tm']*(1-f)+T1*f; frac=np.where(g['top'],np.clip(g['dp']/np.maximum(g['Tm'],1e-3),0,1),np.clip(g['dp']/np.maximum(g['Tm'],1e-3),0,1))*Tn
             lift=(g['rs']-look(R0,g['t0'],g['z0']))*(1-e)
             sink=(T0-T1+.02+(5-L)*(T1+.018))*f if n and L<5 else 0; sink=sink*(1-e)
@@ -129,7 +133,9 @@ for sd,sg in(('L',1),('R',-1)):
             if g['kind'] in('lea','gr'): sk0=look(half,g['t0'],g['z0']); u_=smooth(m*7) if g['kind']=='lea' else smooth(gg*6); r=(look(half,t,z)+(g['rs']-sk0)*(1-u_)+(.03+L*(T1+GAP)+T1)*u_*(g['kind']!='gr')+.045*u_*(g['kind']=='gr')); r=np.where(m>0,np.minimum(r,np.maximum(look(R0,t,z)-sink*(1-e),look(half,t,z)+.09)),r)
             if n==0: r=g['rs']; g['keys'].append(g['pos0']); r_s=r
             else:
-                skin=np.maximum(look(half,t,z)*.6+look(bare,t,z)*.4,look(bare,t,z)); r_s=np.maximum(r,skin+.03+Tn)
+                skin=np.maximum(look(half,t,z)*.6+look(bare,t,z)*.4,look(bare,t,z)); r_s=np.maximum(r,skin+.03+Tn)+lap_
+                if g['kind']=='lea':      # behind the shell it stays behind the shell, squeezed thin where the nose leaves no room
+                    beh=smooth((np.interp(np.abs(t),tq,zq)-z+.05)/.12)*(1-smooth((m-.6)/.2)); cap=np.maximum(look(R0,t,z)-.05,look(bare,t,z)+.02); r_s=r_s-beh*np.maximum(r_s-cap,0); Tn=np.minimum(Tn,np.where(beh>.01,np.maximum(r_s-look(bare,t,z)-.012,.008),9)); frac=np.minimum(frac,Tn)
                 if floor is not None: need=np.clip(look(floor,t,z)+GAP+Tn-r_s,0,.6); need=gaussian_filter(maximum_filter(need,(9,11),mode=('nearest','wrap')),(5,5),mode=('nearest','wrap')); r_s=r_s+need
                 rr=r_s-frac; rr=np.maximum(rr,look(bare,t,z)+.015); low=min(low,(rr-look(bare,t,z)).min()); g['keys'].append(np.stack([rr*np.sin(t),CY-rr*np.cos(t),z],-1))
             tf=field(t,z,r_s); nr=distance_transform_edt(np.isnan(tf)); tf=np.where(nr<=1.5,fill(tf),0); floor=(floor if m<=0 or g['kind']=='gr' else tf if floor is None else np.maximum(floor,tf))
@@ -140,7 +146,7 @@ for sd,sg in(('L',1),('R',-1)):
             worst=0
             for n in range(KEYS):
                 A,B=g['keys'][n],g['keys'][n+1]; nd=0
-                for w in(.25,.5,.75): X=A*(1-w)+B*w; t,r=pq(X); nd=np.maximum(nd,np.clip(look(bare,t,X[...,2])+.02-r,0,None))
+                for w in(.25,.5,.75): X=A*(1-w)+B*w; t,r=pq(X); dd=np.clip(look(bare,t,X[...,2])+.02-r,0,None); nd=np.maximum(nd,dd*(1-smooth((np.interp(np.abs(t),tq,zq)-X[...,2]-.10)/.25)) if g['kind']=='lea' and n<=(1 if K=='nerys' else 0) else dd)      # what the shell covers may dip into the nose for a moment
                 worst=max(worst,nd.max()); 
                 if nd.max()<.004: continue
                 nd=gaussian_filter(maximum_filter(nd,(7,9),mode=('nearest','wrap')),(3,3),mode=('nearest','wrap'))*1.15
@@ -148,6 +154,9 @@ for sd,sg in(('L',1),('R',-1)):
                     if m in(0,KEYS): continue
                     X=g['keys'][m]; t,r=pq(X); g['keys'][m]=X+nd[...,None]*np.stack([np.sin(t),-np.cos(t),0*t],-1)
             if worst<.004: break
+        if g['kind']=='lea':      # and the mending may not push the leather out through the shell
+            for n in(1,2):
+                X=g['keys'][n]; t,r=pq(X); m_=np.clip((cs[0]+(END-cs[0])*n/KEYS-cs[1])/(cs[4]-cs[1]),0,1); over=np.maximum(r-(look(R0,t,X[...,2])-.05),0)*smooth((np.interp(np.abs(t),tq,zq)-X[...,2])/.12)*(1-smooth((m_-.05)/.2)); g['keys'][n]=X-over[...,None]*np.stack([np.sin(t),-np.cos(t),0*t],-1)
         g['worst']=worst
     print('W',K,sd,'deepest the straight lines between keys reach into skin (cm):',[round(float(g['worst']),3) for g in order])
     S_=np.array([sg,1,1.])
