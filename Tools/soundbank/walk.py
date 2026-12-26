@@ -41,8 +41,16 @@ def measure(tape,rate,log):
     side=lambda x:db(rms(x[:,1]))-db(rms(x[:,0]))
     R(abs(side(cut(a)))<2,'source ahead: right minus left','0 dB',f'{side(cut(a)):+.1f} dB')
     for name,sign in (('left',-1),('right',1)):
-        v=side(cut(by[name][0]));R(v*sign>6,f'head turned, source on the {name}',f'over 6 dB to the {name}',f'{v:+.1f} dB')
+        v=side(cut(by[name][0]));least=2 if 'headphones=1' in log else 6;R(v*sign>least,f'head turned, source on the {name}',f'over {least} dB to the {name}',f'{v:+.1f} dB')
     v=side(cut(by['behind'][0]));R(abs(v)<2,'source behind: right minus left','0 dB',f'{v:+.1f} dB')
+    # The ears point forwards: the same sound from behind has less treble.
+    top=lambda s:db(rms(band(cut(s),9000,14000,rate)))-db(rms(band(cut(s),300,2000,rate)))
+    v=top(by['behind'][0])-top(a);R(v<-2,'source behind: duller than ahead','over 2 dB less treble',f'{v:+.1f} dB')
+    def ears(s):
+        x=cut(s)[:rate//2];c=correlate(band(x[:,1],200,1500,rate),band(x[:,0],200,1500,rate),'full');m=len(x)-1;k=int(.0015*rate)
+        return float(np.argmax(c[m-k:m+k+1])-k)/rate*1000 # above 0: the right ear hears it later
+    phones='headphones=1' in log;l,r=ears(by['left'][0]),ears(by['right'][0])
+    if phones:R(.15<l<1.1 and -1.1<r<-.15,'headphones: the far ear hears it later','0.2 to 0.9 ms each side',f'{l:.2f} and {-r:.2f} ms')
     total=lambda s:db(np.sqrt((cut(s)**2).mean(0).sum()))
     near=total(a)
     for name in ('near8','near12','farthest'):
@@ -96,9 +104,9 @@ def fake(broken=()):
         way=way or straight
         log.append(f'TORRID SOUNDWALK stop {name} from {t0+.1:.3f} to {t1:.3f} on {on} clear {clear} straight {straight:.2f} way {way:.2f} gain {gain:.3f} cutoff {cut} side {side:.2f} voice 1')
         n=int((t1-t0-.1)*rate)
-        if on:put(t0+.1,pan(lp(noise(n)*fade(way)*gain,cut if 'walls' not in broken else 20000),side if 'corner' not in broken or clear else 0))
+        if on:put(t0+.1,pan(lp(noise(n)*fade(way)*gain,cut if 'walls' not in broken or clear else 20000),side if 'corner' not in broken or clear else 0))
         else:put(t0+.1,pan(noise(n)*fade(straight),0))
-    stop('ahead',1,4,1,4);stop('left',4,7,1,4,side=-.95 if 'sides' not in broken else .95);stop('right',7,10,1,4,side=.95);stop('behind',10,13,1,4)
+    stop('ahead',1,4,1,4);stop('left',4,7,1,4,side=-.95 if 'sides' not in broken else .95);stop('right',7,10,1,4,side=.95);stop('behind',10,13,1,4,cut=7000 if 'rear' not in broken else 20000)
     for n,t,d in (('near8',13,8),('near12',15,12),('farthest',17,18)):stop(n,t,t+2,1,d) if 'distance' not in broken else (stop(n,t,t+2,1,d),put(t+.1,pan(noise(int(1.9*rate)),0)))
     t=np.arange(int(6.9*rate))/rate;log.append('TORRID SOUNDWALK stop walkaway from 19.100 to 26.000 on 1 clear 1 straight 4.00 way 4.00 gain 1.000 cutoff 20000 side 0.00 voice 1')
     put(19.1,pan(noise(len(t))*np.array([fade(4+1.5*v) for v in t[::480]]).repeat(480)[:len(t)],0))
@@ -121,7 +129,7 @@ if __name__=='__main__':
     p.add_argument('tape',nargs='?');p.add_argument('log',nargs='?');p.add_argument('--self-test',action='store_true');a=p.parse_args()
     if a.self_test:
         good=measure(*fake()).bad==0
-        for fault in 'sides distance walls corner pitch late echo'.split():
+        for fault in 'sides rear distance walls corner pitch late echo'.split():
             print('--- with a fault:',fault);found=measure(*fake((fault,))).bad>0;good&=found
             if not found:print('NOT FOUND:',fault)
         print('self-test',"passed" if good else 'FAILED');sys.exit(not good)

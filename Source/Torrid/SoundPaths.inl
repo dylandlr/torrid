@@ -11,10 +11,32 @@ bool UTideAudio::PathsOn() const
     return NewSounds() && !bNever && !bPathsOff && FPlatformTime::Seconds() - WallsSeen < 3.;
 }
 
-FVector UTideAudio::EarNow() const
+void UTideAudio::SetOutput(int32 Wanted) { OutputWanted = Wanted; }
+
+// Unreal's own headphone mode adds the time between the ears to the level between them. It sounds wrong on speakers.
+bool UTideAudio::Headphones()
 {
-    FVector Ear = FVector::ZeroVector, Ahead, Right;
+    static const int32 Forced = []
+    {
+        FString Out;
+        FParse::Value(FCommandLine::Get(), TEXT("SoundOut="), Out);
+        return Out == TEXT("Headphones") ? 1 : Out == TEXT("Speakers") ? 2 : 0;
+    }();
+    const int32 Wanted = Forced ? Forced : OutputWanted;
+    const bool bOn = Wanted == 1 || (Wanted == 0 && SoundOut::OnHeadphones());
+    if (OutputTold != int32(bOn))
+    {
+        OutputTold = int32(bOn);
+        UE_LOG(LogTemp, Display, TEXT("TORRID SOUND OUT headphones=%d wanted=%d"), int32(bOn), Wanted);
+    }
+    return bOn;
+}
+
+FVector UTideAudio::EarNow(FVector* Facing) const
+{
+    FVector Ear = FVector::ZeroVector, Ahead = FVector::ForwardVector, Right;
     if (const APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr) Player->GetAudioListenerPosition(Ear, Ahead, Right);
+    if (Facing) *Facing = Ahead;
     return Ear;
 }
 
@@ -46,6 +68,7 @@ void UTideAudio::Follow(FTravel& T, const FVector& Ear, double Dt, bool bFirst)
     T.CutoffNow *= FMath::Pow(T.Cutoff / T.CutoffNow, Ease);
     const double Span = T.Outer - T.Inner, Cm = T.Metres * 100.;
     const double Like = T.GainNow > .995 ? Cm : FMath::Max(Cm, T.Inner + Span * SoundPath::Unfade(SoundPath::Fade((Cm - T.Inner) / Span) * T.GainNow));
+    if (bFirst) T.Shade = T.CutoffNow;
     T.Heard = bFirst ? Like / 100. : T.Heard + (Like / 100. - T.Heard) * Ease;
     T.Way = bFirst ? Way : (T.Way + (Way - T.Way) * Ease).GetSafeNormal(UE_SMALL_NUMBER, Way);
     T.Eased = bFirst ? (T.bClear ? 1. : 0.) : T.bClear ? FMath::Min(1., T.Eased + Dt / .3) : 0.;
@@ -61,15 +84,19 @@ void UTideAudio::TendTravel()
 {
     Travels.RemoveAllSwap([](const FTravel& T) { return !T.Voice.IsValid(); });
     if (Travels.IsEmpty()) return;
-    const FVector Ear = EarNow();
+    FVector Ahead;
+    const FVector Ear = EarNow(&Ahead);
     const double Dt = GetWorld() ? FMath::Min(double(GetWorld()->GetDeltaSeconds()), .1) : 0.;
     for (FTravel& T : Travels)
     {
         UAudioComponent* Voice = T.Voice.Get();
         Follow(T, Ear, Dt, false);
         Voice->SetWorldLocation(FMath::Lerp(Ear + T.Way * T.Heard * 100., T.Source, T.Eased));
-        Voice->SetLowPassFilterEnabled(T.CutoffNow < 19000.);
-        Voice->SetLowPassFilterFrequency(float(T.CutoffNow));
+        // The ears point forwards, so what is behind is duller. Two speakers have no other way to tell front from back.
+        const double Rear = T.bFar ? 0. : FMath::Max(0., -FVector::DotProduct(T.Way, Ahead)) * FMath::Clamp((T.Straight - .7) / 1.3, 0., 1.);
+        T.Shade = FMath::Min(T.CutoffNow, 20000. * FMath::Pow(.35, Rear));
+        Voice->SetLowPassFilterEnabled(T.Shade < 19000.);
+        Voice->SetLowPassFilterFrequency(float(T.Shade));
         // Whoever plays a loop may set its pitch at any time. That is then the pitch the movement works on.
         if (Voice->PitchMultiplier != T.PitchSet) T.Pitch = Voice->PitchMultiplier;
         const float Pitch = T.Pitch * float(SoundPath::Doppler(T.bFar ? 0. : T.Closing));

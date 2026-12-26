@@ -1,5 +1,6 @@
 #include "TideAudio.h"
 #include "RainScore.h"
+#include "SoundOut.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Crc.h"
 #include "Misc/Parse.h"
@@ -790,6 +791,9 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
             A.ReverbWetLevelMin = .09f;
         }
     }
+    // The guns were mastered and approved with panning, so they keep it.
+    if (NewSounds() && Space != ESpace::Gun)
+        Profile->Attenuation.SpatializationAlgorithm = Headphones() ? SPATIALIZATION_HRTF : SPATIALIZATION_Default;
     Wave->AttenuationSettings = Profile;
 #if !UE_BUILD_SHIPPING
     if (Testing() && !bTestVoice) return nullptr;
@@ -826,8 +830,8 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         const FVector Heard = T.bClear ? T.Source : Ear + T.Way * T.Heard * 100.;
         UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Wave, Heard, FRotator::ZeroRotator, Level, Pitch, 0.f, Profile);
         if (!Voice) return nullptr;
-        Voice->SetLowPassFilterEnabled(T.CutoffNow < 19000.);
-        Voice->SetLowPassFilterFrequency(float(T.CutoffNow));
+        Voice->SetLowPassFilterEnabled(T.Shade < 19000.);
+        Voice->SetLowPassFilterFrequency(float(T.Shade));
         T.Voice = Voice;
         Travels.Add(T);
         return Voice;
