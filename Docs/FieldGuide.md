@@ -12,9 +12,11 @@ Take your time. Even under an eclipse, the auctioneer will wait for your answer.
 
 ## First steps
 
-Use **Story files** on the title screen to select one of three independent saves. The active file number appears on the title menu. Beginning a new trade after confirming a restart replaces only the active story.
+The game opens on the street in Greater Vey, at Kettle Mile, with no title screen, film or question first. Later launches bring you back to where you saved in Greater Vey. If you saved anywhere else, you start at Kettle Mile with everything you had earned. Press **M** to go to the auction hall, where the story of the sale begins.
 
-Choose **New story** and pick a trade. Every trade can reach every ending. Your trade changes the people you can call on, the details you recognise and the work you can do yourself.
+The title screen is in the pause menu, under **Save and return to title**. Use **Story files** there to select one of three independent saves. **New story** replaces only the active file, after asking.
+
+You are a canal rigger. Stories started before this change keep the trade they were given. Every trade can reach every ending.
 
 | Trade | What comes naturally | A good first stop |
 | --- | --- | --- |
@@ -22,11 +24,11 @@ Choose **New story** and pick a trade. Every trade can reach every ending. Your 
 | Canal rigger | Working lifts, gates and machinery by touch | Sef at the canal horn, west |
 | Ward medic | Recognising ward procedures and speaking for patients | Mara at the ward horn, southeast |
 
-The large illustration follows the highlighted trade. Choose with the mouse, number keys or D-pad. After the opening hints fade, hold **Q** or **LB** to listen for nearby points of interest and see the journal, inventory and camera shortcuts.
+In the auction hall, hold **Q** or **LB** to listen for nearby points of interest and see the journal, inventory and camera shortcuts.
 
 ### The Exchange at a glance
 
-You enter facing north, towards the top of this map. The turning model of the heavens in the middle of the floor is the **orrery**. That's where you'll make your ruling.
+Coming from the street for the first time, you enter facing north, towards the top of this map. The turning model of the heavens in the middle of the floor is the **orrery**. That's where you'll make your ruling.
 
 | West | Centre | East |
 | --- | --- | --- |
@@ -265,7 +267,7 @@ Choose **The Ninth Bell** on the title screen to practise without affecting a sa
 | Retry after defeat or collect a win | Enter | A |
 | Leave the trial | V | View |
 
-**Starling** fires a narrow ray. **Sunbell** sends out a fan of light. **Crescent** sweeps in front of you. **Vesper** strikes a short circle around you. Still, Toll and Slip cost 40, 55 and 16 charge. Charge returns over time and with each broken moth.
+**Black Lacquer** is a steam pistol with six brine ampoules. Reload it with R or the right shoulder button. **Sunbell** sends out a fan of light. **Crescent** sweeps in front of you. **Vesper** strikes a short circle around you. **Capstan** is a heavy steam gun with five turning barrels. Hold fire to empty its hopper of 20 shots, then reload it like the pistol. Still, Toll and Slip cost 40, 55 and 16 charge. Charge returns over time and with each broken moth.
 
 In the story, the medic carries an extra tonic, the clerk has extra dew and the rigger has 20 more vitality. A win primes the basin pump, saves a bell seal and speeds charge recovery on repeat visits. You can finish the story without taking the trial.
 

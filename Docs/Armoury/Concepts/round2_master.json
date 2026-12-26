@@ -1,0 +1,8 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {"resolution": "2K", "aspect_ratio": "3:2", "output_format": "jpeg", "thinking_level": "high", "num_images": 1},
+ "shared": "One pistol only. No hands, no stand, no text, no letters, no numbers, no logo, no watermark, no border.",
+ "jobs": [
+  {"name": "lacquer_master", "refs": ["6_black_lacquer.jpg"], "prompt": "Edit this exact pistol into a clean master reference for 3D modelling. Keep the same design, the same flowing black lacquer body and outline, the same open loop trigger guard and curved blade trigger, the same grip, the same gold kintsugi repair seams in the same places with teal light in the two widest ones, and the same long slot through the body.\n\nCorrect the working parts inside the slot. From muzzle to rear they read in this order: a polished steel barrel with a round 10 mm bore; exactly six identical slim sealed glass ampoules of glowing teal brine standing upright side by side in one evenly spaced row, held in a neat steel carrier in front of the barrel; two straight hair-thin steel reeds, one just above the row and one just below it, clamped at the front end and free at the rear; one evenly wound recoil spring around the barrel's rear; then a steel boiler cap with a small striker behind it. Count the ampoules: one, two, three, four, five, six.\n\nStrict left side orthographic view, muzzle pointing left, bore exactly horizontal, no perspective, whole pistol centred with wide margin on all sides. Remove the steam, the water drops and any cast shadow. Flat even light grey background, soft even studio light from all around so that no strong highlight hides the form, sharp focus everywhere."}
+ ]
+}

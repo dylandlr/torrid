@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "ThirdPersonView.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "TidePhysics.h"
@@ -103,6 +104,11 @@ void ATidePawn::BeginPlay()
         Page(EPage::Walk);
         EnterRegion();
     }
+    // The game starts on foot in Greater Vey. The title page stays behind the pause menu, and still comes first for
+    // a file that can't be read (a new start would replace it) and for the drivers that press its buttons.
+    else if(!bTest && !bSaveError && (Journey.IsEmpty() || Journey.StartsWith(TEXT("Streets"))) &&
+        !FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed")))
+        SpawnInStreets(!bCanResume);
     Animate(.1f);
     UE_LOG(LogTemp,Display,TEXT("TORRID READY %d scenes, portraits=%d"), Story->GetObjectField(TEXT("nodes"))->Values.Num(),Voices!=nullptr);
 }
@@ -184,6 +190,57 @@ void ATidePawn::Resume()
     }
     LastChoice=Save;
     Restore(Save);
+}
+
+// Straight onto the street at Kettle Mile, or back to where this file left off in Greater Vey.
+// A file saved anywhere else keeps everything it has earned, but its player starts on the street as well.
+void ATidePawn::SpawnInStreets(bool NewStory)
+{
+    if(NewStory)
+    {
+        SwitchArea(false);
+        Marks.Reset();
+        // Nobody is asked for a trade any more. Oakum is a canal rigger, and a story needs one to be saved.
+        Marks.Add(TEXT("rigger"));
+        HarbourClock=0;Investigation=INDEX_NONE;IslandGoal=0;
+        ResetRounds();
+        Trail=0; Tip=0; Wheel=0; Lift=0; Focus=INDEX_NONE; Storm=0;
+        // Where M leads to later: the entrance of the auction hall.
+        Position=FVector(-1300,0,167); View=FRotator(11,0,0);
+        Momentum=FVector2D::ZeroVector;
+        Sound->SetFinale(false);
+        Talk(TEXT(""));
+    }
+    else
+    {
+        auto* Save=Cast<UTideSlot>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        if(!UsableSave(Save)){bCanResume=false;bSaveError=true;Page(EPage::Title);return;}
+        Save->Dialogue.Reset();
+        if(!Save->InBorough)
+        {
+            // Only this copy in memory changes. The file stays as it is until the next save.
+            const FVector& At=Save->Position;
+            if(At.X>2500 || At.X<-18000 || At.Z<-3000)
+            {
+                Save->Position=FVector(-1300,0,167);Save->View=FRotator(11,0,0);
+            }
+            Save->FloorKey.Reset();
+            Save->Vehicle=INDEX_NONE;Save->Vigilance=Save->HeronAlert=0;
+        }
+        Restore(Save);
+        if(State==EPage::Title)return; // the saved place is unavailable, and the page says so
+    }
+    const bool Arrives=!Region;             // a file saved in Greater Vey is already where it was left
+    if(Arrives)EnterRegion();
+    if(!Region)
+    {
+        UE_LOG(LogTemp,Error,TEXT("TORRID SPAWN Greater Vey is unavailable"));
+        Page(EPage::Title);return;
+    }
+    if(Arrives)ClearOfGrate();
+    Dawn=1.4f;
+    if(NewStory)Checkpoint();
+    UE_LOG(LogTemp,Display,TEXT("TORRID SPAWN streets new=%d marks=%d"),int(NewStory),Marks.Num());
 }
 
 void ATidePawn::Restore(const UTideSlot* Save)
@@ -344,7 +401,7 @@ void ATidePawn::Page(EPage Next)
         Sound->SetLocation(0);
         bClean=false;
         if(bCanResume) Options.Add(TEXT("Continue"));
-        Options.Add(TEXT("New story")); Options.Add(FString::Printf(TEXT("Story files   ·   %d"),Profile+1)); Options.Add(TEXT("Settings")); Options.Add(TEXT("The Ninth Bell")); Options.Add(TEXT("Quit"));
+        Options.Add(TEXT("New story")); Options.Add(FString::Printf(TEXT("Story files   ·   %d"),Profile+1)); Options.Add(TEXT("Settings")); Options.Add(TEXT("Gun practice")); Options.Add(TEXT("Quit"));
         break;
     case EPage::Archive:
         ArchiveRows();
@@ -554,12 +611,19 @@ void ATidePawn::Act(int32 Index)
     {
         if(bCanResume && Index==0) { Resume(); return; }
         if(Index==Options.Num()-4) {Page(EPage::Files);return;}
-        if(Index==Options.Num()-2) { StartBell(true);return; }
+        if(Index==Options.Num()-2) 
+        {
+            // Guns are tried out in the city streets. -Court gives the old practice in the square.
+            if(bTest || !Journey.IsEmpty() || FParse::Param(FCommandLine::Get(),TEXT("Court")) || !StartGuns())StartBell(true);
+            return;
+        }
         if(Index==Options.Num()-3) {Previous=State;Page(EPage::Settings);return;}
         if(Index==Options.Num()-1) { UKismetSystemLibrary::QuitGame(this,Cast<APlayerController>(Controller),EQuitPreference::Quit,false); return; }
         if(bCanResume || (!bTest && HasSave())) { Page(EPage::Confirm); return; }
     }
     if(State==EPage::Confirm && Index==0) { Page(EPage::Title); return; }
+    if((State==EPage::Title || State==EPage::Confirm) && !bTest) { SpawnInStreets(true); return; }
+    // The picture tests still walk through the auction story from its first line.
     if(State==EPage::Title || State==EPage::Confirm)
     {
         SwitchArea(false);
@@ -681,7 +745,7 @@ void ATidePawn::MoveInCourt(float Dt)
     float Before=Distance;
     Distance+=(Next-Start).Size();
     if(!bMarket) Position.Z-=Quiet*47;
-    if(int32(Before/152)!=int32(Distance/152)) Sound->Cue(TEXT("Step"));
+    if(int32(Before/152)!=int32(Distance/152)&&!RiggerSteps) Sound->Cue(TEXT("Step"));
 
     Focus=INDEX_NONE;
     double Best=-1;
@@ -721,6 +785,8 @@ void ATidePawn::Tick(float Dt)
     Dt=FMath::Min(Dt,.06f);
     Clock+=Dt; Age+=Dt; SaveFlash-=Dt;
     if(State==EPage::Walk) NotifyTime-=Dt;
+    // Counted in capped steps, so the long first frames don't use it up. BoroughHUD draws the black.
+    if(Dawn>0)Dawn-=Dt;
     // The rig physics run after every pose of the frame, including the
     // resident pass inside Animate, so steam and sway follow this frame's transforms.
     ON_SCOPE_EXIT { Animate(Dt); if(Physics)Physics->Step(Dt,Eye?Eye->GetComponentLocation():FVector::ZeroVector); };
@@ -735,6 +801,7 @@ void ATidePawn::Tick(float Dt)
     if(!Journey.IsEmpty()){ if(Clock<.85f) return; RunJourney(PC); }
 #endif
     InputDevice(PC);
+    if(ThirdPerson::Input(this,PC))return;
     auto Down=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
     if(bFilm)
     {

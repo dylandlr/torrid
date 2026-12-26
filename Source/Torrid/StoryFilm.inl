@@ -4,6 +4,8 @@
     // she pulls and as she carries; two stallholders, one of each person, waiting, and one turning to a customer who changes sides.
     // Each picture is a thirtieth of a second for them (StoryNow). Each view logs a 'STORYFILM cut' line with its first picture.
     const bool StoryFilmReview=FParse::Param(FCommandLine::Get(),TEXT("StoryFilm"));
+    // With -CartFilm only the porter's cart: the haul from beside, its engine, its tail, and the roll to its parking place.
+    const bool CartFilm=FParse::Param(FCommandLine::Get(),TEXT("CartFilm"));
     static constexpr double StoryFrame=1./30.;
     int StoryTicks=0,StoryShots=0,StoryPart=-1,StoryLost=0,StoryCutAt=0,StoryBlocks=0;
     FString StoryCut;
@@ -29,7 +31,7 @@
             UE_LOG(LogTemp,Display,TEXT("STORYFILM cut %s at %d"),Cut,StoryShots);
         }
         // Where her clip is, so that the log alone shows whether she moves.
-        if(StoryShots%30==0 && Porter.IsValid()){UE_LOG(LogTemp,Display,TEXT("STORYFILM clip at %.3f rate %.2f picture %d"),Porter->GetPosition(),Porter->GetPlayRate(),StoryShots);}
+        if(StoryShots%30==0 && Porter.IsValid()){UE_LOG(LogTemp,Display,TEXT("STORYFILM clip at %.3f rate %.2f picture %d"),PorterClipAt(Porter.Get()),PorterAnim.IsValid()?PorterAnim->Rate:double(Porter->GetPlayRate()),StoryShots);}
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Story%05d.png"),StoryShots++),true,false);
     }
     // A new morning, as the porter's block test makes it, with the player out of her way.
@@ -100,6 +102,24 @@
             if(!MothPitch()){End(TEXT("moth pitch lost"));return;}
             if(!Porter.IsValid()){if(Since>90.)End(TEXT("no porter"));return;}
             const Z Counter=StoryPoint(StoryEyeAt,1.55),At=StoryPoint(V(-2.1,1.8),1.05);
+            if(CartFilm)
+            {
+                if(!Cart || !CartShown || PorterPose.X<-19.)return;
+                const double Near=StorySide<WalkY?-1.:1.;
+                if(PorterStage==0 && PorterPose.X<-13.5){StoryBeside(1.);StoryKeep(TEXT("haul"));return;}
+                if(PorterStage==0 && PorterPose.X<-9.)
+                {
+                    StoryView(StoryPoint(CartAt+V(1.25,Near*1.15),1.4),StoryPoint(CartAt+V(.45,0.),.85),50.f);
+                    StoryKeep(TEXT("engine"));
+                    return;
+                }
+                if(PorterStage==0){StoryView(StoryPoint(CartAt+V(-2.3,Near*1.3),1.45),StoryPoint(CartAt+V(.2,0.),.7),55.f);StoryKeep(TEXT("tail"));return;}
+                if(StoryTurnAt<=0.)StoryTurnAt=StoryClock;
+                if(StoryClock-StoryTurnAt>9.){End(nullptr);return;}
+                StoryView(Counter,StoryPoint(CartAt,.75),58.f);
+                StoryKeep(TEXT("park"));
+                return;
+            }
             if(StoryPart==0)
             {
                 if(PorterStage==0){if(PorterPose.X>-16.){StoryBeside(1.);StoryKeep(TEXT("pull"));}return;}

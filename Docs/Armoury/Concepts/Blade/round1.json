@@ -1,0 +1,48 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "The attached picture shows this character's own steam pistol. Use it ONLY for the family likeness: the same deep black urushi lacquer body with one smooth, river-worn flowing form, the same irregular gold kintsugi repair seams with teal light in the widest one, the same clean dark polished steel, the same slim sealed glass ampoules of glowing teal brine. Do not draw the pistol. No barrel, no trigger, no gun parts.\n\nThe object is a one-handed folding fighting blade made by the same craftsman, in a drowned harbour city where craftsmen tune metal like instruments. Original design. It must not look like any sword from an existing game: no wooden handle, no claw-shaped guard prongs, no curved levers or linkage hanging below the handle, no segmented box-cutter blade. No loose gears, clock faces or pipes that do nothing.\n\nSize and engineering, all of it readable: black lacquer handle 145 mm long, a slightly oval grip about 28 by 34 mm, no knuckle guard, with a beautifully finished pommel; a very low guard that rises no more than 18 mm from the handle; a narrow steel blade 430 mm long when open, about three times the handle's length, 34 mm wide at its root; the whole blade folds or slides away into the handle, driven by a tiny steam ram; one glowing teal brine ampoule visible through a slot in the handle near the pommel. The richest detail is on the pommel, the guard and the first third of the blade.\n\nImage: one finished AAA game concept sheet, photoreal materials, fine grinding marks, honest wear at the edges. Exactly three views of the same single design on a plain light neutral grey background, well apart from each other: a large strict level side view across the full width of the upper half, open, pommel at the left and blade tip at the right, complete with clear margin; below left, the same side view with the blade completely folded away, at the same scale; below right, a three-quarter close view of the pommel end, handle and guard. The three views agree with each other. Soft even studio light. No hands, no stand, no text, no letters, no numbers, no arrows, no logo, no watermark, no border.",
+ "jobs": [
+  {
+   "name": "b1_mended",
+   "refs": [
+    "../lacquer_master_six.jpg"
+   ],
+   "prompt": "MENDED BLADE. The steel blade itself was once shattered and has been joined again: five long irregular shards of polished steel held together by bright gold seams, and each gold seam is secretly a hinge. When it folds, the shards close on one another along the gold like a folded letter and slip into the handle. Open, the edge runs true from guard to tip and hair-thin teal light glows in the gold joins. Straight, slim, with a clean slanted point. The guard is only a thin gold lip where lacquer meets steel. The pommel is a smooth lacquer river stone split by one gold seam with teal light in it."
+  },
+  {
+   "name": "b2_two_reeds",
+   "refs": [
+    "../lacquer_master_six.jpg"
+   ],
+   "prompt": "TWO REEDS. The blade is a giant tuning fork: two long, slender, perfectly parallel steel tines with a hairline gap of 2 mm between them along the whole length, sharpened on the outer edge, meeting only at the root. A faint silver thread of steam hangs in the gap. The black lacquer handle is made of two shells that open like the covers of a book and swing round to close over the folded tines. The pommel is a small polished steel tuning ball half sunk in lacquer and ringed in gold. Lean, severe, musical."
+  },
+  {
+   "name": "b3_heron",
+   "refs": [
+    "../lacquer_master_six.jpg"
+   ],
+   "prompt": "HERON. The blade is a heron's bill: long, narrow, very slightly curved, with a strong ridge along the back and a fine groove along each side, dark steel at the root turning bright at the point. The black lacquer handle is the bird's folded neck in one unbroken S-shaped line, and a layered fan of thin black lacquer feathers edged in gold lies flat against the root of the blade as the low guard; the feathers part as the blade slides out of the handle in four nested lengths. The pommel is a smooth rounded head with one teal glass eye, which is the end of the ampoule. Elegant, still, about to strike."
+  },
+  {
+   "name": "b4_crescent",
+   "refs": [
+    "../lacquer_master_six.jpg"
+   ],
+   "prompt": "CRESCENT. A slender curved blade like a new moon, with a deep even curve and the edge on the outer side. A hairline slot runs along its spine and leaks a thin veil of teal steam. The blade is made of three thin crescent leaves that turn out of the handle one after another like the slats of a fan, each locking into the next, and the black lacquer handle repeats the same curve, so that closed it is one short dark crescent. The guard is the round lacquer hub of that fan, low and smooth, crossed by gold seams. The pommel tapers to a small gold-capped point with the teal ampoule glowing behind it."
+  },
+  {
+   "name": "b5_tide",
+   "refs": [
+    "../lacquer_master_six.jpg"
+   ],
+   "prompt": "TIDE KNIFE. A straight, broad-backed blade of dark pattern-welded steel whose layers look like tide lines on wet sand, polished only along the edge. It slides out of the handle in three nested lengths like a spyglass, and each joint is marked by one narrow polished gold band. The handle is a single black lacquer wave: swelling under the palm, narrowing at the guard, with long gold seams running lengthwise and a narrow window that shows the steel ram and the teal ampoule. The guard is the crest of that wave, a small smooth lip on one side only. The pommel is cut flat at a slant and inlaid with a gold spiral. Heavy, calm, maritime."
+  }
+ ]
+}

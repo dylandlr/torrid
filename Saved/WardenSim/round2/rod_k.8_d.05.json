@@ -1,0 +1,58 @@
+{
+ "groom": "OakComb",
+ "solver": "rod",
+ "hz": 60.0,
+ "stiff": 0.8,
+ "damp": 0.05,
+ "iters": 6,
+ "wq": 0.01,
+ "wparent": 0.1,
+ "substeps": 4,
+ "guides": 1752,
+ "front_guides": 492,
+ "total": {
+  "stable": true,
+  "penetration_cm": 0.4551,
+  "deviation_cm": 0.15,
+  "forehead_drop_cm": 0.1151,
+  "eye_frames": 0,
+  "liveliness_cm": 0.4561,
+  "max_stretch": 5.5685,
+  "max_speed": 325.7
+ },
+ "takes": {
+  "walk": {
+   "stable": true,
+   "liveliness_cm": 0.0338,
+   "penetration_cm": 0.0296,
+   "deviation_cm": 0.0134,
+   "forehead_drop_cm": 0.0697,
+   "eye_frames": 0,
+   "frames": 112,
+   "max_stretch": 4.7692,
+   "max_speed": 290.9
+  },
+  "sprint": {
+   "stable": true,
+   "liveliness_cm": 0.0479,
+   "penetration_cm": 0.0202,
+   "deviation_cm": 0.0187,
+   "forehead_drop_cm": 0.0847,
+   "eye_frames": 0,
+   "frames": 76,
+   "max_stretch": 5.5685,
+   "max_speed": 325.7
+  },
+  "turn": {
+   "stable": true,
+   "liveliness_cm": 1.2867,
+   "penetration_cm": 0.4551,
+   "deviation_cm": 0.418,
+   "forehead_drop_cm": 0.1151,
+   "eye_frames": 0,
+   "frames": 179,
+   "max_stretch": 5.2031,
+   "max_speed": 288.9
+  }
+ }
+}

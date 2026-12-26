@@ -1,0 +1,17 @@
+{
+  "id": "helmet_try1",
+  "endpoint": "tripo3d/h3.5/multiview-to-3d",
+  "why": "First take from dyl's four 1024 px views, as uploaded, in fal's order [front, left, back, right]. Detailed geometry for the gear and rim relief; detailed texture only as a colour guide (metals are rebuilt in Blender).",
+  "input": {
+    "image_urls": ["file:reference/0_front.jpeg", "file:reference/1_left.jpeg", "file:reference/2_back.jpeg", "file:reference/3_right.jpeg"],
+    "geometry_quality": "detailed",
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "texture_alignment": "original_image",
+    "orientation": "default",
+    "face_limit": 500000,
+    "model_seed": 7031,
+    "texture_seed": 7031
+  }
+}

@@ -1,0 +1,21 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "v1_voice",
+   "refs": [
+    "stage2/c1_master.jpg",
+    "stage2/c2_eye.jpg"
+   ],
+   "prompt": "The attached pictures show the brass storm cicada. Design its VOICE, a working mechanism that joins real cicada anatomy with a real larynx.\n\nTHE VOICE BOX, a tiny crafted larynx: a short round tube of polished translucent amber HORN rings, like the ringed cartilage of a windpipe, in a brass cradle. Across its mouth lie TWO VOCAL FOLDS, two smooth pale cream bands of fine oiled goldbeater's skin with a pearly edge, side by side, running front to back, with one slit between them. FRONT ends: both folds are fixed together to the inside of one small curved brass SHIELD, hinged at its lower corners so that it can tilt forward and stretch them. REAR ends: each fold is fixed to its own small three-cornered horn ROCKER on a pin; the two rockers swing apart to open the slit into a V and swing together to close it. It is clean instrument-maker's work, like the mouthpiece of a fine woodwind, not flesh: no blood, no wetness, no pink tissue. \n\nDraw exactly FIVE drawings on one sheet. TOP ROW, three equal drawings of the voice box alone, seen from above into its mouth, same size and angle: first, rockers swung APART, the folds open in a wide clear V, listening; second, rockers TOGETHER, folds closed to a hair-thin rippling slit, singing low; third, folds closed AND the brass shield tilted forward, the folds visibly longer, thinner and tighter, singing high. BOTTOM LEFT, wide: a clean lengthwise side section of the whole insect facing left: the amber water tank in the abdomen with an empty steam space above the water, one thin brass windpipe running forward from that space through the thorax to the voice box under the head, which opens downward and forward through a round throat window. BOTTOM RIGHT: the insect's flank between thorax and abdomen: one TYMBAL, a thin oval domed brass plate with six curved raised ribs, three ribs snapped inward and three still domed; and just below it on the belly one round thin mica EARDRUM half covered by a hinged smooth brass flap.\n\nImage: a design SKETCH on warm off-white paper by a veteran mechanical engineer and anatomical illustrator, soft graphite and brown ink with one thin wash of watercolour, crisp enough to build from. Everything connects, nothing floats. No key, no spring, no gears, no flat steel reeds. No text, no letters, no numbers, no arrows, no logo, no border."
+  }
+ ]
+}

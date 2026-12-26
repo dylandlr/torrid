@@ -1,0 +1,12 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Oakum Clock Helmet",
+	"Description": "Content-only plugin holding the rebuilt clockwork helmet (e8) for Oakum. Mounted at /OakumClockHelmet/. Used only with -ClockHelmet.",
+	"Category": "Torrid",
+	"CanContainContent": true,
+	"EnabledByDefault": true,
+	"IsBetaVersion": false,
+	"Installed": false
+}

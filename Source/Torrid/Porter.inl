@@ -411,7 +411,7 @@
         PorterWalkHeld.Reset(PorterWalk);PorterGestureHeld.Reset(PorterGesture);
         // Mara's hurry covers 1.0028 m a cycle in the gait register.
         PorterSpeed=1.0028/FMath::Max(.3,double(PorterWalk->GetPlayLength()));
-        PorterHuman=HumanStory && LoadPorterClips(Body);PorterStopped=0.;
+        PorterHuman=HumanStory && LoadPorterClips(Body);
         // Her gloves are partly tied to her thighs in SK_EX_Mara, which pulls her fingers off what she holds. The import
         // makes a copy without that.
         if(PorterHuman)
@@ -434,7 +434,11 @@
         Porter=C;
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
-        if(PorterHuman)HangIce(C,IceCarried,PorterClip[StoryCarry].Get());
+        if(PorterHuman)
+        {
+            HangIce(C,IceCarried,PorterClip[StoryCarry].Get());
+            PorterHuman=PorterSoftly(C);
+        }
         PorterPlays=nullptr;
         // Seated further along her haul, her clock starts as if she had walked there from her seat.
         PorterLast=StoryNow();PorterStart=PorterLast-(SeatX-FarX)/PorterSpeed;PorterStage=0;
@@ -1056,7 +1060,7 @@
             // The pace of the stage she walks (PorterScheduled), of her step round someone, or none.
             const double Pace=Waiting?0.:Stepping?PorterSpeed*PorterRoundPace:Stage==0 || Stage==5?PorterSpeed:Stage==1?(WalkY-1.95)/1.5:Stage==2 || Stage==4?PorterSpeed/1.2:0.;
             const FPorterPose& Drawn=Waiting?PorterPose:Pose;
-            PorterMoves(Porter.Get(),Pace,Drawn.Pulls,Drawn.Carries && !(Waiting && PorterResting),Now);
+            PorterMoves(Porter.Get(),Pace,Drawn.Pulls,Drawn.Carries && !(Waiting && PorterResting),Drawn.Yaw,Now);
         }
         else Walking(Stride && !Waiting);
         if(!Waiting)

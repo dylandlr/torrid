@@ -1,0 +1,41 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "The attached picture shows the cicada in the game now, from above, the side, below and three-quarters. It is a flat cast brooch with no legs and wings in one piece. Use it ONLY for identity: a stocky cicada, wide-set eyes, broad wings, a tapering ringed abdomen. Redesign everything else.\n\nWho this is: a STORM CICADA, a clockwork leak listener owned by the Office of the Water Mains in a drowned, thirsty harbour city. Body 38 mm long, wingspan 80 mm, the true size of the insect. Flocks fly the water mains at dusk. Each one lands on a pipe, grips it with six hooked legs, lowers a hollow sounding needle to the metal and hears escaping water as a change in the note of its tuned reed; then it sings that note from two small ribbed drums at the root of the abdomen, and the clerks write it down. A mainspring drives it, wound with a small key.\n\nEngineering that must be readable, because every moving piece will be built separately and joined at real hinges: a head that turns on a neck collar; two eyes; a solid thorax that carries every hinge; TWO forewings and TWO smaller hindwings, four separate wings, each thin and light with its own shoulder hinge, the hindwing's front edge hooked to the forewing's rear edge; an abdomen of separate rings that slide into each other; a ribbed singing drum on each side; six jointed legs, the front pair thicker; the sounding needle folded under the head; the winding key. The body is deep and round, as tall as it is wide, never flat. Real cicada proportions and stance. Clear silhouette and strong colour, so it can be recognised as a small moving target ten metres away. No loose gears glued on, no clock faces, no propellers, no jets, no weapons, no glowing eyes.\n\nImage: a loose early design SKETCH on one sheet of warm off-white paper, drawn by a veteran film concept artist in soft graphite and brown ink with one thin wash of watercolour, visible construction lines, confident and unfinished. Exactly three drawings of the same single design: at the left, from straight above with all four wings spread; at the upper right, strict side view in flight, wings raised, legs folded back; at the lower right, larger, three-quarter view perched on a water pipe with wings folded like a roof and the needle touching the metal. Original design, not from any existing game, film or toy. No text, no letters, no numbers, no arrows, no logo, no signature, no border.",
+ "jobs": [
+  {
+   "name": "s1_reed",
+   "refs": [
+    "current_cicada.jpg"
+   ],
+   "prompt": "REED ORGAN. Built by the city's instrument makers. The abdomen is a small concertina: pleated oxblood leather between thin brass rings, breathing in and out as it sings. Head and thorax are polished pearwood and brass like a fine flute, with tiny round keys along the back. The wings are oiled cream silk stretched over fine brass wire veins. Eyes are two domes of dark horn. Warm, musical, handmade."
+  },
+  {
+   "name": "s2_leadlight",
+   "refs": [
+    "current_cicada.jpg"
+   ],
+   "prompt": "LEADLIGHT. Built by lamp makers. The abdomen rings are thick amber blown glass held in blackened lead bands, so the coiled mainspring shows inside as a dark spiral. The wings are true leaded glass: thin panes of sea green and honey between dark metal veins, throwing coloured light on the wall. Head and thorax are black iron with small rivets. Eyes are two clear lens domes. Fragile looking, jewel bright, beautiful against a low sun."
+  },
+  {
+   "name": "s3_mains",
+   "refs": [
+    "current_cicada.jpg"
+   ],
+   "prompt": "MAINS PATTERN. Built by the pipe fitters who repair the mains. The body is beaten red copper with green verdigris in its seams, joined by real pipe unions, collars and tiny hex nuts; the abdomen is a telescoping pressure tube. The wings are perforated sheet brass with a worn turquoise enamel, the city's own colour, and vermilion bands mark it as municipal property. Eyes are two white enamel domes with a dark centre. Sturdy, honest, repaired many times."
+  },
+  {
+   "name": "s4_husk",
+   "refs": [
+    "current_cicada.jpg"
+   ],
+   "prompt": "HUSK. Real cicadas split their skin down the back and climb out, and the watchmakers copied it. The outer body is a thin matte husk of dark bronze like a dried insect shell, with a long seam down the back that stands slightly open; through it shows a second, bright inner body of pale gold and steel watchwork with garnet bearings. The wings are clear mica on hair-thin blackened veins, almost invisible until the light catches them, with one vermilion cell near each tip. Eyes are deep garnet. Elegant, alive, a little unsettling."
+  }
+ ]
+}

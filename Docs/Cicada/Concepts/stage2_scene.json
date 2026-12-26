@@ -1,0 +1,21 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "16:9",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "c3_tramhall",
+   "refs": [
+    "stage2/c1_master.jpg",
+    "stage2/c2_eye.jpg"
+   ],
+   "prompt": "Cinematic photograph from a first-person game set in Vey, a tall, dry harbour city that runs on steam, where water is money. High under the riveted iron and glass roof of the Kettle Mile tram hall at dusk. TWO of the exact brass insects in the attached pictures, in true insect scale, 8 cm across the wings, seen very close.\n\nIn the near left, one is perched on a fat riveted steam main wrapped in worn lagging, wings folded like a roof along its body, its needle pushed into a small round brass filling valve; a thread of steam curls from the joint and its amber glass abdomen is filling with hot water and bubbles, lit from behind by a gas lamp so that it glows like a lantern by plain transmitted light. To the right, the second is in flight coming towards us, banking, four separate leaded-glass wings raised high and catching blue and gold light, legs tucked. Behind them, soft with distance: the tall brass pressure roost with its round dial, pipes running away along the hall, a lit green tram far below with waiting passengers.\n\nEyes exactly as in the second attached picture: stepped glass rings, dark steel iris blades, a little amber water at the bottom. Natural film look, real weight and wear, dust in the light, restrained colour: brass, soot, sea-green glass, honey light. No key, no spring, no gears. No text, no letters, no numbers, no logo, no border."
+  }
+ ]
+}

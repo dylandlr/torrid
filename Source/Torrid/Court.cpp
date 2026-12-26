@@ -1,4 +1,9 @@
 #include "Tide.h"
+#include "TideWeld.h"
+#include "Async/ParallelFor.h"
+#include "ViewHands.h"
+#include "ThirdPersonView.h"
+#include "TideAudio.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -12,8 +17,10 @@
 #include "TextureCompiler.h"
 #endif
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
 #include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "Serialization/MemoryReader.h"
 
@@ -41,9 +48,121 @@ namespace Court
         return C;
     }
 
+    // The Dryhand's cloth, dyed and faded. Linear, over the slate blue it was painted in.
+    const FLinearColor Dyes[]={{1.5f,1.6f,1.7f},{3.9f,2.2f,.7f},{3.9f,.95f,.7f},{.75f,.6f,.52f},{1.5f,2.3f,1.1f},{3.9f,3.3f,2.8f}};
+
+    // One body in the packet, 22 walkers in the street. Weld the corners once and dress everyone in the result.
+    void Dress(ATidePawn* A,const FString& Part,const TArray<float>& Buffer,UMaterialInterface* Skin)
+    {
+        const int32 N=Buffer.Num()/18;
+        TArray<FVector> V,Normals;
+        TArray<int32> Index;
+        TArray<FVector2D> UV,Weave;
+        TArray<FProcMeshTangent> Tangents;
+        TArray<float> Dye;
+        TMultiMap<uint32,int32> Seen;
+        TArray<int32> First;
+        Index.Reserve(N);
+        for(int32 I=0;I<N;++I)
+        {
+            const float* P=Buffer.GetData()+18*I;
+            const uint32 Hash=FCrc::MemCrc32(P,72);
+            int32 Found=INDEX_NONE;
+            for(auto It=Seen.CreateConstKeyIterator(Hash);It && Found<0;++It)
+                if(!FMemory::Memcmp(P,Buffer.GetData()+18*First[It.Value()],72))Found=It.Value();
+            if(Found<0)
+            {
+                Found=V.Emplace(P[0],P[1],P[2]);
+                Normals.Emplace(P[3],P[4],P[5]);
+                Tangents.Emplace(FVector(P[6],P[7],P[8]),false);
+                UV.Emplace(P[9],P[10]);
+                Weave.Emplace(P[11],P[12]);
+                Dye.Add(P[17]);
+                First.Add(I);
+                Seen.Add(Hash,Found);
+            }
+            Index.Add(Found);
+        }
+        if(Part==TEXT("Skirt"))
+        {
+            A->WinderCoat.Reset(V.Num());
+            for(int32 I=0;I<V.Num();++I)
+                A->WinderCoat.Add({V[I],Normals[I],Tangents[I].TangentX,FMath::SmoothStep(-11.,3.,V[I].X),
+                    FMath::SmoothStep(-9.,9.,V[I].Y),1.-FMath::SmoothStep(-16.,5.,V[I].Z)});
+        }
+        TArray<FLinearColor> Colors;
+        Colors.SetNum(V.Num());
+        for(int32 Who=0;Who<VeyResidents;++Who)
+        {
+            // Neighbours on the round never share a coat. Stored at quarter strength,
+            // because a vertex colour stops at one; the Dryhand materials multiply it back.
+            const FLinearColor Tint=Dyes[Who%UE_ARRAY_COUNT(Dyes)];
+            for(int32 I=0;I<V.Num();++I)Colors[I]=FMath::Lerp(FLinearColor::White,Tint,Dye[I])*.25f;
+            auto& C=A->Shapes.FindOrAdd(FString::Printf(TEXT("Win%d%s"),Who,*Part));
+            if(C)continue;
+            C=New<UProceduralMeshComponent>(A,FVector::ZeroVector);
+            C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            C->SetCanEverAffectNavigation(false);
+            C->ComponentTags.Add(TEXT("Citizen"));
+            C->SetVisibility(false);
+            C->RegisterComponent();
+            // Each head has a lamp of its own to dim.
+            if(Part==TEXT("H"))C->SetMaterial(0,UMaterialInstanceDynamic::Create(Skin,C));
+            else C->SetMaterial(0,Skin);
+            C->CreateMeshSection_LinearColor(0,V,Index,Normals,UV,Weave,{},{},Colors,Tangents,false,false);
+        }
+    }
+
+    // One part of a file, unpacked and ready to show. Everything here can be made on any thread.
+    struct FPart
+    {
+        FString Key;
+        int32 Style=0,Size=0,Packed=0;
+        FVector3f Pivot;
+        int64 At=0;
+        bool Ready=false;
+        FProcMeshSection Mesh;
+    };
+    void Unpack(FPart& Part,const TArray<uint8>& Data)
+    {
+        TArray<float> Buffer;
+        Buffer.SetNumUninitialized(Part.Size/4);
+        if(!FCompression::UncompressMemory(NAME_Zlib,Buffer.GetData(),Part.Size,Data.GetData()+Part.At,Part.Packed))return;
+        const int32 N=Part.Size/72;
+        TArray<int32> First;
+        First.SetNumUninitialized(N);
+        auto& Mesh=Part.Mesh;
+        Mesh.ProcIndexBuffer.SetNumUninitialized(N);
+        int32 Kept=N;
+        // District::Pennants takes the banners' corners three by three, so theirs stay apart.
+        if(Part.Key==TEXT("WdsPennants"))for(int32 I=0;I<N;++I){First[I]=I;Mesh.ProcIndexBuffer[I]=I;}
+        else
+        {
+            TArray<int32> Table;
+            Table.Init(INDEX_NONE,int32(FMath::RoundUpToPowerOfTwo(uint32(N)*2)));
+            Kept=TideWeld::Merge(reinterpret_cast<const uint8*>(Buffer.GetData()),N,Table.GetData(),Table.Num(),Mesh.ProcIndexBuffer.GetData(),First.GetData());
+        }
+        Mesh.ProcVertexBuffer.SetNum(Kept);
+        for(int32 I=0;I<Kept;++I)
+        {
+            const float* P=Buffer.GetData()+18*First[I];
+            auto& V=Mesh.ProcVertexBuffer[I];
+            V.Position=FVector(P[0],P[1],P[2]);
+            V.Normal=FVector(P[3],P[4],P[5]);
+            V.Tangent=FProcMeshTangent(FVector(P[6],P[7],P[8]),false);
+            V.UV0=FVector2D(P[9],P[10]);
+            V.UV1=FVector2D(P[11],P[12]);
+            V.UV2=FVector2D(P[13],0);
+            V.Color=FLinearColor(P[14],P[15],P[16],P[17]).ToFColor(false);
+            Mesh.SectionLocalBox+=V.Position;
+        }
+        Part.Ready=true;
+    }
+
     // Blender writes independent triangle corners to retain hard normals and UV seams.
     bool Load(ATidePawn* A,bool Kit=false,const TCHAR* StreetAsset=nullptr,bool Citizen=false)
     {
+        const double Began=FPlatformTime::Seconds();
         TArray<uint8> Data;
         if(!FFileHelper::LoadFileToArray(Data,*(FPaths::ProjectContentDir()/(StreetAsset?StreetAsset:Kit?TEXT("Models/Ninth.tide"):TEXT("Models/Vey.tide"))))||Data.Num()<8) return false;
         FMemoryReader In(Data);
@@ -58,20 +177,16 @@ namespace Court
             if (!M) return false;
             Mats.Add(M);
         }
-        int Total=0;
-        for(int k=0;k<Parts;++k)
+        // Styles 9 to 11 are the Dryhand's head, coat and limbs. Without all three that packet is refused and the streets stay human.
+        for(const auto* Key:{TEXT("M_DryhandHead"),TEXT("M_DryhandCoat"),TEXT("M_DryhandLimbs")})
         {
-            ANSICHAR Id[17]={};
-            int32 Style=0,Size=0,Packed=0;
-            FVector3f Pivot;
-            In.Serialize(Id,16);
-            In << Style << Pivot.X << Pivot.Y << Pivot.Z << Size << Packed;
-            if(In.IsError() || !Mats.IsValidIndex(Style) || Size<=0 || Size>128*1024*1024 || Size%216 || Packed<=0 || In.Tell()+Packed>In.TotalSize()) return false;
-            TArray<float> Buffer;
-            Buffer.SetNumUninitialized(Size/4);
-            if(!FCompression::UncompressMemory(NAME_Zlib,Buffer.GetData(),Size,Data.GetData()+In.Tell(),Packed)) return false;
-            In.Seek(In.Tell()+Packed);
-            FString Key(ANSI_TO_TCHAR(Id));
+            auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Winders/%s.%s"),Key,Key),nullptr,LOAD_NoWarn|LOAD_Quiet);
+            if(!M)break;
+            Mats.Add(M);
+        }
+        int Total=0;
+        auto Holder=[&](const FString& Key,const FVector3f& Pivot)
+        {
             auto& C=A->Shapes.FindOrAdd(Key);
             if(!C)
             {
@@ -92,6 +207,71 @@ namespace Court
                 }
                 C->RegisterComponent();
             }
+            return C.Get();
+        };
+        // Unpack the parts on all cores and keep each set of identical corners once. The picture is the same. -NoQuickCity goes back.
+        static const bool Quick=!FParse::Param(FCommandLine::Get(),TEXT("NoQuickCity"));
+        TArray<FPart> Ahead;
+        if(Quick)
+        {
+            Ahead.SetNum(Parts);
+            for(auto& Part:Ahead)
+            {
+                ANSICHAR Id[17]={};
+                In.Serialize(Id,16);
+                In << Part.Style << Part.Pivot.X << Part.Pivot.Y << Part.Pivot.Z << Part.Size << Part.Packed;
+                Part.At=In.Tell();
+                if(In.IsError() || !Mats.IsValidIndex(Part.Style) || Part.Size<=0 || Part.Size>128*1024*1024 || Part.Size%216 || Part.Packed<=0 || Part.At+Part.Packed>In.TotalSize()) return false;
+                In.Seek(Part.At+Part.Packed);
+                Part.Key=ANSI_TO_TCHAR(Id);
+            }
+            // The Dryhands' parts weld themselves in Dress, so that file goes the usual way.
+            if(Ahead.ContainsByPredicate([](const FPart& Part){return Part.Style>=9;})){Ahead.Reset();In.Seek(8);}
+        }
+        // A group at a time, so that the unpacked copies never all sit in memory together.
+        constexpr int32 Group=64;
+        for(int32 From=0;From<Ahead.Num();From+=Group)
+        {
+            const int32 Count=FMath::Min(Group,Ahead.Num()-From);
+            ParallelFor(Count,[&](int32 I){Unpack(Ahead[From+I],Data);},EParallelForFlags::Unbalanced);
+            for(int32 I=From;I<From+Count;++I)
+            {
+                auto& Part=Ahead[I];
+                if(!Part.Ready)return false;
+                auto* C=Holder(Part.Key,Part.Pivot);
+                const int32 Section=C->GetNumSections();
+                C->SetMaterial(Section,Mats[Part.Style]);
+                // The component copies what it is given. Hand over the size first and move the rest in; it draws at the end of the frame.
+                FProcMeshSection Outline;
+                Outline.SectionLocalBox=Part.Mesh.SectionLocalBox;
+                C->SetProcMeshSection(Section,Outline);
+                auto* Kept=C->GetProcMeshSection(Section);
+                Total+=Part.Mesh.ProcIndexBuffer.Num()/3;
+                Kept->ProcVertexBuffer=MoveTemp(Part.Mesh.ProcVertexBuffer);
+                Kept->ProcIndexBuffer=MoveTemp(Part.Mesh.ProcIndexBuffer);
+            }
+        }
+        for(int k=Ahead.Num();k<Parts;++k)
+        {
+            ANSICHAR Id[17]={};
+            int32 Style=0,Size=0,Packed=0;
+            FVector3f Pivot;
+            In.Serialize(Id,16);
+            In << Style << Pivot.X << Pivot.Y << Pivot.Z << Size << Packed;
+            if(In.IsError() || !Mats.IsValidIndex(Style) || Size<=0 || Size>128*1024*1024 || Size%216 || Packed<=0 || In.Tell()+Packed>In.TotalSize()) return false;
+            TArray<float> Buffer;
+            Buffer.SetNumUninitialized(Size/4);
+            if(!FCompression::UncompressMemory(NAME_Zlib,Buffer.GetData(),Size,Data.GetData()+In.Tell(),Packed)) return false;
+            In.Seek(In.Tell()+Packed);
+            FString Key(ANSI_TO_TCHAR(Id));
+            if(Style>=9)
+            {
+                if(!Key.RemoveFromStart(TEXT("Dry")))return false;
+                Dress(A,Key,Buffer,Mats[Style]);
+                Total+=Size/216;
+                continue;
+            }
+            auto* C=Holder(Key,Pivot);
             int32 N=Size/72;
             TArray<FVector> V,Normals;
             TArray<int32> Index;
@@ -118,6 +298,8 @@ namespace Court
             C->CreateMeshSection_LinearColor(Section,V,Index,Normals,UV,Surface,Emissive,{},Colors,Tangents,false,false);
             Total+=N/3;
         }
+        UE_LOG(LogTemp,Display,TEXT("TORRID CITY FILE %s took %.0f ms quick %d"),StreetAsset?StreetAsset:Kit?TEXT("Models/Ninth.tide"):TEXT("Models/Vey.tide"),
+            (FPlatformTime::Seconds()-Began)*1000.,int(Ahead.Num()>0));
         if(StreetAsset) {UE_LOG(LogTemp,Display,TEXT("TORRID DISTRICT %s %d triangles in %d sections"),StreetAsset,Total,Parts);return true;}
         if(Kit) { UE_LOG(LogTemp,Display,TEXT("TORRID KIT %d triangles"),Total);return true; }
         UE_LOG(LogTemp,Display,TEXT("TORRID COURT %d triangles in %d sections"),Total,Parts);
@@ -130,6 +312,33 @@ bool ATidePawn::LoadStreets()
     return Court::Load(this,false,TEXT("Models/Streets.tide")) &&
            Court::Load(this,false,TEXT("Models/Citizens.tide"),true) &&
            Court::Load(this,false,TEXT("Models/Waterfolk.tide"),true);
+}
+
+void ATidePawn::LoadWinders()
+{
+    // Twenty-two Dryhands that only Greater Vey needs, so read them on the first visit.
+    // -HumanStreets keeps the old walkers, and so does a build without the packet.
+    if(bWindersTried)return;
+    bWindersTried=true;
+    if(FParse::Param(FCommandLine::Get(),TEXT("HumanStreets")))return;
+    const double Start=FPlatformTime::Seconds();
+    const uint64 Before=FPlatformMemory::GetStats().UsedPhysical;
+    bWinders=Court::Load(this,false,TEXT("Models/Winders.tide"),true);
+    for(int32 I=0;I<VeyResidents && bWinders;++I)
+        bWinders=Shapes.Contains(FString::Printf(TEXT("Win%dT"),I)) && Shapes.Contains(FString::Printf(TEXT("Win%dKey"),I)) &&
+            Shapes.Contains(FString::Printf(TEXT("Win%dJaw"),I));
+    bWinders=bWinders && !WinderCoat.IsEmpty();
+    // Read the recordings now, so that the first word does not cost a frame. Without them the jaw stays shut.
+    int32 Heard=0;
+    static constexpr struct {const TCHAR* Name;int Takes;} Sounds[]={{TEXT("Hello"),9},{TEXT("Stop"),3},{TEXT("Wake"),4},{TEXT("Wind"),3},
+        {TEXT("Tick"),3},{TEXT("Stop"),0},{TEXT("Wake"),0},{TEXT("Lid"),0}};
+    if(bWinders)for(const auto& Kind:Sounds)for(int K=FMath::Min(1,Kind.Takes);K<=Kind.Takes;++K)
+        Heard+=Sound->ClipLength(FString(TEXT("DH_"))+Kind.Name+(K?FString::FromInt(K):FString()))>0.f;
+    bWinderVoice=Heard>0;
+    UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS %d of 25 recordings"),Heard);
+    UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS %s"),bWinders?TEXT("loaded 22"):TEXT("missing, the streets stay human"));
+    UE_LOG(LogTemp,Display,TEXT("TORRID WINDERS took %.2f s and %.0f MB"),FPlatformTime::Seconds()-Start,
+        (double(FPlatformMemory::GetStats().UsedPhysical)-double(Before))/1048576.);
 }
 
 void ATidePawn::InitCourt()
@@ -312,8 +521,34 @@ void ATidePawn::Animate(float Dt)
     }
     else if(State==EPage::Walk)
     {
-        if(!Prefs[3]) At.Z+=FMath::Sin(Distance*.038f)*FMath::Min(Momentum.Size()*.004f,2.);
-        Fov=70+6*Prefs[1]+(Prefs[3]?0:Momentum.Size()*.009f)-Echo*11;
+        static const bool OldView=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
+        if(OldView)
+        {
+            if(!Prefs[3]) At.Z+=FMath::Sin(Distance*.038f)*FMath::Min(Momentum.Size()*.004f,2.);
+            Fov=70+6*Prefs[1]+(Prefs[3]?0:Momentum.Size()*.009f)-Echo*11;
+        }
+        else
+        {
+            Fov=ViewHands::WorldFov(Prefs[1])-Echo*11;
+            // The street has its own call, in BoroughCamera.
+            if(!Region)
+            {
+                ViewHands::FWalk Now;
+                Now.Dt=Dt;Now.Pitch=View.Pitch;Now.Yaw=View.Yaw;
+                const FVector2D Pace=Momentum.GetRotated(-View.Yaw)*.01;
+                // A step sounds every 152 cm here.
+                Now.Ahead=Pace.X;Now.Right=Pace.Y;Now.Walked=Distance/152.*ViewHands::Stride;Now.Step=ViewHands::Stride;
+                Now.Still=Prefs[3]!=0;
+                const ViewHands::FEye& Stride=ViewHands::Player().Step(Now);
+                At+=FRotator(0.,View.Yaw,0.).RotateVector(FVector(0.,Stride.Right,0.))+FVector(0.,0.,Stride.Up);
+                // In the bell trial the picture must stay on the line of fire.
+                if(!Bell.Active)
+                {
+                    Angle.Pitch+=Stride.Pitch;Angle.Yaw+=Stride.Yaw;Angle.Roll+=Stride.Roll;
+                    Fov+=Stride.Fov;
+                }
+            }
+        }
     }
     else Fov=68;
     if(Driving() || Sailing())DriverEye(At,Angle,Fov);
@@ -325,7 +560,7 @@ void ATidePawn::Animate(float Dt)
     UpdateVault(Dt);
     MarketShift(Dt);
     StreetUpdate(Dt);
-    if(Bell.Active)
+    if(Bell.Active && !Bell.Street)
     {
         Fov=70+6*Prefs[1];
         if(!Prefs[3])
@@ -334,11 +569,25 @@ void ATidePawn::Animate(float Dt)
             Angle.Roll+=Bell.Damage*6+Bell.Dodge*9;
             Angle.Pitch+=Bell.Shot*(Bell.Weapon==1?6:2);
         }
-        BellRender(At,Angle);
     }
+    // The region has its own call, in BoroughCamera. The trial is drawn from the player's eye, wherever the camera is.
+    FVector Seat=At;FRotator Gaze=Angle;
+    const bool Over=!Region&&ThirdPerson::Camera(this,Seat,Gaze,Fov);
+    if(Bell.Active && !Bell.Street)BellRender(At,Angle);
+    if(Over){At=Seat;Angle=Gaze;}
     if(Airborne) Airborne->SetVisibility(!bCity);
     if(!bCity) UpdateAir(Dt,At,Angle);
     if(Region)BoroughCamera(At,Angle,Fov);
+    if(Bell.Active && Bell.Street)
+    {
+        // The same lens and kick as in the square, on the street's own camera.
+        Fov=70+6*Prefs[1];
+        // From the player's eye, not from the shoulder camera.
+        Seat=At;Gaze=Angle;
+        Fov+=ThirdPerson::Sight(this,Seat,Gaze);
+        if(!Prefs[3]){Angle.Pitch+=Bell.Shot*2;Gaze.Pitch+=Bell.Shot*2;}
+        BellRender(Seat,Gaze);
+    }
     Eye->SetWorldLocationAndRotation(At,Angle);
     Eye->SetFieldOfView(FMath::FInterpTo(Eye->FieldOfView,Fov,Dt,6));
 }

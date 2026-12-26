@@ -1,0 +1,692 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "key": "Starling",
+   "kind": "Steam pistol",
+   "wave": 1,
+   "about": "The Ninth Bell sidearm rebuilt as a real machine. An egg-shaped boiler sits behind a 180 mm barrel. Five brine ampoules fan out from the left side like a folded wing.",
+   "rule": "Two steel tines above the barrel ring at each shot and draw the ampoule’s heat into the boiler. A gloved hand on the tines silences them, and the gun is down to what is left in the egg.",
+   "parts": [
+    "sliding barrel",
+    "twin tines",
+    "stepping wing",
+    "striker",
+    "valve",
+    "trigger",
+    "pressure needle",
+    "relief valve"
+   ],
+   "computed": [
+    {
+     "label": "muzzle speed",
+     "value": 171.79,
+     "unit": "m/s"
+    },
+    {
+     "label": "energy, each barrel",
+     "value": 61.976,
+     "unit": "J"
+    },
+    {
+     "label": "steam used",
+     "value": 0.24497,
+     "unit": "g water"
+    },
+    {
+     "label": "recoil travel",
+     "value": 9.5037,
+     "unit": "mm"
+    },
+    {
+     "label": "ready again",
+     "value": 0.094325,
+     "unit": "s"
+    },
+    {
+     "label": "shots per ampoule",
+     "value": 2.0,
+     "unit": ""
+    },
+    {
+     "label": "tenth fast shot, reed ringing",
+     "value": 171.79,
+     "unit": "m/s"
+    },
+    {
+     "label": "tenth fast shot, reed damped",
+     "value": 63.069,
+     "unit": "m/s"
+    }
+   ],
+   "gun": {
+    "name": "Starling",
+    "bore": 0.01,
+    "barrel": 0.18,
+    "shot": 0.0042,
+    "barrels": 1,
+    "pressure": 6000000.0,
+    "heat": 350.0,
+    "boiler": 7e-05,
+    "chamber": 2e-06,
+    "port": 0.007,
+    "dwell": 0.003,
+    "friction": 12.0,
+    "reed": 60000.0,
+    "ampoule": 1600.0,
+    "refill": 7500.0,
+    "slide": 0.42,
+    "frame": 0.93,
+    "spring": 5200.0,
+    "damper": 38.0,
+    "stroke": 0.014,
+    "hold": 900.0
+   }
+  },
+  {
+   "key": "Sunbell",
+   "kind": "Scattergun",
+   "wave": 1,
+   "about": "Three short barrels open into a petalled bell. One valve feeds all three.",
+   "rule": "Its three reeds are tuned to a chord. If one petal is bent the chord sours, and the link carries a third less heat.",
+   "parts": [
+    "break-open barrels",
+    "three petals",
+    "valve gang",
+    "recoil slide",
+    "ampoule drum"
+   ],
+   "computed": [
+    {
+     "label": "muzzle speed",
+     "value": 178.88,
+     "unit": "m/s"
+    },
+    {
+     "label": "energy, each barrel",
+     "value": 191.99,
+     "unit": "J"
+    },
+    {
+     "label": "steam used",
+     "value": 1.7829,
+     "unit": "g water"
+    },
+    {
+     "label": "recoil travel",
+     "value": 32.652,
+     "unit": "mm"
+    },
+    {
+     "label": "ready again",
+     "value": 0.56694,
+     "unit": "s"
+    },
+    {
+     "label": "shots per ampoule",
+     "value": 1.0,
+     "unit": ""
+    },
+    {
+     "label": "tenth fast shot, reed ringing",
+     "value": 178.88,
+     "unit": "m/s"
+    },
+    {
+     "label": "tenth fast shot, reed damped",
+     "value": 22.508,
+     "unit": "m/s"
+    }
+   ],
+   "gun": {
+    "name": "Sunbell",
+    "bore": 0.016,
+    "barrel": 0.26,
+    "shot": 0.012,
+    "barrels": 3,
+    "pressure": 6000000.0,
+    "heat": 350.0,
+    "boiler": 0.00026,
+    "chamber": 5e-06,
+    "port": 0.011,
+    "dwell": 0.003,
+    "friction": 12.0,
+    "reed": 60000.0,
+    "ampoule": 6000,
+    "refill": 9000.0,
+    "slide": 1.3,
+    "frame": 2.4,
+    "spring": 10500,
+    "damper": 95,
+    "stroke": 0.036,
+    "hold": 6000
+   }
+  },
+  {
+   "key": "Crescent",
+   "kind": "Folding blade",
+   "wave": 1,
+   "about": "A curved blade that lies along the forearm and swings out on a steam-driven crank.",
+   "rule": "A hairline slot along the spine leaks tuned vapour, which cuts life threads the steel cannot reach. Each opening spends a quarter ampoule.",
+   "parts": [
+    "blade hinge",
+    "crank",
+    "ram",
+    "locking pawl",
+    "vapour shutter"
+   ],
+   "computed": [
+    {
+     "label": "ram work",
+     "value": 5.6797,
+     "unit": "J"
+    },
+    {
+     "label": "tip speed on opening",
+     "value": 8.6071,
+     "unit": "m/s"
+    },
+    {
+     "label": "opening time",
+     "value": 0.30784,
+     "unit": "s"
+    },
+    {
+     "label": "steam used",
+     "value": 0.0117,
+     "unit": "g water"
+    }
+   ]
+  },
+  {
+   "key": "Vesper",
+   "kind": "Steam hammer",
+   "wave": 1,
+   "about": "A two-handed bell mallet. A ram inside the head throws the striking face forward at the moment of impact.",
+   "rule": "The head is a bell. A blow sounds the pitch of whatever it hits, so a hollow wall answers before it breaks.",
+   "parts": [
+    "ram",
+    "striking face",
+    "inlet valve",
+    "twist grip",
+    "exhaust flaps"
+   ],
+   "computed": [
+    {
+     "label": "blow by arm alone",
+     "value": 137.7,
+     "unit": "J"
+    },
+    {
+     "label": "blow with steam",
+     "value": 297.29,
+     "unit": "J"
+    },
+    {
+     "label": "face speed",
+     "value": 13.224,
+     "unit": "m/s"
+    },
+    {
+     "label": "steam used",
+     "value": 0.31762,
+     "unit": "g water"
+    }
+   ]
+  },
+  {
+   "key": "Heddle",
+   "kind": "Quill-thrower",
+   "wave": 2,
+   "about": "A silent bow shaped like the harness of a loom. A low-pressure ram draws two leaf limbs, and the limbs do the throwing.",
+   "rule": "The string is spun with shad gut. It hums toward a living pulse, which steadies the aim and gives the archer away to anyone who can hear threads.",
+   "parts": [
+    "two limbs",
+    "draw ram",
+    "cocking slide",
+    "string",
+    "quill gate"
+   ],
+   "computed": [
+    {
+     "label": "draw work",
+     "value": 70.032,
+     "unit": "J"
+    },
+    {
+     "label": "quill speed",
+     "value": 51.813,
+     "unit": "m/s"
+    },
+    {
+     "label": "quill energy",
+     "value": 37.584,
+     "unit": "J"
+    },
+    {
+     "label": "steam used",
+     "value": 0.14234,
+     "unit": "g water"
+    }
+   ]
+  },
+  {
+   "key": "Quills",
+   "kind": "Heddle ammunition",
+   "wave": 2,
+   "about": "Four quills share one shaft: Hush, Brine, Salt and Line.",
+   "rule": "Hush carries a felted reed that damps a machine’s link for a few seconds. Brine carries heat, Salt drinks water, Line pays out a climbing cord.",
+   "parts": [
+    "spring fins",
+    "glass nose",
+    "reed clapper",
+    "line spool"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Longshore",
+   "kind": "Harpoon gun",
+   "wave": 2,
+   "about": "A dockworker’s line gun. It throws a barbed iron and 25 metres of cord, then reels in with the exhaust.",
+   "rule": "The iron is a tuning rod. While the cord is tight the bearer feels the target’s heartbeat, and so can the target.",
+   "parts": [
+    "recoil slide",
+    "reel",
+    "brake",
+    "toggling barbs",
+    "loading gate"
+   ],
+   "computed": [
+    {
+     "label": "muzzle speed",
+     "value": 150.65,
+     "unit": "m/s"
+    },
+    {
+     "label": "energy, each barrel",
+     "value": 1078.1,
+     "unit": "J"
+    },
+    {
+     "label": "steam used",
+     "value": 3.7935,
+     "unit": "g water"
+    },
+    {
+     "label": "recoil travel",
+     "value": 40.668,
+     "unit": "mm"
+    },
+    {
+     "label": "ready again",
+     "value": 1.2169,
+     "unit": "s"
+    },
+    {
+     "label": "shots per ampoule",
+     "value": 1.0,
+     "unit": ""
+    }
+   ],
+   "gun": {
+    "name": "Longshore",
+    "bore": 0.018,
+    "barrel": 0.78,
+    "shot": 0.095,
+    "barrels": 1,
+    "pressure": 7000000.0,
+    "heat": 350.0,
+    "boiler": 0.0009,
+    "chamber": 1.2e-05,
+    "port": 0.014,
+    "dwell": 0.012,
+    "friction": 30,
+    "reed": 60000.0,
+    "ampoule": 14000,
+    "refill": 9000.0,
+    "slide": 2.6,
+    "frame": 4.6,
+    "spring": 15000,
+    "damper": 170,
+    "stroke": 0.048,
+    "hold": 6000
+   }
+  },
+  {
+   "key": "Kettle",
+   "kind": "Steam grenade",
+   "wave": 2,
+   "about": "A sealed copper gourd. Pull the reed and it sings up to pressure, then opens along six scored seams.",
+   "rule": "The note climbs as it heats. A damped reed never reaches pressure, so a quick hand can save the kettle and keep it.",
+   "parts": [
+    "reed pull",
+    "safety spoon",
+    "six seam petals"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Barnacle",
+   "kind": "Ringing mine",
+   "wave": 2,
+   "about": "A limpet with a brass clapper. It clings to a wall and vents sideways when a footstep matches its pitch.",
+   "rule": "It hears one rhythm only. Walk out of step and it stays asleep.",
+   "parts": [
+    "gripping feet",
+    "clapper",
+    "six shutters",
+    "arming dial"
+   ],
+   "computed": [
+    {
+     "label": "listening reed",
+     "value": 91.723,
+     "unit": "Hz"
+    }
+   ]
+  },
+  {
+   "key": "Fogbell",
+   "kind": "Vapour screen",
+   "wave": 2,
+   "about": "A small bell that fills a street with cold fog.",
+   "rule": "The fog hides people from eyes. In thread sight it is clear glass.",
+   "parts": [
+    "bell",
+    "rocker",
+    "wick",
+    "vent collar"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Almoner",
+   "kind": "Dosing needle",
+   "wave": 2,
+   "about": "A nurse’s spring syringe with a glass well. It gives tonic, or draws a sample of brine.",
+   "rule": "Drawn brine keeps the rhythm of its spring, so a sample can prove which bed a boiler is robbing.",
+   "parts": [
+    "needle",
+    "plunger",
+    "trigger",
+    "glass well",
+    "shutter"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Stoker",
+   "kind": "Steam gauntlet",
+   "wave": 2,
+   "about": "A porter’s lifting glove with a ram over the knuckles.",
+   "rule": "The palm reed can take hold of a tuned pipe and shut it. The glove then carries the pressure, for a moment.",
+   "parts": [
+    "four fingers",
+    "thumb",
+    "knuckle ram",
+    "wrist cuff",
+    "exhaust louvres"
+   ],
+   "computed": [
+    {
+     "label": "ram force",
+     "value": 2.049,
+     "unit": "kN"
+    },
+    {
+     "label": "blow with steam",
+     "value": 92.288,
+     "unit": "J"
+    },
+    {
+     "label": "steam used",
+     "value": 0.14664,
+     "unit": "g water"
+    }
+   ]
+  },
+  {
+   "key": "Sexton",
+   "kind": "Street gun",
+   "wave": 3,
+   "about": "A single-barrel repeating gun hung in a bell yoke, so that it nods and swings like a bell.",
+   "rule": "A blind shad in the base turns toward a crowd’s pulse, not a face. A person who can slow their breath may walk past.",
+   "parts": [
+    "yoke",
+    "trunnion",
+    "slewing ring",
+    "recoiling barrel",
+    "feed wheel",
+    "governor"
+   ],
+   "computed": [
+    {
+     "label": "muzzle speed",
+     "value": 286.72,
+     "unit": "m/s"
+    },
+    {
+     "label": "energy, each barrel",
+     "value": 349.38,
+     "unit": "J"
+    },
+    {
+     "label": "steam used",
+     "value": 1.1461,
+     "unit": "g water"
+    },
+    {
+     "label": "recoil travel",
+     "value": 6.3056,
+     "unit": "mm"
+    },
+    {
+     "label": "ready again",
+     "value": 0.15157,
+     "unit": "s"
+    },
+    {
+     "label": "shots per ampoule",
+     "value": 2.0,
+     "unit": ""
+    },
+    {
+     "label": "tenth fast shot, reed ringing",
+     "value": 286.72,
+     "unit": "m/s"
+    },
+    {
+     "label": "tenth fast shot, reed damped",
+     "value": 247.93,
+     "unit": "m/s"
+    }
+   ],
+   "gun": {
+    "name": "Sexton",
+    "bore": 0.012,
+    "barrel": 0.62,
+    "shot": 0.0085,
+    "barrels": 1,
+    "pressure": 7000000.0,
+    "heat": 350.0,
+    "boiler": 0.0018,
+    "chamber": 4e-06,
+    "port": 0.009,
+    "dwell": 0.005,
+    "friction": 12.0,
+    "reed": 60000.0,
+    "ampoule": 9000,
+    "refill": 22000.0,
+    "slide": 3.2,
+    "frame": 38,
+    "spring": 24000,
+    "damper": 300,
+    "stroke": 0.03,
+    "hold": 60000
+   }
+  },
+  {
+   "key": "Cantor",
+   "kind": "Pulse mast",
+   "wave": 3,
+   "about": "A slender mast of stacked reeds. It hammers the air with one low note.",
+   "rule": "It throws every small reed nearby out of time. Steam arms go cold inside its ring, the owner’s included.",
+   "parts": [
+    "reed stack",
+    "pump bellows",
+    "collar",
+    "three folding feet"
+   ],
+   "computed": [
+    {
+     "label": "lowest reed",
+     "value": 28.078,
+     "unit": "Hz"
+    }
+   ]
+  },
+  {
+   "key": "Weir",
+   "kind": "Steam gate",
+   "wave": 3,
+   "about": "Two posts and a floor slot make a wall of dry steam across a street. It drinks over a thousand litres an hour, so it opens only when its ear hears a step.",
+   "rule": "Residents carry a tag cut to the gate’s note, and the sheet parts for them. Copy the note and it parts for you.",
+   "parts": [
+    "slot shutters",
+    "post louvres",
+    "tag ear",
+    "drain"
+   ],
+   "computed": [
+    {
+     "label": "steam per second",
+     "value": 326.82,
+     "unit": "g water"
+    },
+    {
+     "label": "boiler needed",
+     "value": 930.35,
+     "unit": "kW"
+    },
+    {
+     "label": "water per hour",
+     "value": 1176.6,
+     "unit": "litres"
+    }
+   ]
+  },
+  {
+   "key": "Beadle",
+   "kind": "Clockwork constable",
+   "wave": 3,
+   "about": "A tall two-legged machine with a lantern for a head and long arms that fold behind its back.",
+   "rule": "Its keeper hums it orders from up to a street away. If the hum stops it finishes the last order and waits.",
+   "parts": [
+    "legs",
+    "folding arms",
+    "hands",
+    "lantern shutter",
+    "flywheel",
+    "governor"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Ebbglass",
+   "kind": "Tide lens",
+   "wave": 3,
+   "about": "A hand lens with four folding leaves.",
+   "rule": "It shows the sea that used to stand in the room. Things lost under that water can be seen but not touched.",
+   "parts": [
+    "four leaves",
+    "focus ring",
+    "tide escapement"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Shadlamp",
+   "kind": "Life lantern",
+   "wave": 3,
+   "about": "A glass travelling tank for one living shad, carried on a hook.",
+   "rule": "The threads around it glow in time with the nearest pulse. In a crowd it cannot pick one person out.",
+   "parts": [
+    "hook",
+    "gimbal ring",
+    "shutter",
+    "air bellows"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Turnkey",
+   "kind": "Tuning key",
+   "wave": 3,
+   "about": "A key with an adjustable reed for its bit.",
+   "rule": "It retunes a machine’s reed to a new owner. The work takes as long as the machine’s own note takes to decay.",
+   "parts": [
+    "three bit leaves",
+    "thumb slide",
+    "ratchet",
+    "reed"
+   ],
+   "computed": [
+    {
+     "label": "reed, slide out to in",
+     "value": 366.35,
+     "unit": "Hz"
+    },
+    {
+     "label": "",
+     "value": 856.93,
+     "unit": "Hz"
+    }
+   ]
+  },
+  {
+   "key": "Font",
+   "kind": "Revival bath",
+   "wave": 4,
+   "about": "A public copper bath with a bellows hood, licensed to the hospital.",
+   "rule": "It holds a failing pulse in time with a shad’s until a medic arrives. One bath, one shad, one patient.",
+   "parts": [
+    "hood",
+    "bellows",
+    "wave paddle",
+    "drain valve"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Apothek",
+   "kind": "Ampoule exchange",
+   "wave": 4,
+   "about": "A street cabinet that takes spent glass and water tokens and gives back charged ampoules.",
+   "rule": "The charge comes from the ward’s own brine bed. A gauge on the front shows how much the street has left.",
+   "parts": [
+    "carousel",
+    "coin scale",
+    "drawer",
+    "shutter",
+    "gauge"
+   ],
+   "computed": []
+  },
+  {
+   "key": "Lathe",
+   "kind": "Tuner’s bench",
+   "wave": 4,
+   "about": "A treadle bench for filing reeds, fitting petals and changing a weapon’s note.",
+   "rule": "Each upgrade is audible. An enemy tuner can recognise the player’s gun by ear.",
+   "parts": [
+    "treadle",
+    "flywheel",
+    "clamp",
+    "file carriage",
+    "lamp arm"
+   ],
+   "computed": []
+  }
+ ]
+}
