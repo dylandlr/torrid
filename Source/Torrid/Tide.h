@@ -288,7 +288,7 @@ public:
     void HideWalkers(bool Humans=true);
     FString WalkerId(int32 I) const;
     TArray<TArray<FVector>> CastRest;
-    bool bCity=false, bCityBuilt=false, bCityLit=false;
+    bool bCity=false, bCityBuilt=false, bCityLit=false, bCitizensBuilt=false;
     TArray<FHouseFloor> Uppers,Landings;
     int32 FloorIndex=INDEX_NONE,Errand=INDEX_NONE;
     UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> HouseLights;
@@ -376,6 +376,7 @@ public:
     double EyeLevel() const {return 167.+(Upstairs()?Uppers[FloorIndex].Z:0.);}
     void InitCity();
     bool LoadStreets();
+    bool LoadCitizens();
     void EnterCity(bool Enter);
     void StreetJournal();
     void StreetUpdate(float Dt);

@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [ValidateSet('All','Main','Region')][string]$Set = 'All',
-    [ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Run = (Get-Date -Format 'yyyyMMdd-HHmmss')
+    [ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Run = (Get-Date -Format 'yyyyMMdd-HHmmss'),
+    [switch]$NoLateWards
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -29,6 +30,7 @@ foreach ($Mode in @('Main','Region')) {
        '-NoSteam','-ModelContextProtocolPort=18765',('-UserDir="'+$Base+'"'),('-Abslog="'+$Log+'"')
     )
     if ($Regional) {$Arguments += '-AshStairs'}
+    if ($NoLateWards) {$Arguments += '-NoLateWards'}
     Write-Output "Starting $Mode in $Base"
     $Proc = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru -WindowStyle Hidden -WorkingDirectory $Root
     # Windows PowerShell 5.1 loses the exit code unless the handle is read while the game runs.

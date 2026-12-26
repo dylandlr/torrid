@@ -15,7 +15,7 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'noquick':['-NoQuickCity'],'nopython':['-DisablePython'],'nostepmaps':['-NoStepMachineTextures']}
+TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'noquick':['-NoQuickCity'],'nolate':['-NoLateWards'],'nopython':['-DisablePython'],'nostepmaps':['-NoStepMachineTextures']}
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]
@@ -107,7 +107,7 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +nomachine, +gclog, +shots, +porter, +notextures, +nostepmaps, +nopython, +quick or +one if wanted, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +nomachine, +gclog, +shots, +porter, +notextures, +nostepmaps, +nopython, +noquick, +nolate or +one if wanted, separated by commas')
     p.add_argument('--min-free',type=int,default=40,metavar='GIB',help='stop before a run that finds less free space than this; 40 unless dyl allows less for now, never under 33')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
