@@ -148,13 +148,14 @@
     // walk: his left side, front quarter and back, then a stop. run: the same at a run, then he slows to a walk and stops. stand: one full turn of the standing clip, then he sets off.
     // body: a short stand and the walk. turn: he walks and changes direction by key, 90 and 180 degrees, while the camera keeps its side.
     // turnrun: the same, running. uturn: he runs along the street, turns right round and runs back, twice; needs -PaceAcross. gear: his head from all sides while F4 changes helmet and mask; needs -NoTestKeys.
+    // mask: his face close up while the mask opens, stays open and shuts, three-quarter and from the side, then from all round; needs -NoTestKeys and -Headgear=blacktide.
     // eye: first person, walking, running and stopping.
     // down: first person, looking as far down as the game allows, standing, walking and running. Tools/pace_film.py runs it and adds the sound.
     struct FPaceCut{int32 View;double Around;int32 Frames,Walk;}; // Walk: 0 stand, 1 walk, 2 run, 3 walk to the left, 4 to the right, 5 and 6 the same running
     TArray<FPaceCut> PaceCuts;
     TWeakObjectPtr<UPointLightComponent> PaceLamp; // -PaceLamp=11500: a lamp beside the camera, for judging cloth and hands. Not the game's light.
     int32 PaceTickNow=-120,PaceCutNow=0,PaceCutTick=0,PaceTotal=0;
-    bool PaceDown=false,PaceTurn=false,PaceGear=false;
+    bool PaceDown=false,PaceTurn=false,PaceGear=false,PaceMask=false;
     bool PaceFilm()
     {
         if(PaceCuts.Num())return true;
@@ -189,6 +190,13 @@
             PaceCuts={{2,30,60,0},{2,30,110,0},{2,90,60,0},{2,180,60,0},{2,-90,60,0},{2,0,60,0},{2,-30,120,0},{2,-30,100,0},{2,-32,120,1},{2,-32,60,0}};
             PaceGear=true;
         }
+        else if(Set==TEXT("mask"))
+        {
+            // F4 opens it at the start of cuts 1 and 4 and shuts it at the start of cuts 2 and 5.
+            for(const double Side:{30.,90.})PaceCuts.Append({{2,Side,60,0},{2,Side,150,0},{2,Side,110,0}});
+            PaceCuts.Append({{2,180,60,0},{2,-90,60,0},{2,0,60,0},{2,-30,120,1}});
+            PaceGear=PaceMask=true;
+        }
         else if(Set==TEXT("eye"))PaceCuts={{0,0,60,0},{0,0,360,1},{0,0,150,2},{0,0,90,0}};
         else if(Set==TEXT("down")){PaceCuts={{0,0,90,0},{0,0,240,1},{0,0,180,2},{0,0,90,0}};PaceDown=true;}
         return PaceCuts.Num()>0;
@@ -211,13 +219,14 @@
         if(Keys>0&&(ClockKeys==0||Go(Keys)!=Go(ClockKeys)))ClockKey(PC,Go(Keys),true);
         if(Runs(Keys)!=Runs(ClockKeys))ClockKey(PC,EKeys::LeftShift,Runs(Keys));
         ClockKeys=Keys;
-        if(PaceGear&&Rolling&&(PaceCutNow==1||PaceCutNow==6||PaceCutNow==7)&&(PaceCutTick==0||PaceCutTick==2))ClockKey(PC,EKeys::F4,PaceCutTick==0);
+        if(PaceGear&&Rolling&&(PaceMask?PaceCutNow<6&&PaceCutNow%3>0:PaceCutNow==1||PaceCutNow==6||PaceCutNow==7)&&(PaceCutTick==0||PaceCutTick==2))ClockKey(PC,EKeys::F4,PaceCutTick==0);
+        if(PaceMask&&Headgear.Leaving>0.)Headgear.Leaving=FMath::Max(Headgear.Leaving,.5); // it stays open until F4 shuts it, so that it can be seen
         if(PaceDown&&PaceTickNow==-120)ClockKey(PC,EKeys::Down,true); // held: the view turns down and stops at its limit
         if(Cut.View==2)
         {
             // Aimed from the ground under him, so the camera doesn't bob with his head.
-            const FVector Aim=P->RiggerOrigin+FVector(0,0,PaceGear?158:94);
-            const double Tall=PaceGear?62.:216.;
+            const FVector Aim=P->RiggerOrigin+FVector(0,0,PaceMask?162:PaceGear?158:94);
+            const double Tall=PaceMask?36.:PaceGear?62.:216.;
             const double Way=PaceTurn?P->RiggerYaw:Heading;
             const FVector From=Aim+FRotator(4.,Way+Cut.Around,0).Vector()*270.;
             P->Eye->SetWorldLocationAndRotation(From,(Aim-From).Rotation());
