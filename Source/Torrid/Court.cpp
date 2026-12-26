@@ -209,8 +209,8 @@ namespace Court
             }
             return C.Get();
         };
-        // -QuickCity: unpack the parts on all cores and keep each set of identical corners once. The picture is the same.
-        static const bool Quick=FParse::Param(FCommandLine::Get(),TEXT("QuickCity"));
+        // Unpack the parts on all cores and keep each set of identical corners once. The picture is the same. -NoQuickCity goes back.
+        static const bool Quick=!FParse::Param(FCommandLine::Get(),TEXT("NoQuickCity"));
         TArray<FPart> Ahead;
         if(Quick)
         {
