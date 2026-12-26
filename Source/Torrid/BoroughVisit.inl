@@ -630,7 +630,8 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
 }
 
-// Ride(0) stands beside a sewer cover, and the region's own tests rely on that. A new arrival walks on from it.
+// Ride(0) stands on a sewer cover and faces the nearest houses, and the region's own tests rely on that. A new arrival
+// stands a few steps back in the middle of the road instead, clear of the cover's prompt, and looks down the arcade.
 void ATidePawn::ClearOfGrate()
 {
     using namespace VeyMetro;
@@ -638,25 +639,37 @@ void ATidePawn::ClearOfGrate()
     auto& R=*Region;
     if(!R.AtGrate())return;
     const V From=R.Here;
-    const V Ahead=V(1,0).GetRotated(R.Look.Yaw);
-    for(double Turn:{0.,30.,-30.,60.,-60.,180.})
+    // The road runs along the edge of the block whose middle the cover sits on.
+    V Along=V::ZeroVector;
+    double Least=1.;
+    for(const auto& Pair:R.Blocks)
     {
-        const V Go=Ahead.GetRotated(Turn);
-        for(double Far=.5;Far<=6.;Far+=.25)
+        const auto& B=Pair.Value;
+        if(B.LOD!=2 || !B.Hatch)continue;
+        for(int I=0;I<B.Edge.Num();++I)
         {
-            R.Here=From+Go*Far;
-            if(!R.Allowed(R.Here,false))break;
-            if(R.AtGrate())continue;
-            // Half a metre more, so a small step back doesn't bring the prompt up again.
-            if(R.Allowed(R.Here+Go*.5,false))R.Here+=Go*.5;
-            if(R.AtGrate() || R.Door())continue;
-            R.Ground=Height(R.Here)+(R.OnWalk(R.Here)?.14:0.);
-            UE_LOG(LogTemp,Display,TEXT("TORRID SPAWN %.2f m from the sewer cover's landing, turn %.0f"),(R.Here-From).Size(),Turn);
-            return;
+            const V A=B.Site+B.Edge[I],End=B.Site+B.Edge[(I+1)%B.Edge.Num()];
+            const double Off=((A+End)*.5-From).Size();
+            if(Off<Least){Least=Off;Along=(End-A).GetSafeNormal();}
         }
     }
-    R.Here=From;
-    UE_LOG(LogTemp,Warning,TEXT("TORRID SPAWN no clear step away from the sewer cover"));
+    if(Dot(Along,V(1,0).GetRotated(R.Look.Yaw))<0.)Along=Along*-1.;
+    // Back first, for the longer view. The road ahead must be free for a few metres, so no post stands in front.
+    if(Least<1.)for(double Way:{-1.,1.})for(double Far=3.25;Far<=8.;Far+=.25)
+    {
+        const V Spot=From+Along*(Way*Far);
+        bool Free=true;
+        for(double T=0.;T<=6. && Free;T+=.25)for(double Side:{-.6,0.,.6})
+            Free=Free && R.Allowed(Spot+Along*T+Left(Along)*Side,false);
+        if(!Free)continue;
+        R.Here=Spot;
+        if(R.AtGrate() || R.Door()){R.Here=From;continue;}
+        R.Ground=Height(Spot)+(R.OnWalk(Spot)?.14:0.);
+        R.Look=FRotator(4.,Z(Along,0.).Rotation().Yaw,0.);
+        UE_LOG(LogTemp,Display,TEXT("TORRID SPAWN %.2f m from the sewer cover, looking %.1f degrees"),Way*Far,R.Look.Yaw);
+        return;
+    }
+    UE_LOG(LogTemp,Warning,TEXT("TORRID SPAWN no clear view down the road, so the start stays on the sewer cover"));
 }
 
 void ATideHUD::BoroughHUD()
