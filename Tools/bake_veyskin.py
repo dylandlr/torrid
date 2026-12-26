@@ -18,7 +18,7 @@ RELIEF={'Stone':.45}
 DEEP={'Render':.8,'RenderWorn':1.3,'Brick':1.6,'Stone':.5,'BareWood':1.,'Copper':2.,'Slate':1.8,'Canvas':0.,'Setts':3.,'Flags':1.4}
 # The big maps came back smoother than the drafts on these. Their grit is read out of the picture that came with the maps
 # (NAME_final_1), where a pit is a dark speck: how far the darkest specks sink, in cm.
-GRIT={'Render':.1,'RenderWorn':.13,'Stone':.07,'Flags':.1}
+GRIT={'Render':.1,'RenderWorn':.13,'Stone':.07,'Flags':.1,'Setts':.06}
 # Plaster and stone are a flat face with cracks and pits in it, copper is flat pans between raised seams.
 PITTED={'Render','RenderWorn','Stone','Flags'}
 def face(x,name):
@@ -58,11 +58,18 @@ def main():
         if agree[0]<.1 or abs(agree[1])<.1: bad.append(f'{name}: normal and height hardly agree {agree}')
         tilt=n[...,:2]/np.maximum(.15,n[...,2:])
         # The maps lean to one side as a whole, which would light entire walls wrongly.
-        lean=tilt.mean((0,1),dtype='d'); tilt=(tilt-lean)*RELIEF.get(name,1.); cm=briefs[name]['metres']*100/2048; high=face(high,name)
+        # The middle value is the faces' own lean; an average would be pulled about by the steep joints.
+        lean=np.median(tilt[::3,::3].reshape(-1,2),0); tilt=(tilt-lean)*RELIEF.get(name,1.); cm=briefs[name]['metres']*100/2048; high=face(high,name)
+        if name in PITTED: tilt-=.75*np.dstack([blur(tilt[...,k],24) for k in(0,1)])   # soft blisters would repeat down a wall
+        if name=='Setts':
+            # Dressed stone, not leather: calm the wrinkles on the faces and leave the edges.
+            calm=.85*np.clip((blur(high,4)-.75)/.15,0,1)[...,None]; soft=lambda x,s: x-calm*(x-np.dstack([blur(x[...,k],s) for k in range(x.shape[2])]))
+            tilt=soft(tilt,9); rgb=soft(rgb,3); high=soft(high[...,None],6)[...,0]
         if name in GRIT:
-            speck=read('1','L'); speck=blur(speck,.7)-blur(speck,8); speck=np.clip(speck/max(1e-4,-float(np.percentile(speck[::4,::4],1))),-1.5,.5)*GRIT[name]
+            speck=np.random.default_rng(9).random(high.shape,dtype='f') if name=='Setts' else read('1','L'); speck=blur(speck,1.1 if name=='Setts' else .7)-blur(speck,8); speck=np.clip(speck/max(1e-4,-float(np.percentile(speck[::4,::4],1))),-1.5,.5)*GRIT[name]
             tilt-=np.dstack([(np.roll(speck,-1,k)-np.roll(speck,1,k))/(2*cm) for k in(1,0)])
             high=np.clip(high+speck/DEEP[name],0,1)
+            if name=='Setts': rgb=np.clip(rgb*(1+speck[...,None]*1.6),0,1)   # granite's own grain, as the picture's is leathery
         n=np.dstack((tilt,np.ones_like(high))); n/=np.linalg.norm(n,axis=2,keepdims=True)
         lin=np.where(rgb<.04045,rgb/12.92,((rgb+.055)/1.055)**2.4); mean=lin.mean((0,1),dtype='d'); mix,metal,pit=LOOK[name]
         # A tile that is lighter on one side shows as a chequer on a long wall. Keep the detail, level the rest.
