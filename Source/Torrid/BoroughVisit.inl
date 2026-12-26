@@ -434,6 +434,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     }
 #if !UE_BUILD_SHIPPING
     // Works in the ordinary city as well as the -AshStairs one. Needs -WideCity, which skips the title page.
+    if(FParse::Param(FCommandLine::Get(),TEXT("LaneWalk"))){bClean=true;R.LaneWalk();return true;}
     if(FParse::Param(FCommandLine::Get(),TEXT("LaneFilm"))){bClean=true;R.LaneFilm();return true;}
     if(AshVisit())
     {

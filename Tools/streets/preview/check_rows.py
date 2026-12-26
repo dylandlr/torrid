@@ -108,4 +108,13 @@ for n,m in(('lane','rows'),('ash','ashrows')):
 text=(HERE.parents[2]/'Source/Torrid/StreetViews.inl').read_text().split('RowViews()')[1]; spots=re.findall(r'\{TEXT\("(\w+)"\),([-\d.]+),([-\d.]+),',text)
 walls=[n for n,x,y in spots for k in('off','lane','rows') if any(hit((float(x),float(y)),s) for s in got[k][1][1].values())]
 ok('eight filmed places on open ground',len(spots)==8 and not walls,str(walls))
+# -LaneWalk goes nine metres straight ahead from three of the filmed places.
+import math
+source=(HERE.parents[2]/'Source/Torrid/StreetViews.inl').read_text(); all_=[(n,float(x),float(y),float(w)) for n,x,y,_,w in re.findall(r'\{TEXT\("(\w+)"\),([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\}',source)]
+walks=[v for v in all_ if v[0] in('RowTwo','RowOne','LaneFromHall')]; ran=[]
+for n,x,y,w in walks:
+    for q in range(181):
+        at=(x+math.cos(math.radians(w))*q*.05,y+math.sin(math.radians(w))*q*.05)
+        if any(hit(at,s) for s in got['rows'][1][1].values()): ran.append(f'{n} at {q*.05:.1f} m'); break
+ok('three walks of nine metres run into nothing',len(walks)==3 and not ran,str(ran))
 print('all passed' if not bad else f'{len(bad)} failed'); sys.exit(bool(bad))

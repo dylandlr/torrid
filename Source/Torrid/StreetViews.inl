@@ -101,3 +101,53 @@
         }
         ++FilmCut;FilmTick=0;
     }
+    // -LaneWalk -usefixedtimestep -fps=96: the same streets on foot, to see what stills can't show, such as shimmer.
+    // Every fourth tick is a picture, 24 a second; the smoothing of edges leans on the frame before, so bigger steps would lie.
+    // Three walks of six seconds at 1.5 m/s, looking a little down. Saved/Screenshots/Walk_{plain,skin}_NNNN.jpg. Not a timing.
+    int WalkTick=0,WalkCut=0,WalkShot=0;
+    void LaneWalk()
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return;
+        // The second row road, the first, and Hall Lane: road, pavement and walls together.
+        static const FStreetView Walks[]={RowViews()[1],RowViews()[0],StreetViews()[3]};
+        constexpr int Warm=480,Length=576,Stride=4,Cuts=UE_ARRAY_COUNT(Walks);
+        constexpr double Step=1.5/96.;
+        auto Quit=[](){FPlatformMisc::RequestExit(false);};
+        if(!FParse::Param(FCommandLine::Get(),TEXT("usefixedtimestep")))
+        {UE_LOG(LogTemp,Error,TEXT("VEY LANE WALK FAIL add -usefixedtimestep -fps=96"));Quit();return;}
+        if(WalkCut>=Cuts)
+        {
+            const int Due=Cuts*Length/Stride;
+            if(WalkShot==Due){UE_LOG(LogTemp,Display,TEXT("VEY LANE WALK PASS %d frames"),WalkShot);}
+            else {UE_LOG(LogTemp,Error,TEXT("VEY LANE WALK FAIL %d of %d frames"),WalkShot,Due);}
+            Quit();return;
+        }
+        const FStreetView& W=Walks[WalkCut];
+        const V Ahead=V(FMath::Cos(FMath::DegreesToRadians(W.Yaw)),FMath::Sin(FMath::DegreesToRadians(W.Yaw)));
+        auto Tread=[&](V Q){return Height(Q)+(OnWalk(Q)?.14:0.);};
+        if(!WalkTick)
+        {
+            if(!WalkCut)Ride(0);
+            ClearRoom();ReviewFov=0;
+            Here=V(W.X,W.Y);CamMove=V::ZeroVector;
+            Stream(true);
+            Ground=Tread(Here);
+            Look=FRotator(-4.,W.Yaw,0.);
+            WalkTick=1;return;
+        }
+        // Let the blocks and textures arrive first.
+        if(WalkTick<=Warm){++WalkTick;return;}
+        const int Gone=WalkTick-Warm-1;
+        if(Gone>=Length){++WalkCut;WalkTick=0;return;}
+        const V Next=Here+Ahead*Step;
+        if(Allowed(Next,false))Here=Next;
+        else if(Gone%96==0){UE_LOG(LogTemp,Warning,TEXT("VEY LANE WALK %s stopped by something at %.2f %.2f"),W.Name,Here.X,Here.Y);}
+        Stream(false);
+        Ground=FMath::Lerp(Ground,Tread(Here),.08);   // a kerb is a step, not a jump
+        if(Gone%Stride==0)
+        {
+            const FString Name=FString::Printf(TEXT("Walk_%s_%04d.jpg"),FParse::Param(FCommandLine::Get(),TEXT("VeySkins"))?TEXT("skin"):TEXT("plain"),WalkShot++);
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/Name,false,false);
+        }
+        ++WalkTick;
+    }
