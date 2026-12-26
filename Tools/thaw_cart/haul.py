@@ -29,13 +29,16 @@ class Mara:
                 b.use_connect = False
             bpy.ops.object.mode_set(mode='OBJECT'); order = [b.name for b in A.data.bones]
             self.rigs.append((A, order, [order.index(b.parent.name) if b.parent else -1 for b in A.data.bones], np.array([b.matrix_local for b in A.data.bones]), np.linalg.inv(np.array(A.matrix_world))))
-        z = np.load(pull); self.names = [str(n) for n in z['names']]; self.pull = z['walk'][:-1]; self.wait = np.load(wait)['walk'][:-1]; self.hold = np.load(hold)['walk'][:-1]
+        if pull:
+            z = np.load(pull); self.names = [str(n) for n in z['names']]; self.pull = z['walk'][:-1]; self.wait = np.load(wait)['walk'][:-1]; self.hold = np.load(hold)['walk'][:-1]
         bpy.ops.mesh.primitive_cube_add(size=1); self.ice = bpy.context.object; self.ice.scale = (.338, .26, .26); bpy.ops.object.transform_apply(scale=True); b = self.ice.modifiers.new('b', 'BEVEL'); b.width = .012; b.segments = 3; self.ice.data.materials.append(looks.get('ice')); bpy.ops.object.shade_smooth(); self.ice.hide_render = True
 
     def pose(self, step, t, walking, held=False):
         """walking 1: the pull clip at this share of a stride; 0: the waiting clip. Between them the poses are mixed, as the game fades them"""
         a = self.pull[int(step * len(self.pull)) % len(self.pull)]; b = self.wait[int(t * 60) % len(self.wait)]; m = a * walking + b * (1 - walking) if not held else self.hold[int(t * 60) % len(self.hold)]
-        u, _, v = np.linalg.svd(m[:, :3, :3]); m = m.copy(); m[:, :3, :3] = u @ v
+        u, _, v = np.linalg.svd(m[:, :3, :3]); m = m.copy(); m[:, :3, :3] = u @ v; self.show(m)
+
+    def show(self, m):
         for A, order, par, rest, wi in self.rigs:
             G = []
             for n in order:

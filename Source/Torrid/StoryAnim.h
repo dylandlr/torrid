@@ -3,9 +3,21 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "HaulBody.h"
 #include "StoryAnim.generated.h"
 
 class UAnimSequence;
+
+/** The street she walks in and the bar in her hands, as the ice porter's cart sets it every frame (CartWorks.inl). */
+struct FStoryStreet
+{
+    FHaulBody::FStreet Now;
+    TSharedPtr<const FHaulGround, ESPMode::ThreadSafe> Ground;
+    FHaulBody::FGait Gait;
+    /** Her schedule's heading in the ground's frame, degrees; and whether her clip is a walk. */
+    double Heading = 0.;
+    bool Walks = false, On = false;
+};
 
 /** The worker's side of UStoryAnim: reads the clip, and carries over what is left of the pose before the last change. */
 USTRUCT()
@@ -27,6 +39,16 @@ private:
     TArray<FTransform> Last;
     TArray<FQuat> ApartTurn;
     TArray<FVector> ApartShift;
+
+    /** Sets her feet on the street and her hands on the bar, in the component's space (HaulBody.h). */
+    void Stand(FPoseContext& Output);
+    FStoryStreet Street;
+    FHaulBody Body;
+    double Due = 0.;
+    bool Stood = false;
+    /** Where each of the bones it turns is in the compact pose, and that pose's size. */
+    int32 Named[FHaulBody::Bones] = {}, NamedIn = 0;
+    TArray<FTransform> Stance, Settled;
 };
 
 /**
@@ -50,6 +72,7 @@ public:
     TObjectPtr<UAnimSequence> Clip;
     double Time = 0., Rate = 1., Fade = 0., Since = 0., Turn = 0., TurnRate = 0.;
     int32 Change = 0;
+    FStoryStreet Street;
 
     /** What is left of the old pose: 1 at the change, 0 once Fade seconds have gone. */
     double Left() const;
