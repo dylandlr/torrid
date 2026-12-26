@@ -26,7 +26,8 @@ struct FSleeveWear
             UE_LOG(LogTemp,Error,TEXT("SLEEVE SK_CuffsArm does not fit this build, keeping %s"),*Now->GetName());
             return;
         }
-        auto* Lead=NewObject<UPoseableMeshComponent>(Owner,TEXT("SleeveLeader"));
+        // The guns' arms wear one too and have the same owner, so the name must not be taken.
+        auto* Lead=NewObject<UPoseableMeshComponent>(Owner,MakeUniqueObjectName(Owner,UPoseableMeshComponent::StaticClass(),TEXT("SleeveLeader")));
         Lead->SetSkinnedAssetAndUpdate(Mesh);
         Lead->SetupAttachment(Hands);
         Lead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
