@@ -1,6 +1,6 @@
 # TORRID · End-to-end checks
 
-The six input journeys use the Win64 game, a redirected Unreal user directory and simulated player-controller events. They exercise the regular menu, film, dialogue, save, movement, encounter and sound code. The journey driver leaves story flags, player pose and enemy health to gameplay. Other camera tests use automation slots and can set up story states directly. See [release verification status](BuildReport.md#verification-status) for the current scenario, journey and portable archive results.
+The eight input journeys use the Win64 game, a redirected Unreal user directory and simulated player-controller events. They exercise the regular menu, film, dialogue, save, movement, encounter and sound code. The journey driver leaves story flags, player pose and enemy health to gameplay. Other camera tests use automation slots and can set up story states directly. See [release verification status](BuildReport.md#verification-status) for the current scenario, journey and portable archive results.
 
 ## Five readings
 
@@ -71,9 +71,11 @@ python -B Tools/audit_release.py --runtime-only
 
 ## Player journeys
 
-The release audit checks the six step sequences in order, including 47 steps for Start, 40 for Finish, four for Guard, seven for Meet, 17 for Directory and 186 for City. The completion markers are in `Saved/Logs/Journey-<name>.log`.
+The release audit checks the eight step sequences in order, including four steps for Streets, 47 for Start, one for StreetsKept, 40 for Finish, four for Guard, seven for Meet, 17 for Directory and 186 for City. The completion markers are in `Saved/Logs/Journey-<name>.log`.
 
-1. **Start** uses a fresh installation, changes look sensitivity, toggles mute, enters practice, changes gear, pauses, uses a power and a consumable, leaves, and verifies no trial gear or save remains. It selects the second profile, skips the opening, chooses the rigger, takes a photograph, flips album pages, tracks a side quest, inspects the horse, enters the story trial and defeats nine moths. It then walks to Iona, checks her speech signal, obtains a warrant and returns to the title screen.
+**Streets** is a first launch with no file: the player must be on the street at once, able to walk, with the story saved. **StreetsKept** launches on a copy of the file Start leaves in the auction hall: the player must be on the street with nothing lost.
+
+1. **Start** uses a fresh installation, changes look sensitivity, toggles mute, enters practice, changes gear, pauses, uses a power and a consumable, leaves, and verifies no trial gear or save remains. It selects the second profile, starts a story, checks that it opens on the street as a rigger with no film, goes to the auction hall with M, takes a photograph, flips album pages, tracks a side quest, inspects the horse, enters the story trial and defeats nine moths. It then walks to Iona, checks her speech signal, obtains a warrant and returns to the title screen.
 2. **Finish** restarts the process. It checks the active slot and preferences, restores defaults, cancels a restart, continues the save, checks the photograph and trial reward, walks around the orrery to the lens, boards the ferry, saves and loads there, returns to the Exchange and reaches White Linen. It rewinds the decision, checks the outcome flag is gone and replays the ending from the archive.
 3. **Guard** changes the serialized marks field in an isolated copy to simulate an incompatible save. It verifies the file is marked unavailable, requires confirmation for a restart, cancels and verifies the file hash.
 4. **Meet** walks from the Exchange to Leni on Bell Street. It waits for her recorded voice to move the articulation signal, asks the fare question, takes the leave option and verifies the meeting is remembered on returning to the Exchange.
