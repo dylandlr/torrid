@@ -124,7 +124,7 @@ def engine(r=None):
     for k, x in (('A', p_), ('B', hd)): lathe(f'RodEye{k}', [(y + 3.6, 2.1), (y + 3.6, 3.7), (y + 6.3, 3.7), (y + 6.3, 2.1)], 'Brass', at=x, axis=(0, 1, 0), n=40, cap=False, bevel=.3); M.screw(f'RodScrew{k}', x + V((0, y + 6.9, 0)), (0, 1, 0), 2.7, turn=.5)
     of('rod', was); was = made(); z = HEAD_Z; c_ = 2.9 if P['bed'] > 1 else 3.5
     plate('Crosshead', [(hd.x - 3, z - c_), (hd.x + 3, z - c_), (hd.x + 3, z + c_), (hd.x - 3, z + c_)], 3.0, 'Brass', at=(0, y_, 0), bevel=.5); bar('HeadPin', hd + V((0, y_, 0)), hd + V((0, y + 6.4, 0)), 2.0, 'Polished'); bar('PistonRod', (hd.x + 2, y_, z), (hd.x + 13, y_, z), 1.5, 'Polished'); of('piston', was)
-    sh = P['aft']; e_s = 4.0 if P['bed'] > 1 else 4.7; lathe('EngineCylinder', [(-26, 0), (-26, 5.6), (-25.6, 6.4), (-23.6, 6.4), (-23.2, 5.6), (-16.4, 5.6), (-16, 6.4), (-14.2, 6.4), (-13.8, 5.6), (-13.8, 0)], 'Brass', at=(-sh, y_, z), n=56, smooth=32)
+    sh = P['aft']; e_s = 4.0 if P['bed'] > 1 else 4.7; lathe('EngineCylinder', [(-26, 0), (-26, 5.6), (-25.6, 6.4), (-23.6, 6.4), (-23.2, 5.6), (-13.4, 5.6), (-13, 6.4), (-11.2, 6.4), (-10.8, 5.6), (-10.8, 0)], 'Brass', at=(-sh, y_, z), n=56, smooth=32)
     for e in (e_s, -e_s): bar(f'Slide{e}', (-26 - sh, y_, z + e), (-44.6 - sh, y_, z + e), .9, 'Nickel')
     plate('SlideFoot', [(-45.6, z - 5.4), (-43.9, z - 5.4), (-43.9, z + 5), (-45.6, z + 5)], 5.6, 'Brass', at=(-sh, y, 0), bevel=.4); P['sunk'] or plate('Saddle', rounded([(-14.6, z - 5, 2), (-25.4, z - 5, 2), (-25.4, z + 5, 2), (-14.6, z + 5, 2)]), 2.2, 'Brass', at=(0, 8.6, 0), bevel=.3)
     lathe('Exhaust', [(0, 2.2), (2.6, 1.9), (3.4, 2.6), (4.0, 2.6), (4.0, 1.7)], 'Copper', at=(-19.8 - sh, y + 2.4, z - 5.2), axis=(.2, .3, -1), n=28, cap=False)

@@ -75,6 +75,17 @@ dyl, 26 Dec: "good now do a hill climb loop to produce a better form factor for 
 - **Checked:** turning, shooting, opening and ejecting; no part passes through another.
 - **Not done for this shape:** detail levels, baked 4K maps, rig for Unreal, Oakum's hand on the grip.
 
+### Its schematic (`Tools/armoury/driver_schematic.py`)
+![The Driver's patent-style plate](Concepts/Sevenpenny/Driver_schematic.png)
+
+Outlines and sawn metal come from the 3D model. The lock, reed, steam ways, ejector and click were designed on this sheet and are not in the 3D model yet.
+- **Heat:** cocking the hammer pushes the mainspring's strut down, its hook lets go of the reed, and the reed rings while the hammer is up. A copper bar carries the ampoule's heat to the top chamber only. When the hammer falls the hook stills the reed.
+- **Shot:** the hammer strikes a safety bar, which only the trigger raises; the striker pushes a rod through the charge and the ball out of its crimp.
+- **Drive:** a vent 39 mm behind the muzzle leads leftover steam down through the hollow hinge pin to the 9 mm cylinder. The wheel's shaft carries a cam pin that lifts a hand, as in any revolver, against the cylinder's star.
+- **Strokes:** the trigger's arm moves 5.7 mm and the hammer's toe needs 5.0; the hand lifts 6.7 and a tooth is 6.6 (tight: the click has to finish the turn). Thinnest wall 1.9 mm, at the front of the grip's hollow.
+- **Fault it found:** the small steam cylinder was too short for its 10 mm stroke. It is 3 mm longer now; turning, shooting and opening were checked again without a collision.
+- **Open:** the steam numbers assume the vent sees only the pressure at the ball's exit. The vent is uncovered while the ball still has 39 mm to go, so the wheel gets its push slightly earlier and the ball loses a little.
+
 ### Its numbers (`Tools/armoury/driver_form_steam.py`)
 Only the chamber in line with the barrel heats. Steam left in the barrel blows into a 9 mm cylinder; the piston pushes for 160 degrees of the small wheel, which moves the seven-shot cylinder on by one chamber, and the wheel's swing carries the piston home.
 

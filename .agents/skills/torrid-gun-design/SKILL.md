@@ -66,6 +66,14 @@ The two to four that passed, in one flat grey: no brass, rivets, gauges, wear or
 - **A strip of the cycle:** ready, fire, reset, reload, with the parts really moved by the rule. If the strip can't show the idea, the player won't see it either.
 - A test of the sight line, and of moving parts passing through each other.
 
+### The schematic, required
+dyl, 26 Dec, on the 1901 Webley patent drawing: "you need to be making a schematic like this when designing weapons btw". **No gun goes to judging, to dyl or to a finish without its own patent-style plate.** `Tools/armoury/schematic.py` draws one from the 3D model (outlines, and hatching wherever the saw goes through metal); `driver_schematic.py` is the worked example.
+- Black line on white, never an image generator. Side view with overall sizes, a section on the middle plane, the drive enlarged, a section across the chambers, and any joint the side can't show.
+- Every part gets a letter with a leader line, and a key that says what the part does.
+- **Draw the inside for real:** what holds each part, what springs it back, how steam gets from one place to the next, how it comes apart. A part you can't draw a fixing or a way in for isn't designed yet.
+- Work out the strokes: each lever's travel against what it has to move, and the metal left between a pocket and the outside. On the Driver this showed a steam cylinder too short for its own 10 mm stroke, which the pictures and the collision test had missed.
+- Say on the plate what is in the 3D model and what is only drawn. Redraw it after each change of shape.
+
 ## 5. Blind judging
 Shuffle and number the guns. Show strips with the rule under each. The score leaves out finish.
 
