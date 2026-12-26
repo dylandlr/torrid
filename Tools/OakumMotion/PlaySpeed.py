@@ -14,7 +14,7 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'noquick':['-NoQuickCity'],'nopython':['-DisablePython'],'nostepmaps':['-NoStepMachineTextures']}
+TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'noquick':['-NoQuickCity'],'late':['-LateWards'],'nopython':['-DisablePython'],'nostepmaps':['-NoStepMachineTextures']}
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]

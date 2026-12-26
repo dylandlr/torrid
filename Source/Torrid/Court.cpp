@@ -310,8 +310,14 @@ namespace Court
 bool ATidePawn::LoadStreets()
 {
     return Court::Load(this,false,TEXT("Models/Streets.tide")) &&
-           Court::Load(this,false,TEXT("Models/Citizens.tide"),true) &&
+           LoadCitizens() &&
            Court::Load(this,false,TEXT("Models/Waterfolk.tide"),true);
+}
+
+bool ATidePawn::LoadCitizens()
+{
+    if(!bCitizensBuilt)bCitizensBuilt=Court::Load(this,false,TEXT("Models/Citizens.tide"),true);
+    return bCitizensBuilt;
 }
 
 void ATidePawn::LoadWinders()
