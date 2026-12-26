@@ -216,6 +216,12 @@ int main()
         Check(Off<1.e-4&&Moved>.01,"the folds follow the same turns as in the simulation: largest difference",Off);
         USkinnedMeshComponent Belt,Boot,Sleeve;USkeletalMesh Kind[3];const char* Kinds[3]={"SK_Rigger_Belt","SK_Rigger_Boot","SK_Rigger_Sleeves"};int n=0;
         for(auto* X:{&Belt,&Boot,&Sleeve}){Kind[n].N=Kinds[n];X->M=&Kind[n++];X->Slots.v={FName("OL_Sable"),FName("OC_Citizen")};X->SetupAttachment(&Legs);}
+        for(const bool Own:{false,true})
+        {
+            OWNCAGE=Own;READ.clear();FPlayerCoat Try;Try.Init(&Owner,&Lead);   // a body with all the outfit's bones; only the choice of file counts here
+            Check(READ==(Own?"P/OakumClockHelmet/Content/Outfit/OakumCoat.cage":"P/OakumClockHelmet/Content/Coat/OakumCoat.cage"),Own?"an outfit with a cage of its own uses it":"an outfit without one uses the cloth coat's",Own);
+        }
+        OWNCAGE=false;
         FPlayerCoat Whole;Whole.Init(&Owner,&Legs);Whole.Outfit=Fit;Whole.Skirt->Slots.v={FName("CC_Skirt"),FName("CC_Supplied"),FName("CC_Upper")};All.v={&Belt,&Sleeve};
         Whole.Dress(All,true,true,true);auto& S=Whole.Skirt->Hidden;
         Check(Belt.Hidden[0]&&Belt.Hidden[1]&&!Boot.Hidden[0]&&!Boot.Hidden[1]&&Sleeve.Hidden[0]&&!Sleeve.Hidden[1]&&!S[0]&&S[1]&&S[2],"the old coat, belt and trousers give way, boots and cuffs stay",0);

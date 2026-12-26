@@ -20,8 +20,9 @@ constexpr int INDEX_NONE=-1;
 struct FName{std::string s;FName(const char*c):s(c){}FName(std::string c):s(c){}explicit FName(FString c):s(c.s){}bool operator<(const FName&o)const{return s<o.s;}FString ToString()const{return s;}};
 struct FCString{static int Atoi(const char*c){return atoi(c);}};
 struct FCommandLine{static const char*Get(){return "";}};struct FParse{static bool Param(const char*,const char*k){return std::string(k)!="OldOutfit";}};
-struct FPaths{static FString ProjectPluginsDir(){return FString("P");}};
-template<class T>struct TArray;extern std::string CAGE,FOLDS[2];struct FFileHelper{static bool LoadFileToArray(TArray<uint8>&t,const char*p);static bool LoadFileToString(FString&t,const char*){t.s=CAGE;return true;}};
+inline bool OWNCAGE=false;inline std::string READ;   // whether the outfit brings a cage, and the cage last read
+struct FPaths{static FString ProjectPluginsDir(){return FString("P");}static bool FileExists(const FString&){return OWNCAGE;}};
+template<class T>struct TArray;extern std::string CAGE,FOLDS[2];struct FFileHelper{static bool LoadFileToArray(TArray<uint8>&t,const char*p);static bool LoadFileToString(FString&t,const char*p){READ=p;t.s=CAGE;return true;}};
 struct FPackageName{static bool DoesPackageExist(const FString&){return true;}};
 struct FMath{static double Max(double A,double B){return A>B?A:B;}static double Sqrt(double A){return std::sqrt(A);}static double RadiansToDegrees(double A){return A*57.29577951308232;}static double SmoothStep(double A,double B,double X){X=X<=A?0:X>=B?1:(X-A)/(B-A);return X*X*(3-2*X);}};
 struct FPlatformTime{static double Seconds(){return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();}};
