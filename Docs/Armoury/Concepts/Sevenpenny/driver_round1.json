@@ -13,32 +13,32 @@
    "name": "driver_trade",
    "prompt": "Finish: an honest working tool, ten years carried. Black iron worn to grey steel where the holster rubs the cradle edges and the muzzle ring. Brass brown in the hollows and bright only where the thumb rolls the wheel and the fingers reach the funnel. Copper spokes dull red-brown, rainbow heat colours at the hub end. White lime crust, very thin, at the pipe joints.",
    "refs": [
-    "driver_three.png",
-    "driver_right.png"
+    "driver_three.jpg",
+    "driver_right.jpg"
    ]
   },
   {
    "name": "driver_steam",
    "prompt": "Finish: shaped by steam. The copper near the hub shows straw, violet and blue heat bands; pipe and cylinder carry thin green and white water stains that run downward from each joint; the iron is oil-black and slightly wet-looking; brass is deep and warm. The seven windows have thick, slightly wavy glass with a clear line where the water stands.",
    "refs": [
-    "driver_three.png",
-    "driver_right.png"
+    "driver_three.jpg",
+    "driver_right.jpg"
    ]
   },
   {
    "name": "driver_fine",
    "prompt": "Finish: the best piece of a proud maker, well kept and well used. Bright nickel rims and barrel with fine brushed lines, dark blue-black iron, rich yellow brass, red copper. The engraving is at its clearest. Wear is small and exact: rubbed corners, hairline scratches along the barrel from the holster, a darker hand stain on the bone.",
    "refs": [
-    "driver_three.png",
-    "driver_right.png"
+    "driver_three.jpg",
+    "driver_right.jpg"
    ]
   },
   {
    "name": "driver_dust",
    "prompt": "Finish: a desert city’s gun. Pale ochre dust packed in the corners of the cradle, the rivets and the engraving; metal scoured to satin on the forward faces; brass gone brown; bone yellowed and cracked by dry heat with a repaired split held by two copper pins; a dark leather wrap where the little finger rests.",
    "refs": [
-    "driver_three.png",
-    "driver_right.png"
+    "driver_three.jpg",
+    "driver_right.jpg"
    ]
   }
  ]

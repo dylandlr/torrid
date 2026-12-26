@@ -25,6 +25,8 @@ Never start from "a gun shaped like X" or "a gun with an X on it".
 ## 2. Twelve cards, words only
 Vary the **working question**, not the trim. Take each card from a different one: where the pressure is made; what holds the next shot; what moves it into place and what pays for that; what the player waits for; what is left over after a shot and where it goes; what the gun does when it is empty, dirty or hot; what the reloading hand does.
 
+Start from `Docs/Armoury/Mechanisms.md`: eleven jobs a gun does, every known way to do each, and what steam changes. Look for a **tie**: something one job leaves over that another job could live off. `python Tools/armoury/mechanisms.py draw 12` proposes odd combinations to argue with, and `near` shows which real guns a card resembles. Read `Docs/Armoury/Cards.md` first, so that dead ideas stay dead.
+
 Each card fills every line. An empty or vague line means there is no idea yet.
 
 | Line | Content |
@@ -44,15 +46,15 @@ One "no" sends the card back or out. **Silence is a no**: judge what the card sa
 
 1. **Swap.** Put the ordinary part back in place of the special one. Name one thing the player must now do differently, and what it cost them not to before. If only the look or the sound changes, it is a gimmick.
 2. **Rule.** Say it as "when X, then Y, so the player Z", naming no object. If that can't be done, the object was the whole pitch.
-3. **Chain.** List every push from the finger to the shot and back to ready: its source, its size, what resets it. A blank fails. Get the sizes from `steam.py` or a short solver of your own.
+3. **Chain.** List every push from the finger to the shot and back to ready: its source, its size, what resets it. A blank fails. Get the sizes from `steam.py` or a short solver of your own. Check the energy against what the water can give at best (330 J a gram at 350 °C) and share it among everything that moves, not only the ball.
 4. **Choice.** Two sensible players use it differently, or one player does in two fights, **and no single rhythm is always best**. Put damage and time side by side to prove it.
-5. **Price.** The weakness comes from the same rule. A number turned down for balance does not count.
+5. **Price.** The weakness comes from the same rule. A number turned down for balance does not count, and neither does a limit that only bites when the gun is nearly empty.
 6. **Three consequences**, at least two of which change a decision. Movement, noise and a dial are one consequence, not three.
 7. **Hundredth shot.** Give the time per shot and what the player still attends to at shot 100. Anything funny or surprising only once is out, and so is anything with nothing left to attend to.
 8. **Eye.** A clear sight line in the player's own view, and room for the fingers of both hands.
 9. **Safe to hold.** Give the angle of every loaded chamber at rest and in motion, and why it can't fire at its owner. State how the gun goes into a holster.
 10. **Vey.** Say which part of the rule changes if water is free, and which if the steam is replaced by powder. "None" to both fails.
-11. **Ours.** Name the three nearest guns, real or from games, and the difference in use, not in looks.
+11. **Ours.** Name the three nearest guns, real or from games, and the difference in use, not in looks. `mechanisms.py near` finds candidates; a large distance is not a merit by itself.
 
 Then a **prosecutor**: a fresh reader gets the card alone and must argue that it is a gimmick and that an ordinary revolver would do. Answer in the mechanism, not in the story. If you can't, it is out.
 

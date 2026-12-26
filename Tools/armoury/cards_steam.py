@@ -8,12 +8,13 @@ from driver_steam import boiling
 A = lambda d: pi * d * d / 4
 
 
-def ram(sleeve=.040, shot=.020, cold=25.0):
+def ram(sleeve=.040, shot=.020, ram_=.030, cold=25.0):
     """A piston that stays in. Its steam condenses on the sleeve and the outside air pushes it home, until the sleeve is too hot for that."""
-    o = piston(.014, .060, 60e5, shot, cut=.35); face = A(.014); heat = o['water'] * 2.55e6 - o['work']; rows = []; c = cold
+    o = piston(.014, .060, 60e5, shot + ram_, cut=.35, tuned=False); o['energy'] = o['work'] * shot / (shot + ram_)      # the ram keeps its share and gives it to the buffer
+    face = A(.014); heat = o['water'] * 2.55e6 - o['work']; rows = []; c = cold
     for n in range(1, 11):
         c = min(100.0, c + heat / (sleeve * 460)); pull = max(0.0, PA - boiling(c)) * face - 2.0          # 2 N of seal friction
-        rows.append((n, c, pull, sqrt(2 * .060 * .050 / pull) if pull > .3 else None))
+        rows.append((n, c, pull, sqrt(2 * .060 * ram_ / pull) if pull > .3 else None))
     return o, heat, rows
 
 
@@ -21,7 +22,8 @@ def tip(grams, barrel=.20, bore=.0114, shot=.0125, watts=800.0):
     """Water run in by raising the muzzle: grams decide the strength and the wait."""
     w = grams * 1e-3; c = 350.0; p = boiling(c); flash = (4.45e3 * c - 419e3) / 2257e3; room = max(w / 300, w * flash * R * (c + TC) / p)
     o = fire(Gun('Tip', bore=bore, barrel=barrel, shot=shot, pressure=p, heat=c, boiler=room, chamber=.35e-6, port=.0085, ampoule=160.0 * w / .45e-3, slide=.1, frame=1.6))
-    return dict(wait=w * 4.3e3 * (c - 100) / watts, run_in=w / (.6 * A(.0024) * sqrt(2 * 9.81 * .12) * 1000), speed=o['speed'], joule=o['energy'], kick=o['impulse'])
+    ideal = w * 330e3; o['energy'] = min(o['energy'], .45 * ideal); o['speed'] = sqrt(2 * o['energy'] / shot); o['impulse'] = shot * o['speed'] * 1.1      # 330 J a gram is the most that water at 350 C can give down to 1 bar; 45% of it is generous
+    return dict(wait=w * 4.3e3 * (c - 100) / watts, run_in=w / (.6 * A(.0012) * sqrt(2 * 9.81 * .12) * 1000), speed=o['speed'], joule=o['energy'], kick=o['impulse'])
 
 
 def stack():
