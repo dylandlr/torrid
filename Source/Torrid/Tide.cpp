@@ -230,12 +230,14 @@ void ATidePawn::SpawnInStreets(bool NewStory)
         Restore(Save);
         if(State==EPage::Title)return; // the saved place is unavailable, and the page says so
     }
-    if(!Region)EnterRegion();
+    const bool Arrives=!Region;             // a file saved in Greater Vey is already where it was left
+    if(Arrives)EnterRegion();
     if(!Region)
     {
         UE_LOG(LogTemp,Error,TEXT("TORRID SPAWN Greater Vey is unavailable"));
         Page(EPage::Title);return;
     }
+    if(Arrives)ClearOfGrate();
     Dawn=1.4f;
     if(NewStory)Checkpoint();
     UE_LOG(LogTemp,Display,TEXT("TORRID SPAWN streets new=%d marks=%d"),int(NewStory),Marks.Num());
@@ -783,15 +785,8 @@ void ATidePawn::Tick(float Dt)
     Dt=FMath::Min(Dt,.06f);
     Clock+=Dt; Age+=Dt; SaveFlash-=Dt;
     if(State==EPage::Walk) NotifyTime-=Dt;
-    if(Dawn>0 && PC->PlayerCameraManager)
-    {
-        // Black for the first half second, while the street's lights, machines and textures settle. Time is counted in
-        // capped steps, so the long first frame doesn't use it up.
-        Dawn-=Dt;
-        const float Black=FMath::Clamp(Dawn/.9f,0.f,1.f);
-        if(Dawn>0)PC->PlayerCameraManager->StartCameraFade(Black,Black,1.f,FLinearColor::Black,false,true);
-        else PC->PlayerCameraManager->StopCameraFade();
-    }
+    // Counted in capped steps, so the long first frames don't use it up. BoroughHUD draws the black.
+    if(Dawn>0)Dawn-=Dt;
     // The rig physics run after every pose of the frame, including the
     // resident pass inside Animate, so steam and sway follow this frame's transforms.
     ON_SCOPE_EXIT { Animate(Dt); if(Physics)Physics->Step(Dt,Eye?Eye->GetComponentLocation():FVector::ZeroVector); };

@@ -630,9 +630,45 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
 }
 
+// Ride(0) stands beside a sewer cover, and the region's own tests rely on that. A new arrival walks on from it.
+void ATidePawn::ClearOfGrate()
+{
+    using namespace VeyMetro;
+    if(!Region)return;
+    auto& R=*Region;
+    if(!R.AtGrate())return;
+    const V From=R.Here;
+    const V Ahead=V(1,0).GetRotated(R.Look.Yaw);
+    for(double Turn:{0.,30.,-30.,60.,-60.,180.})
+    {
+        const V Go=Ahead.GetRotated(Turn);
+        for(double Far=.5;Far<=6.;Far+=.25)
+        {
+            R.Here=From+Go*Far;
+            if(!R.Allowed(R.Here,false))break;
+            if(R.AtGrate())continue;
+            // Half a metre more, so a small step back doesn't bring the prompt up again.
+            if(R.Allowed(R.Here+Go*.5,false))R.Here+=Go*.5;
+            if(R.AtGrate() || R.Door())continue;
+            R.Ground=Height(R.Here)+(R.OnWalk(R.Here)?.14:0.);
+            UE_LOG(LogTemp,Display,TEXT("TORRID SPAWN %.2f m from the sewer cover's landing, turn %.0f"),(R.Here-From).Size(),Turn);
+            return;
+        }
+    }
+    R.Here=From;
+    UE_LOG(LogTemp,Warning,TEXT("TORRID SPAWN no clear step away from the sewer cover"));
+}
+
 void ATideHUD::BoroughHUD()
 {
     using namespace VeyMetro;
+    // Black for the first half second after a spawn, then the street comes up, and only then the text. Drawn here and
+    // not as a camera fade, because the first pictures are drawn before the pawn's first Tick.
+    if(P->Dawn>0)
+    {
+        Rect(0,0,W,H,VeyUI::Fade(FLinearColor::Black,FMath::Clamp(P->Dawn/.9f,0.f,1.f)));
+        return;
+    }
     auto& R=*P->Region;
     const auto Chalk=VeyUI::Bone,Gold=VeyUI::Brass,Paper=VeyUI::Mute,Soot=VeyUI::Fade(VeyUI::Night,.97f);
     const VeyUI::Instrument Trim{*this,Unit};
