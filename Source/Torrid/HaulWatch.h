@@ -15,6 +15,8 @@ struct FHaulWatch
     static constexpr double Reach=.45,Body=.55,Pad=.35;          // how the hold looks: so far past her step, so near her, so near the cart
     static constexpr double Side=.44,Front=.265,Tail=2.025;      // the cart from her place: the handles before her, the tailboard behind
     static constexpr double Early=.6,Wider=.2;                   // s and m sooner than the hold
+    static constexpr bool Near(double A,double B){return A-B<1.e-9 && B-A<1.e-9;}
+    static constexpr bool Fits(double Padding,double Aside,double Before,double Behind){return Near(Padding,Pad) && Near(Aside,Side) && Near(Before,Front) && Near(Behind,Tail);}
     static double Cart(double X,double Y,double Longer=0.){return std::hypot(std::fmax(0.,std::fmax(-Tail-X,X-Front-Longer)),std::fmax(0.,std::fabs(Y)-Side));}
     // Would the hold stop her for someone at X, Y, with More to spare? As StepNears and PorterSweeps have it.
     // A vendor at a counter (Cart_ false) stops only her, not the cart.

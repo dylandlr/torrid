@@ -275,8 +275,7 @@
     FHaulWatch::FWho HaulEyes[VeyResidents+1];    // the residents, and last the player
     bool HaulSoonStops(double Dt)
     {
-        constexpr auto Same=[](double A,double B){return A-B<1.e-9 && B-A<1.e-9;};
-        static_assert(Same(FHaulWatch::Pad,PorterPad) && Same(FHaulWatch::Side,CartSide) && Same(FHaulWatch::Front,-CartHandles-1.25) && Same(FHaulWatch::Tail,CartTail+1.25),"she looks for what the hold looks for");
+        static_assert(FHaulWatch::Fits(PorterPad,CartSide,-CartHandles-1.25,CartTail+1.25),"she looks for what the hold looks for");
         const FSpindle* Stall=MothPitch();
         if(!Stall)return false;
         bool Soon=PorterWaiting || PorterPose.X+PorterSpeed*FHaulWatch::Early>=CartX;
