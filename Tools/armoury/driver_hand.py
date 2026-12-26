@@ -11,6 +11,10 @@ WEB = (0, -10.3, -6.1)                                           # cm, in grip.p
 G.GUNS['driver'] = dict(trigger=(0, -4.17, -6.0), web=WEB, thumb=(-1.45, -7.6, -8.0), wrap=((.5, -7.0, -7.6), (.5, -7.4, -9.1), (.5, -7.8, -10.5)), hinge=(0, -3.97, -5.03), pull=9.5,
                         shift=(0, WEB[1] + 7.0, WEB[2] + 1.2), box=((-4.5, -17, -15), (4.5, -1, -.5)), start='lacquer_grip.json')
 
+SIZE = float(os.environ.get('DRIVER_SIZE', 1.1))                   # the whole gun larger or smaller, in the same hand
+if SIZE != 1:
+    q = G.GUNS['driver']; grow = lambda v: tuple(grow(a) if isinstance(a, tuple) else a * SIZE for a in v); q.update({k: grow(q[k]) for k in ('trigger', 'web', 'thumb', 'wrap', 'hinge', 'box')}); q['shift'] = (0, q['web'][1] + 7.0, q['web'][2] + 1.2)
+
 
 def points(o, scale):
     """Points all over a part's faces, not only its corners."""
@@ -21,7 +25,7 @@ def gun(out):
     import bpy, driver_schematic as D
     D.gun(out); V, F, T, n = [], [], [], 0
     for o in bpy.data.objects:
-        if o.type == 'MESH': v, f = points(o, 100); V.append(np.c_[-v[:, 1], v[:, 0], v[:, 2]]); F.append(f + n); n += len(v); T += ['trigger' if o.name == 'Trigger' else o.name] * len(v)
+        if o.type == 'MESH': v, f = points(o, 100 * SIZE); V.append(np.c_[-v[:, 1], v[:, 0], v[:, 2]]); F.append(f + n); n += len(v); T += ['trigger' if o.name == 'Trigger' else o.name] * len(v)
     np.savez(os.path.join(out, 'gun.npz'), v=np.concatenate(V), f=np.concatenate(F), bone=np.array(T))
 
 
@@ -40,11 +44,11 @@ def fit(out, warm=None):
 def near(out):
     import bpy, driver_schematic as D, driver_form as R
     from scipy.spatial import cKDTree
-    D.gun(out); h = G.Hand(np.load(os.path.join(out, 'hand.npz')), '.R', 1); q = h.pose(np.load(os.path.join(out, 'fit.npz'))['x']) * 10; tree = cKDTree(np.c_[q[:, 1], -q[:, 0], q[:, 2]]); best = {}
+    D.gun(out); h = G.Hand(np.load(os.path.join(out, 'hand.npz')), '.R', 1); q = h.pose(np.load(os.path.join(out, 'fit.npz'))['x']) * 10 / SIZE; tree = cKDTree(np.c_[q[:, 1], -q[:, 0], q[:, 2]]); best = {}
     def look(what, objects):
         for o in objects:
             v, f = points(o, 1000); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]; d, i = tree.query(np.concatenate([a * s + b * t + c * (1 - s - t) for s in np.linspace(0, 1, 7) for t in np.linspace(0, 1 - s, 7)])); k = d.argmin(); n = (what, 'right' if o.name.endswith('_R') else 'left')
-            if d[k] < best.get(n, (99,))[0]: best[n] = round(float(d[k]), 1), o.name, str(h.lead[i[k]])
+            if d[k] * SIZE < best.get(n, (99,))[0]: best[n] = round(float(d[k]) * SIZE, 1), o.name, str(h.lead[i[k]])
     for t in np.linspace(0, 1, 13)[:-1]:
         R.pose_side(turn=t)
         for b in ('wheel', 'rod', 'piston'): look(b, [o for o in bpy.data.objects if str(o.get('bone', '')).split('_')[0] == b])

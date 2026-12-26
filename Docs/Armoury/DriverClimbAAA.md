@@ -87,8 +87,8 @@ turns it in 29 ms (27 ms with one 9 mm piston). The wheels come home in 51 ms ag
 rod (trigger finger), 5.9 mm at the left wheel (thumb), 28 mm at the hammer. The armor pushes the hand about 6 mm lower than the bare frame does, and the little finger hangs half off the grip. This is a first fit:
 the palm still stands 8 mm off the back of the grip at its closest pad, and a glove was not tried.
 
-**Longer grip** (`GRIP` in `driver_armor.py`, .97 against .88, 6.5 mm): the little finger now closes on the grip's cap instead of hanging in the air. With the thumb laid lower, skin to moving metal is 6.4 mm at the left wheel (thumb), 5.9 mm at the right crank
-pin and 3.3 mm at the right rod (both the trigger finger). The rod is still the tightest place. The first armored version comes back with `--set '{"armor":1,"engrave":"","grip":0.88}'` and `DRIVER_GRIP=.88` for the schematic.
+**Longer grip** (`GRIP` in `driver_armor.py`, .97 against .88, 6.5 mm): the little finger now closes on the grip's cap instead of hanging in the air. With the thumb laid lower, skin to moving metal is 6.4 mm at the left wheel (thumb), 5.6 mm at the right crank
+pin and 3.1 mm at the right rod (both the trigger finger). The rod is still the tightest place. The first armored version comes back with `--set '{"armor":1,"engrave":"","grip":0.88}'` and `DRIVER_GRIP=.88` for the schematic.
 
 ## The insides
 
@@ -117,6 +117,20 @@ Left: the added weight, a deeper skirt under the right piston rod, and a pale wo
 - **One bright chain.** A linkage reads when only its moving parts are bright.
 - **Build the insides, don't only draw them.** Seven faults in the drawing came out as soon as the parts were solid and had to move.
 - **Run the collision check after adding trim.** The first new window frames stood 0.65 mm too tall and struck the steam cylinder as the drum turned.
+
+## Size in the hand
+
+Asked for: guns a little larger. The whole revolver is scaled as one piece, `DRIVER_SIZE` in `driver_hand.py`, 1.1 by default; all other scripts and every measurement elsewhere in these notes stay at drawn size, so multiply by 1.1 (127 mm barrel becomes 140 mm).
+The scale has to be applied when the model is exported to the game.
+
+| size | length without the cord | tightest: right rod to trigger finger | right crank pin | left wheel to thumb |
+|---|---|---|---|---|
+| 1.00 | 239 mm | 3.1 mm | 5.6 mm | 6.4 mm |
+| 1.08 | 258 mm | 4.2 mm | 6.0 mm | 6.4 mm |
+| 1.10 | 263 mm | 4.5 mm | 5.7 mm | 6.3 mm |
+| 1.15 | 274 mm | 4.7 mm | 5.8 mm | 6.3 mm |
+
+At every size the fingertips and the thumb still reach the grip.
 
 ## Tools
 
