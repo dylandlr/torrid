@@ -4,6 +4,10 @@ Nine clips for Sef and Mara (made by Tools/human_motion/story_walk.py, story_sta
 of SK_EX_Mara whose gloves no longer follow her thighs. Nothing of the game's own is changed. What is there already is kept, so a
 stopped run can be repeated; only the two clips in AGAIN replace their first version. The game uses them unless -LegacyStory is given
 (Source/Torrid/StoryMotion.inl).
+
+To restore: neither the clip files nor what is made of them is in git. The nine files are StoryClips_2.zip in the project's shared
+folder human-motion/story-for-unreal, and can be made again with the scripts named above. Unpack it and run this script: it knows
+each file by its SHA-256 and makes SK_EX_Mara_Hands from the game's own SK_EX_Mara.
 """
 import hashlib, os
 import unreal

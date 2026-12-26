@@ -7,11 +7,24 @@
     // them, when every frame of the film is a thirtieth of a second for them however long it takes to draw.
     double StoryClock=0.;
     double StoryNow()const{return StoryClock>0.?StoryClock:FPlatformTime::Seconds();}
+    // The imported files are not in git, so a checkout may lack them. That is no fault: it is said once, and the old movement plays.
+    static bool StoryHas(const FString& Package)
+    {
+        if(FPackageName::DoesPackageExist(Package))return true;
+        static bool Told=false;
+        if(!Told)
+        {
+            UE_LOG(LogTemp,Warning,TEXT("STORY %s is not in this checkout: the old movement plays (Tools/ImportStoryClips.ps1)"),*Package);
+        }
+        Told=true;
+        return false;
+    }
     static UAnimSequence* StoryClip(const TCHAR* Name,const USkeletalMesh* Body)
     {
+        if(!StoryHas(FString::Printf(TEXT("/StoryMotion/A_EX_%s"),Name)))return nullptr;
         auto* Clip=LoadObject<UAnimSequence>(nullptr,*FString::Printf(TEXT("/StoryMotion/A_EX_%s.A_EX_%s"),Name,Name));
         if(Clip && Body && Clip->GetSkeleton()==Body->GetSkeleton())return Clip;
-        UE_LOG(LogTemp,Error,TEXT("STORY clip %s is missing or on another skeleton: the old one plays"),Name);
+        UE_LOG(LogTemp,Error,TEXT("STORY clip %s cannot be loaded or is on another skeleton: the old one plays"),Name);
         return nullptr;
     }
     // A stallholder comes round to a customer the way a body does, gathering speed and losing it, instead of at one speed

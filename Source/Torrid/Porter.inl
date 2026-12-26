@@ -416,9 +416,10 @@
         // makes a copy without that.
         if(PorterHuman)
         {
-            auto* Free=LoadObject<USkeletalMesh>(nullptr,TEXT("/StoryMotion/SK_EX_Mara_Hands.SK_EX_Mara_Hands"));
+            const bool There=StoryHas(TEXT("/StoryMotion/SK_EX_Mara_Hands"));
+            auto* Free=There?LoadObject<USkeletalMesh>(nullptr,TEXT("/StoryMotion/SK_EX_Mara_Hands.SK_EX_Mara_Hands")):nullptr;
             if(Free && Free->GetSkeleton()==Body->GetSkeleton())Body=Free;
-            else UE_LOG(LogTemp,Error,TEXT("STORY porter without SK_EX_Mara_Hands: her fingers will follow her legs"));
+            else if(There)UE_LOG(LogTemp,Error,TEXT("STORY porter without SK_EX_Mara_Hands: her fingers will follow her legs"));
         }
         auto* C=NewObject<USkeletalMeshComponent>(Pawn);
         C->SetupAttachment(B->Mesh);
