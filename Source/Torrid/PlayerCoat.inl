@@ -35,7 +35,9 @@ struct FPlayerCoat
         if(!Asked()||!Legs)return false;
         const bool New=Outfit.Init(Owner,Legs);
         const TCHAR* Path=New?FPlayerOutfit::Skirt():TEXT("/OakumClockHelmet/Coat/SK_Rigger_CoatCloth");
-        const FString Cage=FPaths::ProjectPluginsDir()/TEXT("OakumClockHelmet/Content/Coat/OakumCoat.cage");
+        // An outfit whose skirt is cut differently, such as the long coat, brings a cage of its own.
+        const FString Folder=FPaths::ProjectPluginsDir()/TEXT("OakumClockHelmet/Content"),Own=Folder/TEXT("Outfit/OakumCoat.cage");
+        const FString Cage=New&&FPaths::FileExists(Own)?Own:Folder/TEXT("Coat/OakumCoat.cage");
         FString Text;
         auto* Mesh=FPackageName::DoesPackageExist(Path)?LoadObject<USkeletalMesh>(nullptr,*(FString(Path)+(New?TEXT(".SK_Rigger_CoatSkirt"):TEXT(".SK_Rigger_CoatCloth")))):nullptr;
         if(!Mesh||!FFileHelper::LoadFileToString(Text,*Cage))

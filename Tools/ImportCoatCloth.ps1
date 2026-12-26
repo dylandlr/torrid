@@ -3,6 +3,7 @@
 # -LookOnly imports nothing: it only lists which garments draw the supplied coat's material today, and how many triangles each has.
 # -Looks imports nothing: on the imported coat it brightens the dark cloth by -Lift and draws binding and rope from both sides.
 # -Outfit imports the new upper coat and trousers into Content\Outfit: two SK_Rigger_*.fbx, two *.ofld and the T_*.png. The cloth coat comes first.
+# A folder with T_Hide_Color.png holds the long leather coat instead: it has slots of its own and brings its skirt's OakumCoat.cage.
 # Needs the `unreal` claim on the collab board and no other Unreal of ours running.
 param([string]$From='',[switch]$LookOnly,[switch]$Looks,[string]$Outfit='',[double]$Lift=$(if($Outfit) { 1. } else { 2.2 }))
 $ErrorActionPreference='Stop'
@@ -20,5 +21,5 @@ $env:TORRID_COAT_FROM=if($LookOnly -or $Looks) { '' } else { (Resolve-Path -Lite
 & $exe "$root\Torrid.uproject" -run=pythonscript "-script=$root\Tools\$script" -AllowCommandletRendering -asynctexturecompilation=0 -asyncskeletalmeshcompilation=0 '-ini:Engine:[SystemSettings]:Interchange.FeatureFlags.Import.FBX=0' -Unattended -NoSplash -NoP4 -DisablePlugins=ModelContextProtocol '-DDC=(InstalledEnginePak,ZenLocal(ReadOnly=true),Local)' "-LocalDataCachePath=$root\Saved\HandPreviewCache" "-abslog=$log"
 Select-String -LiteralPath $log -Pattern 'COATCLOTH' | ForEach-Object Line
 if($LASTEXITCODE -or !(Select-String -LiteralPath $log -Pattern 'COATCLOTH_OK' -Quiet)) { throw "See $log" }
-if($Outfit) { Copy-Item -Path (Join-Path $env:TORRID_COAT_FROM '*.ofld') -Destination (Join-Path $content 'Outfit') }
+if($Outfit) { Get-ChildItem -LiteralPath $env:TORRID_COAT_FROM | Where-Object Extension -in '.ofld','.cage' | Copy-Item -Destination (Join-Path $content 'Outfit') }
 elseif(!$LookOnly -and !$Looks) { Copy-Item -LiteralPath (Join-Path $env:TORRID_COAT_FROM 'OakumCoat.cage') -Destination (Join-Path $content 'Coat\OakumCoat.cage') }

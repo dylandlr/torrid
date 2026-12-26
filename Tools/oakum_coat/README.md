@@ -74,3 +74,16 @@ Simulated offline as heavy cloth in about 28,000 poses each. The result became 4
 `F0_00` to `F1_39`) and a small network that picks them from the turns of 13 bones. The meshes hang on the body's bones
 like any garment. Five more numbers (elbows, arms, waist) drive fine creases in the coat's normal map. Belt, straps,
 pouches and collar are part of the new coat, so the old ones are hidden with it; the cuffs on the sleeves stay.
+
+## The long leather coat (second outfit, 26 December 2026)
+
+A new coat for the same slots: knee length, flared, waist at 106 cm. A folder that holds `T_Hide_Color.png` is imported as this one
+with the same `-Outfit <folder>` step. It differs from the first outfit in three ways:
+
+- its skirt hangs on 288 cloth points instead of 303 and brings its own `OakumCoat.cage`, which lands in `Content/Outfit` and wins over
+  the one in `Content/Coat`;
+- the upper coat uses the same 80 fold shapes and the same `OakumCoatFolds.ofld`. The new mesh is tied to the cloth it was simulated as;
+- skirt and upper coat meet at 106.2 cm under the belt. The belt belongs to the skirt.
+
+112,610 triangles. Against the full coat in 21 poses of the walk, run and arm clips the game's version is off by at most 0.7 cm above
+the belt and 1.2 cm below it (8 bones a point). Never built, imported or timed in Unreal yet.

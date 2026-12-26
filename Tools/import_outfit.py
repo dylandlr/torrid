@@ -12,6 +12,7 @@ COAT = '/OakumClockHelmet/Coat/T_Coat_'
 LIFT = float(os.environ.get('TORRID_COAT_LIFT') or 1.)
 MESHES = {'SK_Rigger_CoatUpper': 8, 'SK_Rigger_Trousers': 3, 'SK_Rigger_CoatSkirt': 0}    # name: material slots, 0 = the cloth coat's own
 CLOTH = 303     # the skirt's cloth bones
+LONG = os.path.isfile(os.path.join(SRC, 'T_Hide_Color.png'))     # the long leather coat: other slots, other cage
 SHAPES = ['F%d_%02d' % (s, k) for s in range(2) for k in range(40)]
 SHARED = ('Lining_Color', 'Lining_Normal', 'Strap_Color', 'Strap_Normal')
 MAPS = ('T_Coat_Color', 'T_Coat_Normal', 'T_Coat_Wrinkle', 'T_Coat_WrinkleMask', 'T_Leather_Color', 'T_Leather_Normal', 'T_Twill_Color',
@@ -30,6 +31,16 @@ LOOKS = {
     'CT_Strap': ('Strap_Color', 'Strap_Normal', .6, .35, 0., 1., 1., 0., 0.),
     'CT_Steel': ((.36, .33, .28), None, .42, .5, 1., 1., 1., 0., 0.),
 }
+if LONG:
+    MESHES['SK_Rigger_CoatUpper'], CLOTH = 4, 288
+    MAPS = ('T_Hide_Color', 'T_Hide_Normal', 'T_Hide_Mask', 'T_Leather_Normal', 'T_Twill_Normal', 'T_Trousers_Color', 'T_Trousers_Normal')
+    LOOKS = {k: v for k, v in LOOKS.items() if k.startswith('CT_')}
+    LOOKS.update({      # roughness and metal by name: red and green of that map
+        'CU_Hide': ('T_Hide_Color', 'T_Hide_Normal', 'T_Hide_Mask', .26, 'T_Hide_Mask', 1., 1., 0., 0.),
+        'CU_Strap': ((.015, .011, .0085), 'T_Leather_Normal', .58, .4, 0., 1., 1., 0., 0.),
+        'CU_Thread': ((.10, .085, .065), None, .8, .3, 0., 1., 1., 0., 0.),
+        'CU_Brass': ((.32, .22, .10), None, .42, .5, 1., 1., 1., 0., 0.),
+    })
 # Fine creases by region: red elbow, green armpit, blue waist. The five amounts come from the pose (PlayerOutfit.inl).
 CREASE = 'float2 s = float2(1. - Side.x, Side.x); return dot(s, float2(E0, E1)) * Mask.r + dot(s, float2(A0, A1)) * Mask.g + W * Mask.b;'
 # Slopes add up; the depth stays the base's.
@@ -114,9 +125,14 @@ for slot, (colour, normal, rough, spec, metal, tiling, gain, fuzz, weave) in LOO
         out(tint, '', P.MP_BASE_COLOR)
     else:
         out(node('Constant3Vector', -500, -400, constant=unreal.LinearColor(*colour, 1.)), '', P.MP_BASE_COLOR)
-    number(rough, P.MP_ROUGHNESS, 0)
+    if isinstance(rough, str):
+        mask = picture(rough, kinds.SAMPLERTYPE_MASKS, 0, 1.)
+        out(mask, 'R', P.MP_ROUGHNESS)
+        out(mask, 'G', P.MP_METALLIC)
+    else:
+        number(rough, P.MP_ROUGHNESS, 0)
+        number(metal, P.MP_METALLIC, 160)
     number(spec, P.MP_SPECULAR, 80)
-    number(metal, P.MP_METALLIC, 160)
     side = node('TextureCoordinate', -900, 1500, coordinate_index=1)
     if normal:
         n = picture(normal, kinds.SAMPLERTYPE_NORMAL, 300, tiling)
