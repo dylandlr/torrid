@@ -26,7 +26,7 @@ def hand_axes(rig,s):
 
 # where each wrist goes and how the hand lies (fingers, thumb), for the hand on her left; the right one is its mirror
 HOLD=dict(pull=dict(wrist=(27.5,-20.8,104.4),fingers=(-.05,-.95,-.22),thumb=(-1,.02,0),lean=6.,twist=.35,curl=(48,62,40),elbow=(.45,1.,-.55),chest=False),
-          carry=dict(wrist=(16.5,-27.,93.6),fingers=(-.62,-.78,.06),thumb=(.75,-.62,.1),lean=-2.5,twist=.4,curl=(-2,0,2),elbow=(.35,.8,-1.),chest=True))
+          carry=dict(wrist=(16.5,-27.,88.5),fingers=(-.62,-.78,.36),thumb=(.75,-.62,.1),lean=-2.5,twist=.4,curl=(-2,0,2),elbow=(.35,.8,-1.),chest=True))
 def busy(rig,how):
     """bones() from on_body, with the trunk quieter and leaning, and both hands on what she holds"""
     def go(P,info,rig_):

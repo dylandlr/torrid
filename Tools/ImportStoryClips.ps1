@@ -1,6 +1,7 @@
 # Import the story people's captured movement (nine clips and Mara's freed hands) into Plugins/StoryMotion/Content.
 # .\Tools\ImportStoryClips.ps1 -Folder C:\...\story-for-unreal
-# Needs the `unreal` claim and no other Unreal of ours running. Writes new assets only; run it again if it was stopped.
+# Needs the `unreal` claim and no other Unreal of ours running. Writes only to that plugin: clips that are there stay, except the first
+# version of Mara's carry and wait_carry, which is replaced. Run it again if it was stopped.
 param([Parameter(Mandatory)][string]$Folder)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot

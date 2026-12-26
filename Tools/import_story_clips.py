@@ -1,8 +1,9 @@
 """Import the story people's captured movement to the plugin StoryMotion. Run Tools/ImportStoryClips.ps1 -Folder <folder>
 
 Nine clips for Sef and Mara (made by Tools/human_motion/story_walk.py, story_stand.py and story_fbx.py) and SK_EX_Mara_Hands, a copy
-of SK_EX_Mara whose gloves no longer follow her thighs. Nothing that exists is changed. What is there already is kept, so a stopped
-run can be repeated. The game uses them only with -HumanStory (Source/Torrid/StoryMotion.inl).
+of SK_EX_Mara whose gloves no longer follow her thighs. Nothing of the game's own is changed. What is there already is kept, so a
+stopped run can be repeated; only the two clips in AGAIN replace their first version. The game uses them only with -HumanStory
+(Source/Torrid/StoryMotion.inl).
 """
 import hashlib, os
 import unreal
@@ -13,14 +14,16 @@ GAIT, DEST = '/Game/Workshop/Motion/Editions/Gait/', '/StoryMotion'
 CLIPS = {
     'A_EX_Mara_human_walk': ('a86720baef6bc5e22e56debd1ff72414a570348e31a64e2926525e35582e598e', 'A_EX_Mara_hurry', 65),
     'A_EX_Mara_human_pull': ('9356ca94d00c8467be9b6e28a4bcfadeb296a8b49c07e23a5be2ee195eedce34', 'A_EX_Mara_hurry', 65),
-    'A_EX_Mara_human_carry': ('8629fe9697548dddd8d5cd4ddec2e35c6d423f8bb6ba8947cd0ebe881db0e2d7', 'A_EX_Mara_hurry', 71),
+    'A_EX_Mara_human_carry': ('0b638f103a08ac523e666e1a1cd61d2164f2a02c8300605d7ecdfaa764f0ee71', 'A_EX_Mara_hurry', 71),
     'A_EX_Mara_human_wait_pull': ('e4f5c449197e6befe9ccf63b4427d8167e06fb0c49187c0a1956fffcabda16df', 'A_EX_Mara_indicate', 409),
-    'A_EX_Mara_human_wait_carry': ('e012e7b7b9f53e0c010cde1f82dd789195ac20c0f20bbd2da794b2eefdbec8cf', 'A_EX_Mara_indicate', 409),
+    'A_EX_Mara_human_wait_carry': ('d491c583645be25ede7d6634790cf1f031768fb70fa8849aa4ca85ec68b1d9b3', 'A_EX_Mara_indicate', 409),
     'A_EX_Mara_human_stand_a': ('1f2569fb76b92975d0edf4d5f3a197c94b9b47de734ab0891a50c50a89983f20', 'A_EX_Mara_indicate', 841),
     'A_EX_Mara_human_stand_b': ('ca3805ee46e91f6a57f337df3a94802d2288fff54e07a41d637d25b3de1e3de1', 'A_EX_Mara_indicate', 403),
     'A_EX_Sef_human_stand_a': ('7930d00b0963cf548930cd3c32d5d297ff6855010ba040915fde4de860e7242a', 'A_EX_Sef_idle', 841),
     'A_EX_Sef_human_stand_b': ('172079d0be2d11a104bd5c616aa5aeaff8794d04ac88b77b3b891df83f2b0fe8', 'A_EX_Sef_idle', 403),
 }
+# Imported once before with her cuffs in the ice (no mark then): a copy without the new file's mark is replaced. All others are kept.
+AGAIN, MARK = ('A_EX_Mara_human_carry', 'A_EX_Mara_human_wait_carry'), 'StoryClipFile'
 BODY, HANDS = GAIT + 'SK_EX_Mara', DEST + '/SK_EX_Mara_Hands'
 CHANGED = 7348    # points of SK_EX_Mara the rule changes in Blender (story_rig.py)
 eal = unreal.EditorAssetLibrary
@@ -46,7 +49,8 @@ need(os.path.normcase(there).startswith(os.path.normcase(root) + os.sep), 'the t
 
 def clip(name, sha, like, frames):
     target = DEST + '/' + name
-    if eal.does_asset_exist(target):
+    before = unreal.load_asset(target) if eal.does_asset_exist(target) else None
+    if before and (name not in AGAIN or eal.get_metadata_tag(before, MARK) == sha):
         unreal.log('STORYCLIPS kept ' + name)
         return
     path = FOLDER + '/' + name + '.fbx'
@@ -54,6 +58,9 @@ def clip(name, sha, like, frames):
         need(hashlib.sha256(f.read()).hexdigest() == sha, path + ' is not the file this script was written for')
     old = unreal.load_asset(GAIT + like)
     need(isinstance(old, unreal.AnimSequence), 'cannot load ' + GAIT + like)
+    pose, was = getattr(unreal.AnimationLibrary, 'get_bone_pose_for_frame', None), None
+    if before and pose:
+        was = pose(before, 'hand_R', 0, False).rotation
     options = setp(unreal.FbxImportUI(), automated_import_should_detect_type=False, import_as_skeletal=True, import_mesh=False,
                    import_animations=True, create_physics_asset=False, import_materials=False, import_textures=False,
                    override_full_name=True, mesh_type_to_import=unreal.FBXImportType.FBXIT_ANIMATION,
@@ -61,7 +68,7 @@ def clip(name, sha, like, frames):
     setp(options.get_editor_property('anim_sequence_import_data'), use_default_sample_rate=False, custom_sample_rate=60,
          remove_redundant_keys=False, import_bone_tracks=True, convert_scene=True, convert_scene_unit=True)
     task = setp(unreal.AssetImportTask(), filename=path, destination_path=DEST, destination_name=name, factory=unreal.FbxFactory(),
-                automated=True, replace_existing=False, save=False, options=options)
+                automated=True, replace_existing=bool(before), save=False, options=options)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     new = unreal.load_asset(target)
     need(isinstance(new, unreal.AnimSequence), name + ': the import made no clip')
@@ -69,7 +76,7 @@ def clip(name, sha, like, frames):
     length = (frames - 1) / 60
     need(abs(new.get_play_length() - length) < .002, '%s lasts %.4f s, not %.4f' % (name, new.get_play_length(), length))
     # Bones keep their length: apart from the hips, every joint sits where the old clip has it. A wrong unit or axis shows here.
-    pose, worst = getattr(unreal.AnimationLibrary, 'get_bone_pose_for_frame', None), 0.
+    worst = 0.
     if pose:
         for bone in ('spine', 'chest', 'head') + tuple(b + s for s in '_L _R'.split() for b in ('upper', 'lower', 'hand', 'thigh', 'shin', 'foot', 'digit1_1')):
             a, b = (pose(c, bone, 0, False) for c in (old, new))
@@ -78,8 +85,12 @@ def clip(name, sha, like, frames):
         need(worst < .05, '%s: a joint is %.3f cm away from its place in the old clip' % (name, worst))
     else:
         unreal.log_warning('STORYCLIPS joints not checked, this engine has no get_bone_pose_for_frame: look at the film')
+    if was is not None:
+        now = pose(new, 'hand_R', 0, False).rotation
+        need(abs(was.x * now.x + was.y * now.y + was.z * now.z + was.w * now.w) < .9999, name + ': the old movement is still in it')
+    eal.set_metadata_tag(new, MARK, sha)
     need(eal.save_loaded_asset(new, False), 'cannot save ' + target)
-    unreal.log('STORYCLIPS %s %.4f s, joints %s' % (name, new.get_play_length(), 'within %.4f cm' % worst if pose else 'not checked'))
+    unreal.log('STORYCLIPS %s%s %.4f s, joints %s' % ('replaced ' if before else '', name, new.get_play_length(), 'within %.4f cm' % worst if pose else 'not checked'))
 
 
 def free(weights):
