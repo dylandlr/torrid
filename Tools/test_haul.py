@@ -81,7 +81,8 @@ class Haul(unittest.TestCase):
 
     def test_she_and_the_cart_keep_to_the_schedule(self):
         for a in self.each():
-            self.assertLess(-a['cart'].min(), .60)          # .36 except after a stop right before the kerb
+            self.assertLess(-a['cart'].min(), .19 if a['stop'] is None else .27)
+            self.assertLess(a['cart'].max(), .17, 'it runs on towards whoever she stopped for')
             self.assertLess(abs(a['cart'][-1]), .02)
 
     def test_the_cart_tilts_at_a_kerb_and_settles(self):

@@ -34,6 +34,7 @@ struct FThawCart
     static constexpr double Bite=.55;                           // assumed: rubber on damp setts
     static constexpr double Lifts=.9,Lowers=.85,Dog=700.;       // the share of a kerb the spring takes, up and down; the most a wheel, N
     static constexpr double Nudge=1100.,NudgeMost=70.;          // N a metre the bar is off its height over the axle, and the most
+    static constexpr double StopMost=1200.;                     // N the band brake gives when she stops; the tyres may grip less
     static constexpr double Holds=130.;                         // N she can hold the bar down with against the drive
     static constexpr double DrumTurns=10.;                      // of the drum on the axle, for the whole spring
     static constexpr double Melt=334000.;                       // J a kilogram
@@ -238,15 +239,17 @@ private:
             // She sees a kerb coming and takes it slower, and makes up for it after. She does not walk backwards to her place.
             double Edge=0.;
             if(Street && Go>.2)for(int I=0;I<2;++I)Edge=std::fmax(Edge,std::fabs(Rim(I,Cart+.34)-Rim(I,Cart-.06)));
-            const double Slow=1.-.55*std::fmin(1.,std::fmax(0.,Edge-.045)/.08);
-            const double Want=Go<=0.?Go:std::fmax(0.,Go*Slow+Hold(-1.1*Mara,.3));
+            const double Slow=1.-.35*std::fmin(1.,std::fmax(0.,Edge-.045)/.08);
+            const double Want=Go<=0.?Go:std::fmax(0.,Go*Slow+Hold(-2.*Mara,.4));
             Pull=Hold(3500.*(Mara-Cart)+900.*(HerSpeed-Speed),Strong);
-            const double Push=std::fmin(Her*Hold((Want-HerSpeed)/.12,4.)+Pull,Legs);
+            const double Push=std::fmin(Her*Hold((Want-HerSpeed)/.12,Go<=0.?6.:4.)+Pull,Legs);
             HerSpeed+=(Push-Pull)/Her*H;
             Mara+=(HerSpeed-Go)*H;
             // The governor gives in proportion to what she gives, and takes when the cart runs up on her.
             Felt+=(Pull-Felt)*(1.-std::exp(-H/.05));
             Drive=Felt>0.?std::fmin(HelpMost,Felt*HelpShare/(1.-HelpShare)):std::fmax(-HelpMost,Felt*Back/(1.-Back));
+            // When she stops she plants her feet, and the band brake stops the cart with her.
+            if(Go<=0. && Speed>0.)Drive-=std::fmin(StopMost,3000.*Speed);
             // The bar over the axle: the frame tips when she stands higher or lower than the wheels.
             Drive+=Hold(-Nudge*(AxleY-BarY)*Pitch,NudgeMost)*std::fmin(1.,std::fabs(HerSpeed)/.5);
         }

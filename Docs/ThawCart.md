@@ -10,8 +10,8 @@ the game already did without a reason.
 
 | Per haul (23.7 m, four blocks) | Plain cart, flat | Thaw cart, flat | Thaw cart, over the street | The same without its spring |
 |---|---|---|---|---|
-| Her work | 1,052 J | 344 J | 137 J | 742 J, and she doesn't get up the kerb |
-| Hardest pull | 368 N | 301 N | 199 N | 450 N, all she has |
+| Her work | 1,052 J | 344 J | 113 J | 556 J |
+| Hardest pull | 368 N | 301 N | 158 N | 450 N, all she has at the kerb |
 | Ice melted by the engine | 0 | about 56 g in ten minutes | the same | |
 
 These are from the simulation (`python Tools/test_thaw_cart.py --report`, `python Tools/test_haul.py --report`). The street costs her less
@@ -27,6 +27,9 @@ setts) and the masses are assumed, not measured. The engine's 1.35 W follow from
 - *Her own step.* The bar tells it what comes. Lifted, because she has stepped up, it lets the spring push her on, up to 70 N; lowered, it
   holds the cart behind her.
 - *Stopped on an edge*, the pawl keeps the wheels from running back.
+
+On her own route the spring saves her strength, it doesn't decide whether she arrives: without it she gets up the kerb too, with all of her
+450 N against 158 N. A kerb of 14 cm met from a slow start, as in the table below, she does not get up without it.
 
 It shows: the drum on the axle runs ahead of the wheels while the spring lets go and back while it is wound (ten turns for all of it), the brake
 lever moves, the gauge falls and rises.
@@ -48,7 +51,8 @@ floor at one point, so she and the cart used to jump there. Now:
 - `CartWorks.inl` reads every drawn triangle of the near blocks (the block's mesh and its pieces, not the hidden occluder) on her way into a
   grid of heights, a share each frame, once; again only when a block there has been drawn anew. `CART street read` logs its time.
 - Each wheel rolls on that grid (`ThawCart.h`): it meets an edge with its rim, one wheel after the other. The cart tilts, swings and bounces,
-  is held back by a kerb, and runs on behind her after one. It may be up to .38 m behind its place in the schedule; she shares part of that.
+  is held back by a kerb, and runs on behind her after one. It may be up to .16 m behind its place in the schedule, .23 m
+  when she had to stop right at a kerb. When the schedule stops at once, she plants her feet, the band brake holds, and they stand within .15 m.
 - She answers to it (`HaulBody.h`, run by `StoryAnim.cpp` on top of her clips): her hands stay where the bar is, she leans into the
   pull, shortens her steps when the cart slows her, chooses where to step at a kerb, lets herself down on the other knee, and a foot that stands
   stays where it is.
@@ -61,18 +65,18 @@ of 20 points, 11,662 frames. No cart could have met it. `Porter.inl`'s own count
 reads what is drawn, has 11,391 frames in that same run, 10,592 in the run before the kerb work and 12,640 in `Spindle/Logs/Round17/
 BlockTest20`: residents walk near and through the plain cart too.
 
-So each resident is now measured twice in the same frame, against what is drawn and against the schedule. The rule for the next run,
-written before it, for all 20 points:
+So each resident is now measured twice in the same frame, against what is drawn and against the schedule. The run of bee05b56 does that
+with the old stop, for a base to judge by. Since then she and the cart stop within .15 m of a schedule that stops at once (.21 m before)
+and are up to .16 m behind after a kerb (.37 m before). The rule for the next run, written before it, for all 20 points:
 
 - the player: no `CART drawn too near a player` line and `overlaps=0`;
 - `inside only drawn=0`: nobody stands in the drawn cart in a round who does not stand in the scheduled one in that round;
-- `insidenew` (frames, summed over residents, in the drawn cart but not in the scheduled one in that same frame): at most 120 in all, and
-  `worst` (the most of them for one resident in a round) at most 15;
-- `new` (frames near only as drawn): at most 800 in all and 200 at any one point. The first run gives at least 491, the sum of the points where the drawn count was
-  the higher one. The cause is real: she and the loaded cart need .21 m to stop when the schedule stops at once, and are up to .37 m behind
-  after a kerb.
+- `insidenew` (frames, summed over residents, in the drawn cart but not in the scheduled one in that same frame): at most 60 in all, and
+  `worst` (the most of them for one resident in a round) at most 8;
+- `new` (frames near only as drawn): at most 500 in all and 150 at any one point, **and** no more in all than bee05b56 had in its run;
+- the block test itself passes 20 of 20, and the film has 0 faults.
 
-The block test itself passes 20 of 20 and the film has 0 faults, as before. `spared` (near only by the schedule) is reported. A run without any `CART drawn` line does not count.
+`spared` (near only by the schedule) is reported. A run without any `CART drawn` line does not count.
 
 | Part | Where |
 |---|---|
