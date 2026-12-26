@@ -66,11 +66,13 @@ written before it, for all 20 points:
 
 - the player: no `CART drawn too near a player` line and `overlaps=0`;
 - `inside only drawn=0`: nobody stands in the drawn cart in a round who does not stand in the scheduled one in that round;
-- `new` (frames near only as drawn): at most 800 in all. The first run gives at least 491, the sum of the points where the drawn count was
+- `insidenew` (frames, summed over residents, in the drawn cart but not in the scheduled one in that same frame): at most 120 in all, and
+  `worst` (the most of them for one resident in a round) at most 15;
+- `new` (frames near only as drawn): at most 800 in all and 200 at any one point. The first run gives at least 491, the sum of the points where the drawn count was
   the higher one. The cause is real: she and the loaded cart need .21 m to stop when the schedule stops at once, and are up to .37 m behind
   after a kerb.
 
-`spared` (near only by the schedule) is reported. A run without any `CART drawn` line does not count.
+The block test itself passes 20 of 20 and the film has 0 faults, as before. `spared` (near only by the schedule) is reported. A run without any `CART drawn` line does not count.
 
 | Part | Where |
 |---|---|

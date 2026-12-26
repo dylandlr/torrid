@@ -158,6 +158,7 @@
     double DrawnCart=1.e9,DrawnHer=1.e9,DrawnBehind=0.,DrawnCartOther=1.e9,DrawnHerOther=1.e9;
     int DrawnTouch=0,DrawnBrush=0,DrawnPlan=0,DrawnNew=0,DrawnSpared=0;
     TMap<int,int> DrawnInto;    // residents who stood in the cart: 1 as drawn, 2 by the schedule, 3 both
+    TMap<int,int> DrawnIntoNew;    // and for how many frames only as drawn
     bool DrawnOpen=false;
     void DrawnReport()
     {
@@ -166,10 +167,12 @@
         auto Num=[](double D){return D>=1.e8?FString(TEXT("none")):FString::Printf(TEXT("%.3f"),D);};
         int Into[4]={};
         for(const auto& Who:DrawnInto)++Into[Who.Value&3];
-        UE_LOG(LogTemp,Display,TEXT("CART drawn cart=%s her=%s overlaps=%d residents cart=%s her=%s near=%d scheduled=%d new=%d spared=%d inside only drawn=%d only scheduled=%d both=%d behind=%.3f work %.0f J hardest %.0f N spring lifted %.0f J held %.0f J has %.0f J"),
-            *Num(DrawnCart),*Num(DrawnHer),DrawnTouch,*Num(DrawnCartOther),*Num(DrawnHerOther),DrawnBrush,DrawnPlan,DrawnNew,DrawnSpared,Into[1],Into[2],Into[3],DrawnBehind,Thaw.HerWork,Thaw.HardestPull,Thaw.Lifted,Thaw.Lowered,Thaw.Wound);
+        int IntoNew=0,IntoWorst=0;
+        for(const auto& Who:DrawnIntoNew){IntoNew+=Who.Value;IntoWorst=FMath::Max(IntoWorst,Who.Value);}
+        UE_LOG(LogTemp,Display,TEXT("CART drawn cart=%s her=%s overlaps=%d residents cart=%s her=%s near=%d scheduled=%d new=%d spared=%d inside only drawn=%d only scheduled=%d both=%d insidenew=%d worst=%d behind=%.3f work %.0f J hardest %.0f N spring lifted %.0f J held %.0f J has %.0f J"),
+            *Num(DrawnCart),*Num(DrawnHer),DrawnTouch,*Num(DrawnCartOther),*Num(DrawnHerOther),DrawnBrush,DrawnPlan,DrawnNew,DrawnSpared,Into[1],Into[2],Into[3],IntoNew,IntoWorst,DrawnBehind,Thaw.HerWork,Thaw.HardestPull,Thaw.Lifted,Thaw.Lowered,Thaw.Wound);
         DrawnCart=DrawnHer=DrawnCartOther=DrawnHerOther=1.e9;DrawnBehind=0.;
-        DrawnTouch=DrawnBrush=DrawnPlan=DrawnNew=DrawnSpared=0;DrawnInto.Reset();
+        DrawnTouch=DrawnBrush=DrawnPlan=DrawnNew=DrawnSpared=0;DrawnInto.Reset();DrawnIntoNew.Reset();
     }
     void DrawnMeasure()
     {
@@ -207,6 +210,7 @@
             DrawnCartOther=FMath::Min(DrawnCartOther,Is.Cart);DrawnHerOther=FMath::Min(DrawnHerOther,Is.Her);
             DrawnBrush+=int(Is.Near());DrawnPlan+=int(Plan.Near());
             if(Is.Cart<=0. || Plan.Cart<=0.)DrawnInto.FindOrAdd(I,0)|=int(Is.Cart<=0.)|int(Plan.Cart<=0.)*2;
+            if(Is.Cart<=0. && Plan.Cart>0.)++DrawnIntoNew.FindOrAdd(I,0);
             DrawnSpared+=int(Plan.Near() && !Is.Near());
             if(Is.Near() && !Plan.Near() && !DrawnNew++)Say(TEXT("resident"),Is,Plan);
         }
