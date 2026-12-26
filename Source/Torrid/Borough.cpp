@@ -1217,7 +1217,9 @@ struct FRun
         if(!Instant && (Last-Here).SizeSquared()<16)return;
         if(Instant || (Here-Shift).Size()>126.)
         {
+            const V Old=Shift;
             Shift=V(FMath::RoundToDouble(Here.X/100)*100,FMath::RoundToDouble(Here.Y/100)*100);
+            if(Pawn && Pawn->Sound)Pawn->Sound->Rebase(Z((Old-Shift)*100.,0));
             for(auto& Pair:Blocks)Pair.Value.Mesh->SetRelativeLocation(Anchor+Z((Pair.Value.Site-Shift)*100.,0));
         }
         // A block is responsible for its own near surfaces and distant skyline.
@@ -1381,7 +1383,7 @@ struct FRun
         Readings|=1<<Site;
         EchoText=Readings==31?TEXT("Eighteen cups. Seventeen on the books. The last still goes to a tree that died before you were born."):Testimony[Site];
         EchoLife=7.;
-        Pawn->Sound->Cue(TEXT("PulseQuay"));
+        if(!Pawn->Sound->Shot(TEXT("PW_ListenIn")))Pawn->Sound->Cue(TEXT("PulseQuay"));
         UE_LOG(LogTemp,Display,TEXT("TORRID ASH listen %d mask %d"),Site,Readings);
     }
     bool CheckArcade()
@@ -1754,27 +1756,31 @@ struct FRun
             if(Meter->Age>=2.4)
             {
                 Meter->Age=0.;
-                Pawn->Sound->CueOn(TEXT("PortPiston"),Meter->Wheel);
+                if(!Pawn->Sound->Shot(TEXT("MC_Valve"),nullptr,Meter->Wheel))Pawn->Sound->CueOn(TEXT("PortPiston"),Meter->Wheel);
             }
             return;
         }
 #if !UE_BUILD_SHIPPING
         if(AtWorks() && !NearLift() && !NearExit()){Stamp();return;}
 #endif
+        const TCHAR* Heard=TEXT("OB_DoorOpen");
         if(Floor<0)
         {
             if(AtGrate())
             {
+                Heard=TEXT("OB_IronDoorOpen");
                 FLot Access{};Access.X=V(1,0);Access.Seed=1031;
                 Enter(Access,101);
             }
-            else if(auto* L=Door())Enter(*L,0);
+            else if(auto* L=Door()){if(L->Arcade || L->Kind==1 || L->Kind==6)Heard=TEXT("OB_ShopBell");Enter(*L,0);}
             else return;
         }
         else if(Under())
         {
+            Heard=TEXT("OB_IronDoorOpen");
             if(AtCache())
             {
+                Heard=TEXT("OB_Page");
                 if(Floor==102 && Settled())
                 {
                     bool Public=Decision==1 || Pawn->Has(TEXT("drypublic"));
@@ -1790,15 +1796,18 @@ struct FRun
         }
         else if(NearLift())
         {
+            Heard=TEXT("MC_LiftStart");
             if(HoldLift)Enter(Home,Pick);
             else {HoldLift=true;Pick=(Floor+1)%Home.Floors;return;}
         }
         else if(NearExit())
         {
+            Heard=Floor==0?TEXT("OB_DoorClose"):TEXT("MC_LiftStop");
             if(Floor==0)Out();else Enter(Home,0);
         }
         else return;
-        Pawn->Sound->Cue(TEXT("Lift"));Pawn->Checkpoint();
+        if(!Pawn->Sound->Shot(Heard))Pawn->Sound->Cue(TEXT("Lift"));
+        Pawn->Checkpoint();
     }
 };
 }

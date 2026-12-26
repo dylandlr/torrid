@@ -1,5 +1,13 @@
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
+#include "EarPlugin.h"
+// Modules start before the first audio device, which looks for its spatialization plugin only once.
+class FTorridModule : public FDefaultGameModuleImpl
+{
+public:
+    virtual void StartupModule() override { FDefaultGameModuleImpl::StartupModule(); EarPlugin::Register(); }
+    virtual void ShutdownModule() override { EarPlugin::Unregister(); FDefaultGameModuleImpl::ShutdownModule(); }
+};
 #if !UE_BUILD_SHIPPING
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ThirdPersonView.h"
@@ -10,14 +18,14 @@
 #endif
 #include "HandStudy.inl"
 #include "PlaySpeed.inl"
-class FTorridVisitModule : public FDefaultGameModuleImpl
+class FTorridVisitModule : public FTorridModule
 {
     FDelegateHandle StudyHandle;
     FDelegateHandle SpeedHandle;
 public:
     virtual void StartupModule() override
     {
-        FDefaultGameModuleImpl::StartupModule();
+        FTorridModule::StartupModule();
         if(FParse::Param(FCommandLine::Get(),TEXT("HandsStudy")))
             StudyHandle=FWorldDelegates::OnWorldPostActorTick.AddStatic(&VeyHands::Tick);
         if(FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed")))
@@ -29,10 +37,10 @@ public:
         if(SpeedHandle.IsValid())FWorldDelegates::OnWorldPostActorTick.Remove(SpeedHandle);
         PlaySpeed::Run.Reset();
         VeyHands::Preview.Reset();
-        FDefaultGameModuleImpl::ShutdownModule();
+        FTorridModule::ShutdownModule();
     }
 };
 IMPLEMENT_PRIMARY_GAME_MODULE(FTorridVisitModule, Torrid, "Torrid");
 #else
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Torrid, "Torrid");
+IMPLEMENT_PRIMARY_GAME_MODULE(FTorridModule, Torrid, "Torrid");
 #endif

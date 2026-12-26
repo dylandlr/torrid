@@ -31,7 +31,8 @@
     {
         if(D.Cycle<2.42)return;
         D.Cycle=0.;
-        Pawn->Sound->CueAt(D.Flow?TEXT("PortPiston"):TEXT("Lift"),D.Body->Bounds.Origin);
+        const Z Mouth=D.Body->Bounds.Origin;
+        if(!Pawn->Sound->Shot(D.Flow?TEXT("OB_Tap"):TEXT("OB_Coin"),&Mouth))Pawn->Sound->CueAt(D.Flow?TEXT("PortPiston"):TEXT("Lift"),Mouth);
         Notice=D.Flow?TEXT("Cistern water     /     Cool and clear"):TEXT("Till balanced     /     No shortage");
         NoticeTime=2.36;
     }

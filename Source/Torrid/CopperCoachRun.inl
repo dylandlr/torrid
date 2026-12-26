@@ -48,7 +48,7 @@
             auto* OldBody=Pawn->Shapes.FindRef(FString::Printf(TEXT("WdsCab%d"),Chassis)).Get();
             if(!OldBody && !Pawn->bCityBuilt)
             {
-                // With -LateWards the old carriage is still on the disk.
+                // The Six Wards load late, so the old carriage may still be on the disk.
                 Pawn->bCityBuilt=Pawn->LoadStreets();
                 OldBody=Pawn->Shapes.FindRef(FString::Printf(TEXT("WdsCab%d"),Chassis)).Get();
             }

@@ -296,8 +296,8 @@ if(Shot==TEXT("VeyReview") || Shot==TEXT("VeyRegion"))
         }
         case 39: // Wards
         {
-            // With -LateWards, come by way of Greater Vey, so that these screens show the Six Wards loaded after it.
-            if(FParse::Param(FCommandLine::Get(),TEXT("LateWards")))
+            // Come by way of Greater Vey, so that these screens show the Six Wards loaded after it.
+            if(!FParse::Param(FCommandLine::Get(),TEXT("NoLateWards")))
             {
                 SwitchArea(false);EnterRegion();
                 UE_LOG(LogTemp,Display,TEXT("VEY UI Greater Vey first %d, Six Wards loaded there %d"),int(Region.IsValid()),int(bCityBuilt));
