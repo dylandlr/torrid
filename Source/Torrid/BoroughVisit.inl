@@ -630,9 +630,58 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
 }
 
+// Ride(0) stands on a sewer cover and faces the nearest houses, and the region's own tests rely on that. A new arrival
+// stands a few steps back in the middle of the road instead, clear of the cover's prompt, and looks down the arcade.
+void ATidePawn::ClearOfGrate()
+{
+    using namespace VeyMetro;
+    if(!Region)return;
+    auto& R=*Region;
+    if(!R.AtGrate())return;
+    const V From=R.Here;
+    // The road runs along the edge of the block whose middle the cover sits on.
+    V Along=V::ZeroVector;
+    double Least=1.;
+    for(const auto& Pair:R.Blocks)
+    {
+        const auto& B=Pair.Value;
+        if(B.LOD!=2 || !B.Hatch)continue;
+        for(int I=0;I<B.Edge.Num();++I)
+        {
+            const V A=B.Site+B.Edge[I],End=B.Site+B.Edge[(I+1)%B.Edge.Num()];
+            const double Off=((A+End)*.5-From).Size();
+            if(Off<Least){Least=Off;Along=(End-A).GetSafeNormal();}
+        }
+    }
+    if(Dot(Along,V(1,0).GetRotated(R.Look.Yaw))<0.)Along=Along*-1.;
+    // Back first, for the longer view. The road ahead must be free for a few metres, so no post stands in front.
+    if(Least<1.)for(double Way:{-1.,1.})for(double Far=3.25;Far<=8.;Far+=.25)
+    {
+        const V Spot=From+Along*(Way*Far);
+        bool Free=true;
+        for(double T=0.;T<=6. && Free;T+=.25)for(double Side:{-.6,0.,.6})
+            Free=Free && R.Allowed(Spot+Along*T+Left(Along)*Side,false);
+        if(!Free)continue;
+        R.Here=Spot;
+        if(R.AtGrate() || R.Door()){R.Here=From;continue;}
+        R.Ground=Height(Spot)+(R.OnWalk(Spot)?.14:0.);
+        R.Look=FRotator(4.,Z(Along,0.).Rotation().Yaw,0.);
+        UE_LOG(LogTemp,Display,TEXT("TORRID SPAWN %.2f m from the sewer cover, looking %.1f degrees"),Way*Far,R.Look.Yaw);
+        return;
+    }
+    UE_LOG(LogTemp,Warning,TEXT("TORRID SPAWN no clear view down the road, so the start stays on the sewer cover"));
+}
+
 void ATideHUD::BoroughHUD()
 {
     using namespace VeyMetro;
+    // Black for the first half second after a spawn, then the street comes up, and only then the text. Drawn here and
+    // not as a camera fade, because the first pictures are drawn before the pawn's first Tick.
+    if(P->Dawn>0)
+    {
+        Rect(0,0,W,H,VeyUI::Fade(FLinearColor::Black,FMath::Clamp(P->Dawn/.9f,0.f,1.f)));
+        return;
+    }
     auto& R=*P->Region;
     const auto Chalk=VeyUI::Bone,Gold=VeyUI::Brass,Paper=VeyUI::Mute,Soot=VeyUI::Fade(VeyUI::Night,.97f);
     const VeyUI::Instrument Trim{*this,Unit};
@@ -892,8 +941,10 @@ void ATideHUD::BoroughHUD()
     }
     if(P->NotifyTime>0 && P->Notification==TEXT("Call a steam cab from the road"))
         Ribbon(P->Notification,148,21,Gold);
-    Ribbon(R.Floor<0?(P->bPad?TEXT("Y    Tram and streets        D-pad up   Cab       RS + Y    Return"):TEXT("J    Tram and streets        F    Steam cab        Shift    Run        M    Return")):
-        (P->bPad?TEXT("D-pad left    Street       RS + Y    Return"):TEXT("C    Street        M    Return")),H-53,18,Chalk);
+    // M closes the wide city over the place that waits behind it.
+    const FString Behind=P->bCity?TEXT("Six Wards"):TEXT("Auction hall");
+    Ribbon((R.Floor<0?(P->bPad?TEXT("Y    Tram and streets        D-pad up   Cab       RS + Y    "):TEXT("J    Tram and streets        F    Steam cab        Shift    Run        M    ")):
+        (P->bPad?TEXT("D-pad left    Street       RS + Y    "):TEXT("C    Street        M    ")))+Behind,H-53,18,Chalk);
 }
 
 void ATidePawn::BoroughTour()
