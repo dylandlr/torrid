@@ -20,7 +20,7 @@ def gone(*starts):
 
 def windows():
     """Sight glasses with round ends, a deep bezel, a screw at each end, and a glass tube with a meniscus."""
-    gone('Bezel', 'Enamel', 'StripeDry', 'StripeWet', 'Water', 'Lens'); ax, Rr, x0, x1 = R.AX, 21.9, -53.0, -18.0; a, b = x0 + 10.4, x1 - 9.4; was = R.made(); c = V((0, 0, ax)); mid = (a + b) / 2 + 2.2
+    gone('Bezel', 'Enamel', 'StripeDry', 'StripeWet', 'Water', 'Lens'); ax, Rr, x0, x1 = R.AX, 21.25, -53.0, -18.0; a, b = x0 + 10.4, x1 - 9.4; was = R.made(); c = V((0, 0, ax)); mid = (a + b) / 2 + 2.2
     for i in range(7):
         t = tau * i / 7; out = V((0, sin(t), cos(t))); side = V((0, cos(t), -sin(t))); at = lambda h: c + out * (Rr + h)
         plate(f'Bezel{i}', stadium(a - .2, b + .2, 3.5), 2.6, 'Brass', at=at(-.1), v=side, bevel=.45, seg=3); cut(bpy.data.objects[f'Bezel{i}'], [plate('Cutter', stadium(a + 2.6, b - 2.6, 2.05), 3, 'Ink', at=at(1.9), v=side)], .22, 2, 40); R.own(f'Bezel{i}')
@@ -36,7 +36,7 @@ def windows():
 
 def fittings():
     """The screws and pins a maker needs to put it together, a number, and grip cuts on what the thumb moves."""
-    R.flush('FrameScrew', (-96.0, 7.95, -40.0), (0, 1, 0), 2.0, turn=1.1); R.flush('LugScrew', (-9.5, 6.95, -21.5), (0, 1, 0), 1.7, turn=.3)
+    R.flush('FrameScrew', (-96.0, 7.95, -40.0), (0, 1, 0), 2.0, turn=1.1); R.flush('LugScrew', (-5.5, 6.95, -17.5), (0, 1, 0), 1.7, turn=.3)
     C.letters('Serial', '0717', (-20.5, 8.02, -57.2), (-1, 0, 0), (0, 0, 1), 2.3, 'Ink', 'frame', .03, 1.2)
 
 
@@ -111,9 +111,9 @@ def back():
 
 def cylinder_cover():
     """The front of the steam cylinder as a maker closes one: a steel cover on five hex bolts, a gland where the pipe goes in, and a drain screw below."""
-    c = V((-13.6, 8.8, -43.1)); lathe('Cover', [(-1.0, 6.1), (-.9, 6.5), (.5, 6.5), (.8, 6.2), (.8, 0)], 'Steel', at=c, axis=(1, 0, 0), n=64, smooth=35, cap=False); hexes = lambda d, t: cos(pi / 6) / cos((t % (pi / 3)) - pi / 6)
+    c = V((-13.6, 8.8, -43.1)); lathe('Cover', [(-.4, 4.8), (-.3, 5.15), (.5, 5.15), (.8, 4.9), (.8, 0)], 'Steel', at=c, axis=(1, 0, 0), n=64, smooth=35, cap=False); hexes = lambda d, t: cos(pi / 6) / cos((t % (pi / 3)) - pi / 6)
     for k in range(6):
-        t = tau * (k + .5) / 6; at = c + V((.8, 4.9 * cos(t), 4.9 * sin(t))); lathe(f'CoverBolt{k}', [(-.2, 1.05), (.6, 1.05), (.75, .9), (.75, 0)], 'Dusk', at=at, axis=(1, 0, 0), n=24, flute=hexes, smooth=25, cap=False)
+        t = tau * (k + .5) / 6; at = c + V((.8, 3.9 * cos(t), 3.9 * sin(t))); lathe(f'CoverBolt{k}', [(-.2, .85), (.55, .85), (.7, .7), (.7, 0)], 'Dusk', at=at, axis=(1, 0, 0), n=24, flute=hexes, smooth=25, cap=False)
     for k, x in enumerate((-27.6, -24.6)): lathe(f'CylBand{k}', [(-.5, 6.3), (-.35, 6.75), (.35, 6.75), (.5, 6.3)], 'Brass', at=(x, 8.8, -43.1), axis=(1, 0, 0), n=64, smooth=60, cap=False)
 
 
@@ -124,6 +124,33 @@ def crown():
     for k in (0, 1): lathe(f'MuzzleLine{k}', [(-.14, r - .05), (-.14, r + .03), (.14, r + .03), (.14, r - .05)], 'Ink', at=(x1 - 2.6 - 1.1 * k, 0, 0), axis=(1, 0, 0), n=96, cap=False)
 
 
+def flutes():
+    """Deep round-ended flutes between the chambers, as on any revolver: they say at a glance that this is a cylinder with seven chambers."""
+    pockets = []                                                 # the sight glasses are let into the copper, so that they clear the engine as the cylinder turns
+    for i in range(7): t = tau * i / 7; out = V((0, sin(t), cos(t))); pockets.append(plate('Cutter', stadium(-53.0 + 10.1, -18.0 - 9.1, 3.55), 4, 'Ink', at=V((0, 0, R.AX)) + out * (21.3 + 2), v=V((0, cos(t), -sin(t)))))
+    cut(bpy.data.objects['Drum'], pockets); r = 6.0
+    for i in range(7):
+        t = tau * (i + .5) / 7; at = (0, 24.4 * sin(t), R.AX + 24.4 * cos(t)); q = [(-45.0 + r * (1 - cos(k)), r * sin(k)) for k in np.linspace(0, pi / 2, 10)] + [(-26.4 - r * (1 - cos(k)), r * sin(k)) for k in np.linspace(pi / 2, 0, 10)]
+        q[0] = (q[0][0], 0); q[-1] = (q[-1][0], 0); lathe('Cutter', q, 'Ink', at=at, axis=(1, 0, 0), n=40); cut(bpy.data.objects['Drum'], [bpy.context.view_layer.objects.active], .35 if i == 6 else 0, 2, 32)
+    d = bpy.data.objects['Drum'].data; m = bpy.data.materials['HotCopper']; d.materials.clear(); d.materials.append(m); d.polygons.foreach_set('material_index', [0] * len(d.polygons))
+
+
+def barrel_flutes():
+    """A long flute in each flat of the barrel's front half. They echo the cylinder's, save weight and shed heat."""
+    b = bpy.data.objects['Barrel']; rr = 10.9; w = 2.3; n = 0      # the flats of the octagon stand 10.9 from the bore
+    for s in (1, -1):
+        for a in (-45, 0, 45):
+            t = radians(a); h = rr + 1.1; at = (0, s * h * cos(t), h * sin(t)); q = [(42 + abs(a) * .1 + w * (1 - cos(j)), w * sin(j)) for j in np.linspace(0, pi / 2, 8)] + [(90 - w * (1 - cos(j)), w * sin(j)) for j in np.linspace(pi / 2, 0, 8)]
+            q[0] = (q[0][0], 0); q[-1] = (q[-1][0], 0); n += 1; lathe('Cutter', q, 'Ink', at=at, axis=(1, 0, 0), n=28); cut(b, [bpy.context.view_layer.objects.active], .18 if n == 6 else 0, 2, 32)
+    b['bone'] = 'top'; m = bpy.data.materials['BarrelSteel']; b.data.materials.clear(); b.data.materials.append(m); b.data.polygons.foreach_set('material_index', [0] * len(b.data.polygons))
+
+
+def proof():
+    """The proof line moves from the rib, where the cross cuts ate it, to the flat of the barrel."""
+    bpy.data.objects.remove(bpy.data.objects['Proof']); v = bpy.data.objects['Barrel'].data.vertices; y = max(q.co.y for q in v if q.co.x * 1000 < 20 and abs(q.co.z) < .002) * 1000
+    C.letters('Proof', 'PROVED AT VEY  58 BAR', (9.0, y + .02, .1), (-1, 0, 0), (0, 0, 1), 2.7, 'Ink', 'top', .05, 1.12)
+
+
 def one_family():
     """Every screw the same dark, fire-blued steel."""
     for o in bpy.data.objects:
@@ -131,4 +158,4 @@ def one_family():
     bpy.data.objects['RodFlute'].data.materials[0] = bpy.data.materials['Blackened']
 
 
-def add(): windows(); fittings(); steam_line(); bead(); back(); cylinder_cover(); crown(); one_family()
+def add(): windows(); fittings(); steam_line(); bead(); back(); cylinder_cover(); crown(); flutes(); barrel_flutes(); proof(); one_family()

@@ -13,7 +13,7 @@ import driver_care as C, driver_form as R, driver_finish as F, starling as T, su
 from driver_care import *
 from surfaces import ramp, noise, mix, bump, g
 
-A = dict(world='studio', power=.85, spin=122, key=1.0, barrel='blued', engrave='deco', geo=2048)
+A = dict(world='studio', power=.85, spin=122, key=1.0, clean=1, barrel='blued', engrave='deco', geo=2048)
 Q = lambda nt, a, b: M(nt, 'MULTIPLY', a, b)
 
 
@@ -55,7 +55,7 @@ def near(nt, spots):
 def ground(nt, b, tone, spread=.18, rough=(.26, .44), draw=None, grain=.10):
     """The metal under everything. Colour hardly moves; roughness carries the life: fine grain, smears, and the way it was drawn or turned."""
     b.inputs['Metallic'].default_value = 1; rounded_edges(nt, b); n = noise(nt, 55, 8, .62); k = ramp(nt, n, [(.32, tuple(q * (1 - spread) for q in tone)), (.68, tuple(min(1, q * (1 + spread)) for q in tone))]); nt.links.new(k.outputs[0], b.inputs['Base Color'])
-    smear = noise(nt, 210, 9, .72, (.6, 1, 1)).outputs[0]; fine = noise(nt, 2600, 3, .7, draw or (1, 1, 1)).outputs[0]; r = M(nt, 'ADD', Q(nt, smooth(nt, smear, .25, .75), (rough[1] - rough[0]) * .45), rough[0]); r = M(nt, 'ADD', r, Q(nt, M(nt, 'SUBTRACT', fine, .5), .16)); nt.links.new(r, b.inputs['Roughness'])
+    smear = noise(nt, 210 if not draw or draw[0] > .1 else 620, 9, .72, (.6, 1, 1)).outputs[0]; fine = noise(nt, 2600, 3, .7, draw or (1, 1, 1)).outputs[0]; r = M(nt, 'ADD', Q(nt, smooth(nt, smear, .25, .75), (rough[1] - rough[0]) * .45), rough[0]); r = M(nt, 'ADD', r, Q(nt, M(nt, 'SUBTRACT', fine, .5), .16)); nt.links.new(r, b.inputs['Roughness'])
     f = nt.nodes.new('ShaderNodeNewGeometry'); q = nt.nodes.new('ShaderNodeVectorMath'); q.operation = 'SNAP'; q.inputs[1].default_value = (.35,) * 3; nt.links.new(f.outputs['True Normal'], q.inputs[0]); w = nt.nodes.new('ShaderNodeTexWhiteNoise'); nt.links.new(q.outputs[0], w.inputs[0])
     if draw and draw[0] < .1: nt.links.new(M(nt, 'ADD', r, Q(nt, M(nt, 'SUBTRACT', w.outputs[0], .5), .14)), b.inputs['Roughness'])      # flats only: on a round part it would show as patches
     press(nt, b, fine, grain, .00003, False)
@@ -87,8 +87,14 @@ def corroded(nt, b, spots, at=.62, amount=.35, colour=((.040, .020, .011), (.105
 
 def handled_through(nt, b, spots, brown=(.105, .066, .058), bare=(.300, .290, .275)):
     """Blue goes plum, then brown, then thins to bare steel over a long grade; only the last of it breaks up into specks."""
-    v = M(nt, 'ADD', Q(nt, near(nt, spots), .85), Q(nt, M(nt, 'SUBTRACT', noise(nt, 70, 6, .60, (.10, 1, 1)).outputs[0], .5), .75)); v = M(nt, 'ADD', v, Q(nt, smooth(nt, convex(nt, .0009), .02, .16), .20)); speck = Q(nt, M(nt, 'SUBTRACT', noise(nt, 1700, 5, .7, (.35, 1, 1)).outputs[0], .5), .55)
+    v = M(nt, 'ADD', Q(nt, near(nt, spots), .85), Q(nt, M(nt, 'SUBTRACT', noise(nt, 70, 7, .66, (.35, 1, 1)).outputs[0], .5), .60)); v = M(nt, 'ADD', v, Q(nt, smooth(nt, convex(nt, .0009), .02, .16), .20)); speck = Q(nt, M(nt, 'SUBTRACT', noise(nt, 1700, 5, .7, (.35, 1, 1)).outputs[0], .5), .95)
     plum = smooth(nt, v, .10, .42); a = smooth(nt, v, .30, .62); c = smooth(nt, M(nt, 'ADD', v, speck), .50, .74); over(nt, b, Q(nt, plum, .7), (.082, .058, .082), .34); over(nt, b, Q(nt, a, .8), brown, .36); over(nt, b, Q(nt, c, .95), bare, .27)
+
+
+def rubbed(nt, b):
+    """Where the leather passes: thousands of fine strokes along the barrel, close together at the muzzle and thinning out behind it, with the blue whole in the hollows between."""
+    x, y, z = place(nt); reach = smooth(nt, x, 52.0, 108.0); high = smooth(nt, hollow(nt), .16, .05); wide = noise(nt, 48, 5, .6, (.35, 1, 1)).outputs[0]; k = M(nt, 'ADD', Q(nt, reach, M(nt, 'ADD', .40, Q(nt, smooth(nt, convex(nt, .0022), .01, .08), .40))), Q(nt, M(nt, 'SUBTRACT', wide, .5), .7))
+    for sc, st, tone, most in ((2600, .035, (.130, .122, .125), .6), (5200, .030, (.29, .28, .27), .75)): n = noise(nt, sc, 4, .6, (st, 1, 1)).outputs[0]; q = Q(nt, smooth(nt, M(nt, 'ADD', k, Q(nt, M(nt, 'SUBTRACT', n, .5), 1.5)), .52 if sc < 3000 else .60, .60 if sc < 3000 else .66), high); over(nt, b, Q(nt, q, most), tone, .30, 1.0)
 
 
 def greasy(nt, b, amount=.05):
@@ -100,6 +106,7 @@ def greasy(nt, b, amount=.05):
 # ---------------------------------------------------------------- finishes
 
 HOLSTER = [(112, 6, 46), (112, -10, 40)]             # muzzle and its underside
+WEARS = (('Slide', 'Blackened'), ('Arm', 'Steel'), ('Weight', 'Blackened'), ('RodFlute', 'Steel'), ('Whip', 'Cord'), ('Crosshead', 'Steel'))        # one bright chain: brass cylinder, steel rod, steel wheel; everything round it dark
 HANDS = [(-34, -76, 17), (-101, -58, 15), (-117, -98, 24), (4, -46, 11), (-70, 8, 9), (-78, -26, 9)]
 WET = [(-19, -52, 17), (-52, -20, 15), (-6, -30, 16), (-14, 8, 14), (-88, -46, 12), (40, -12, 18)]
 
@@ -117,18 +124,18 @@ def finishes():
         while len(e) < 4: e.new(.5)
         for q, (p, c) in zip(e, ((.15, (.030, .036, .055)), (.38, (.060, .040, .070)), (.58, (.090, .052, .038)), (.80, (.130, .095, .060)))): q.position = p; q.color = (*c, 1)
         nt.links.new(v, n.inputs[0]); over(nt, b, Q(nt, smooth(nt, v, .10, .45), .8), n.outputs[0])
-    new('Iron', blue(), tempered, matted, lambda nt, b: handled_through(nt, b, HANDS), lambda nt, b: scratches(nt, b, amount=.35, dense=.70), lambda nt, b: worn_edges(nt, b, bare, .0009, .20, .22), lambda nt, b: corroded(nt, b, WET), dirt, greasy)
-    if A['barrel'] == 'blued': new('BarrelSteel', blue((.088, .102, .132), (.25, .42), (.03, 1, 1)), ribbed, lambda nt, b: handled_through(nt, b, HOLSTER, bare=(.30, .29, .275)), lambda nt, b: scratches(nt, b, amount=.35, dense=.70), lambda nt, b: worn_edges(nt, b, bare, .0009, .045, .10), lambda nt, b: corroded(nt, b, WET), dirt)
+    new('Iron', blue(), tempered, matted, gap_soot, lambda nt, b: handled_through(nt, b, HANDS), lambda nt, b: scratches(nt, b, amount=.35, dense=.70), lambda nt, b: worn_edges(nt, b, bare, .0009, .20, .22), lambda nt, b: corroded(nt, b, WET), dirt, greasy)
+    if A['barrel'] == 'blued': new('BarrelSteel', blue((.088, .102, .132), (.27, .38), (.05, 1.7, 1.7)), ribbed, dressed, gap_soot, lambda nt, b: rubbed(nt, b), lambda nt, b: scratches(nt, b, amount=.35, dense=.70), lambda nt, b: worn_edges(nt, b, bare, .0009, .045, .10), lambda nt, b: corroded(nt, b, WET), dirt)
     else: new('BarrelSteel', lambda nt, b: ground(nt, b, (.20, .195, .185), .22, (.24, .44), (.03, 1, 1)), lambda nt, b: scratches(nt, b), lambda nt, b: worn_edges(nt, b, (.55, .53, .50)), lambda nt, b: corroded(nt, b, WET), dirt, greasy)
     for n in ('Steel', 'Nickel'): new(n, lambda nt, b: ground(nt, b, (.235, .225, .210), .12, (.30, .48), (.2, 1, 1)), lambda nt, b: scratches(nt, b, (.62, .60, .57)), lambda nt, b: worn_edges(nt, b, (.58, .56, .53)), lambda nt, b: corroded(nt, b, WET, .70), dirt, greasy)
     new('Blackened', blue((.028, .030, .036), (.30, .48)), lambda nt, b: worn_edges(nt, b, bare, .0007), dirt)
     new('Dusk', blue((.030, .038, .062), (.20, .36)), lambda nt, b: worn_edges(nt, b, bare, .0006, .08), dirt)
-    brass = lambda nt, b: ground(nt, b, (.300, .180, .058), .26, (.24, .46)); lit = (.62, .42, .17)
+    brass = lambda nt, b: ground(nt, b, (.225, .135, .046), .16, (.30, .50)); lit = (.62, .42, .17)
     def soot(nt, b): x, y, z = place(nt); r = M(nt, 'SQRT', M(nt, 'ADD', Q(nt, y, y), Q(nt, z, z))); over(nt, b, Q(nt, Q(nt, smooth(nt, x, 103.0, 109.5), smooth(nt, M(nt, 'ADD', r, Q(nt, noise(nt, 160, 6).outputs[0], 5.0)), 15.5, 10.5)), .85), (.018, .015, .013), .8, .2)
-    new('Brass', brass, soot, lambda nt, b: tarnish(nt, b, (.085, .052, .022)), lambda nt, b: scratches(nt, b, (.60, .42, .19), .7), lambda nt, b: worn_edges(nt, b, lit), dirt, lambda nt, b: verdigris(nt, b), greasy)
-    cop = lambda nt, b: ground(nt, b, (.400, .165, .088), .10, (.24, .44), (1.6, .02, .02), .5)
+    new('Brass', brass, knocked, soot, gap_soot, lambda nt, b: tarnish(nt, b, (.070, .040, .017)), lambda nt, b: scratches(nt, b, (.60, .42, .19), .7), lambda nt, b: worn_edges(nt, b, lit), dirt, lambda nt, b: verdigris(nt, b), greasy)
+    cop = lambda nt, b: ground(nt, b, (.270, .108, .058), .10, (.32, .52), (1, .06, .06), .16)
     new('Copper', cop, lambda nt, b: tarnish(nt, b, (.100, .042, .026)), lambda nt, b: scratches(nt, b, (.66, .36, .23), .7), lambda nt, b: worn_edges(nt, b, (.70, .38, .24)), lambda nt, b: dirt(nt, b, at=.24), lambda nt, b: verdigris(nt, b), greasy)
-    new('HotCopper', cop, scorch, lambda nt, b: scratches(nt, b, (.66, .36, .23), .35, .70), lambda nt, b: worn_edges(nt, b, (.70, .38, .24)), lambda nt, b: dirt(nt, b, at=.24), lambda nt, b: verdigris(nt, b), greasy)
+    new('HotCopper', cop, lambda nt, b: tarnish(nt, b, (.085, .038, .024)), lambda nt, b: over(nt, b, Q(nt, smooth(nt, M(nt, 'ADD', hollow(nt), Q(nt, noise(nt, 120, 6).outputs[0], .25)), .16, .42), .85), (.060, .028, .018), .50), scorch, lambda nt, b: scratches(nt, b, (.66, .36, .23), .35, .70), lambda nt, b: worn_edges(nt, b, (.70, .38, .24)), lambda nt, b: dirt(nt, b, at=.24), lambda nt, b: verdigris(nt, b), greasy)
     def water(nt, b): b.inputs['Base Color'].default_value = (.006, .020, .020, 1); b.inputs['Roughness'].default_value = .03; b.inputs['Alpha'].default_value = .80; b.inputs['Coat Weight'].default_value = 1; b.inputs['Coat Roughness'].default_value = .02
     new('Water', water)
     new('Red', lambda nt, b: C_red(nt, b), C.chipped, lambda nt, b: scratches(nt, b, (.30, .27, .24), .8), dirt)
@@ -142,7 +149,7 @@ def C_red(nt, b):
 
 def tarnish(nt, b, colour):
     """Brown oxide everywhere a thumb doesn't reach; rubbed back on the high ground."""
-    v = M(nt, 'ADD', noise(nt, 42, 7, .6).outputs[0], Q(nt, hollow(nt, .005), .35)); d = torn(nt, v, .47, 260, .28, .10); over(nt, b, Q(nt, d, .72), colour, .50)
+    v = M(nt, 'ADD', noise(nt, 42, 7, .6).outputs[0], Q(nt, hollow(nt, .005), .35)); d = torn(nt, v, .40, 260, .28, .12); over(nt, b, Q(nt, d, .72), colour, .50)
 
 
 def verdigris(nt, b):
@@ -172,6 +179,26 @@ def ribbed(nt, b):
     x, y, z = place(nt); f = nt.nodes.new('ShaderNodeNewGeometry'); s = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(f.outputs['True Normal'], s.inputs[0]); up = Q(nt, smooth(nt, s.outputs[2], .92, .97), smooth(nt, M(nt, 'ABSOLUTE', y), 2.9, 2.7)); high = smooth(nt, z, 11.0, 11.4); plain = M(nt, 'MAXIMUM', smooth(nt, x, 58.0, 58.2), smooth(nt, x, 9.0, 8.8)); w = M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', M(nt, 'FRACT', M(nt, 'DIVIDE', x, .95)), .5)); h = Q(nt, Q(nt, up, high), plain); g_ = Q(nt, h, smooth(nt, w, .14, .30)); press(nt, b, g_, .9, .00022); over(nt, b, Q(nt, g_, .75), (.020, .017, .014), .7)
 
 
+def dressed(nt, b):
+    """The breech flats framed by two cut lines that stop in steps, and one line of brass laid in at the breech."""
+    x, y, z = place(nt); f = nt.nodes.new('ShaderNodeNewGeometry'); s = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(f.outputs['True Normal'], s.inputs[0]); side = smooth(nt, M(nt, 'ABSOLUTE', s.outputs[1]), .985, .995); h = M(nt, 'ABSOLUTE', z); line = None
+    for at, w, a, c in ((3.55, .34, -13, 33), (2.75, .20, -13, 29), (2.2, .20, -13, 26)):
+        if at < 3: a, c = 26.5, 33 - (3.55 - at) * 2.2
+        q = Q(nt, Q(nt, smooth(nt, M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', h, at)), w / 2 + .06, w / 2 - .06), smooth(nt, x, a, a + .1)), smooth(nt, x, c, c - .1)); line = q if line is None else M(nt, 'MAXIMUM', line, q)
+    line = Q(nt, line, side); over(nt, b, Q(nt, line, .85), (.022, .018, .015), .6, .4); press(nt, b, line, 1.0, .00035)
+    for at in (-15.6,): g_ = smooth(nt, M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', x, at)), .62, .56); over(nt, b, g_, (.42, .26, .09), .28, 1.0); e = smooth(nt, M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', x, at)), .68)), .10, .05); over(nt, b, Q(nt, e, .8), (.02, .017, .014), .7); press(nt, b, e, .8, .00012)
+
+
+def gap_soot(nt, b):
+    """Steam and soot spit from the gap between cylinder and barrel, so everything within a finger of it is smoked."""
+    x, y, z = place(nt); v = M(nt, 'ADD', smooth(nt, M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', x, -17.5)), 9.5, 0.5), Q(nt, M(nt, 'SUBTRACT', noise(nt, 130, 7, .62).outputs[0], .5), .9)); d = Q(nt, smooth(nt, v, .35, .95), smooth(nt, z, -34.0, -22.0)); over(nt, b, Q(nt, d, .82), (.020, .017, .015), .78, .3)
+
+
+def knocked(nt, b):
+    """Small dents and a few deeper dings, each with a bright lip: brass is soft and this gun has been dropped."""
+    n = noise(nt, 210, 2, .4).outputs[0]; press(nt, b, smooth(nt, n, .60, .74), .55, .00022); v = nt.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 230; c = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(c.outputs['Object'], v.inputs['Vector']); d = Q(nt, smooth(nt, v.outputs['Distance'], .20, .10), smooth(nt, noise(nt, 60, 3).outputs[0], .52, .58)); press(nt, b, d, .8, .00018); over(nt, b, Q(nt, d, .55), (.060, .038, .018), .6)
+
+
 def matted(nt, b):
     """The back of the grip punched with rows of small diamonds; worn flat where the web of the hand sits."""
     x, y, z = place(nt); f = nt.nodes.new('ShaderNodeNewGeometry'); s = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(f.outputs['True Normal'], s.inputs[0]); back = Q(nt, Q(nt, smooth(nt, s.outputs[0], -.45, -.65), smooth(nt, z, -41.0, -41.3)), smooth(nt, M(nt, 'ABSOLUTE', y), 5.6, 5.3)); t = lambda q: M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', M(nt, 'FRACT', M(nt, 'DIVIDE', q, 1.25)), .5)); k = Q(nt, z, .62); v = M(nt, 'MAXIMUM', t(M(nt, 'ADD', y, k)), t(M(nt, 'SUBTRACT', y, k))); g_ = Q(nt, back, smooth(nt, v, .30, .44)); press(nt, b, g_, .9, .00022); over(nt, b, Q(nt, g_, .8), (.022, .017, .013), .75)
@@ -186,7 +213,7 @@ def studio(samples, size):
     """A photographed room for the reflections, one hard key, one rim from behind. The background stays plain."""
     from mathutils import Vector
     T.studio(samples, size); sc = bpy.context.scene; [bpy.data.objects.remove(o) for o in list(sc.objects) if o.type == 'LIGHT']
-    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .015; sc.cycles.denoising_prefilter = 'ACCURATE'; sc.view_settings.look = 'AgX - High Contrast'
+    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .004; sc.cycles.use_denoising = bool(A['clean']); sc.cycles.denoising_prefilter = 'ACCURATE'; sc.view_settings.look = 'AgX - High Contrast'
     nt = sc.world.node_tree; bg = nt.nodes['Background']; out = nt.nodes['World Output']; t = nt.nodes.new('ShaderNodeTexEnvironment'); t.image = bpy.data.images.load(os.path.join(bpy.utils.resource_path('LOCAL') or bpy.utils.resource_path('SYSTEM'), 'datafiles/studiolights/world', A['world'] + '.exr'))
     c = nt.nodes.new('ShaderNodeTexCoord'); m = nt.nodes.new('ShaderNodeMapping'); m.inputs['Rotation'].default_value = (0, 0, radians(A['spin'])); nt.links.new(c.outputs['Generated'], m.inputs[0]); nt.links.new(m.outputs[0], t.inputs[0]); e = nt.nodes.new('ShaderNodeBackground'); e.inputs[1].default_value = A['power']; nt.links.new(t.outputs[0], e.inputs[0])
     lp = nt.nodes.new('ShaderNodeLightPath'); x = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(lp.outputs['Is Camera Ray'], x.inputs[0]); nt.links.new(e.outputs[0], x.inputs[1]); nt.links.new(bg.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], out.inputs[0]); bg.inputs[0].default_value = (.045, .050, .058, 1)
@@ -224,15 +251,17 @@ def make():
     k1 = read('driver_form.py', 'driver_care.py') + json.dumps([d['shape'], d['care']]).encode(); first = keep('shape', k1, lambda: build(d['care']))
     def more(): import driver_aaa_parts as X; bpy.ops.wm.open_mainfile(filepath=first); X.add(); X.unwrap(); X.geometry_maps(A['geo'])
     kept = keep('full', k1 + read('driver_aaa_parts.py') + str(A['geo']).encode(), more)
-    bpy.ops.wm.open_mainfile(filepath=kept); C.CARE.update(d['care']); want = {o.name: [m.name if m else None for m in o.data.materials] for o in bpy.data.objects if o.type == 'MESH'}
+    bpy.ops.wm.open_mainfile(filepath=kept); [o.__setitem__('bone', 'top') for o in bpy.data.objects if o.name.startswith(('Crown', 'MuzzleLine', 'Bead', 'LugScrew', 'Proof'))]; C.CARE.update(d['care']); want = {o.name: [m.name if m else None for m in o.data.materials] for o in bpy.data.objects if o.type == 'MESH'}
     for m in list(bpy.data.materials): m.name = 'zz' + m.name
     surfaces.build(); C.finishes = finishes; finishes(); engraved()
     for n, ms in want.items():
         for i, m in enumerate(ms):
-            if m: bpy.data.objects[n].data.materials[i] = bpy.data.materials['Steel' if n == 'Rail' else m]
+            if m: bpy.data.objects[n].data.materials[i] = bpy.data.materials[next((q for k, q in WEARS if n.startswith(k)), m)]
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--name', default='aaa'); p.add_argument('--shots', default='hero'); p.add_argument('--samples', type=int, default=32); p.add_argument('--scale', type=float, default=.7); p.add_argument('--set', default='{}'); a = p.parse_args()
-    A.update(json.loads(a.set)); os.makedirs(a.out, exist_ok=True); import time; t0 = time.time(); make(); print('made', time.time() - t0); studio(a.samples, (int(1800 * a.scale), int(1200 * a.scale)))
+    p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--name', default='aaa'); p.add_argument('--check'); p.add_argument('--shots', default='hero'); p.add_argument('--samples', type=int, default=32); p.add_argument('--scale', type=float, default=.7); p.add_argument('--set', default='{}'); a = p.parse_args()
+    A.update(json.loads(a.set)); os.makedirs(a.out, exist_ok=True); import time; t0 = time.time(); make(); print('made', time.time() - t0)
+    if a.check: [print(run, R.crossings_side(run)) for run in a.check.split(',')]; sys.exit()
+    studio(a.samples, (int(1800 * a.scale), int(1200 * a.scale)))
     for s in a.shots.split(','): e, t, l = CAMS[s]; T.shoot(os.path.join(a.out, f'{a.name}_{s}.png'), e, t, lens=l)

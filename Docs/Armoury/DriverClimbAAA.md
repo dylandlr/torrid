@@ -1,0 +1,57 @@
+# The Driver, climbed towards AAA shooters
+
+dyl, 26 December: "hill climb on it until it meets the standard of triple A shooters".
+
+## The bar
+
+Three shipped first-person guns: the LeMat revolver from Hunt: Showdown, the .357 from Call of Duty (2019) and a shotgun from Wolfenstein II. Their pictures are reference only and are
+in no repository, game file or generator. Fresh judges saw all four guns side by side, numbered, in a different order each time, and were not told where any came from. Each scored
+eight things out of ten: silhouette, mechanics, edges, materials, close detail, wear, colour, and whether it would ship. The judges are language models looking at one still, not
+players or weapon artists. Two of them can differ by five points on the same picture, so a gain of two or three in one round proves nothing.
+
+Weapon artists' published numbers: 120 to 170 pixels per cm, roughness that varies, wear with a cause, and large shapes that read before small ones.
+
+## The rounds
+
+| Round | Change | Ours, of 80 |
+| --- | --- | --- |
+| 0 | The gun from the design study | 37 |
+| 1 to 3 | Metals rebuilt in layers, baked edge and corner maps, sight glasses, screws, steam pipe through the hinge pin, darker bone | 45 |
+| 4 | Taken away: lines all over the frame, white dashes, a pale line on every edge, staples in the grip, one screw that floated in the guard | 50 |
+| 5 | Lighter blue steel, engraved rays as real cuts, a flanged cover on the steam cylinder, steel crown in the muzzle | 46, 50 |
+| 6 | Deep flutes between the chambers, lettering on the barrel's flat, soot at the cylinder gap, dents in the brass | 48, 51 |
+| 7 | Browner copper, one bright chain from piston to rod to wheel, long flutes in the barrel | 48, 51 |
+| 8 | Holster rub in finer strokes, older brass, pictures without noise removal | 51, 52 |
+
+Over the same rounds: Hunt 60 to 67, Wolfenstein 60 to 66, Call of Duty 44 to 54.
+
+Final test, new parts fixed and full-size maps, three fresh judges:
+
+| View | Ours | Hunt | Wolfenstein | Metro Exodus | Call of Duty |
+| --- | --- | --- | --- | --- | --- |
+| Side, judge 1 | 55 | 60 | 59 | | 45 |
+| Side, judge 2 | 54 | 63 | 62 | | 48 |
+| Player's view | 50 | 58 | | 68 | 46 |
+
+Verdict: **above the weakest shipped gun, not yet level with the best.** All of the last five judges rejected the Call of Duty revolver first. Every judge in the climb named the same main fault
+in ours: nothing shows how the small wheel turns the cylinder, so the side engine looks stuck on. The link exists in the design (a hand lifted by the wheel's shaft) but is hidden in the frame.
+From the player's view the hammer and the back of the frame are too bright and too clean.
+
+## What it taught
+
+- **Take away first.** The biggest single gain with the clearest reason came from removing marks.
+- **Check the picture before blaming the gun.** Blender's noise remover smears fine grain into brush strokes. For any picture that will be judged, use `"clean": 0` and more samples.
+- **A cylinder needs flutes.** Without them the copper drum was read as a motor.
+- **One bright chain.** A linkage reads when only its moving parts are bright.
+- **Run the collision check after adding trim.** The first new window frames stood 0.65 mm too tall and struck the steam cylinder as the drum turned.
+
+## Tools
+
+- `Tools/armoury/driver_climb_aaa.py`: surfaces, light and pictures. `--check gauge,turn,shot,open,eject` looks for parts passing through each other.
+- `Tools/armoury/driver_aaa_parts.py`: the new parts, the two texture sheets (117 and 122 pixels per cm at 4K) and the baked edge and corner maps.
+
+## Not done
+
+- Colour, roughness and metal are still computed in Blender. Only the edge, corner and rounded-normal maps are baked, at 2K.
+- Not seen in Unreal's light, nor beside Oakum's hand.
+- The three detail levels, rig, clips and lock insides are still to come.
