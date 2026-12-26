@@ -1,6 +1,6 @@
 """Film the story people in the game, once with the old movement and once with the captured one (Source/Torrid/StoryFilm.inl).
 
-python -B Tools/story_shots.py OUTDIR [old] [new]      (default: both)
+python -B Tools/story_shots.py OUTDIR [old] [new] [snap]      (default: old and new; snap is new without the soft changes)
 Needs the `unreal` claim, a build of this checkout and, for new, the clips from Tools/ImportStoryClips.ps1. Writes OUTDIR/<run>.mp4
 (1280 x 720, 30 pictures a second, under 20 MB), <run>.log and <run>.json with the first picture of each view. Pictures are deleted
 as they are encoded. Each run films about 75 s; one picture is a thirtieth of a second for the people, however long it takes to draw.
@@ -25,7 +25,7 @@ def film(run, out):
                '-RenderOffscreen', '-windowed', '-ResX=1280', '-ResY=720', '-ForceRes', '-unattended', '-AudioMixer',
                '-AudioMixerPlatform=AudioMixerNull', '-NoSplash', '-NoLiveCoding', '-NoP4', '-usefixedtimestep', '-fps=%d' % RATE, '-NoGamepad',
                '-DisablePlugins=XInputDevice,ModelContextProtocol', '-UserDir=' + str(dest), '-Abslog=' + str(log),
-               '-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100'] + (['-LegacyStory'] if run == 'old' else [])
+               '-ExecCmds=r.DynamicRes.OperationMode 0,r.ScreenPercentage 100'] + {'old': ['-LegacyStory'], 'snap': ['-StorySnap']}.get(run, [])
         enc = [str(executable()), '-v', 'error', '-nostdin', '-y', '-framerate', str(RATE), '-f', 'image2pipe', '-vcodec', 'png', '-i', 'pipe:0',
                '-threads', '4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', '-maxrate', '1800k', '-bufsize', '3600k', '-preset', 'fast',
                '-movflags', '+faststart', str(out / (run + '.mp4'))]
@@ -61,7 +61,7 @@ def film(run, out):
                 shutil.copy(log, out / (run + '.log'))
     text = (out / (run + '.log')).read_text(errors='replace')
     done = re.search(r'STORYFILM complete (\d+) pictures human (\d) porter (\d) lost (\d+)', text)
-    if not done or int(done[1]) != n or int(done[2]) != (run == 'new'):
+    if not done or int(done[1]) != n or int(done[2]) != (run != 'old'):
         raise RuntimeError('%s did not finish: %s, %d pictures' % (run, re.findall('STORYFILM fail.*', text) or done, n))
     cuts = [(m[1], int(m[2])) for m in re.finditer(r'STORYFILM cut (\w+) at (\d+)', text)]
     faults = sorted({l.split('] ')[-1][:240] for l in text.splitlines() if re.search('STORY clip|STORY porter|: Error:|Ensure condition failed|Fatal error', l)})
@@ -75,7 +75,7 @@ def film(run, out):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2 or set(sys.argv[2:]) - {'old', 'new'}:
+    if len(sys.argv) < 2 or set(sys.argv[2:]) - {'old', 'new', 'snap'}:
         sys.exit(__doc__)
     folder = Path(sys.argv[1]).resolve()
     folder.mkdir(parents=True, exist_ok=True)

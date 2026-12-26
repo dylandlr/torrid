@@ -20,6 +20,7 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "TideAudio.h"
+#include "StoryAnim.h"
 #include "TidePhysics.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"

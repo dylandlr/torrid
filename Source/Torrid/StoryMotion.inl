@@ -46,7 +46,6 @@
     // The clip she plays. PlayAnimation leaves AnimationData.AnimToPlay as it was, so asking that would start the clip
     // again on every frame and hold her in its first pose.
     const UAnimSequence* PorterPlays=nullptr;
-    double PorterStopped=0.;
     bool LoadPorterClips(const USkeletalMesh* Body)
     {
         static const TCHAR* Names[]={TEXT("Mara_human_walk"),TEXT("Mara_human_pull"),TEXT("Mara_human_carry"),TEXT("Mara_human_wait_pull"),TEXT("Mara_human_wait_carry"),TEXT("Mara_human_stand_a")};
@@ -63,28 +62,57 @@
         C->RefreshBoneTransforms();
         Ice->AttachToComponent(C,FAttachmentTransformRules::KeepWorldTransform,TEXT("chest"));
     }
-    // What she plays: Pace is how fast she moves over the ground, m/s, and 0 when she stands. The clip's own speed follows
-    // it, so her boots stay where she puts them.
-    void PorterMoves(USkeletalMeshComponent* C,double Pace,bool Pulls,bool Carries,double Now)
+    // Between her clips the old pose fades into the new one, and she comes round to a new heading (StoryAnim.h). -StorySnap
+    // changes both at once, for holding one against the other on film.
+    const bool StorySoft=!FParse::Param(FCommandLine::Get(),TEXT("StorySnap"));
+    TWeakObjectPtr<UStoryAnim> PorterAnim;
+    double PorterStep=0.,PorterStepAt=-1.,PorterFaced=0.;    // how far through a stride she was, and when; her heading
+    bool PorterTurns=false;
+    // From here on she plays through StoryAnim. Hang the ice first: that takes the carrying clip's first pose.
+    bool PorterSoftly(USkeletalMeshComponent* C)
     {
-        if(C->GetAnimationMode()!=EAnimationMode::AnimationSingleNode)return;
+        C->SetAnimInstanceClass(UStoryAnim::StaticClass());
+        PorterAnim=Cast<UStoryAnim>(C->GetAnimInstance());
+        PorterStep=0.;PorterStepAt=-1.;PorterTurns=false;PorterPlays=nullptr;
+        if(PorterAnim.IsValid())return true;
+        UE_LOG(LogTemp,Error,TEXT("STORY porter cannot play through StoryAnim: the old movement plays"));
+        C->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        return false;
+    }
+    // Where her clip is, for the film's log.
+    double PorterClipAt(const USkeletalMeshComponent* C)const{return PorterAnim.IsValid()?PorterAnim->Time:C->GetPosition();}
+    // What she plays: Pace is how fast she moves over the ground, m/s, and 0 when she stands. The clip's own speed follows
+    // it, so her boots stay where she puts them. Heading is her schedule's yaw, which changes at once at a corner.
+    void PorterMoves(USkeletalMeshComponent* C,double Pace,bool Pulls,bool Carries,double Heading,double Now)
+    {
+        auto* Anim=PorterAnim.Get();
+        if(!Anim)return;
         const bool Walks=Pace>.01;
-        // A hold of a few frames only pauses her step.
-        if(Walks)PorterStopped=0.;
-        else if(PorterStopped<=0.)PorterStopped=Now;
-        if(!Walks && Now-PorterStopped<.15){C->SetPlayRate(0.f);return;}
         const int Chosen=Walks?(Pulls?StoryPull:Carries?StoryCarry:StoryWalk):(Pulls?StoryWaitPull:Carries?StoryWaitCarry:StoryStand);
         auto* Want=PorterClip[Chosen].Get();
+        const double Stride=Chosen==StoryCarry?1.0916:1.1945;    // metres a clip
+        bool Fresh=false;
         if(PorterPlays!=Want)
         {
+            Fresh=true;
+            const bool Walked=PorterPlays && PorterPlays!=PorterClip[StoryWaitPull].Get() && PorterPlays!=PorterClip[StoryWaitCarry].Get() && PorterPlays!=PorterClip[StoryStand].Get();
+            if(Walked){PorterStep=Anim->Time/FMath::Max(.1,double(PorterPlays->GetPlayLength()));PorterStepAt=Now;}
+            // Her walks are one person's stride with the same foot down at the same share of the clip, so she goes on from
+            // there, also after a hold too short to have put her feet together. At the counter she shows Orso the block
+            // soon after she has come to a stop: the gesture begins at 7 s.
+            const bool Goes=Walks && PorterStepAt>=0. && Now-PorterStepAt<.5;
+            const double At=Goes?PorterStep*Want->GetPlayLength():Chosen==StoryStand?6.4:0.;
+            const bool Lifts=PorterPlays && !Pulls && Carries && (PorterPlays==PorterClip[StoryPull].Get() || PorterPlays==PorterClip[StoryWaitPull].Get());
+            // The ice is in her arms at once when she lets go of the bar, so her hands get there sooner.
+            Anim->Play(Want,At,!StorySoft || !PorterPlays?0.:Lifts?.2:.35);
             PorterPlays=Want;
-            C->PlayAnimation(Want,true);
-            // At the counter she shows Orso the block soon after she has come to a stop: the gesture begins at 7 s.
-            if(Chosen==StoryStand)C->SetPosition(6.4f,false);
-            // Into the new pose at once: otherwise the ice is seen for one picture on arms that still hold the bar.
-            C->TickAnimation(0.f,false);
-            C->RefreshBoneTransforms();
         }
-        const double Stride=Chosen==StoryCarry?1.0916:1.1945;    // metres a clip
-        C->SetPlayRate(Walks?float(Pace*Want->GetPlayLength()/Stride):1.f);
+        // The cart's bar is where her heading is, so with it in her hands she does not lag behind.
+        const double Round=PorterTurns?FMath::FindDeltaAngleDegrees(PorterFaced,Heading):0.;
+        if(StorySoft && !Pulls && FMath::Abs(Round)>1.){Anim->Swing(Round);Fresh=true;}
+        if(Pulls)Anim->Turn=Anim->TurnRate=0.;
+        PorterFaced=Heading;PorterTurns=true;
+        Anim->Rate=Walks?Pace*Want->GetPlayLength()/Stride:1.;
+        // On the same frame: otherwise one picture shows the ice on arms that still hold the bar, or a new heading unturned.
+        if(Fresh){C->TickAnimation(0.f,false);C->RefreshBoneTransforms();}
     }

@@ -29,7 +29,7 @@
             UE_LOG(LogTemp,Display,TEXT("STORYFILM cut %s at %d"),Cut,StoryShots);
         }
         // Where her clip is, so that the log alone shows whether she moves.
-        if(StoryShots%30==0 && Porter.IsValid()){UE_LOG(LogTemp,Display,TEXT("STORYFILM clip at %.3f rate %.2f picture %d"),Porter->GetPosition(),Porter->GetPlayRate(),StoryShots);}
+        if(StoryShots%30==0 && Porter.IsValid()){UE_LOG(LogTemp,Display,TEXT("STORYFILM clip at %.3f rate %.2f picture %d"),PorterClipAt(Porter.Get()),PorterAnim.IsValid()?PorterAnim->Rate:double(Porter->GetPlayRate()),StoryShots);}
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Story%05d.png"),StoryShots++),true,false);
     }
     // A new morning, as the porter's block test makes it, with the player out of her way.
