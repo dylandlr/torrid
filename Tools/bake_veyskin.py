@@ -23,8 +23,8 @@ GRIT={'Render':.1,'RenderWorn':.13,'Stone':.07,'Flags':.1,'Setts':.06}
 # these follow the city's own finishes (bake_sirocco.py), and fal's map only gives the variation.
 ROUGH={'Render':.82,'RenderWorn':.84,'Brick':.84,'Stone':.8,'BareWood':.72,'Copper':.5,'Slate':.62,'Canvas':.86,'Setts':.76,'Flags':.79}
 # Single marks that would count the tiles off along a wall: across, down, half width, half height, and how far away the clean piece lies.
-HEAL={'Render':[(.122,.488,.05,.05,.2,.1),(.265,.44,.045,.04,.2,.12)],
-      'RenderWorn':[(.367,.878,.045,.045,-.12,-.05),(.863,.232,.065,.06,-.02,.32),(.925,.683,.05,.115,-.14,.02),(.707,.408,.035,.035,-.1,.1),(.645,.358,.028,.028,-.1,.1),(.47,.383,.04,.03,-.07,-.12)],
+HEAL={'Render':[(.122,.488,.05,.05,.53,.262),(.265,.44,.045,.04,.355,.32)],
+      'RenderWorn':[(.367,.878,.045,.045,-.12,-.05),(.863,.232,.065,.06,-.033,.428),(.925,.683,.05,.115,-.105,0.),(.707,.408,.035,.035,.093,.192),(.38,.31,.06,.06,-.03,-.19),(.72,.69,.045,.045,.1,0.),(.645,.358,.028,.028,-.1,.1),(.47,.383,.04,.03,-.07,-.12)],
       'Stone':[(.70,.05,.03,.03,.1,.1)]}
 def heal(x,name):
     y,z=np.meshgrid(np.arange(x.shape[0])/x.shape[0],np.arange(x.shape[1])/x.shape[1],indexing='ij')
