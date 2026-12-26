@@ -354,7 +354,9 @@ namespace GunFX
                 double Ahead=Behind?400:350;
                 FVector Spot,Face;
                 if(Owner.IsValid() && Owner->ShotWall(From,From+Way*Ahead,Spot,Face))Ahead=FMath::Max(25.,(Spot-From).Size()*.5);
-                LitAge=0;LitPeak=(Behind?(G?8.:48.):(G?4.5:11.)*(.4+.6*Ahead/350))*LitGain;
+                // Up under an arcade the pale canvas takes the light far more strongly than the walls and turned green (trial20), so it fades as the gun points up.
+                const double Rise=1-.75*FMath::SmoothStep(.1,.5,Way.Z);
+                LitAge=0;LitPeak=(Behind?(G?8.:48.):(G?4.5:11.)*(.4+.6*Ahead/350))*LitGain*Rise;
                 Glow->SetAttenuationRadius(Behind?float(Ahead*1.125):1100.f);Glow->SetLightFalloffExponent(Behind?4.f:2.f);
                 Glow->SetWorldLocation(From+Way*Ahead);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
             }

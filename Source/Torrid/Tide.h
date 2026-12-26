@@ -134,7 +134,7 @@ struct FBellMark
     FVector Push=FVector::ZeroVector,Spin=FVector::ZeroVector;                    // what the last shot gave it, cm/s and radians/s
     double Radius=0;
     float Health=0;
-    bool Up=false,Fell=false;
+    bool Up=false,Fell=false,Rests=false; // Rests: on the roost, life size
 };
 struct FBellRun
 {

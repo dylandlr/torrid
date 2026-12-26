@@ -231,7 +231,7 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
         const FTransform Shell=M.Body->GetComponentTransform();
         const FVector At=Shell.TransformPosition(CicadaHeart);
         C.Was=C.Up && Up?C.At:At;
-        C.At=At;C.Up=Up;
+        C.At=At;C.Up=Up;C.Rests=Rig.Elapsed<0.;
         if(Dt>0)C.Go=(C.At-C.Was)*(1./Dt);
         // Shell and wing roots. The thin wing tips do not stop a shot.
         C.Radius=Shell.GetScale3D().X*144.+1.5;
