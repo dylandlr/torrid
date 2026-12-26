@@ -58,8 +58,9 @@ def wheel():
 
 def drive():
     """Cylinder, crosshead, rod, rocker, pawl: the barrel's leftover steam turns the wheel."""
-    lathe('Cylinder', [(-95.5, 0), (-95.5, 3), (-94.5, 5.2), (-92.6, 6.8), (-91, 7.4), (-90, 7.4), (-89.4, 6.6), (-81.6, 6.6), (-81, 7.4), (-78.4, 7.4), (-77.8, 6.8), (-77.8, 2.0)], 'Brass', at=(0, 11.4, HEAD), n=56, smooth=32)
-    lathe('Exhaust', [(0, 2.8), (3.6, 2.4), (4.4, 3.2), (5.2, 3.3), (5.2, 2.2), (3, 1.8)], 'Copper', at=(-88, 14, HEAD + 5.6), axis=(-.4, .4, 1), n=32, cap=False)
+    lathe('Cylinder', [(-91.4, 0), (-91.4, 6.6), (-91.0, 7.6), (-88.6, 7.6), (-88.2, 6.6), (-81.6, 6.6), (-81, 7.4), (-78.4, 7.4), (-77.8, 6.8), (-77.8, 2.0)], 'Brass', at=(0, 11.4, HEAD), n=56, smooth=32)
+    for k in range(4): t = pi / 4 + k * pi / 2; flush(f'CapScrew{k}', (-91.3, 11.4 + 4.9 * cos(t), HEAD + 4.9 * sin(t)), (-1, 0, 0), 1.0, turn=.4 + k)
+    lathe('Exhaust', [(0, 2.8), (3.6, 2.4), (4.4, 3.2), (5.2, 3.3), (5.2, 2.2), (3, 1.8)], 'Copper', at=(-84.5, 14, HEAD + 5.6), axis=(-.4, .4, 1), n=32, cap=False)
     for z in (HEAD + 5.7, HEAD - 5.7): plate(f'Slide{z}', [(-79, z - 1.1), (-50.6, z - 1.1), (-50.6, z + 1.1), (-79, z + 1.1)], 2.8, 'Nickel', at=(0, 11.4, 0), bevel=.4)
     plate('SlideFoot', [(-53.0, HEAD - 7), (-50.4, HEAD - 7), (-50.4, HEAD + 7), (-53.0, HEAD + 7)], 2.8, 'Brass', at=(0, 11.4, 0), bevel=.4)
     was = made(); h = crosshead(0); plate('Crosshead', [(h.x - 4.6, HEAD - 4.3), (h.x + 4.6, HEAD - 4.3), (h.x + 4.6, HEAD + 4.3), (h.x - 4.6, HEAD + 4.3)], 4.2, 'Brass', at=(0, 11.4, 0), bevel=.6)
@@ -79,7 +80,7 @@ def flush(name, p, axis, r=2.5, turn=.5):
     plate(name + 'Slot', [(-r * .97, -.36), (r * .97, -.36), (r * .97, .36), (-r * .97, .36)], .3, 'Ink', at=V(p) + a * .3, u=u * cos(turn) + w * sin(turn), v=w * cos(turn) - u * sin(turn))
 
 
-def strap(name, pts, mat, wide=8.4, thin=1.5, root=2.6):
+def strap(name, pts, mat, wide=9.6, thin=1.8, root=3.8):
     """A flat strap bent on edge, thicker where it grows out of the frame."""
     P = np.array(smoothline(pts, 9), float); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; s = np.linspace(0, 1, len(P)); h = (thin + root * np.maximum(0, 1 - np.minimum(s, 1 - s) / .2) ** 2)[:, None]
     plate(name, [tuple(q) for q in np.r_[P + n * h, (P - n * h)[::-1]]], wide, mat, bevel=.6, seg=3, smooth=45)
@@ -113,7 +114,7 @@ def frame():
     w = f.modifiers.new('Even', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 100; bpy.context.view_layer.objects.active = f; bpy.ops.object.modifier_apply(modifier='Even')      # large faces keep their own normal, so the light runs straight across them
     for y in (1, -1): lathe(f'WindowRim{y}', [(6.5, R + 3), (8.4, R + 3), (8.9, R + 3.5), (8.9, R + 5.6), (8.4, R + 6.2), (6.5, R + 6.2)], 'Iron', at=HUB, axis=(0, y, 0), n=160, cap=False, smooth=35)       # the wheel's window is the thickest part of the forging
     octo = lambda q, t: cos(pi / 8) / cos(((t + pi / 8) % (pi / 4)) - pi / 8) if q > 15 else 1
-    lathe('Root', [(13.6, 9.2), (13.6, 11), (15, 11.6), (15.01, 13.8), (30, 13.8), (45.4, 12.1), (46.2, 11.6), (46.2, 9.2)], 'Iron', n=96, cap=False, flute=octo, smooth=24)
+    lathe('Root', [(13.6, 9.2), (13.6, 10.6), (15, 11.0), (15.01, 12.4), (17.4, 14.2), (31, 14.2), (45.2, 12.3), (46.2, 11.7), (46.2, 9.2)], 'Iron', n=96, cap=False, flute=octo, smooth=24)          # one octagon from the wheel's window to the barrel, whose flats it shares
     lathe('LoadingMouth', [(R + 3.4, 6.2), (R + 3.4, 6.7), (R + 11, 6.7), (R + 11, 9.4), (R + 12.6, 9.4), (R + 13.2, 8.8), (R + 13.2, 8.2), (R + 9.6, 6.2)], 'Brass', at=HUB, axis=d, n=64, cap=False, smooth=35)
     # The barrel screws into the root: octagon, flat rib on top, and the vent's housing below, where a service revolver keeps its ejector rod
     octbarrel(46.6, 139, 11.0, 9.9, 'BarrelSteel'); plate('Rib', [(47, 9), (137, 8.4), (137, 11.6), (135.6, 12.2), (49, 12.8), (47, 12.8)], 6.4, 'BarrelSteel', bevel=.5); lathe('Muzzle', [(131.6, 9), (131.6, 10.6), (132.2, 11.2), (138.4, 11.2), (139.6, 10.2), (139.6, 6.4), (131.6, 6.4)], 'Brass', n=80, cap=False, smooth=30)
@@ -134,7 +135,7 @@ def frame():
     for k, (x, z) in enumerate(((-66, 11.4), (-80.5, 12.0 + 1.0 * 0), (-66, -3))): flush(f'SaddleScrew{k}', (x, 9.0, z - .4), (0, 1, 0), 1.6, turn=.2 + k)
     was = made(); gauge(DIAL, FACE, .84, 0); of('needle', {o for o in made() if o != 'Needle'}); bar('GaugeStem', tuple(DIAL), tuple(DIAL - FACE.normalized() * 9), 4.6, 'Brass')
     flush('LockPin', (-49, 8.0, -46), (0, 1, 0), 2.6, turn=.9); flush('TangScrew', (-74, 7.95, -13), (0, 1, 0), 2.4, turn=.2)
-    strap('Guard', [(-19, -43), (-20.5, -54), (-26, -67.5), (-39, -75), (-53, -72.5), (-61, -63.5), (-66, -53)], 'Iron')
+    strap('Guard', [(-19, -43), (-20.5, -54), (-26, -68.8), (-39, -76.8), (-53, -74), (-61.4, -64.5), (-66, -53)], 'Iron')
     K.GRIPS['palm'] = ([(-61.5, -49), (-69, -62), (-77, -77), (-82.5, -92), (-87, -108)], [(-79, -17), (-93, -28), (-104, -47), (-110.5, -68), (-118, -89), (-128, -108)], [8.2, 9.6, 14.2, 15.6, 14.2, 15.2])          # flush with the frame where they meet, full in the palm
     grip('palm', strap='Iron')
     cut(bpy.data.objects['GripBone'], [rod((-64, 0, -17), (0, 1, 0), 38, -20, 20, 160)], .4, 2, 60)          # the bone meets the frame along one arc, as a Webley's does

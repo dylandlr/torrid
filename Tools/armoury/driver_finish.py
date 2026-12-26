@@ -10,7 +10,7 @@ import surfaces, sevenpenny_bold as B
 from surfaces import ramp, noise, mix, edges, bump, g
 
 HUB = (-23.0, 0.0)
-WEEPS = [(80, 5, -13), (31, 8, -40), (31, 8, -15), (-64, 9, -4), (-79, 9, -5), (-86.5, 15, 9), (3, 8, 33)]      # joints that leak: x, y, z in mm
+WEEPS = [(80, 5, -13), (31, 8, -40), (31, 8, -15), (-64, 9, -4), (-79, 9, -5), (-82.5, 15, 9), (3, 8, 33)]      # joints that leak: x, y, z in mm
 PLATE = (-100, 128, -62, 36)                                                                                         # x0, x1, z0, z1 of the engraving, mm
 
 
@@ -28,7 +28,7 @@ def engraving(px=26):
         line([at(a, long * .16) for a in np.linspace(-spread, spread, 9)], .2); line([at(a, long * .11) for a in np.linspace(-spread, spread, 9)], .2)
     # barrel: one flat only, a frame of double lines with the same fan at each end
     for e, w in ((3.5, .22), (2.95, .13)): line([(50, e), (128, e - .2), (128, .2 - e), (50, -e), (50, e)], w)
-    fan(51, 0, 0, 20, 21, 3, .5); fan(127, 0, 180, 20, 21, 3, .5)
+    fan(57, 0, 0, 20, 19, 3, .55); fan(121, 0, 180, 20, 19, 3, .55)
     # frame, left side: a panel whose border follows the window and the bone, and the fan inside it
     arc_ = lambda c, r, a, b: [(c[0] + r * cos(radians(t)), c[1] + r * sin(radians(t))) for t in np.linspace(a, b, 40)]
     p = arc_(HUB, 42.4, 207, 236) + arc_((-64, -17), 35.0, 270, 218) + [(-84, -23)]; line(p + p[:2], .24); c = np.mean(p, 0); line([tuple(c + (np.array(q) - c) * .95) for q in p + p[:2]], .13); fan(-69.5, -47.6, 97, 38, 19.5, 3)

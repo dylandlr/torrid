@@ -43,7 +43,7 @@ dyl, 26 Dec: "try to combine the driver design with a real revolver design as a 
 - **Taken from them:** one forged frame with a flat top strap, notch and blade on that strap, an octagon barrel screwed into a shouldered root, a tube under the barrel, a side plate held by slotted screws, a flat strap guard, a hump above the hand, bone that meets the frame on one arc.
 - **Different because of the rule:** the window is round and the frame is taller, because a wheel stands in it. The front of the frame slopes so that the loading port sits square to the spoke it feeds.
 - **Price:** both sights stand on the strap, 50 mm apart, as on a snub-nosed gun. The bore runs through the middle of the wheel, so a sight on the muzzle would need a mast 45 mm tall. That mast was the least believable part of the first model.
-- **Blind judges**, fresh eyes each time: 5.5 of 10, then 6. Both said the frame was a flat plate of one thickness and the barrel joint four unrelated pieces. Since then the forging is thickest at the wheel and rounds off towards the back and the strap, and one octagon lug carries the barrel. Not judged again yet. Refused: a front sight at the muzzle, for the reason above.
+- **Blind judges**, fresh eyes each time: 5.5 of 10, then 6, then 6. Fixed from their lists: the forging is thickest at the wheel and rounds off towards the back and the strap; one octagon lug carries the barrel; the drive cylinder has a flat screwed cap and stays inside the frame's outline, clear of the thumb; the guard is a thicker strap with a proper root; screws are flush and slotted; the engraving sits in bordered panels. The final shape has not been judged. Refused: a front sight at the muzzle, for the reason above.
 
 ## Safe to hold
 At rest two loaded spokes point roughly back at the shooter, 26° above and below straight back (the first pictures were described to dyl as having one; it is two), and spokes pass through straight back while the wheel steps. This is the fault that sank the Porter rifle. Here the solid iron frame closes the whole way round the wheel, with openings only at the barrel and the loading port, and a chamber behind it has its steam port shut, so it sits near 120 °C and 2 bar; even a weak shot needs ten times that.
@@ -51,7 +51,7 @@ At rest two loaded spokes point roughly back at the shooter, 26° above and belo
 ## Checked and not checked
 - `driver.py --check` moves every working part through the turn, the piston's return, the trigger pull and the loading, against everything near it: **no part passes through another** (26 Dec, again after the rebuild below). It caught four faults that the still pictures hid: a trigger that swung forward, a ratchet cut backward, a crosshead hitting its guide and a rim rubbing the slides.
 - The sights line up over the wheel in the player's view.
-- 207 parts, 86,000 triangles, moving parts on named bones.
+- 219 parts, 88,000 triangles, moving parts on named bones.
 - Not checked: Oakum's real hand on the grip, the game's lighting, the light and heavy trigger in play. The film shows no hands.
 
 `driver_film.py` renders the cycle: two shots at real speed, one 40 times slower, then three charges loaded.
