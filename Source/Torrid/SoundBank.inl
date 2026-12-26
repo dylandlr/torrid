@@ -58,6 +58,9 @@ FString UTideAudio::NextTake(const FString& Name, int32 Takes)
 bool UTideAudio::Shot(const FString& Name, const FVector* At, USceneComponent* Parent, float Level, float Spread)
 {
     if (!HasBank(Name)) return false;
+#if !UE_BUILD_SHIPPING
+    if (Testing()) return true;
+#endif
     const auto& Entry = *TideBank::Find(Name);
     if (Entry.Loop) return false;
     if (bMasterMuted || bEnding || (Parent && (!IsValid(Parent) || !Parent->IsRegistered()))) return true;
@@ -86,8 +89,14 @@ bool UTideAudio::Shot(const FString& Name, const FVector* At, USceneComponent* P
     FVector Ear = FVector::ZeroVector, Ahead, Right;
     if (const APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr) Player->GetAudioListenerPosition(Ear, Ahead, Right);
     const FVector Spot = Parent ? Parent->GetComponentLocation() : At ? *At : Ear;
-    UE_LOG(LogTemp, Display, TEXT("TORRID BANK play %s volume=%.3f pitch=%.3f metres=%.1f voice=%d busy=%d"),
-        *Take, Volume, Pitch, FVector::Dist(Spot, Ear) / 100., Voice != nullptr, Busy);
+    FString Went;
+    if (Voice && Travels.Num() && Travels.Last().Voice.Get() == Voice)
+    {
+        const FTravel& T = Travels.Last();
+        Went = FString::Printf(TEXT(" way=%.1f clear=%d gain=%.2f cutoff=%.0f"), T.Metres, T.bClear, T.Gain, T.Cutoff);
+    }
+    UE_LOG(LogTemp, Display, TEXT("TORRID BANK play %s volume=%.3f pitch=%.3f metres=%.1f voice=%d busy=%d%s"),
+        *Take, Volume, Pitch, FVector::Dist(Spot, Ear) / 100., Voice != nullptr, Busy, *Went);
     if (!Voice) return true;
     Voice->ComponentTags.Add(TideBank::ShotTag);
     Voice->StopDelayed(Wave->Duration / Pitch + .08f);
@@ -113,6 +122,9 @@ bool UTideAudio::Footfall(const FString& Surface, bool Running)
 // The place's own air. A new place fades in under the old one. An empty name fades the city out.
 void UTideAudio::Bed(const FString& Name, const FString& Under)
 {
+#if !UE_BUILD_SHIPPING
+    if (Testing()) return;
+#endif
     const FString* Wanted[] = {&Name, &Under};
     for (int32 I = 0; I < 2; ++I)
     {
@@ -138,6 +150,7 @@ void UTideAudio::Bed(const FString& Name, const FString& Under)
 void UTideAudio::TendBank()
 {
     if (!NewSounds()) return;
+    TendTravel();
     FadingBeds.RemoveAllSwap([](const TWeakObjectPtr<UAudioComponent>& Item) { return !Item.IsValid(); });
     const double Now = FPlatformTime::Seconds();
     const float Wanted = bMasterMuted || bEnding ? 0.f : Speech.IsValid() || bConversationPage ? .3f : bDialogueQuiet ? .45f : bTrial ? .35f :

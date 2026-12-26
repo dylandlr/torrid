@@ -592,6 +592,9 @@ void UTideAudio::SetTrial(bool Active)
 // With the new sounds the music gives way by 8 dB. Without them it is as it was.
 float UTideAudio::ScoreRoom()
 {
+#if !UE_BUILD_SHIPPING
+    if (Testing()) return 0.f;
+#endif
     return NewSounds() ? .4f : 1.f;
 }
 
@@ -668,6 +671,7 @@ void UTideAudio::SetLocation(int32 InLocation)
         Rooms[Area] = Effect;
     }
     UGameplayStatics::ActivateReverbEffect(this, Rooms[Area], TidePcm::RoomTag, 0.f, Room.Wet, .65f);
+    EchoNow.Decay = -1.; // the street's own echo has to be set again
     InterruptSpeech();
     TidePcm::FadeGroup(Cues, TidePcm::ListenTag, .21f);
     if (Orchestra)
@@ -755,18 +759,14 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         A.FalloffDistance = Range.Outer - Range.Inner;
         A.DistanceAlgorithm = EAttenuationDistanceModel::Custom;
         auto* Curve = A.CustomAttenuationCurve.GetRichCurve();
-        Curve->AddKey(0.f, 1.f);
-        Curve->AddKey(.25f, .65f);
-        Curve->AddKey(.55f, .32f);
-        Curve->AddKey(.85f, .09f);
-        Curve->AddKey(1.f, 0.f);
+        for (const auto& Key : SoundPath::Fades) Curve->AddKey(float(Key[0]), float(Key[1]));
         A.bAttenuateWithLPF = true;
         A.bEnableLogFrequencyScaling = true;
         A.LPFRadiusMin = Range.Inner;
         A.LPFRadiusMax = Range.Outer;
         A.LPFFrequencyAtMin = 20000.f;
         A.LPFFrequencyAtMax = Range.Cutoff;
-        // The street is always in the way of a sound two streets off, and its recording already has that in it.
+        // The city's houses have no collision, so this only works where there is some. SoundPaths.inl does the city's walls.
         A.bEnableOcclusion = Space != ESpace::Far;
         A.OcclusionTraceChannel = ECC_Visibility;
         A.bUseComplexCollisionForOcclusion = false;
@@ -791,6 +791,47 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         }
     }
     Wave->AttenuationSettings = Profile;
+#if !UE_BUILD_SHIPPING
+    if (Testing() && !bTestVoice) return nullptr;
+#endif
+    if (PathsOn() && Space != ESpace::Gun && Bone.IsNone())
+    {
+        FTravel T;
+        T.Parent = Parent; T.bAttached = Parent != nullptr; T.At = Position;
+        T.Inner = Ranges[Index].Inner; T.Outer = Ranges[Index].Outer;
+        T.bFar = Space == ESpace::Far;
+        T.Pitch = T.PitchSet = Pitch;
+        const FVector Ear = EarNow();
+        Follow(T, Ear, 0., true);
+        // Sound takes 29 ms for ten metres. A loop has always been on its way already.
+        const double Late = T.bFar || Wave->bLooping ? 0. : FMath::Min(T.Metres / SoundPath::SpeedOfSound, .25);
+        const int32 Wait = FMath::RoundToInt32(Late * TidePcm::Rate) * Wave->NumChannels * int32(sizeof(int16));
+        if (Wait > 0)
+        {
+            Wave->SetNumFrames(FMath::RoundToInt32((Wave->Duration + Late) * TidePcm::Rate));
+            Wave->Duration += float(Late);
+            const auto Feed = Wave->OnSoundWaveProceduralUnderflow;
+            Wave->OnSoundWaveProceduralUnderflow.BindLambda([Feed, Left = Wait](USoundWaveProcedural* Stream, int32 Samples) mutable
+            {
+                if (Left > 0)
+                {
+                    TArray<uint8> Silence;
+                    Silence.SetNumZeroed(Left);
+                    Stream->QueueAudio(Silence.GetData(), Left);
+                    Left = 0;
+                }
+                Feed.ExecuteIfBound(Stream, Samples);
+            });
+        }
+        const FVector Heard = T.bClear ? T.Source : Ear + T.Way * T.Heard * 100.;
+        UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Wave, Heard, FRotator::ZeroRotator, Level, Pitch, 0.f, Profile);
+        if (!Voice) return nullptr;
+        Voice->SetLowPassFilterEnabled(T.CutoffNow < 19000.);
+        Voice->SetLowPassFilterFrequency(float(T.CutoffNow));
+        T.Voice = Voice;
+        Travels.Add(T);
+        return Voice;
+    }
     if (Parent)
         return UGameplayStatics::SpawnSoundAttached(Wave, Parent, Bone, Position,
             EAttachLocation::KeepRelativeOffset, true, Level, Pitch, 0.f, Profile);
@@ -847,6 +888,9 @@ void UTideAudio::PlayCue(const FString& Name, const FVector* Position, USceneCom
     {
         return;
     }
+#if !UE_BUILD_SHIPPING
+    if (Testing()) return;
+#endif
 
     const bool bSpeech = Name.StartsWith(TEXT("VO_"));
     const bool bStep = Name == TEXT("Step");
@@ -1337,6 +1381,7 @@ bool UTideAudio::MeasureSpatial(int32 Phase, const FVector& Listener, const FVec
 #endif
 
 #include "SoundBank.inl"
+#include "SoundPaths.inl"
 
 void UTideAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {

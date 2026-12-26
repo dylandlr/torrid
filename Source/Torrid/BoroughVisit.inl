@@ -591,6 +591,8 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
             R.Here+=Rest.GetClampedToMaxSize(5.96*FMath::Min(double(Dt),.1));
             R.Look=HomeLook;
         }
+        static const bool Sounded=FParse::Param(FCommandLine::Get(),TEXT("SoundWalk"));
+        if(Sounded && !GPlaySpeedReturn){R.TakeSoundWalk();GPlaySpeedSteps.Reset();}
         constexpr double Beat=1./120.;
         for(const FVector& Keys:GPlaySpeedSteps)
         {

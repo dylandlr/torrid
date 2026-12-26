@@ -1209,7 +1209,9 @@ struct FRun
         if(!Instant && (Last-Here).SizeSquared()<16)return;
         if(Instant || (Here-Shift).Size()>126.)
         {
+            const V Old=Shift;
             Shift=V(FMath::RoundToDouble(Here.X/100)*100,FMath::RoundToDouble(Here.Y/100)*100);
+            if(Pawn && Pawn->Sound)Pawn->Sound->Rebase(Z((Old-Shift)*100.,0));
             for(auto& Pair:Blocks)Pair.Value.Mesh->SetRelativeLocation(Anchor+Z((Pair.Value.Site-Shift)*100.,0));
         }
         // A block is responsible for its own near surfaces and distant skyline.

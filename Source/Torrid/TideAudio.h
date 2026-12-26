@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "SoundPath.h"
 #include "TideAudio.generated.h"
 
 class UAudioComponent;
@@ -58,6 +59,16 @@ public:
     bool Footfall(const FString& Surface, bool Running);
     void Bed(const FString& Name, const FString& Under = FString());
     void TendBank();
+    // How sound travels in the city (SoundPaths.inl). The houses round the player, in metres of the world, and the kind of place.
+    enum class EPlace : uint8 { Street, Room, Tunnel, Market };
+    void Walls(std::vector<SoundPath::FHouse>&& Near, EPlace Place);
+    // The city was moved under the player's feet to keep its numbers small. Every sound in the air moves with it.
+    void Rebase(const FVector& Move);
+#if !UE_BUILD_SHIPPING
+    // The measured walk (SoundWalk.inl) silences everything but its own test sounds.
+    static bool Testing();
+    UAudioComponent* TestSound(const TCHAR* Kind, USceneComponent* Source, bool bPaths, float Level);
+#endif
 
 protected:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -110,6 +121,31 @@ private:
     TArray<TWeakObjectPtr<UAudioComponent>> FadingBeds;
     FString BedName[2];
     float BedGain = 1.f;
+    struct FTravel
+    {
+        TWeakObjectPtr<UAudioComponent> Voice;
+        TWeakObjectPtr<USceneComponent> Parent;
+        FVector At = FVector::ZeroVector;      // on Parent, or in the world
+        FVector Source = FVector::ZeroVector, Ear = FVector::ZeroVector, Corner = FVector::ZeroVector;
+        FVector Way = FVector::ForwardVector;  // the direction it is heard from, eased
+        double Inner = 0., Outer = 0.;         // cm
+        double Rest = 0., Metres = 0., Heard = 0., Straight = 0.; // metres: beyond the corner, the whole way, as loud as at, straight
+        double Gain = 1., GainNow = 1., Cutoff = 20000., CutoffNow = 20000., Closing = 0., Due = 0.;
+        float Pitch = 1.f, PitchSet = 1.f;
+        bool bAttached = false, bClear = true, bFar = false;
+        double Eased = 1.;                     // 1 when it plays from exactly where it is
+    };
+    TArray<FTravel> Travels;
+    std::vector<SoundPath::FHouse> Houses;
+    double WallsSeen = -10.;
+    SoundPath::FEcho EchoNow = {-1., 0., 0.};
+    int32 EchoTurn = 0;
+    bool bPathsOff = false, bTestVoice = false;
+    UPROPERTY(Transient) TArray<TObjectPtr<UReverbEffect>> Echoes;
+    bool PathsOn() const;
+    FVector EarNow() const;
+    void Follow(FTravel& T, const FVector& Ear, double Dt, bool bFirst);
+    void TendTravel();
     double BedDuckUntil = 0.0, BedReady = 0.0;
     int32 Strides = 0;
     int32 Area = 0;

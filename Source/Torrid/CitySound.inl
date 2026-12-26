@@ -28,6 +28,25 @@
         }
         return false;
     }
+    // The houses a sound near the player could have to go round, in metres of the world. None indoors or under the street.
+    std::vector<SoundPath::FHouse> HousesNear()const
+    {
+        std::vector<SoundPath::FHouse> Out;
+        if(Floor>=0 || Under())return Out;
+        const V Move=V(Anchor)*.01-Shift;
+        for(const auto& Pair:Blocks)
+        {
+            if((Pair.Value.Site-Here).Size()>190.)continue;
+            for(const FLot& L:Pair.Value.Lots)
+            {
+                const V Mid=L.Front+Left(L.X)*(L.Depth*.5);
+                if((Mid-Here).Size()>90.)continue;
+                const V At=Mid+Move;
+                Out.push_back({At.X,At.Y,L.X.X,L.X.Y,L.Width*.5,L.Depth*.5,Anchor.Z*.01+Height(L.Front)+L.Floors*3.6});
+            }
+        }
+        return Out;
+    }
     FString Underfoot()const
     {
         if(Under())return TEXT("FT_CobbleWet");
@@ -67,6 +86,8 @@
     {
         auto* Audio=Pawn->Sound.Get();
         if(!UTideAudio::NewSounds() || !Audio)return;
+        if(FPlatformTime::Seconds()>=PlaceDue)Audio->Walls(HousesNear(),Under()?UTideAudio::EPlace::Tunnel:Floor>=0?UTideAudio::EPlace::Room:
+            MarketRoom?UTideAudio::EPlace::Market:UTideAudio::EPlace::Street);
         Audio->TendBank();
         if(MapOpen!=ChartOpen)
         {
