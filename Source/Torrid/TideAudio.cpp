@@ -1114,7 +1114,9 @@ void UTideAudio::WinderCue(const FString& Name, USceneComponent* Parent, const F
 void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact, bool Clockwork)
 {
     static_assert(StreetCount == UE_ARRAY_COUNT(TidePcm::Residents));
-    const float Reach = AtWork ? 9.f : 8.f;
+    // The bank's Dryhand shoe is iron on stone and carries across the street. The measured tape lost it at 6.5 m.
+    const bool Iron = Clockwork && !AtWork && HasBank(TEXT("DH_Step"));
+    const float Reach = AtWork ? 9.f : Iron ? 16.f : 8.f;
     if (bMasterMuted || Area != 4 || bTrial || bEnding || bDialogueQuiet || Speech.IsValid() ||
         Resident < 0 || Resident >= int32(UE_ARRAY_COUNT(TidePcm::Residents)) ||
         !(Meters >= 0.f && Meters < Reach) || Contact.ContainsNaN())
@@ -1146,11 +1148,18 @@ void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meter
     {
         return;
     }
+    // A crowd down the street never takes the voices of what is close.
+    if (Iron && Meters > 8.f)
+    {
+        int32 Shots = 0;
+        for (const auto& Item : Cues) if (Item.IsValid() && Item->ComponentHasTag(TideBank::ShotTag)) ++Shots;
+        if (Shots >= 8) return;
+    }
 
     // A Dryhand's padded iron shoe, with the hip gear in it. Its own voice, so it is never taken for a person.
     if (Clockwork && !AtWork && Shot(TEXT("DH_Step"), &Contact))
     {
-        if (FMath::RandRange(0, 2) == 0) Shot(TEXT("DH_Joint"), &Contact, nullptr, .7f);
+        if (Meters < 8.f && FMath::RandRange(0, 2) == 0) Shot(TEXT("DH_Joint"), &Contact, nullptr, .7f);
         return;
     }
     const auto& Profile = TidePcm::Residents[Resident];

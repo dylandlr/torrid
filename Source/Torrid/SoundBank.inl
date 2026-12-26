@@ -81,7 +81,7 @@ bool UTideAudio::Shot(const FString& Name, const FVector* At, USceneComponent* P
     if (!Wave) return false;
     const float Pitch = FMath::FRandRange(1.f - Spread, 1.f + Spread);
     const float Volume = Entry.Level * Level * FMath::FRandRange(.9f, 1.f) * (Talk ? .5f : 1.f);
-    const ESpace Space = Entry.Rank == TideBank::ERank::City ? ESpace::Far : Entry.Rank == TideBank::ERank::Body ? ESpace::Step :
+    const ESpace Space = Entry.Rank == TideBank::ERank::City ? ESpace::Far : Name == TEXT("DH_Step") ? ESpace::Machine : Entry.Rank == TideBank::ERank::Body ? ESpace::Step :
         Entry.Rank == TideBank::ERank::Fight ? ESpace::Battle : ESpace::Machine;
     UAudioComponent* Voice = InWorld ? Emit(Wave, Space, At ? *At : FVector::ZeroVector, Parent, Volume, Pitch)
                                      : UGameplayStatics::SpawnSound2D(this, Wave, Volume, Pitch);

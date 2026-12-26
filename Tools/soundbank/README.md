@@ -33,7 +33,29 @@ The tape was compared with the WAVs by matching waveforms, with the old tape as 
 
 ## What the second tape showed (26 December, 0bd851a)
 
-Each `TORRID BANK play` line was looked up in the tape at its own time, take and pitch, with the old tape as the control. All 60 of the player's steps, all 84 cloth and gear sounds and all 5 far sounds that began on the tape are in it. The city's air sits 2 to 6 dB under the whole mix, instead of 11 or more. The tape is about 4 dB quieter than the old game, because the music gives way. Passing the mouth of a side street changed the air for under a second, so a new air now has to hold for two seconds. The streets had people again, so the Dryhands' steps are still untested.
+Each `TORRID BANK play` line was looked up in the tape at its own time, take and pitch, with the old tape as the control. All 60 of the player's steps, all 84 cloth and gear sounds and all 5 far sounds that began on the tape are in it. The city's air sits 2 to 6 dB under the whole mix, instead of 11 or more. The tape is about 4 dB quieter than the old game, because the music gives way. Passing the mouth of a side street changed the air for under a second, so a new air now has to hold for two seconds. The streets had people again, so the Dryhands' steps had to wait for the third.
+
+## What the third run showed (26 December, 03a2202)
+
+**Speakers** (the clean repeat): 21 of 21 checks pass.
+
+| | wanted | speakers | headphones |
+|---|---|---|---|
+| Source to the side | one side louder | 60 dB | **1.8 dB, only above 6 kHz: too little** |
+| Far ear later | .66 ms, a real head | - | **1.00 ms: too much** |
+| 8, 12, 20 m against 4 m | -2.6, -5.6, -14.6 dB | -3.2, -6.4, -16.1 | the same |
+| Round a corner | -9.6 dB, treble more | -6.6, treble -12.0 | -9.6, treble -15.0 |
+| Behind a house | -20.2 dB, treble more | -18.0, treble -29.4 | -20.4, treble -32.3 |
+| Heard from the corner | yes | yes | by time only, not by level |
+| Passing at 15 m/s, 1000 Hz | 1046 and 958 at most | 1044 and 960 | 1044 and 963 |
+| Click from 20 m | 58 ms late | 58 | 58 |
+| Echo, narrow against wide place | stronger | 6.4 dB | 6.3 dB |
+
+So on headphones a direction was only a delay. The engine's head is 34 cm wide, and its level difference follows a curve that is empty until somebody fills it. Both are set now (`Headphones`, `EarSet` in `SoundPaths.inl`). The strength, .5, is a guess until the next headphone walk: its stops ear25 to ear100 measure four strengths.
+
+**City tape:** of the Dryhands' steps, 34 of 37 within 6.5 m were found at their own time, take and pitch, and 3 of 24 beyond: a step faded out at 8 m, and a Dryhand across the street was silent. They carry to 16 m now. Their joints (18 played, 1 found) are quieter than the city round them. All 5 far sounds were found.
+
+Nobody has listened to these tapes yet, and the detection has not been tried with real headphones.
 
 ## Recording the game's own mix
 
@@ -52,6 +74,6 @@ Unreal's part: panning between the speakers, the fade with distance, the loss of
 
 Not done: sound through walls and open doors, echoes from one particular wall, wind. Indoors there is only distance and delay. Far city sounds keep only their direction, because they were recorded far off. The guns' own sounds are not touched. 
 
-**Headphones and speakers.** The game asks Windows every three seconds what it plays through (`SoundOut.cpp`). On headphones or a headset each new sound also reaches the far ear a little later, with Unreal's own "Simple ITD" plugin. On anything else it is panned, which suits both. What is behind the player is duller than what is in front, on both. Windows can't always tell: headphones in a speaker jack often count as speakers, and a stream to another computer (Sunshine, Steam) shows only a stand-in device. Then the game pans, and the Audio row in the preferences offers On (finds out by itself), Headphones, Speakers and Off. `-SoundOut=Headphones` or `-SoundOut=Speakers` settles it for a test. The guns stay panned, as approved. Loops already playing keep their mode until they start again.
+**Headphones and speakers.** The game asks Windows every three seconds what it plays through (`SoundOut.cpp`). On headphones or a headset each new sound reaches the far ear a little later and quieter, with Unreal's own "Simple ITD" plugin, a head of real width and a level curve. On anything else it is panned, which suits both. What is behind the player is duller than what is in front, on both. Windows can't always tell: headphones in a speaker jack often count as speakers, and a stream to another computer (Sunshine, Steam) shows only a stand-in device. Then the game pans, and the Audio row in the preferences offers On (finds out by itself), Headphones, Speakers and Off. `-SoundOut=Headphones` or `-SoundOut=Speakers` settles it for a test. The guns stay panned, as approved. Loops already playing keep their mode until they start again.
 
 Test it: `python -B Tools/OakumMotion/PlaySpeed.py --runs now+soundwalk+speakers,now+soundwalk+headphones`, then `python Tools/soundbank/walk.py CityTape.wav Torrid.log`. The player is taken past a test noise, turned round, walked away and put behind a corner and a house, with the physics on and off.
