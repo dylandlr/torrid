@@ -51,9 +51,18 @@ there = os.path.realpath(os.path.join(root, 'Plugins', 'StoryMotion', 'Content')
 need(os.path.normcase(there).startswith(os.path.normcase(root) + os.sep), 'the target folder is a link out of this checkout: ' + there)
 
 
+def present(path):
+    """The asset if it is there. The file on disk decides: a commandlet's asset registry may not have looked at the plugin yet."""
+    if not eal.does_asset_exist(path) and not os.path.exists(os.path.join(there, path.rsplit('/', 1)[1] + '.uasset')):
+        return None
+    asset = unreal.load_asset(path)
+    need(asset is not None, path + ' is there but cannot be loaded')
+    return asset
+
+
 def clip(name, sha, like, frames):
     target = DEST + '/' + name
-    before = unreal.load_asset(target) if eal.does_asset_exist(target) else None
+    before = present(target)
     if before and (name not in AGAIN or eal.get_metadata_tag(before, MARK) == sha):
         unreal.log('STORYCLIPS kept ' + name)
         return
@@ -111,7 +120,7 @@ def free(weights):
 
 
 def hands():
-    if eal.does_asset_exist(HANDS):
+    if present(HANDS):
         unreal.log('STORYCLIPS kept SK_EX_Mara_Hands')
         return
     need(hasattr(unreal, 'SkinWeightModifier'), 'this editor has no SkinWeightModifier (plugin MeshModelingToolset)')
@@ -145,6 +154,7 @@ def hands():
     unreal.log('STORYCLIPS SK_EX_Mara_Hands %d of %d points freed, %d levels of detail' % (changed, points, lods))
 
 
+unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([DEST], True)
 need(eal.does_directory_exist(DEST), 'the plugin StoryMotion is not mounted')
 for name, (sha, like, frames) in CLIPS.items():
     clip(name, sha, like, frames)
