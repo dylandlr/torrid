@@ -111,6 +111,8 @@ for sd,sg in(('L',1),('R',-1)):
     def cheek(q,a,gg,m):
         ro=RIN+(ckend-RIN)*q; lo,hi=np.interp(ro,RG,ARM+dg(hair)),np.interp(ro,RG,LOW); ph=lo+(hi-lo)*a; pc=(lo+hi)/2; X=rest_at(q,a,4); r1=np.maximum(np.hypot(X[...,0],X[...,1]),.35); fold=lambda X: (lambda p: np.where(p<-60,p+360,p))(np.degrees(np.arctan2(X[...,1],-X[...,0]))); p1=fold(X); p1c=fold(rest_at(q,.5+0*a,4)); cu=smooth((gg-.45)/.55); nw=smooth(m*1.5)
         return ro+(r1-ro)*smooth(m*1.1), pc+(END-c4)*m+((p1c-END)-(pc-c4))*cu+(ph-pc)*(1-nw)+(p1-p1c)*nw
+    VK=4 if K=='oakum' else 3; V1=1.3 if K=='oakum' else 1.1; m1_=st[1]; zseam=st[3]['z0'][-1].max(); zlow=st[3]['z0'][-1].min(); ZT={}
+    for n in(VK,VK+1): gg=n/KEYS; mc_=np.clip((cs[0]+(END-cs[0])*gg-cs[4])/(END-cs[4]),0,1); mc_*=smooth(mc_*5+.35); m_=np.clip((cs[0]+(END-cs[0])*gg-cs[1])/(cs[4]-cs[1]),0,1); ro_,ph_=cheek(m1_['q']*.895,.135+.73*m1_['a'],gg,mc_); ZT[n]=unpol(m1_['ro']+(ro_-m1_['ro'])*smooth(m_),m1_['ph']+(ph_-m1_['ph'])*m_)[1][-1].max()
     low=9; u4=np.clip(.22+.40*gr['a'],0,1)
     for n in range(0,KEYS+1):
         gg=n/KEYS; floor=None; sweep=cs[0]+(END-cs[0])*gg
@@ -125,6 +127,11 @@ for sd,sg in(('L',1),('R',-1)):
             t,z=unpol(ro,ph)
             # the leather goes straight down behind the shell first and only then swings away, so the halves never part over the nose
             hold=(1-smooth((m-.33)/.2)) if g['kind']=='lea' and n else 0.; t=t+(g['t0']-t)*hold*smooth((g['q']-.3)/.4); lap_=.065*smooth((.012-g['t0'])/.014)*hold*(sg>0)
+            # all blades of a half end on one line: shut on the seam until the leather is down, then a V that opens from the top
+            if g['kind'] not in('gr','ck') and 0<n<=VK+1:
+                rc=look(R0,0*z,z)
+                x=np.zeros_like(z) if n<VK or (n==VK and g['kind']=='m3') else V1*np.clip((z-zseam)/(ZT[n]-zseam),0,1.2) if n==VK else .9+1.0*np.clip((z-zlow)/(ZT[n]-zlow),0,1.2)
+                tt_=np.arcsin(np.clip(x/rc,0,.6))+(g['t0'][-1:]*(1 if n<VK else 0)); t=t+(tt_[-1:]-t[-1:])*smooth((g['q']-.4)/.6)
             e=smooth((mc-.15)/.8); f=smooth(m*7); L=lay[id(g)]
             Tn=g['Tm']*(1-f)+T1*f; frac=np.where(g['top'],np.clip(g['dp']/np.maximum(g['Tm'],1e-3),0,1),np.clip(g['dp']/np.maximum(g['Tm'],1e-3),0,1))*Tn
             lift=(g['rs']-look(R0,g['t0'],g['z0']))*(1-e)
@@ -158,6 +165,12 @@ for sd,sg in(('L',1),('R',-1)):
             for n in(1,2):
                 X=g['keys'][n]; t,r=pq(X); m_=np.clip((cs[0]+(END-cs[0])*n/KEYS-cs[1])/(cs[4]-cs[1]),0,1); dp=np.interp(np.abs(t),tq,zq)-X[...,2]; fl=np.where(dp<.3,look(bare,t,X[...,2])+.012,0) if K=='nerys' else 0; over=np.maximum(r-np.maximum(look(R0,t,X[...,2])-.05,fl),0)*smooth((np.interp(np.abs(t),tq,zq)-X[...,2])/.12)*(1-smooth((m_-.05)/.2)); g['keys'][n]=X-over[...,None]*np.stack([np.sin(t),-np.cos(t),0*t],-1)
         g['worst']=worst
+    # while it hides, the leather also stays under the moving blades themselves, the lap past the middle included
+    lea_=st[0]
+    for n in range(1,VK):
+        X=np.concatenate([g['keys'][n][:,g['top']].reshape(-1,3) for g in st[1:4]]); t,r=pq(X); fd=field(t,X[:,2],r); nr=distance_transform_edt(np.isnan(fd)); fd=np.where(nr<=1.5,fill(fd),9e3); m1x=st[1]['keys'][n][:,st[1]['top']][:,0]; tE,_=pq(m1x); o_=np.argsort(tE); zE=np.interp
+        X=lea_['keys'][n]; t,r=pq(X); at=np.maximum(np.abs(t),.004); dep=zE(at,tE[o_],m1x[o_,2])-X[...,2]; cp=look(fd,at,X[...,2]); cp=np.where(cp>99,1e3,cp); ov=np.maximum(r-(cp-T1-.03),0)*smooth((dep+.02)/.10); ov=np.where(cp>99,0,ov); print('W',K,sd,'key',n,'leather lowered under the blades by at most %.3f cm, %d points'%(ov.max(),(ov>.002).sum()))
+        lea_['keys'][n]=X-ov[...,None]*np.stack([np.sin(t),-np.cos(t),0*t],-1)
     print('W',K,sd,'deepest the straight lines between keys reach into skin (cm):',[round(float(g['worst']),3) for g in order])
     S_=np.array([sg,1,1.])
     def mesh(g):
