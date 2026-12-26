@@ -68,6 +68,9 @@
             C->PlayAnimation(Want,true);
             // At the counter she shows Orso the block soon after she has come to a stop: the gesture begins at 7 s.
             if(Chosen==StoryStand)C->SetPosition(6.4f,false);
+            // Into the new pose at once: otherwise the ice is seen for one picture on arms that still hold the bar.
+            C->TickAnimation(0.f,false);
+            C->RefreshBoneTransforms();
         }
         const double Stride=Chosen==StoryCarry?1.0916:1.1945;    // metres a clip
         C->SetPlayRate(Walks?float(Pace*Want->GetPlayLength()/Stride):1.f);
