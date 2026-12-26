@@ -20,7 +20,10 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
     // drawn here, so they wait until EnterCity asks for them. -NoLateWards goes back.
     static const bool LateWards=!FParse::Param(FCommandLine::Get(),TEXT("NoLateWards"));
     if(!bCityBuilt && !LateWards)bCityBuilt=LoadStreets();
-    if(LateWards?!LoadCitizens():!bCityBuilt)return;
+    // -LateCitizens: with the Dryhands on the streets the human walkers are never drawn here either.
+    static const bool LateCitizens=LateWards && FParse::Param(FCommandLine::Get(),TEXT("LateCitizens"));
+    if(LateCitizens)LoadWinders();
+    if(LateWards?!(LateCitizens && bWinders) && !LoadCitizens():!bCityBuilt)return;
     LoadWinders();
     if(bWinders)HideWalkers();
     Region=MakeShared<FRun>(this);
