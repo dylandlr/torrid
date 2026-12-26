@@ -2,7 +2,7 @@
     // -SoundWalk with -PlaySpeed, -CityTape and -NewSounds: the player is taken past one known sound in the real street, turned round,
     // walked away, and put behind a corner and behind a house, with the physics on and off. Everything else is silent.
     // Tools/soundbank/walk.py reads the tape and this log and says whether each thing was really heard.
-    struct FSoundStop { const TCHAR* Name; double From,To; int Where; double Turn; int Kind; bool On; };
+    struct FSoundStop { const TCHAR* Name; double From,To; int Where; double Turn; int Kind; bool On; float Ear=-1.f; };
     struct FSoundWalk
     {
         bool Ready=false,Failed=false;
@@ -78,7 +78,9 @@
         // in the ear at once, 4 a click at arm's length.
         static constexpr FSoundStop Course[]={
             {TEXT("silence"),0.,1.,0,0.,0,true},
-            {TEXT("ahead"),1.,4.,0,0.,1,true},{TEXT("left"),4.,7.,0,90.,1,true},{TEXT("right"),7.,10.,0,-90.,1,true},{TEXT("behind"),10.,13.,0,180.,1,true},
+            {TEXT("ahead"),1.,3.,0,0.,1,true},{TEXT("left"),3.,5.,0,90.,1,true},{TEXT("right"),5.,7.,0,-90.,1,true},{TEXT("behind"),7.,9.,0,180.,1,true},
+            // On headphones: how much quieter the far ear gets with each setting.
+            {TEXT("ear25"),9.,10.,0,90.,1,true,.25f},{TEXT("ear50"),10.,11.,0,90.,1,true,.5f},{TEXT("ear75"),11.,12.,0,90.,1,true,.75f},{TEXT("ear100"),12.,13.,0,90.,1,true,1.f},
             {TEXT("near8"),13.,15.,1,0.,1,true},{TEXT("near12"),15.,17.,2,0.,1,true},{TEXT("farthest"),17.,19.,3,0.,1,true},
             {TEXT("walkaway"),19.,26.,4,180.,1,true},
             {TEXT("corner"),26.5,29.5,5,0.,1,true},{TEXT("corner_off"),29.5,32.5,5,0.,1,false},
@@ -134,7 +136,7 @@
             const V Ear=V(WorldMetres(Here,1.7).X,WorldMetres(Here,1.7).Y),Way=(V(H.From.X,H.From.Y)-Ear).GetSafeNormal();
             const double Side=FMath::Cos(Aim)*Way.Y-FMath::Sin(Aim)*Way.X;
             const double Straight=(V(From.X,From.Y)-Ear).Size();
-            if(At.Kind==1)L.Voice=Audio->TestSound(TEXT("Noise"),L.Mount.Get(),At.On,.5f);
+            if(At.Kind==1)L.Voice=Audio->TestSound(TEXT("Noise"),L.Mount.Get(),At.On,.5f,At.Ear);
             else if(At.Kind==2)L.Voice=Audio->TestSound(TEXT("Tone"),L.Mount.Get(),At.On,.5f);
             else if(At.Kind>=3)
             {

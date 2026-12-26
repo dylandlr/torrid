@@ -69,7 +69,7 @@ public:
 #if !UE_BUILD_SHIPPING
     // The measured walk (SoundWalk.inl) silences everything but its own test sounds.
     static bool Testing();
-    UAudioComponent* TestSound(const TCHAR* Kind, USceneComponent* Source, bool bPaths, float Level);
+    UAudioComponent* TestSound(const TCHAR* Kind, USceneComponent* Source, bool bPaths, float Level, float Ear = -1.f);
 #endif
 
 protected:
@@ -147,6 +147,9 @@ private:
     bool PathsOn() const;
     FVector EarNow(FVector* Ahead = nullptr) const;
     int32 OutputWanted = 0, OutputTold = -1;
+    float EarLevel = .5f; // how much quieter the far ear is on headphones, 0 to 1; measured with the ear stops of SoundWalk.inl
+    UPROPERTY(Transient) TMap<int32, TObjectPtr<UObject>> EarSets;
+    UObject* EarSet();
     bool Headphones();
     void Follow(FTravel& T, const FVector& Ear, double Dt, bool bFirst);
     void TendTravel();

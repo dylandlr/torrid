@@ -28,8 +28,36 @@ bool UTideAudio::Headphones()
     {
         OutputTold = int32(bOn);
         UE_LOG(LogTemp, Display, TEXT("TORRID SOUND OUT headphones=%d wanted=%d"), int32(bOn), Wanted);
+        // The engine's head is 34 cm wide, 1 ms from ear to ear. A real one gives .66 ms (Woodworth, 8.75 cm radius).
+        if (IConsoleVariable* Head = bOn ? IConsoleManager::Get().FindConsoleVariable(TEXT("au.itd.SetHeadWidth")) : nullptr) Head->Set(22.5f);
+        else if (bOn) UE_LOG(LogTemp, Warning, TEXT("TORRID SOUND OUT found no head width to set"));
     }
     return bOn;
+}
+
+// Without this the engine only delays the far ear and leaves it as loud as the near one. Reached by name, because the plugin is optional.
+UObject* UTideAudio::EarSet()
+{
+    const int32 Key = FMath::RoundToInt32(EarLevel * 100.f);
+    if (const TObjectPtr<UObject>* Known = EarSets.Find(Key)) return Known->Get();
+    UObject* Set = nullptr;
+    if (UClass* Class = FindObject<UClass>(nullptr, TEXT("/Script/Spatialization.ITDSpatializationSourceSettings")))
+    {
+        const auto* Curve = FindFProperty<FStructProperty>(Class, TEXT("PanningIntensityOverDistance"));
+        const auto* Level = FindFProperty<FBoolProperty>(Class, TEXT("bEnableILD"));
+        if (Curve && Level && Curve->Struct == FRuntimeFloatCurve::StaticStruct())
+        {
+            Set = NewObject<UObject>(this, Class);
+            Level->SetPropertyValue_InContainer(Set, true);
+            FRichCurve* Keys = Curve->ContainerPtrToValuePtr<FRuntimeFloatCurve>(Set)->GetRichCurve();
+            Keys->Reset();
+            Keys->AddKey(0.f, EarLevel);
+            Keys->AddKey(100000.f, EarLevel);
+        }
+    }
+    EarSets.Add(Key, Set);
+    UE_LOG(LogTemp, Display, TEXT("TORRID SOUND OUT ear level=%.2f found=%d"), EarLevel, int32(Set != nullptr));
+    return Set;
 }
 
 FVector UTideAudio::EarNow(FVector* Facing) const
@@ -152,7 +180,7 @@ bool UTideAudio::Testing()
 }
 
 // Noise and a 1 kHz tone that run on, and a 4 ms click. Made here, so they are exactly known.
-UAudioComponent* UTideAudio::TestSound(const TCHAR* Kind, USceneComponent* Source, bool bPaths, float Level)
+UAudioComponent* UTideAudio::TestSound(const TCHAR* Kind, USceneComponent* Source, bool bPaths, float Level, float Ear)
 {
     const FString Name = FString(TEXT("Test")) + Kind;
     const bool bClick = Name == TEXT("TestClick"), bTone = Name == TEXT("TestTone");
@@ -171,6 +199,7 @@ UAudioComponent* UTideAudio::TestSound(const TCHAR* Kind, USceneComponent* Sourc
         }
         Clips.Add(Name, Bytes);
     }
+    TGuardValue<float> Ears(EarLevel, Ear < 0.f ? EarLevel : Ear);
     bTestVoice = true; bPathsOff = !bPaths;
     USoundWaveProcedural* Wave = MakeWave(Name, !bClick, Source != nullptr);
     UAudioComponent* Voice = Source ? Emit(Wave, ESpace::Bell, FVector::ZeroVector, Source, Level) : UGameplayStatics::SpawnSound2D(this, Wave, Level);

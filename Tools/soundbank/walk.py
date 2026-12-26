@@ -25,9 +25,12 @@ class Report:
     def __call__(s,good,what,want,got):
         s.bad+=not good;s.lines.append(('ok ' if good else 'NO ',what,want,got));print(f"{'ok ' if good else 'NO '} {what:<44} wanted {want:<26} tape {got}")
 def measure(tape,rate,log):
-    R=Report();every=stops(log);by={}
+    R=Report();every=stops(log);by={};phones='headphones=1' in log
     for s in every:by.setdefault(s['name'],[]).append(s)
     if not every:raise SystemExit('the log has no test walk in it')
+    gone=[n for n in 'ahead left right behind near8 near12 farthest walkaway corner corner_off house house_off pass pass_off late late_off echo_wide echo_narrow'.split() if n not in by]
+    least=dict(ahead=1.7,walkaway=6.7,corner=2.7,corner_off=2.7,house=2.7,house_off=2.7);slow=[s['name'] for s in every if s['to']-s['from']<least.get(s['name'],.8)]
+    if gone or slow:raise SystemExit(f'the walk is not whole, record it again. Missing: {gone or "none"}. Started late: {slow or "none"}')
     # The tape starts within a frame or two of the log. The first noise says by how much.
     a=by['ahead'][0];n=int(.005*rate);mono=tape.mean(1)
     level=np.sqrt(np.convolve(mono**2,np.ones(n)/n,'same'))
@@ -41,7 +44,7 @@ def measure(tape,rate,log):
     side=lambda x:db(rms(x[:,1]))-db(rms(x[:,0]))
     R(abs(side(cut(a)))<2,'source ahead: right minus left','0 dB',f'{side(cut(a)):+.1f} dB')
     for name,sign in (('left',-1),('right',1)):
-        v=side(cut(by[name][0]));least=2 if 'headphones=1' in log else 6;R(v*sign>least,f'head turned, source on the {name}',f'over {least} dB to the {name}',f'{v:+.1f} dB')
+        v=side(cut(by[name][0]));least=2 if phones else 6;R(v*sign>least,f'head turned, source on the {name}',f'over {least} dB to the {name}',f'{v:+.1f} dB')
     v=side(cut(by['behind'][0]));R(abs(v)<2,'source behind: right minus left','0 dB',f'{v:+.1f} dB')
     # The ears point forwards: the same sound from behind has less treble.
     top=lambda s:db(rms(band(cut(s),9000,14000,rate)))-db(rms(band(cut(s),300,2000,rate)))
@@ -49,8 +52,10 @@ def measure(tape,rate,log):
     def ears(s):
         x=cut(s)[:rate//2];c=correlate(band(x[:,1],200,1500,rate),band(x[:,0],200,1500,rate),'full');m=len(x)-1;k=int(.0015*rate)
         return float(np.argmax(c[m-k:m+k+1])-k)/rate*1000 # above 0: the right ear hears it later
-    phones='headphones=1' in log;l,r=ears(by['left'][0]),ears(by['right'][0])
-    if phones:R(.15<l<1.1 and -1.1<r<-.15,'headphones: the far ear hears it later','0.2 to 0.9 ms each side',f'{l:.2f} and {-r:.2f} ms')
+    l,r=ears(by['left'][0]),ears(by['right'][0])
+    if phones:R(.5<l<.8 and -.8<r<-.5,'headphones: the far ear hears it later','0.5 to 0.8 ms each side',f'{l:.2f} and {-r:.2f} ms')
+    for n in (25,50,75,100):
+        if phones and f'ear{n}' in by:print(f"    far ear quieter with setting {n/100:.2f}: {-side(cut(by[f'ear{n}'][0],.3)):.1f} dB")
     total=lambda s:db(np.sqrt((cut(s)**2).mean(0).sum()))
     near=total(a)
     for name in ('near8','near12','farthest'):
@@ -66,7 +71,9 @@ def measure(tape,rate,log):
         R(abs(dl-want)<4,f'{name}: quieter than without walls',f'{want:+.1f} dB',f'{dl:+.1f} dB')
         R(dh<dl-(6 if name=='house' else 3),f"{name}: the top goes first ({on['cutoff']:.0f} Hz)",'more loss above 5 kHz',f'{dh:+.1f} dB against {dl:+.1f}')
         v=side(cut(on))-side(cut(off))
-        if abs(on['side'])>.3:R(v*on['side']>0 and abs(v)>2,f'{name}: heard from the corner',f"{'right' if on['side']>0 else 'left'}",f'{v:+.1f} dB')
+        if abs(on['side'])>.3:
+            least=1 if phones else 2;t=ears(on) if phones else 0
+            R(v*on['side']>0 and abs(v)>least and t*on['side']<=0,f'{name}: heard from the corner',f"{'right' if on['side']>0 else 'left'}",f'{v:+.1f} dB'+(f', {-t:+.2f} ms' if phones else ''))
         else:print(f'    {name}: the corner lies straight ahead, so its direction says nothing')
     for name,moves in (('pass',True),('pass_off',False)):
         s=by[name][0];x=band(cut(s,.15,.05).sum(1),850,1200,rate);f=np.diff(np.unwrap(np.angle(hilbert(x))))*rate/(2*np.pi)
@@ -92,12 +99,16 @@ def measure(tape,rate,log):
     lines=re.findall(r'TORRID ECHO place=0 decay=([\d.]+) delay=([\d.]+) wet=([\d.]+)',log)
     R(echo['echo_narrow']>echo['echo_wide']+.5,'echo in the narrow place against the wide one','stronger',f"{echo['echo_narrow']:+.1f} dB against {echo['echo_wide']:+.1f} ({len(lines)} settings)")
     print('all good' if not R.bad else f'{R.bad} of {len(R.lines)} NOT as expected');return R
-def fake(broken=()):
-    rate=48000;rng=np.random.default_rng(3);T=np.zeros((61*rate,2));log=[]
+def fake(broken=(),phones=False):
+    rate=48000;rng=np.random.default_rng(3);T=np.zeros((61*rate,2));log=['TORRID SOUND OUT headphones=%d wanted=0'%phones]
     noise=lambda n:.15*rng.uniform(-1,1,n)
     def put(t,x):
         i=int((t+.07)*rate);T[i:i+len(x)]+=x
     def pan(x,side):
+        if phones:
+            # The far ear hears it up to .66 ms later and 5 dB quieter.
+            n=round(abs(side)*(.00066 if 'delay' not in broken else 0)*rate);far=np.concatenate([np.zeros(n),x])[:len(x)]*10**(-(5 if 'level' not in broken else 0)*abs(side)/20)
+            return np.stack([far,x] if side>0 else [x,far],1)
         a=(side+1)*np.pi/4;return np.stack([x*np.cos(a),x*np.sin(a)],1)
     def lp(x,f):return sosfiltfilt(butter(2,f,fs=rate,output='sos'),x) if f<20000 else x
     def stop(name,t0,t1,on,straight,way=None,gain=1.,cut=20000,side=0.,clear=1):
@@ -128,9 +139,9 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('tape',nargs='?');p.add_argument('log',nargs='?');p.add_argument('--self-test',action='store_true');a=p.parse_args()
     if a.self_test:
-        good=measure(*fake()).bad==0
-        for fault in 'sides rear distance walls corner pitch late echo'.split():
-            print('--- with a fault:',fault);found=measure(*fake((fault,))).bad>0;good&=found
+        good=measure(*fake()).bad==0;print('--- on headphones');good&=measure(*fake(phones=True)).bad==0
+        for fault in 'sides rear distance walls corner pitch late echo level delay'.split():
+            print('--- with a fault:',fault);found=measure(*fake((fault,),fault in ('level','delay'))).bad>0;good&=found
             if not found:print('NOT FOUND:',fault)
         print('self-test',"passed" if good else 'FAILED');sys.exit(not good)
     with wave.open(a.tape) as w:rate=w.getframerate();x=np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,w.getnchannels())/32768.
