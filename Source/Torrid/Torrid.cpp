@@ -2,6 +2,12 @@
 #include "Modules/ModuleManager.h"
 #if !UE_BUILD_SHIPPING
 #include "Materials/MaterialInstanceDynamic.h"
+#include "ThirdPersonView.h"
+// The sleeve that follows the arm as cloth, once its branch is in.
+#if __has_include("SleeveCloth.h")
+#include "SleeveCloth.h"
+#define TORRID_SLEEVE 1
+#endif
 #include "HandStudy.inl"
 #include "PlaySpeed.inl"
 class FTorridVisitModule : public FDefaultGameModuleImpl

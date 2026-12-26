@@ -1,0 +1,21 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "4K",
+  "aspect_ratio": "16:9",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "d1_views",
+   "refs": [
+    "stage2/c1_master.jpg",
+    "stage2b/v4_throat.jpg"
+   ],
+   "prompt": "A clean orthographic MODEL SHEET of the exact brass storm cicada in the attached photographs, for a 3D modeller. FOUR views of the same insect at the same scale on a plain flat light-grey background, evenly spaced, nothing overlapping, no perspective, no cast shadows, flat even light:\n1 LEFT HALF, large: strictly from ABOVE, head at the top, four wings spread flat and level, perfectly mirror-symmetrical.\n2 UPPER MIDDLE: strictly from the LEFT SIDE, head to the left, wings removed so that the brass hinge sockets show, legs hanging straight.\n3 UPPER RIGHT: strictly from the FRONT, wings removed.\n4 LOWER RIGHT, wide: strictly from BELOW, head to the left, wings removed, legs spread evenly.\n\nThe design, identical in every view: old brass head, thorax and legs; head as wide as the chest; two wide-set eyes, each a dome of stepped lighthouse glass rings in a copper rim over eight dark steel iris blades around a honey lens, with a little amber water at the bottom; a bulging face with neat horizontal ribs; a hollow steel needle in a three-jointed brass sheath, on the exact centre line, folded back along a groove between the front legs; behind it, set in the front of the neck, the round copper-rimmed throat window with two pale cream folds and one slit; a springy curved brass back plate with a fine gap all round it; on each side, where chest meets abdomen, one flush oval plate with six curved ribs; under the belly just behind the last legs, two smooth rounded brass flaps side by side covering the eardrums; a row of small round brass-rimmed vent holes along each side; abdomen a tapering amber glass tank in five dark lead bands with a brass tip; six legs in three pairs, front pair thicker with toothed thighs, each leg an upper and a lower segment and a small hooked foot. Forewing long, hindwing half its length, separate, joined by one hook; sea-green and honey glass panes in dark lead lines. No key, no wind-up spring, no gears, no clock parts. No text, no letters, no numbers, no arrows, no dimension lines, no logo, no border."
+  }
+ ]
+}

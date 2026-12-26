@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "ViewHands.h"
 #include "TideAudio.h"
 #include "Misc/ConfigCacheIni.h"
 
@@ -27,7 +28,7 @@ void ATidePawn::PreferenceRows()
     const TCHAR* Guides[]={TEXT("Full"),TEXT("Compass only"),TEXT("Minimal")};
     Options={
         FString::Printf(TEXT("Look sensitivity|%d%%"),50+Prefs[0]*25),
-        FString::Printf(TEXT("Field of view|%d degrees"),70+6*Prefs[1]),
+        FString::Printf(TEXT("Field of view|%d degrees"),ViewHands::WorldFov(Prefs[1])),
         FString::Printf(TEXT("Vertical look|%s"),Prefs[2]?TEXT("Inverted"):TEXT("Standard")),
         FString::Printf(TEXT("Head movement|%s"),Prefs[3]?TEXT("Still"):TEXT("Natural")),
         FString::Printf(TEXT("Audio|%s"),Prefs[4]?TEXT("Off"):TEXT("On")),
@@ -74,7 +75,7 @@ void ATidePawn::InputDevice(APlayerController* PC)
         EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::Up,EKeys::Down,EKeys::Left,EKeys::Right,
         EKeys::LeftControl,EKeys::LeftShift,EKeys::E,EKeys::Q,EKeys::J,EKeys::I,EKeys::P,EKeys::R,
         EKeys::C,EKeys::V,EKeys::F,EKeys::G,EKeys::H,EKeys::Escape,EKeys::Enter,EKeys::SpaceBar,EKeys::Tab,
-        EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::F5,EKeys::F9,EKeys::F10,
+        EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::F2,EKeys::F5,EKeys::F9,EKeys::F10,
         EKeys::LeftMouseButton,EKeys::RightMouseButton,EKeys::MouseScrollUp,EKeys::MouseScrollDown
     };
     for(const FKey& Key:PadButtons)

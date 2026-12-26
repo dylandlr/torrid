@@ -1,7 +1,9 @@
     // The Warden 06 power armor in the city streets.
     // -WideCity -Warden        it stands across from the tram stop, facing the player.
     // -WideCity -WardenFilm    one scripted take: Saved/Screenshots/Warden0000.png and on, then exit. Use a fixed 30 fps step.
-    // The meshes and clips are local to the PC (Plugins/WardenArmor/Content); without them this does nothing but say so.
+    // In normal play it stands guard by the kerb at Kettle Mile, near where the player arrives. -NoWarden leaves it out.
+    // -WideCity -WardenCheck   photographs that post, times the frames with and without the armor, then exits.
+    // The meshes and clips are local to the PC (Plugins/WardenArmor/Content); without them there is no guard, and the switches say so.
     bool WardenTake=FParse::Param(FCommandLine::Get(),TEXT("WardenFilm"));
     bool WardenHere=WardenTake||FParse::Param(FCommandLine::Get(),TEXT("Warden"));
     struct FWardenShot
@@ -86,24 +88,20 @@
         // The mesh faces +Y at yaw 0.
         Warden->SetWorldLocationAndRotation(Anchor+Z(At-Shift,WardenGround)*100.,FRotator(0.,Z(Facing,0.).Rotation().Yaw-90.,0.));
     }
-    bool SeatWarden()
+    // The suit, if it and every clip are on this PC and fit together.
+    static USkeletalMesh* WardenMesh()
     {
-        if(Warden.IsValid()){if(!WardenTake)SetWarden(WardenAt,WardenFacing);return true;} // the streets move their origin as the player walks
-        if(WardenFailed||!WardenHere||Floor>=0)return false;
+        if(!FPackageName::DoesPackageExist(TEXT("/WardenArmor/SK_Warden06_Suit")))return nullptr;
         auto* Mesh=LoadObject<USkeletalMesh>(nullptr,TEXT("/WardenArmor/SK_Warden06_Suit.SK_Warden06_Suit"));
-        bool Good=Mesh!=nullptr;
         for(const auto& Shot:WardenShots())
         {
             const auto* Clip=WardenClip(Shot.Clip);
-            if(!Clip||!Mesh||Clip->GetSkeleton()!=Mesh->GetSkeleton())Good=false;
+            if(!Clip||!Mesh||Clip->GetSkeleton()!=Mesh->GetSkeleton())return nullptr;
         }
-        if(!Good||!PlaceWarden())
-        {
-            WardenFailed=true;
-            UE_LOG(LogTemp,Error,TEXT("WARDEN %s"),Good?TEXT("found no free street"):TEXT("mesh or clips are missing"));
-            if(WardenTake)FPlatformMisc::RequestExit(false);
-            return false;
-        }
+        return Mesh;
+    }
+    void BuildWarden(USkeletalMesh* Mesh)
+    {
         auto* C=NewObject<USkeletalMeshComponent>(Pawn);
         C->SetupAttachment(Pawn->GetRootComponent());
         C->SetUsingAbsoluteLocation(true);C->SetUsingAbsoluteRotation(true);C->SetUsingAbsoluteScale(true);
@@ -121,22 +119,146 @@
             for(int32 I=0;I<C->GetNumMaterials();++I)
                 if(UMaterialInterface* Paint=C->GetMaterial(I);Paint&&Paint->GetName().Contains(TEXT("Helmet")))
                     if(auto* Lit=C->CreateDynamicMaterialInstance(I,Paint))Lit->SetScalarParameterValue(TEXT("EyeGlow"),Eyes);
+        C->PlayAnimation(WardenClip(TEXT("A_Idle")),true);
+        UE_LOG(LogTemp,Display,TEXT("WARDEN seated, %d slots, %d triangles"),C->GetNumMaterials(),Faces(Mesh,0));
+    }
+    bool SeatWarden()
+    {
+        if(Warden.IsValid()){if(!WardenTake)SetWarden(WardenAt,WardenFacing);return true;} // the streets move their origin as the player walks
+        if(WardenFailed||!WardenHere||Floor>=0)return false;
+        auto* Mesh=WardenMesh();
+        if(!Mesh||!PlaceWarden())
+        {
+            WardenFailed=true;
+            UE_LOG(LogTemp,Error,TEXT("WARDEN %s"),Mesh?TEXT("found no free street"):TEXT("mesh or clips are missing"));
+            if(WardenTake)FPlatformMisc::RequestExit(false);
+            return false;
+        }
+        BuildWarden(Mesh);
         // It stands about 6 m along the street, turned to the player.
         WardenGround=WardenFloor(WardenFrom+WardenAlong*6.);
         SetWarden(WardenFrom+WardenAlong*6.,WardenAlong*-1.);
-        C->PlayAnimation(WardenClip(TEXT("A_Idle")),true);
         if(!WardenTake)
         {
             Here=WardenFrom;Look=Z(WardenAlong,-.02).Rotation();
             Ground=WardenFloor(Here);
         }
-        UE_LOG(LogTemp,Display,TEXT("WARDEN seated, %d slots, %d triangles"),C->GetNumMaterials(),Faces(Mesh,0));
         return true;
     }
     void ClearWarden()
     {
         if(Warden.IsValid())Warden->DestroyComponent();
         Warden.Reset();WardenShooting=false;
+        WardenPosted=false;WardenScout=V(1.e8,1.e8);
+    }
+    // The guard. It keeps one place for the whole visit, and nobody walks or drives through it.
+    bool WardenPosted=false,WardenChecking=FParse::Param(FCommandLine::Get(),TEXT("WardenCheck"));
+    bool WardenOff=FParse::Param(FCommandLine::Get(),TEXT("NoWarden"));
+    V WardenScout=V(1.e8,1.e8);
+    bool WardenBlocks(V Q)const{return WardenPosted && Floor<0 && (Q-WardenAt).SizeSquared()<1.;}
+    // On the roadway against a straight kerb, off the rails, about 9 m from the stop and in view on arrival.
+    bool WardenPost(V& Result)const
+    {
+        const auto& Stop=Stops[0];
+        const V Arrive=Landing(Stop.I,Stop.J);
+        const V Sight=(Survey(Stop.I,Stop.J)-Arrive).GetSafeNormal().GetRotated(57.);
+        double Best=1.e9;
+        for(const auto& Pair:Blocks)
+        {
+            const auto& B=Pair.Value;
+            if(B.LOD!=2 || !B.Kerbs.Num() || (B.Site-Arrive).SizeSquared()>145.*145.)continue;
+            const auto Roads=Streets(Pair.Key.X,Pair.Key.Y,B.Site);
+            for(int I=0;I<B.Edge.Num();++I)
+            {
+                const V A=B.Site+B.Edge[I],End=B.Site+B.Edge[(I+1)%B.Edge.Num()];
+                const double Length=(End-A).Size();
+                if(Length<20.)continue;
+                const auto& Way=On(Roads,(A+End)*.5-B.Site,false);
+                if(Way.Road<2.5)continue; // half the roadway: Kettle Mile is 5.2 m from kerb to kerb
+                const V X=(End-A)/Length,Kerb=A-Way.Normal*(Way.Road-1.1);
+                for(double S=6.;S<=Length-6.;S+=1.5)
+                {
+                    const V Q=Kerb+X*S,From=Q-Arrive;
+                    const double D=From.Size(),Near=(Q-Here).Size();
+                    if(D<6. || D>32. || Near<(Cab?7.:3.))continue;
+                    const double Score=FMath::Abs(D-9.)+8.*(1.-Dot(From/D,Sight));
+                    if(Score>=Best)continue;
+                    // The pavement must run along behind it, so this is no crossing.
+                    bool Good=true;
+                    for(double T:{-4.,0.,4.})Good=Good && OnWalk(Q+X*T-Way.Normal*1.6);
+                    for(int N=0;N<8 && Good;++N)
+                    {
+                        const V P=Q+V(1.,0.).GetRotated(N*45.)*1.05;
+                        Good=Allowed(P,false) && !OnWalk(P);
+                    }
+                    Good=Good && Allowed(Q,false);
+                    for(const auto& Gate:B.Gates)Good=Good && (Gate.Key-Q).Size()>=4.;
+                    for(const auto& Job:Jobs)Good=Good && !(Job.Active && ((Job.A-Q).Size()<3.8 || (Job.B-Q).Size()<3.8));
+                    if(Good){Best=Score;Result=Q;}
+                }
+            }
+        }
+        return Best<1.e8;
+    }
+    void PostWarden()
+    {
+        if(WardenHere || WardenOff || WardenFailed)return;
+        if(WardenPosted && Warden.IsValid())
+        {
+            SetWarden(WardenAt,WardenFacing);
+            const bool Near=(WardenAt-Here).SizeSquared()<120.*120.;
+            if(!WardenChecking && Warden->GetVisibleFlag()!=Near)Warden->SetVisibility(Near);
+            if(WardenChecking)CheckWarden();
+            return;
+        }
+        WardenPosted=false;
+        const V Arrive=Landing(Stops[0].I,Stops[0].J);
+        if(Floor>=0 || (Here-Arrive).SizeSquared()>60.*60. || (Here-WardenScout).SizeSquared()<4.*4.)return;
+        WardenScout=Here;
+        V Q=V::ZeroVector;
+        if(!WardenPost(Q))return;
+        auto* Mesh=WardenMesh();
+        if(!Mesh)
+        {
+            WardenFailed=true;
+            if(WardenChecking){UE_LOG(LogTemp,Error,TEXT("WARDEN mesh or clips are missing"));FPlatformMisc::RequestExit(false);}
+            return;
+        }
+        BuildWarden(Mesh);
+        Warden->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+        WardenGround=WardenFloor(Q);
+        SetWarden(Q,(Arrive-Q).GetSafeNormal());
+        WardenPosted=true;
+        UE_LOG(LogTemp,Display,TEXT("WARDEN on guard %.1f m from the stop at %s"),(Q-Arrive).Size(),*Q.ToString());
+    }
+    // Four views (as the player arrives, in front, close, from down the road), each timed with the armor and then without it.
+    int WardenView=0,WardenBeat=0;
+    double WardenClock=0.,WardenSpent=0.;
+    void CheckWarden()
+    {
+        constexpr int Settle=240,Count=120;
+        const double Now=FPlatformTime::Seconds(),Took=Now-WardenClock;
+        WardenClock=Now;
+        if(!WardenBeat && WardenView)
+        {
+            const double Away[]={0.,5.5,2.2,18.};
+            const V Out=WardenFacing.GetRotated(WardenView==3?50.:20.);
+            double Reach=Away[WardenView];
+            while(Reach>1.8 && !Allowed(WardenAt+Out*Reach,false))Reach-=.2;
+            Here=WardenAt+Out*Reach;Ground=WardenFloor(Here);CamMove=V::ZeroVector;
+            Look=FRotator(WardenView==2?6.:-3.,Z(WardenAt-Here,0.).Rotation().Yaw,0.);
+        }
+        const int Half=WardenBeat/(Settle+Count),Beat=WardenBeat%(Settle+Count);
+        if(!Beat){Warden->SetVisibility(!Half);WardenSpent=0.;}
+        if(Beat>=Settle)WardenSpent+=Took;
+        if(Beat==Settle-60 && !Half)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("WardenPost%d.png"),WardenView),false,false);
+        if(Beat==Settle+Count-1)UE_LOG(LogTemp,Display,TEXT("WARDEN view %d %s %.2f ms a frame"),WardenView,Half?TEXT("without"):TEXT("with"),WardenSpent/Count*1000.);
+        if(++WardenBeat<2*(Settle+Count))return;
+        WardenBeat=0;
+        if(++WardenView<4)return;
+        const bool Solid=!Allowed(WardenAt,false) && !Allowed(WardenAt+WardenFacing*.9,false) && Allowed(WardenAt+WardenFacing*1.2,false);
+        UE_LOG(LogTemp,Display,TEXT("WARDEN CHECK %s"),Solid?TEXT("PASS"):TEXT("FAIL, it can be walked through or its place is not clear"));
+        FPlatformMisc::RequestExit(false);
     }
     void FilmWarden()
     {
