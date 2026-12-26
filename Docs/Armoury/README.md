@@ -12,6 +12,7 @@ Black Lacquer is the player's steam pistol. The first look, Starling, was droppe
 
 | Step | Tool | Rule |
 | --- | --- | --- |
+| 0. Idea | [torrid-gun-design](../../.agents/skills/torrid-gun-design/SKILL.md) | For a new gun: a card with its whole firing cycle, eleven pass or fail tests against gimmicks, grey blockouts, then blind judging on mechanism and play. No modelling or spending before that. |
 | 1. Numbers | `Tools/armoury/steam.py`, `roster.py` | Bore, pressure and masses give speed, recoil travel and water per shot. Those set the sizes and the timing. |
 | 2. Pictures | `paint.py`, briefs in `Concepts/round*.json` | Nano Banana 3 on fal: concepts to choose from, then a master view, each side and end, the working parts and the drawing. Hard spending cap, and a local ledger so nothing is paid for twice. |
 | 3. Drawing | `lacquer_plate.py` | Lettered from the solver over the generated plate. |

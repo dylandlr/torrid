@@ -1,0 +1,19 @@
+{
+ "note": "dyl, 26 Dec 00:55Z: focus more on creative gun design. Code: Tools/armoury/sevenpenny_bold.py.",
+ "blind": {
+  "wheel": 8.3,
+  "beam": 7.8,
+  "lung": 7.2,
+  "globe": 6.4,
+  "horn": 6.1,
+  "jaw": 6.0,
+  "W, winner of the first climb": 4.7
+ },
+ "weights": "invention 35, silhouette 25, visible steam mechanism 20, fit 10, aim 10",
+ "warnings": {
+  "globe": "looks like BioShock's diving suits",
+  "beam": "across the sight line"
+ },
+ "second_pass": "driver: open wheel, a glass on every spoke, slide backed by the frame, folding mast sight. Not scored again.",
+ "open": "A chamber always points back at the player; the driver has no shield there yet. No collision check."
+}
