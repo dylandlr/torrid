@@ -4,7 +4,7 @@ python Tools/test_haul.py [--report] [--clips CLIPS]      needs numpy and g++ or
 
 She walks a made-up walk with her own footfalls, unless --clips names her real clips (Tools/thaw_cart/haul.cpp says how).
 """
-import csv, io, json, shutil, subprocess, sys, tempfile, unittest
+import csv, io, json, re, shutil, subprocess, sys, tempfile, unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -107,6 +107,19 @@ class Haul(unittest.TestCase):
             # What the dogs gave came out of the spring; the engine and the brake put in what they put in.
             spent = np.maximum(0, -np.diff(a['wound'])).sum(); self.assertLess(a['lifted'][-1] / .8, spent + 5.)
             self.assertGreater(a['barpush'].min(), -300., 'N she has to hold the bar down with')
+
+
+class Names(unittest.TestCase):
+    def test_no_local_hides_a_member_of_the_cart(self):
+        """Every .inl is the inside of one class, and MSVC stops at a local with a member's name (C4458)"""
+        code = R / 'Source/Torrid'; cart = (code / 'CartWorks.inl').read_text(encoding='utf-8'); names = set()
+        for line in re.findall(r'^    (?:static |constexpr |mutable )*(?:[A-Za-z_][\w:]*(?:<.*>)?) (\w[^()\n]*;)', cart, re.M):
+            names |= set(re.findall(r'(?:^|,)\s*(\w+)(?=\s*(?:[=,;]|\[))', line))
+        self.assertIn('HaulStreet', names); self.assertIn('HaulTri', names)
+        for f in sorted(code.glob('*.inl')):
+            for n, line in enumerate(f.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+                for decl in re.findall(r'(?:^\s{8,}|[;({]\s*)(?:const )?(?:double|float|int|int32|bool|auto|V|FVector|FString)[&*]? (\w+)\s*[=;,({:)]', line):
+                    self.assertNotIn(decl, names, '%s:%d' % (f.name, n))
 
 
 class Climb(unittest.TestCase):

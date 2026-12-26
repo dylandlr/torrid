@@ -15,7 +15,7 @@
     static constexpr double HaulX0=-29.5,HaulX1=1.5,HaulY0=-1.4,HaulY1=4.6;
     static constexpr int HaulShare=60000;                          // a frame: one for a triangle, one for six cells it covers
     struct FHaulPart{TWeakObjectPtr<UProceduralMeshComponent> Mesh;V Site;int Section;};
-    TSharedPtr<const FHaulGround,ESPMode::ThreadSafe> Haul;
+    TSharedPtr<const FHaulGround,ESPMode::ThreadSafe> HaulStreet;
     TSharedPtr<FHaulGround,ESPMode::ThreadSafe> HaulLaying;
     TArray<FHaulPart> HaulParts;
     TWeakObjectPtr<UPrimitiveComponent> HaulOf;
@@ -69,7 +69,7 @@
             TArray<FHaulPart> Parts;
             const uint64 Sign=HaulSections(Parts);
             if(!Other && Sign==HaulSign)return;
-            if(Other)Haul.Reset();
+            if(Other)HaulStreet.Reset();
             HaulOf=PorterStand;HaulSign=Sign;HaulParts=MoveTemp(Parts);
             HaulPart=HaulTri=HaulFrames=HaulRead=HaulKept=0;HaulSpent=HaulWorst=0.;
             HaulLaying=MakeShared<FHaulGround,ESPMode::ThreadSafe>();
@@ -111,8 +111,8 @@
         const double Took=(FPlatformTime::Seconds()-From)*1000.;
         HaulSpent+=Took;HaulWorst=FMath::Max(HaulWorst,Took);
         if(!Whole)return;
-        Haul=HaulLaying;HaulLaying.Reset();HaulParts.Reset();
-        UE_LOG(LogTemp,Display,TEXT("CART street read: %d triangles, %d on her way, %.1f%% of it seen, %.2f ms over %d frames, at most %.2f ms in one"),HaulRead,HaulKept,Haul->Share()*100.,HaulSpent,HaulFrames,HaulWorst);
+        HaulStreet=HaulLaying;HaulLaying.Reset();HaulParts.Reset();
+        UE_LOG(LogTemp,Display,TEXT("CART street read: %d triangles, %d on her way, %.1f%% of it seen, %.2f ms over %d frames, at most %.2f ms in one"),HaulRead,HaulKept,HaulStreet->Share()*100.,HaulSpent,HaulFrames,HaulWorst);
     }
     FThawCart::FPlace ThawPlace()const
     {
@@ -227,7 +227,7 @@
         Rig->SetRelativeRotation(FRotator(0.,ThawAnim->Yaw(),0.));    // the bar where DrawCart has it
         ThawRig=Rig;
         Thaw=FThawCart();
-        Thaw.Put(Haul.Get(),ThawPlace(),PorterStage==0?PorterSpeed:0.);
+        Thaw.Put(HaulStreet.Get(),ThawPlace(),PorterStage==0?PorterSpeed:0.);
         ThawWas=CartAt;ThawAt=StoryNow();
         ThawAnim->Show(Thaw);
         // Posed after this has said how, not a picture later.
@@ -260,9 +260,9 @@
         // She has lifted her block out once she lets go of the bar; until then it is the one the hidden ice stands for.
         const bool Held=PorterStage==0 || (GMarketPhase==MarketMorning && !PorterGone && PorterStage<0);
         Thaw.Ice[3].Here=Held;
-        if(Jumped)Thaw.Put(Haul.Get(),ThawPlace());
+        if(Jumped)Thaw.Put(HaulStreet.Get(),ThawPlace());
         if(!CartShown)return;
-        Thaw.Tick(Dt,Go,!Held,Haul.Get(),ThawPlace());
+        Thaw.Tick(Dt,Go,!Held,HaulStreet.Get(),ThawPlace());
         ThawAnim->Show(Thaw);
         ThawRig->SetMorphTarget(TEXT("run_a"),float(Thaw.RunA()));
         ThawRig->SetMorphTarget(TEXT("run_b"),float(Thaw.RunB()));
@@ -283,7 +283,7 @@
         Street.On=Leads;
         if(!Leads)return;
         if(PorterLed.Get()!=Porter.Get()){PorterLed=Porter;Porter->AddTickPrerequisiteActor(Pawn);}
-        Street.Ground=Haul;
+        Street.Ground=HaulStreet;
         FHaulBody::FStreet& Now=Street.Now;
         Now.X=PorterPose.X;Now.Y=PorterPose.Y;Now.Floor=HaulFloor(PorterPose.X,PorterPose.Y);
         const bool Pulls=PorterStage==0;
