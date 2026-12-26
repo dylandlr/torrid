@@ -155,7 +155,7 @@
     // limits: .22 m round the cart, .45 m round her. Logged once a round.
     // Residents walk near and through the plain cart too (PorterBrushes, residents= in the block test). So each of them is
     // measured twice in the same frame, against what is drawn and against the schedule: what differs is this cart's doing.
-    double DrawnCart=1.e9,DrawnHer=1.e9,DrawnBehind=0.,DrawnCartOther=1.e9,DrawnHerOther=1.e9;
+    double DrawnCart=1.e9,DrawnHer=1.e9,DrawnBehind=0.,DrawnAhead=0.,DrawnCartOther=1.e9,DrawnHerOther=1.e9;
     int DrawnTouch=0,DrawnBrush=0,DrawnPlan=0,DrawnNew=0,DrawnSpared=0;
     TMap<int,int> DrawnInto;    // residents who stood in the cart: 1 as drawn, 2 by the schedule, 3 both
     TMap<int,int> DrawnIntoNew;    // and for how many frames only as drawn
@@ -169,9 +169,9 @@
         for(const auto& Who:DrawnInto)++Into[Who.Value&3];
         int IntoNew=0,IntoWorst=0;
         for(const auto& Who:DrawnIntoNew){IntoNew+=Who.Value;IntoWorst=FMath::Max(IntoWorst,Who.Value);}
-        UE_LOG(LogTemp,Display,TEXT("CART drawn cart=%s her=%s overlaps=%d residents cart=%s her=%s near=%d scheduled=%d new=%d spared=%d inside only drawn=%d only scheduled=%d both=%d insidenew=%d worst=%d behind=%.3f work %.0f J hardest %.0f N spring lifted %.0f J held %.0f J has %.0f J"),
-            *Num(DrawnCart),*Num(DrawnHer),DrawnTouch,*Num(DrawnCartOther),*Num(DrawnHerOther),DrawnBrush,DrawnPlan,DrawnNew,DrawnSpared,Into[1],Into[2],Into[3],IntoNew,IntoWorst,DrawnBehind,Thaw.HerWork,Thaw.HardestPull,Thaw.Lifted,Thaw.Lowered,Thaw.Wound);
-        DrawnCart=DrawnHer=DrawnCartOther=DrawnHerOther=1.e9;DrawnBehind=0.;
+        UE_LOG(LogTemp,Display,TEXT("CART drawn cart=%s her=%s overlaps=%d residents cart=%s her=%s near=%d scheduled=%d new=%d spared=%d inside only drawn=%d only scheduled=%d both=%d insidenew=%d worst=%d behind=%.3f ahead=%.3f work %.0f J hardest %.0f N spring lifted %.0f J held %.0f J has %.0f J"),
+            *Num(DrawnCart),*Num(DrawnHer),DrawnTouch,*Num(DrawnCartOther),*Num(DrawnHerOther),DrawnBrush,DrawnPlan,DrawnNew,DrawnSpared,Into[1],Into[2],Into[3],IntoNew,IntoWorst,DrawnBehind,DrawnAhead,Thaw.HerWork,Thaw.HardestPull,Thaw.Lifted,Thaw.Lowered,Thaw.Wound);
+        DrawnCart=DrawnHer=DrawnCartOther=DrawnHerOther=1.e9;DrawnBehind=DrawnAhead=0.;
         DrawnTouch=DrawnBrush=DrawnPlan=DrawnNew=DrawnSpared=0;DrawnInto.Reset();DrawnIntoNew.Reset();
     }
     void DrawnMeasure()
@@ -185,6 +185,7 @@
         const bool Pulls=PorterStage==0 && Porter.IsValid();
         const V Her(PorterPose.X+(Pulls?Thaw.Mara:0.),PorterPose.Y);
         DrawnBehind=FMath::Max3(DrawnBehind,-Thaw.Cart,Pulls?-Thaw.Mara:0.);
+        DrawnAhead=FMath::Max3(DrawnAhead,Thaw.Cart,Pulls?Thaw.Mara:0.);
         const V HerPlan(PorterPose.X,PorterPose.Y);
         struct FSpace{double Cart,Her;bool Near()const{return Cart<.22 || Her<.45;}};
         auto Drawn=[&](const V& L){return FSpace{CartGap(L,CartIs.X,CartIs.Y,YawIs),Pulls?(L-Her).Size():1.e9};};
@@ -269,6 +270,35 @@
         MoveCart();
         LeadPorter();
     }
+    // Whether her schedule may stop in a moment (HaulWatch.h): for the player, a vendor or a resident who will be in her way, or at
+    // the end of her haul. TendPorter has tried this frame's move already; this only looks, with the same limits, further on.
+    FHaulWatch::FWho HaulEyes[VeyResidents+1];    // the residents, and last the player
+    bool HaulSoonStops(double Dt)
+    {
+        constexpr auto Same=[](double A,double B){return A-B<1.e-9 && B-A<1.e-9;};
+        static_assert(Same(FHaulWatch::Pad,PorterPad) && Same(FHaulWatch::Side,CartSide) && Same(FHaulWatch::Front,-CartHandles-1.25) && Same(FHaulWatch::Tail,CartTail+1.25),"she looks for what the hold looks for");
+        const FSpindle* Stall=MothPitch();
+        if(!Stall)return false;
+        bool Soon=PorterWaiting || PorterPose.X+PorterSpeed*FHaulWatch::Early>=CartX;
+        auto Heed=[&](FHaulWatch::FWho& Who,const V& At)
+        {
+            const V L=PorterLocal(*Stall,At);
+            Who.See(L.X,L.Y,Dt);
+            Soon|=FHaulWatch::Soon(L.X-PorterPose.X,L.Y-PorterPose.Y,Who.Vx,Who.Vy,PorterSpeed);
+        };
+        Heed(HaulEyes[VeyResidents],Here);
+        for(int I=0;I<Pawn->StreetPeople.Num() && I<VeyResidents;++I)
+        {
+            if(PorterResident(I))Heed(HaulEyes[I],PorterResidentAt(I));
+            else HaulEyes[I].Seen=false;
+        }
+        for(const auto& Who:Vendors)
+        {
+            const V L=PorterLocal(*Stall,Who.Foot);
+            Soon|=FHaulWatch::Soon(L.X-PorterPose.X,L.Y-PorterPose.Y,0.,0.,PorterSpeed,false);
+        }
+        return Soon;
+    }
     void MoveCart()
     {
         if(!Cart || !ThawRig.IsValid())return;
@@ -285,6 +315,7 @@
         Thaw.Ice[3].Here=Held;
         if(Jumped)Thaw.Put(HaulStreet.Get(),ThawPlace());
         if(!CartShown)return;
+        Thaw.Wary=PorterStage==0 && HaulSoonStops(Dt);
         Thaw.Tick(Dt,Go,!Held,HaulStreet.Get(),ThawPlace());
         ThawAnim->Show(Thaw);
         ThawRig->SetMorphTarget(TEXT("run_a"),float(Thaw.RunA()));

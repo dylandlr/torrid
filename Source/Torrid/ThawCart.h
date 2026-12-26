@@ -2,6 +2,7 @@
 #include <cmath>
 #include <initializer_list>
 #include "HaulGround.h"
+#include "HaulWatch.h"
 
 /**
  * The ice porter's thaw cart: what moves on it, and why. Plain numbers, no engine types, so Tools/test_thaw_cart.py runs
@@ -24,6 +25,9 @@
  * Frame: metres, X across, Y towards the tailboard (she pulls towards -Y), Z up. Where the cart goes and how fast is the
  * schedule's business (Porter.inl), and nothing here changes that. Behind is how far the cart and she really are from their
  * places in it: a kerb costs them up to a third of a metre, which they make up on the flat.
+ *
+ * The schedule stops from one frame to the next, and she can't. When she may have to (Wary, HaulWatch.h) she falls behind her
+ * place by what stopping takes, so that she and the cart come to rest short of it and not beyond, where whoever she stops for is.
  */
 struct FThawCart
 {
@@ -35,6 +39,7 @@ struct FThawCart
     static constexpr double Lifts=.9,Lowers=.85,Dog=700.;       // the share of a kerb the spring takes, up and down; the most a wheel, N
     static constexpr double Nudge=1100.,NudgeMost=70.;          // N a metre the bar is off its height over the axle, and the most
     static constexpr double StopMost=1200.;                     // N the band brake gives when she stops; the tyres may grip less
+    static constexpr double Stops=6.,StopsHard=7.5,Short=.03;    // m/s2 she stops with when she saw it coming, and at most; m she keeps short of her place
     static constexpr double Holds=130.;                         // N she can hold the bar down with against the drive
     static constexpr double DrumTurns=10.;                      // of the drum on the axle, for the whole spring
     static constexpr double Melt=334000.;                       // J a kilogram
@@ -67,6 +72,7 @@ struct FThawCart
     double Turned[2]={0,0};                                     // each wheel, rad: at a kerb one goes further than the other
     double Load[2]={0,0};                                       // N on each tyre
     double Cart=0,Mara=0,HerSpeed=0;                            // m ahead of the schedule (behind it: minus); m/s
+    bool Wary=false;                                            // she may have to stop in a moment: set before each Tick
     double HerFloor=0,Lift=0;                                   // the ground she stands on, smoothed; N she holds the bar up with
     double Yaw=0,Vy=0;                                          // rad, about Z
     double EngineSpeed=Turns, Props=0;                          // turns a second; the props folded back, 0 to 1
@@ -229,9 +235,9 @@ private:
         double Drive=0.;
         if(Alone)
         {
-            // The spring alone, on its brake and its governor: it keeps to the schedule.
+            // The spring alone, on its brake and its governor: it keeps to the schedule, within 2 cm.
             Pull=0.;
-            Drive=Hold(M*(9.*(Go-Speed)-16.*Cart)+Against,1400.);
+            Drive=Hold(M*(24.*(Go-Speed)-144.*Cart)+Against,1400.);
             HerSpeed+=(Go-HerSpeed)*(1.-std::exp(-H*8.));Mara*=std::exp(-H*2.);
         }
         else
@@ -240,16 +246,21 @@ private:
             double Edge=0.;
             if(Street && Go>.2)for(int I=0;I<2;++I)Edge=std::fmax(Edge,std::fabs(Rim(I,Cart+.34)-Rim(I,Cart-.06)));
             const double Slow=1.-.35*std::fmin(1.,std::fmax(0.,Edge-.045)/.08);
-            const double Want=Go<=0.?Go:std::fmax(0.,Go*Slow+Hold(-2.*Mara,.4));
+            // How far she has left to stop in, and how fast she may still go to do it.
+            const double Room=std::fmax(0.,-Mara-Short),Can=std::sqrt(2.*Stops*Room);
+            const bool Stopping=Go<=0.,Closing=Go==0. && (Room>.06 || HerSpeed>.25);
+            const double Want=Closing?std::fmin(Can,std::fmin(.9,6.*Room)):Stopping?Go:
+                std::fmax(0.,Go*Slow+(Wary?Hold(-6.*(Mara+Go*Go*.5/Stops+Short),.6):Hold(-2.*Mara,.4)));
+            const double Eases=Stopping?std::fmin(StopsHard,std::fmax(4.,HerSpeed*HerSpeed*.5/std::fmax(.002,Room))):4.;
             Pull=Hold(3500.*(Mara-Cart)+900.*(HerSpeed-Speed),Strong);
-            const double Push=std::fmin(Her*Hold((Want-HerSpeed)/.12,Go<=0.?6.:4.)+Pull,Legs);
+            const double Push=std::fmin(Her*Hold((Want-HerSpeed)/(Stopping?.03:.12),Eases)+Pull,Legs);
             HerSpeed+=(Push-Pull)/Her*H;
             Mara+=(HerSpeed-Go)*H;
             // The governor gives in proportion to what she gives, and takes when the cart runs up on her.
             Felt+=(Pull-Felt)*(1.-std::exp(-H/.05));
             Drive=Felt>0.?std::fmin(HelpMost,Felt*HelpShare/(1.-HelpShare)):std::fmax(-HelpMost,Felt*Back/(1.-Back));
             // When she stops she plants her feet, and the band brake stops the cart with her.
-            if(Go<=0. && Speed>0.)Drive-=std::fmin(StopMost,3000.*Speed);
+            if(Stopping && Speed>0.)Drive-=std::fmin(StopMost,(Want>0.?0.:300.*Speed)+M*Speed*Speed*.5/std::fmax(.002,-Cart-Short));
             // The bar over the axle: the frame tips when she stands higher or lower than the wheels.
             Drive+=Hold(-Nudge*(AxleY-BarY)*Pitch,NudgeMost)*std::fmin(1.,std::fabs(HerSpeed)/.5);
         }

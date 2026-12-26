@@ -23,7 +23,7 @@ def build(folder, name='haul', still=False):
         street().tofile(tri)
     if still:
         code = here / 'still'; code.mkdir(exist_ok=True)
-        for f in 'ThawCart.h', 'HaulBody.h', 'HaulGround.h':
+        for f in 'ThawCart.h', 'HaulBody.h', 'HaulGround.h', 'HaulWatch.h':
             t = (R / 'Source/Torrid' / f).read_text(encoding='utf-8')
             for a, b in (('HelpMost=500.', 'HelpMost=0.'), ('Dog=700.', 'Dog=0.'), ('NudgeMost=70.', 'NudgeMost=0.'), ('-Speed*4000.', '-Speed*0.')):
                 assert f != 'ThawCart.h' or t.count(a) == 1, a
@@ -82,8 +82,14 @@ class Haul(unittest.TestCase):
     def test_she_and_the_cart_keep_to_the_schedule(self):
         for a in self.each():
             self.assertLess(-a['cart'].min(), .19 if a['stop'] is None else .27)
-            self.assertLess(a['cart'].max(), .17, 'it runs on towards whoever she stopped for')
-            self.assertLess(abs(a['cart'][-1]), .02)
+            self.assertLess(a['cart'].max(), .13, 'nobody warned her here: it runs on by what a hard stop takes')
+            self.assertLess(a['cart'][-1], .005); self.assertGreater(a['cart'][-1], -.17, 'she slows for the end of her haul')
+            if a['stop'] != -5:
+                self.assertLess(abs(a['cart'][np.searchsorted(a['x'], -4.2)]), .02, 'she has made up for every kerb by then')
+
+    def test_it_rolls_to_its_parking_place_without_passing_its_schedule(self):
+        for a in self.each():
+            self.assertLess(a['early'], .03)
 
     def test_the_cart_tilts_at_a_kerb_and_settles(self):
         for a in self.each():
@@ -108,6 +114,33 @@ class Haul(unittest.TestCase):
             # What the dogs gave came out of the spring; the engine and the brake put in what they put in.
             spent = np.maximum(0, -np.diff(a['wound'])).sum(); self.assertLess(a['lifted'][-1] / .8, spent + 5.)
             self.assertGreater(a['barpush'].min(), -300., 'N she has to hold the bar down with')
+
+
+class Meet(unittest.TestCase):
+    """People on her way (Tools/thaw_cart/meet.cpp): the schedule stops at once, and she and the cart may not be drawn beyond it"""
+    @classmethod
+    def setUpClass(cls):
+        # Someone crosses, comes towards her, or goes any way, over the whole haul; then at the spot where two rounds in the game
+        # failed (she at X -8.2, just after the kerb, holds of .10, .00, .04 and 1.84 s for one resident); then stops from nowhere.
+        with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(4) as pool:
+            exe, tri = build(d, 'meet')
+            ask = lambda q: json.loads(subprocess.run([str(exe), str(tri), *map(str, q)], capture_output=True, text=True, check=True).stdout)
+            *cls.met, cls.sudden = pool.map(ask, [(k, 150, f) for k in (0, 1, 2) for f in (30, 225)] + [(k, 150, 225, -8.2, -6.8) for k in (0, 2)] + [(3, 150, 225)])
+
+    def test_the_cart_never_passes_its_place(self):
+        for a in self.met:
+            self.assertGreater(a['met'], 100); self.assertLess(a['lead'], .025, a); self.assertLess(a['her'], .01, a)
+
+    def test_at_the_spot_where_it_failed_in_the_game(self):
+        for a in self.met[-2:]:
+            self.assertGreater(a['holds'], 3.); self.assertLess(a['lead'], .01, a); self.assertLess(a['new'], .5, a); self.assertEqual(a['over'], 0, a)
+
+    def test_the_people_she_meets_are_not_in_the_cart_because_it_lags(self):
+        for a in self.met:
+            self.assertLess(a['inside'], .7, a); self.assertLess(a['lag'], .35, a)
+
+    def test_a_stop_from_nowhere_is_as_short_as_she_can(self):
+        self.assertLess(self.sudden['lead'], .13); self.assertLess(self.sudden['her'], .09)
 
 
 class Names(unittest.TestCase):

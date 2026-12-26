@@ -45,6 +45,8 @@ static B::FBone Mixed(B::FBone A,B::FBone C,double W)
     A.R=B::Q4{A.R.X+(C.R.X-A.R.X)*W,A.R.Y+(C.R.Y-A.R.Y)*W,A.R.Z+(C.R.Z-A.R.Z)*W,A.R.W+(C.R.W-A.R.W)*W}.Unit();
     return A;
 }
+// The end of her haul is a stop she knows of (HaulSoonStops, CartWorks.inl); the one on the way comes as a surprise.
+template<class T> static void Warn(T& C,bool On){if constexpr(requires{C.Wary;})C.Wary=On;}
 int main(int Count,char** Is)
 {
     if(Count<5)return 2;
@@ -104,6 +106,7 @@ int main(int Count,char** Is)
         double Go=Pace;
         if(Hold>Held && X+Bar>HoldAt){Go=0.;Held+=Dt;}
         X+=Go*Dt;Place.X=X;Place.Floor=Ground.At(X,Lane);
+        Warn(Cart,X+Bar+Pace*.6>=-3.3);
         Cart.Tick(Dt,Go,false,&Ground,Place);
         // As PorterMoves (StoryMotion.inl) and StoryAnim.cpp choose, run and fade her clips.
         const bool Walks=Cart.HerSpeed>.12;
@@ -166,13 +169,13 @@ int main(int Count,char** Is)
     if(Out)std::fclose(Out);
     const double Work=Cart.HerWork,Hard=Cart.HardestPull;
     // She lets go; it rolls to its parking place by itself, as ParkCart has it, and stands.
-    double Tilt=0.;
+    double Tilt=0.,Early=0.;
     for(int I=1;I<=int(6.*Fps);++I)
     {
         const double T=std::fmin(1.,I*Dt/2.),F=T*T*(3.-2.*T),Px=Place.X,Py=Place.Y;
         Place.X=X+(-3.3-X)*F;Place.Y=Lane+(.45-Lane)*F;Place.Yaw=Pi*.5*(1.-F);Place.Floor=Ground.At(Place.X,Place.Y);
         Cart.Tick(Dt,((Place.X-Px)*std::sin(Place.Yaw)-(Place.Y-Py)*std::cos(Place.Yaw))*Fps,true,&Ground,Place);
-        Tilt=std::fmax(Tilt,std::fabs(Cart.Pitch)+std::fabs(Cart.Lean));
+        Tilt=std::fmax(Tilt,std::fabs(Cart.Pitch)+std::fabs(Cart.Lean));Early=std::fmax(Early,Cart.Cart);
     }
-    std::fprintf(stderr,"{\"seen\":%.4f,\"work\":%.1f,\"hard\":%.1f,\"parked\":%.4f,\"tilt\":%.4f,\"bed\":%.4f}\n",Seen,Work,Hard,Cart.Cart,Tilt,Cart.Heave);
+    std::fprintf(stderr,"{\"seen\":%.4f,\"work\":%.1f,\"hard\":%.1f,\"parked\":%.4f,\"tilt\":%.4f,\"bed\":%.4f,\"early\":%.4f}\n",Seen,Work,Hard,Cart.Cart,Tilt,Cart.Heave,Early);
 }
