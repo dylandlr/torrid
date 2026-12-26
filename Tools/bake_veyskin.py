@@ -10,22 +10,31 @@ import numpy as np
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 # How much of the picture's own colour the house paint lets through, how metallic it is, how far the pits darken.
-LOOK={'Render':(.92,0.,.4),'RenderWorn':(.92,0.,.45),'Brick':(.9,0.,.55),'Stone':(.4,0.,.3),'PaintedWood':(.8,0.,.45),'BareWood':(.85,0.,.5),
+LOOK={'Render':(.92,0.,.4),'RenderWorn':(.92,0.,.45),'Brick':(.9,0.,.55),'Stone':(.5,0.,.3),'PaintedWood':(.8,0.,.45),'BareWood':(.85,0.,.5),
       'Iron':(.7,.35,.45),'Copper':(.75,.5,.45),'Slate':(.85,0.,.55),'Canvas':(.75,0.,.35),'Setts':(.88,0.,.55),'Flags':(.85,0.,.5)}
 # Tooling marks that read as wood grain at full depth.
-RELIEF={'Stone':.45,'Render':.65,'RenderWorn':.75}
+RELIEF={'Stone':.6,'Render':.9,'RenderWorn':1.,'Setts':1.35,'Flags':1.6,'Brick':1.2}
+# Matt walls get no help from glare, so the pits are darkened in the colour too, as dust and soot do it: how much light the deepest loses.
+JOINT={'Render':.5,'RenderWorn':.55,'Brick':.4,'Stone':.5,'BareWood':.35,'Copper':.25,'Slate':.35,'Setts':.8,'Flags':.6}
 # The deepest pit in cm, for the depth the game follows into the wall (Tools/VeyRelief.ush). A little over life, as a street is seen from 2 to 10 m.
 DEEP={'Render':.8,'RenderWorn':1.3,'Brick':1.6,'Stone':.5,'BareWood':1.,'Copper':2.,'Slate':1.8,'Canvas':0.,'Setts':3.,'Flags':1.4}
 # The big maps came back smoother than the drafts on these. Their grit is read out of the picture that came with the maps
 # (NAME_final_1), where a pit is a dark speck: how far the darkest specks sink, in cm.
-GRIT={'Render':.1,'RenderWorn':.13,'Stone':.07,'Flags':.1,'Setts':.06}
+GRIT={'Render':.1,'RenderWorn':.13,'Stone':.1,'Flags':.1,'Setts':.06}
 # How rough each is on average. fal's maps are far too glossy (plaster .2), and the tenth film's walls mirrored the sky:
 # these follow the city's own finishes (bake_sirocco.py), and fal's map only gives the variation.
 ROUGH={'Render':.82,'RenderWorn':.84,'Brick':.84,'Stone':.8,'BareWood':.72,'Copper':.5,'Slate':.62,'Canvas':.86,'Setts':.76,'Flags':.79}
 # Single marks that would count the tiles off along a wall: across, down, half width, half height, and how far away the clean piece lies.
-HEAL={'Render':[(.122,.488,.05,.05,.53,.262),(.265,.44,.045,.04,.355,.32)],
-      'RenderWorn':[(.367,.878,.045,.045,-.12,-.05),(.863,.232,.065,.06,-.033,.428),(.925,.683,.05,.115,-.105,0.),(.707,.408,.035,.035,.093,.192),(.38,.31,.06,.06,-.03,-.19),(.72,.69,.045,.045,.1,0.),(.645,.358,.028,.028,-.1,.1),(.47,.383,.04,.03,-.07,-.12)],
-      'Stone':[(.70,.05,.03,.03,.1,.1)]}
+HEAL={'Render':[(.5,.675,.06,.035,.12,.07),(.13,.2,.16,.075,.49,.53),(.12,.675,.07,.05,.5,.05),(.122,.488,.05,.05,.53,.262),(.265,.44,.045,.04,.355,.32)],
+      'RenderWorn':[(.365,.87,.08,.08,.47,-.24),(.863,.232,.065,.06,-.033,.428),(.925,.683,.05,.115,-.105,0.),(.707,.408,.035,.035,.093,.192),(.38,.31,.06,.06,-.03,-.19),(.72,.69,.045,.045,.1,0.),(.645,.358,.028,.028,-.1,.1),(.47,.383,.04,.03,-.07,-.12),(.53,.705,.07,.05,-.18,.03)],
+      'Stone':[(.70,.05,.03,.03,.1,.1),(.44,.16,.06,.06,-.2,.42),(.5,.23,.06,.06,-.2,.42),(.56,.3,.06,.06,-.2,.42)]}
+# Soft hollows a trowel left in the height, from one end to the other. The depth sank them into dark slashes like claw marks (eleventh film).
+FILL={'Render':[(.675,.305,.90,.46,.035),(.265,.765,.53,.925,.035),(.09,.11,.15,.14,.03)],'RenderWorn':[(.69,.375,.76,.40,.03),(.62,.34,.66,.35,.02)]}
+def fill(high,name):
+    y,z=np.meshgrid(np.arange(high.shape[0])/high.shape[0],np.arange(high.shape[1])/high.shape[1],indexing='ij')
+    for u,v,a,b,w in FILL.get(name,[]):
+        s=np.clip(((z-u)*(a-u)+(y-v)*(b-v))/((a-u)**2+(b-v)**2),0,1); k=np.clip((1.4-np.hypot(z-u-s*(a-u),y-v-s*(b-v))/w)/.4,0,1); high=high+(1-high)*k
+    return high.astype('f')
 def heal(x,name):
     y,z=np.meshgrid(np.arange(x.shape[0])/x.shape[0],np.arange(x.shape[1])/x.shape[1],indexing='ij')
     for u,v,w,h,du,dv in HEAL.get(name,[]):
@@ -79,8 +88,10 @@ def main():
         tilt=n[...,:2]/np.maximum(.15,n[...,2:])
         # The maps lean to one side as a whole, which would light entire walls wrongly.
         # The middle value is the faces' own lean; an average would be pulled about by the steep joints.
-        lean=np.median(tilt[::3,::3].reshape(-1,2),0); tilt=(tilt-lean)*RELIEF.get(name,1.); cm=briefs[name]['metres']*100/2048; high=face(high,name)
+        lean=np.median(tilt[::3,::3].reshape(-1,2),0); tilt=(tilt-lean)*RELIEF.get(name,1.); cm=briefs[name]['metres']*100/2048; high=fill(face(high,name),name)
         if name in PITTED: tilt-=.75*np.dstack([blur(tilt[...,k],24) for k in(0,1)])   # soft blisters would repeat down a wall
+        if name in('Render','RenderWorn'):   # quiet the trowel's strokes, keep the cracks
+            tilt*=(.4+.6*np.clip((1-blur(high,3))*4,0,1))[...,None]
         if name=='BareWood':   # dished knots looked like dents in wax
             flat=.8*np.clip((blur(high,3)-.45)/.3,0,1)[...,None]; tilt-=flat*np.dstack([blur(tilt[...,k],5) for k in(0,1)])
         if name=='Setts':
@@ -95,7 +106,7 @@ def main():
         n=np.dstack((tilt,np.ones_like(high))); n/=np.linalg.norm(n,axis=2,keepdims=True)
         lin=np.where(rgb<.04045,rgb/12.92,((rgb+.055)/1.055)**2.4); mean=lin.mean((0,1),dtype='d'); mix,metal,pit=LOOK[name]
         # A tile that is lighter on one side shows as a chequer on a long wall. Keep the detail, level the rest.
-        wide=blur(lin.mean(2),220); lin=np.clip(lin*(mean.mean()/np.maximum(.004,wide))[...,None]**.7,0,1); mean=lin.mean((0,1),dtype='d')
+        wide=blur(lin.mean(2),220); lin=np.clip(lin*(mean.mean()/np.maximum(.004,wide))[...,None]**.7,0,1)*(1-JOINT.get(name,0.)*(1-high)**1.3)[...,None]; mean=lin.mean((0,1),dtype='d')
         rgb=np.where(lin<.0031308,lin*12.92,1.055*lin**(1/2.4)-.055)
         cavity=np.clip((blur(high,14)-blur(high,1.2))/max(1e-3,float(high.std()))*.5,0,1)
         ao=np.clip(1-cavity*pit*2,.45,1); worn=np.clip(high-blur(high,9),0,1)/max(1e-3,float(high.std()))
