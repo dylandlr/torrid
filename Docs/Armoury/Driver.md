@@ -105,6 +105,8 @@ Only the chamber in line with the barrel heats. Steam left in the barrel blows i
 
 The smaller wheel is lighter and would turn the cylinder from .35 s already, so the click spring is stiffer (.050 Nm, was .030) to keep .40 s as the least. .35 s now nearly makes it.
 
+The armored gun has two pistons of 6.5 mm in place of one of 9 mm and keeps the same limits: [DriverClimbAAA.md](DriverClimbAAA.md).
+
 So the rule dyl chose the gun for survives: a shot of .40 s or more loads the next chamber by itself, a hastier one stalls and the trigger must finish the turn. Friction, the vent's speed and the heating are assumptions, stated in the file. The wheel's crank had to be moved for this: as first drawn, the piston could push for only a third of its stroke.
 
 `driver_form_film.py` renders the cycle with the photographed metals; the slow shot uses this curve.

@@ -73,8 +73,17 @@ dyl, 26 December: "needs pistions and wheels on both sides and armor but still s
 
 Mean from the side 58, against 54.5 without armor and 57 for the open link. The best two average 61 and 61. The judges still ask what the side engine does.
 
-Left for this version: the schematic (the heat bar in the right wall now crosses the right wheel's well and must move; the steam cylinders have lost their drain, so the exhaust needs a new way out),
-new steam numbers for two cylinders, the added weight, and whether the wheel armor leaves room for Oakum's hand, which one judge doubted. A pale worn patch on the back of the frame has too hard an edge.
+**The schematic** (`python Tools/armoury/driver_schematic.py OUTDIR`, eight figures) moved four hidden parts to make room for the right wheel. They are drawn and measured, not yet in the 3D model:
+
+- **Heat bar:** at 5.2 mm right of the middle, bent round the front of the right wheel's well. 1.0 mm of metal to the well, 1.0 to the outside, 1.2 to the lock pocket.
+- **Lock pocket:** 6.4 mm wide, so 1.2 mm of frame is left between it and each wheel's well. That web is thin, and the shaft runs in it.
+- **The cylinder's hand:** its straight leg would have passed through the right well. It now rises inside the lock pocket and steps out to the star above the wheel.
+- **Exhaust:** both cylinders open into one hole that comes out under the frame, ahead of the trigger guard.
+
+**Steam for two pistons** (`driver_form_steam.py`): with two 9 mm bores even a .30 s shot turns the cylinder, and the rule that a hasty shot stalls is lost. With two 6.5 mm bores .35 s stalls at 50 degrees and .40 s
+turns it in 29 ms (27 ms with one 9 mm piston). The wheels come home in 51 ms against 42. The barrel is assumed to empty no faster for the second piston.
+
+Left: the added weight, whether the wheel armor leaves room for Oakum's hand, and a pale worn patch on the back of the frame whose edge is too hard.
 
 ## What it taught
 
