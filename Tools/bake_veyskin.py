@@ -40,6 +40,25 @@ def heal(x,name):
         far=np.hypot(((z-u+.5)%1-.5)/w,((y-v+.5)%1-.5)/h); k=np.clip((1.-far)/.35,0,1); k=k*k*(3-2*k); k=k[...,None] if x.ndim==3 else k
         x=x*(1-k)+np.roll(x,(-round(dv*x.shape[0]),-round(du*x.shape[1])),(0,1))*k
     return x.astype('f')
+def courses(high):
+    """Where each course of setts starts and how far to slide it, so that no short joint meets one in the next course.
+    In the picture they lined up near the middle, which drew a straight line down the road at every repeat (twelfth film)."""
+    size=high.shape[1]; low=blur(high,2.); row=low.mean(1); cuts=[]
+    for y in np.argsort(row):   # the long joints are the lowest rows
+        if row[y]<np.percentile(row,40) and all(min(abs(y-c),size-abs(y-c))>size*.045 for c in cuts): cuts.append(int(y))
+    cuts.sort(); joints=[]; slides=[]
+    for a,b in zip(cuts,cuts[1:]+[cuts[0]+size]):
+        band=low[np.arange(a+(b-a)//4,b-(b-a)//4)%size].mean(0); joints.append(np.nonzero(band<(band.max()+band.min())/2)[0])
+    apart=lambda p,q: np.abs((p[:,None]-q[None]+size/2)%size-size/2).min() if len(p) and len(q) else size
+    for k,j in enumerate(joints):
+        near=[joints[k-1]+slides[k-1]] if k else []
+        if k==len(joints)-1: near.append(joints[0]+slides[0])
+        tries=np.arange(0,size,16); score=[min([apart(j+s,q) for q in near] or [0]) for s in tries]; slides.append(int(tries[int(np.argmax(score))]) if near else 0)
+    return cuts,slides
+def slide(x,cuts,slides):
+    out=x.copy()
+    for a,b,s in zip(cuts,cuts[1:]+[cuts[0]+x.shape[0]],slides): at=np.arange(a,b)%x.shape[0]; out[at]=np.roll(x[at],s,1)
+    return out
 def stone(rgb):
     """Weathered sandstone: the picture's broad tones, with our own grain and pits. Its scratches ran on across joints and sills,
     and every way of taking them out left streaks."""
@@ -81,6 +100,8 @@ def main():
             if x.shape[:2]!=(2048,2048): sys.exit(f'{name} {kind} is {x.shape[1]}x{x.shape[0]}, expected 2048x2048')
             return heal(x,name)
         rgb=read('basecolor','RGB'); n=read('normal','RGB')*2-1; rough=read('roughness','L'); high=read('height','L')
+        if name=='Setts':
+            laid=courses(high); rgb,n,rough,high=[slide(x,*laid) for x in(rgb,n,rough,high)]
         # Unreal wants green pointing down the picture. The height map says which way this one points.
         h=blur(high,1.5); slope=[np.roll(h,1,k)-np.roll(h,-1,k) for k in(1,0)]
         agree=[float(np.corrcoef(blur(n[...,k],1.5).ravel()[::7],slope[k].ravel()[::7])[0,1]) for k in(0,1)]
@@ -94,6 +115,9 @@ def main():
         if name in PITTED: tilt-=.75*np.dstack([blur(tilt[...,k],24) for k in(0,1)])   # soft blisters would repeat down a wall
         if name in('Render','RenderWorn'):   # quiet the trowel's strokes, keep the cracks
             tilt*=(.4+.6*np.clip((1-blur(high,3))*4,0,1))[...,None]
+        if name=='Flags':   # slabs worn round at their edges and stained by the street, not cut from one sheet
+            worn=blur(high,16)*1.1; tilt+=np.dstack([(np.roll(worn,1,k)-np.roll(worn,-1,k))/(2*cm) for k in(1,0)])
+            toss=np.random.default_rng(8); stain=sum(w*(lambda q:q/q.std())(blur(toss.standard_normal(high.shape,dtype='f'),s)) for s,w in((9.,.4),(45.,.6))); rgb=np.clip(rgb*(1+.07*stain)[...,None],0,1)
         if name=='BareWood':   # dished knots looked like dents in wax
             flat=.8*np.clip((blur(high,3)-.45)/.3,0,1)[...,None]; tilt-=flat*np.dstack([blur(tilt[...,k],5) for k in(0,1)])
         if name=='Setts':
