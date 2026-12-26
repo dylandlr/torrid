@@ -29,7 +29,8 @@ def measure(tape,rate,log):
     for s in every:by.setdefault(s['name'],[]).append(s)
     if not every:raise SystemExit('the log has no test walk in it')
     gone=[n for n in 'ahead left right behind near8 near12 farthest walkaway corner corner_off house house_off pass pass_off late late_off echo_wide echo_narrow'.split() if n not in by]
-    least=dict(ahead=1.7,walkaway=6.7,corner=2.7,corner_off=2.7,house=2.7,house_off=2.7);slow=[s['name'] for s in every if s['to']-s['from']<least.get(s['name'],.8)]
+    least=dict(silence=.65,ahead=1.7,walkaway=6.7,corner=2.7,corner_off=2.7,house=2.7,house_off=2.7);slow=[s['name'] for s in every if s['to']-s['from']<least.get(s['name'],.8)]
+    # (The silence is measured from .35 s on; before that the game is still choosing its place.)
     if gone or slow:raise SystemExit(f'the walk is not whole, record it again. Missing: {gone or "none"}. Started late: {slow or "none"}')
     # The tape starts within a frame or two of the log. The first noise says by how much.
     a=by['ahead'][0];n=int(.005*rate);mono=tape.mean(1)

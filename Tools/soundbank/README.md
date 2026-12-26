@@ -66,6 +66,14 @@ Nobody has listened to these tapes yet, and the detection has not been tried wit
 
 So the game has its own ears now: `EarModel.h` (the sums) and `EarPlugin.cpp` (hands them to Unreal's mixer as the plugin "Torrid Ears"). The far ear hears a sound up to .66 ms later (Woodworth's formula) and duller, the near ear a little brighter (after Brown and Duda, 1997). Straight ahead and behind nothing changes. At 90 degrees the ears differ by under 1 dB at 250 Hz, 10 dB at 2 kHz and 18 dB at 8 kHz. Sounds without `HRTF` in their attenuation, the guns among them, never pass through it.
 
+## What the fifth run showed (26 December, cf68a29)
+
+**Headphones with our own ears:** 26 of 26 checks pass, 0 errors. Straight ahead and behind both ears are equal (0.0 dB). At 30, 60 and 90 degrees the far ear is 6.9, 10.7 and 12.5 dB quieter and .33, .60 and .77 ms later, the same on the left and the right. A sound behind has 4.6 dB less treble than one ahead; that is the only thing that tells the two apart. Distance, corner, house, pitch, delay and echo pass as they do on speakers.
+
+**The street start**, with the new sounds: the hall's air begins 3.4 s after the game is ready, then single far sounds follow. Read from the log, not recorded.
+
+Not tested: real headphones being plugged in, and anybody's ears.
+
 ## Recording the game's own mix
 
 `python -B Tools/OakumMotion/PlaySpeed.py --runs now+tape+newsounds,now+tape` walks the same 60 seconds of Greater Vey twice, with the new sounds and with the old, and writes `Game/.../CityTape.wav` for each run into `Saved/OakumMotion/<time>-speed`. `Speed.json` gives each run's errors, any sound that is not installed (`missing_sounds`) and the tape's length and peak (`tape`). `bank_sounds` counts every sound the bank was asked for, and `Torrid.log` has one line for each (`TORRID BANK play ...`, with volume, pitch and distance). A run with `+tape` is not a timing. The walk stays outdoors, so doors, lifts, trams and fights are not on the tape.
