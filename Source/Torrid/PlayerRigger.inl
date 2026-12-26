@@ -3,6 +3,7 @@
 #include "PlayerJoints.inl"
 #include "PlayerDrape.inl"
 #include "PlayerBuild.inl"
+#include "RestingHands.inl"
 #include "PlayerExpression.inl"
 #include "OakumLeather.inl"
 #include "WardenHair.inl"
@@ -20,6 +21,7 @@ struct FRigger
     TArray<TWeakObjectPtr<USkeletalMeshComponent>> Layers;
     FTake Loc[6];
     FPlayerBuild Build;
+    FRestingHands Resting;
     bool HumanWalk=false;
     bool Livery=FParse::Param(FCommandLine::Get(),TEXT("Livery"));
     bool Bistre=FParse::Param(FCommandLine::Get(),TEXT("Bistre"));
@@ -260,6 +262,13 @@ struct FRigger
         if(Bound)UE_LOG(LogTemp,Display,TEXT("RIGGER BUILD new, %d bones resized"),Build.Bones.Num());
         if(!Bound)UE_LOG(LogTemp,Error,TEXT("RIGGER BUILD skeleton doesn't fit, keeping the old build"));
     }
+    // His empty hands hang relaxed (RestingHands.inl). Off until dyl has passed a film from the game: -RestingHands turns it on.
+    void ReadHands(USkeletalMesh* Mesh)
+    {
+        if(PlayerEdition()!=TEXT("OakumLeather")||!FParse::Param(FCommandLine::Get(),TEXT("RestingHands")))return;
+        if(Resting.Bind(Mesh->GetRefSkeleton()))UE_LOG(LogTemp,Display,TEXT("RIGGER HANDS resting pose on %d bones"),Resting.Bone.Num());
+        else UE_LOG(LogTemp,Error,TEXT("RIGGER HANDS skeleton doesn't fit, keeping the clips' fingers"));
+    }
     // Oakum's walk fitted to a real person's steps, for 1.5 m/s. It swaps only this clip and its length, so every check for
     // the edition's name stays true. It is the default since dyl passed the film from the game. -LegacyWalk keeps the old one.
     // Tools/ImportHumanWalk.ps1 makes the clip.
@@ -359,6 +368,7 @@ struct FRigger
         Base->SetBoundsScale(3.f);Base->RegisterComponent();
         if(Base->BoneSpaceTransforms.Num()!=Mesh->GetRefSkeleton().GetNum())return false;
         ReadBuild(Mesh);
+        ReadHands(Mesh);
         for(const TCHAR* Name:{TEXT("Boot"),TEXT("Belt"),TEXT("Hide"),TEXT("Coat"),TEXT("Trim"),TEXT("Mantle"),TEXT("Sleeves"),TEXT("Gloves"),TEXT("Hood")})
         {
             auto* Layer=Garment(P,Base,Name);if(!Layer)return false;
@@ -725,6 +735,8 @@ struct FRigger
                     Poses[I].Blend(RestMotion,Loc[LastGesture].At(I,LastLocalTime),Alpha);
                 }
             }
+            // A run closes the hands and a gesture has fingers of its own. What he holds sets the fingers later, in ThirdPerson::Hold.
+            if(!Atelier.Frames)Resting.Apply(Poses,(1.-Run*Move)*(1.-GestureWeight));
             if(Atelier.Frames)
             {
                 // The wrist follows the body clips: full while standing, gone while walking or during a body gesture.

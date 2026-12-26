@@ -16,12 +16,19 @@ DEST = '/OakumClockHelmet/Hands'
 NAME = 'SK_Rigger_BodyHands'
 SKIN_ONLY = os.environ.get('TORRID_HAND_SKIN_ONLY') == '1'
 BASE = '/Game/Workshop/Player/OakumLeather/Live/SK_Rigger_Base'
-FILES = {'OakumHands.fbx': '5fb31c3880db7cf44ac579d93f5dad358cfdf35cef9084af353b8a3d57759ec5',
-         'SkinAlbedo.png': '4b96229e7f76f4769ac9aa15b7fcdce3c2bad8ea69812b8fad6351ca6a2f811a',
-         'SkinNormal.png': 'a017efdd9b6f8a758660504413b38b9028ce2cf3d3d797d1fd065d79eede31ac',
-         'SkinRoughness.png': '5cc5b3e0d5e888381b5478b5947e03ca82df4202c17ab84357c1fcea5612fe80'}
-TRIANGLES = 51542
-SIZE = (13.32, 21.76, 60.43)     # cm, smallest first, of the bind pose (the file also carries a relaxed pose, 9.86 x 19.84 x 63.12)
+# Two sets of files: the first hands of 25 December, and those shaped after the hand in the coat picture (26 December).
+SETS = (
+    ({'OakumHands.fbx': '5fb31c3880db7cf44ac579d93f5dad358cfdf35cef9084af353b8a3d57759ec5',
+      'SkinAlbedo.png': '4b96229e7f76f4769ac9aa15b7fcdce3c2bad8ea69812b8fad6351ca6a2f811a',
+      'SkinNormal.png': 'a017efdd9b6f8a758660504413b38b9028ce2cf3d3d797d1fd065d79eede31ac',
+      'SkinRoughness.png': '5cc5b3e0d5e888381b5478b5947e03ca82df4202c17ab84357c1fcea5612fe80'},
+     51542, (13.32, 21.76, 60.43)),
+    ({'OakumHands.fbx': '6f7566567e8ccb4e174eedbbff5cc13a7b704c59d9d59b86b742086e2537cc34',
+      'SkinAlbedo.png': 'da5de38c8e760ba82ce8708a159d90bde0f552af9fad11034b63493d6b110fbf',
+      'SkinNormal.png': '53e73a94bb6023ac41332c4c99102a8cb709d24117038ed00d8f98351894f1ed',
+      'SkinRoughness.png': '66afb99822a78c18d477a223fb44fa927df182a65a9f6ad990c8d38a044b8f39'},
+     51544, (13.18, 21.75, 60.98)))
+# triangles, then cm, smallest first, of the bind pose (the first file also carries a relaxed pose, 9.86 x 19.84 x 63.12)
 
 
 def need(ok, text):
@@ -35,9 +42,12 @@ def load(path, kind):
     return obj
 
 
-for name, digest in FILES.items():
+for name in SETS[0][0]:
     need((SRC / name).is_file(), 'missing ' + name)
-    need(hashlib.sha256((SRC / name).read_bytes()).hexdigest() == digest, name + ' is not the file this script was written for')
+FOUND = {name: hashlib.sha256((SRC / name).read_bytes()).hexdigest() for name in SETS[0][0]}
+MATCH = [s for s in SETS if s[0] == FOUND]
+need(MATCH, 'these are not one set of the files this script was written for: %s' % FOUND)
+TRIANGLES, SIZE = MATCH[0][1:]
 # A commandlet may not have scanned these yet, and does_asset_exist then answers no for assets that are there.
 ue.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/OakumClockHelmet', '/Game/Workshop/Player'], True)
 for name in (NAME, 'M_BodyHand', 'SkinAlbedo', 'SkinNormal', 'SkinRoughness'):
