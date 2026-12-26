@@ -296,6 +296,14 @@ if(Shot==TEXT("VeyReview") || Shot==TEXT("VeyRegion"))
         }
         case 39: // Wards
         {
+            // Come by way of Greater Vey, so that these screens show the Six Wards loaded after it.
+            if(!FParse::Param(FCommandLine::Get(),TEXT("NoLateWards")))
+            {
+                SwitchArea(false);EnterRegion();
+                UE_LOG(LogTemp,Display,TEXT("VEY UI Greater Vey first %d, Six Wards loaded there %d"),int(Region.IsValid()),int(bCityBuilt));
+                if(!Region || bCityBuilt)return false;
+                LeaveRegion();
+            }
             SwitchArea(false);EnterCity(true);Talk(TEXT(""));Tip=8;SaveFlash=0;NotifyTime=0;
             return bCity && Uppers.Num()>=26;
         }

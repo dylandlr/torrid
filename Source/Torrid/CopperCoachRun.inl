@@ -46,6 +46,12 @@
         {
             // Retain the legacy carriage on installations without this kit.
             auto* OldBody=Pawn->Shapes.FindRef(FString::Printf(TEXT("WdsCab%d"),Chassis)).Get();
+            if(!OldBody && !Pawn->bCityBuilt)
+            {
+                // The Six Wards load late, so the old carriage may still be on the disk.
+                Pawn->bCityBuilt=Pawn->LoadStreets();
+                OldBody=Pawn->Shapes.FindRef(FString::Printf(TEXT("WdsCab%d"),Chassis)).Get();
+            }
             if(!OldBody)return;
             OldBody->SetRelativeLocationAndRotation(Anchor+Z(Here-Shift,Ground+.03)*100.,FRotator(0.,Look.Yaw,0.));
             OldBody->SetVisibility(true);

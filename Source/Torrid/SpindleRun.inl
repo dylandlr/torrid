@@ -2,6 +2,8 @@
 #include "Vendors.inl"
 #include "Porter.inl"
 #include "MarketAudio.inl"
+#include "CitySound.inl"
+#include "SoundWalk.inl"
 #include "Benchmark.inl"
     double StockRefresh=0.;
     V LastStocks=V(1.e7,1.e7);

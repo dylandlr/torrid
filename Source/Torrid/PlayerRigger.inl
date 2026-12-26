@@ -803,7 +803,7 @@ struct FRigger
             ThirdPerson::Hold(P,Legs.Get(),Dt,Heading,Leather.Live);
             Expression.Accents(Legs.Get(),Dt);
             Ground.Solve(P,Legs.Get(),Dt,Move,Run,Phase,Rebase,Stepping?&Settle:nullptr);
-            if(Stepping&&(Settle.Foot[0].Fell||Settle.Foot[1].Fell)&&P->Sound)P->Sound->Cue(TEXT("Step"));
+            if(Stepping&&(Settle.Foot[0].Fell||Settle.Foot[1].Fell)&&P->Sound&&!P->CityTread(Run>.5))P->Sound->Cue(TEXT("Step"));
             Joints.Solve(Legs.Get(),Dt);
             Drape.Solve(P,Legs.Get(),Dt,CurrentSpeed,Heading,Rebase);
             Leather.Animate(P,Legs.Get(),Dt,Rebase,Heading,CurrentSpeed,Run,LastGesture==4?GestureWeight:0.,LastGesture==3?GestureWeight:0.);

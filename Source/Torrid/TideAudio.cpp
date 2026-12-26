@@ -1,5 +1,6 @@
 #include "TideAudio.h"
 #include "RainScore.h"
+#include "SoundOut.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Crc.h"
 #include "Misc/Parse.h"
@@ -18,6 +19,7 @@
 #include "AudioDevice.h"
 #include "ISubmixBufferListener.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #endif
 
 namespace TidePcm
@@ -587,11 +589,21 @@ void UTideAudio::SetTrial(bool Active)
     Mix(.35f);
 }
 
+// The first tape of the walk had the city 11 to 20 dB under the music, so none of it could be made out.
+// With the new sounds the music gives way by 8 dB. Without them it is as it was.
+float UTideAudio::ScoreRoom()
+{
+#if !UE_BUILD_SHIPPING
+    if (Testing()) return 0.f;
+#endif
+    return NewSounds() ? .4f : 1.f;
+}
+
 float UTideAudio::ScoreLevel() const
 {
     if(bTrial) return .055f;
     // Match the separately mastered beds, then make room for voices.
-    const float Level = TidePcm::Locations[Area].Level;
+    const float Level = TidePcm::Locations[Area].Level * ScoreRoom();
     if (bEnding)
     {
         return Level * .28f;
@@ -604,12 +616,12 @@ void UTideAudio::Mix(float Duration)
     if (Orchestra)
     {
         Orchestra->Player.Set({unsigned(Area), Flight, bConversationPage, Speech.IsValid(),
-                               TrialVoice.IsValid(), bDialogueQuiet, bEnding, ScoreDuck});
+                               TrialVoice.IsValid(), bDialogueQuiet, bEnding, ScoreDuck * ScoreRoom()});
 #if !UE_BUILD_SHIPPING
         if (Orchestra->bTrace)
             UE_LOG(LogTemp, Display, TEXT("TORRID SCORE frame=%d area=%d flight=%d dialogue=%d speech=%d call=%d quiet=%d finale=%d mute=%d local=%.2f"),
                 Orchestra->Frames.load(), Area, Flight, bConversationPage, Speech.IsValid(), TrialVoice.IsValid(),
-                bDialogueQuiet, bEnding, bMasterMuted, ScoreDuck);
+                bDialogueQuiet, bEnding, bMasterMuted, ScoreDuck * ScoreRoom());
 #endif
         return;
     }
@@ -660,6 +672,7 @@ void UTideAudio::SetLocation(int32 InLocation)
         Rooms[Area] = Effect;
     }
     UGameplayStatics::ActivateReverbEffect(this, Rooms[Area], TidePcm::RoomTag, 0.f, Room.Wet, .65f);
+    EchoNow.Decay = -1.; // the street's own echo has to be set again
     InterruptSpeech();
     TidePcm::FadeGroup(Cues, TidePcm::ListenTag, .21f);
     if (Orchestra)
@@ -722,6 +735,7 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         {460, 2100, 7900}, // combat
         {420, 1900, 8500}, // in-world speech
         {600, 4600, 9000}, // the player's own gun, also seen from behind
+        {3000, 6000, 9000}, // the city out of sight: recorded far off already, so only its direction is added here
     };
     static_assert(UE_ARRAY_COUNT(Ranges) == int32(ESpace::Count));
     if (!Wave || Position.ContainsNaN() || (Parent && (!IsValid(Parent) || !Parent->IsRegistered())))
@@ -746,18 +760,15 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
         A.FalloffDistance = Range.Outer - Range.Inner;
         A.DistanceAlgorithm = EAttenuationDistanceModel::Custom;
         auto* Curve = A.CustomAttenuationCurve.GetRichCurve();
-        Curve->AddKey(0.f, 1.f);
-        Curve->AddKey(.25f, .65f);
-        Curve->AddKey(.55f, .32f);
-        Curve->AddKey(.85f, .09f);
-        Curve->AddKey(1.f, 0.f);
+        for (const auto& Key : SoundPath::Fades) Curve->AddKey(float(Key[0]), float(Key[1]));
         A.bAttenuateWithLPF = true;
         A.bEnableLogFrequencyScaling = true;
         A.LPFRadiusMin = Range.Inner;
         A.LPFRadiusMax = Range.Outer;
         A.LPFFrequencyAtMin = 20000.f;
         A.LPFFrequencyAtMax = Range.Cutoff;
-        A.bEnableOcclusion = true;
+        // The city's houses have no collision, so this only works where there is some. SoundPaths.inl does the city's walls.
+        A.bEnableOcclusion = Space != ESpace::Far;
         A.OcclusionTraceChannel = ECC_Visibility;
         A.bUseComplexCollisionForOcclusion = false;
         A.OcclusionLowPassFilterFrequency = 2400.f;
@@ -780,7 +791,51 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
             A.ReverbWetLevelMin = .09f;
         }
     }
+    // The guns were mastered and approved with panning, so they keep it.
+    if (NewSounds() && Space != ESpace::Gun)
+        Profile->Attenuation.SpatializationAlgorithm = Headphones() ? SPATIALIZATION_HRTF : SPATIALIZATION_Default; // EarPlugin.cpp
     Wave->AttenuationSettings = Profile;
+#if !UE_BUILD_SHIPPING
+    if (Testing() && !bTestVoice) return nullptr;
+#endif
+    if (PathsOn() && Space != ESpace::Gun && Bone.IsNone())
+    {
+        FTravel T;
+        T.Parent = Parent; T.bAttached = Parent != nullptr; T.At = Position;
+        T.Inner = Ranges[Index].Inner; T.Outer = Ranges[Index].Outer;
+        T.bFar = Space == ESpace::Far;
+        T.Pitch = T.PitchSet = Pitch;
+        const FVector Ear = EarNow();
+        Follow(T, Ear, 0., true);
+        // Sound takes 29 ms for ten metres. A loop has always been on its way already.
+        const double Late = T.bFar || Wave->bLooping ? 0. : FMath::Min(T.Metres / SoundPath::SpeedOfSound, .25);
+        const int32 Wait = FMath::RoundToInt32(Late * TidePcm::Rate) * Wave->NumChannels * int32(sizeof(int16));
+        if (Wait > 0)
+        {
+            Wave->SetNumFrames(FMath::RoundToInt32((Wave->Duration + Late) * TidePcm::Rate));
+            Wave->Duration += float(Late);
+            const auto Feed = Wave->OnSoundWaveProceduralUnderflow;
+            Wave->OnSoundWaveProceduralUnderflow.BindLambda([Feed, Left = Wait](USoundWaveProcedural* Stream, int32 Samples) mutable
+            {
+                if (Left > 0)
+                {
+                    TArray<uint8> Silence;
+                    Silence.SetNumZeroed(Left);
+                    Stream->QueueAudio(Silence.GetData(), Left);
+                    Left = 0;
+                }
+                Feed.ExecuteIfBound(Stream, Samples);
+            });
+        }
+        const FVector Heard = T.bClear ? T.Source : Ear + T.Way * T.Heard * 100.;
+        UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Wave, Heard, FRotator::ZeroRotator, Level, Pitch, 0.f, Profile);
+        if (!Voice) return nullptr;
+        Voice->SetLowPassFilterEnabled(T.Shade < 19000.);
+        Voice->SetLowPassFilterFrequency(float(T.Shade));
+        T.Voice = Voice;
+        Travels.Add(T);
+        return Voice;
+    }
     if (Parent)
         return UGameplayStatics::SpawnSoundAttached(Wave, Parent, Bone, Position,
             EAttachLocation::KeepRelativeOffset, true, Level, Pitch, 0.f, Profile);
@@ -837,6 +892,9 @@ void UTideAudio::PlayCue(const FString& Name, const FVector* Position, USceneCom
     {
         return;
     }
+#if !UE_BUILD_SHIPPING
+    if (Testing()) return;
+#endif
 
     const bool bSpeech = Name.StartsWith(TEXT("VO_"));
     const bool bStep = Name == TEXT("Step");
@@ -1043,10 +1101,12 @@ void UTideAudio::WinderCue(const FString& Name, USceneComponent* Parent, const F
         Cues.Emplace(Voice);
     }
 }
-void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact)
+void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meters, const FVector& Contact, bool Clockwork)
 {
     static_assert(StreetCount == UE_ARRAY_COUNT(TidePcm::Residents));
-    const float Reach = AtWork ? 9.f : 8.f;
+    // The bank's Dryhand shoe is iron on stone and carries across the street. The measured tape lost it at 6.5 m.
+    const bool Iron = Clockwork && !AtWork && HasBank(TEXT("DH_Step"));
+    const float Reach = AtWork ? 9.f : Iron ? 16.f : 8.f;
     if (bMasterMuted || Area != 4 || bTrial || bEnding || bDialogueQuiet || Speech.IsValid() ||
         Resident < 0 || Resident >= int32(UE_ARRAY_COUNT(TidePcm::Residents)) ||
         !(Meters >= 0.f && Meters < Reach) || Contact.ContainsNaN())
@@ -1078,7 +1138,15 @@ void UTideAudio::StreetFoley(int32 Resident, bool AtWork, bool Left, float Meter
     {
         return;
     }
+    // A crowd down the street never takes the voices of what is close.
+    if (Iron && Meters > 8.f && ShotsPlaying() >= 8) return;
 
+    // A Dryhand's padded iron shoe, with the hip gear in it. Its own voice, so it is never taken for a person.
+    if (Clockwork && !AtWork && Shot(TEXT("DH_Step"), &Contact))
+    {
+        if (Meters < 8.f && FMath::RandRange(0, 2) == 0) Shot(TEXT("DH_Joint"), &Contact, nullptr, .7f);
+        return;
+    }
     const auto& Profile = TidePcm::Residents[Resident];
     uint8& Counter = StreetTakes[3*Resident + (AtWork ? 2 : (Left ? 0 : 1))];
     const int32 Alternate = (Counter++ + Resident) & 1;
@@ -1173,6 +1241,8 @@ void UTideAudio::SetMuted(bool bMuted)
     {
         Weather->SetVolumeMultiplier(bMasterMuted ? 0.f : 1.f);
     }
+    for (auto& Voice : Beds) if (Voice.IsValid()) Voice->SetVolumeMultiplier(bMasterMuted ? 0.f : 1.f);
+    for (auto& Voice : FadingBeds) if (Voice.IsValid()) Voice->SetVolumeMultiplier(bMasterMuted ? 0.f : 1.f);
 }
 
 #if !UE_BUILD_SHIPPING
@@ -1318,8 +1388,13 @@ bool UTideAudio::MeasureSpatial(int32 Phase, const FVector& Listener, const FVec
 }
 #endif
 
+#include "SoundBank.inl"
+#include "SoundPaths.inl"
+
 void UTideAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    for (auto& Voice : Beds) if (Voice.IsValid()) Voice->Stop();
+    for (auto& Voice : FadingBeds) if (Voice.IsValid()) Voice->Stop();
     StopCues();
     if (Score.IsValid())
     {
