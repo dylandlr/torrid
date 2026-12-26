@@ -38,8 +38,7 @@ bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 
 namespace SteamPistol
 {
-#if __has_include("FlexHand.inl")
-    // FlexHand.inl needs this from the file that includes it. The same as in HandStudy.inl: the box must reach past the eye, or a narrow lens drops the hands.
+    // The same as in HandStudy.inl, and FlexHand.inl needs it from the file that includes it: the box must reach past the eye, or a narrow lens drops the hands.
     static float ReachEye(const USkinnedAsset* Mesh)
     {
         if(!Mesh)return 3.f;
@@ -48,6 +47,7 @@ namespace SteamPistol
         for(int32 A=0;A<3;++A)Scale=FMath::Max(Scale,(FMath::Abs(Rest.Origin[A])+20.)/FMath::Max(Rest.BoxExtent[A],1.));
         return float(FMath::Min(Scale,80.));
     }
+#if __has_include("FlexHand.inl")
 #include "FlexHand.inl"
 #define TORRID_FLEX_GUNS 1
 #else
@@ -301,6 +301,7 @@ namespace SteamPistol
             Pair->SetSkinnedAssetAndUpdate(Skin);
             Pair->SetupAttachment(P->Eye);
             Dress(Pair);
+            Pair->SetBoundsScale(ReachEye(Skin));
             Pair->SetRelativeLocationAndRotation(FVector::ZeroVector,Facing);
             Pair->RegisterComponent();
             if(Pair->BoneSpaceTransforms.Num()!=Ref.GetNum()){Pair->DestroyComponent();return;}
@@ -319,6 +320,7 @@ namespace SteamPistol
                 Piece->SetupAttachment(Pair);
                 Piece->SetSkeletalMesh(Mesh);
                 Dress(Piece);
+                Piece->bUseAttachParentBound=true; // drawn whenever the hands are, or a narrow lens leaves a bare stump
                 Piece->RegisterComponent();
                 auto Dye=[&](){for(int32 I=0;I<Source->GetNumMaterials();++I)Piece->SetMaterial(I,Source->GetMaterial(I));};
                 if(Source && !Clothed(Source))Dye();
