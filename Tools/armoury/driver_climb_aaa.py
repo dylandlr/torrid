@@ -13,7 +13,7 @@ import driver_care as C, driver_form as R, driver_finish as F, starling as T, su
 from driver_care import *
 from surfaces import ramp, noise, mix, bump, g
 
-A = dict(world='studio', power=.85, spin=122, key=1.0, clean=1, barrel='blued', engrave='deco', geo=2048, link=0, armor=0, rim=17, flip=0)
+A = dict(world='studio', power=.85, spin=122, key=1.0, clean=1, barrel='blued', engrave='deco', geo=2048, link=0, armor=0, rim=17, flip=0, grip=0, works=0)
 Q = lambda nt, a, b: M(nt, 'MULTIPLY', a, b)
 
 
@@ -235,7 +235,7 @@ def studio(samples, size):
         l = bpy.data.lights.new('L', 'AREA'); l.energy = power * A['key']; l.shape = 'RECTANGLE'; l.size, l.size_y, l.color = sx, sy, col; o = bpy.data.objects.new('L', l); sc.collection.objects.link(o); loc = (loc[0], -loc[1], loc[2]) if A['flip'] else loc; o.location = loc; o.rotation_euler = (Vector((-.01, 0, -.04)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 
 
-CAMS = {**C.CAMS, 'hero': ((.36, .55, .20), (.004, 0, -.052), 100), 'heroR': ((.36, -.55, .20), (.004, 0, -.052), 100), 'low': ((-.02, .5, -.10), (-.03, 0, -.035), 100)}; CAMS['closeR'] = (tuple(q * s for q, s in zip(CAMS['close'][0], (1, -1, 1))), CAMS['close'][1], CAMS['close'][2])
+CAMS = {**C.CAMS, 'hero': ((.36, .55, .20), (.004, 0, -.052), 100), 'heroR': ((.36, -.55, .20), (.004, 0, -.052), 100), 'low': ((-.02, .5, -.10), (-.03, 0, -.035), 100)}; CAMS['engineR'] = ((-.005, -.42, .055), (-.046, 0, -.030), 95); CAMS['closeR'] = (tuple(q * s for q, s in zip(CAMS['close'][0], (1, -1, 1))), CAMS['close'][1], CAMS['close'][2])
 
 
 def deco(m):
@@ -257,7 +257,9 @@ def engraved():
 def make():
     """Cutting the shape takes a minute, so it is kept; the surfaces are made afresh every time."""
     import hashlib, tempfile
-    here = os.path.dirname(os.path.abspath(__file__)); d = json.load(open(CLIMB)); F.FORM = 'side'; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)]; R.genes(d['shape']); read = lambda *f: b''.join(open(os.path.join(here, q), 'rb').read() for q in f)
+    here = os.path.dirname(os.path.abspath(__file__)); d = json.load(open(CLIMB))
+    if A['armor']: d['shape']['length'] = A['grip'] or __import__('driver_armor').GRIP
+    F.FORM = 'side'; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)]; R.genes(d['shape']); read = lambda *f: b''.join(open(os.path.join(here, q), 'rb').read() for q in f)
     def keep(tag, key, do):
         p = os.path.join(tempfile.gettempdir(), f'driver_{tag}_' + hashlib.md5(key).hexdigest()[:12] + '.blend')
         if not os.path.exists(p): do(); [i.pack() for i in bpy.data.images if i.name.startswith('driver_')]; q = p[:-6] + f'_{os.getpid()}.blend'; bpy.ops.wm.save_as_mainfile(filepath=q); os.replace(q, p)
@@ -281,5 +283,7 @@ if __name__ == '__main__':
     A.update(json.loads(a.set)); os.makedirs(a.out, exist_ok=True); import time; t0 = time.time(); make(); print('made', time.time() - t0)
     if a.check: [print(run, R.crossings_side(run)) for run in a.check.split(',')]; sys.exit()
     if A['link'] or A['armor']: R.pose_side(turn=A.get('turn', 0))
+    if A['works']:                                                                    # 1: the insides, which don't show; 2: sawn open down the middle; 3: sawn through the right engine
+        import driver_works as W; W.add(); R.pose_side(turn=A.get('turn', 0), step=W.star(A.get('turn', 0)), pull=A.get('pull', 0), cock=A.get('cock', 0), open_=A.get('open', 0)); A['works'] > 1 and W.saw(*((0, 1) if A['works'] == 2 else (8.8, -1)))
     studio(a.samples, (int(1800 * a.scale), int(1200 * a.scale)))
     for s in a.shots.split(','): e, t, l = CAMS[s]; T.shoot(os.path.join(a.out, f'{a.name}_{s}.png'), e, t, lens=l)

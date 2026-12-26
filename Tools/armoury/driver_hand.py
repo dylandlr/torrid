@@ -1,6 +1,6 @@
 """Does Oakum's hand fit the armored Driver? Fits the game's right hand to the grip with grip.py, then measures skin to moving metal through a turn.
 
-    python Tools/armoury/driver_hand.py gun|hand|fit|near DIR [Hands.blend]      (each about a minute; hand needs the blend, which is not in this repo)
+    python Tools/armoury/driver_hand.py gun|hand|fit|near DIR [Hands.blend, or for fit an older hold to start from]      (each about a minute; hand needs the blend, which is not in this repo)
 """
 import inspect, os, sys, textwrap
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,7 +8,7 @@ import numpy as np
 import grip as G
 
 WEB = (0, -10.3, -6.1)                                           # cm, in grip.py's axes: right, muzzle, up
-G.GUNS['driver'] = dict(trigger=(0, -4.17, -6.0), web=WEB, thumb=(-1.45, -7.2, -7.1), wrap=((.5, -7.0, -7.6), (.5, -7.4, -9.1), (.5, -7.8, -10.5)), hinge=(0, -3.97, -5.03), pull=9.5,
+G.GUNS['driver'] = dict(trigger=(0, -4.17, -6.0), web=WEB, thumb=(-1.45, -7.6, -8.0), wrap=((.5, -7.0, -7.6), (.5, -7.4, -9.1), (.5, -7.8, -10.5)), hinge=(0, -3.97, -5.03), pull=9.5,
                         shift=(0, WEB[1] + 7.0, WEB[2] + 1.2), box=((-4.5, -17, -15), (4.5, -1, -.5)), start='lacquer_grip.json')
 
 
@@ -30,11 +30,11 @@ def hand(out, blend):
     body = inspect.getsource(G.pull).split("'gun.npz')")[1].split('\n', 1)[1]; exec(textwrap.dedent(body), dict(np=np, os=os, bpy=bpy, out=out, hands=blend))      # pull()'s second half: the hand alone
 
 
-def fit(out):
+def fit(out, warm=None):
     """This grip slopes more than the Black Lacquer's, so the wrist may tip further."""
     s = inspect.getsource(G.fit)
     for a, b in (('hi = np.array([10,', 'hi = np.array([50,'), ('(x[0] + 18) / 57.3 * .9', '(x[0] - 12) / 57.3 * .3'), ('((0, 0, 0), (0, .4, -.4), (-10, .2, 0))', '((0, 0, 0), (22, .2, -.4))'), ('max_nfev=90', 'max_nfev=60')): assert a in s, a; s = s.replace(a, b)
-    exec(s, G.__dict__); G.fit(out, 'driver')
+    exec(s, G.__dict__); G.fit(out, 'driver', warm=warm)
 
 
 def near(out):

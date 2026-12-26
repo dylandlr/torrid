@@ -73,7 +73,7 @@ dyl, 26 December: "needs pistions and wheels on both sides and armor but still s
 
 Mean from the side 58, against 54.5 without armor and 57 for the open link. The best two average 61 and 61. The judges still ask what the side engine does.
 
-**The schematic** (`python Tools/armoury/driver_schematic.py OUTDIR`, eight figures) moved four hidden parts to make room for the right wheel. They are drawn and measured, not yet in the 3D model:
+**The schematic** (`python Tools/armoury/driver_schematic.py OUTDIR`, eight figures) moved four hidden parts to make room for the right wheel. They are in the 3D model too (see The insides):
 
 - **Heat bar:** at 5.2 mm right of the middle, bent round the front of the right wheel's well. 1.0 mm of metal to the well, 1.0 to the outside, 1.2 to the lock pocket.
 - **Lock pocket:** 6.4 mm wide, so 1.2 mm of frame is left between it and each wheel's well. That web is thin, and the shaft runs in it.
@@ -87,7 +87,27 @@ turns it in 29 ms (27 ms with one 9 mm piston). The wheels come home in 51 ms ag
 rod (trigger finger), 5.9 mm at the left wheel (thumb), 28 mm at the hammer. The armor pushes the hand about 6 mm lower than the bare frame does, and the little finger hangs half off the grip. This is a first fit:
 the palm still stands 8 mm off the back of the grip at its closest pad, and a glove was not tried.
 
-Left: the added weight, a deeper skirt under the right piston rod or a slightly longer grip, and a pale worn patch on the back of the frame whose edge is too hard.
+**Longer grip** (`GRIP` in `driver_armor.py`, .97 against .88, 6.5 mm): the little finger now closes on the grip's cap instead of hanging in the air. With the thumb laid lower, skin to moving metal is 6.4 mm at the left wheel (thumb), 5.9 mm at the right crank
+pin and 3.3 mm at the right rod (both the trigger finger). The rod is still the tightest place. The first armored version comes back with `--set '{"armor":1,"engrave":"","grip":0.88}'` and `DRIVER_GRIP=.88` for the schematic.
+
+## The insides
+
+`Tools/armoury/driver_works.py` cuts the pockets into the frame and builds what stands in them: lock, mainspring and strut, trigger arm, safety bar, striker, cranked shaft, hand and star, click, ejector, both pistons, steam way,
+exhaust, heat bar, ampoule and reed. Nothing of it shows from outside, so it is off unless asked for: `"works":1` puts it in, `2` saws the gun down the middle, `3` saws it through the right engine. Each part moves with its group.
+
+Building it found faults that the drawing had hidden:
+
+- **Ejector.** A lever that swings with the barrel cannot push the star far enough. A fixed arm on the hinge pin now pushes the rod while the barrel tips past it, 16 mm of a 21 mm charge, then lets it spring home.
+- **Ejector tab.** It would have spun with the cylinder and struck the lug. The arbor's slot now holds it, and the rod turns against it.
+- **Safety bar.** Hung near the trigger's pivot it rose 2.7 mm and would have covered the striker at rest. It rides on a pin further out and rises 3.7 mm.
+- **Shaft.** The hand's foot and the shaft wanted the same place. The shaft is now cranked, in two halves joined by the pin that lifts the hand.
+- **Trigger arm.** Its outline crossed itself.
+- **Ampoule.** 3 mm too long for its cap.
+- **Bore.** The barrel's lug stood in the lower half of the bore. That was in the gun itself and is fixed there.
+
+**Checked:** no part passes through another in the turn, shot, opening or ejecting, and no hidden part lies in solid metal. **Not checked:** spring forces, stresses, and whether it could be put together in any order.
+
+Left: the added weight, a deeper skirt under the right piston rod, and a pale worn patch on the back of the frame whose edge is too hard.
 
 ## What it taught
 
@@ -95,6 +115,7 @@ Left: the added weight, a deeper skirt under the right piston rod or a slightly 
 - **Check the picture before blaming the gun.** Blender's noise remover smears fine grain into brush strokes. For any picture that will be judged, use `"clean": 0` and more samples.
 - **A cylinder needs flutes.** Without them the copper drum was read as a motor.
 - **One bright chain.** A linkage reads when only its moving parts are bright.
+- **Build the insides, don't only draw them.** Seven faults in the drawing came out as soon as the parts were solid and had to move.
 - **Run the collision check after adding trim.** The first new window frames stood 0.65 mm too tall and struck the steam cylinder as the drum turned.
 
 ## Tools
@@ -106,4 +127,4 @@ Left: the added weight, a deeper skirt under the right piston rod or a slightly 
 
 - Colour, roughness and metal are still computed in Blender. Only the edge, corner and rounded-normal maps are baked, at 2K.
 - Not seen in Unreal's light, nor beside Oakum's hand.
-- The three detail levels, rig, clips and lock insides are still to come.
+- The three detail levels, rig and clips are still to come.

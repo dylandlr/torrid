@@ -12,29 +12,33 @@ import numpy as np
 from PIL import Image, ImageDraw
 import schematic as S
 
+GRIP = float(os.environ.get('DRIVER_GRIP', .97))                  # .88 draws the shorter grip dyl saw on 26 Dec
 W, H, Q = 4400, 4640, 2                                          # the sheet; everything is drawn Q times larger
 sheet = Image.new('L', (W * Q, H * Q), 255); draw = ImageDraw.Draw(sheet)
 
 # Hidden works, x and z in mm on the middle plane
 WHEEL, HAM, TRIG, HINGE, AX = (-74.97, -40.43), (-72.66, -22.94), (-39.66, -50.33), (-7.32, -33.0), -15.0
 POCKETS = {'lock': [(-50, -44.4), (-51.2, -41.6), (-57.6, -40.6), (-61.6, -35.6), (-64.4, -31), (-92.1, -32), (-92.1, -44), (-98.2, -58), (-102.5, -68.5), (-94.4, -71.5), (-89.5, -58), (-85, -52), (-78, -52.6), (-62, -52.6), (-57, -54.5), (-50, -54.5)],
-           'grip': [(-80.5, -77.5), (-98.5, -74.2), (-103.5, -78), (-117.6, -112.5), (-117.6, -119), (-91, -119), (-91, -112.5)]}
+           'grip': [(-80.5, -77.5), (-98.5, -74.2), (-104.3, -78), (-117.6, -112.5), (-117.6, -119), (-91, -119), (-91, -112.5)]}
 HAND_SLOT = [(-55.2, -13.5), (-60.2, -13.5), (-60.2, -26.5), (-64.4, -34), (-64.4, -44), (-60, -42), (-55.2, -29)]
 ECC = 3.35                                                      # the cam pin's distance from the wheel's axis: 6.7 mm of lift
+def low(*p): return [(x, z if z > -75 else -50 + (z + 50) * GRIP / .88) for x, z in p]      # the grip's hollow and what stands in it grow with the grip
 def pol(c, r, a): return (c[0] + r * cos(radians(a)), c[1] + r * sin(radians(a)))
+POCKETS['grip'] = low(*POCKETS['grip'])
 CAM = pol(WHEEL, ECC, -90)                                       # at rest the hand is down
 HAND = [(CAM[0] - 1.6, CAM[1] - 1.6), (CAM[0] + 1.8, CAM[1] - 1.8), (-62.6, -38.6), (-57.4, -30), (-55.6, -21.6), (-53.6, -20.0), (-55.8, -18.6), (-59.4, -29), (-64.2, -36.2), (CAM[0] - .8, CAM[1] + 2)]
 TOE = pol(HAM, 8.6, -40)                                         # the hammer's toe, lifted by the trigger's long arm
-ARM = [(-44, -46.6), (-52, -44.6), (-58, -42.4), (-63.5, -36), (TOE[0] - .9, TOE[1] - 2.2), (TOE[0] + 1.7, TOE[1] - 2.0), (-61.4, -37.4), (-55, -46.4), (-47, -50)]
-BAR = [(-64.7, 1.8), (-65.6, 1.8), (-65.6, -38), (-56.6, -48.6), (-55.6, -47.6), (-64.7, -37.4)]
+ARM = [(-44, -46.6), (-52, -44.6), (-57.4, -42.2), (-61.2, -37.2), (TOE[0] + 1.7, TOE[1] - 2.0), (TOE[0] - .9, TOE[1] - 2.2), (-63.9, -37.0), (-59.6, -44.2), (-55, -47.4), (-47, -50)]
+BAR = [(-64.65, -2.0), (-65.35, -2.0), (-65.35, -35.6), (-59.0, -35.6), (-59.0, -34.2), (-64.65, -34.2)]      # at rest below the striker; a pin on the trigger's arm lifts it 3.7 by its shelf
+LIFT = (-63.0, -36.8)                                            # that pin, r 1.1
 STRUT = ((-80.6, -25.6), (-97.0, -66.2)); SEAT = [(-93.4, -67.2), (-101.0, -64.2), (-102.3, -67.4), (-94.6, -70.4)]
-REED = [(-114.6, -112), (-116.2, -111.4), (-101.4, -76.2), (-100.7, -76.5)]
-AMP = ((-88.2, -82.5), (-101.0, -114.5)); AMP_R = 5.4
-HEAT = [(-88.5, -80.5), (-84.5, -66), (-77, -57.6), (-64, -53), (-58.8, -43), (-59.2, -28), (-59.2, -9), (-54.4, -4.6)]      # in the right wall, round the well of the right wheel
+REED = low((-114.6, -112), (-116.2, -111.4), (-101.4, -76.2), (-100.7, -76.5))
+AMP = tuple(low((-88.8, -82.5), (-99.8, -111.5))); AMP_R = 5.4
+HEAT = low((-88.5, -80.5)) + [ (-84.5, -66), (-77, -57.6), (-64, -53), (-58.8, -43), (-59.2, -28), (-59.2, -9), (-54.4, -4.6)]      # in the right wall, round the well of the right wheel
 HEAT_Y, HEAT_R, WEB, HALF = 5.2, .8, 4.38, 3.2                       # how far right the heat bar lies and its radius; the wells' floors; half the lock pocket's width
 BORE = 6.5                                                      # mm, both cylinders (driver_form_steam.py)
 DRAIN = [(-24.0, -43.1), (-24.0, -52.6)]                              # both cylinders let their spent steam into this one hole, which opens under the frame
-WAY = [(70, -5.9), (70, -8.7), (-1.2, -8.7), HINGE]              # the barrel's vent, near the muzzle, and the way down to the hinge
+WAY = [(70, -5.9), (70, -8.7), (5, -8.7), HINGE]              # the barrel's vent, near the muzzle, and the way down to the hinge
 
 
 class Fig:
@@ -136,9 +140,10 @@ def fig2(px=10.6, x=90, y=250):
     f.pipe(DRAIN, 1.1); ring(DRAIN[0], 1.5, w=2.6)
     ring(HINGE, 5.6); f.hatch([pol(HINGE, 5.5, a) for a in range(0, 360, 6)], 8, 1); ring(HINGE, 1.9)
     # arbor and ejector
-    f.poly([(-8.6, -11.4), (-49, -11.4), (-49, -18.6), (-8.6, -18.6)]); f.hatch([(-8.8, -11.6), (-48.8, -11.6), (-48.8, -18.4), (-8.8, -18.4)], 6, 1); f.poly([(-8.6, -13), (-49, -13), (-49, -17), (-8.6, -17)]); f.poly([(-7.4, -14.1), (-50, -14.1), (-50, -15.9), (-7.4, -15.9)], w=2.6); f.poly([(-49.2, -8), (-53.6, -7.6), (-53.6, -22.4), (-49.2, -22)]); f.hatch([(-49.4, -8.2), (-53.4, -7.8), (-53.4, -22.2), (-49.4, -21.8)], 6, 1)
-    for s in (1, -1): f.coil((-20, AX + s * 1.5), (-46, AX + s * 1.5), .5, 26, 1.8)
-    f.poly([(-18.6, -13.1), (-20, -13.1), (-20, -16.9), (-18.6, -16.9)], 0, 1); lever = [(HINGE[0] + 3.2, HINGE[1] + 5.8), (-3.6, -20), (-4.2, -13.4), (-6.6, -12.6), (-7.4, -14), (-7.4, -20), (HINGE[0] - 2.4, HINGE[1] + 6.0)]; f.poly(lever, w=2.8)
+    f.poly([(-8.2, -11.5), (-49.4, -11.5), (-49.4, -18.5), (-8.2, -18.5)]); f.hatch([(-8.4, -11.7), (-49.2, -11.7), (-49.2, -18.3), (-8.4, -18.3)], 6, 1); f.poly([(-8.2, -13.25), (-49.4, -13.25), (-49.4, -16.75), (-8.2, -16.75)]); f.poly([(-2.8, -14.1), (-50, -14.1), (-50, -15.9), (-2.8, -15.9)], w=2.6); f.poly([(-49.2, -8), (-53.6, -7.6), (-53.6, -22.4), (-49.2, -22)]); f.hatch([(-49.4, -8.2), (-53.4, -7.8), (-53.4, -22.2), (-49.4, -21.8)], 6, 1)
+    for s in (1, -1): f.coil((-21.7, AX + s * 1.3), (-48.6, AX + s * 1.3), .35, 17, 1.8)
+    f.poly([(-20.2, -13.35), (-21.4, -13.35), (-21.4, -16.65), (-20.2, -16.65)], 0, 1); f.poly([(-1.2, -15.3), (-2.7, -15.3), (-2.7, -12.4), (-1.2, -12.4)], w=2.8)      # collar; the tab that the fixed arm pushes
+    u = np.array(pol((0, 0), 1, 46.6)); w = np.array([-u[1], u[0]]); f.poly([tuple(np.array(HINGE) + u * a + w * k) for a, k in ((5.6, -2.5), (10, -2.0), (17.8, -1.1), (17.8, 1.1), (10, 1.8), (5.6, 2.5))], w=2.8); ring(pol(HINGE, 18.6, 46.6), 1.4, w=2.8)
     # the charge in the top chamber
     c = [(-54.0, 5.9), (-32.6, 5.9), (-32.6, -5.9), (-54.0, -5.9)]; f.poly(c, w=3); f.poly([(-53.6, 5.3), (-32.6, 5.3), (-32.6, -5.3), (-53.6, -5.3)], w=2)
     for i, z in enumerate(np.linspace(-4.6, 3.0, 7)): f.line([(-52.6, z), (-33, z)], 1.6, dash=(22, 10 + 3 * (i % 3)))
@@ -147,8 +152,8 @@ def fig2(px=10.6, x=90, y=250):
     f.poly([(-54.4, 1.0), (-64.5, 1.0), (-64.5, -1.0), (-54.4, -1.0)], w=2.4); f.poly([(-58, 2), (-60, 2), (-60, -2), (-58, -2)], w=2.4)
     ring(WHEEL, 6.2, w=2.6); ring(WHEEL, 2.5); f.hatch([pol(WHEEL, 2.4, a) for a in range(0, 360, 10)], 5, 1); f.poly(HAND, w=3); ring(CAM, 1.35)
     a, b = STRUT; f.poly(SEAT); f.hatch(SEAT, 6, 1); d = np.subtract(b, a); L = hypot(*d); d /= L; n = np.array([-d[1], d[0]]); q = lambda t, s: tuple(np.array(a) + d * t + n * s)
-    f.poly([q(0, 1.1), q(L + 9.2, 1.1), q(L + 9.2, -2.2), q(L + 7.6, -2.2), q(L + 7.6, -1.1), q(0, -1.1)], w=2.6); f.coil(q(5.5, 0), q(L - 1.4, 0), 3.6, 17, 3.4); f.poly([q(4, 3.8), q(5.4, 3.8), q(5.4, -3.8), q(4, -3.8)], w=2.6); ring(a, 1.5, w=2.6)
-    f.poly(BAR, w=2.4); f.poly(ARM, w=3); ring(TRIG, 1.9); ring(HAM, 2.3); ring(TOE, 1.2, w=2.6)
+    K = 9.2 + 28.6 * (GRIP / .88 - 1); f.poly([q(0, 1.1), q(L + K, 1.1), q(L + K, -2.2), q(L + K - 1.6, -2.2), q(L + K - 1.6, -1.1), q(0, -1.1)], w=2.6); f.coil(q(5.8, 0), q(L - 1.5, 0), 2.35, 15, 2.8); f.poly([q(4, 2.9), q(5.4, 2.9), q(5.4, -2.9), q(4, -2.9)], w=2.6); ring(a, 1.5, w=2.6)
+    f.poly(BAR, w=2.4); f.poly(ARM, w=3); ring(TRIG, 1.9); ring(HAM, 2.3); ring(TOE, 1.2, w=2.6); ring(LIFT, 1.1, w=2.6)
     f.coil((-37.2, -46.4), (-33.0, -45.2), .9, 5, 2.2)                                                  # trigger's return spring
     # the click and lock under the cylinder
     f.poly([(-43.0, -44.5), (-43.0, -37.9), (-46.8, -37.9), (-46.8, -44.5)], w=2.6); f.poly([(-43.7, -45.0), (-43.7, -37.6), (-44.9, -36.0), (-46.1, -37.6), (-46.1, -45.0)], w=2.6)
@@ -220,8 +225,9 @@ def fig6(px=19, x=1800, y=3560):
     """Sawn across through the wheels' shaft, seen from the muzzle: the gun's left is on the right."""
     f = Fig(x, y, px, -27, -17, 1); v = S.lines((-1, 0, 0), (0, 0, 1), (WHEEL[0], 0, -17 - 23.5), (54, 47), px * Q, cut=0, hide=('Hammer', 'GaugeCase', 'Gauge*', 'Needle', 'Tick*', 'RodScrew*', 'StrapScrew*', 'Trigger', 'Guard', 'Shield', 'RodFlute*', 'GripBone', 'GripScrew*', 'Butt*', 'LatchLever', *PIPES)); put(f, v, .45); c = WHEEL[1]
     f.poly([(-HALF, -31.8), (HALF, -31.8), (HALF, -52.6), (-HALF, -52.6)], w=3)
-    f.poly([(-11.0, c + 2.5), (11.0, c + 2.5), (11.0, c - 2.5), (-11.0, c - 2.5)], w=3.2); f.hatch([(-10.9, c + 2.4), (10.9, c + 2.4), (10.9, c - 2.4), (-10.9, c - 2.4)], 7, 1)
-    f.poly([(-1.1, c + 4.9), (.7, c + 4.9), (.7, c - 4.9), (-1.1, c - 4.9)], w=3); f.hatch([(-1.0, c + 4.8), (.6, c + 4.8), (.6, c - 4.8), (-1.0, c - 4.8)], 5, -1); f.poly([(-3.0, c - ECC + 1.35), (-1.1, c - ECC + 1.35), (-1.1, c - ECC - 1.35), (-3.0, c - ECC - 1.35)], w=2.6)
+    for a, b in ((-11.0, -2.5), (-.9, 11.0)): f.poly([(a, c + 2.5), (b, c + 2.5), (b, c - 2.5), (a, c - 2.5)], w=3.2); f.hatch([(a + .1, c + 2.4), (b - .1, c + 2.4), (b - .1, c - 2.4), (a + .1, c - 2.4)], 7, 1)
+    for a, b in ((-3.15, -2.5), (-.8, .6)): f.poly([(a, c + 3), (b, c + 3), (b, c - ECC - 1.75), (a, c - ECC - 1.75)], w=2.6); f.hatch([(a + .1, c + 2.9), (b - .1, c + 2.9), (b - .1, c - ECC - 1.7), (a + .1, c - ECC - 1.7)], 5, -1)
+    f.poly([(-2.5, c - ECC + 1.3), (-.8, c - ECC + 1.3), (-.8, c - ECC - 1.3), (-2.5, c - ECC - 1.3)], w=2.6); f.poly([(-2.35, c - ECC + 2.4), (-1.05, c - ECC + 2.4), (-1.05, c - ECC - 2.4), (-2.35, c - ECC - 2.4)], w=2.6)      # the crank pin, and the hand's eye on it
     f.ring((-HEAT_Y, -57.0), HEAT_R, 0, 2)
     for n, to, at in [('K', (7.6, c + 9), (24, -23)), ('K', (-7.6, c + 9), (-24, -23)), ('K1', (5.8, c), (23.5, c + 3)), ('J', (-12.6, c - 3.6), (-24.5, c + 5)), ('L', (-2.3, c - ECC), (-22, -60)), ('a', (12.0, -57.4), (23, -58)), ('S', (-HEAT_Y, -57.0), (-15, -63)), ('D', (4, -60), (14, -63.4))]: f.tag(n, to, at, 58)
     return f
@@ -242,8 +248,8 @@ def fig8(px=6.0, x=2840, y=3700):
 
 
 KEY = [('A', 'barrel, eight-sided, with its lug; A¹ the 11.8 mm bore'), ('B', 'cylinder, seven chambers, copper'), ('C', 'charge: brass cup, .45 g of water, push rod; C¹ the ball, crimped in'), ('D', 'frame, one forging with shield and guard'), ('E', 'hinge pin, hollow: the steam crosses the joint through it'),
-       ('F', 'steam way under the bore; F¹ its mouth, 39 mm behind the muzzle; F² to the cylinders'), ('G', 'steam cylinder, one each side, 6.5 mm bore; G¹ piston, 10 mm stroke'), ('H', 'exhaust: each piston opens its port at the end of its stroke; both ports share one hole down through the frame'), ('J', 'rods; the right crank stands a quarter turn ahead of the left'), ('K', 'wheels, 25 mm across, both fixed on one shaft K¹; Y counterweight'), ('L', 'hand: a cam pin on K¹ lifts it 6.7 mm'), ('M', 'star: the hand turns it one chamber; it also draws the empties'),
-       ('N', 'hammer; N¹ striker; N² safety bar, raised only by the trigger'), ('O', 'mainspring on its strut, whose hook holds the reed still'), ('P', 'trigger; P¹ its arm lifts the hammer’s toe'), ('Q', 'steam gauge, 0 to 200 bar; Q¹ its tube from a capsule behind S, which the charge presses on. Red mark: 58 bar, enough to turn B'), ('R', 'reed: rings when the hammer is up; R¹ brine ampoule'), ('S', 'copper heat bar, in the right wall, bent round the right wheel; it warms the top chamber only'), ('T', 'click; the trigger locks it under the cylinder for the shot'), ('U', 'latch, with the rear sight'), ('V', 'cap: comes off to change the ampoule'), ('W', 'bone grip'), ('X', 'arbor, with the ejector rod and its spring'), ('Z', 'water window'), ('a', 'wheel armor, three plates, each lapped under the next; a¹ its tail, under the cylinder'), ('b', 'barrel armor, three plates'), ('c', 'recoil shield, in three steps')]
+       ('F', 'steam way under the bore; F¹ its mouth, 39 mm behind the muzzle; F² to the cylinders'), ('G', 'steam cylinder, one each side, 6.5 mm bore; G¹ piston, 10 mm stroke'), ('H', 'exhaust: each piston opens its port at the end of its stroke; both ports share one hole down through the frame'), ('J', 'rods; the right crank stands a quarter turn ahead of the left'), ('K', 'wheels, 25 mm across, both fixed on one cranked shaft K¹; Y counterweight'), ('L', 'hand: a cam pin on K¹ lifts it 6.7 mm'), ('M', 'star: the hand turns it one chamber; it also draws the empties'),
+       ('N', 'hammer; N¹ striker; N² safety bar, raised only by the trigger'), ('O', 'mainspring on its strut, whose hook holds the reed still'), ('P', 'trigger; P¹ its arm lifts the hammer’s toe'), ('Q', 'steam gauge, 0 to 200 bar; Q¹ its tube from a capsule behind S, which the charge presses on. Red mark: 58 bar, enough to turn B'), ('R', 'reed: rings when the hammer is up; R¹ brine ampoule'), ('S', 'copper heat bar, in the right wall, bent round the right wheel; it warms the top chamber only'), ('T', 'click; the trigger locks it under the cylinder for the shot'), ('U', 'latch, with the rear sight'), ('V', 'cap: comes off to change the ampoule'), ('W', 'bone grip'), ('X', 'arbor, with the ejector rod and its spring; an arm fixed on the hinge pushes the rod as the barrel opens'), ('Z', 'water window'), ('a', 'wheel armor, three plates, each lapped under the next; a¹ its tail, under the cylinder'), ('b', 'barrel armor, three plates'), ('c', 'recoil shield, in three steps')]
 
 
 def check():
@@ -269,8 +275,8 @@ EXTRA = ('Armour', 'Backing', 'Stripe', 'Red', 'Dial', 'White', 'HammerSteel', '
 def gun(out):
     """The armored gun as the pictures show it. Kept in /tmp, since it takes a minute to build."""
     import bpy, driver_form as R, driver_finish as F, driver_armor as K
-    here = os.path.dirname(os.path.abspath(__file__)); F.FORM = 'side'; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)]; R.genes(json.load(open(os.path.join(here, '../../Docs/Armoury/Concepts/Sevenpenny/driver_climb.json')))['shape']); os.makedirs(out, exist_ok=True)
-    import hashlib; key = hashlib.md5(b''.join(open(os.path.join(here, f), 'rb').read() for f in ('driver_form.py', 'driver_armor.py', 'driver_aaa_parts.py'))).hexdigest()[:10]; keep = f'/tmp/driver_plate_{key}.blend'
+    here = os.path.dirname(os.path.abspath(__file__)); F.FORM = 'side'; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)]; R.genes(dict(json.load(open(os.path.join(here, '../../Docs/Armoury/Concepts/Sevenpenny/driver_climb.json')))['shape'], length=GRIP)); os.makedirs(out, exist_ok=True)
+    import hashlib; key = hashlib.md5(b''.join(open(os.path.join(here, f), 'rb').read() for f in ('driver_form.py', 'driver_armor.py', 'driver_aaa_parts.py')) + str(GRIP).encode()).hexdigest()[:10]; keep = f'/tmp/driver_plate_{key}.blend'
     if os.path.exists(keep): bpy.ops.wm.open_mainfile(filepath=keep); K.use()
     else:
         import starling as T, surfaces, driver_aaa_parts as X
@@ -286,7 +292,7 @@ def main(out):
     y = 1375
     for k, s in KEY: text(2900, y, k, 42, 'BoldItalic'); y = wrap(2965, y, 1370, s, 32, lead=1.16) + 1
     check()
-    for i, t in enumerate(('Outlines and sawn metal come from the 3D model. The lock, reed, steam ways, exhaust,', 'heat bar, ejector and click are designed here and are not in the 3D model yet.', 'Fig. 6 is seen from the muzzle, so the gun’s left side is on the right.')): text(2900, 4200 + 42 * i, t, 34, 'Italic')
+    for i, t in enumerate(('All of this but the gauge’s tube is also in the 3D model, inside and out, and no two', 'moving parts there touch except where they should.', 'Fig. 6 is seen from the muzzle, so the gun’s left side is on the right.')): text(2900, 4200 + 42 * i, t, 34, 'Italic')
     im = sheet.resize((W, H), Image.LANCZOS); im.save(os.path.join(out, 'Driver_schematic_armored.png'))
 
 

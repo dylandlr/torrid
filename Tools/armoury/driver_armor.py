@@ -12,6 +12,7 @@ from driver_form import *
 import driver_form as R
 
 QUARTER = .25
+GRIP = .97                                                      # the grip's length against the Webley's. The version dyl saw on 26 Dec had .88 (6.5 mm shorter): --set '{"armor":1,"engrave":"","grip":0.88}'
 ENGINE = ('Tyre', 'WheelHub', 'Arm', 'Weight', 'CrankWeb', 'CrankPin', 'Rod', 'RodFlute', 'RodEyeA', 'RodEyeB', 'RodScrewA', 'RodScrewASlot', 'RodScrewB', 'RodScrewBSlot', 'Crosshead', 'HeadPin', 'PistonRod', 'EngineCylinder', 'Slide', 'Slide-', 'SlideFoot',
           'Rail', 'Well', 'Cover', 'CoverBolt', 'CylBand', 'Banjo', 'HollowBolt', 'SteamPipe', 'PipeNut', 'PipeRing')
 POSE = R.pose_side
@@ -81,6 +82,7 @@ def add():
     drop('Serial', 'SidePlate', 'PlateScrew', 'Exhaust', 'HingeScrew-1', 'HingeScrew-1Sink', 'HingeScrew-1Slot', 'FrameScrew', 'FrameScrewSink', 'FrameScrewSlot', 'LugScrew', 'LugScrewSink', 'LugScrewSlot'); [D.remove(o) for o in list(D) if o.name.startswith('PlateScrew')]
     y = 10.6 - 2.2 * P['sunk']; rr = P['wheel'] + 1.3; sh = P['aft']; z = R.HEAD_Z
     cut(D['Frame'], [rod(tuple(R.WHEEL), (0, 1, 0), rr, -40, -(y - 2.7), 90), box(-46.4 - sh, -14 - sh, -20, -(y - .6), z - 6.4, z + 6.4)], .3); R.own('Frame'); shield()
+    cut(D['BarrelLug'], [rod((0, 0, 0), (1, 0, 0), 5.95, -17.4, 80, 64)]); R.own('BarrelLug')                  # the lug stood in the lower half of the bore
     [mirrored(o) for o in list(D) if o.type == 'MESH' and (o.name in ENGINE or o.name.rstrip('0123456789.') in ENGINE or o.name.rstrip('0123456789.').rstrip('-') in ENGINE)]
     [mirrored(o) for o in lames() + cheeks()]
     m = bpy.data.materials
