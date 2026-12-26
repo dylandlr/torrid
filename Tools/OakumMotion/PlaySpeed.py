@@ -2,7 +2,7 @@
 
 python -B Tools/OakumMotion/PlaySpeed.py [--runs now,oakum,oakum,now] [--check]
 A run may add one trial setting. now+nospread builds each detailed city block in one frame instead of in steps;
-now+nostock puts shop shelves back in the block's own mesh; now+nospread+nostock does both, as the game did before; +nomachine loads the porter's machine in one frame, as the game did before; +gclog has the engine log what its memory clean-ups do; +shots takes pictures on the route into the run's Game folder and is not a timing; +shots+porter films the porter's machine from close by instead; +notextures leaves out the texture request made when a machine loads (a test, not a setting to keep); +coat (only with oakum) wears the cloth coat and reports what its solver costs; +nopython starts Unreal without its Python plugin, which may lengthen every memory clean-up; now+one builds one city block a frame instead of two. Compare now,now+nospread,now+nospread,now.
+now+nostock puts shop shelves back in the block's own mesh; now+nospread+nostock does both, as the game did before; +nomachine loads the porter's machine in one frame, as the game did before; +gclog has the engine log what its memory clean-ups do; +shots takes pictures on the route into the run's Game folder and is not a timing; +shots+porter films the porter's machine from close by instead; +notextures leaves out the texture request made when a machine loads (a test, not a setting to keep); +nostepmaps brings a machine's textures in all at once when it loads, as the game did before; +coat (only with oakum) wears the cloth coat and reports what its solver costs; +nopython starts Unreal without its Python plugin, which may lengthen every memory clean-up; now+one builds one city block a frame instead of two. Compare now,now+nospread,now+nospread,now.
 Each run opens on the title page, enters the city with M and walks the same 60 second route (Source/Torrid/PlaySpeed.inl)
 at 1600x900, without captures or sound. Only the outfit's options differ. After the timed part it leaves the city, enters it
 again and checks that the character is still there. Writes Saved/OakumMotion/<tag>/Speed.json.
@@ -14,7 +14,7 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'nopython':['-DisablePython'],'coat':['-CoatCloth']}
+TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'nopython':['-DisablePython'],'nostepmaps':['-NoStepMachineTextures'],'coat':['-CoatCloth']}
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]
@@ -81,6 +81,8 @@ def read(name,folder,code,busy):
     if clock:
         machine=[(round(float(m[0])-float(clock[1]),2),int(m[1]),float(m[2])) for m in re.findall(r'PLAYSPEED machine clock ([\d.]+) part \d+ of \d+ points (\d+) ms ([\d.]+)',log)]
         if machine:out['machine_second_points_ms']=machine
+        maps=[(round(float(m[0])-float(clock[1]),2),m[1],int(m[2]),int(m[3])) for m in re.findall(r'PLAYSPEED map clock ([\d.]+) (\S+) has (\d+) of (\d+)',log)]
+        if maps:out['map_second_name_had_of']=maps
     if 'coat' in name.split('+'):
         # Without the coat's files the game keeps the old coat, and the run would compare that with itself.
         on='COAT cloth on' in log
@@ -101,7 +103,7 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +nomachine, +gclog, +shots, +porter, +notextures, +nopython, +coat or +one if wanted, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +nomachine, +gclog, +shots, +porter, +notextures, +nostepmaps, +nopython, +coat or +one if wanted, separated by commas')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
     for n in names:
