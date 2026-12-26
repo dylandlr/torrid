@@ -1,7 +1,9 @@
 #include "Moth.inl"
+#include "StoryMotion.inl"
 #include "Vendors.inl"
 #include "Porter.inl"
 #include "Exchange.inl"
+#include "StoryFilm.inl"
 #include "MarketAudio.inl"
 #include "TowerLife.inl"
 #include "Benchmark.inl"
@@ -163,6 +165,7 @@
     {
         if(BenchReview){RunBench();return;}
         if(PorterBlockReview){RunPorterBlock();return;}
+        if(StoryFilmReview){RunStoryFilm();return;}
         if(MarketDayReview){RunMarketDay();return;}
         if(FScreenshotRequest::IsScreenshotRequested())return;
         auto Fail=[](const TCHAR* Why){UE_LOG(LogTemp,Error,TEXT("SPINDLE fail %s"),Why);FPlatformMisc::RequestExit(false);};

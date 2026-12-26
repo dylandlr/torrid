@@ -8,6 +8,10 @@ The art direction pairs a sunlit canal market with a submerged clockwork chapel.
 
 The four principal characters’ synthetic voices were rendered offline with [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone. Iona uses F3, Mara F2, Sef M5 and the Keeper F5. Their dialogue comprises 42 subtitled conversation lines. The Ninth Bell adds five voice cues. The game ships with rendered recordings and runs offline. The arena uses visual prompts and wave counters. The original instrumental scores, ambiences and effects were composed and synthesized for the game. The trailer combines *A Day of Rain* with the rhythmic cue from The Ninth Bell. The moths, four pieces of gear, flasks and spell effects were built in Blender for this encounter.
 
+## Movement
+
+The stallholders and the ice porter move after captured people. The data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217.
+
 ## The Measure of Rain
 
 The orchestral score is written and rendered in Python from recorded instruments. Its piano is [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, in the [FLAC remap by kinwie](https://sfzinstruments.github.io/pianos/salamander/), under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Selected notes were resampled, retuned, edited, equalized, spatialized and mixed with the ensemble. The other instruments come from the [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) and the [Versilian Community Sample Library](https://versilian-studios.com/vcsl/), both CC0. No endorsement by the performers is implied.

@@ -112,7 +112,7 @@
     }
     void StepAside()
     {
-        const double Now=FPlatformTime::Seconds(),Pace=GiveWaySpeed*FMath::Clamp(Now-PorterAsideLast,0.,.1);
+        const double Now=StoryNow(),Pace=GiveWaySpeed*FMath::Clamp(Now-PorterAsideLast,0.,.1);
         PorterAsideLast=Now;
         const FSpindle* Stall=MothPitch();
         const bool Afoot=Stall && Porter.IsValid() && PorterStage>=0;
@@ -310,6 +310,7 @@
     }
     void RetirePorter()
     {
+        PorterPlays=nullptr;
         for(auto* Piece:{&Cart,&IceCarried,&IceLanded})if(*Piece){(*Piece)->DestroyComponent();*Piece=nullptr;}
         if(Porter.IsValid())Porter->DestroyComponent();
         StopExchange();ExchangeStart=0.;
@@ -387,7 +388,7 @@
         // A morning: she is seated once her seat, the cart's place and the ice's are free (her schedule clock starts
         // then), tried again each frame. If they stay taken for PorterSeatAfter seconds she is seated further along her
         // haul instead, past whoever stands there (PorterSeatPast), with her clock started as if she had walked there.
-        const double SeatTime=FPlatformTime::Seconds();
+        const double SeatTime=StoryNow();
         double SeatX=FarX;
         PorterDue=!PorterSeatFree(*Stall,FarX);
         if(PorterDue)
@@ -410,6 +411,16 @@
         PorterWalkHeld.Reset(PorterWalk);PorterGestureHeld.Reset(PorterGesture);
         // Mara's hurry covers 1.0028 m a cycle in the gait register.
         PorterSpeed=1.0028/FMath::Max(.3,double(PorterWalk->GetPlayLength()));
+        PorterHuman=HumanStory && LoadPorterClips(Body);PorterStopped=0.;
+        // Her gloves are partly tied to her thighs in SK_EX_Mara, which pulls her fingers off what she holds. The import
+        // makes a copy without that.
+        if(PorterHuman)
+        {
+            const bool There=StoryHas(TEXT("/StoryMotion/SK_EX_Mara_Hands"));
+            auto* Free=There?LoadObject<USkeletalMesh>(nullptr,TEXT("/StoryMotion/SK_EX_Mara_Hands.SK_EX_Mara_Hands")):nullptr;
+            if(Free && Free->GetSkeleton()==Body->GetSkeleton())Body=Free;
+            else if(There)UE_LOG(LogTemp,Error,TEXT("STORY porter without SK_EX_Mara_Hands: her fingers will follow her legs"));
+        }
         auto* C=NewObject<USkeletalMeshComponent>(Pawn);
         C->SetupAttachment(B->Mesh);
         C->SetRelativeTransform(PorterGround(SeatX,WalkY,-90.));
@@ -423,8 +434,10 @@
         Porter=C;
         IceCarried=PorterPiece([](FPen& P){DrawIce(P,.26);},C);
         IceCarried->SetRelativeTransform(FTransform(FRotator(0,0,0),Z(0,34.,96.)));
+        if(PorterHuman)HangIce(C,IceCarried,PorterClip[StoryCarry].Get());
+        PorterPlays=nullptr;
         // Seated further along her haul, her clock starts as if she had walked there from her seat.
-        PorterLast=FPlatformTime::Seconds();PorterStart=PorterLast-(SeatX-FarX)/PorterSpeed;PorterStage=0;
+        PorterLast=StoryNow();PorterStart=PorterLast-(SeatX-FarX)/PorterSpeed;PorterStage=0;
         PorterHeld=0.;PorterParkSince=0.;PorterWaits=0;PorterOverlaps=0;PorterBrushes=0;PorterCounted=MAX_uint64;PorterByFor=0.;PorterAt=Stall->Centre+Stall->Axis*SeatX+Left(Stall->Axis)*WalkY;
         PorterRound=FPorterRound();PorterStillBy=FPorterHold();PorterStillSince=0.;PorterStillHeld=0.;PorterRoundNext=0.;PorterRounds=0;PorterRests=0;PorterResting=false;PorterRoundMissed=false;
         PorterLeftAs=TEXT("none");
@@ -594,7 +607,7 @@
         // Held before it may move at all (someone too near the parked place, or no way round it there): passable, as a
         // roll held by CartRollClear is below, so no step's solid stays up while it waits (gate round 11).
         if(!CartClear(*Stall) || !CartWay){DropRollSolid();return;}
-        const double Now=FPlatformTime::Seconds();
+        const double Now=StoryNow();
         if(CartShown && !CartRolling && ((CartAt-V(CartX,CartY)).Size()>.02 || FMath::Abs(CartYaw)>.5))
         {
             CartRolling=true;RollFrom=CartAt;RollYawFrom=CartYaw;RollDone=0.;RollLast=Now;
@@ -639,7 +652,7 @@
     {
         if(!Porter.IsValid() || Porter->GetAnimationMode()!=EAnimationMode::AnimationSingleNode)return;
         auto* Want=On?PorterWalk:PorterGesture;
-        if(Porter->AnimationData.AnimToPlay!=Want){Porter->PlayAnimation(Want,true);}
+        if(PorterPlays!=Want){PorterPlays=Want;Porter->PlayAnimation(Want,true);}
     }
     // The holder as her hold log names it: player, vendor <index in Vendors>, or resident <index> <name> (the name
     // from the resident's round, spaces made underscores, Pil<index> when it has none).
@@ -893,7 +906,7 @@
         if(Cart)if(const FSpindle* WayStall=MothPitch())TendCartWay(*WayStall);
         if(!Porter.IsValid() || PorterStage<0)return;
         const FSpindle* Stall=MothPitch();
-        const double Now=FPlatformTime::Seconds();
+        const double Now=StoryNow();
         const FPorterTimes Times=PorterStages();
         const double* Stages=Times.End;
         // Where her schedule puts her if she walks on this frame. That move is tried below before she takes it. While
@@ -1038,7 +1051,14 @@
         }
         PorterWaiting=Waiting;
         PorterLast=Now;
-        Walking(Stride && !Waiting);
+        if(PorterHuman && Porter.IsValid())
+        {
+            // The pace of the stage she walks (PorterScheduled), of her step round someone, or none.
+            const double Pace=Waiting?0.:Stepping?PorterSpeed*PorterRoundPace:Stage==0 || Stage==5?PorterSpeed:Stage==1?(WalkY-1.95)/1.5:Stage==2 || Stage==4?PorterSpeed/1.2:0.;
+            const FPorterPose& Drawn=Waiting?PorterPose:Pose;
+            PorterMoves(Porter.Get(),Pace,Drawn.Pulls,Drawn.Carries && !(Waiting && PorterResting),Now);
+        }
+        else Walking(Stride && !Waiting);
         if(!Waiting)
         {
             if(Stage!=PorterStage)

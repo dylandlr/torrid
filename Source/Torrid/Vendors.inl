@@ -9,7 +9,7 @@
         TArray<USkeletalMeshComponent*> Clothes;
         FSpindle Pitch;
         V Foot;
-        double Face=0.,Yaw=0.;
+        double Face=0.,Yaw=0.,Spin=0.;
     };
     TArray<FVendor> Vendors;
     UPrimitiveComponent* VendorStand=nullptr;
@@ -51,6 +51,13 @@
         auto* SefIdle=ShopIdle();
         auto* Mara=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/SK_EX_Mara.SK_EX_Mara"));
         auto* MaraIdle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Workshop/Motion/Editions/Gait/A_EX_Mara_indicate.A_EX_Mara_indicate"));
+        // Without -LegacyStory: two stands each, from captured people who wait (StoryMotion.inl).
+        UAnimSequence *SefStands[2]={},*MaraStands[2]={};
+        if(HumanStory)
+        {
+            SefStands[0]=StoryClip(TEXT("Sef_human_stand_a"),Sef);SefStands[1]=StoryClip(TEXT("Sef_human_stand_b"),Sef);
+            MaraStands[0]=StoryClip(TEXT("Mara_human_stand_a"),Mara);MaraStands[1]=StoryClip(TEXT("Mara_human_stand_b"),Mara);
+        }
         TArray<UTexture*> Maps;
         int Count=0;
         for(const auto& Item:B->Pitches)
@@ -59,6 +66,8 @@
             const bool Her=Mara && MaraIdle && ((Item.Seed/7)%2==1);
             USkeletalMesh* Body=Her?Mara:Sef;
             UAnimSequence* Clip=Her?MaraIdle:SefIdle;
+            // Along the row the two stands take turns within each of the two people.
+            if(auto* Human=(Her?MaraStands:SefStands)[(Vendors.Num()/2)%2])Clip=Human;
             // Derived heads (Tools/vendor_heads.py): four builds of each face, chosen by pitch,
             // so no two neighbours along the row share one. A missing head keeps the source rig.
             static const TCHAR* Heads[]={TEXT("V1"),TEXT("V2"),TEXT("V4"),TEXT("V5")};
@@ -135,7 +144,7 @@
             ++Count;
         }
         VendorStand=B->Mesh;
-        VendorLast=FPlatformTime::Seconds();
+        VendorLast=StoryNow();
         int64 Bytes=0;
         for(auto* Tex:Maps)if(auto* Map=Cast<UTexture2D>(Tex))
         {
@@ -170,7 +179,7 @@
     {
         SeatVendors();
         if(Vendors.IsEmpty())return;
-        const double Now=FPlatformTime::Seconds(),Dt=FMath::Min(Now-VendorLast,.25);
+        const double Now=StoryNow(),Dt=FMath::Min(Now-VendorLast,.25);
         VendorLast=Now;
         const FSpindle* Near=NearPitch();
         for(auto& Vendor:Vendors)
@@ -182,8 +191,8 @@
                 const V To=Here-Vendor.Foot;
                 if(To.Size()>.3)Want=FacingYaw(To.GetSafeNormal());
             }
-            const double Next=FMath::FixedTurn(float(Vendor.Yaw),float(Want),float(Dt*140.));
-            if(FMath::IsNearlyEqual(Next,Vendor.Yaw,.01))continue;
+            const double Next=HumanStory?StoryTurn(Vendor.Yaw,Want,Vendor.Spin,Dt):FMath::FixedTurn(float(Vendor.Yaw),float(Want),float(Dt*140.));
+            if(!HumanStory && FMath::IsNearlyEqual(Next,Vendor.Yaw,.01))continue;
             Vendor.Yaw=Next;
             Vendor.Body->SetRelativeRotation(FRotator(0,Vendor.Yaw,0));
         }
