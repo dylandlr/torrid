@@ -31,3 +31,6 @@ html,body{background:#555}body{width:7.5in}
 .open .in{position:absolute;font:14.4pt/19.4pt 'garam'}
 .toc{position:absolute;list-style:none;columns:1}.toc li{display:flex;gap:.18in;break-inside:avoid;justify-content:space-between;font:12.4pt/17.2pt 'goudy'}
 #src{display:none}
+
+.vh{position:absolute;font:400 60pt/.95 'goudy';letter-spacing:-.02em;filter:url(#tarink)}
+.yy{position:absolute}.yy .c{display:grid;grid-template-columns:1fr auto;column-gap:.3in;margin-bottom:12.5pt}.yy b{font:400 22pt/1.05 'goudy'}.yy .c>span{font:22pt/1.05 'goudy'}.yy i{font:italic 12.6pt/15pt 'garami';grid-column:1;max-width:5.2in;margin-top:2pt}.yy .s b,.yy .s>span{font-size:14pt}.yy .s{margin-bottom:5pt}

@@ -28,8 +28,8 @@ Push the .webp files and ledger.jsonl to `claude/lorebook-art`, adding to what i
 | Plain fix | plain.json (`p1_day_of_b`) | 26.50 | the Mercy's roll clerk is a woman; an edit of our own finished picture | 1 of 1, running total $26.0773 |
 | Plain, later chapters | plain2.json | 33.50 | the four chapters 9 to 12, 76 pictures; the owner raised the limit to $34 | 76 of 76, running total $33.0975 |
 | Plain, later chapters, fix | plain3.json | 33.95 | eight repaints whose first try missed the brief (ids end in `_b`) | 8 of 8, running total $33.8259 |
-| Cast, heads, test | cast1_test.json | 34.30 | 4 at 2K, front and side of one head; the owner raised the limit to $39 on 26 Dec for the cast | to run |
-| Cast, heads | cast1.json | 35.40 | the other 8 (12 in the file) | after the test |
+| Cast, heads, test | cast1_test.json | 34.30 | 4 at 2K, front and side of one head; the owner raised the limit to $39 on 26 Dec for the cast | done, $34.2208; style right, two faces too ordinary |
+| Cast, heads | cast1_rest.json | 35.30 | the other 8, and Hale and Culver again with stronger shapes | to run |
 
 For round 2: look up the image-input endpoint of google/nano-banana-3 (fields, image limit, price) without spending. References are only our own pictures, from raw.githubusercontent.com on `claude/lorebook-art`.
 

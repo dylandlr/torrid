@@ -101,7 +101,7 @@ const L={
  },
  N(es,[p],r){ // text only, one or more entries on a page
   const o=r?7.5:0,bx=o+(r?.6:.55),mw=1.42,bw=4.65;let y=TI;
-  es.forEach((e,i)=>{if(i)y+=.38;y=title(p,e,bx,y,6.35);const b=el(p,'box',r?bx:bx+mw+.28,y,bw,BOT-y);const sc=bis(.86,1,v=>{b.style.setProperty('--s',v);return pour([b],toks(e))});if(sc==null)REP.push(e.title+': does not fit N');
+  es.forEach((e,i)=>{if(i)y+=.38;y=title(p,e,bx,y,6.35);const b=el(p,'box',r?bx:bx+mw+.28,y,bw,BOT-y);const sc=bis(.86,S.big&&es.length==1?1.16:1,v=>{b.style.setProperty('--s',v);return pour([b],toks(e))});if(sc==null)REP.push(e.title+': does not fit N');
    const used=(b.lastElementChild.offsetTop+b.lastElementChild.offsetHeight)/IN;b.style.height=(used+.05)+'in';if(e.facts||e.labels)margin(p,e,r?bx+bw+.28:bx,y+.04,mw,{cap:0});y+=used});
   REP.push(es.map(e=>e.title).join(' + ')+`: N ends at ${y.toFixed(1)}`)
  },
@@ -122,6 +122,30 @@ const L={
   if(e.src){const h=10-d-.45;pic([q],e,7.5,10-h,7.5,h,'t');q.dataset.on=1}
   REP.push(`${e.title}: TT ${best.map(v=>v.toFixed(1))}`)
  },
+ K(e,[p,q],side){ // a cast spread: full figure on one page, head studies over the text on the other
+  const R=side=='R',fp=R?q:p,tp=R?p:q,fx=R?7.5:0,o=R?0:7.5,bx=o+(R?.55:.6);const T=toks(e);
+  pic([fp],{...e,id:e.id,src:e.fig,ar:.667,pos:e.fpos||'50% 40%',nums:[]},fx,0,7.5,10,R?'l':'r');fp.dataset.on=1;
+  const t=el(tp,'t',bx,0,6.3);t.innerHTML=e.title;const cw=3.02,a=el(tp,'box',bx,1,cw,1),b=el(tp,'box',bx+cw+.31,1,cw,1);
+  const H={...e,id:e.id+1000,src:e.heads,ar:1.5,pos:'50% 50%',nums:[]};const ft=toks({...e,text:[]},{facts:1});
+  const set=y=>{for(const x of [a,b]){x.style.top=y+'in';x.style.height=(BOT-y)+'in'}return pour([a,b],[...T,...ft])};
+  let h=5,y=h+.2+t.offsetHeight/IN+.12,m='wide';
+  if(set(y)){t.style.top=(h+.2)+'in';pic([tp],H,o,0,7.5,h,'b')}
+  else{m='side';t.remove();const w0=5.3;let best=null;
+   for(const z of [1,.96,.92,.89]){if(best)break;a.style.setProperty('--s',z);b.style.setProperty('--s',z);for(let w=w0;w>=4.3;w-=.1){const yy=w/1.5+.28;for(const x of [a,b]){x.style.top=yy+'in';x.style.height=(BOT-yy)+'in'}if(pour([a,b],T)){best=w;y=yy;break}}}
+   if(!best){REP.push(e.title+': does not fit K');best=3.9;y=best/1.5+.28}
+   h=best/1.5;pic([tp],H,R?0:15-best,0,best,h,R?'rb':'lb');const sx=R?best+.22:8.1,sw=7.5-best-(R?.72:.82);const s=el(tp,'t',sx,TI,sw);s.innerHTML=e.title;s.style.fontSize=sw<2?'24pt':'27pt';margin(tp,e,sx,TI+s.offsetHeight/IN+.14,sw,{cap:0})}
+  let lo=.3,hi=BOT-y;const X=m=='wide'?[...T,...ft]:T;const f=v=>{a.style.height=b.style.height=v+'in';return pour([a,b],X)};for(let i=0;i<9;i++){const c=(lo+hi)/2;f(c)?hi=c:lo=c}f(hi+.01);
+  REP.push(`${e.title}: K ${m} heads ${h.toFixed(1)} text ends ${(y+hi).toFixed(1)}`)
+ },
+ V(e,[p,q]){ // chapter opening of the main edition: words on the board, a plate cut from the section drawing below
+  const H=e.ph||6;p.classList.add('open');q.classList.add('open');const h1=el(p,'vh',.5,.42,6.9);h1.innerHTML=e.title;const y=.42+h1.offsetHeight/IN+.2;
+  const inn=el(p,'in',.55,y,6.2);inn.innerHTML=e.intro;const a=y+inn.offsetHeight/IN;const toc=el(q,'toc',8.1,.56,6.35);toc.innerHTML=e.toc;toc.style.columns=2;toc.style.columnGap='.4in';const b=(toc.offsetTop+toc.offsetHeight)/IN;
+  pic([p,q],{...e,ar:15/H},0,10-H,15,H,'');p.dataset.on=q.dataset.on=0;p.querySelector('.no').remove();q.querySelector('.no').remove();REP.push(`${e.title}: open words end ${a.toFixed(2)} list ${b.toFixed(2)} plate from ${10-H}`)
+ },
+ Y(e,[p,q]){ // contents of the main edition
+  pic([p],{...e,ar:.75},0,0,7.5,10,'');const h=el(q,'vh',8.1,.42,6.3);h.innerHTML='Contents';const l=el(q,'yy',8.1,1.72,6.3);l.innerHTML=e.list;REP.push('Contents ends '+((l.offsetTop+l.offsetHeight)/IN).toFixed(2))
+ },
+ Z(){}, // left empty: a picture page takes its place
  O(e,[p,q]){ // chapter opening
   const s=e.open;p.classList.add('open');q.classList.add('open');
   for(const g of [p,q]){}
@@ -134,7 +158,7 @@ const L={
  }};
 window.go=()=>{const P=[...document.querySelectorAll('.page')];
  for(const it of S.plan){const pg=it.p.map(i=>P[i]);const es=it.e.map(k=>k=='O'?S.open:S.E[k]);
-  if(it.l=='N')L.N(es,pg,it.r);else L[it.l](es[0],pg,it.v??it.r)}
+  if(it.l=='Z')continue;if(it.l=='N')L.N(es,pg,it.r);else L[it.l](es[0],pg,it.v??it.r)}
  P.forEach(p=>{if(p.dataset.on==1)p.querySelector('.no').classList.add('on')});
  document.title=REP.join(' || ');document.body.dataset.done=1};
 document.fonts.ready.then(async()=>{await Promise.all([...document.fonts].filter(f=>/goudy|gara/.test(f.family)).map(f=>f.load()));go()});
