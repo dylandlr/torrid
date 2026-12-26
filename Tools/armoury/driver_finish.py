@@ -26,11 +26,12 @@ def engraving(px=26):
         for k in range(-n, n + 1):
             r = long * (1 - .19 * abs(k)); a, b = (k - .5) * step, (k + .5) * step; gap = .06 * step; line([at(a + gap, long * .2), at(a + gap, r), at(b - gap, r), at(b - gap, long * .2)], .17)
         line([at(a, long * .16) for a in np.linspace(-spread, spread, 9)], .2); line([at(a, long * .11) for a in np.linspace(-spread, spread, 9)], .2)
-    # barrel: one flat only, from the breech, between two lines that run to the muzzle
-    fan(41, 0, 0, 22, 27, 3, .55); line([(41, 3.5), (127, 3.2)], .2); line([(41, -3.5), (127, -3.2)], .2); line([(127, 3.2), (127, -3.2)], .2); fan(127, 0, 180, 22, 11, 2, .7)
-    # frame, left side: a border that follows the window and the bone, and the fan inside it
+    # barrel: one flat only, a frame of double lines with the same fan at each end
+    for e, w in ((3.5, .22), (2.95, .13)): line([(50, e), (128, e - .2), (128, .2 - e), (50, -e), (50, e)], w)
+    fan(51, 0, 0, 20, 21, 3, .5); fan(127, 0, 180, 20, 21, 3, .5)
+    # frame, left side: a panel whose border follows the window and the bone, and the fan inside it
     arc_ = lambda c, r, a, b: [(c[0] + r * cos(radians(t)), c[1] + r * sin(radians(t))) for t in np.linspace(a, b, 40)]
-    line(arc_(HUB, 41.6, 206, 247), .22); line(arc_((-64, -17), 35.2, 214, 273), .22); fan(-69, -48, 97, 40, 21, 3)
+    p = arc_(HUB, 42.4, 207, 236) + arc_((-64, -17), 35.0, 270, 218) + [(-84, -23)]; line(p + p[:2], .24); c = np.mean(p, 0); line([tuple(c + (np.array(q) - c) * .95) for q in p + p[:2]], .13); fan(-69.5, -47.6, 97, 38, 19.5, 3)
     im = im.filter(ImageFilter.GaussianBlur(px * .03)); p = os.path.join(tempfile.gettempdir(), 'driver_engraving.png'); im.save(p); return bpy.data.images.load(p, check_existing=False)
 
 

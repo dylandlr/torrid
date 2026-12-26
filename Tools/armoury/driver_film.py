@@ -46,7 +46,7 @@ def render(out, k, n, samples=10):
         if not os.path.exists(p): T.shoot(p, e, t, lens=l)
         bpy.context.view_layer.update(); cam = bpy.context.scene.camera
         if k == 0 and not seen_at:
-            for nm, x, d in (('muzzle', (122, 0, 0), (1, 0, .05)), ('exhaust', (-90, 16, 15), (-.4, .4, 1))):
+            for nm, x, d in (('muzzle', (140, 0, 0), (1, 0, .05)), ('exhaust', (-90, 16, 15), (-.4, .4, 1))):
                 a, b = [seen(bpy.context.scene, cam, Vector(v) * .001) for v in (x, tuple(m + 10 * o for m, o in zip(x, d)))]; seen_at[nm] = [a.x * SIZE[0], (1 - a.y) * SIZE[1], (b.x - a.x) * SIZE[0] / 10, (a.y - b.y) * SIZE[1] / 10]
             json.dump(seen_at, open(os.path.join(out, 'steam.json'), 'w'))
 
