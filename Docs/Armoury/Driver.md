@@ -63,7 +63,7 @@ dyl, 26 December, on the rebuilt gun beside the Webley: "doesnt look enough like
 - `side`: a fluted seven-shot cylinder sits in the Webley's window. The seven-spoked wheel, its rod and its piston sit on the left of the frame and turn that cylinder.
 - `under`: the wheel stands in the window below the barrel, with its chambers along the rim. The frame has to be deeper to hold it.
 
-Both are shape studies. Their moving parts, collision checks and steam numbers are not done; those above belong to the earlier shape.
+`under` stayed a shape study. `side` was chosen and is described next.
 
 ## The shape climbed from form A
 dyl, 26 Dec: "good now do a hill climb loop to produce a better form factor for this design", and then chose form A on the card. `driver_climb.py` ran 13 rounds. Each changed one or two parts four ways; two judges, new each round, scored the shuffled shapes against the Webley out of 40, on real, line, one piece and own. The best average led the next round. All genes, scores and faults: `Concepts/Sevenpenny/driver_climb.json`; the final shape is its `winner`.
@@ -73,4 +73,19 @@ dyl, 26 Dec: "good now do a hill climb loop to produce a better form factor for 
 - **Start against winner, judged blind again:** 21.75 against 29.5. Both judges also said that the start is nearer to the Webley at the heel: its sharp prawl and straight barrel are service-revolver marks the winner gave up for the round back.
 - **How it works:** one stroke of the piston and its return turns the small wheel once and moves the cylinder on by one chamber. Barrel and cylinder tip down on the hinge to load. The hammer cocks 33 degrees, the trigger moves 9.5.
 - **Checked:** turning, shooting, opening and ejecting; no part passes through another.
-- **Not done for this shape:** the steam numbers above belong to the older form with the upright wheel. Textures, detail levels, rig and Oakum's hand are also still to do.
+- **Not done for this shape:** detail levels, baked 4K maps, rig for Unreal, Oakum's hand on the grip.
+
+### Its numbers (`Tools/armoury/driver_form_steam.py`)
+Only the chamber in line with the barrel heats. Steam left in the barrel blows into a 9 mm cylinder; the piston pushes for 160 degrees of the small wheel, which moves the seven-shot cylinder on by one chamber, and the wheel's swing carries the piston home.
+
+| Wait | Pressure | Speed | Energy | Next chamber up | Piston home |
+| --- | --- | --- | --- | --- | --- |
+| .30 s | 31 bar | 53 m/s | 17 J | stalls at 14 of 51 degrees | |
+| .35 s | 43 bar | 62 m/s | 24 J | stalls at 41 degrees | |
+| **.40 s** | 58 bar | 72 m/s | 32 J | 38 ms | 77 ms |
+| .50 s | 101 bar | 90 m/s | 50 J | 23 ms | 36 ms |
+| **.60 s** | 165 bar | 108 m/s | 73 J | 17 ms | 26 ms |
+
+So the rule dyl chose the gun for survives: a shot of .40 s or more loads the next chamber by itself, a hastier one stalls and the trigger must finish the turn. Friction, the vent's speed and the heating are assumptions, stated in the file. The wheel's crank had to be moved for this: as first drawn, the piston could push for only a third of its stroke.
+
+`driver_form_film.py` renders the cycle with the photographed metals; the slow shot uses this curve.

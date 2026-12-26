@@ -144,6 +144,10 @@ def finishes():
         old = bpy.data.materials.get(name)
         if old: old.name = name + 'Plain'
         surfaces.material(name, lambda nt, b: [f(nt, b) for f in layers])
+    if SKINS:                                                   # fal's photographed metals over the same colours
+        p_ = {'Copper': skin('Copper', (.50, .200, .105), (.20, .070, .042), .055, .9, .00010, (.22, .46)), 'HotCopper': skin('Copper', (.52, .215, .115), (.22, .075, .045), .055, .9, .00008, (.18, .40)), 'Brass': skin('Brass', (.42, .260, .080), (.17, .092, .030), .050, .9, .00004, (.20, .46)), 'Nickel': skin('Nickel', (.50, .485, .455), (.30, .285, .262), .045, .8, .00003, (.16, .38)), 'BarrelSteel': skin('Nickel', (.42, .41, .395), (.20, .193, .185), .070, 1.0, .00004, (.20, .44))}
+        new_ = new
+        def new(name, *layers): new_(name, *((p_[name],) + tuple(l for l in layers[1:] if l not in (hammered, scratched)) if name in p_ else layers))
     new('Copper', m((.56, .235, .125), (.23, .080, .048), (.86, .50, .34), (.24, .46), 1.8), hammered, grime, weep)
     new('HotCopper', m((.56, .235, .125), (.25, .085, .050), (.86, .50, .34), (.20, .42), 2.2), hammered, heat, grime)
     new('Brass', m((.44, .275, .085), (.150, .082, .028), (.84, .62, .30), (.22, .48), 1.2), lambda nt, b: scratched(nt, b, .10), grime, weep)

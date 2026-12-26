@@ -106,7 +106,7 @@ def stock(dx, dz):
 
 
 AX, ORBIT = -15.0, 15.0                                          # the cylinder's axis, and its chambers' circle: the top chamber is on the bore
-WHEEL, CRANK, ROD_, HEAD_Z, REST = V((*W(*P['hub']), 0)).xzy, 5.0, 37.0, W(0, 358)[1], radians(236)
+WHEEL, CRANK, ROD_, HEAD_Z, REST = V((*W(*P['hub']), 0)).xzy, 5.0, 37.0, W(0, 358)[1], radians(-20)      # the crank rests just past its front end, so the steam has almost the whole stroke to push
 HINGE, HAM, TRIG = V((*W(676, 297), 0)).xzy, V((*W(1072, 236), 0)).xzy, V((*W(872, 402), 0)).xzy
 def pin_(t): return WHEEL + e_(REST - tau * t) * CRANK
 def head_(t): q = pin_(t); return V((q.x + sqrt(ROD_ ** 2 - (q.z - HEAD_Z) ** 2), 0, HEAD_Z))
@@ -181,7 +181,9 @@ def pose_side(turn=0.0, step=0.0, pull=0.0, cock=0.0, open_=0.0, eject=0.0):
     bpy.context.view_layer.update()
 
 
-RUNS = {'turn': [dict(turn=t, step=min(1, 2 * t)) for t in np.linspace(0, 1, 25)], 'shot': [dict(pull=t, cock=t) for t in np.linspace(0, 1, 9)], 'open': [dict(open_=t) for t in np.r_[np.linspace(0, .15, 9), np.linspace(.2, 1, 12)]], 'eject': [dict(open_=1, eject=t) for t in np.linspace(0, 24, 7)]}
+def stepped(t): x = min(1.0, t * 360 / 160); return x - sin(tau * x) / tau                 # how far the cylinder has moved when the wheel has made t of a turn: driver_form_steam.shares
+CHAMBER = -1                                                    # +1 or -1: the way round the cylinder the shots go, as a window's angle from the top counts
+RUNS = {'turn': [dict(turn=t, step=stepped(t)) for t in np.linspace(0, 1, 25)], 'shot': [dict(pull=t, cock=t) for t in np.linspace(0, 1, 9)], 'open': [dict(open_=t) for t in np.r_[np.linspace(0, .15, 9), np.linspace(.2, 1, 12)]], 'eject': [dict(open_=1, eject=t) for t in np.linspace(0, 24, 7)]}
 JOINED = [{'Rod', 'CrankPin'}, {'CrankPin', 'RodEyeA'}, {'CrankPin', 'RodScrewA'}, {'HeadPin', 'RodEyeB'}, {'HeadPin', 'RodScrewB'}, {'PistonRod', 'EngineCylinder'}, {'Knuckle', 'Hinge'}]      # parts that run inside each other by design
 
 
@@ -243,7 +245,7 @@ def genes(d):
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--form', required=True); p.add_argument('--out', required=True); p.add_argument('--genes', default='{}'); p.add_argument('--name', default=''); p.add_argument('--check', default=''); p.add_argument('--state', default=''); p.add_argument('--shots', default='side,three,right,eye'); p.add_argument('--samples', type=int, default=12); p.add_argument('--scale', type=float, default=.5); a = p.parse_args(); F.FORM = a.form; F.WEEPS = [(-37, 8, -43), (-20, 8, -46), (2, 8, -36)] if a.form == 'side' else [(20, 8, -8), (-68, 8, -25)]; os.makedirs(a.out, exist_ok=True); genes(json.loads(a.genes))
+    p = argparse.ArgumentParser(); p.add_argument('--form', required=True); p.add_argument('--out', required=True); p.add_argument('--genes', default='{}'); p.add_argument('--name', default=''); p.add_argument('--check', default=''); p.add_argument('--state', default=''); p.add_argument('--shots', default='side,three,right,eye'); p.add_argument('--samples', type=int, default=12); p.add_argument('--scale', type=float, default=.5); a = p.parse_args(); F.FORM = a.form; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)] if a.form == 'side' else [(20, 8, -8), (-68, 8, -25)]; os.makedirs(a.out, exist_ok=True); genes(json.loads(a.genes))
     was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), F.finishes()); parts, _ = T.build(globals()[a.form]); print(len(parts), 'parts')
     if a.check: [print(run, crossings_side(run)) for run in a.check.split(',')]; sys.exit()
     if a.state: pose_side(**json.loads(a.state))
