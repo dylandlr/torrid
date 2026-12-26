@@ -13,7 +13,7 @@ import driver_care as C, driver_form as R, driver_finish as F, starling as T, su
 from driver_care import *
 from surfaces import ramp, noise, mix, bump, g
 
-A = dict(world='studio', power=.85, spin=122, key=1.0, clean=1, barrel='blued', engrave='deco', geo=2048, link=0, rim=17)
+A = dict(world='studio', power=.85, spin=122, key=1.0, clean=1, barrel='blued', engrave='deco', geo=2048, link=0, armor=0, rim=17, flip=0)
 Q = lambda nt, a, b: M(nt, 'MULTIPLY', a, b)
 
 
@@ -141,6 +141,7 @@ def finishes():
     else: new('BarrelSteel', lambda nt, b: ground(nt, b, (.20, .195, .185), .22, (.24, .44), (.03, 1, 1)), lambda nt, b: scratches(nt, b), lambda nt, b: worn_edges(nt, b, (.55, .53, .50)), lambda nt, b: corroded(nt, b, WET), dirt, greasy)
     for n in ('Steel', 'Nickel'): new(n, lambda nt, b: ground(nt, b, (.235, .225, .210), .12, (.30, .48), (.2, 1, 1)), lambda nt, b: scratches(nt, b, (.62, .60, .57)), lambda nt, b: worn_edges(nt, b, (.58, .56, .53)), lambda nt, b: corroded(nt, b, WET, .70), dirt, greasy)
     new('Blackened', blue((.028, .030, .036), (.30, .48)), lambda nt, b: worn_edges(nt, b, bare, .0007), dirt)
+    new('Armour', blue((.070, .084, .112), (.28, .44)), lambda nt, b: scratches(nt, b, amount=.35, dense=.69), lambda nt, b: worn_edges(nt, b, (.46, .445, .42), .0009, .11, .18), lambda nt, b: dirt(nt, b, at=.38), greasy)
     new('HammerSteel', lambda nt, b: ground(nt, b, (.088, .080, .074), .14, (.34, .52), (.2, 1, 1), .16), thumbed, lambda nt, b: scratches(nt, b, (.42, .40, .38), .6), lambda nt, b: worn_edges(nt, b, (.40, .385, .36), .0009, .16, .24), lambda nt, b: corroded(nt, b, [(-74, -14, 14)], .60), lambda nt, b: dirt(nt, b, at=.30), greasy)
     new('Dusk', blue((.030, .038, .062), (.20, .36)), lambda nt, b: worn_edges(nt, b, bare, .0006, .08), dirt)
     brass = lambda nt, b: ground(nt, b, (.225, .135, .046), .16, (.30, .50)); lit = (.62, .42, .17)
@@ -231,10 +232,10 @@ def studio(samples, size):
     c = nt.nodes.new('ShaderNodeTexCoord'); m = nt.nodes.new('ShaderNodeMapping'); m.inputs['Rotation'].default_value = (0, 0, radians(A['spin'])); nt.links.new(c.outputs['Generated'], m.inputs[0]); nt.links.new(m.outputs[0], t.inputs[0]); e = nt.nodes.new('ShaderNodeBackground'); e.inputs[1].default_value = A['power']; nt.links.new(t.outputs[0], e.inputs[0])
     lp = nt.nodes.new('ShaderNodeLightPath'); x = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(lp.outputs['Is Camera Ray'], x.inputs[0]); nt.links.new(e.outputs[0], x.inputs[1]); nt.links.new(bg.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], out.inputs[0]); bg.inputs[0].default_value = (.045, .050, .058, 1)
     for loc, power, sx, sy, col in (((.25, .45, .75), 17, .45, .22, (1, .93, .84)), ((-.55, -.25, .45), A['rim'], .10, .7, (.78, .88, 1)), ((.55, .50, -.30), 3.0, .5, .35, (.75, .86, 1)), ((-.55, .40, .12), 3.0, .12, .6, (1, .90, .78)), ((.10, 1.0, .22), 3.2, .9, .6, (.80, .89, 1)), ((.10, -1.0, .22), 3.2, .9, .6, (.80, .89, 1))):
-        l = bpy.data.lights.new('L', 'AREA'); l.energy = power * A['key']; l.shape = 'RECTANGLE'; l.size, l.size_y, l.color = sx, sy, col; o = bpy.data.objects.new('L', l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector((-.01, 0, -.04)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+        l = bpy.data.lights.new('L', 'AREA'); l.energy = power * A['key']; l.shape = 'RECTANGLE'; l.size, l.size_y, l.color = sx, sy, col; o = bpy.data.objects.new('L', l); sc.collection.objects.link(o); loc = (loc[0], -loc[1], loc[2]) if A['flip'] else loc; o.location = loc; o.rotation_euler = (Vector((-.01, 0, -.04)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 
 
-CAMS = {**C.CAMS, 'hero': ((.36, .55, .20), (.004, 0, -.052), 100), 'heroR': ((.36, -.55, .20), (.004, 0, -.052), 100)}
+CAMS = {**C.CAMS, 'hero': ((.36, .55, .20), (.004, 0, -.052), 100), 'heroR': ((.36, -.55, .20), (.004, 0, -.052), 100), 'low': ((-.02, .5, -.10), (-.03, 0, -.035), 100)}; CAMS['closeR'] = (tuple(q * s for q, s in zip(CAMS['close'][0], (1, -1, 1))), CAMS['close'][1], CAMS['close'][2])
 
 
 def deco(m):
@@ -263,9 +264,10 @@ def make():
         return p
     k1 = read('driver_form.py', 'driver_care.py') + json.dumps([d['shape'], d['care']]).encode(); first = keep('shape', k1, lambda: build(d['care']))
     LINK = None
-    if A['link']: import driver_link as LINK; LINK.use()
-    def more(): import driver_aaa_parts as X; bpy.ops.wm.open_mainfile(filepath=first); X.add(); LINK and LINK.add(); X.unwrap(); X.geometry_maps(A['geo'])
-    kept = keep('full', k1 + read('driver_aaa_parts.py') + (read('driver_link.py') if A['link'] else b'') + str(A['geo']).encode(), more)
+    if A['armor']: import driver_armor as LINK; LINK.use()
+    elif A['link']: import driver_link as LINK; LINK.use()
+    def more(): import driver_aaa_parts as X; bpy.ops.wm.open_mainfile(filepath=first); bpy.data.materials.new('Armour'); X.add(); LINK and LINK.add(); X.unwrap(); X.geometry_maps(A['geo'])
+    kept = keep('full', k1 + read('driver_aaa_parts.py') + (read('driver_armor.py') if A['armor'] else read('driver_link.py') if A['link'] else b'') + str(A['geo']).encode(), more)
     bpy.ops.wm.open_mainfile(filepath=kept); [o.__setitem__('bone', 'top') for o in bpy.data.objects if o.name.startswith(('Crown', 'MuzzleLine', 'Bead', 'LugScrew', 'Proof'))]; C.CARE.update(d['care']); want = {o.name: [m.name if m else None for m in o.data.materials] for o in bpy.data.objects if o.type == 'MESH'}
     for m in list(bpy.data.materials): m.name = 'zz' + m.name
     surfaces.build(); C.finishes = finishes; finishes(); engraved()
@@ -278,6 +280,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--name', default='aaa'); p.add_argument('--check'); p.add_argument('--shots', default='hero'); p.add_argument('--samples', type=int, default=32); p.add_argument('--scale', type=float, default=.7); p.add_argument('--set', default='{}'); a = p.parse_args()
     A.update(json.loads(a.set)); os.makedirs(a.out, exist_ok=True); import time; t0 = time.time(); make(); print('made', time.time() - t0)
     if a.check: [print(run, R.crossings_side(run)) for run in a.check.split(',')]; sys.exit()
-    if A['link']: R.pose_side(turn=A.get('turn', 0))
+    if A['link'] or A['armor']: R.pose_side(turn=A.get('turn', 0))
     studio(a.samples, (int(1800 * a.scale), int(1200 * a.scale)))
     for s in a.shots.split(','): e, t, l = CAMS[s]; T.shoot(os.path.join(a.out, f'{a.name}_{s}.png'), e, t, lens=l)

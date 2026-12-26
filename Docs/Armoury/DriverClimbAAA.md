@@ -56,6 +56,26 @@ From the player's view the hammer and the back of the frame are too bright and t
 Mean from the side 57, against 54.5 before: inside the judges' spread, so **not a proven gain**. The score for mechanics did not move (6, 6 and 5, as before), and all three judges
 still say that the linkage has no readable job. Showing the link did not answer the complaint in a still picture. The second complaint, too many bright accents round the cylinder, is now as common.
 
+## Engines on both sides, and armor
+
+dyl, 26 December: "needs pistions and wheels on both sides and armor but still sleek". `Tools/armoury/driver_armor.py`, switched on with `--set '{"armor": 1, "engrave": ""}'`. Built on the closed frame, not on the open link.
+
+- **Engines:** the right side mirrors the left. One shaft carries both wheels, the right crank a quarter turn ahead, so the two pistons never stand at the end of their stroke together.
+- **Armor:** three overlapping plates round each wheel, the inner one running forward under the piston to the hinge; three plates under the barrel; the recoil shield in the same three steps.
+- **Sleek:** nothing stands further out than the cylinder. Cylinder bands, muzzle ring and butt cap changed from brass to dark blue steel. The sun rays, the side plate and seven screws are gone.
+- **Checked:** no part passes through another in the turn (25 steps), shot, opening, ejecting or gauge movements.
+
+| View | Ours, armored | Hunt | Wolfenstein | Metro Exodus | Call of Duty |
+| --- | --- | --- | --- | --- | --- |
+| Side, judge 1 | 59 | 63 | 55 | | 45 |
+| Side, judge 2 | 57 | 60 | 66 | | 49 |
+| Player's view | 53 | 61 | | 66 | 39 |
+
+Mean from the side 58, against 54.5 without armor and 57 for the open link. The best two average 61 and 61. The judges still ask what the side engine does.
+
+Left for this version: the schematic (the heat bar in the right wall now crosses the right wheel's well and must move; the steam cylinders have lost their drain, so the exhaust needs a new way out),
+new steam numbers for two cylinders, the added weight, and whether the wheel armor leaves room for Oakum's hand, which one judge doubted. A pale worn patch on the back of the frame has too hard an edge.
+
 ## What it taught
 
 - **Take away first.** The biggest single gain with the clearest reason came from removing marks.
