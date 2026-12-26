@@ -14,6 +14,11 @@ LOOK={'Render':(.92,0.,.4),'RenderWorn':(.92,0.,.45),'Brick':(.9,0.,.55),'Stone'
       'Iron':(.7,.35,.45),'Copper':(.75,.5,.45),'Slate':(.85,0.,.55),'Canvas':(.75,0.,.35),'Setts':(.88,0.,.55),'Flags':(.85,0.,.5)}
 # Tooling marks that read as wood grain at full depth.
 RELIEF={'Stone':.45}
+# The deepest pit in cm, for the depth the game follows into the wall (Tools/VeyRelief.ush). A little over life, as a street is seen from 2 to 10 m.
+DEEP={'Render':.8,'RenderWorn':1.3,'Brick':1.6,'Stone':.5,'BareWood':1.,'Copper':2.,'Slate':1.8,'Canvas':0.,'Setts':3.,'Flags':1.4}
+def face(x):
+    """The height with its broad swells taken out and its face at 1, so that a wall stays flat and its joints sink."""
+    x=x-blur(x,220); lo,hi=np.percentile(x[::4,::4],(1,97)); return np.clip((x-lo)/max(1e-4,hi-lo),0,1)
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def blur(x,s):
     # A wrapped gaussian, done on frequencies so that only numpy is needed.
@@ -54,8 +59,8 @@ def main():
         orm=np.stack((ao,np.clip(rough,.18,.98),np.clip(metal+worn*(.3 if metal else 0),0,1)),2)
         steps={'colour':seam(rgb),'height':seam(high)}
         if any(u>2.2 and m>1.1 for u,m in steps.values()): bad.append(f'{name}: the tile shows a seam {steps}')
-        row={'name':name,'metres':briefs[name]['metres'],'mean':mean.tolist(),'mix':mix,'green_flipped':flip,'agree':agree,'seam':steps,'maps':{}}
-        for k,x in(('B',rgb),('N',n*.5+.5),('ORM',orm)):
+        row={'name':name,'metres':briefs[name]['metres'],'mean':mean.tolist(),'mix':mix,'deep':DEEP.get(name,0.),'green_flipped':flip,'agree':agree,'seam':steps,'maps':{}}
+        for k,x in(('B',np.dstack((rgb,blur(face(high),.8)))),('N',n*.5+.5),('ORM',orm)):
             p=a.to/f'T_Skin_{name}_{k}.png'; Image.fromarray(np.rint(np.clip(x,0,1)*255).astype('u1')).save(p,compress_level=2); row['maps'][k]=sha(p)
         rows.append(row); print(f"{name:12s} mean {np.round(mean,3)} seam {steps['colour'][0]:.2f} {steps['height'][0]:.2f} green {'flipped' if flip else 'kept'}",flush=True)
     (a.to/'Skins.json').write_text(json.dumps(rows,indent=1))

@@ -25,6 +25,24 @@ def paved(f):
     mat.DEST=OLD
     try: return f()
     finally: mat.DEST=DEST
+relief=(Path(__file__).resolve().parent/'VeyRelief.ush').read_text(encoding='utf-8-sig')
+def sunk(m,uv,t,deep):
+    # Follow the look down to the height kept in the colour's alpha. The pictures are then read where it lands,
+    # with the wall's own screen steps, or a thin blurred line would show at every edge.
+    pins={'UV':uv,'Rel':m.node('WorldPosition',-2350,-120,world_position_shader_offset=ue.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE),
+          'Face':m.node('VertexNormalWS',-2350,30),'High':m.node('TextureObject',-2350,180,texture=t),'Depth':m.node('Constant',-2350,360,r=deep)}
+    shader=m.node('Custom',-2020,-100,description='Vey relief',code=relief,inputs=[props(ue.CustomInput(),input_name=k) for k in pins],output_type=ue.CustomMaterialOutputType.CMOT_FLOAT2)
+    for k,n in pins.items(): wire(n,shader,k)
+    steps=[]
+    for kind,y in(('DDX',-330),('DDY',-230)):
+        n=m.node(kind,-1820,y); wire(uv,n); steps.append(n)
+    return shader,steps
+def read_at(at,steps,t):
+    props(t,mip_value_mode=ue.TextureMipValueMode.TMVM_DERIVATIVE); wire(at,t,'UVs')
+    names=[str(n) for n in GRAPH.get_material_expression_input_names(t)]
+    for want,n in zip(('DDX','DDY'),steps):
+        pin=[q for q in names if want in q.upper()]; assert len(pin)==1,names
+        wire(n,t,pin[0])
 PINS=[MP.MP_BASE_COLOR,MP.MP_NORMAL,MP.MP_ROUGHNESS,MP.MP_METALLIC,MP.MP_AMBIENT_OCCLUSION,MP.MP_EMISSIVE_COLOR]
 for r in rows:
     name=r['name']; target='M_Skin_'+name
@@ -33,10 +51,14 @@ for r in rows:
     if not verify:
         # The same graph as the regional finishes, so the houses' paints, lamps and roughness keep their meaning.
         m=mat.Material(target)
-        uv=m.node('TextureCoordinate',-1750,-285,coordinate_index=0); pbr=m.node('TextureCoordinate',-1310,310,coordinate_index=1); lum=m.node('TextureCoordinate',-1200,740,coordinate_index=2)
+        uv=m.node('TextureCoordinate',-2650,-285,coordinate_index=0); pbr=m.node('TextureCoordinate',-1310,310,coordinate_index=1); lum=m.node('TextureCoordinate',-1200,740,coordinate_index=2)
         tint=m.node('VertexColor',-755,-440)
         paint,normal,orm=[m.node('TextureSample',-1460,y,texture=t) for y,t in zip((-695,80,445),maps)]
-        for t in(paint,normal,orm): wire(uv,t,'UVs')
+        if r['deep']:
+            at,steps=sunk(m,uv,maps[0],r['deep'])
+            for t in(paint,normal,orm): read_at(at,steps,t)
+        else:
+            for t in(paint,normal,orm): wire(uv,t,'UVs')
         rgb=m.binary('Divide',-1180,-580,paint,m.rgb(-1390,-420,r['mean']))
         stain=m.node('LinearInterpolate',-960,-522,const_a=1.,const_alpha=r['mix']); wire(rgb,stain,'B')
         sat=m.node('Saturate',-305,-435); wire(m.binary('Multiply',-543,-433,tint,stain),sat)

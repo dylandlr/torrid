@@ -254,6 +254,14 @@ struct FLaneWall
         {
             const double E=.018+.02*Dice(Id+K+3900,100)/100.,G=.018+.02*Dice(Id+K+3901,100)/100.;
             F.P.Quad(F.V(X(K),Z0,.011),F.V(X(K+1),Z0,.011),F.V(X(K+1),Z0+Up[K+1],.011),F.V(X(K),Z0+Up[K],.011),F.P.Skins?LaneTone(0x744333,0x1C1713,.08):0x5E5244,FPen::BareBrick);
+            if(F.P.Skins)
+            {
+                // The render is a skin over the brick: a broken face, then the lifted edge falling back to the wall.
+                const double Ea=Up[K]+.014,Eb=Up[K+1]+.014;
+                F.P.Quad(F.V(X(K),Z0+Up[K],.011),F.V(X(K+1),Z0+Up[K+1],.011),F.V(X(K+1),Z0+Eb,.036),F.V(X(K),Z0+Ea,.036),LaneTone(C.Wall,0x6E6250,.45),FPen::WornRender);
+                F.P.Quad(F.V(X(K),Z0+Ea,.036),F.V(X(K+1),Z0+Eb,.036),F.V(X(K+1),Z0+Eb+.085,.001),F.V(X(K),Z0+Ea+.085,.001),C.Wall,F.P.Under(C.Wall));
+                continue;
+            }
             F.P.Quad(F.V(X(K),Z0+Up[K]-.024,.017),F.V(X(K+1),Z0+Up[K+1]-.024,.017),F.V(X(K+1),Z0+Up[K+1],.017),F.V(X(K),Z0+Up[K],.017),Under,0);
             F.P.Quad(F.V(X(K),Z0+Up[K],.008),F.V(X(K+1),Z0+Up[K+1],.008),F.V(X(K+1),Z0+Up[K+1]+G,.008),F.V(X(K),Z0+Up[K]+E,.008),Lip,F.P.Under(C.Wall));
         }
@@ -280,6 +288,14 @@ struct FLaneWall
         for(int K=0;K<N;++K)
         {
             F.P.Quad(F.V(X(K),Top-Dn[K],.008),F.V(X(K+1),Top-Dn[K+1],.008),F.V(X(K+1),Top,.008),F.V(X(K),Top,.008),F.P.Skins?LaneTone(0x744333,0x1C1713,Red?.5:.12):Bed,FPen::BareBrick);
+            if(F.P.Skins)
+            {
+                // Thickest where most has fallen, nothing at both ends.
+                const double Sa=FMath::Min(1.,Dn[K]*8.),Sb=FMath::Min(1.,Dn[K+1]*8.),Ea=Top-Dn[K]-.012*Sa,Eb=Top-Dn[K+1]-.012*Sb;
+                F.P.Quad(F.V(X(K),Ea,.009+.024*Sa),F.V(X(K+1),Eb,.009+.024*Sb),F.V(X(K+1),Top-Dn[K+1],.008),F.V(X(K),Top-Dn[K],.008),LaneTone(C.Wall,0x6E6250,.45),FPen::WornRender);
+                F.P.Quad(F.V(X(K),Ea-.085*Sa,.001),F.V(X(K+1),Eb-.085*Sb,.001),F.V(X(K+1),Eb,.009+.024*Sb),F.V(X(K),Ea,.009+.024*Sa),C.Wall,F.P.Under(C.Wall));
+                continue;
+            }
             const double A=.02*FMath::Min(1.,Dn[K]*8.),B=.02*FMath::Min(1.,Dn[K+1]*8.);
             F.P.Quad(F.V(X(K),Top-Dn[K]-A,.009),F.V(X(K+1),Top-Dn[K+1]-B,.009),F.V(X(K+1),Top-Dn[K+1],.009),F.V(X(K),Top-Dn[K],.009),Lip,F.P.Under(C.Wall));
         }
