@@ -27,22 +27,22 @@ CRANE = (5.0, -43.0)                                           # crane hinge, y 
 SWING = radians(-93)                                           # about X: out to the left
 BOIL = (-25.4, 12.4, 41.0, 115.0)                              # boiler: axis height, radius, back end, front end
 HAMMER, TRIGGER = (-68.0, 0, -27.0), (-47.0, 0, -45.0)
-COCK, PULL = radians(-44), radians(24)
+COCK, PULL = radians(-44), radians(18)
 DIAL, FACE = Vector((-60.0, 13.4, -7.0)), Vector((-1, .42, .30)).normalized()
 THROW = 21.0                                                   # ejector stroke
 SEAT = [tau * i / SHOTS for i in range(SHOTS)]                 # chamber i, clockwise from the top seen by the shooter
-seat = lambda i, r=RING: (0, -r * sin(SEAT[i]), AX + r * cos(SEAT[i]))
+seat = lambda i, r=RING: (0, -r * sin(tau * i / SHOTS), AX + r * cos(tau * i / SHOTS))
 BACK = -GAP - CL
 BONES = {
     'root': ((0, 0, 0), (40, 0, 0), None), 'frame': ((0, 0, -20), (40, 0, -20), 'root'), 'grip': ((-78, 0, -50), (-98, 0, -90), 'frame'),
     'muzzle': ((TRAVEL, 0, 0), (TRAVEL + 20, 0, 0), 'frame'), 'sight_front': ((TRAVEL - 12, 0, 12), (TRAVEL - 12, 0, 20), 'frame'), 'sight_rear': ((-50, 0, 13), (-50, 0, 20), 'frame'),
-    'crane': ((0, *CRANE), (12, *CRANE), 'frame'), 'cylinder': ((BACK, 0, AX), (0, 0, AX), 'crane'), 'star': ((BACK, 0, AX), (BACK + 10, 0, AX), 'cylinder'),
+    'crane': ((0, *CRANE), (12, *CRANE), 'frame'), 'cylinder': ((BACK, 0, AX), (0, 0, AX), 'crane'), 'star': ((BACK, 0, AX), (BACK + 10, 0, AX), 'cylinder'), 'loader': ((BACK, 0, AX), (BACK - 10, 0, AX), 'cylinder'),
     'hammer': (HAMMER, (HAMMER[0], 0, 0), 'frame'), 'trigger': (TRIGGER, (TRIGGER[0] + 4, 0, TRIGGER[2] - 18), 'frame'), 'tappet': ((-57, 0, 0), (-50, 0, 0), 'frame'),
     'needle': (tuple(DIAL), tuple(DIAL + Vector((0, 0, 8))), 'frame'), 'reed': ((TRAVEL - 24, 0, 13.4), (TRAVEL - 24 - REED[0], 0, 13.4), 'frame'),
     'relief': ((52, 0, -39), (66, 0, -39), 'frame'), 'latch': ((-57, 9, -29), (-65, 9, -29), 'frame'), 'port': ((BACK - 2, 0, 0), (BACK - 2, 0, 8), 'frame'),
 }
 for i in range(SHOTS):
-    x, y, z = seat(i); BONES[f'shell_{i}'] = ((BACK, y, z), (BACK + 12, y, z), 'star'); BONES[f'rivet_{i}'] = ((BACK + 20, y, z), (BACK + 30, y, z), f'shell_{i}')
+    x, y, z = seat(i); BONES[f'shell_{i}'] = ((BACK, y, z), (BACK + 12, y, z), 'cylinder'); BONES[f'rivet_{i}'] = ((BACK + 20, y, z), (BACK + 30, y, z), f'shell_{i}')
 
 
 def cut(o, cutters, bevel=0, seg=2, smooth=40, mode='DIFFERENCE'):
@@ -71,7 +71,7 @@ def rivets(name, spots, r=1.25, mat='Copper', bone='frame'):
 def frame():
     out = smoothloop([(17.5, 12.0), (0, 13.4), (-30, 14.0), (-46, 14.2), (-54, 13.4), (-57.6, 9.5), (-62, 1.0), (-70, -8.0), (-78, -15.5), (-81, -21.0), (-77.5, -27.0), (-76, -36), (-77, -46), (-73, -53), (-66, -53.5), (-60, -51.5), (-40, -50.0), (-10, -50.0), (9, -49.5), (11.5, -45), (11.5, -14), (17.5, -10.8)], 6)
     f = plate('Frame', out, 17.0, 'FrameBrass', bevel=2.1, seg=4, smooth=40)
-    w = [box(BACK - .7, .55, -20, 20, -40.4, 9.0), box(.5, 12.5, -2.9, 20, -46.9, -9.6), box(.5, 12.5, -20, 20, -39, -12) if False else rod((0, 0, AX), (1, 0, 0), 3.0, 0, 14), box(-90, -56.8, -3.9, 3.9, -40, 30), box(-60, -39.0, -3.3, 3.3, -56, -41.2)]
+    w = [box(BACK - .7, .55, -20, 20, -40.4, 9.0), box(.5, 12.5, -2.9, 20, -46.9, -9.6), box(.5, 12.5, -20, 20, -39, -12) if False else rod((0, 0, AX), (1, 0, 0), 3.0, 0, 14), box(-90, -56.4, -3.9, 3.9, -42, 30), box(-60, -36.5, -3.5, 3.5, -56, -40.9)]
     cut(f, w + [rod((0, 0, 0), (1, 0, 0), 8.0, -.2, 30)], .45)
     # Recoil shield: a turned disc that closes the back of the cylinder and carries the steam port
     s = lathe('Shield', [(BACK - .7, 23.4), (BACK - 3.0, 24.3), (BACK - 5.5, 24.3)] + smoothline([(BACK - 6.3, 23.7), (BACK - 10.5, 20.6), (BACK - 15, 14.0), (BACK - 16.8, 8)], 5) + [(BACK - 16.8, 0), (BACK - .7, 0)], 'FrameBrass', at=(0, 0, AX), n=96, smooth=50)
@@ -188,7 +188,7 @@ def cylinder():
     # Extractor star with its ratchet, the rod and the crane
     s = dict(bone='star'); star = []
     for k in range(7 * 12): t = tau * k / 84; m = abs(((k / 12) % 1) - .5) * 2; star.append((-sin(t) * (8.9 if m > .55 else 7.6), cos(t) * (8.9 if m > .55 else 7.6)))
-    plate('Star', star, 1.5, 'Steel', at=(BACK + .75, 0, AX), u=(0, 1, 0), bevel=.2, **s); plate('Ratchet', [(-(4.6 if k % 2 else 3.3) * sin(tau * k / 14), (4.6 if k % 2 else 3.3) * cos(tau * k / 14)) for k in range(14)], 1.6, 'Steel', at=(BACK - .1, 0, AX), u=(0, 1, 0), bevel=.15, **s)
+    plate('Star', star, 1.5, 'Steel', at=(BACK + .75, 0, AX), u=(0, 1, 0), bevel=.2, **s); plate('Ratchet', [(-(4.6 if k % 2 else 3.3) * sin(tau * k / 14), (4.6 if k % 2 else 3.3) * cos(tau * k / 14)) for k in range(14)], 1.6, 'Steel', at=(BACK + .15, 0, AX), u=(0, 1, 0), bevel=.15, **s)
     lathe('EjectorRod', [(BACK, 2.0), (28, 2.0), (28.3, 3.0), (36.4, 3.0), (37.2, 2.2), (37.2, 0)], 'Steel', at=(0, 0, AX), n=28, flute=lambda d, t: 1 + (.05 * cos(20 * t) if 28.2 < d < 36.6 else 0), **s)
     y, z = CRANE; yoke = plate('Crane', smoothloop([(-2.6, -45.7), (8.0, -45.9), (8.2, -40), (8.0, -28), (7.0, -15), (4.4, -10.9), (0, -10.0), (-2.7, -11.5), (-2.7, -30)], 6), 9.6, 'FrameBrass', at=(5.9, 0, 0), u=(0, 1, 0), bevel=.8, seg=3, bone='crane'); cut(yoke, [rod((0, 0, AX), (1, 0, 0), 2.6, -2, 14)], .15)
     screw('CraneScrew', (10.8, y, z + .4), (1, 0, 0), 2.0, 'crane'); lathe('CraneArbor', [(-14, 2.9), (1.4, 2.9)], 'Steel', at=(0, 0, AX), n=28, cap=False, bone='crane')
@@ -196,6 +196,13 @@ def cylinder():
         p = seat(i); q = dict(at=p, bone=f'shell_{i}')
         lathe(f'Shell{i}', [(BACK - .45, 0), (BACK - .45, 1.6), (BACK - .15, 2.0), (BACK - .15, 3.1), (BACK - .55, 3.4), (BACK - .55, 6.1), (BACK - .3, 6.45), (BACK + .7, 6.45), (BACK + .9, 5.4), (BACK + 1.6, 5.4), (BACK + 2.0, 5.95), (BACK + 27, 5.95), (BACK + 28.4, 5.7), (BACK + 28.4, 5.2), (BACK + 4, 5.2), (BACK + 4, 0)], 'ShellBrass', n=40, cap=False, smooth=35, **q)
         lathe(f'Rivet{i}', [(BACK + 18, 0), (BACK + 18, 5.15), (BACK + 28.6, 5.15), (BACK + 28.7, 5.7), (BACK + 30.5, 5.6), (BACK + 33, 4.3), (BACK + 34.4, 2.2), (BACK + 34.8, 0)], 'Blackened', at=p, bone=f'rivet_{i}', n=32, smooth=45)
+
+
+def loader():
+    # A turned brass key that carries seven fresh shells by their rims. Out of sight except in the reload.
+    s = dict(at=(0, 0, AX), bone='loader'); disc = lathe('LoaderDisc', [(BACK - 7.6, 0), (BACK - 7.6, 17.5), (BACK - 6.8, 20.8), (BACK - 1.6, 20.8), (BACK - 1.0, 20.2), (BACK - 1.0, 0)], 'Brass', n=84, **s)
+    cut(disc, [rod(seat(i), (1, 0, 0), 6.8, BACK - 3.4, BACK) for i in range(SHOTS)] + [rod(seat(i + .5, 22.5), (1, 0, 0), 4.2, BACK - 9, BACK) for i in range(SHOTS)], .3)
+    lathe('LoaderKnob', [(BACK - 7.4, 5), (BACK - 11, 4.2), (BACK - 13, 7.4), (BACK - 14, 8.2), (BACK - 21, 8.2), (BACK - 22, 7.4), (BACK - 22, 0)], 'Steel', n=60, flute=lambda d, t: 1 + (.03 * cos(20 * t) if BACK - 21.2 < d < BACK - 13.8 else 0), **s)
 
 
 def lockwork():
@@ -223,7 +230,89 @@ def finishes():
     material('Polished', m((.46, .46, .46), (.25, .245, .24), (.74, .74, .73), (.13, .28), .6)); material('Bone', boneskin)
 
 
-def model(): frame(); grip(); barrel(); boiler(); gauge(); cylinder(); lockwork()
+def model(): frame(); grip(); barrel(); boiler(); gauge(); cylinder(); loader(); lockwork()
+def clips(o):
+    """Fire_n is a double action pull on chamber n. Cock_n and Snap_n are the same shot with the hammer thumbed back first.
+    Reload_n starts with n shells spent; all seven are thrown out and a loader brings seven more."""
+    shot = S.fire(GUN); P = o.pose.bones; turn, shift, full = T.turn, T.shift, GUN.pressure
+    for b in P: b.rotation_mode = 'QUATERNION'
+    ease = lambda t, a, b: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, (t - a) / (b - a))))
+    ringing = lambda t: 0 if t <= 0 else radians(.75) * exp(-t / .22) * cos(tau * 15 * t)      # true decay, slowed beat, as in lacquer.py
+    dial = lambda p: radians(-120 + 240 * min(1.0, p / 70e5)); TOP = [n - 1 for n in range(SHOTS + 1)]
+    KEYS = [('crane', 'rotation_quaternion'), ('cylinder', 'rotation_quaternion'), ('star', 'location'), ('hammer', 'rotation_quaternion'), ('trigger', 'rotation_quaternion'), ('tappet', 'location'), ('needle', 'rotation_quaternion'),
+            ('reed', 'rotation_quaternion'), ('relief', 'rotation_quaternion'), ('latch', 'location'), ('loader', 'location'), ('loader', 'scale')] + [(f'shell_{i}', c) for i in range(SHOTS) for c in ('location', 'rotation_quaternion', 'scale')] + [(f'rivet_{i}', 'scale') for i in range(SHOTS)]
+    def pose(f, turned=-1, swing=0, star=0, hammer=0, trig=0, tappet=0, press=full, ring=0, relief=0, latch=0, live=(1,) * SHOTS, shells=None, load=None, key=True, **_):
+        """turned: which chamber is under the hammer. shells: for each, (offset, spin) or None when it is gone."""
+        P['crane'].rotation_quaternion = turn(P['crane'], 'X', SWING * swing); P['cylinder'].rotation_quaternion = turn(P['cylinder'], 'X', -tau * (turned % SHOTS) / SHOTS)
+        P['star'].location = shift(P['star'], (-star, 0, 0)); P['hammer'].rotation_quaternion = turn(P['hammer'], 'Y', hammer); P['trigger'].rotation_quaternion = turn(P['trigger'], 'Y', trig)
+        P['tappet'].location = shift(P['tappet'], (tappet, 0, 0)); P['needle'].rotation_quaternion = Matrix.Identity(3).to_quaternion() if 0 else spin(P['needle'], FACE, dial(press))
+        P['reed'].rotation_quaternion = turn(P['reed'], 'Y', ring); P['relief'].rotation_quaternion = turn(P['relief'], 'Y', relief); P['latch'].location = shift(P['latch'], (latch, 0, 0))
+        P['loader'].scale = (1,) * 3 if load is not None else (.002,) * 3; P['loader'].location = shift(P['loader'], load or (12, 0, 0))
+        for i in range(SHOTS):
+            b, q = P[f'shell_{i}'], ((-star, 0, 0), 0) if shells is None else shells[i]
+            b.scale = (1,) * 3 if q else (.002,) * 3; b.location = shift(b, q[0]) if q else (0, 0, 0); b.rotation_quaternion = turn(b, 'Y', q[1]) if q else (1, 0, 0, 0); P[f'rivet_{i}'].scale = (1,) * 3 if live[i] else (.002,) * 3
+        if key:
+            for n, ch in KEYS: P[n].keyframe_insert(ch, frame=f)
+    def spin(b, axis, a): m = b.bone.matrix_local.to_3x3(); return (m.inverted() @ Matrix.Rotation(a, 3, axis) @ m).to_quaternion()
+    left = lambda n: tuple(0 if i < n else 1 for i in range(SHOTS))
+    def blow(s): return dict(press=full if s <= 0 else shot['boiler_after'] + (full - shot['boiler_after']) * min(1, max(0, s - .012) / (shot['ready'] + .10)), ring=ringing(s), tappet=3.2 * (ease(s, -.004, .004) - ease(s, .012, .05)))
+    def fire(t, n=0, hit=.066):
+        """The pull lifts the hammer and turns the next chamber up, then lets the hammer go."""
+        s = t - hit; up = ease(t, 0, .048); return dict(turned=n - 1 + up, hammer=COCK * .82 * up * (1 - ease(t, .050, hit)), trig=PULL * (up - ease(t, .16, .27)), live=left(n + (s >= 0)), **blow(s))
+    def cock(t, n=0): return dict(turned=n - 1 + ease(t, .03, .17), hammer=COCK * (1.06 * ease(t, 0, .19) - .06 * ease(t, .19, .25)), trig=PULL * .45 * ease(t, .06, .19), live=left(n))
+    def snap(t, n=0): s = t - .033; return dict(turned=n, hammer=COCK * (1 - ease(t, .016, .033)), trig=PULL * (.45 + .55 * ease(t, 0, .016) - ease(t, .13, .24)), live=left(n + (s >= 0)), **blow(s))
+    def reload(t, n=SHOTS):
+        out_, in_ = ease(t, .10, .32), ease(t, 1.86, 2.06); sw = out_ - in_; push = ease(t, .44, .53) - ease(t, .66, .78); fresh = t >= 1.05; f = t - .515; shells = []
+        near = 1 - ease(t, 1.10, 1.50); gone = ease(t, 1.60, 1.82); load = None if t < 1.05 or gone >= 1 else (-62 * near - 60 * gone, 26 * near + 20 * gone, -70 * near - 80 * gone)
+        for i in range(SHOTS):
+            if fresh: shells.append(((-62 * near, 26 * near, -70 * near), 0))
+            elif f <= 0: shells.append(((-THROW * push, 0, 0), 0))
+            else:                                              # thrown clear, each a little differently, muzzle held high
+                v, w = 520 + 45 * ((i * 3) % 7), radians(500 + 160 * ((i * 5) % 7)); side = (((i * 4) % 7) - 3) * 22; shells.append(None if f > .42 else ((-THROW - v * f - 3300 * f * f, side * f, -3600 * f * f), -w * max(0, f - .03)))
+        return dict(turned=(n - 1) + (SHOTS - n) * ease(t, .85, 1.02), swing=sw, star=THROW * push, latch=3.2 * (ease(t, .02, .08) - ease(t, .20, .30)), live=(1,) * SHOTS if fresh else left(n), shells=shells, load=load, relief=radians(-14) * (ease(t, .12, .2) - ease(t, .5, .7)), press=full * (1 - .35 * ease(t, .12, .6) + .35 * ease(t, 2.02, 2.25)), ring=ringing(t - 2.05) * .6)
+    out = {}
+    def clip(name, seconds, fn, loop=False):
+        o.animation_data_create(); a = bpy.data.actions.new(name); o.animation_data.action = a; n = round(seconds * FPS)
+        for f in range(n + 1): pose(f, **fn(f / FPS))
+        a.use_fake_user = True; a.use_frame_range = True; a.frame_start, a.frame_end = 0, n; a.use_cyclic = loop
+        t = o.animation_data.nla_tracks.new(); t.name = name; t.strips.new(name, 0, a); t.mute = True; o.animation_data.action = None; out[name] = n
+    if not o.get('quick'):
+        clip('Idle', 2.0, lambda t: dict(press=full * (1 + .012 * sin(tau * t / 2)), ring=radians(.04) * sin(tau * 3 * t), relief=radians(-1.5) * max(0, sin(tau * t / 2)) ** 6), True)
+        for n in range(SHOTS): clip(f'Fire_{n + 1}', .5, lambda t, n=n: fire(t, n)); clip(f'Cock_{n + 1}', .3, lambda t, n=n: cock(t, n)); clip(f'Snap_{n + 1}', .45, lambda t, n=n: snap(t, n))
+        clip('Dry', .35, lambda t: {**fire(t, SHOTS), 'live': left(SHOTS), 'press': full, 'ring': 0})
+        for n in range(1, SHOTS + 1): clip(f'Reload_{n}', 2.3, lambda t, n=n: reload(t, n))
+    for b in P: b.location = (0, 0, 0); b.scale = (1, 1, 1); b.rotation_quaternion = (1, 0, 0, 0)
+    return {'note_hz': S.tine(REED[0] / 1000, REED[1] / 1000), 'recoil_mm': 0.0, 'home_s': 0.0, 'clips': out, 'shot': shot, 'fire': fire, 'pose': pose, 'cock': None, 'reload': reload, 'cocking': cock, 'snap': snap}
+
+
+def check(o, body, info):
+    """Every part that moves, against every part it must miss, through each motion. Prints crossing faces that are not there at rest."""
+    from mathutils.bvhtree import BVHTree
+    me = body.data; names = [g.name for g in body.vertex_groups]; own = [names[v.groups[0].group] for v in me.vertices]; me.calc_loop_triangles(); tris = {}
+    for t in me.loop_triangles: tris.setdefault(own[t.vertices[0]], []).append(tuple(t.vertices))
+    still = ['frame', 'grip', 'tappet', 'latch', 'needle', 'relief', 'trigger', 'hammer']; wheel = ['crane', 'cylinder', 'star'] + [f'shell_{i}' for i in range(SHOTS)] + [f'rivet_{i}' for i in range(SHOTS)]
+    pairs = {'wheel': (wheel, still), 'hammer': (['hammer'], ['frame', 'grip', 'sight_rear', 'needle']), 'trigger': (['trigger'], ['frame', 'grip'])}; bad = 0; rest = {}
+    def cross(ga, gb):
+        ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); co = [v.co.copy() * 1000 for v in ev.vertices]
+        A, B = [t for g in ga for t in tris.get(g, [])], [t for g in gb for t in tris.get(g, [])]; hit = BVHTree.FromPolygons(co, A).overlap(BVHTree.FromPolygons(co, B)); return hit, co, B
+    runs = [('fire', info['fire'], .5), ('cock', info['cocking'], .3), ('reload', info['reload'], 2.3)]
+    info['pose'](0, key=False); bpy.context.view_layer.update()
+    for k, (a, b) in pairs.items(): rest[k] = len(cross(a, b)[0])
+    print('touching at rest', rest)
+    for nm, fn, secs in runs:
+        worst = {}
+        for f in range(round(secs * FPS) + 1):
+            t = f / FPS
+            if nm == 'reload' and .52 < t < 1.80: continue     # shells in flight, and the open wheel does not move
+            info['pose'](0, key=False, **fn(t)); bpy.context.view_layer.update()
+            for k, (a, b) in pairs.items():
+                if nm == 'reload' and k != 'wheel': continue
+                hit, co, B = cross(a, b)
+                if len(hit) > max(rest[k], worst.get(k, (0,))[0]): p = sum((co[B[j][0]] for _, j in hit), Vector()) / len(hit); worst[k] = (len(hit), round(t, 3), tuple(round(x, 1) for x in p))
+        print(nm, worst or 'clear'); bad += len(worst)
+    return bad
+
+
 def build():
     was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), finishes()); return T.build(model)
 def rig(): return T.rig(NAME, BONES)
@@ -233,12 +322,12 @@ def bind(r, parts): return T.bind(r, parts, NAME)
 VIEWS = {'left': ((-.005, .9, -.02), (-.002, 0, -.052)), 'right': ((-.005, -.9, -.02), (-.002, 0, -.052)), 'three': ((.36, .56, .12), (.0, 0, -.045)), 'eye': ((-.33, .10, .12), (.02, 0, -.030)), 'open': ((-.16, .52, .16), (-.012, .01, -.045)), 'back': ((-.36, -.40, .16), (-.01, 0, -.045))}
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--samples', type=int, default=24); p.add_argument('--scale', type=float, default=.6); p.add_argument('--views', default='left,right,eye,open'); p.add_argument('--clay', action='store_true'); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--samples', type=int, default=24); p.add_argument('--scale', type=float, default=.6); p.add_argument('--views', default='left,right,eye,open'); p.add_argument('--check', action='store_true'); a = p.parse_args()
     os.makedirs(a.out, exist_ok=True); parts, _ = build(); tri = sum(len(q.vertices) - 2 for o in parts for q in o.data.polygons); print(len(parts), 'parts', tri, 'triangles', flush=True)
-    r = rig(); bind(r, parts); P = r.pose.bones
-    for b in P: b.rotation_mode = 'QUATERNION'
+    r = rig(); body = bind(r, parts); r['quick'] = 1; info = clips(r); print({k: round(info['shot'][k], 4) for k in ('speed', 'energy', 'water', 'ready')}, round(info['note_hz']), 'Hz')
+    if a.check: sys.exit(check(r, body, info))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out, NAME + '.blend'))
     T.studio(a.samples, (int(1800 * a.scale), int(1200 * a.scale)))
     for v in a.views.split(','):
-        o = v == 'open'; P['crane'].rotation_quaternion = T.turn(P['crane'], 'X', SWING * o); P['star'].location = T.shift(P['star'], (-THROW * o, 0, 0)); bpy.context.view_layer.update()
+        info['pose'](0, key=False, **(info['reload'](.52, 3) if v == 'open' else {})); bpy.context.view_layer.update()
         T.shoot(os.path.join(a.out, f'{NAME}_{v}.png'), *VIEWS[v], lens=100 if v in ('left', 'right') else 60)
