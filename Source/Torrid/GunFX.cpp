@@ -6,6 +6,7 @@
 #include "GunFX.h"
 #include "GunFluid.h"
 #include "Tide.h"
+#include "ThirdPersonView.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -329,14 +330,14 @@ namespace GunFX
             if(Glow->IsVisible()!=On)Glow->SetVisibility(On);
             if(!On)LitAge=9;
         }
-        void Fire(const SteamShot::FShot& S,const FVector& From,const FVector& Way,int32 Slot)
+        void Fire(const ATidePawn* P,const SteamShot::FShot& S,const FVector& From,const FVector& Way,int32 Slot)
         {
-            const bool G=Slot==Capstan;
+            const bool G=Slot==Capstan,Behind=ThirdPerson::Armed(P);
             auto& Cloud=Muzzles[NextMuzzle++%UE_ARRAY_COUNT(Muzzles)];auto& Puff=Cloud.Puff;
             const FQuat Turn=FRotationMatrix::MakeFromXZ(Way,FVector::UpVector).ToQuat();
             Puff.Look->SetTextureParameterValue(TEXT("Cloud"),Clouds[G].Get());
             Cloud.From=From;Cloud.Way=Way;Cloud.Spent=0;Cloud.Off=FVector::ZeroVector;
-            if(Owner.IsValid() && Owner->Eye)
+            if(!Behind && Owner.IsValid() && Owner->Eye) // from behind, steam off to one side has left the gun
             {
                 const FVector To=From-Owner->Eye->GetComponentLocation();
                 Cloud.Off=(To-Way*FVector::DotProduct(To,Way)).GetSafeNormal();
@@ -348,12 +349,15 @@ namespace GunFX
             {
                 // The Capstan fires six times a second, so each of its lights is weaker, or the street would flicker.
                 // Close to a wall it stays on this side of it, and is dimmer because it is nearer to the gun.
-                double Ahead=350;
+                // Seen from behind, a light near the muzzle would paint the sleeve and rim the helmet. There it goes 4 m ahead, or halfway to
+                // a wall, falls off faster, and always ends just behind the muzzle.
+                double Ahead=Behind?400:350;
                 FVector Spot,Face;
                 if(Owner.IsValid() && Owner->ShotWall(From,From+Way*Ahead,Spot,Face))Ahead=FMath::Max(25.,(Spot-From).Size()*.5);
                 // Up under an arcade the pale canvas takes the light far more strongly than the walls and turned green (trial20), so it fades as the gun points up.
                 const double Rise=1-.75*FMath::SmoothStep(.1,.5,Way.Z);
-                LitAge=0;LitPeak=(G?4.5:11.)*LitGain*Rise*(.4+.6*Ahead/350);
+                LitAge=0;LitPeak=(Behind?(G?8.:48.):(G?4.5:11.)*(.4+.6*Ahead/350))*LitGain*Rise;
+                Glow->SetAttenuationRadius(Behind?float(Ahead*1.125):1100.f);Glow->SetLightFalloffExponent(Behind?4.f:2.f);
                 Glow->SetWorldLocation(From+Way*Ahead);Glow->SetLightColor(G?FLinearColor(.36f,1.f,.30f):FLinearColor(.30f,1.f,.90f));
             }
             auto& W=Wakes[NextWake++%UE_ARRAY_COUNT(Wakes)];
@@ -393,7 +397,7 @@ namespace GunFX
                 // The shot has already flown for part of this frame. Its path is straight enough here to walk it back.
                 const auto& S=B.Shots[Serial%Shots];
                 const FVector Way=FVector(S.Way.X,S.Way.Y,S.Way.Z).GetSafeNormal();
-                Fire(S,Cm(S.At)-Way*S.Path*100,Way,S.Slot);
+                Fire(P,S,Cm(S.At)-Way*S.Path*100+ThirdPerson::Aside(P,0),Way,S.Slot);
             }
             for(auto& W:Wakes)
             {
@@ -401,7 +405,7 @@ namespace GunFX
                 if(W.Flying)
                 {
                     const auto& S=B.Shots[(W.Serial-1+Shots)%Shots];
-                    if(S.Serial==W.Serial){W.To=Cm(S.At);if(!S.Live){W.Flying=false;W.Puff.Life=W.Puff.Age+.3;}}
+                    if(S.Serial==W.Serial){W.To=Cm(S.At)+ThirdPerson::Aside(P,S.Path*100);if(!S.Live){W.Flying=false;W.Puff.Life=W.Puff.Age+.3;}}
                     else W.Flying=false;
                 }
             }

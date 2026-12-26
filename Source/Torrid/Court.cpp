@@ -1,5 +1,6 @@
 #include "Tide.h"
 #include "ViewHands.h"
+#include "ThirdPersonView.h"
 #include "TideAudio.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -469,8 +470,12 @@ void ATidePawn::Animate(float Dt)
             Angle.Roll+=Bell.Damage*6+Bell.Dodge*9;
             Angle.Pitch+=Bell.Shot*(Bell.Weapon==1?6:2);
         }
-        BellRender(At,Angle);
     }
+    // The region has its own call, in BoroughCamera. The trial is drawn from the player's eye, wherever the camera is.
+    FVector Seat=At;FRotator Gaze=Angle;
+    const bool Over=!Region&&ThirdPerson::Camera(this,Seat,Gaze,Fov);
+    if(Bell.Active && !Bell.Street)BellRender(At,Angle);
+    if(Over){At=Seat;Angle=Gaze;}
     if(Airborne) Airborne->SetVisibility(!bCity);
     if(!bCity) UpdateAir(Dt,At,Angle);
     if(Region)BoroughCamera(At,Angle,Fov);
@@ -478,8 +483,11 @@ void ATidePawn::Animate(float Dt)
     {
         // The same lens and kick as in the square, on the street's own camera.
         Fov=70+6*Prefs[1];
-        if(!Prefs[3])Angle.Pitch+=Bell.Shot*2;
-        BellRender(At,Angle);
+        // From the player's eye, not from the shoulder camera.
+        Seat=At;Gaze=Angle;
+        Fov+=ThirdPerson::Sight(this,Seat,Gaze);
+        if(!Prefs[3]){Angle.Pitch+=Bell.Shot*2;Gaze.Pitch+=Bell.Shot*2;}
+        BellRender(Seat,Gaze);
     }
     Eye->SetWorldLocationAndRotation(At,Angle);
     Eye->SetFieldOfView(FMath::FInterpTo(Eye->FieldOfView,Fov,Dt,6));

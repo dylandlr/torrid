@@ -1,4 +1,5 @@
 #include "Tide.h"
+#include "ThirdPersonView.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "TidePhysics.h"
@@ -686,7 +687,7 @@ void ATidePawn::MoveInCourt(float Dt)
     float Before=Distance;
     Distance+=(Next-Start).Size();
     if(!bMarket) Position.Z-=Quiet*47;
-    if(int32(Before/152)!=int32(Distance/152)) Sound->Cue(TEXT("Step"));
+    if(int32(Before/152)!=int32(Distance/152)&&!RiggerSteps) Sound->Cue(TEXT("Step"));
 
     Focus=INDEX_NONE;
     double Best=-1;
@@ -740,6 +741,7 @@ void ATidePawn::Tick(float Dt)
     if(!Journey.IsEmpty()){ if(Clock<.85f) return; RunJourney(PC); }
 #endif
     InputDevice(PC);
+    if(ThirdPerson::Input(this,PC))return;
     auto Down=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
     if(bFilm)
     {
