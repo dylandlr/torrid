@@ -812,3 +812,23 @@
 {"id": "m_hale_heads", "request_id": "01a2b136-260d-7203-8a65-cd3e1d725ddf", "cost": -0.040216202000000006, "state": "done", "usage": {"input_tokens": 3997, "output_text_tokens": 3790, "output_image_tokens": 1680, "cost": 0.099783798}}
 {"id": "m_culver_heads", "request_id": "01a2b136-d9a1-7011-816b-782bb485b958", "cost": 0.14, "state": "submitted"}
 {"id": "m_culver_heads", "request_id": "01a2b136-d9a1-7011-816b-782bb485b958", "cost": -0.04282781000000001, "state": "done", "usage": {"input_tokens": 3997, "output_text_tokens": 3494, "output_image_tokens": 1680, "cost": 0.09717219}}
+{"id": "m_iona_heads", "request_id": "01a2b146-1d60-7892-a3a0-12ead2c63dcf", "cost": 0.14, "state": "submitted"}
+{"id": "m_iona_heads", "request_id": "01a2b146-1d60-7892-a3a0-12ead2c63dcf", "cost": -0.04429952000000001, "state": "done", "usage": {"input_tokens": 4053, "output_text_tokens": 3316, "output_image_tokens": 1680, "cost": 0.09570048}}
+{"id": "m_hessa_heads", "request_id": "01a2b146-df4f-7dc0-b549-bca2c65b6f07", "cost": 0.14, "state": "submitted"}
+{"id": "m_hessa_heads", "request_id": "01a2b146-df4f-7dc0-b549-bca2c65b6f07", "cost": -0.03722876900000001, "state": "done", "usage": {"input_tokens": 4055, "output_text_tokens": 4117, "output_image_tokens": 1680, "cost": 0.102771231}}
+{"id": "m_odo_heads", "request_id": "01a2b147-a0ec-7610-8b08-2bbf75f9c2a4", "cost": 0.14, "state": "submitted"}
+{"id": "m_odo_heads", "request_id": "01a2b147-a0ec-7610-8b08-2bbf75f9c2a4", "cost": -0.06774223400000001, "state": "done", "usage": {"input_tokens": 4058, "output_text_tokens": 658, "output_image_tokens": 1680, "cost": 0.072257766}}
+{"id": "m_mara_heads", "request_id": "01a2b147-e66e-7bf0-b948-ca6b9bc5b93a", "cost": 0.14, "state": "submitted"}
+{"id": "m_mara_heads", "request_id": "01a2b147-e66e-7bf0-b948-ca6b9bc5b93a", "cost": -0.06741048200000001, "state": "done", "usage": {"input_tokens": 4046, "output_text_tokens": 698, "output_image_tokens": 1680, "cost": 0.072589518}}
+{"id": "m_ruck_heads", "request_id": "01a2b148-495b-7331-a729-dc8931891c90", "cost": 0.14, "state": "submitted"}
+{"id": "m_ruck_heads", "request_id": "01a2b148-495b-7331-a729-dc8931891c90", "cost": -0.06729402500000001, "state": "done", "usage": {"input_tokens": 4057, "output_text_tokens": 709, "output_image_tokens": 1680, "cost": 0.072705975}}
+{"id": "m_hale_heads2", "request_id": "01a2b148-911d-7880-95d1-72f1fa2a9035", "cost": 0.14, "state": "submitted"}
+{"id": "m_hale_heads2", "request_id": "01a2b148-911d-7880-95d1-72f1fa2a9035", "cost": -0.05457481700000001, "state": "done", "usage": {"input_tokens": 4105, "output_text_tokens": 2141, "output_image_tokens": 1680, "cost": 0.085425183}}
+{"id": "m_culver_heads2", "request_id": "01a2b149-4d3c-78b3-b873-216536076ce2", "cost": 0.14, "state": "submitted"}
+{"id": "m_culver_heads2", "request_id": "01a2b149-4d3c-78b3-b873-216536076ce2", "cost": -0.045370646000000014, "state": "done", "usage": {"input_tokens": 4076, "output_text_tokens": 3190, "output_image_tokens": 1680, "cost": 0.094629354}}
+{"id": "m_anselm_heads", "request_id": "01a2b149-d737-7322-b67f-0e9ba4570a62", "cost": 0.14, "state": "submitted"}
+{"id": "m_anselm_heads", "request_id": "01a2b149-d737-7322-b67f-0e9ba4570a62", "cost": -0.061280264000000015, "state": "done", "usage": {"input_tokens": 4050, "output_text_tokens": 1392, "output_image_tokens": 1680, "cost": 0.078719736}}
+{"id": "m_marrow_heads", "request_id": "01a2b14a-5909-77d3-b95e-e77b9506a18a", "cost": 0.14, "state": "submitted"}
+{"id": "m_marrow_heads", "request_id": "01a2b14a-5909-77d3-b95e-e77b9506a18a", "cost": -0.035720030000000014, "state": "done", "usage": {"input_tokens": 4045, "output_text_tokens": 4290, "output_image_tokens": 1680, "cost": 0.10427997}}
+{"id": "m_ossa_heads", "request_id": "01a2b14a-f875-77a0-bd59-2085c3957474", "cost": 0.14, "state": "submitted"}
+{"id": "m_ossa_heads", "request_id": "01a2b14a-f875-77a0-bd59-2085c3957474", "cost": -0.05825573000000002, "state": "done", "usage": {"input_tokens": 4034, "output_text_tokens": 1738, "output_image_tokens": 1680, "cost": 0.08174427}}
