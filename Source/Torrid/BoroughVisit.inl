@@ -892,8 +892,10 @@ void ATideHUD::BoroughHUD()
     }
     if(P->NotifyTime>0 && P->Notification==TEXT("Call a steam cab from the road"))
         Ribbon(P->Notification,148,21,Gold);
-    Ribbon(R.Floor<0?(P->bPad?TEXT("Y    Tram and streets        D-pad up   Cab       RS + Y    Return"):TEXT("J    Tram and streets        F    Steam cab        Shift    Run        M    Return")):
-        (P->bPad?TEXT("D-pad left    Street       RS + Y    Return"):TEXT("C    Street        M    Return")),H-53,18,Chalk);
+    // M closes the wide city over the place that waits behind it.
+    const FString Behind=P->bCity?TEXT("Six Wards"):TEXT("Auction hall");
+    Ribbon((R.Floor<0?(P->bPad?TEXT("Y    Tram and streets        D-pad up   Cab       RS + Y    "):TEXT("J    Tram and streets        F    Steam cab        Shift    Run        M    ")):
+        (P->bPad?TEXT("D-pad left    Street       RS + Y    "):TEXT("C    Street        M    ")))+Behind,H-53,18,Chalk);
 }
 
 void ATidePawn::BoroughTour()

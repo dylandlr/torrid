@@ -104,6 +104,11 @@ void ATidePawn::BeginPlay()
         Page(EPage::Walk);
         EnterRegion();
     }
+    // The game starts on foot in Greater Vey. The title page stays behind the pause menu, and still comes first for
+    // a file that can't be read (a new start would replace it) and for the drivers that press its buttons.
+    else if(!bTest && !bSaveError && (Journey.IsEmpty() || Journey.StartsWith(TEXT("Streets"))) &&
+        !FParse::Param(FCommandLine::Get(),TEXT("PlaySpeed")))
+        SpawnInStreets(!bCanResume);
     Animate(.1f);
     UE_LOG(LogTemp,Display,TEXT("TORRID READY %d scenes, portraits=%d"), Story->GetObjectField(TEXT("nodes"))->Values.Num(),Voices!=nullptr);
 }
@@ -185,6 +190,55 @@ void ATidePawn::Resume()
     }
     LastChoice=Save;
     Restore(Save);
+}
+
+// Straight onto the street at Kettle Mile, or back to where this file left off in Greater Vey.
+// A file saved anywhere else keeps everything it has earned, but its player starts on the street as well.
+void ATidePawn::SpawnInStreets(bool NewStory)
+{
+    if(NewStory)
+    {
+        SwitchArea(false);
+        Marks.Reset();
+        // Nobody is asked for a trade any more. Oakum is a canal rigger, and a story needs one to be saved.
+        Marks.Add(TEXT("rigger"));
+        HarbourClock=0;Investigation=INDEX_NONE;IslandGoal=0;
+        ResetRounds();
+        Trail=0; Tip=0; Wheel=0; Lift=0; Focus=INDEX_NONE; Storm=0;
+        // Where M leads to later: the entrance of the auction hall.
+        Position=FVector(-1300,0,167); View=FRotator(11,0,0);
+        Momentum=FVector2D::ZeroVector;
+        Sound->SetFinale(false);
+        Talk(TEXT(""));
+    }
+    else
+    {
+        auto* Save=Cast<UTideSlot>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        if(!UsableSave(Save)){bCanResume=false;bSaveError=true;Page(EPage::Title);return;}
+        Save->Dialogue.Reset();
+        if(!Save->InBorough)
+        {
+            // Only this copy in memory changes. The file stays as it is until the next save.
+            const FVector& At=Save->Position;
+            if(At.X>2500 || At.X<-18000 || At.Z<-3000)
+            {
+                Save->Position=FVector(-1300,0,167);Save->View=FRotator(11,0,0);
+            }
+            Save->FloorKey.Reset();
+            Save->Vehicle=INDEX_NONE;Save->Vigilance=Save->HeronAlert=0;
+        }
+        Restore(Save);
+        if(State==EPage::Title)return; // the saved place is unavailable, and the page says so
+    }
+    if(!Region)EnterRegion();
+    if(!Region)
+    {
+        UE_LOG(LogTemp,Error,TEXT("TORRID SPAWN Greater Vey is unavailable"));
+        Page(EPage::Title);return;
+    }
+    Dawn=1.4f;
+    if(NewStory)Checkpoint();
+    UE_LOG(LogTemp,Display,TEXT("TORRID SPAWN streets new=%d marks=%d"),int(NewStory),Marks.Num());
 }
 
 void ATidePawn::Restore(const UTideSlot* Save)
@@ -566,6 +620,8 @@ void ATidePawn::Act(int32 Index)
         if(bCanResume || (!bTest && HasSave())) { Page(EPage::Confirm); return; }
     }
     if(State==EPage::Confirm && Index==0) { Page(EPage::Title); return; }
+    if((State==EPage::Title || State==EPage::Confirm) && !bTest) { SpawnInStreets(true); return; }
+    // The picture tests still walk through the auction story from its first line.
     if(State==EPage::Title || State==EPage::Confirm)
     {
         SwitchArea(false);
@@ -727,6 +783,15 @@ void ATidePawn::Tick(float Dt)
     Dt=FMath::Min(Dt,.06f);
     Clock+=Dt; Age+=Dt; SaveFlash-=Dt;
     if(State==EPage::Walk) NotifyTime-=Dt;
+    if(Dawn>0 && PC->PlayerCameraManager)
+    {
+        // Black for the first half second, while the street's lights, machines and textures settle. Time is counted in
+        // capped steps, so the long first frame doesn't use it up.
+        Dawn-=Dt;
+        const float Black=FMath::Clamp(Dawn/.9f,0.f,1.f);
+        if(Dawn>0)PC->PlayerCameraManager->StartCameraFade(Black,Black,1.f,FLinearColor::Black,false,true);
+        else PC->PlayerCameraManager->StopCameraFade();
+    }
     // The rig physics run after every pose of the frame, including the
     // resident pass inside Animate, so steam and sway follow this frame's transforms.
     ON_SCOPE_EXIT { Animate(Dt); if(Physics)Physics->Step(Dt,Eye?Eye->GetComponentLocation():FVector::ZeroVector); };
