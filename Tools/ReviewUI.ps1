@@ -3,7 +3,8 @@
 param(
     [ValidateSet('All','Main','Region')][string]$Set = 'All',
     [ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Run = (Get-Date -Format 'yyyyMMdd-HHmmss'),
-    [switch]$NoLateWards
+    [switch]$NoLateWards,
+    [switch]$LateCitizens
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -31,6 +32,7 @@ foreach ($Mode in @('Main','Region')) {
     )
     if ($Regional) {$Arguments += '-AshStairs'}
     if ($NoLateWards) {$Arguments += '-NoLateWards'}
+    if ($LateCitizens) {$Arguments += '-LateCitizens'}
     Write-Output "Starting $Mode in $Base"
     $Proc = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru -WindowStyle Hidden -WorkingDirectory $Root
     # Windows PowerShell 5.1 loses the exit code unless the handle is read while the game runs.
