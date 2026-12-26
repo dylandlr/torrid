@@ -10,7 +10,7 @@ import bpy
 import numpy as np
 from math import pi, sin, cos, tau, radians, sqrt
 from mathutils import Vector, Matrix
-import starling as T, surfaces, sevenpenny_climb as K, sevenpenny_bold as B, driver_steam as D
+import driver_finish as F, starling as T, surfaces, sevenpenny_climb as K, sevenpenny_bold as B, driver_steam as D, sevenpenny as M
 from sevenpenny_bold import *
 
 HUB, R, STEP = V((-23, 0, 0)), 33, tau / 7
@@ -40,14 +40,14 @@ def wheel():
     c = HUB; was = made()
     for i in range(7):
         a = STEP * i; d = e_(a); m = V((-sin(a), 0, cos(a)))
-        lathe(f'Spoke{i}', [(5, 4.6), (8, 5.6), (9.5, 7.2), (11, 7.4), (12, 6.8), (26, 6.8), (26.6, 7.6), (28.4, 7.6), (29, 6.0)], 'Copper', at=c, axis=d, n=40, smooth=35)
+        lathe(f'Spoke{i}', [(5, 4.6), (8, 5.6), (9.5, 7.2), (11, 7.4), (12, 6.8), (26, 6.8), (26.6, 7.6), (28.4, 7.6), (29, 6.0)], 'HotCopper', at=c, axis=d, n=40, smooth=35)
         lathe(f'Mouth{i}', [(R + 1.2, 5.7), (R - 12, 5.7), (R - 12, 0)], 'Bore', at=c, axis=d, n=32, cap=False)
         lathe(f'Collar{i}', [(28, 6), (28, 8.2), (R + 1.4, 8.2), (R + 1.4, 5.7), (28, 5.7)], 'Brass', at=c, axis=d, n=40, cap=False, smooth=30)
         lathe(f'Rivet{i}', [(R - 12, 0), (R - 12, 5.5), (R - 3, 5.5), (R - 1.4, 4.4), (R - .4, 2.4), (R, 0)], 'Copper', at=c, axis=d, n=28)
         slot = lambda h, q: smoothloop([(14 - q, -h), (23.4 + q, -h), (24.8 + q, 0), (23.4 + q, h), (14 - q, h), (12.6 - q, 0)], 4)
         for y in (1, -1):
-            f = V((0, y, 0)); plate(f'Bezel{i}{y}', slot(3.4, .8), 2.0, 'Brass', at=c + f * 6.5, u=d, v=m, bevel=.3); plate(f'Face{i}{y}', slot(2.3, 0), .5, 'Porcelain', at=c + f * 7.5, u=d, v=m)
-            plate(f'Water{i}{y}', [(13.2, -2.1), (21.4, -2.1), (21.4, 2.1), (13.2, 2.1)], .5, 'Water', at=c + f * 7.65, u=d, v=m)
+            f = V((0, y, 0)); plate(f'Bezel{i}{y}', slot(3.4, .8), 2.0, 'Brass', at=c + f * 6.5, u=d, v=m, bevel=.3); cut(bpy.data.objects[f'Bezel{i}{y}'], [plate('Cutter', slot(2.3, 0), 4, 'Ink', at=c + f * 7.5, u=d, v=m)]); plate(f'Face{i}{y}', slot(2.4, .05), .3, 'Well', at=c + f * 6.85, u=d, v=m); plate(f'Glass{i}{y}', slot(2.4, .05), .3, 'Glass', at=c + f * 7.3, u=d, v=m)
+            plate(f'Water{i}{y}', smoothloop([(14, -2.2), (20.4, -2.2), (20.4, 2.2), (14, 2.2), (12.9, 0)], 3), .3, 'Water', at=c + f * 7.03, u=d, v=m)
     for y in (1, -1): ring(f'Rim{y}', R - 3.0, 1.5, 'Nickel', c + V((0, y * 8.0, 0)), sq=1.2, seg=120)
     lathe('HubL', [(0, 8.6), (7.6, 8.6), (8.0, 8.0), (8.0, 0)], 'Nickel', at=c, axis=(0, 1, 0), n=64, smooth=35); lathe('HubR', [(0, 8.6), (7.6, 8.6), (8.6, 7.6), (9, 5.6), (10.4, 5.2), (11, 4.4), (11, 0)], 'Brass', at=c, axis=(0, -1, 0), n=64, smooth=35)
     teeth = []                                                   # one tooth to a spoke, steep on its lower side: the pawl can only push the wheel upward
@@ -66,9 +66,9 @@ def drive():
     for z in (HEAD + 5.7, HEAD - 5.7): plate(f'Slide{z}', [(-79, z - 1.1), (-50.6, z - 1.1), (-50.6, z + 1.1), (-79, z + 1.1)], 2.8, 'Nickel', at=(0, 11.4, 0), bevel=.4)
     plate('SlideFoot', [(-53.0, HEAD - 7), (-50.4, HEAD - 7), (-50.4, HEAD + 7), (-53.0, HEAD + 7)], 2.8, 'Brass', at=(0, 11.4, 0), bevel=.4)
     was = made(); h = crosshead(0); plate('Crosshead', [(h.x - 4.6, HEAD - 4.3), (h.x + 4.6, HEAD - 4.3), (h.x + 4.6, HEAD + 4.3), (h.x - 4.6, HEAD + 4.3)], 4.2, 'Brass', at=(0, 11.4, 0), bevel=.6)
-    lathe('HeadPin', [(11, 2.3), (18.6, 2.3), (19.1, 0)], 'Polished', at=h, axis=(0, 1, 0), n=28); bar('PistonRod', (h.x - 4, 11.4, HEAD), (h.x - 22, 11.4, HEAD), 1.7, 'Polished'); of('piston', was)
+    lathe('HeadPin', [(11, 2.3), (18.4, 2.3), (18.6, 0)], 'Polished', at=h, axis=(0, 1, 0), n=28); M.screw('HeadScrew', h + V((0, 18.6, 0)), (0, 1, 0), 3.1, turn=.4); bar('PistonRod', (h.x - 4, 11.4, HEAD), (h.x - 22, 11.4, HEAD), 1.7, 'Polished'); of('piston', was)
     was = made(); cr = ROCK; plate('Rocker', smoothloop([(-5, -4), (4, -4.4), (12, -3.6), (14.6, 0), (12, 3.6), (4, 4.4), (-5, 4), (-6.6, 0)], 5), 2.4, 'Nickel', at=HUB + V((0, 12.4, 0)), u=e_(cr), v=V((-sin(cr), 0, cos(cr))), bevel=.5)
-    lathe('RockerBoss', [(10.6, 5.4), (14.4, 5.4), (15.4, 4.4), (15.4, 0)], 'Brass', at=HUB, axis=(0, 1, 0), n=48, smooth=35); lathe('CrankPin', [(12, 2.5), (18.6, 2.5), (19.1, 0)], 'Polished', at=pin(0), axis=(0, 1, 0), n=32)
+    lathe('RockerBoss', [(10.6, 5.4), (14.4, 5.4), (15.4, 4.4), (15.4, 0)], 'Brass', at=HUB, axis=(0, 1, 0), n=48, smooth=35); lathe('CrankPin', [(12, 2.5), (18.4, 2.5), (18.6, 0)], 'Polished', at=pin(0), axis=(0, 1, 0), n=32); M.screw('CrankScrew', pin(0) + V((0, 18.6, 0)), (0, 1, 0), 3.3, turn=1.1)
     d = TIP - PAWL; L = d.length; d /= L; plate('Pawl', [(-1.7, 0), (-1.1, -1.4), (1, -1.5), (L * .6, -1.1), (L, -.8), (L, .7), (L * .6, 1.0), (1, 1.5), (-1.1, 1.4)], 2.4, 'Steel', at=PAWL + V((0, 9.6, 0)), u=d, v=V((-d.z, 0, d.x)), bevel=.2); lathe('PawlPin', [(8.2, 0), (8.2, 1.2), (11.4, 1.2), (11.4, 0)], 'Brass', at=PAWL, axis=(0, 1, 0), n=20); of('pawl', {o for o in made() if o != 'Pawl'}); of('rocker', was | {'Pawl'})
     was = made(); d = (h - pin(0)).normalized(); n = V((-d.z, 0, d.x)); L = ROD; a = pin(0); plate('Rod', [(0, -2.2), (L * .5, -2.9), (L, -2.0), (L, 2.0), (L * .5, 2.9), (0, 2.2)], 2.4, 'Nickel', at=a + V((0, 16.4, 0)), u=d, v=n, bevel=.4)
     plate('RodFlute', [(6.5, -.9), (L * .5, -1.5), (L - 6.5, -.9), (L - 6.5, .9), (L * .5, 1.5), (6.5, .9)], .5, 'Red', at=a + V((0, 17.6, 0)), u=d, v=n)
@@ -86,13 +86,15 @@ def frame():
     plate('Throat', [(13, 16), (9, 22), (12, 26), (25, 15), (28, 11), (28, -11), (24, -15), (11, -30), (7, -26), (13, -16)], 14, 'Iron', bevel=1.6, seg=4); lathe('Breech', [(15, 10), (15, 12.6), (24, 12.6), (24.4, 12), (28, 12), (28.4, 12.8), (32, 12.8), (33, 12), (35, 11.8), (35, 9)], 'Brass', n=64, cap=False, smooth=30)
     cut(bpy.data.objects['Throat'], [rod((0, 0, 0), (1, 0, 0), 9.2, 0, 40)], 0)
     plate('Tang', smoothloop([(-58, 20), (-66, 19), (-78, 15), (-88, 5), (-91, -6), (-85, -14), (-83, -24), (-78, -42), (-68, -56), (-58, -55), (-42, -51), (-32, -44), (-48, -36), (-60, -18), (-63, 0)], 6), 14, 'Iron', bevel=2.4, seg=4, smooth=50); cut(bpy.data.objects['Tang'], [box(-63, -28, -3.8, 3.8, -72, -40)], .3, 2, 50)      # the slot the trigger swings in
-    octbarrel(34, 122, 10.9, 9.7); lathe('Muzzle', [(111, 9), (111, 11.3), (114, 11.3), (115, 12), (121, 12), (122.4, 11), (122.4, 6.4), (111, 6.4)], 'Brass', n=80, cap=False, smooth=30)
+    octbarrel(34, 122, 10.9, 9.7, 'BarrelSteel'); lathe('Muzzle', [(111, 9), (111, 11.3), (114, 11.3), (115, 12), (121, 12), (122.4, 11), (122.4, 6.4), (111, 6.4)], 'Brass', n=80, cap=False, smooth=30)
     lathe('MastFoot', [(-7, 0), (-7, 4.2), (7, 4.2), (7, 0)], 'Brass', at=(104, 0, 12), axis=(0, 1, 0), n=32, bevel=.6)
     for y in (1, -1): tube(f'Mast{y}', [(104, y * 5, 12), (107.6, y * 1.6, 43)], [1.35, .9], 'Nickel', n=14)
     for k, f in enumerate((.3, .52, .72)): bar(f'MastTie{k}', V((104, 5, 12)).lerp(V((107.6, 1.6, 43)), f), V((104, -5, 12)).lerp(V((107.6, -1.6, 43)), f), .7, 'Brass')
     ring('Aim', 3.0, .55, 'Brass', (107.8, 0, 46), (1, 0, 0), 40); lathe('AimBead', [(-1.1, 0), (-.8, .8), (0, 1.1), (.8, .8), (1.1, 0)], 'Porcelain', at=(107.8, 0, 46), n=20); bar('AimPost', (107.8, 0, 43), (107.8, 0, 45.2), .4, 'Nickel')
     plate('RearSight', [(-9, 0), (9, 0), (7, 2), (4.8, 6.4), (1.4, 6.4), (1.4, 3.4), (-1.4, 3.4), (-1.4, 6.4), (-4.8, 6.4), (-7, 2)], 4, 'Blackened', at=(-31, 0, 40.6), u=(0, 1, 0), bevel=.3)
     was = made(); gauge(DIAL, FACE, .85, 0); of('needle', {o for o in made() if o != 'Needle'}); bar('GaugePipe', (-64, 5, 21), (-61, 3, 12), 2.6, 'Brass')
+    for k, (x, z) in enumerate(((-55, -47), (-72, 10))):
+        for y in (1, -1): M.screw(f'TangScrew{k}{y}', (x, y * 7.0, z), (0, y, 0), 2.4, turn=.7 + k)
     guard([(-27, -41), (-25.5, -56), (-31, -75), (-45, -85.5), (-60, -79), (-68, -56)], 'Iron'); grip('palm', strap='Iron')
 
 
@@ -132,7 +134,7 @@ def pose(step=0.0, rock=0.0, pull=0.0, spent=(), charge=None, rivet=None, needle
 def grey():
     b = bpy.data.materials.new('Grey'); b.use_nodes = True; n = b.node_tree.nodes['Principled BSDF']; n.inputs['Base Color'].default_value = (.33, .33, .33, 1); n.inputs['Roughness'].default_value = .6
     for o in bpy.data.objects:
-        if o.type == 'MESH' and o.data.materials and o.data.materials[0].name not in ('Water', 'Bore'): o.data.materials[0] = b
+        if o.type == 'MESH' and o.data.materials and o.data.materials[0].name not in ('Water', 'Bore', 'Glass'): o.data.materials[0] = b
 
 
 def crossings(only=''):
@@ -169,7 +171,7 @@ SHOTS = {**{k: (v, 'cycle') for k, v in STATES.items()}, **{k: ({}, k) for k in 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--out', required=True); p.add_argument('--shots', default='ready,side,eye'); p.add_argument('--samples', type=int, default=12); p.add_argument('--scale', type=float, default=.5); p.add_argument('--grey', action='store_true'); p.add_argument('--check', default='', help='turn, return, trigger or load'); a = p.parse_args(); os.makedirs(a.out, exist_ok=True)
-    was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), B.finishes()); parts, _ = T.build(lambda: (model(), spare()))
+    was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), F.finishes()); parts, _ = T.build(lambda: (model(), spare()))
     tri = sum(len(q.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for q in o.data.polygons); print(len(parts), 'parts', tri, 'triangles', flush=True)
     if a.check:
         for k, q in sorted(crossings(a.check).items(), key=lambda x: -x[1][0]): print(k, q, flush=True)

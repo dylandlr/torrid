@@ -36,13 +36,13 @@ def story():
 
 
 def render(out, k, n, samples=10):
-    import bpy, starling as T, surfaces, driver as R, sevenpenny_bold as B
+    import bpy, starling as T, surfaces, driver as R, driver_finish as F
     from bpy_extras.object_utils import world_to_camera_view as seen
     from mathutils import Vector
-    was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), B.finishes()); T.build(lambda: (R.model(), R.spare())); T.studio(samples, SIZE); bpy.context.scene.render.use_persistent_data = True
-    e, t, l = R.CAM['film']; os.makedirs(out, exist_ok=True); F = story(); seen_at = {}
-    for i in range(k, len(F), n):
-        p = os.path.join(out, f'{i:04d}.png'); q = F[i]['pose']; R.pose(**{**q, 'spent': tuple(q['spent'])})
+    was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), F.finishes()); T.build(lambda: (R.model(), R.spare())); T.studio(samples, SIZE); bpy.context.scene.render.use_persistent_data = True
+    e, t, l = R.CAM['film']; os.makedirs(out, exist_ok=True); S = story(); seen_at = {}
+    for i in range(k, len(S), n):
+        p = os.path.join(out, f'{i:04d}.png'); q = S[i]['pose']; R.pose(**{**q, 'spent': tuple(q['spent'])})
         if not os.path.exists(p): T.shoot(p, e, t, lens=l)
         bpy.context.view_layer.update(); cam = bpy.context.scene.camera
         if k == 0 and not seen_at:
