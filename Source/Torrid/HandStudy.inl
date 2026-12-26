@@ -1,6 +1,7 @@
 // Opt-in movement and contact study. No saved progress or story events.
 #include "Tide.h"
 #include "SettleSteps.h"
+#include "ReachEye.h"
 #include "BodyTurn.h"
 #include "Misc/PackageName.h"
 #include "GroomComponent.h"
@@ -160,17 +161,6 @@ struct FTake
 
 #include "PlayerRigger.inl"
 #include "WristTwist.inl"
-// At rest the hands lie some 40 cm under the eye, and the engine leaves out whatever has its box outside the view. A lens narrower
-// than about 65 degrees, such as the street magnifier, passes over that box and drops the hands although they are raised in front of it.
-// This makes the box reach past the eye on every side, so the hands are always drawn. They are always in the picture, so nothing was gained by the check.
-static float ReachEye(const USkinnedAsset* Mesh)
-{
-    if(!Mesh)return 3.f;
-    const FBoxSphereBounds Rest=Mesh->GetBounds();
-    double Scale=3.;
-    for(int32 A=0;A<3;++A)Scale=FMath::Max(Scale,(FMath::Abs(Rest.Origin[A])+20.)/FMath::Max(Rest.BoxExtent[A],1.));
-    return float(FMath::Min(Scale,80.));
-}
 #if __has_include("FlexHand.inl")
 #include "FlexHand.inl"
 #define TORRID_FLEX 1
@@ -730,7 +720,7 @@ struct FViewer
         static const bool Trials=!FParse::Param(FCommandLine::Get(),TEXT("NoTestKeys"));
         auto Trial=[&Press](FKey K){return Trials&&Press(K);};
         if(Trial(EKeys::F8))Enabled=!Enabled;
-        bool Visible=Enabled && !TorridThroughLoupe(P) && P->State==EPage::Walk && !P->bCamera && !P->bInventory && !P->bFilm && !P->Bell.Active && !P->Driving() && !P->Sailing() && !Cab;
+        bool Visible=Enabled && !TorridThroughLoupe(P) && P->State==EPage::Walk && !P->bCamera && !P->bInventory && !P->bFilm && (!P->Bell.Active || ThirdPerson::Showing(P)) && !P->Driving() && !P->Sailing() && !Cab;
         bool Full=false;
         if(Rigger.Active)
         {
@@ -745,7 +735,7 @@ struct FViewer
                 if(Rigger.Expression.Age==0.)Rigger.CueAge=0.;
             }
             const double Feet=Rigger.Travel(P,Dt,Visible);
-            if(P->Region&&P->RiggerGrounded)Speed=Feet;
+            if(P->RiggerGrounded)Speed=Feet;
             Full=Rigger.Located&&P->RiggerView!=0;
         }
         // With the blade put away the hands are under the picture, and the body's own arms are the ones to be seen.
@@ -755,13 +745,14 @@ struct FViewer
         if(!Visible){Seed->SetVisibility(false);Bead->SetVisibility(false);Which=0;Age=0;Blend=1;return;}
         if(Check){Test(P,Dt);return;}
         // Puts the blade away and takes it out again.
-        if(Sword.Part.IsValid()&&!Full&&Press(EKeys::CapsLock))ViewHands::Player().Armed=!ViewHands::Player().Armed;
+        if(Sword.Part.IsValid()&&(!Full||ThirdPerson::Showing(P))&&Press(EKeys::CapsLock))ViewHands::Player().Armed=!ViewHands::Player().Armed;
         // Changes over between the two sets of finger motion.
         if(!Full&&Press(EKeys::Semicolon))ViewHands::Player().Tendons=!ViewHands::Player().Tendons;
         const bool Listen=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
         const bool Move=Speed>8. && Speed<900.;
         const int Locomotion=Move?(Speed>399.?2:1):0;
-        if(Rigger.Active&&Trial(EKeys::F7)){Play(11);}
+        if(P->Bell.Active)Play(Locomotion); // both hands belong to the gun
+        else if(Rigger.Active&&Trial(EKeys::F7)){Play(11);}
         else if(Rigger.Active&&(Press(EKeys::E)||(Rigger.Tailored&&Trial(EKeys::F3)))){Play(12);}
         else if(Trial(EKeys::H))Play(6);
         else if(Trial(EKeys::Seven))Play(8);

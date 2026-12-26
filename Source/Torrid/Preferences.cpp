@@ -75,7 +75,7 @@ void ATidePawn::InputDevice(APlayerController* PC)
         EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::Up,EKeys::Down,EKeys::Left,EKeys::Right,
         EKeys::LeftControl,EKeys::LeftShift,EKeys::E,EKeys::Q,EKeys::J,EKeys::I,EKeys::P,EKeys::R,
         EKeys::C,EKeys::V,EKeys::F,EKeys::G,EKeys::H,EKeys::Escape,EKeys::Enter,EKeys::SpaceBar,EKeys::Tab,
-        EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::F5,EKeys::F9,EKeys::F10,
+        EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::F2,EKeys::F5,EKeys::F9,EKeys::F10,
         EKeys::LeftMouseButton,EKeys::RightMouseButton,EKeys::MouseScrollUp,EKeys::MouseScrollDown
     };
     for(const FKey& Key:PadButtons)

@@ -9,6 +9,7 @@
 #include "GunFX.h"
 #include "ShotSound.h"
 #include "SteamSound.h"
+#include "ThirdPersonView.h"
 #include "Tide.h"
 #include "TideAudio.h"
 #include "TidePhysics.h"
@@ -26,6 +27,7 @@
 #include "Misc/Paths.h"
 #include "Misc/Parse.h"
 #include "UObject/StrongObjectPtr.h"
+#include "ReachEye.h"
 
 #if __has_include("SleeveCloth.h")
 #include "SleeveCloth.h"
@@ -38,15 +40,6 @@ bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 
 namespace SteamPistol
 {
-    // The same as in HandStudy.inl, and FlexHand.inl needs it from the file that includes it: the box must reach past the eye, or a narrow lens drops the hands.
-    static float ReachEye(const USkinnedAsset* Mesh)
-    {
-        if(!Mesh)return 3.f;
-        const FBoxSphereBounds Rest=Mesh->GetBounds();
-        double Scale=3.;
-        for(int32 A=0;A<3;++A)Scale=FMath::Max(Scale,(FMath::Abs(Rest.Origin[A])+20.)/FMath::Max(Rest.BoxExtent[A],1.));
-        return float(FMath::Min(Scale,80.));
-    }
 #if __has_include("FlexHand.inl")
 #include "FlexHand.inl"
 #define TORRID_FLEX_GUNS 1
@@ -353,10 +346,13 @@ namespace SteamPistol
             if(Arms.IsValid())Arms->DestroyComponent();
             Arms.Reset();
         }
-        void Show(bool On)
+        // The character has arms of their own in third person.
+        void Show(bool On,bool Bare=false)
         {
-            auto Set=[On](USceneComponent* C){if(C && C->IsVisible()!=On)C->SetVisibility(On);};
-            Set(Gun.Get());Set(Arms.Get());
+            auto Set=[&On](USceneComponent* C){if(C && C->IsVisible()!=On)C->SetVisibility(On);};
+            Set(Gun.Get());
+            On=On&&!Bare;
+            Set(Arms.Get());
             for(auto& C:Sleeves)Set(C.Get());
         }
         void Play(const FString& Name,double Seconds)
@@ -417,7 +413,8 @@ namespace SteamPistol
             Kick.Step(Dt);
             Since=On && Mine && !Handy?(B.Swap>0?Weight.Rise-B.Swap:9.):Since+Dt;
             Handy=On && Mine;
-            Show(On);
+            const bool Outside=ThirdPerson::Showing(P);
+            Show(On,Outside);
             const bool Fired=Rounds<Left,Filled=Rounds>Left;
             if(Fired)
             {
@@ -457,13 +454,24 @@ namespace SteamPistol
             const M Grip=SteamGun::Gun(Kit,Load,Kick,Raise,Worn);
             const FTransform Held=Flip(Grip);
             auto* C=Gun.Get();
-            C->SetRelativeTransform(FTransform(GunFix)*Held);
+            FTransform World=Held*FTransform(Angle,At);
+            if(C->IsUsingAbsoluteLocation()!=Outside){C->SetAbsolute(Outside,Outside,false);C->SetCastShadow(Outside);}
+            if(!Outside)C->SetRelativeTransform(FTransform(GunFix)*Held);
             // How far the clip has carried the ampoule rail from its seat, in the gun's own frame.
             const FTransform Fix(GunFix);
             const FTransform Rail=Fix.Inverse()*GunBind[ClipBone].Inverse()*C->GetSocketTransform(Kind.Carried,RTS_Component)*Fix;
-            Pose(Grip,Flip(Rail),Press,Load);
+            if(Outside)
+            {
+                ThirdPerson::FDrawn Now;
+                Now.Held.Weapon=Kind.Slot;Now.Held.Load=Load;Now.Held.Raise=Raise;Now.Held.Worn=Worn;Now.Held.Press=Press;
+                Now.Held.Kick=Kick;Now.Held.Rail=Flip(Rail);
+                Now.Fired=Fired;Now.Part=C;Now.Fix=GunFix;
+                ThirdPerson::Carry(P,Now,World);
+                C->SetWorldTransform(FTransform(GunFix)*World);
+            }
+            else Pose(Grip,Flip(Rail),Press,Load);
             Follow(Dt);
-            Muzzle=FTransform(Angle,At).TransformPosition(Held.TransformPosition(Kind.Muzzle));
+            Muzzle=World.TransformPosition(Kind.Muzzle);
             if(P->Physics && Steam>=0)
             {
                 TideRig::FDrive Drive;Drive.Work=Clouds?0:.6; // steady below the relief valve, see Config/TidePhysics.json

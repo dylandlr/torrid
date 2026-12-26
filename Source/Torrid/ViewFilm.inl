@@ -36,7 +36,8 @@
         static const int32 End=(Calm?27:Sworn?13:WristTake?9:Carried?10:Idle?27:14)*60;
         // -ViewHud: with the crosshair and the rest of the screen's display on.
         static const bool Hud=FParse::Param(FCommandLine::Get(),TEXT("ViewHud"));
-        P->bClean=!Hud;P->RiggerView=0; // -OakumMotion starts in the portrait view
+        P->bClean=!Hud;
+        if(!ThirdPerson::Showing(P))P->RiggerView=0; // -OakumMotion starts in the portrait view. -ThirdPerson films from behind
         int32 Lens=0;
         if(FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),Lens))P->Prefs[1]=FMath::Clamp(Lens,0,6);
         const int32 Index=Step-Settle;
