@@ -241,6 +241,47 @@ double ATidePawn::StreetGuns(float Dt,const FRotator* Sight)
 }
 
 #if !UE_BUILD_SHIPPING
+// -LacquerShots -StrideShots: walk toward the roost, then run, to see the gun sway with the steps. Once the flock is back, two shots at the
+// bare side of the copper globe and one at the leader that rests on the near side. Moves the player, aims, and says when to fire.
+bool ATidePawn::StrideGuns(int Step,FRotator& Sight)
+{
+    using namespace VeyMetro;
+    if(!Region)return false;
+    auto& R=*Region;
+    FBrick* Block=Roost(R);
+    if(!Block)return false;
+    const auto& Rig=*Block->Storm;
+    const FTransform Town=Block->Mesh->GetComponentTransform();
+    const FVector Globe=Town.TransformPosition(Rig.Centre);
+    const V Nest=Block->Site+V(Rig.Centre)*.01;
+    static V Onward(1.,0.);
+    if(!Step)Onward=(Nest-R.Here).GetSafeNormal();
+    const double Pace=(Nest-R.Here).Size()<4.8?0.:Step>=30&&Step<210?1.5:Step>=240&&Step<312?5.96:0.;
+    R.CamMove=FMath::Vector2DInterpTo(R.CamMove,Onward*Pace,1.f/60,13.f);
+    R.Step(R.CamMove/60.);
+    const FVector Stand=EyeOf(R),Gap=Globe-Stand;
+    const int Close=FVector::DistSquared(Bell.Cicadas[0].At,Stand)<FVector::DistSquared(Bell.Cicadas[1].At,Stand)?0:1;
+    if(Step<330)Sight=FRotator(2.,Z(Onward,0.).Rotation().Yaw,0.);
+    else if(Step<410)Sight=(Gap+Z(-Gap.Y,Gap.X,0.).GetSafeNormal()*34.+Z(0.,0.,Close?-12.:12.)).Rotation();
+    else Sight=(Bell.Cicadas[Close].At-Stand).Rotation();
+    static int Counted=0;
+    if(!Step)Counted=Bell.Serial;
+    else if(Bell.Serial!=Counted)
+    {
+        const auto& S=Bell.Shots[Counted%UE_ARRAY_COUNT(Bell.Shots)];Counted=Bell.Serial;
+        UE_LOG(LogTemp,Display,TEXT("TORRID STRIDE step %d shot %d meets a wall %d, %.1f cm from the middle of the roost"),Step,Counted,int(S.End<1e8),
+            (FVector(S.Stop.X,S.Stop.Y,S.Stop.Z)*100.-Globe).Size());
+    }
+    for(int N=0;N<2;++N)
+    {
+        const auto& M=Rig.Flock[N];
+        if(!M.Down || Step%5)continue;
+        const FVector Fallen=Town.TransformPosition(M.LieAt)-Globe;
+        UE_LOG(LogTemp,Display,TEXT("TORRID STRIDE step %d leader %d down, %.1f cm out and %.1f cm up from the middle of the roost"),Step,N,Fallen.Size2D(),Fallen.Z);
+    }
+    return Step==385 || Step==400 || Step==450;
+}
+
 // -LacquerShots -DownShots: time stands still while the camera goes round every cicada on the ground, 30 frames each, and the log
 // says how far its lowest point is from the floor. False when all have been seen.
 bool ATidePawn::ShowFallen(int Look_)

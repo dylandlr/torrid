@@ -99,7 +99,7 @@ namespace SteamMove
     }
 
     // Carried state, stepped once a frame.
-    struct FLook{double Dt=0,Pitch=0,Yaw=0,Walked=0;bool Still=false;}; // s, degrees with yaw to the right, metres
+    struct FLook{double Dt=0,Pitch=0,Yaw=0,Walked=0,Steps=0;bool Still=false;}; // s, degrees with yaw to the right, metres, footsteps: whole as a foot lands
     struct FCarry
     {
         FSpring Turn,Nod,Go,Twist,Side;
@@ -139,7 +139,7 @@ namespace SteamMove
             T.Yaw=Turn.X+Side.X;T.Pitch=Nod.X;T.Roll=-.45*Turn.X+Twist.X;T.X=-.10*Turn.X;T.Z=.08*Nod.X;
             if(!Now.Still)
             {
-                const double Air=2*Pi*Clock*.25,Foot=2*Pi*Now.Walked/1.36; // a step sounds every 1.36 m
+                const double Air=2*Pi*Clock*.25,Foot=2*Pi*Now.Steps;
                 T.Z+=B.Breath*Ease_*std::sin(Air)-B.Stride*Go.X*std::cos(Foot-.7);
                 T.X+=.35*B.Breath*Ease_*std::sin(Air*.5+1)+.8*B.Stride*Go.X*std::sin(Foot*.5-.6);
                 T.Pitch+=.9*B.Breath*Ease_*std::sin(Air-.7)+.7*B.Stride*Go.X*std::cos(Foot-1.5); // the muzzle follows the hand, late

@@ -40,11 +40,9 @@ The canvas has no smoothing, so each line carries its own soft edge of one pixel
 (the screen is 900 high), so 1080p and 4K get the same mark with the same one-pixel edge. Springs take fixed steps of 1/240 s: the motion is
 the same at any frame rate. A reaction starts when one of the game's countdowns goes up, never from what happened before the sight was on.
 
-## With the steam guns (PR 24 from 95e7175, and PR 29 on top of it)
+## With the steam guns (PR 24, joined with the crosshair on 25 December 2026)
 
-Done on PR 29's branch. PR 24's own branch still needs it if that one merges first.
-
-Main has no ammunition yet, so there the glass is always full. Where PR 24's `BellHUD` draws the old cross, keep this branch's block and put this in place of its `Aim.Held` line, after `Aim.Focus`:
+`BellHUD` has these lines after `Aim.Focus=`. They bring the sight each gun's ammunition, reload and empty trigger, and stop it from promising a hit through a wall. `Tools/test_armoury.py` checks that a merge has not dropped them.
 
 ```cpp
 // The guns take aim by angle alone. A shot stops at the first wall, so look for one before the sight promises a hit.

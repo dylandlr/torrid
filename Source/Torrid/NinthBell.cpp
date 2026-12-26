@@ -948,6 +948,20 @@ void ATidePawn::BellTest()
         }
 #endif
         const int Step=InputStep++-1;
+#if !UE_BUILD_SHIPPING
+        // -StrideShots: walk, run, then fire at the roost and at a cicada that rests on it, and reload with shots left.
+        static const bool Striding=FParse::Param(FCommandLine::Get(),TEXT("StrideShots"));
+        if(Striding && Bell.Street && Step<640)
+        {
+            FRotator Sight=View;
+            const bool Pull=StrideGuns(Step,Sight);
+            Sight=FMath::RInterpTo(View,Sight,1.f/60,11.f);
+            StreetGuns(1.f/60,&Sight);
+            BellStep(1.f/60,Step==0&&Drum?Chimes::Pick(SteamGun::RotarySlot):Step==480?10:0,Pull);
+            if(!Taped)FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Lacquer/%03d.jpg"),Step),true,false);
+            return;
+        }
+#endif
         if(Step<(Bell.Street?(Drum?640:570):300))
         {
             // -BareShots leaves the interface out, to see the arms behind it.
