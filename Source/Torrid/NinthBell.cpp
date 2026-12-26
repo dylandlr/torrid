@@ -897,6 +897,9 @@ void ATidePawn::BellTest()
         // One gun alone, one saved picture a frame at 60 steps a second: hold, four shots, an early reload, hold.
         // With -Capstan it is one shot, then the trigger held for six.
         static const bool Drum=FParse::Param(FCommandLine::Get(),TEXT("Capstan"));
+        // -ViewFov=0 to 6 as in ViewFilm.inl: the player's own setting, 67 to 91 degrees.
+        static int32 FilmLens=-1;
+        if(FilmLens<0 && FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),FilmLens))Prefs[1]=FilmLens=FMath::Clamp(FilmLens,0,6);
         if(Bell.Street && InputStep==1)
         {
             // Let the street stream in, then wait until the flock is halfway to the player. Its first ones are about 3 m away at the first shot, and turn back half a second later.
