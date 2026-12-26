@@ -121,7 +121,7 @@ Left: the added weight, a deeper skirt under the right piston rod, and a pale wo
 ## Size in the hand
 
 Asked for: guns a little larger. The whole revolver is scaled as one piece, `DRIVER_SIZE` in `driver_hand.py`, 1.1 by default; all other scripts and every measurement elsewhere in these notes stay at drawn size, so multiply by 1.1 (127 mm barrel becomes 140 mm).
-The scale has to be applied when the model is exported to the game.
+Export the model at drawn size: the game applies the scale, through `Size` in `SteamGun::FGun` (PR 84, which sets the other two guns to 1.10 as well). The revolver's entry needs 1.10 there. Scaling the export too would apply it twice.
 
 | size | length without the cord | tightest: right rod to trigger finger | right crank pin | left wheel to thumb |
 |---|---|---|---|---|
