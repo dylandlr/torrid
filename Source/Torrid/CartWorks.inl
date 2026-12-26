@@ -153,17 +153,23 @@
     // How near the cart and she come to the player and the residents where they are DRAWN: a kerb holds them up to a third of a
     // metre behind their places in the schedule, which is what PorterOverlaps and the block test's body= and cart= go by. The same
     // limits: .22 m round the cart, .45 m round her. Logged once a round.
+    // Residents walk near and through the plain cart too (PorterBrushes, residents= in the block test). So each of them is
+    // measured twice in the same frame, against what is drawn and against the schedule: what differs is this cart's doing.
     double DrawnCart=1.e9,DrawnHer=1.e9,DrawnBehind=0.,DrawnCartOther=1.e9,DrawnHerOther=1.e9;
-    int DrawnTouch=0,DrawnBrush=0;
+    int DrawnTouch=0,DrawnBrush=0,DrawnPlan=0,DrawnNew=0,DrawnSpared=0;
+    TMap<int,int> DrawnInto;    // residents who stood in the cart: 1 as drawn, 2 by the schedule, 3 both
     bool DrawnOpen=false;
     void DrawnReport()
     {
         if(!DrawnOpen)return;
         DrawnOpen=false;
         auto Num=[](double D){return D>=1.e8?FString(TEXT("none")):FString::Printf(TEXT("%.3f"),D);};
-        UE_LOG(LogTemp,Display,TEXT("CART drawn cart=%s her=%s overlaps=%d residents cart=%s her=%s overlaps=%d behind=%.3f work %.0f J hardest %.0f N spring lifted %.0f J held %.0f J has %.0f J"),
-            *Num(DrawnCart),*Num(DrawnHer),DrawnTouch,*Num(DrawnCartOther),*Num(DrawnHerOther),DrawnBrush,DrawnBehind,Thaw.HerWork,Thaw.HardestPull,Thaw.Lifted,Thaw.Lowered,Thaw.Wound);
-        DrawnCart=DrawnHer=DrawnCartOther=DrawnHerOther=1.e9;DrawnBehind=0.;DrawnTouch=DrawnBrush=0;
+        int Into[4]={};
+        for(const auto& Who:DrawnInto)++Into[Who.Value&3];
+        UE_LOG(LogTemp,Display,TEXT("CART drawn cart=%s her=%s overlaps=%d residents cart=%s her=%s near=%d scheduled=%d new=%d spared=%d inside only drawn=%d only scheduled=%d both=%d behind=%.3f work %.0f J hardest %.0f N spring lifted %.0f J held %.0f J has %.0f J"),
+            *Num(DrawnCart),*Num(DrawnHer),DrawnTouch,*Num(DrawnCartOther),*Num(DrawnHerOther),DrawnBrush,DrawnPlan,DrawnNew,DrawnSpared,Into[1],Into[2],Into[3],DrawnBehind,Thaw.HerWork,Thaw.HardestPull,Thaw.Lifted,Thaw.Lowered,Thaw.Wound);
+        DrawnCart=DrawnHer=DrawnCartOther=DrawnHerOther=1.e9;DrawnBehind=0.;
+        DrawnTouch=DrawnBrush=DrawnPlan=DrawnNew=DrawnSpared=0;DrawnInto.Reset();
     }
     void DrawnMeasure()
     {
@@ -176,21 +182,34 @@
         const bool Pulls=PorterStage==0 && Porter.IsValid();
         const V Her(PorterPose.X+(Pulls?Thaw.Mara:0.),PorterPose.Y);
         DrawnBehind=FMath::Max3(DrawnBehind,-Thaw.Cart,Pulls?-Thaw.Mara:0.);
-        auto Near=[&](const V& Who,double& Cart_,double& Her_)
+        const V HerPlan(PorterPose.X,PorterPose.Y);
+        struct FSpace{double Cart,Her;bool Near()const{return Cart<.22 || Her<.45;}};
+        auto Drawn=[&](const V& L){return FSpace{CartGap(L,CartIs.X,CartIs.Y,YawIs),Pulls?(L-Her).Size():1.e9};};
+        auto Planned=[&](const V& L){return FSpace{CartGap(L,CartAt.X,CartAt.Y,CartYaw),Pulls?(L-HerPlan).Size():1.e9};};
+        // Said at once the first time in a round, so that a run that ends before the round does shows it too.
+        auto Say=[&](const TCHAR* Whom,const FSpace& Is,const FSpace& Plan)
         {
-            const V L=PorterLocal(*Stall,Who);
-            const double A=CartGap(L,CartIs.X,CartIs.Y,YawIs),B=Pulls?(L-Her).Size():1.e9;
-            Cart_=FMath::Min(Cart_,A);Her_=FMath::Min(Her_,B);
-            const bool Close=A<.22 || B<.45;
-            // Said at once the first time in a round, so that a run that ends before the round does shows it too.
-            if(Close && !DrawnTouch && !DrawnBrush)
-            {
-                UE_LOG(LogTemp,Display,TEXT("CART drawn too near: cart %.3f her %.3f at %.2f %.2f stage %d behind %.3f"),A,B<1.e8?B:-1.,PorterPose.X,PorterPose.Y,PorterStage,-Thaw.Cart);
-            }
-            return Close;
+            auto Num=[](double D){return D>=1.e8?FString(TEXT("none")):FString::Printf(TEXT("%.3f"),D);};
+            UE_LOG(LogTemp,Display,TEXT("CART drawn too near a %s: cart %.3f her %s, scheduled cart %.3f her %s, at %.2f %.2f stage %d behind %.3f"),
+                Whom,Is.Cart,*Num(Is.Her),Plan.Cart,*Num(Plan.Her),PorterPose.X,PorterPose.Y,PorterStage,-Thaw.Cart);
         };
-        DrawnTouch+=int(Near(Here,DrawnCart,DrawnHer));
-        for(int I=0;I<Pawn->StreetPeople.Num();++I)if(PorterResident(I))DrawnBrush+=int(Near(PorterResidentAt(I),DrawnCartOther,DrawnHerOther));
+        {
+            const V L=PorterLocal(*Stall,Here);
+            const FSpace Is=Drawn(L);
+            DrawnCart=FMath::Min(DrawnCart,Is.Cart);DrawnHer=FMath::Min(DrawnHer,Is.Her);
+            if(Is.Near() && !DrawnTouch++)Say(TEXT("player"),Is,Planned(L));
+        }
+        for(int I=0;I<Pawn->StreetPeople.Num();++I)
+        {
+            if(!PorterResident(I))continue;
+            const V L=PorterLocal(*Stall,PorterResidentAt(I));
+            const FSpace Is=Drawn(L),Plan=Planned(L);
+            DrawnCartOther=FMath::Min(DrawnCartOther,Is.Cart);DrawnHerOther=FMath::Min(DrawnHerOther,Is.Her);
+            DrawnBrush+=int(Is.Near());DrawnPlan+=int(Plan.Near());
+            if(Is.Cart<=0. || Plan.Cart<=0.)DrawnInto.FindOrAdd(I,0)|=int(Is.Cart<=0.)|int(Plan.Cart<=0.)*2;
+            DrawnSpared+=int(Plan.Near() && !Is.Near());
+            if(Is.Near() && !Plan.Near() && !DrawnNew++)Say(TEXT("resident"),Is,Plan);
+        }
     }
     bool HangThaw()
     {
