@@ -29,6 +29,13 @@
 #include "UObject/StrongObjectPtr.h"
 #include "ReachEye.h"
 
+#if __has_include("SleeveCloth.h")
+#include "SleeveCloth.h"
+#define TORRID_SLEEVE_GUNS 1
+#else
+#define TORRID_SLEEVE_GUNS 0
+#endif
+
 bool TorridSteamVoice(const ATidePawn* P,int32 Weapon);
 
 namespace SteamPistol
@@ -38,6 +45,10 @@ namespace SteamPistol
 #define TORRID_FLEX_GUNS 1
 #else
 #define TORRID_FLEX_GUNS 0
+#endif
+#if TORRID_SLEEVE_GUNS
+#include "SleeveArm.inl"
+#include "SleeveWear.inl"
 #endif
     struct FKind
     {
@@ -107,8 +118,15 @@ namespace SteamPistol
 #if TORRID_FLEX_GUNS
         TUniquePtr<FFlexWear> Flex;        // the rebuilt hand drawn over Arms, which keep the pose
 #endif
-        void Follow()
+#if TORRID_SLEEVE_GUNS
+        TUniquePtr<FSleeveWear> Cloth;     // the sleeve as cloth, when the player wears it
+#endif
+        // Once the arms' pose and visibility are final for the frame.
+        void Follow(double Dt)
         {
+#if TORRID_SLEEVE_GUNS
+            if(Cloth)Cloth->Tick(Arms.Get(),Dt);
+#endif
 #if TORRID_FLEX_GUNS
             if(Flex)Flex->Tick(Arms.Get());
 #endif
@@ -224,11 +242,19 @@ namespace SteamPistol
             // Hand and sleeve come together, from their own content plugin, or not at all: Thenar's forearm cuts through a
             // sleeve that was not refitted to it.
             TArray<USkeletalMeshComponent*> Pieces;P->GetComponents(Pieces);
-            Pieces.RemoveAll([&](const USkeletalMeshComponent* C){return !Worn || C->LeaderPoseComponent.Get()!=Worn || !C->GetSkeletalMeshAsset();});
+            // The cloth sleeve has bones the hands lack, so a copy of it leads it and hangs from the hands: see SleeveWear.inl.
+            auto Clothed=[](const USkeletalMeshComponent* C){return C && C->GetSkeletalMeshAsset() && C->GetSkeletalMeshAsset()->GetName()==TEXT("SK_CuffsArm");};
+            Pieces.RemoveAll([&](const USkeletalMeshComponent* C)
+            {
+                if(!Worn || !C->GetSkeletalMeshAsset())return true;
+                const USkinnedMeshComponent* Lead=C->LeaderPoseComponent.Get();
+                return Lead!=Worn && !(Lead && Clothed(C) && Lead->GetAttachParent()==Worn);
+            });
             auto Fitted=[&](const USkeletalMeshComponent* C)->USkeletalMesh*
             {
                 const FString Name=C?C->GetSkeletalMeshAsset()->GetName():FString(TEXT("SK_Tessera"));
-                if(Name.EndsWith(TEXT("Thenar")))return C->GetSkeletalMeshAsset();
+                if(Name==TEXT("SK_CuffsArm"))return Load(TEXT("ThenarHands/Bracer"),TEXT("CuffsBracer")); // the same sleeve on the hands' own bones, for Cloth to replace
+                if(Name.EndsWith(TEXT("Thenar")) || Name==TEXT("SK_CuffsBracer"))return C->GetSkeletalMeshAsset();
                 return Name==TEXT("SK_Tessera")?Load(TEXT("ThenarHands/Sleeve"),TEXT("TesseraThenar")):Name==TEXT("SK_Rigger_Cuffs")?Load(TEXT("ThenarHands/Sleeve"),TEXT("CuffsThenar")):nullptr;
             };
             const bool Fits=Worn?!Pieces.ContainsByPredicate([&](const USkeletalMeshComponent* C){return !Fitted(C);}):Fitted(nullptr)!=nullptr;
@@ -268,6 +294,7 @@ namespace SteamPistol
             Pair->SetSkinnedAssetAndUpdate(Skin);
             Pair->SetupAttachment(P->Eye);
             Dress(Pair);
+            Pair->SetBoundsScale(ReachEye(Skin));
             Pair->SetRelativeLocationAndRotation(FVector::ZeroVector,Facing);
             Pair->RegisterComponent();
             if(Pair->BoneSpaceTransforms.Num()!=Ref.GetNum()){Pair->DestroyComponent();return;}
@@ -286,9 +313,19 @@ namespace SteamPistol
                 Piece->SetupAttachment(Pair);
                 Piece->SetSkeletalMesh(Mesh);
                 Dress(Piece);
+                Piece->bUseAttachParentBound=true; // drawn whenever the hands are, or a narrow lens leaves a bare stump
                 Piece->RegisterComponent();
-                if(Source)for(int32 I=0;I<Source->GetNumMaterials();++I)Piece->SetMaterial(I,Source->GetMaterial(I));
+                auto Dye=[&](){for(int32 I=0;I<Source->GetNumMaterials();++I)Piece->SetMaterial(I,Source->GetMaterial(I));};
+                if(Source && !Clothed(Source))Dye();
                 Piece->SetLeaderPoseComponent(Pair);
+#if TORRID_SLEEVE_GUNS
+                if(Clothed(Source))
+                {
+                    Cloth=MakeUnique<FSleeveWear>();
+                    Cloth->Begin(P,Pair,Piece); // keeps the plain bracer when it can't
+                    if(Clothed(Piece))Dye();else Cloth.Reset();
+                }
+#endif
                 Sleeves.Add(Piece);
             };
             if(Worn)for(auto* C:Pieces)Sleeve(Full?Fitted(C):C->GetSkeletalMeshAsset(),C);
@@ -298,6 +335,10 @@ namespace SteamPistol
         {
             for(auto& C:Sleeves)if(C.IsValid())C->DestroyComponent();
             Sleeves.Reset();
+#if TORRID_SLEEVE_GUNS
+            if(Cloth && Cloth->Leader.IsValid())Cloth->Leader->DestroyComponent();
+            Cloth.Reset();
+#endif
 #if TORRID_FLEX_GUNS
             if(Flex && Flex->Worn.IsValid())Flex->Worn->DestroyComponent();
             Flex.Reset();
@@ -387,7 +428,7 @@ namespace SteamPistol
                 FSink To{P->Sound,Gun.Get(),Kit.Shots-Rounds,B.Baker.Speaking(B.Time)};
                 Sound.Step(To,Kit,Kind.Slot!=0,On && Mine,Live,Fired,Filled,Dt,Shot,B.Load);
             }
-            if(!On){Follow();return false;}
+            if(!On){Follow(Dt);return false;}
             const double Load=B.Load,Seconds=ClipTime(Kit,Load);
             const bool Dry=Kit.Dry(Load);
             const int32 Used=Kit.Shots-Rounds;
@@ -429,7 +470,7 @@ namespace SteamPistol
                 C->SetWorldTransform(FTransform(GunFix)*World);
             }
             else Pose(Grip,Flip(Rail),Press,Load);
-            Follow();
+            Follow(Dt);
             Muzzle=World.TransformPosition(Kind.Muzzle);
             if(P->Physics && Steam>=0)
             {
