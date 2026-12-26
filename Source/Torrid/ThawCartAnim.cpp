@@ -46,8 +46,8 @@ void UThawCartAnim::Show(const FThawCart& Cart)
     {
         const FThawCart::FMove Move = Cart.Move(I);
         const FVector At = Place(Move.At[0], Move.At[1], Move.At[2], Side), Shift = Place(Move.Shift[0], Move.Shift[1], Move.Shift[2], Side);
-        // Mirrored in Y, a turn about X changes its sign and one about Y keeps it; half round, both change.
-        const FQuat Turn = FQuat(FVector(1., 0., 0.), -Move.A * Side) * FQuat(FVector(0., 1., 0.), Move.B * Side);
+        // Mirrored in Y, a turn about X changes its sign and one about Y keeps it; half round, both change. One about Z changes it.
+        const FQuat Turn = FQuat(FVector(0., 0., 1.), -Move.C) * FQuat(FVector(1., 0., 0.), -Move.A * Side) * FQuat(FVector(0., 1., 0.), Move.B * Side);
         FTransform Bone = Rest[I];
         Bone.SetRotation((Turn * Bone.GetRotation()).GetNormalized());
         Bone.SetTranslation(Turn.RotateVector(Bone.GetTranslation() - At) + At + Shift);

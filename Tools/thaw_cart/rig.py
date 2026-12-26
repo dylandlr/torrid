@@ -43,7 +43,7 @@ def deltas(s):
     yd, zd = R * math.sin(f), -R * math.cos(f); yp, zp = R * math.cos(f), R * math.sin(f)
     D['root'] = Matrix(); w = -s['wheel']                          # rolling towards -Y turns the wheel's top towards -Y
     body = Matrix.Translation((0, 0, s['heave'])) @ Matrix.Translation(model.AXLE) @ Matrix.Rotation(s['pitch'], 4, 'X') @ Matrix.Rotation(s['lean'], 4, 'Y') @ Matrix.Translation(-model.AXLE)
-    loc = dict(body=body, axle=turn('axle', 'X', -w), wheel_r=turn('wheel_r', 'X', -w), wheel_l=turn('wheel_l', 'X', -w), drum=turn('drum', 'X', -w), arbor=turn('arbor', 'X', f * ARBOR), crank=turn('crank', 'X', f), lay=turn('lay', 'X', f * LAY),
+    loc = dict(body=body, axle=turn('axle', 'X', -w), wheel_r=turn('wheel_r', 'X', -w), wheel_l=turn('wheel_l', 'X', -w), drum=turn('drum', 'X', s.get('drum', -w)), arbor=turn('arbor', 'X', f * ARBOR), crank=turn('crank', 'X', f), lay=turn('lay', 'X', f * LAY),
                displacer=Matrix.Translation((0, 0, zd + R + L - math.sqrt(L * L - yd * yd))), piston=Matrix.Translation((0, 0, zp + math.sqrt(L * L - R * R) - math.sqrt(L * L - yp * yp))),
                rod_d=turn('rod_d', 'X', -math.asin(yd / L)), rod_p=turn('rod_p', 'X', -math.asin(yp / L) + math.asin(R / L)),
                needle=turn('needle', 'Y', (s['wound'] - .5) * math.radians(270)), legs=turn('legs', 'X', PROPS * s['up']), brake=turn('brake', 'X', .22 * s.get('brake', 0)))

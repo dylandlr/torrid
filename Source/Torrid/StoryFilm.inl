@@ -106,11 +106,26 @@
             {
                 if(!Cart || !CartShown || PorterPose.X<-19.)return;
                 const double Near=StorySide<WalkY?-1.:1.;
-                if(PorterStage==0 && PorterPose.X<-13.5){StoryBeside(1.);StoryKeep(TEXT("haul"));return;}
-                if(PorterStage==0 && PorterPose.X<-9.)
+                // Low beside the wheels as they go down the kerb, and up the next one over the copper mains.
+                auto Kerb=[&](const TCHAR* Cut)
+                {
+                    StoryView(StoryPoint(CartAt+V(1.1,Near*1.9),.45),StoryPoint(CartAt+V(.5,0.),.45),60.f);
+                    StoryKeep(Cut);
+                };
+                if(PorterStage==0 && PorterPose.X<-15.4){StoryBeside(1.);StoryKeep(TEXT("haul"));return;}
+                if(PorterStage==0 && PorterPose.X<-13.5){Kerb(TEXT("kerb_down"));return;}
+                if(PorterStage==0 && PorterPose.X<-10.4)
                 {
                     StoryView(StoryPoint(CartAt+V(1.25,Near*1.15),1.4),StoryPoint(CartAt+V(.45,0.),.85),50.f);
                     StoryKeep(TEXT("engine"));
+                    return;
+                }
+                if(PorterStage==0 && PorterPose.X<-8.8){StoryBeside(1.);StoryKeep(TEXT("step_up"));return;}
+                if(PorterStage==0 && PorterPose.X<-6.8)
+                {
+                    // From behind, low: the drum on the axle lets go as it turns the wheels up the kerb.
+                    StoryView(StoryPoint(CartAt+V(-1.75,Near*1.05),.62),StoryPoint(CartAt+V(0.,0.),.43),45.f);
+                    StoryKeep(TEXT("kerb_up"));
                     return;
                 }
                 if(PorterStage==0){StoryView(StoryPoint(CartAt+V(-2.3,Near*1.3),1.45),StoryPoint(CartAt+V(.2,0.),.7),55.f);StoryKeep(TEXT("tail"));return;}
