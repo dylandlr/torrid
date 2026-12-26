@@ -47,7 +47,7 @@ for n,(name,spreads) in M.items():
         if isinstance(s,list):
             for i,x in enumerate(s):
                 if x[0]=='I': f,h=POST[x[1]];img[i]=(R+f,h);plan.append(dict(e=[],l='Z',p=[a+i]));toc.append((intro.PRINTS[x[1]],pg+i))
-                elif x[0]=='BL': plan.append(dict(e=[],l='Z',p=[a+i]))
+                elif x[0]=='BL': data['COL']=dict(id=990,title='How This Book Was Made',text=intro.COL,cap='',facts='',table='',labels=[],nums=[]);plan.append(dict(e=['COL'],l='N',p=[a+i],r=i))
                 else:
                     for q in x[:-1]: data[f'{q[0]}:{q[1]}']=d=entry(q);toc.append((d['title'],pg+i))
                     plan.append(dict(e=[f'{q[0]}:{q[1]}' for q in x[:-1]],l=x[-1],p=[a+i],r=i))

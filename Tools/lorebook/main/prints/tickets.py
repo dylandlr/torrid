@@ -30,7 +30,7 @@ W,H=250,140;b=T(125,56,'STANDING',LG,54,'#f0e6cc','middle',2,w=214)+L(125,82,['N
 tick('t5',W,H,'#9a3a25',b,[('h',30,116)])
 # dryhand errand pass
 W,H=250,170;b=f'<rect x="9" y="9" width="{W-18}" height="{H-18}" fill="none" stroke="#1f4a41" stroke-width="2"/>'+T(125,42,'DRYHAND, ON ERRAND',ZB,17,'#1f4a41','middle')+bars(W,54,'#1f4a41')+L(20,76,['Owner','Wound at','Steps left'],OS,14.5,24,K)+T(96,76,'Crewe &amp; Daughter','cutive-mono',14.5,'#22201c')+T(96,100,'6.05','cutive-mono',14.5,'#22201c')+T(96,124,'5,200','cutive-mono',14.5,'#22201c')+T(125,152,'If it stops, do not sit on it.',OI,14,K,'middle')
-tick('t6',W,H,'#cfd8c6',b,[('o',226,30),('o',206,30),('o',186,30)] and [('o',224,76)])
+tick('t6',W,H,'#cfd8c6',b,[('o',224,122)])
 # season, child
 W,H=230,150;b=f'<rect width="{W}" height="42" fill="#2f6f86"/>'+T(115,30,'CHILD',LG,32,'#efe6cf','middle',5)+L(115,68,['under the brass line on the pole.','Bent knees will be straightened.'],OI,14,18,K,'middle')+T(115,128,'HALF A COPPER',OB,16,K,'middle',1)
 tick('t7',W,H,'#efe0b4',b,[('d',26,122)])

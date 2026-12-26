@@ -10,9 +10,9 @@ CH={0:('Front',''),
 8:('Back','')}
 PAPERS={('S2b',1):'Account Rendered for a Truce',('S2b',13):'Thanksgiving at the Headwater',('S2b',7):'Umbrellas by the Day',('S4a',3):'Vey in a Day',('S3a',19):'Ossa’s Prices',('S4b',11):'Found on the Night Car',('S4a',23):'Twelve Doors',('S4b',9):'Cordage Street, the Whole',('S4a',13):'With Your New Cup',('S3a',3):'How to Be Pip',('S1',7):'The Child Who Was Late',('S2a',3):'For Worms',('S4b',1):'Why He Comes Home Clean',('S3b',21):'This Is Still Walter',('S2b',9):'One Fish, One Urn',('S5a',9):'Our Brass Friends',('S5b',3):'How This Suit Works',('S4a',15):'Shelf 1140',('S5b',13):'Articles for Mr. Askew and Mr. Askew',('S2b',17):'Concerning a Tablecloth',('S5b',1):'Retired Fish, with Onions',('S3a',11):'Certificate of Drowning No. 31',('S3b',25):'Corrections to Forty-Three Certificates',('S3b',3):'Noises in the Pipe',('S6',15):'Standing Stock',('S6',39):'Treads',('S6',27):'Hem of a Hospital Blanket',('S6',23):'Pear, One'}
 PRINTS={'umbrella':'Bill: Sayer’s Umbrellas','lock':'Bill: The Lock Theatre','swim':'Bill: The Swimming Club','lozenge':'Tin: School Lozenges','water':'Bill: The Water Office','orme':'Bill: Orme’s Clocks','map':'Map of Vey','section':'Section through Bell Street',
-'rivermap':'Map of the River and the Sea','cup':'One Tin Cup, Unrolled','tickets':'Tram Tickets','safety':'Moved to Safety','tins':'Six Kitchen Tins','patents1':'Three Patents','hours':'Who Holds Which Hour','wanted':'Wanted','depth':'Depth Chart','catalogue':'The Sale Catalogue',
-'a_dryhands':'Dryhands on the Street','a_streets':'Vey, Street by Street','a_cicada':'The Cicada','a_warden':'Warden 06 on Guard','a_oakum':'Oakum and His Outfit','a_guns':'Two Guns'}
-KIND={} # prints on a dark board: name -> 'dark'
+'rivermap':'Map of the River and the Sea','cup':'One Tin Cup, Unrolled','tickets':'Tram Tickets','safety':'Moved to Safety','tins':'Six Kitchen Tins','patents1':'Four Patents','hours':'Who Holds Which Hour','wanted':'Wanted','depth':'Depth Chart','catalogue':'The Sale Catalogue',
+'a_dryhands':'Dryhands on the Street','a_streets':'Hall Lane','a_streets2':'Twelve Blocks','a_cicada':'The Maker’s Drawings','a_warden':'Warden, Street Pattern','a_oakum':'Oakum, Worn','a_guns':'Arms'}
+KIND={k:'dark' for k in 'tickets catalogue tins wanted rivermap a_dryhands a_streets2 a_warden a_oakum a_guns'.split()} # prints on a dark board: name -> 'dark'
 FPOS={}
 def fix(k,e):
     if k==(9,12): # the painting shows nine coats to a set
@@ -24,3 +24,8 @@ def fix(k,e):
     return e
 
 SUB={1:'Pears, bloom, the war for the headwater, kites, umbrellas and the last wet boat',2:'Taps, prices, trams, shows, holidays and the brass Dryhands',3:'Jugs, sand baths, suppers, funerals and marriages of thrift',4:'Stills, boilers, patents, cicadas, armour and arms',5:'Gangs, the Undertow, forged cups and the cults',6:'Black water and everything that came up in it',7:'The forty-three, their keepers and the sale'}
+
+COL=['The paintings were made by machine, to a written brief for each one, in a single manner: black tar over a white salt board, with the colour laid under the tar and the tar scraped away.',
+'The maps, the section, the bills, the tins, the tickets and the handwriting were drawn in code.',
+'The street views, the Dryhands, the street armour, the worn leathers and the arms are pictures of Torrid’s own game models, as they stood in December 2026.',
+'This is the main edition. The archive it was cut from runs to 712 pages.']
