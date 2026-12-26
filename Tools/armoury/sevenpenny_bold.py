@@ -231,7 +231,44 @@ def lung():
     trigger(-46, -56); guard([(-14, -50), (-16, -64), (-24, -78), (-40, -84), (-56, -78), (-67, -59)], 'Nickel'); grip('palm'); sights((-24, 14.5), (117, 11, 25), 8)
 
 
-GUNS = dict(wheel=wheel, horn=horn, jaw=jaw, beam=beam, globe=globe, lung=lung)
+def driver():
+    """THE DRIVER, second pass: a larger open wheel, a water glass on every spoke, the slide backed by the frame, a folding mast for a sight."""
+    c = V((-23, 0, 0)); R = 33; C = (c.x, 0)
+    for i in range(7):
+        a = tau * i / 7; d = V((cos(a), 0, sin(a))); m = V((-sin(a), 0, cos(a)))
+        o = lathe(f'Spoke{i}', [(5, 4.6), (8, 5.6), (9.5, 7.2), (11, 7.4), (12, 6.8), (26, 6.8), (26.6, 7.6), (28.4, 7.6), (29, 6.0)], 'Copper', at=c, axis=d, n=40, smooth=35)
+        lathe(f'Mouth{i}', [(R + 1.2, 5.7), (R - 5, 5.7), (R - 5, 0)], 'Bore', at=c, axis=d, n=32, cap=False); lathe(f'Collar{i}', [(28, 6), (28, 8.2), (R + 1.4, 8.2), (R + 1.4, 5.7), (28, 5.7)], 'Brass', at=c, axis=d, n=40, cap=False, smooth=30); lathe(f'Rivet{i}', [(R - 6, 5.5), (R - 3, 4.6), (R - .8, 2.8), (R, 0)], 'Copper', at=c, axis=d, n=28)
+        slot = lambda h, e: smoothloop([(14 - e, -h), (23.4 + e, -h), (24.8 + e, 0), (23.4 + e, h), (14 - e, h), (12.6 - e, 0)], 4)
+        for y in (1, -1):
+            f = V((0, y, 0)); plate(f'Bezel{i}{y}', slot(3.4, .8), 2.0, 'Brass', at=c + f * 6.5, u=d, v=m, bevel=.3); plate(f'Face{i}{y}', slot(2.3, 0), .5, 'Porcelain', at=c + f * 7.5, u=d, v=m)
+            n = .72 if i else .0
+            if i: plate(f'Water{i}{y}', [(13.2, -2.1), (13.2 + 10.6 * n, -2.1), (13.2 + 10.6 * n, 2.1), (13.2, 2.1)], .5, 'Water', at=c + f * 7.65, u=d, v=m)
+    for y in (1, -1): ring(f'Rim{y}', R - 3.0, 1.5, 'Nickel', c + V((0, y * 8.0, 0)), sq=1.2, seg=120); lathe(f'Hub{y}', [(0, 8.6), (7.6, 8.6), (8.6, 7.6), (9.0, 5.6), (10.4, 5.2), (11, 4.4), (11, 0)], 'Nickel' if y > 0 else 'Brass', at=c, axis=(0, y, 0), n=64, smooth=35)
+    plate('Cradle', crescent(C, R + 3, R + 8.5, 158, 322, 80), 15, 'Iron', bevel=1.4, seg=4, smooth=45)
+    for y in (1, -1):
+        plate(f'Rail{y}', crescent(C, R + 3.6, R + 8.0, 30, 164, 80), 2.2, 'Brass', at=(0, y * 8.0, 0), bevel=.5, seg=3); rivets(f'RailR{y}', [((C[0] + (R + 5.8) * cos(radians(t)), y * 9.1, (R + 5.8) * sin(radians(t))), (0, y, 0)) for t in range(42, 160, 13)], .95, 'Copper')
+    for k, t in enumerate((44, 70, 96, 122, 148)): e = V((cos(radians(t)), 0, sin(radians(t)))); bar(f'Rung{k}', c + e * (R + 6.2) + V((0, -8, 0)), c + e * (R + 6.2) + V((0, 8, 0)), 1.5, 'Nickel')
+    plate('Throat', [(13, 16), (7, 26), (11, 30), (25, 15), (28, 11), (28, -11), (24, -15), (11, -30), (7, -26), (13, -16)], 14, 'Iron', bevel=1.6, seg=4); lathe('Breech', [(15, 10), (15, 12.6), (24, 12.6), (24.4, 12), (28, 12), (28.4, 12.8), (32, 12.8), (33, 12), (35, 11.8), (35, 9)], 'Brass', n=64, cap=False, smooth=30)
+    plate('Tang', smoothloop([(-58, 20), (-66, 19), (-78, 15), (-88, 5), (-91, -6), (-85, -14), (-83, -24), (-78, -42), (-68, -56), (-58, -55), (-42, -51), (-32, -44), (-48, -36), (-60, -18), (-63, 0)], 6), 16, 'Iron', bevel=2.4, seg=4, smooth=50)
+    cr = radians(154.3); pin = c + V((11 * cos(cr), 0, 11 * sin(cr))); hd = V((-73, 0, 4.5)); d = (hd - pin).normalized(); n = V((-d.z, 0, d.x)); L = (hd - pin).length
+    plate('Crank', smoothloop([(-5, -4), (4, -4.4), (13, -3.4), (15, 0), (13, 3.4), (4, 4.4), (-5, 4), (-6.6, 0)], 5), 2.6, 'Nickel', at=c + V((0, 11.6, 0)), u=V((cos(cr), 0, sin(cr))), v=V((-sin(cr), 0, cos(cr))), bevel=.6)
+    lathe('CrankPin', [(10, 2.9), (17, 2.9), (17.5, 0)], 'Polished', at=pin, axis=(0, 1, 0), n=32); plate('Rod', [(0, -2.2), (L * .5, -2.9), (L, -2.0), (L, 2.0), (L * .5, 2.9), (0, 2.2)], 2.6, 'Nickel', at=pin + V((0, 14.6, 0)), u=d, v=n, bevel=.4); plate('RodFlute', [(6.5, -.9), (L * .5, -1.5), (L - 6.5, -.9), (L - 6.5, .9), (L * .5, 1.5), (6.5, .9)], .5, 'Red', at=pin + V((0, 15.8, 0)), u=d, v=n)
+    for q, p in (('A', pin), ('B', hd)): lathe(f'RodEye{q}', [(12.8, 2.6), (12.8, 4.7), (16.6, 4.7), (16.6, 2.6)], 'Brass', at=p, axis=(0, 1, 0), n=48, cap=False, bevel=.4)
+    for z in (10.2, -1.2): plate(f'Slide{z}', [(-86, z - 1.1), (-63, z - 1.1), (-63, z + 1.1), (-86, z + 1.1)], 4.4, 'Nickel', at=(0, 9.8, 0), bevel=.4)
+    plate('Crosshead', [(-78, .2), (-68, .2), (-68, 8.8), (-78, 8.8)], 4.4, 'Brass', at=(0, 10.6, 0), bevel=.6); lathe('HeadPin', [(10, 2.5), (17.4, 2.5), (17.9, 0)], 'Polished', at=hd, axis=(0, 1, 0), n=28)
+    octbarrel(34, 122, 10.9, 9.7); lathe('Muzzle', [(111, 9), (111, 11.3), (114, 11.3), (115, 12), (121, 12), (122.4, 11), (122.4, 6.4), (111, 6.4)], 'Brass', n=80, cap=False, smooth=30)
+    for y in (1, -1): tube(f'Vent{y}', smoothline([(52, y * 7, 5), (52, y * 13, 9), (49, y * 15.5, 15), (45, y * 16.5, 19)], 6), list(np.linspace(3.4, 4.6, 19)), 'Copper', n=24); lathe(f'VentLip{y}', [(-1.4, 4.2), (-1.2, 5.4), (.6, 5.6), (.8, 4.4), (.6, 3.4), (-1.4, 3.4)], 'Brass', at=(45, y * 16.5, 19), axis=(-4, y, 4), n=40, cap=False); lathe(f'VentHole{y}', [(.2, 3.6), (.2, 0)], 'Bore', at=(45, y * 16.5, 19), axis=(-4, y, 4), n=32, cap=False)
+    band('VentBand', 52, 10.6, 5, 1.6)
+    top = V((108, 0, 46)); lathe('MastFoot', [(-7, 0), (-7, 4.2), (7, 4.2), (7, 0)], 'Brass', at=(104, 0, 12), axis=(0, 1, 0), n=32, bevel=.6)
+    for y in (1, -1): tube(f'Mast{y}', [(104, y * 5, 12), (107.6, y * 1.6, 43)], [1.35, .9], 'Nickel', n=14)
+    for k, f in enumerate((.3, .52, .72)): bar(f'MastTie{k}', V((104, 5, 12)).lerp(V((107.6, 1.6, 43)), f), V((104, -5, 12)).lerp(V((107.6, -1.6, 43)), f), .7, 'Brass')
+    ring('Aim', 3.0, .55, 'Brass', (107.8, 0, 46), (1, 0, 0), 40); lathe('AimBead', [(-1.1, 0), (-.8, .8), (0, 1.1), (.8, .8), (1.1, 0)], 'Porcelain', at=(107.8, 0, 46), n=20); bar('AimPost', (107.8, 0, 43), (107.8, 0, 45.2), .4, 'Nickel')
+    plate('RearSight', [(-9, 0), (9, 0), (7, 2), (4.8, 6.4), (1.4, 6.4), (1.4, 3.4), (-1.4, 3.4), (-1.4, 6.4), (-4.8, 6.4), (-7, 2)], 4, 'Blackened', at=(-27, 0, 41.6), u=(0, 1, 0), bevel=.3)
+    gauge((-64, 6, 24), (-.9, .25, .38), .85); bar('GaugePipe', (-62, 5, 20), (-59, 3, 12), 2.6, 'Brass')
+    trigger(-48, -50); guard([(-28, -41), (-28, -56), (-34, -72), (-46, -80), (-58, -74), (-67, -56)], 'Iron'); grip('palm', strap='Iron')
+
+
+GUNS = dict(wheel=wheel, horn=horn, jaw=jaw, beam=beam, globe=globe, lung=lung, driver=driver)
 VIEWS = {'side': ((-.002, 1.0, -.030), (-.002, 0, -.030), 104), 'three': ((.34, .60, .16), (-.002, 0, -.028), 78), 'eye': ((-.34, .11, .15), (.01, 0, -.022), 58)}
 
 
