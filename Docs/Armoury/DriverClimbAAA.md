@@ -105,7 +105,7 @@ Building it found faults that the drawing had hidden:
 - **Ampoule.** 3 mm too long for its cap.
 - **Bore.** The barrel's lug stood in the lower half of the bore. That was in the gun itself and is fixed there.
 
-**Checked:** no part passes through another in the turn, shot, opening or ejecting, and no hidden part lies in solid metal. **Not checked:** spring forces, stresses, and whether it could be put together in any order.
+**Checked:** no part passes through another in the turn, shot, opening, ejecting or gauge movements, and no hidden part lies in solid metal. **Not modelled:** the gauge's tube, and the hollow inside the two short steam pipes at the hinge. **Not checked:** spring forces, stresses, and whether it could be put together in any order.
 
 Left: the added weight, a deeper skirt under the right piston rod, and a pale worn patch on the back of the frame whose edge is too hard.
 
