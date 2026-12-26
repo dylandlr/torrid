@@ -10,6 +10,7 @@ import surfaces, sevenpenny_bold as B
 from surfaces import ramp, noise, mix, edges, bump, g
 
 HUB = (-23.0, 0.0)
+FORM = ''
 WEEPS = [(80, 5, -13), (31, 8, -40), (31, 8, -15), (-64, 9, -4), (-79, 9, -5), (-82.5, 15, 9), (3, 8, 33)]      # joints that leak: x, y, z in mm
 PLATE = (-100, 128, -62, 36)                                                                                         # x0, x1, z0, z1 of the engraving, mm
 
@@ -26,13 +27,20 @@ def engraving(px=26):
         for k in range(-n, n + 1):
             r = long * (1 - .19 * abs(k)); a, b = (k - .5) * step, (k + .5) * step; gap = .06 * step; line([at(a + gap, long * .2), at(a + gap, r), at(b - gap, r), at(b - gap, long * .2)], .17)
         line([at(a, long * .16) for a in np.linspace(-spread, spread, 9)], .2); line([at(a, long * .11) for a in np.linspace(-spread, spread, 9)], .2)
+    if FORM == 'side':                                          # the revolver form (driver_form.py): a long panel on the barrel, a fan on the hinge lug
+        for e, w in ((3.5, .22), (2.95, .13)): line([(26, e), (100, e), (100, -e), (26, -e), (26, e)], w)
+        fan(33, 0, 0, 20, 19, 3, .55); fan(93, 0, 180, 20, 19, 3, .55); fan(-10.5, -30, 78, 36, 17, 3)
+    else: old_art(line, fan)
+    im = im.filter(ImageFilter.GaussianBlur(px * .03)); p = os.path.join(tempfile.gettempdir(), f'driver_engraving_{FORM}.png'); im.save(p); return bpy.data.images.load(p, check_existing=False)
+
+
+def old_art(line, fan):
     # barrel: one flat only, a frame of double lines with the same fan at each end
     for e, w in ((3.5, .22), (2.95, .13)): line([(50, e), (128, e - .2), (128, .2 - e), (50, -e), (50, e)], w)
     fan(57, 0, 0, 20, 19, 3, .55); fan(121, 0, 180, 20, 19, 3, .55)
     # frame, left side: a panel whose border follows the window and the bone, and the fan inside it
     arc_ = lambda c, r, a, b: [(c[0] + r * cos(radians(t)), c[1] + r * sin(radians(t))) for t in np.linspace(a, b, 40)]
     p = arc_(HUB, 42.4, 207, 236) + arc_((-64, -17), 35.0, 270, 218) + [(-84, -23)]; line(p + p[:2], .24); c = np.mean(p, 0); line([tuple(c + (np.array(q) - c) * .95) for q in p + p[:2]], .13); fan(-69.5, -47.6, 97, 38, 19.5, 3)
-    im = im.filter(ImageFilter.GaussianBlur(px * .03)); p = os.path.join(tempfile.gettempdir(), 'driver_engraving.png'); im.save(p); return bpy.data.images.load(p, check_existing=False)
 
 
 def node(nt, kind, op=None, **inputs):
@@ -143,4 +151,4 @@ def finishes():
     new('Nickel', m((.50, .485, .455), (.27, .255, .235), (.86, .85, .81), (.17, .40), .9), scratched, grime)
     new('BarrelSteel', m((.42, .41, .395), (.19, .183, .175), (.84, .83, .80), (.20, .44), 1.0), scratched, lambda nt, b: cut(nt, b, art), grime)
     def flat(col, rough): return lambda nt, b: (b.inputs['Base Color'].__setattr__('default_value', (*col, 1)), b.inputs['Roughness'].__setattr__('default_value', rough))
-    new('Well', flat((.012, .014, .013), .6)); new('Water', flat((.050, .085, .072), .05))
+    new('Well', flat((.012, .014, .013), .6)); new('Red', flat((.20, .016, .010), .38)); new('Water', flat((.050, .085, .072), .05))

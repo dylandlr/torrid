@@ -55,3 +55,12 @@ At rest two loaded spokes point roughly back at the shooter, 26° above and belo
 - Not checked: Oakum's real hand on the grip, the game's lighting, the light and heavy trigger in play. The film shows no hands.
 
 `driver_film.py` renders the cycle: two shots at real speed, one 40 times slower, then three charges loaded.
+
+## Two forms inside a Webley's outline
+
+dyl, 26 December, on the rebuilt gun beside the Webley: "doesnt look enough like the revolver." `Tools/armoury/driver_form.py` therefore starts from the drawing's own outline (barrel on top, window, hinge, hammer, guard, grip) and fits the wheel into it:
+
+- `side`: a fluted seven-shot cylinder sits in the Webley's window. The seven-spoked wheel, its rod and its piston sit on the left of the frame and turn that cylinder.
+- `under`: the wheel stands in the window below the barrel, with its chambers along the rim. The frame has to be deeper to hold it.
+
+Both are shape studies. Their moving parts, collision checks and steam numbers are not done; those above belong to the earlier shape.
