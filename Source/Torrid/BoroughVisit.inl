@@ -224,7 +224,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
             for(auto& Pair:R.Blocks)
             {
                 auto& A=Pair.Value.Storm;
-                if(A && A->Flock[1].Part[0]==Insect && A->Elapsed>1.19 && A->Elapsed<8.16)
+                if(A && A->Flock[1].Body==Insect && A->Elapsed>1.19 && A->Elapsed<8.16)
                     R.FlockView(Insect,A->Elapsed*.1);
             }
         }
@@ -391,6 +391,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     R.ParkedCoach();
     R.TickCopper(Dt);
     R.TickBells(Dt);
+    if((Press(EKeys::V)||Press(EKeys::Gamepad_Special_Left)) && !R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab && R.Floor<0 && R.InspectKind<0 && StartGuns())return true;
     R.FocusStock();
     R.ReviewDockets(Dt);
     if(!R.MapOpen && !R.HoldLift && !R.Deliberate && !R.Cab)
@@ -552,6 +553,15 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         }
     }
 #endif
+    BoroughWalk(PC,Dt);
+    return true;
+}
+// Looking and walking out of doors or in a room. The gun test uses it too.
+void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
+{
+    using namespace VeyMetro;
+    auto& R=*Region;
+    auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.:0.;};
     double MX=0,MY=0;
     if(PC->PlayerInput){MX=PC->PlayerInput->GetRawKeyValue(EKeys::MouseX);MY=PC->PlayerInput->GetRawKeyValue(EKeys::MouseY);}
     float SX=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX),SY=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY);
@@ -629,7 +639,6 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
     const bool Fell=OldSteps?FMath::FloorToInt(R.Paces)!=Before:ViewHands::Player().Footfall();
     if(Fell&&!RiggerSteps)Sound->Cue(TEXT("Step"));       // seen from outside, his own boots give the sound
     if(R.Floor<0)R.Ground=FMath::FInterpTo(R.Ground,Height(R.Here)+(R.OnWalk(R.Here)?.14:0.),double(Dt),13.);
-    return true;
 }
 
 void ATideHUD::BoroughHUD()
@@ -842,6 +851,16 @@ void ATideHUD::BoroughHUD()
             P->bPad?TEXT("Left stick   Drive      A   Brake      D-pad up   Park"):TEXT("WASD   Drive      Space   Brake      F   Park")),H-58,20,Chalk);
         return;
     }
+    // Nothing in the middle of a quiet street. A ring comes up where something can be used, and the blade has its own mark.
+    // Not in the test cameras; 4 is the third-person view, which aims like the first.
+    if(!bReading && (P->RiggerView==0 || P->RiggerView==4))
+    {
+        VeySight::FInput Aim;
+        Aim.Calm=!ViewHands::Player().Blade;
+        Aim.Held=Aim.Calm?VeySight::EHeld::None:VeySight::EHeld::Blade;
+        Aim.Use=Prompt.Len()>0 || P->StoppedWinder()>=0 || R.NearCopper() || R.NearBell() || R.NearPitch() || R.InReach()>=0;
+        VeySight::Show(Canvas,PlayerOwner,Unit,Mid,H*.5f,Aim);
+    }
 #if !UE_BUILD_SHIPPING
     if(AshVisit() && R.Floor<0)
     {
@@ -880,6 +899,7 @@ void ATideHUD::BoroughHUD()
         if(R.Guide>=0 || K>=0)Hint(P->bPad?TEXT("D-pad right    Inspect works"):TEXT("R    Inspect works"),Chalk);
         if((R.Floor<0 || R.Under()) && !R.AtWell())Hint(P->bPad?TEXT("D-pad down    Locate automata"):TEXT("K    Locate automata"),Chalk);
         if(R.NearestCicada())Hint(P->bPad?TEXT("RS    Cicada loupe"):TEXT("T    Cicada loupe"),Gold);
+        if(R.NearestCicada())Hint(P->bPad?TEXT("View    Try the guns"):TEXT("V    Try the guns"),Gold);
     }
     if(P->NotifyTime>0 && P->Notification==TEXT("Call a steam cab from the road"))
         Ribbon(P->Notification,148,21,Gold);
