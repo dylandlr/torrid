@@ -95,6 +95,17 @@ There are no points for being unusual. A gate the judge finds failed caps the sc
 - **Then climb the shape.** Give the model named shape values, change one part four ways a round, shuffle, and let two fresh judges score each against the real gun's drawing (`Tools/armoury/driver_climb.py`). Feed the winner's faults into the next round, check collisions on every leader, and look at enlarged joints before judging: a small step or tooth sinks a good idea. Stop when the judges ask for what already lost. End with a blind start-against-winner duel, and say what the winner gave up.
 - Repeat the strip, the collision test and the sight line.
 
+### The care pass
+
+Before a chosen gun is shown as finished, study its surfaces (`Docs/Armoury/DriverCare.md` is the worked example, `Tools/armoury/driver_care.py` the code).
+
+1. Look at every surface large and list the faults in order of harm.
+2. Give each metal one job, and let one dark metal lead.
+3. Take the ornament from what the gun does, not from a pattern book. Draw it from the model's own edges and let most of the metal stay plain.
+4. Every colour, stain and scratch needs a cause: heat, water, hand, holster, soot. No even wear.
+5. Add at most three marks of the owner.
+6. Compare beside today's gun under the same lamps, judge blind, fix the judge's faults, and check collisions again.
+
 ## 7. Show dyl, then finish
 Show at most three that passed: the strip, the rule, the choice and the price, with one line on what was thrown out and why. Say what was not checked. Only after dyl's choice come the finish, fal pictures (dyl's own typed yes for the money) and the steps in `Docs/Armoury/README.md`.
 
