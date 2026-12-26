@@ -12,6 +12,10 @@
 #include "AudioDevice.h"
 #include "ISubmixBufferListener.h"
 #include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "SteamShot.h"
+#include "BakerVoice.h"
 #include "Tide.generated.h"
 
 class UCameraComponent;
@@ -123,6 +127,15 @@ struct FBellMoth
     float Health=0,Max=0,Wind=0,Flash=0;
     int Mode=0;
 };
+// One of the street's cicadas while the guns are tested on them. World centimetres.
+struct FBellMark
+{
+    FVector At=FVector::ZeroVector,Was=FVector::ZeroVector,Go=FVector::ZeroVector; // now, a step ago, cm/s
+    FVector Push=FVector::ZeroVector,Spin=FVector::ZeroVector;                    // what the last shot gave it, cm/s and radians/s
+    double Radius=0;
+    float Health=0;
+    bool Up=false,Fell=false,Rests=false; // Rests: on the roost, life size
+};
 struct FBellRun
 {
     FVector Home=FVector::ZeroVector,Impact=FVector::ZeroVector;
@@ -131,12 +144,26 @@ struct FBellRun
     bool Active=false,Practice=false,Paused=false;
     int Wave=0,Weapon=0,Kills=0,Result=0,Flasks=2,Drops=2,Item=0,Focus=-1;
     float Life=100,Flux=100,Time=0,Next=.55f,Lock=0,Shot=0,Hit=0,Cast=0,Freeze=0,Dodge=0,Drink=0,Damage=0,Swap=0,Move=0;
-    int Power=0,Pattern=0,Workshop=0;
+    int Power=0,Pattern=0,Workshop=0; int Clip=6,Drum=20;float Load=0; // ampoules left in the Black Lacquer, capsules left in the Capstan, seconds of reload to go
     float Music=0,WaveTime=0,Shard=0;
     FVector Burst=FVector::ZeroVector;
     float LastDt=0;
     FString Hint;
     float HintTime=0;
+    SteamShot::FShot Shots[12];     // in the air, metres in the same frame as Position
+    SteamShot::FStrike Strikes[8];  // the last eight hits, Strikes[(Struck-1)%8] the newest
+    int Serial=0,Struck=0;
+    BakerVoice::FVoice Baker;       // when the player speaks
+    int Held=0;                     // the piece being put away while Swap runs
+    double Walked=0;                // m, for the stride
+    int Streak=0;                   // shots since the trigger last rested
+    float Asked=0;                  // s left to honour a reload asked for while the gun was still busy
+    // The gun test in the city streets. No flights of moths, no life to lose: only slots 0 and 4 and the cicadas.
+    bool Street=false,FromTitle=false,Came=false;
+    FVector2D Corner=FVector2D::ZeroVector,Origin=FVector2D::ZeroVector; // where to go back to, and the street's origin, in metres
+    FRotator Outlook=FRotator::ZeroRotator;
+    int Sortie=-1,Site=0;
+    FBellMark Cicadas[12];
 };
 
 UCLASS()
@@ -173,13 +200,24 @@ public:
     UPROPERTY() TObjectPtr<UPointLightComponent> FlashLight;
     int32 WorkshopTrial() const {return Upstairs() && !OnBridge() && Uppers[FloorIndex].Home/3==2?Uppers[FloorIndex].Home-5:0;}
     void StartBell(bool Practice);
+    // StreetGuns.inl. False when the streets are not installed.
+    bool StartGuns();
+    void StopGuns();
+    double StreetGuns(float Dt,const FRotator* Aim=nullptr);
+    bool ShowFallen(int Look_); // development builds only
+    bool StrideGuns(int Step,FRotator& Sight); // development builds only
+    void BoroughWalk(APlayerController* PC,float Dt);
     void LeaveBell();
     void BellSound(const TCHAR* Key, const FVector* Impact = nullptr);
+    // Whether the game may be heard. The automated tests are silent, unless -GunTape writes down the sound of a gun film.
+    bool Heard() const {static const bool Taped=FParse::Param(FCommandLine::Get(),TEXT("GunTape"));return !bTest || Taped;}
     void BellStep(float Dt,int Command,bool Strike);
     void BellControl(float Dt,APlayerController* PC);
     void BellRender(const FVector& At,const FRotator& Angle);
     void BellDemo(int Step);
     void BellTest();
+    // SteamShot.cpp. The first scenery between two points, in cm.
+    bool ShotWall(const FVector& From,const FVector& To,FVector& At,FVector& Face);
     void PoseFigures(float Dt);
     void InitVault();
     void UpdateVault(float Dt);
