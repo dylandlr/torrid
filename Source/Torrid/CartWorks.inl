@@ -161,8 +161,8 @@
         if(!DrawnOpen)return;
         DrawnOpen=false;
         auto Num=[](double D){return D>=1.e8?FString(TEXT("none")):FString::Printf(TEXT("%.3f"),D);};
-        UE_LOG(LogTemp,Display,TEXT("CART drawn cart=%s her=%s overlaps=%d residents cart=%s her=%s overlaps=%d behind=%.3f work %.0f J hardest %.0f N"),
-            *Num(DrawnCart),*Num(DrawnHer),DrawnTouch,*Num(DrawnCartOther),*Num(DrawnHerOther),DrawnBrush,DrawnBehind,Thaw.HerWork,Thaw.HardestPull);
+        UE_LOG(LogTemp,Display,TEXT("CART drawn cart=%s her=%s overlaps=%d residents cart=%s her=%s overlaps=%d behind=%.3f work %.0f J hardest %.0f N spring lifted %.0f J held %.0f J has %.0f J"),
+            *Num(DrawnCart),*Num(DrawnHer),DrawnTouch,*Num(DrawnCartOther),*Num(DrawnHerOther),DrawnBrush,DrawnBehind,Thaw.HerWork,Thaw.HardestPull,Thaw.Lifted,Thaw.Lowered,Thaw.Wound);
         DrawnCart=DrawnHer=DrawnCartOther=DrawnHerOther=1.e9;DrawnBehind=0.;DrawnTouch=DrawnBrush=0;
     }
     void DrawnMeasure()

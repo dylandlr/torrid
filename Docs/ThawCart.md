@@ -8,15 +8,39 @@ the street warms its upper plate, copper bars from the chest cool its lower one.
 They help her pull away and along the haul, take back part of what stopping would waste, and drive the empty cart to its parking place, which
 the game already did without a reason.
 
-| Per haul (23.7 m, four blocks) | Plain cart, flat | Thaw cart, flat | Thaw cart, over the street |
-|---|---|---|---|
-| Her work | 1,052 J | 334 J | 196 J |
-| Hardest pull | 368 N | 238 N | 369 N, at the kerb |
-| Ice melted by the engine | 0 | about 56 g in ten minutes | the same |
+| Per haul (23.7 m, four blocks) | Plain cart, flat | Thaw cart, flat | Thaw cart, over the street | The same without its spring |
+|---|---|---|---|---|
+| Her work | 1,052 J | 344 J | 137 J | 742 J, and she doesn't get up the kerb |
+| Hardest pull | 368 N | 301 N | 199 N | 450 N, all she has |
+| Ice melted by the engine | 0 | about 56 g in ten minutes | the same | |
 
 These are from the simulation (`python Tools/test_thaw_cart.py --report`, `python Tools/test_haul.py --report`). The street costs her less
-than the flat because it goes down on her way. The rolling resistances (.022 with rubber tyres, .028 without) and the masses are assumed, not
-measured. The engine's 1.35 W follow from West's rule at 4 bar.
+than the flat because it goes down on her way. The rolling resistances (.022 with rubber tyres, .028 without), the tyres' grip (.55, damp
+setts) and the masses are assumed, not measured. The engine's 1.35 W follow from West's rule at 4 bar.
+
+**Up and down.** The mechanism helps her over heights with the parts it has, and each does its part by itself:
+
+- *Up.* The axle hangs in shackles. A kerb that pushes a wheel back throws in that wheel's climbing dog, and the spring turns the wheel up
+  over the edge with nine tenths of what the kerb asks. What one tyre can't grip goes to the other.
+- *Down.* A drop pulls the axle forward and puts the band brake on. It lets the wheel down on the spring and winds it: of about 110 J at the
+  kerb, a little over half is kept.
+- *Her own step.* The bar tells it what comes. Lifted, because she has stepped up, it lets the spring push her on, up to 70 N; lowered, it
+  holds the cart behind her.
+- *Stopped on an edge*, the pawl keeps the wheels from running back.
+
+It shows: the drum on the axle runs ahead of the wheels while the spring lets go and back while it is wound (ten turns for all of it), the brake
+lever moves, the gauge falls and rises.
+
+What it can't do (`Tools/thaw_cart/climb.cpp`, checked by `Tools/test_haul.py`), full spring, four blocks:
+
+| | Without the spring | With it |
+|---|---|---|
+| A step met askew, one wheel first (12.7 degrees, as on her route) | up to 10 cm | 24 cm tried and climbed; from 20 cm on she pulls with nearly all she has |
+| A step met straight on, both wheels at once | 5 cm | 14 cm, with all she has; not 17 cm |
+| Stairs of 17 cm, met askew | none | three or four, then the spring is empty; no flight of stairs |
+| Slopes | | about half a metre of height on a full spring; then the engine needs about ten minutes to wind it again |
+
+What turns the wheels also lifts the bar: for a moment she leans up to 21 kg on it. That, not the spring, is the limit at a high step.
 
 **The street.** Her haul goes down a kerb of 14 cm, over two copper mains of 5 cm and up another kerb, 12.7 degrees askew. The game takes the
 floor at one point, so she and the cart used to jump there. Now:
@@ -24,8 +48,7 @@ floor at one point, so she and the cart used to jump there. Now:
 - `CartWorks.inl` reads every drawn triangle of the near blocks (the block's mesh and its pieces, not the hidden occluder) on her way into a
   grid of heights, a share each frame, once; again only when a block there has been drawn anew. `CART street read` logs its time.
 - Each wheel rolls on that grid (`ThawCart.h`): it meets an edge with its rim, one wheel after the other. The cart tilts, swings and bounces,
-  is held back by a kerb, and runs on behind her after one. It may be up to .36 m behind its place in the schedule, .56 m if she was
-  stopped with the wheels right before a kerb; she shares part of that.
+  is held back by a kerb, and runs on behind her after one. It may be up to .38 m behind its place in the schedule; she shares part of that.
 - She answers to it (`HaulBody.h`, run by `StoryAnim.cpp` on top of her clips): her hands stay where the bar is, she leans into the
   pull, shortens her steps when the cart slows her, chooses where to step at a kerb, lets herself down on the other knee, and a foot that stands
   stays where it is.

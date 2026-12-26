@@ -97,7 +97,7 @@ int main(int Count,char** Is)
     double X=-27.-Bar,Held=0.,Phase=0.,Step=1.,Fade=1.,From=1.,Since=1.;bool Walked=true;
     Place.X=X;Place.Y=Lane;Place.Floor=Ground.At(X,Lane);
     Cart.Put(&Ground,Place,Pace);
-    std::puts("t,x,mara,cart,speed,pull,slip,footL,footR,groundL,groundR,pelvis,barL,barR,phase,wayL,wayR,mirror,tilt");
+    std::puts("t,x,mara,cart,speed,pull,slip,footL,footR,groundL,groundR,pelvis,barL,barR,phase,wayL,wayR,mirror,tilt,drive,barpush,lever,wound,lifted,lowered");
     const int Haul=int(((-3.3-Bar-X)/Pace+Hold)*Fps);
     for(int I=1;I<=Haul;++I)
     {
@@ -147,9 +147,9 @@ int main(int Count,char** Is)
             Cart.Carry(P,Q);
             Off[S]=(H-V3{Q[0]*100.,(Q[1]-FThawCart::HerY)*100.,Q[2]*100.+Up}).Size();
         }
-        std::printf("%.4f,%.4f,%.5f,%.5f,%.4f,%.2f,%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%.3f,%.3f,%.6f,%.5f\n",I*Dt,Street.X,Cart.Mara,Cart.Cart,Cart.HerSpeed,Cart.Pull,Body.Slip,
+        std::printf("%.4f,%.4f,%.5f,%.5f,%.4f,%.2f,%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%.3f,%.3f,%.6f,%.5f,%.2f,%.2f,%.3f,%.2f,%.2f,%.2f\n",I*Dt,Street.X,Cart.Mara,Cart.Cart,Cart.HerSpeed,Cart.Pull,Body.Slip,
             Now[B::FootL].P.Z+Floor,Now[B::FootR].P.Z+Floor,Under(Now[B::FootL].P),Under(Now[B::FootR].P),Now[B::Pelvis].P.Z+Floor,Off[0],Off[1],Phase,
-            Street.X*100.-Now[B::FootL].P.Y,Street.X*100.-Now[B::FootR].P.Y,Apart,Cart.Pitch);
+            Street.X*100.-Now[B::FootL].P.Y,Street.X*100.-Now[B::FootR].P.Y,Apart,Cart.Pitch,Cart.Drives[0]+Cart.Drives[1],Cart.BarPush,Cart.Lever,Cart.Wound,Cart.Lifted,Cart.Lowered);
         if(!Out || !Whole)continue;
         const double Head[4]={Street.X,Street.Floor,Place.X,Place.Floor};
         std::fwrite(Head,8,4,Out);

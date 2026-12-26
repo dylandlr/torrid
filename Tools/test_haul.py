@@ -16,10 +16,25 @@ def street():
     return np.load(T / 'haul_street.npz')['tri'].astype('<f8')
 
 
-def build(folder):
-    exe = Path(folder) / 'haul.exe'; tri = Path(folder) / 'street.bin'; street().tofile(tri)
-    subprocess.run([shutil.which('g++') or 'clang++', '-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', '-Wno-misleading-indentation', '-I', str(R / 'Source/Torrid'), str(T / 'haul.cpp'), '-o', str(exe)], check=True)
+def build(folder, name='haul', still=False):
+    """still: the same cart with its spring, dogs and pawl taken out"""
+    here = Path(folder); exe = here / (name + ('0' if still else '') + '.exe'); tri = here / 'street.bin'; code = R / 'Source/Torrid'
+    if not tri.exists():
+        street().tofile(tri)
+    if still:
+        code = here / 'still'; code.mkdir(exist_ok=True)
+        for f in 'ThawCart.h', 'HaulBody.h', 'HaulGround.h':
+            t = (R / 'Source/Torrid' / f).read_text(encoding='utf-8')
+            for a, b in (('HelpMost=500.', 'HelpMost=0.'), ('Dog=700.', 'Dog=0.'), ('NudgeMost=70.', 'NudgeMost=0.'), ('-Speed*4000.', '-Speed*0.')):
+                assert f != 'ThawCart.h' or t.count(a) == 1, a
+                t = t.replace(a, b)
+            (code / f).write_text(t, encoding='utf-8')
+    subprocess.run([shutil.which('g++') or 'clang++', '-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', '-Wno-misleading-indentation', '-I', str(code), str(T / (name + '.cpp')), '-o', str(exe)], check=True)
     return exe, tri
+
+
+def climb(exe, kind, rise, skew=12.7, count=1, wound=1.):
+    return json.loads(subprocess.run([str(exe), kind, *map(str, (rise, skew, count, wound))], capture_output=True, text=True, check=True).stdout)
 
 
 def run(exe, tri, fps, stop):
@@ -82,8 +97,55 @@ class Haul(unittest.TestCase):
         for a in self.each():
             self.assertLess(a['mirror'].max(), .01)
 
+    def test_the_spring_lifts_and_lowers_the_cart_at_the_kerbs(self):
+        for a in self.each():
+            self.assertGreater(a['lifted'][-1], 120.); self.assertGreater(a['lowered'][-1], 60.)
+            self.assertGreater(a['wound'].min(), 300., 'J left in the spring')
+            self.assertGreater(a['lever'].max(), .8); self.assertLess(a['lever'].min(), -.6)
+            if a['stop'] is None:
+                self.assertLess(a['hard'], 230.)
+            # What the dogs gave came out of the spring; the engine and the brake put in what they put in.
+            spent = np.maximum(0, -np.diff(a['wound'])).sum(); self.assertLess(a['lifted'][-1] / .8, spent + 5.)
+            self.assertGreater(a['barpush'].min(), -300., 'N she has to hold the bar down with')
+
+
+class Climb(unittest.TestCase):
+    """What it can and can't get up: Docs/ThawCart.md names these limits"""
+    @classmethod
+    def setUpClass(cls):
+        cls.d = tempfile.TemporaryDirectory(); cls.exe, cls.still = (build(cls.d.name, 'climb', s)[0] for s in (False, True))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.d.cleanup()
+
+    def test_a_kerb_she_could_not_get_up_without_it(self):
+        self.assertFalse(climb(self.still, 'step', .14)['there']); a = climb(self.exe, 'step', .14)
+        self.assertTrue(a['there']); self.assertLess(a['hard'], 300.)
+
+    def test_a_high_step_askew_but_not_straight_on(self):
+        self.assertTrue(climb(self.exe, 'step', .20)['there']); self.assertTrue(climb(self.exe, 'step', .14, 0)['there'])
+        self.assertFalse(climb(self.exe, 'step', .17, 0)['there'])
+
+    def test_a_few_stairs_but_no_flight(self):
+        self.assertTrue(climb(self.exe, 'step', .17, count=3)['there']); self.assertFalse(climb(self.exe, 'step', .17, count=8)['there'])
+
+    def test_down_a_step_it_holds_back_and_winds(self):
+        a, b = climb(self.exe, 'step', -.14, wound=.3), climb(self.still, 'step', -.14, wound=.3)
+        self.assertGreater(a['lowered'], 60.); self.assertGreater(a['wound'], a['least']); self.assertLess(a['work'], .6 * b['work'])
+
+    def test_a_slope_costs_her_less_while_the_spring_lasts(self):
+        a, b = climb(self.exe, 'slope', .06, 0), climb(self.still, 'slope', .06, 0)
+        self.assertLess(a['work'], .65 * b['work'])
+
 
 def report():
+    with tempfile.TemporaryDirectory() as d:
+        for still in True, False:
+            exe = build(d, 'climb', still)[0]; print('without the mechanism' if still else 'with it')
+            for q in [('step', h, s) for s in (0, 12.7) for h in (.05, .10, .14, .17, .20, .24)] + [('step', -.14, 12.7, 1, .3)] + [('step', .17, 12.7, n) for n in (2, 3, 4, 6, 8)] + [('slope', g, 0) for g in (.03, .06, .10, -.06)]:
+                print(' ', q, climb(exe, *q))
+        a = run(*build(d, still=True), 60, None); print('the haul without it: work %.0f J, hardest %.0f N, slowest %.2f m/s, cart %.2f m behind' % (a['work'], a['hard'], a['speed'].min(), -a['cart'].min()))
     with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(4) as pool:
         exe, tri = build(d)
         for a in pool.map(lambda q: run(exe, tri, *q), [(f, s) for s in STOPS for f in RATES]):

@@ -121,7 +121,13 @@
                     return;
                 }
                 if(PorterStage==0 && PorterPose.X<-8.8){StoryBeside(1.);StoryKeep(TEXT("step_up"));return;}
-                if(PorterStage==0 && PorterPose.X<-6.8){Kerb(TEXT("kerb_up"));return;}
+                if(PorterStage==0 && PorterPose.X<-6.8)
+                {
+                    // From behind, low: the drum on the axle lets go as it turns the wheels up the kerb.
+                    StoryView(StoryPoint(CartAt+V(-1.75,Near*1.05),.62),StoryPoint(CartAt+V(0.,0.),.43),45.f);
+                    StoryKeep(TEXT("kerb_up"));
+                    return;
+                }
                 if(PorterStage==0){StoryView(StoryPoint(CartAt+V(-2.3,Near*1.3),1.45),StoryPoint(CartAt+V(.2,0.),.7),55.f);StoryKeep(TEXT("tail"));return;}
                 if(StoryTurnAt<=0.)StoryTurnAt=StoryClock;
                 if(StoryClock-StoryTurnAt>9.){End(nullptr);return;}

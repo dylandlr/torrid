@@ -15,6 +15,12 @@
  * The street: each wheel rides on the ground it is over (HaulGround.h). A kerb pushes back on the wheel that meets it, along the
  * line from the edge to the hub; the axle tips, the bed follows on its springs, the porter's arms give and she is slowed.
  *
+ * Up and down: the axle hangs in shackles. A kerb that pushes a wheel back throws that wheel's climbing dog in, and the spring
+ * turns the wheel up over the edge; what this wheel can't grip goes to the other. A drop pulls the axle forward, and the band
+ * brake lets the wheel down on the spring, which winds it. The bar says what comes next: lifted, because she has stepped up, it
+ * lets the spring push her on; lowered, it holds the cart behind her. The ratchet keeps a stopped wheel from running back.
+ * The limits are the tyres' grip, what she can hold the bar down with, and the spring.
+ *
  * Frame: metres, X across, Y towards the tailboard (she pulls towards -Y), Z up. Where the cart goes and how fast is the
  * schedule's business (Porter.inl), and nothing here changes that. Behind is how far the cart and she really are from their
  * places in it: a kerb costs them up to a third of a metre, which they make up on the flat.
@@ -25,6 +31,11 @@ struct FThawCart
     static constexpr double G=9.81, Radius=.42, Roll=.022, OldRoll=.028;
     static constexpr double Empty=64., Block=20.9;              // kg; a block is .338 x .26 x .26 m of ice
     static constexpr double Store=900., HelpMost=500., HelpShare=.6, Out=.8, Back=.55;    // J, N, and shares
+    static constexpr double Bite=.55;                           // assumed: rubber on damp setts
+    static constexpr double Lifts=.9,Lowers=.85,Dog=700.;       // the share of a kerb the spring takes, up and down; the most a wheel, N
+    static constexpr double Nudge=1100.,NudgeMost=70.;          // N a metre the bar is off its height over the axle, and the most
+    static constexpr double Holds=130.;                         // N she can hold the bar down with against the drive
+    static constexpr double DrumTurns=10.;                      // of the drum on the axle, for the whole spring
     static constexpr double Melt=334000.;                       // J a kilogram
     static constexpr double Warm=308., Cold=273.;               // K: the street, the ice
     // The engine: West's rule, W = .25 p V f (Th-Tc)/(Th+Tc), at 4 bar, .14 l swept, 1.6 turns a second; and 40% of
@@ -43,6 +54,9 @@ struct FThawCart
     double Pitch=0,Heave=0,Lean=0, Vp=0,Vh=0,Vl=0;              // the sprung bed: rad, m, rad
     double Speed=0, Accel=0, Pull=0, Help=0, Way=0;             // m/s, m/s2, N at the bar, N from the spring, m rolled
     double HerWork=0, HardestPull=0;                            // J, N
+    double Lifted=0, Lowered=0;                                 // J the climbing dogs gave at edges and slopes, and took
+    double Drives[2]={0,0};                                     // N at each wheel from the spring; minus: held back
+    double Lever=0, BarPush=0;                                  // the brake lever, -1 (on) to 1 (dogs in); N she holds the bar up with now
 
     // The axle and the wheels under the bed. Heights are above the level the schedule puts the cart on.
     static constexpr double Track=.405,AxleY=.03,BarY=-1.5,BarZ=.98,HerY=-1.25;   // half the track; the axle, the bar, her place
@@ -72,7 +86,7 @@ struct FThawCart
     void Put(const FHaulGround* Ground,const FPlace& At,double Rolling=0.)
     {
         Street=Ground && Ground->Ready()?Ground:nullptr;Now=At;
-        Cart=Mara=Heave=Pitch=Lean=Vh=Vp=Vl=Va=Vt=Yaw=Vy=Lift=Felt=0.;Speed=HerSpeed=Rolling;
+        Cart=Mara=Heave=Pitch=Lean=Vh=Vp=Vl=Va=Vt=Yaw=Vy=Lift=Felt=Shoved[0]=Shoved[1]=Lever=0.;Speed=HerSpeed=Rolling;
         double L,R,S;Wheels(0.,L,S);Wheels(1.,R,S);
         Axle=(L+R)*.5;Tip=(L-R)/(2.*Track);
         HerFloor=Ground_(HerY,0.);
@@ -140,7 +154,8 @@ struct FThawCart
         {
         case 0:M.At[1]=AxleY;M.At[2]=Radius;M.B=Tip;M.C=Yaw;M.Shift[1]=-Cart;M.Shift[2]=Axle-(Street?Now.Floor:0.);break;
         case 1:M.At[2]=.42;M.A=Pitch;M.B=Lean;M.Shift[2]=Heave;break;
-        case 2:case 5:M.A=Wheel;break;                                   // rolling towards -Y takes the top of the wheel there
+        case 5:M.A=Wheel+(.8-Wound/Store)*DrumTurns*6.283185307179586;break;    // it runs ahead of the axle as the spring lets go
+        case 2:M.A=Wheel;break;                                          // rolling towards -Y takes the top of the wheel there
         case 3:case 4:M.A=Turned[I==4];break;
         case 6:M.A=Engine*12./26.*14./30.;break;
         case 7:M.A=Engine;break;
@@ -151,6 +166,7 @@ struct FThawCart
         case 12:M.A=Engine*12./26.;break;
         case 13:M.B=(Wound/Store-.5)*4.71238898038469;break;              // the gauge sweeps 270 degrees
         case 14:M.A=.610865238198015*Props;break;                         // 35 degrees
+        case 15:M.A=.22*Lever;break;
         case 16:case 17:case 18:M.A=Hang[I-16].A;M.B=Hang[I-16].B;break;
         case 19:case 20:case 21:case 22:M.Shift[1]=Ice[I-19].Y-N.Y;if(!Ice[I-19].Here)M.Size=.001;break;
         default:break;
@@ -166,6 +182,7 @@ private:
     static double Part(double X){return X-std::floor(X);}
     const FHaulGround* Street=nullptr;
     FPlace Now;
+    double Shoved[2]={0,0};                                       // N a kerb or a slope pushes each wheel back with, as its shackle has it
     double Felt=0;                                              // the pull on the bar as the spring's governor feels it, N
     // The ground at a point of the cart (Y as in its frame, X across), Ahead metres further on.
     double Ground_(double Y,double X,double Ahead=0.)const
@@ -196,12 +213,17 @@ private:
         for(int I=0;I<2;++I)Wheels(I,Up[I],Rise[I]);
         // Each tyre: a stiff spring that pushes and never pulls. Its push stands across the slope it is on, so part of it holds
         // the cart back on the way up and drives it on the way down.
-        double Against=0.;
+        double Against=0.,Kerb[2],Grips[2];
         for(int I=0;I<2;++I)
         {
             const double X=I?-Track:Track,Z=Axle-X*Tip,V=Va-X*Vt;
             Load[I]=std::fmax(0.,M*G*.5+Tyre*(Up[I]-Z)+TyreDamp*(Rise[I]*Speed-V));
-            Against+=Load[I]*(Hold(Rise[I],1.3)+Roll*Rolls);
+            const double R=Hold(Rise[I],1.3),A=std::fabs(R);
+            Kerb[I]=Load[I]*R;
+            Against+=Kerb[I]+Load[I]*Roll*Rolls;
+            Shoved[I]+=(Kerb[I]-Shoved[I])*(1.-std::exp(-H/.03));
+            // Along the way, the most a tyre can turn itself up a slope with, or hold itself back on it.
+            Grips[I]=Load[I]*Bite*(1.+A*A)/(1.+A*Bite);
         }
         double Drive=0.;
         if(Alone)
@@ -225,14 +247,40 @@ private:
             // The governor gives in proportion to what she gives, and takes when the cart runs up on her.
             Felt+=(Pull-Felt)*(1.-std::exp(-H/.05));
             Drive=Felt>0.?std::fmin(HelpMost,Felt*HelpShare/(1.-HelpShare)):std::fmax(-HelpMost,Felt*Back/(1.-Back));
+            // The bar over the axle: the frame tips when she stands higher or lower than the wheels.
+            Drive+=Hold(-Nudge*(AxleY-BarY)*Pitch,NudgeMost)*std::fmin(1.,std::fabs(HerSpeed)/.5);
         }
-        Help=std::fmax(0.,Drive);
+        // Each wheel: its half of that, and its dog or its band; then what it can't grip goes to the other.
+        double AtEdge[2],Left=0.;
+        for(int I=0;I<2;++I)
+        {
+            const double P=Shoved[I],Free=P>50.?P-50.:P<-50.?P+50.:0.;
+            AtEdge[I]=Alone?0.:Hold(Free*(P>0.?Lifts:Lowers),Dog);
+            const double Want=Drive*.5+AtEdge[I];
+            Drives[I]=Hold(Want,Grips[I]);Left+=Want-Drives[I];
+        }
+        for(int I=0;I<2;++I){const double Was=Drives[I];Drives[I]=Hold(Was+Left,Grips[I]);Left-=Drives[I]-Was;}
+        // What turns the wheels turns the frame the other way and lifts the bar: no more than she can hold down.
+        double Ahead=.06*Empty,Torque=0.;
+        for(const auto& B:Ice)if(B.Here)Ahead+=Block*(AxleY+.03-B.Y);
+        const double Arm=AxleY-BarY,High=BarZ-Radius;
+        for(int I=0;I<2;++I)Torque+=Drives[I]*Radius/std::sqrt(1.+Hold(Rise[I],1.3)*Hold(Rise[I],1.3));
+        const double Most=std::fmax(0.,G*Ahead+High*Pull+Arm*Holds);
+        if(!Alone && Torque>Most)for(auto& D:Drives)D*=Most/Torque;
+        Drive=Drives[0]+Drives[1];
         if(Drive*Speed>0.)
         {
             const double Cost=std::fabs(Drive*Speed)*H/Out;
-            if(Cost>Wound){Drive*=Wound/Cost;Help=std::fmax(0.,Drive);Wound=0.;}else Wound-=Cost;
+            if(Cost>Wound){for(auto& D:Drives)D*=Wound/Cost;Drive*=Wound/Cost;Wound=0.;}else Wound-=Cost;
         }
         else Wound+=std::fabs(Drive*Speed)*H*Back;
+        Help=std::fmax(0.,Drive);
+        // The pawl on the drum: with her at the bar no wheel turns back, as far as its tyre grips. It costs the spring nothing.
+        if(!Alone && Speed<0.)for(int I=0;I<2;++I){const double Pawl=std::fmin(-Speed*4000.,std::fmax(0.,Grips[I]-Drives[I]));Drives[I]+=Pawl;Drive+=Pawl;}
+        for(int I=0;I<2;++I)(AtEdge[I]>0.?Lifted:Lowered)+=std::fabs(Hold(AtEdge[I],std::fabs(Drives[I]))*Speed)*H;
+        Lever+=(Hold((Drive>0.?1.:-1.)*std::fmax(0.,std::fabs(Drive)-60.)/300.,1.)-Lever)*(1.-std::exp(-H/.06));
+        Torque=0.;
+        for(int I=0;I<2;++I)Torque+=Drives[I]*Radius/std::sqrt(1.+Hold(Rise[I],1.3)*Hold(Rise[I],1.3));
         if(Pull>0.)HerWork+=Pull*std::fabs(HerSpeed)*H;
         HardestPull=std::fmax(HardestPull,Pull);
         const double Force=Pull+Drive-Against;
@@ -253,17 +301,16 @@ private:
         Vt+=TipAt*H;Tip+=Vt*H;Vl+=LeanAt*H;Lean+=Vl*H;
         // Fore and aft the bed turns about the axle and nothing but the bar holds it: the load a little ahead of the axle, her pull
         // above it, and the drive, which lifts the bar as it turns the wheels.
-        const double Arm=AxleY-BarY,High=BarZ-Radius;
-        double Ahead=.06*Empty;for(const auto& B:Ice)if(B.Here)Ahead+=Block*(AxleY+.03-B.Y);
-        const double Turns_=G*Ahead+High*Pull-Drive*Radius+M*G*.2*std::sin(Pitch)-.2*M*Accel;
+        const double Turns_=G*Ahead+High*Pull-Torque+M*G*.2*std::sin(Pitch)-.2*M*Accel;
         const double Bar_=Axle+Heave-Arm*Pitch,VBar=Va+Vh-Arm*Vp,Rolls_=(Load[0]>0. || Load[1]>0.?Axle:HerFloor)-HerFloor;
         const double Level=Alone?Ground_(-.6,0.,Cart)+(Axle-Ground_(-.6,0.,Cart))*(1.-Arm/.63):HerFloor+.6*Hold(Rolls_,.2);
         // Her arms: the weight she knows is there, and a spring to where she wants the bar. Parked, it stands on its legs.
         Lift+=(Turns_/Arm-Lift)*(1.-std::exp(-H/.1));
-        const double Holds=Alone?Lift+9000.*(Level-Bar_)-900.*VBar:Hold(Lift+2600.*(Level-Bar_)-380.*VBar,Strong);
-        Vp+=(Turns_-Arm*Holds)/(Bed*.2+9.)*H;Pitch+=Vp*H;
+        const double Hands=Alone?Lift+9000.*(Level-Bar_)-900.*VBar:Hold(Lift+2600.*(Level-Bar_)-380.*VBar,Strong);
+        BarPush=Hands;
+        Vp+=(Turns_-Arm*Hands)/(Bed*.2+9.)*H;Pitch+=Vp*H;
         // The kerb takes one wheel first and swings the cart round it, against her grip on the bar.
-        const double Swing=Track*(Load[0]*Hold(Rise[0],1.3)-Load[1]*Hold(Rise[1],1.3));
+        const double Swing=Track*(Kerb[0]-Drives[0]-Kerb[1]+Drives[1]);
         Vy+=(-Swing-2600.*Yaw-330.*Vy)/(Bed*.25+8.)*H;Yaw+=Vy*H;
         // Her own floor: the mean of what is under her two feet, and her body takes a moment to follow it.
         {
