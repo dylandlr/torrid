@@ -6,7 +6,7 @@ The stops come from Source/Torrid/SoundWalk.inl. Each line says what was expecte
 """
 import argparse,re,sys,wave
 import numpy as np
-from scipy.signal import butter,sosfiltfilt,hilbert,correlate
+from scipy.signal import butter,sosfiltfilt,hilbert,correlate,lfilter
 SPEED=343.
 FADES=[(0,1),(.25,.65),(.55,.32),(.85,.09),(1,0)]
 INNER,OUTER=3.,26. # ESpace::Bell
@@ -53,9 +53,16 @@ def measure(tape,rate,log):
         x=cut(s)[:rate//2];c=correlate(band(x[:,1],200,1500,rate),band(x[:,0],200,1500,rate),'full');m=len(x)-1;k=int(.0015*rate)
         return float(np.argmax(c[m-k:m+k+1])-k)/rate*1000 # above 0: the right ear hears it later
     l,r=ears(by['left'][0]),ears(by['right'][0])
-    if phones:R(.5<l<.8 and -.8<r<-.5,'headphones: the far ear hears it later','0.5 to 0.8 ms each side',f'{l:.2f} and {-r:.2f} ms')
-    for n in (25,50,75,100):
-        if phones and f'ear{n}' in by:print(f"    far ear quieter with setting {n/100:.2f}: {-side(cut(by[f'ear{n}'][0],.3)):.1f} dB")
+    if phones:R(.6<l<.95 and -.95<r<-.6,'headphones: the far ear hears it later','0.6 to 0.95 ms each side',f'{l:.2f} and {-r:.2f} ms')
+    # In between, a sound has to move across, not jump to one side, and left has to mirror right. (Speakers stand at 30 degrees: beyond that, all to one side is right.)
+    if phones and 'left30' in by:
+        turn={a:(ears(by[f'left{a}'][0]),-ears(by[f'right{a}'][0]),-side(cut(by[f'left{a}'][0],.35)),side(cut(by[f'right{a}'][0],.35))) for a in (30,60)}
+        turn[90]=(l,-r,-side(cut(by['left'][0])),side(cut(by['right'][0])))
+        for turned,(want,room) in {30:(.31,.09),60:(.60,.12)}.items():
+            x,y=turn[turned][:2];R(abs(x-want)<room and abs(y-want)<room,f'headphones, {turned} degrees: the far ear is later',f'{want:.2f} ms each side',f'{x:.2f} and {y:.2f} ms')
+        level=lambda k:' '.join(f'{turn[a][k]:.1f}' for a in (30,60,90))
+        R(all(abs(turn[a][2]-turn[a][3])<1.5 for a in turn),'headphones: left and right mirror each other','the same at 30, 60, 90',f'{level(2)} and {level(3)} dB')
+        R(all(2<turn[30][k]<turn[60][k]-1 and turn[60][k]<turn[90][k]-.5 and turn[90][k]<25 for k in (2,3)),'headphones: clearer the further round','rising, 2 to 25 dB',f'{level(2)} dB')
     total=lambda s:db(np.sqrt((cut(s)**2).mean(0).sum()))
     near=total(a)
     for name in ('near8','near12','farthest'):
@@ -106,9 +113,14 @@ def fake(broken=(),phones=False):
         i=int((t+.07)*rate);T[i:i+len(x)]+=x
     def pan(x,side):
         if phones:
-            # The far ear hears it up to .66 ms later and 5 dB quieter.
-            n=round(abs(side)*(.00066 if 'delay' not in broken else 0)*rate);far=np.concatenate([np.zeros(n),x])[:len(x)]*10**(-(5 if 'level' not in broken else 0)*abs(side)/20)
-            return np.stack([far,x] if side>0 else [x,far],1)
+            # The head again, written differently from EarModel.h: moved in the spectrum, and the treble taken from what the pole lets pass.
+            q=np.clip(side if 'jump' not in broken else np.sign(side)*min(1,9*abs(side)),-1,1);out=[]
+            for ear in (-1,1):
+                a=q*ear;late=.0875/SPEED*(1-a if a>=0 else 1+np.arcsin(-a)) if 'delay' not in broken else 0
+                n=2**int(np.ceil(np.log2(len(x)+4800)));y=np.fft.irfft(np.fft.rfft(x,n)*np.exp(-2j*np.pi*np.fft.rfftfreq(n,1/rate)*late),n)[:len(x)]
+                k=1-np.exp(-2*SPEED/.0875/rate);low=lfilter([k],[1,k-1],y);treble=1+.9*a if 'level' not in broken else 1
+                out.append((low+treble*(y-low))*(1+.25*ear*('lean' in broken))*.5)
+            return np.stack(out,1)
         a=(side+1)*np.pi/4;return np.stack([x*np.cos(a),x*np.sin(a)],1)
     def lp(x,f):return sosfiltfilt(butter(2,f,fs=rate,output='sos'),x) if f<20000 else x
     def stop(name,t0,t1,on,straight,way=None,gain=1.,cut=20000,side=0.,clear=1):
@@ -117,7 +129,8 @@ def fake(broken=(),phones=False):
         n=int((t1-t0-.1)*rate)
         if on:put(t0+.1,pan(lp(noise(n)*fade(way)*gain,cut if 'walls' not in broken or clear else 20000),side if 'corner' not in broken or clear else 0))
         else:put(t0+.1,pan(noise(n)*fade(straight),0))
-    stop('ahead',1,4,1,4);stop('left',4,7,1,4,side=-.95 if 'sides' not in broken else .95);stop('right',7,10,1,4,side=.95);stop('behind',10,13,1,4,cut=7000 if 'rear' not in broken else 20000)
+    stop('ahead',1,3,1,4);stop('left',3,5,1,4,side=-1 if 'sides' not in broken else 1);stop('right',5,7,1,4,side=1);stop('behind',7,9,1,4,cut=7000 if 'rear' not in broken else 20000)
+    for i,(n,v) in enumerate((('left30',-.5),('left60',-.866),('right30',.5),('right60',.866))):stop(n,9+i,10+i,1,4,side=v)
     for n,t,d in (('near8',13,8),('near12',15,12),('farthest',17,18)):stop(n,t,t+2,1,d) if 'distance' not in broken else (stop(n,t,t+2,1,d),put(t+.1,pan(noise(int(1.9*rate)),0)))
     t=np.arange(int(6.9*rate))/rate;log.append('TORRID SOUNDWALK stop walkaway from 19.100 to 26.000 on 1 clear 1 straight 4.00 way 4.00 gain 1.000 cutoff 20000 side 0.00 voice 1')
     put(19.1,pan(noise(len(t))*np.array([fade(4+1.5*v) for v in t[::480]]).repeat(480)[:len(t)],0))
@@ -140,8 +153,8 @@ if __name__=='__main__':
     p.add_argument('tape',nargs='?');p.add_argument('log',nargs='?');p.add_argument('--self-test',action='store_true');a=p.parse_args()
     if a.self_test:
         good=measure(*fake()).bad==0;print('--- on headphones');good&=measure(*fake(phones=True)).bad==0
-        for fault in 'sides rear distance walls corner pitch late echo level delay'.split():
-            print('--- with a fault:',fault);found=measure(*fake((fault,),fault in ('level','delay'))).bad>0;good&=found
+        for fault in 'sides rear distance walls corner pitch late echo level delay lean jump'.split():
+            print('--- with a fault:',fault);found=measure(*fake((fault,),fault in ('level','delay','lean','jump'))).bad>0;good&=found
             if not found:print('NOT FOUND:',fault)
         print('self-test',"passed" if good else 'FAILED');sys.exit(not good)
     with wave.open(a.tape) as w:rate=w.getframerate();x=np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,w.getnchannels())/32768.

@@ -13,11 +13,7 @@
 #include "Misc/Paths.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "Misc/App.h"
-#include "Curves/CurveFloat.h"
-#include "HAL/IConsoleManager.h"
-#include "IAudioExtensionPlugin.h"
 #include "Sound/SoundAttenuation.h"
-#include "UObject/UnrealType.h"
 #include "Sound/ReverbEffect.h"
 #if !UE_BUILD_SHIPPING
 #include "AudioDevice.h"
@@ -797,13 +793,7 @@ UAudioComponent* UTideAudio::Emit(USoundWaveProcedural* Wave, ESpace Space, cons
     }
     // The guns were mastered and approved with panning, so they keep it.
     if (NewSounds() && Space != ESpace::Gun)
-    {
-        const bool bPhones = Headphones();
-        Profile->Attenuation.SpatializationAlgorithm = bPhones ? SPATIALIZATION_HRTF : SPATIALIZATION_Default;
-        auto& Sets = Profile->Attenuation.PluginSettings.SpatializationPluginSettingsArray;
-        Sets.Reset();
-        if (UObject* Set = bPhones ? EarSet() : nullptr) Sets.Add(static_cast<USpatializationPluginSourceSettingsBase*>(Set));
-    }
+        Profile->Attenuation.SpatializationAlgorithm = Headphones() ? SPATIALIZATION_HRTF : SPATIALIZATION_Default; // EarPlugin.cpp
     Wave->AttenuationSettings = Profile;
 #if !UE_BUILD_SHIPPING
     if (Testing() && !bTestVoice) return nullptr;
