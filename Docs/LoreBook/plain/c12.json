@@ -33,7 +33,7 @@
     "aspect": "4:5",
     "id": "p12_croppers_brass"
    },
-   "caption": "He pays the two coppers himself each time."
+   "caption": "Number twenty-three. He pays the two coppers himself each time."
   },
   {
    "title": "The Other Wind",
@@ -143,7 +143,7 @@
    "pic": {
     "new": "From inside a black room, very close: a five-year-old child's hand and thin wrist, in the rolled cuff of a man's shirt, has just closed on a string pulled taut across the board. The string runs out through an open window to a small plain paper parcel, one tiny grey knitted mitten poking from a torn corner. Beyond it the brass owl that brought it is only a dark silhouette on the sill, rimmed by sunrise in one strong coral pink. The rest black.",
     "aspect": "1:1",
-    "id": "p12_birthdays_by"
+    "id": "p12_birthdays_by_b"
    },
    "caption": "She is five today. Her mother never told anyone."
   },
@@ -331,7 +331,7 @@
    "pic": {
     "new": "A long wooden ferry deck fitted with rows of narrow bunks at night, seen from above at a slant, bundled sleepers in white nightshirts, a thread of pale breath rising from each. On the bare boards of the aisle, away from every bunk, stands one brim-full tin cup, and beside it, over empty floor with nobody there, one more thin thread of breath rises. One strong heather violet. Edges black.",
     "aspect": "1:1",
-    "id": "p12_fortyfourth_breath"
+    "id": "p12_fortyfourth_breath_b"
    },
    "caption": "The cup is full every morning.",
    "facts": [
@@ -386,7 +386,7 @@
    "pic": {
     "new": "Seen from directly overhead in hard rain: the wet stern rail of a small ferry with the edge of a strong scarlet canopy along one side of the board, and beside it on black water one single white ring of a splash, still spreading, with nothing in it. No people visible at all. The scarlet is the only colour; the water is black and pitted by rain.",
     "aspect": "4:5",
-    "id": "p12_fell_or"
+    "id": "p12_fell_or_b"
    },
    "caption": "The rail came up to a six-year-old’s chin."
   },

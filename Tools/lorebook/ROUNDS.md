@@ -26,7 +26,8 @@ Push the .webp files and ledger.jsonl to `claude/lorebook-art`, adding to what i
 | Masks | masks.json | 18.40 | 10 at 1K: steampunk masquerade masks, ten different art treatments, asked for by the owner on 25 Dec | 10 of 10, running total $18.0830 |
 | Plain half | plain.json | 26.50 | 86 at 2K for the first half, "Vey, Told Plainly"; limit raised to $27 by the owner on 25 Dec | 86 of 86, running total $26.0078 |
 | Plain fix | plain.json (`p1_day_of_b`) | 26.50 | the Mercy's roll clerk is a woman; an edit of our own finished picture | 1 of 1, running total $26.0773 |
-| Plain, later chapters | plain2.json | 33.50 | the four chapters 9 to 12, 76 pictures; the owner raised the limit to $34 | to run |
+| Plain, later chapters | plain2.json | 33.50 | the four chapters 9 to 12, 76 pictures; the owner raised the limit to $34 | 76 of 76, running total $33.0975 |
+| Plain, later chapters, fix | plain3.json | 33.95 | eight repaints whose first try missed the brief (ids end in `_b`) | 8 of 8, running total $33.8259 |
 
 For round 2: look up the image-input endpoint of google/nano-banana-3 (fields, image limit, price) without spending. References are only our own pictures, from raw.githubusercontent.com on `claude/lorebook-art`.
 
