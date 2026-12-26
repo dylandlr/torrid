@@ -146,7 +146,7 @@ for sd,sg in(('L',1),('R',-1)):
             worst=0
             for n in range(KEYS):
                 A,B=g['keys'][n],g['keys'][n+1]; nd=0
-                for w in(.25,.5,.75): X=A*(1-w)+B*w; t,r=pq(X); dd=np.clip(look(bare,t,X[...,2])+.02-r,0,None); nd=np.maximum(nd,dd*(1-smooth((np.interp(np.abs(t),tq,zq)-X[...,2]-.10)/.25)) if g['kind']=='lea' and n<=(1 if K=='nerys' else 0) else dd)      # what the shell covers may dip into the nose for a moment
+                for w in(.25,.5,.75): X=A*(1-w)+B*w; t,r=pq(X); dd=np.clip(look(bare,t,X[...,2])+.02-r,0,None); nd=np.maximum(nd,dd*(1-smooth((np.interp(np.abs(t),tq,zq)-X[...,2]-(.25 if K=='nerys' else .10))/.25)) if g['kind']=='lea' and n<=(1 if K=='nerys' else 0) else dd)      # what the shell covers may dip into the nose for a moment
                 worst=max(worst,nd.max()); 
                 if nd.max()<.004: continue
                 nd=gaussian_filter(maximum_filter(nd,(7,9),mode=('nearest','wrap')),(3,3),mode=('nearest','wrap'))*1.15
@@ -156,7 +156,7 @@ for sd,sg in(('L',1),('R',-1)):
             if worst<.004: break
         if g['kind']=='lea':      # and the mending may not push the leather out through the shell
             for n in(1,2):
-                X=g['keys'][n]; t,r=pq(X); m_=np.clip((cs[0]+(END-cs[0])*n/KEYS-cs[1])/(cs[4]-cs[1]),0,1); over=np.maximum(r-(look(R0,t,X[...,2])-.05),0)*smooth((np.interp(np.abs(t),tq,zq)-X[...,2])/.12)*(1-smooth((m_-.05)/.2)); g['keys'][n]=X-over[...,None]*np.stack([np.sin(t),-np.cos(t),0*t],-1)
+                X=g['keys'][n]; t,r=pq(X); m_=np.clip((cs[0]+(END-cs[0])*n/KEYS-cs[1])/(cs[4]-cs[1]),0,1); dp=np.interp(np.abs(t),tq,zq)-X[...,2]; fl=np.where(dp<.3,look(bare,t,X[...,2])+.012,0) if K=='nerys' else 0; over=np.maximum(r-np.maximum(look(R0,t,X[...,2])-.05,fl),0)*smooth((np.interp(np.abs(t),tq,zq)-X[...,2])/.12)*(1-smooth((m_-.05)/.2)); g['keys'][n]=X-over[...,None]*np.stack([np.sin(t),-np.cos(t),0*t],-1)
         g['worst']=worst
     print('W',K,sd,'deepest the straight lines between keys reach into skin (cm):',[round(float(g['worst']),3) for g in order])
     S_=np.array([sg,1,1.])
