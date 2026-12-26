@@ -181,7 +181,13 @@
             const V L=PorterLocal(*Stall,Who);
             const double A=CartGap(L,CartIs.X,CartIs.Y,YawIs),B=Pulls?(L-Her).Size():1.e9;
             Cart_=FMath::Min(Cart_,A);Her_=FMath::Min(Her_,B);
-            return A<.22 || B<.45;
+            const bool Close=A<.22 || B<.45;
+            // Said at once the first time in a round, so that a run that ends before the round does shows it too.
+            if(Close && !DrawnTouch && !DrawnBrush)
+            {
+                UE_LOG(LogTemp,Display,TEXT("CART drawn too near: cart %.3f her %.3f at %.2f %.2f stage %d behind %.3f"),A,B<1.e8?B:-1.,PorterPose.X,PorterPose.Y,PorterStage,-Thaw.Cart);
+            }
+            return Close;
         };
         DrawnTouch+=int(Near(Here,DrawnCart,DrawnHer));
         for(int I=0;I<Pawn->StreetPeople.Num();++I)if(PorterResident(I))DrawnBrush+=int(Near(PorterResidentAt(I),DrawnCartOther,DrawnHerOther));

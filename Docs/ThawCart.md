@@ -32,6 +32,9 @@ floor at one point, so she and the cart used to jump there. Now:
 - `Porter.inl`'s route, times, stops and rules are as they were. Because what is drawn may be behind the schedule, `CART drawn` logs once a
   round how near the drawn cart and she came to the player and the residents, and for how many frames nearer than .22 m and .45 m.
 
+Pass for that in Unreal, set before the first run: in all 20 points of the porter's block test no `CART drawn too near` line and `overlaps=0`
+twice in every `CART drawn` line. The report names the smallest space of all points. A run without any `CART drawn` line does not count.
+
 | Part | Where |
 |---|---|
 | Physics and bones, no engine types | `Source/Torrid/ThawCart.h` |
