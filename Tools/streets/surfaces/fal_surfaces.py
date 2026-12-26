@@ -14,7 +14,7 @@ URL='https://fal.run/fal-ai/patina/material'
 MAPS=['basecolor','normal','roughness','height']
 def price(size,maps,images=1): return images*(.01+size*size/1e6*(.02+.01*len(maps)))
 def main():
-    a=argparse.ArgumentParser(); a.add_argument('stage',choices=['drafts','finals']); a.add_argument('--only',nargs='*'); a.add_argument('--pick',nargs='*',default=[],help='Surface=1..4, or Surface=b2 for draft 2 of the try named b')
+    a=argparse.ArgumentParser(); a.add_argument('stage',choices=['drafts','finals']); a.add_argument('--only',nargs='*'); a.add_argument('--pick',nargs='*',default=[],help='Surface=1..4, or Surface=b2 for draft 2 of the try named b, or Surface=Render:b3 to borrow another surface\'s draft')
     a.add_argument('--out',type=Path,default=Path('Saved/Streets/Surfaces')); a.add_argument('--cap',type=float,default=0.); a.add_argument('--go',action='store_true'); a.add_argument('--again',default='',help='a name for a second try, such as b'); a=a.parse_args()
     data=json.loads((HERE/'briefs.json').read_text()); known={s['id']:s for s in data['surfaces']}
     pick=dict(p.split('=') for p in a.pick); want=a.only or (list(pick) if a.stage=='finals' and pick else list(known))
@@ -31,9 +31,9 @@ def main():
         else:
             body.update(image_size={'width':2048,'height':2048},maps=MAPS,strength=.35); cost=price(2048,MAPS)
             if a.go:
-                turn=pick[w][:-1]; row=[r for r in led if r['key']=='drafts:'+w+(':'+turn if turn else '') and r.get('urls')]
+                whose,_,pick_=pick[w].rpartition(':'); turn=pick_[:-1]; row=[r for r in led if r['key']=='drafts:'+(whose or w)+(':'+turn if turn else '') and r.get('urls')]
                 if not row: sys.exit('no draft on record for '+w)
-                body['image_url']=row[0]['urls'][int(pick[w][-1])-1]; body['prompt']=row[0]['prompt']
+                body['image_url']=row[0]['urls'][int(pick_[-1])-1]; body['prompt']=row[0]['prompt']
         total+=cost; jobs.append((key,w,body,cost)); print(f'{key:28s} ${cost:.3f}')
     print(f'this run ${total:.2f}, spent before ${spent:.2f}')
     if not a.go: print('nothing sent'); return

@@ -51,5 +51,5 @@ for r in rows:
         assert not GRAPH.recompile_material(made),target
         assert set(GRAPH.get_material_used_textures(made))==set(maps+([paved(lambda:paving.read('Lime_B'))] if road else [])),target
     ue.log('VEYSKIN PASS '+name)
-assert len(rows)==12
+assert len(rows)==10
 ue.log('VEYSKIN_OK')

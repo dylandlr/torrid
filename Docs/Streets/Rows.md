@@ -134,9 +134,9 @@ Left alone: goods look pushed to one side of a deep window when seen at an angle
 
 ## Final surfaces, `-VeySkins`
 
-Off by default. With it on, twelve new surfaces replace or join the regional finishes; without it every drawing is byte for byte what it was.
+Off by default. With it on, ten new surfaces replace or join the regional finishes; without it every drawing is byte for byte what it was.
 
-- Swapped for the whole city: render (style 0), iron (1), painted wood (4), canvas (5), setts (9), flags (10).
+- Swapped for the whole city: render (style 0), canvas (5), setts (9), flags (10). Painted wood (4) and iron (1) keep the regional finishes: two rounds of drafts for them were blank or had circles pressed in.
 - New, only on the new houses: worn render on works, brick behind fallen render and on chimneys, cut stone on trim, plinths and the offices, raw wood on works doors and passage beams, copper sheet on domes and dormers, slate on roofs. Each falls back to the finish it stands on.
 - A house tells the pen its paints (`FLaneDress`), and the pen picks the surface from the paint. Soot, damp and cracks take the surface they lie on.
 - With the brick surface the single drawn bricks are left out, so the city's 1,449,512 previewed triangles become about 1,438,000.
@@ -144,3 +144,5 @@ Off by default. With it on, twelve new surfaces replace or join the regional fin
 Order: `Tools/streets/surfaces/fal_surfaces.py` (drafts, then finals), `Tools/bake_veyskin.py`, `Tools/ImportVeySkin.ps1`, then again with `-Verify`. The bake levels broad light and dark, measures the seam and turns the green of the normal map if the height map says so. The import goes to `Content/Streets`, a real folder: `Content/Workshop` in the streets checkout is a link into the main one. `render_street.py --skins DIR` shows pictures on the houses before Unreal.
 
 Not compiled, not imported. Before `-VeySkins` becomes the default, add `/Game/Streets` to the always-cooked folders in `DefaultGame.ini`.
+
+Sizes follow real pieces: a brick picture is 0.8 m wide (ten courses), setts 2.7 m, canvas 0.45 m. The worn render borrows the third new render draft, because every real worn draft had bald patches that repeat like spots. The stone is softened to 0.4 of its colour and 0.45 of its relief, or its tooling reads as wood grain.
