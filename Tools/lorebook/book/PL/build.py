@@ -2,13 +2,13 @@
 import json,re,os,sys
 from PIL import Image
 sys.path.insert(0,'PL')
-from plans import PLAN,POS,NUMS,XP
+from plans import PLAN,POS,NUMS,XP,WIDE
 src=open('S5a/index.html').read()
 defs=re.search(r'<svg width="0" height="0".*?</defs></svg>',src,re.S)[0]
 faces=''.join(m[0]+'\n' for m in re.finditer(r"@font-face\{font-family:'(goudy|garam|garami|garamb)';[^}]*\}",src))
 PG=json.load(open('pages.json')) if os.path.exists('pages.json') else {}
 def art(p):
-    i=p.get('id') or p.get('reuse')
+    i=p.get('id') or p.get('reuse');i=WIDE.get(i,i)
     f=f'PL/art/{i}.jpg'
     if not os.path.exists(f):
         a={'4:5':.8,'3:2':1.5,'16:9':1.78,'1:1':1}[p.get('aspect','4:5')];f=f'PL/art/ph_{p.get("aspect","4:5").replace(":","")}.jpg'

@@ -32,14 +32,11 @@
     ]
    ],
    "labels": [
-    "1. Raft and pipe mouth, kept in the warm top water",
-    "2. Strainer, cleared by hand of weed, shrimp and blind fish",
-    "3. First pan, heated by government steam",
-    "4. Pans two to eight, each boiled by the one before",
-    "5. Air pump, one to a pan, working harder down the line",
-    "6. Cold pipes, where steam turns to water",
-    "7. Clean water out, to the Blue Wheel",
-    "8. Salt chute, to the Stacker"
+    "1. First pan, heated by government steam",
+    "2. Pans two to eight, each boiled by the one before",
+    "3. Steam pipes, from each pan to the next",
+    "4. Last pan, scraped out by hand",
+    "Out of sight: the raft and pipe mouth, in the warm top water; the strainer, cleared by hand of weed, shrimp and blind fish; an air pump to each pan; the cold pipes, where steam turns to water; the salt chute, to the Stacker"
    ],
    "pic": {
     "new": "Cutaway of one enormous iron shed seen from the side: eight fat riveted pans in a row, joined by looping pipes, the first glowing fierce orange underneath and each one after it dimmer until the eighth is dark. One tiny worker with his bare arm in the last pan. White salt ground, black sky, black sheds behind.",
@@ -110,17 +107,17 @@
     "2. Handle, six pulls to a name",
     "3. Measuring chamber, brass, a quarter of a litre",
     "4. Paper roll and punch",
-    "5. Lock, turned at ten at night",
-    "6. Lead pipe from the main",
-    "7. Street valve, the president’s, worked by the Arrears Arm",
-    "8. Steam main, for the city’s heating, laid alongside"
+    "5. Lead pipe from the main",
+    "6. The main",
+    "7. Steam pipe, for the city’s heating, laid alongside",
+    "Out of sight: the lock, turned at ten at night, and the president’s valve, worked by the Arrears Arm"
    ],
    "pic": {
     "new": "Cutaway of a cast iron street tap post and the ground beneath it: inside the post a gleaming brass chamber full of water, a paper roll, a lever; below the paving a fat black main and a second lagged steam pipe. A worn woman sets a tin cup in the cradle while a guard’s thumb hooks over its rim. Strong rust red wall; the queue is lost in the black.",
     "aspect": "4:5",
     "id": "p4_street_main"
    },
-   "caption": "The guard is steadying the cup. What runs over is his."
+   "caption": "The cup goes in the cradle. The guard stands just out of the light."
   },
   {
    "title": "The Arrears Arm",
@@ -154,10 +151,10 @@
     "1. Glass door, locked, always clean",
     "2. Iron arm, hinged at the back",
     "3. Brass rings, one for each copper owed",
-    "4. Spring, which lifts the arm as rings come off",
-    "5. Rod, down through the pavement",
-    "6. Street valve",
-    "7. Main, on its way to the tap"
+    "4. Rod, down through the pavement",
+    "5. Street valve",
+    "6. Main, on its way to the tap",
+    "Out of sight: the spring, which lifts the arm as rings come off"
    ],
    "pic": {
     "new": "Cutaway of a street corner. Above the pavement an iron cabinet with a glass door holds a long iron arm, dragged low by a dense row of brass rings. A thin rod runs from the arm through the paving to a heavy valve on a black pipe, nearly shut. Three worn neighbours stand counting the rings. Brass yellow is the one strong colour; the queue behind them is lost in black.",
@@ -198,12 +195,11 @@
    "labels": [
     "1. Coal door, used once a shift",
     "2. Boiler",
-    "3. Reed, one steel strip, one note",
-    "4. Fishbone glass, silver while the link holds",
-    "5. Stair shaft, seven floors",
-    "6. Tank, green lamp, one choir shad",
-    "7. Keeper’s stool, bolted down",
-    "8. Ice gallery beside the brine bed"
+    "3. Stair shaft, seven floors",
+    "4. Tank, green lamp, one choir shad",
+    "5. Keeper’s stool, bolted down",
+    "6. Ice, beside the brine bed",
+    "Out of sight: the reed, one steel strip with one note, and the fishbone glass, silver while the link holds"
    ],
    "pic": {
     "new": "Tall cutaway of a brick shaft underground. At the top a squat black boiler with a small orange fire. An iron stair winds down seven floors to one square tank glowing lamp green, a pale eyeless fish inside, a woman on a stool beside it with a hand flat on her chest. Under the floor, rock furred with white frost. All else black.",
@@ -242,13 +238,10 @@
    ],
    "labels": [
     "1. Clockwork, about the size of a wardrobe",
-    "2. Top shutters, copper, now closed",
-    "3. The lung, ox hide on pear-wood hoops, nine storeys",
-    "4. Chain and winding drum, with a hole for the pin",
-    "5. Doors on Bell Street, where the air comes in",
-    "6. The dock, with the ferry on blocks",
-    "7. Treads, forty-four, one of them never used",
-    "8. Air passage to the drowned orchard"
+    "2. The lung, ox hide on pear-wood hoops, nine storeys",
+    "3. The dock, with the ferry on blocks",
+    "4. Treads, forty-four, one of them never used",
+    "Out of sight: the top shutters, copper, now closed; the chain and winding drum, with a hole for the pin; the doors on Bell Street, where the air comes in; the air passage to the drowned orchard"
    ],
    "pic": {
     "new": "A tall black clock tower cut open from top to cellar. Nearly all of it is one gigantic pleated leather bellows on wooden hoops, swollen full, with tiny clockwork behind the pale dial. In the brick cellar below, lit strong yellow, two rows of small people in white nightshirts tread boards beside a little ferry propped on blocks. Black street either side.",
@@ -282,11 +275,10 @@
    "labels": [
     "1. Eyepiece, in the Exchange floor",
     "2. Brass tube and six lenses",
-    "3. Lamp ring",
-    "4. Glass tray, two fingers of water",
-    "5. Paddle, wound on Mondays",
-    "6. Painted plate, eight screws",
-    "7. The dock"
+    "3. Glass tray, two fingers of water",
+    "4. Painted plate, eight screws",
+    "5. The dock",
+    "Out of sight: the lamp ring, and the paddle, wound on Mondays"
    ],
    "pic": {
     "new": "Cutaway of a long narrow vertical shaft. At the top an old woman in a good coat bends to a brass eyepiece in a floor. Far down, a shallow glass tray of water glows verdigris green above a round black plate turned slightly aside; under the gap, a woman of forty-eight in a nightshirt on an upturned bucket looks up. Everything else black.",
@@ -427,9 +419,9 @@
    "labels": [
     "1. Hollow beak",
     "2. Glass belly, full of scalding water",
-    "3. Two flaps of ox gut, the voice",
+    "3. Wings, driven by the steam",
     "4. Back plate, one click down and one up",
-    "5. Wings, driven by the steam"
+    "Out of sight: two flaps of ox gut, the voice"
    ],
    "pic": {
     "new": "A brass cicada as long as a hand clings to a fat riveted steam pipe in a cellar, its hollow beak pushed into a small valve, its round glass belly half full of scalding water, thin metal wings folded, a back plate lifted. Seen very close and large. Behind it in the black a woman holds a pan under a drip and looks up. The pipe is one strong copper orange.",
@@ -447,11 +439,10 @@
     "The hair must be fair, because fair hair feels damp soonest. Poor families sell it at 3 coppers a head. If the child it came from has had a fever there is a thin place in it, and the moth breaks there."
    ],
    "labels": [
-    "1. Back plate",
-    "2. Hair, which holds the wings shut",
-    "3. Peg",
-    "4. Mainspring",
-    "5. Six feet, coated in pear gum"
+    "1. Mainspring",
+    "2. Six feet, coated in pear gum",
+    "3. Wings, held shut by the hair",
+    "Lifted off to show the works: the back plate, the hair and its peg"
    ],
    "pic": {
     "reuse": "c5_mothplate"
@@ -486,13 +477,13 @@
    "text": [
     "Warden 06 is a rescue suit, and there is a dead man in it who has been at work since December.",
     "It is a boiler with legs, half as tall again as a man. It was made to walk into deep brine, the black water at the harbour that lies ankle high and can flatten a copper ball. Its lead boots can stand that. The hinges above the ankle cannot, so the wearer must never kneel.",
-    "Behind the wearer’s left shoulder is a small tank with a choir shad in it, the blind fish that works the boilers. Away from its boiler a shad copies the nearest heart. In four minutes it has the wearer’s, and the beat opens and shuts the steam to every joint. A needle on the chest shows the pulse to the crew outside. The door opens only from their side, and the rule is never to open it while the needle swings.",
+    "Behind the wearer’s right shoulder is a small tank with a choir shad in it, the blind fish that works the boilers. Away from its boiler a shad copies the nearest heart. In four minutes it has the wearer’s, and the beat opens and shuts the steam to every joint. A needle on the chest shows the pulse to the crew outside. The door opens only from their side, and the rule is never to open it while the needle swings.",
     "The fault is that the fish goes on copying after the heart has stopped, for as long as it lives, about ninety watches. If the wearer dies, the joints lock on whatever he was holding and the crew see a man standing firm. Last November Bob Haddow held a flood door at Salt Court for thirty days with a perfect pulse of 71, and nobody can say for how many of them he was alive. His wife was charged for his water.",
     "The next man was Albert Hobday. In December he knelt in the brine at Ten Rings to reach a small boy on a ledge. The boy lived. He did not. His daughter Queenie, sixteen, has not been told. She brings him dinner and is pleased with how steady his pulse is. At night Dryhands, the city’s clockwork servants, queue up to wind themselves on his shut glove. The depot knows. When the fish wears out it puts in another, and somebody holds a wrist to the glass for the new one to copy."
    ],
    "labels": [
     "1. Window, green glass",
-    "2. Fish tank, behind the left shoulder",
+    "2. Fish tank, behind the right shoulder",
     "3. Breast door, no handle inside",
     "4. Pulse needle, facing out",
     "5. Gloves, which lock when he stops moving",
@@ -519,12 +510,12 @@
    },
    "caption": "A rigger in leathers on the city’s steam pipes at night.",
    "labels": [
-    "1. Wind fan, which trips the helmet",
-    "2. Eight steel leaves and a round window",
-    "3. Felt pad, wetted before a climb",
-    "4. Collar, with five names",
-    "5. Pleated back, from the clock’s bellows",
-    "6. Folding blade and wrist hook"
+    "Wind fan, which trips the helmet",
+    "Eight steel leaves and a round window",
+    "Felt pad, wetted before a climb",
+    "Collar, with five names",
+    "Pleated back, from the clock’s bellows",
+    "Folding blade and wrist hook"
    ]
   },
   {
