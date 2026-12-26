@@ -27,6 +27,8 @@ Push the .webp files and ledger.jsonl to `claude/lorebook-art`, adding to what i
 | Plain half | plain.json | 26.50 | 86 at 2K for the first half, "Vey, Told Plainly"; limit raised to $27 by the owner on 25 Dec | 86 of 86, running total $26.0078 |
 | Plain fix | plain.json (`p1_day_of_b`) | 26.50 | the Mercy's roll clerk is a woman; an edit of our own finished picture | 1 of 1, running total $26.0773 |
 
+| Plain, later chapters | plain2.json | 27.00 | the four chapters 9 to 12; the first nine pictures only, until a higher limit is agreed | to run |
+
 For round 2: look up the image-input endpoint of google/nano-banana-3 (fields, image limit, price) without spending. References are only our own pictures, from raw.githubusercontent.com on `claude/lorebook-art`.
 
 `refs/` holds our own model renders (guns, armour, helmet, cicada), used only for shape in chapter 5.

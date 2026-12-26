@@ -4,7 +4,7 @@ os.makedirs('PL/art',exist_ok=True);U=set(['c0_wayin','c4_handcart'])
 import sys;sys.path.insert(0,'PL')
 from plans import XP
 U|={v[0] for v in XP.values()}|{'c2_tramnight'}
-for i in range(1,9):
+for i in range(1,13):
     for e in json.load(open(f'../plain/c{i}.json'))['entries']:
         p=e.get('pic') or {}
         if p.get('reuse'):U.add(p['reuse'])

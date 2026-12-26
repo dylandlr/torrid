@@ -4,7 +4,8 @@ B='/home/user/lorebook/book/'
 import os
 _w=json.load(open(B+'PL/where.json')) if os.path.exists(B+'PL/where.json') else {}
 PN={int(n):v['pages'] for n,v in _w.items()}
-O=[('DV',1,2)]+[(f'P{n}',1,PN[n]) for n in sorted(PN)]+[('DV',3,4)]+[('S1',1,36),('S2a',1,4),('S2b',1,8),('S2a',5,8),('S2b',9,12),('S2a',9,10),('S2a',13,14),('S2b',13,26),('S2a',11,12),('S3a',1,20),('S3b',1,28),('S4a',1,28),('S4b',1,28),('S5a',1,28),('S5b',1,28),('S6',1,40)]
+PO=[1,2,3,4,9,10,5,11,6,7,8,12] # reading order of the plain chapters
+O=[('DV',1,2)]+[(f'P{n}',1,PN[n]) for n in PO if n in PN]+[('DV',3,4)]+[('S1',1,36),('S2a',1,4),('S2b',1,8),('S2a',5,8),('S2b',9,12),('S2a',9,10),('S2a',13,14),('S2b',13,26),('S2a',11,12),('S3a',1,20),('S3b',1,28),('S4a',1,28),('S4b',1,28),('S5a',1,28),('S5b',1,28),('S6',1,40)]
 T={'S1':{'One Breath':3,'Lot 1':5,'The Child Who Was Late':7,'Noises, Seventh Year':11,'Coat, One':13,'Horse':15,'Some Letters to the Luckiest Child in Vey':19,'To Look Wet at All Hours':25,'To Be Read Out at the Window End':27,'You Are Wanted':31},
 'S2a':{'Women’s Side, Nights':1,'For Worms':3,'Petition of a Licensed Organ':5,'Special Meeting, Sarn Cross':7,'Fish Book: Sarn Cross 214':9,'To Alter a Name':11,'The Twenty-Fourth Coupon':13},
 'S2b':{'Account Rendered for a Truce':1,'Slip of Attendance':3,'Umbrellas and Sunshades by the Day':7,'One Fish, One Urn':9,'Thanksgiving at the Headwater':15,'Concerning a Tablecloth':17,'Reply to Six Queries':19},

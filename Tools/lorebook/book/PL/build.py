@@ -1,4 +1,4 @@
-# python3 PL/build.py [chapters]: writes P1..P8/index.html from ../plain/c*.json
+# python3 PL/build.py [chapters]: writes P1..P12/index.html from ../plain/c*.json
 import json,re,os,sys
 from PIL import Image
 sys.path.insert(0,'PL')
@@ -61,7 +61,7 @@ def build(n):
     return pos,{k:w+1 for k,w in where.items()},[e['title'] for e in c['entries']],c['title']
 if __name__=='__main__':
     m={}
-    for n in (map(int,sys.argv[1:]) if len(sys.argv)>1 else range(1,9)):
+    for n in (map(int,sys.argv[1:]) if len(sys.argv)>1 else sorted(PLAN)):
         p,w,t,ti=build(n);print(n,p,'pages')
         m[n]=dict(pages=p,where={str(k):v for k,v in w.items()},titles=t,title=ti)
     f='PL/where.json';o=json.load(open(f)) if os.path.exists(f) else {};o.update({str(k):v for k,v in m.items()});json.dump(o,open(f,'w'),ensure_ascii=False)

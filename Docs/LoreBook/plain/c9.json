@@ -1,0 +1,766 @@
+{
+ "n": 9,
+ "title": "Machines and Inventions",
+ "intro": "Vey is a steam city where it has not rained for seventeen years. Water is sold by the cup, to people whose names are stamped on one, and nearly every machine that ordinary people have built is a way of doing without it, or of getting past the people who sell it. The chapter before this one described the great engines the state runs on. These are the inventions of cooks, barbers, nurses, clerks, prisoners’ friends and the enemy. Some failed. One worked much too well. For each you will find who made it, how it goes, what it does to people, and what became of the maker.",
+ "entries": [
+  {
+   "title": "The Patent Room",
+   "kind": "big",
+   "text": [
+    "The Patent Room is the office that decides who owns an invention in Vey, and for fifteen years it has refused the good ones on purpose. It has three clerks, on the third floor of the Winding Office at Glass Hill, under Hanne Orlick, 52, Examiner of Improvements.",
+    "An inventor brings her a drawing and pays 1 silver. If she grants it, nobody else may copy the machine for ten years. But the state may take over any granted machine for as long as there is an emergency, and the present emergency, the drought, was declared nineteen years ago, two years before the last rain fell. A good pump, once granted, goes to the Steam Office and is not seen again.",
+    "A refused machine belongs to nobody. The public must be told what has been turned down, so every Friday the Patent Room prints a list called Refusals, with full drawings, at 2 coppers. Every workshop in the city buys it and builds from it.",
+    "So Orlick refuses whatever is useful. What she grants are machines that cannot work, above all the rain machines, about thirty a year, which are passed the same day. The only other grant last year was a hat stand for left-handed people.",
+    "Only once has she done neither. Six years ago a schoolmaster sent in a plan of a shut room with forty beds in it. He thought that people sleeping close together, on clean water, might bring back an old cough that had something to do with rain. He was right. The state already had forty-three people shut up under the great clock for that purpose. Orlick had never heard of them. She could see that somebody would build it. She put the drawing in her stove.",
+    "About four thousand inventors have had her refusal. Her letters are opened, so she cannot tell them why. Last week a man emptied a scuttle of ash over her at the tram stop. He had designed a very good knee for a wooden leg, and she had seen four people wearing it that morning."
+   ],
+   "facts": [
+    [
+     "Fee",
+     "1 silver, not returned"
+    ],
+    [
+     "Refusals",
+     "Fridays, 2 coppers"
+    ],
+    [
+     "Granted last year",
+     "30 rain machines, one hat stand"
+    ]
+   ],
+   "pic": {
+    "new": "A square, tired woman of 52 in a grey office dress kneels at a small open iron stove and feeds a large folded sheet of drawing paper into it, seen from low down beside the stove door. On the blank sheet only the outlines of rows of tiny beds are showing as it curls. The fire is one strong ember orange on her hands and chin. In the black behind her, floor to ceiling pigeonholes stuffed with rolled drawings.",
+    "aspect": "4:5",
+    "id": "p9_patent_room"
+   },
+   "caption": "The one drawing that was neither granted nor refused."
+  },
+  {
+   "title": "The Clock That Never Needed Winding",
+   "kind": "big",
+   "text": [
+    "This is a cellar clock driven by the ground. Basil Orme, a clockmaker on Glass Hill, invented it four years ago and sold it at 3 silver to people who forget to wind things.",
+    "Vey’s steam takes its heat from thirty beds of hot brine under the city. When a bed is used up, the ground above it freezes and swells. The cellar floor rises, and the beam above does not.",
+    "Orme stood one iron post on the cellar floor and hung a second from the beam. They meet in a brass case, where the lower one ends in a toothed rack. The floor rises by the thickness of a thumb each year, and a long train of gears turns that slow squeeze into a tick. A small weight keeps it going for the first month, until the squeeze takes over.",
+    "The government keeps the ice quiet, because twenty-three of the beds are finished. Orme supposed that all Vey was settling. He sold 340 clocks, all in the boiler districts, and 282 have never stopped. The other fifty-eight came back within five weeks, dead. He returned the money and wrote each address in a refund book.",
+    "A clock that stopped was standing over a bed that was still hot. The fifty-eight addresses fell into seven patches, over the seven beds that are left, which hold about three years’ heat for the whole city.",
+    "An official from the Office of Levels, which hides the rising ground from the public, came in about a clock for his mother and read the book upside down. The Office bought the book, the stock and the lease, and gave Orme a post. The fifty-eight clocks were put back in the cellars where they had failed. Once a month he goes round and puts his ear to each. He has been told that he is testing for damp. If one starts, the bed below it has died, and he is to report the address. So far none has."
+   ],
+   "facts": [
+    [
+     "Sold",
+     "340"
+    ],
+    [
+     "Still going",
+     "282"
+    ],
+    [
+     "Returned",
+     "58"
+    ]
+   ],
+   "labels": [
+    "1. Beam, carrying the weight of the house",
+    "2. Upper post, fixed",
+    "3. Brass case, with the gear train",
+    "4. Toothed rack, pushed up by the floor",
+    "5. Lower post",
+    "6. Starting weight, good for a month",
+    "7. Cellar floor, rising a thumb’s thickness a year"
+   ],
+   "pic": {
+    "new": "A low frosted cellar seen from the floor: one thick iron post stands on the flagstones, another hangs from a heavy ceiling beam, and between them, gripped by both, sits a round brass clock case with its side open on a toothed rack and a long train of gears; a small weight hangs from it on a chain. A stooped man of sixty in a good overcoat presses his ear to the case. Frost bulging up between the flagstones is one strong pale ice violet. The rest black. The dial is blank.",
+    "aspect": "4:5",
+    "id": "p9_clock_that"
+   },
+   "caption": "Orme on his monthly round. It is not ticking, which is good."
+  },
+  {
+   "title": "The Honest Tap",
+   "kind": "big",
+   "text": [
+    "The Honest Tap was a public water tap with no guard, built so that nobody could be cheated at it. It ran in Rope Street for six weeks, three years ago, and nine people died of it.",
+    "Water in Vey is sold at street taps, six cups a day, to anyone with a tin cup stamped with their own name. The guard who fills the cup often keeps his thumb inside it and sells what the thumb has saved. Greta Munt, a pump fitter, had watched the Rope Street guard do this for years.",
+    "At her tap you stood on an iron plate and pushed your cup into a clamp. Brass feelers went over the stamped letters, the way a lock feels a key. The plate weighed you. Everyone in the street had been weighed on the first day, so a thief with a stolen cup would be found out. If name and weight agreed, a full quarter of a litre came down. On the first morning people cheered.",
+    "In the second week it refused a man whose cup had a dent. It refused Mrs. Prior, 80, who had polished her letters smooth, and every child who was drinking on a dead person’s name. It refused people who had been ill and got thin. The old guard had let all of these through, for a copper, or because they had stood there long enough. The machine could not be paid or made to feel awkward.",
+    "Munt altered the feelers every night. When she loosened them, forged cups got through, and the Water Office made her tighten them again. Mrs. Prior died in the fourth week. Four of the nine were children.",
+    "Six hundred people signed a petition to have their thief back. They met him at the corner with a band, and Munt walked behind, carrying his stool. The machine is in a Water Office store, with the feelers taken off. Every public tap in the city has a guard."
+   ],
+   "facts": [
+    [
+     "In use",
+     "six weeks"
+    ],
+    [
+     "Deaths",
+     "nine"
+    ],
+    [
+     "Signed to remove it",
+     "600"
+    ]
+   ],
+   "labels": [
+    "1. Floor plate, which weighs you",
+    "2. Clamp for the cup",
+    "3. Brass feelers, which read the letters",
+    "4. Shutter, to keep hands out",
+    "5. Spout",
+    "6. Flag, up for a refusal"
+   ],
+   "pic": {
+    "new": "A street tap like an iron confessional, seen square on: a waist-high iron post with a round floor plate in front, a clamp gripping a dented tin cup, a comb of thin brass feelers laid against the cup’s side, a curved shutter half open under the spout, and a small red flag of metal sprung up on top. A very small old woman in a shawl stands on the plate holding out her empty hands to it. The post is one strong verdigris green. In the black behind her a queue leans out to see.",
+    "aspect": "4:5",
+    "id": "p9_honest_tap"
+   },
+   "caption": "It has read her cup and does not know her."
+  },
+  {
+   "title": "The Down Woman",
+   "kind": "small",
+   "text": [
+    "The Down Woman was a person hired to be the weight in a lift. Many of Vey’s streets are dry canals with homes built down the sides, eight floors deep. The cheapest lift has no engine. Two cages hang on one chain over a wheel, and one goes up only if the other is heavier. Anybody going up with coke has to wait for somebody to come down.",
+    "Two years ago the tenants of Cutters’ Stair hired Nora Bright, the largest woman in the street, to ride down, at a copper for ten trips. To ride again she had to climb the eight floors on foot.",
+    "She did this forty times a day. After four months she had lost so much weight that she could not raise a pram, and the tenants gave her a cake and let her go. About two hundred streets have a lift of this kind. Most now send down a barrel of sand, and pay boys 4 coppers a day to carry the sand back up."
+   ],
+   "pic": {
+    "new": "A dizzying view straight down a canal street eight floors deep: one long chain runs over a great spoked wheel at the top, and from it hang two open iron cages, one high up with a sack of coke and a pram in it, the other sinking far below with one very large woman of about forty in an apron sitting calmly on a stool. The brick walls are one strong brick rose. The dry canal bottom is black, with tiny doors.",
+    "aspect": "4:5",
+    "id": "p9_down_woman"
+   },
+   "caption": "Nora Bright in her second week, going down."
+  },
+  {
+   "title": "The Door with a Figure in It",
+   "kind": "big",
+   "text": [
+    "This is an iron door for a house that people are paid to stay in. It has no lock. It shows them the debt their family will owe if they leave. Ninety have been made, in Brassworks, the metalworking district, and nobody there will admit to having made one.",
+    "President Rinn means to put up ninety houses along the city wall, without windows, to hold forty-four people each. They are to be kept breathing hard, because breath once made the rain in Vey. The wage, four coppers a day, will go to their families, and a worker who comes home will owe back all of it. The same debt has kept forty-three people under the great clock for seventeen years, but those people have to do the sum for themselves.",
+    "The door has a handle on the inside. Turn it half way and a shutter lifts from a window at the height of your eyes, and shows the sum. Turn it further and the door opens. Behind the window are five number wheels, and every midnight a clock in the frame moves them on by four.",
+    "Last year ninety workshops were each sent an order for one harmless part: a hinge, a spring, a set of number wheels, a small window. One evening in a beer house eleven foremen laid their drawings on the table, and found that they fitted together. Each will tell you about his own part. Reuben Stagg is proud of the hinges. Harry Vine made the shutters, and has hardly slept since that evening.",
+    "Rinn plans on two winters, which would bring the figure to about 2,900. The wheels run to 99,999. At four coppers a day they have room for sixty-eight years, and nobody in Brassworks was told why."
+   ],
+   "facts": [
+    [
+     "Ordered",
+     "ninety"
+    ],
+    [
+     "Adds",
+     "4 coppers a day"
+    ],
+    [
+     "Highest figure",
+     "99,999"
+    ],
+    [
+     "Lock",
+     "none"
+    ]
+   ],
+   "labels": [
+    "1. Hinges, by Stagg",
+    "2. Handle, on the inside only",
+    "3. Shutter, by Vine",
+    "4. Window, at eye height",
+    "5. Five number wheels",
+    "6. Clock, in the frame"
+   ],
+   "pic": {
+    "new": "A single heavy iron door painted strong sealing-wax red stands alone and upright in a dark shed, seen square on from the inside: big smooth hinges at the left, a plain lever handle at the right turned half way, and at eye height a small raised shutter over a narrow glass window with five blank number wheels behind it. A clock mechanism shows through an opening in the thick frame. Behind it in the black, the edges of many more identical doors, stacked like cards. Nobody there.",
+    "aspect": "4:5",
+    "id": "p9_door_with"
+   },
+   "caption": "Handle half turned. The wheels show what the family will owe."
+  },
+  {
+   "title": "The Mangle Class",
+   "kind": "big",
+   "text": [
+    "The Mangle Class is where most girls in Kettle Mile learn engineering, and they learn it on a gun. The Capstan is a rotary gun as long as a cart, cranked by two people walking. After the war with the hill towns the army’s stock was sold to laundries as mangles, with wooden rollers fitted round the barrels. They jam, and the dealer sends no fitters to Kettle Mile.",
+    "So Peg Loomis, a laundress, holds a class on Wednesdays. The women lay a gun out in pieces on a bed sheet, and learn to strip the barrels, straighten the crank and cut a new gear out of a pan lid. Then they go on to pumps and clocks, with the weekly Refusals as a school book. The city’s proper engineering school, Apprentice Hall, admits only boys with papers.",
+    "To fire, the gun needs only the pins that burst its brine cartridges, and those were taken out before the sale. In February Loomis noticed that somebody had chalked one on the wall, full size. She rubbed it out and moved the class from the drying yard to the cellar.",
+    "About 1,100 women have been through it. Two of them can put a Capstan together in four minutes. The army has sixty men who can do that."
+   ],
+   "facts": [
+    [
+     "Taught so far",
+     "about 1,100"
+    ],
+    [
+     "Fee",
+     "1 copper"
+    ],
+    [
+     "To assemble",
+     "four minutes, two women"
+    ]
+   ],
+   "pic": {
+    "new": "Looking straight down from the ceiling at night on a rotary gun taken to pieces and laid out in order on a bed sheet, like a skeleton: long barrels fanned like ribs, the shaft down the middle like a spine, wooden rollers, a crank, gear wheels. Four pairs of women’s bare, worn hands of different ages come in from the edges, and one pair is setting down a gear cut from a round pan lid. No faces. The sheet is one strong cobalt blue. The metal and everything beyond the sheet black.",
+    "aspect": "3:2",
+    "id": "p9_mangle_class"
+   },
+   "caption": "Wednesday evening. The gear used to be a pan lid."
+  },
+  {
+   "title": "Mrs. Tozer’s Fingers",
+   "kind": "big",
+   "text": [
+    "Mrs. Tozer’s fingers are brass fingertips that let a person feel again. The galleries under Vey, where the city’s steam draws its heat out of the rock, are cold enough to kill a fingertip in one shift. The Steam Office pays 4 silver for each one lost. Netta Tozer, a gallery worker, had lost six.",
+    "Each of her tips is a thimble held on by a leather cuff. A stiff pig’s bristle runs through it, loose at the tip and glued at the other end to a pad resting on the stump. When the brass touches something, the bristle pushes. After a month the wearer stops feeling the stump and begins to feel the object. Tozer can thread a needle, and tell silk from wool with her eyes shut. She played the piano at her daughter’s wedding.",
+    "Two years ago the Steam Office sent a doctor to see them. He admired them very much and certified her hands as restored, and the Office asked for its 24 silver back. She is still paying it. When a clerk is seen in the street now the word goes along, and people take off their fingers and put them in a drawer.",
+    "Around nine hundred gallery workers wear the tips now."
+   ],
+   "facts": [
+    [
+     "Compensation, a fingertip",
+     "4 silver"
+    ],
+    [
+     "One brass tip",
+     "2 silver"
+    ],
+    [
+     "To learn",
+     "about a month"
+    ]
+   ],
+   "pic": {
+    "new": "Extreme close view of two worn hands of a woman of fifty, six of the fingers ending in smooth brass fingertips strapped with small leather cuffs, a stiff bristle just showing at each tip; she is drawing a thread through the eye of a needle. The thread and the heap of silk under her hands are one strong crimson. Everything beyond the hands is black.",
+    "aspect": "3:2",
+    "id": "p9_mrs_tozers"
+   },
+   "caption": "Six of these are hers. She made them herself."
+  },
+  {
+   "title": "The Half-Tone Trumpet",
+   "kind": "big",
+   "text": [
+    "The half-tone trumpet is an ear trumpet that makes everything sound slightly lower. It was invented for reed tuners, who file steel strips for the government’s boilers. They go deaf to the note they work at, and now and then to a word that falls on it. Ottilie Fenner’s husband could no longer hear her say “Ottilie”.",
+    "She stretched a goatskin across a tin trumpet and weighted it with wax, so that it answered every sound half a tone flat. She adjusted it with a sliding plug, saying her name, until he looked up. Her husband was deaf to one note only. Moved half a tone down, the word fell on a note he could still hear. He said that it was a man’s voice, and laughed.",
+    "In January she showed it to some workers on an outing from the Institute of Dry Medicine, where the state does its experiments. One was an attendant from the closed ward. The Institute had paid her to be made deaf to the word “stop”, because attendants who could hear it kept leaving. Nobody had told her which word it was. She borrowed the trumpet for a night shift, and heard it from nearly every bed.",
+    "She brought it back in the morning without speaking. She has ordered one for each of the other twenty-one attendants, who do not yet know which word they lost."
+   ],
+   "facts": [
+    [
+     "Price",
+     "3 silver"
+    ],
+    [
+     "Lowers a sound",
+     "half a tone"
+    ],
+    [
+     "On order",
+     "twenty-one"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Tin Shad",
+   "kind": "big",
+   "text": [
+    "The tin shad was a clockwork fish, meant to replace a live one, and it did everything the live one does except work. The state spent eleven years and 40,000 silver on it.",
+    "Vey’s steam depends on the choir shad, a blind fish as long as an arm. Each hatches over one of the hot brine beds under the city and keeps that bed’s slow beat in a pouch under its jaw. Put it beside a boiler with a steel reed cut to the same note, and heat leaves the bed and arrives in the boiler. A fish wears out in thirty days, and the city uses 6,600 a month.",
+    "Conrad Welland, the Steam Office’s best engineer, built it of brass with a tin skin, and timed the clockwork in its pouch against a live fish until nobody could tell them apart. The reed hummed to it. Keepers’ hearts fell into step with it, as they do with a real one. Other shad swam alongside. The boiler stayed cold.",
+    "Nobody knows what was missing. Nobody knows how the live fish does it either.",
+    "Welland resigned last spring. He still has the last machine, which keeps the beat of the bed called Kettle Mile. At the Salt Apron lives a man named Cyril Boon, whose heart was spoiled in an experiment and beats only when a Kettle Mile fish is beside it. When that bed dies, Boon expects to die too. The tin fish might keep him alive. The Institute of Dry Medicine has Boon’s file and the Steam Office has Welland’s, and neither has asked for the other.",
+    "The factory had already cast 2,000 bodies. They were sold off without the clockwork, as bath toys, at 5 coppers, though hardly anyone outside High Ward has a bath. The boilers still run on live fish, at 90 silver each."
+   ],
+   "facts": [
+    [
+     "Spent",
+     "40,000 silver"
+    ],
+    [
+     "Took",
+     "eleven years"
+    ],
+    [
+     "Bodies cast",
+     "2,000"
+    ],
+    [
+     "Heat raised",
+     "none"
+    ]
+   ],
+   "pic": {
+    "new": "Underwater, very close, through the glass of a dark tank: two long eel-tailed eyeless fish swim side by side in exactly the same curve. The nearer is made of riveted tin plates with a brass winding key in its flank and a small open pouch of clockwork under its jaw; the farther is alive, pale, with a row of small dark holes and a clear pouch. The water is one strong deep teal. Beyond the glass, in the black, the faint face of a tired man of fifty-five watching.",
+    "aspect": "16:9",
+    "id": "p9_tin_shad"
+   },
+   "caption": "The live one accepted it at once."
+  },
+  {
+   "title": "The Barber Who Ran on Wind",
+   "kind": "big",
+   "text": [
+    "Horace Pinder’s barber’s shop in Bell Street was worked entirely by a draught. Every quarter of an hour a hard wind ran up the street towards the great clock and blew for four minutes, and Pinder put a wide tin funnel over his door to catch it.",
+    "The wind turned a fan, and the fan turned a shaft along the ceiling with four belts on it. One spun the chair, one flapped the razor strop, and one swept the hair out at the back. The last rang a bell for the next man. It ran ninety-six times a day and cost nothing. Pinder called it the only honest power in Vey.",
+    "The clock is a bellows, and forty-three prisoners tread it, in a dock under the road. The public believes that they drowned. The wind was the clock drawing breath.",
+    "Nine days ago the wind stopped, with a customer half shaved. Pinder has written the clock a stiff letter. For now he pays two boys a copper a day each to run past the shop with a sail, which gives him about a minute of power, enough for the strop. Some sixty shops in Bell Street had funnels over their doors. All of them are working by hand."
+   ],
+   "facts": [
+    [
+     "Free power",
+     "96 times a day"
+    ],
+    [
+     "Cost now",
+     "2 coppers a day, for boys"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The One-Cup Kitchen",
+   "kind": "big",
+   "text": [
+    "The One-Cup Kitchen is an iron pipe that cooks eight families’ dinners with a single cup of water. It runs up the inside of Gull’s Buildings, a tenement of eight floors, and was invented by a cook who lived there, Hepzibah Gull.",
+    "The cup is boiled in a flat pan in the cellar. The steam rises up the shaft and on each floor passes through a drawer with a pierced bottom, where that family’s dinner lies in a cloth. At the top it meets a cold iron lid, turns back to water and runs down a side pipe to the pan. About half the cup survives, and the caretaker has it in her tea.",
+    "The families take turns to provide the cup. The trouble is the order. The bottom floor’s dinner tastes of itself. The eighth floor’s tastes of the other seven, and arrives lukewarm, so the rent up there is a copper a week less. On Fridays Mr. Dorrance, on the bottom floor, has crab, and the eighth floor has offered him 2 coppers a week to give it up.",
+    "The pipe saves the house forty-nine cups a week, which is about 8 coppers at the tap. It cost 30 silver to put in, and paid for itself inside a year. Fourteen other buildings have one now."
+   ],
+   "facts": [
+    [
+     "Water",
+     "one cup"
+    ],
+    [
+     "Dinners",
+     "eight"
+    ],
+    [
+     "Saved",
+     "49 cups a week"
+    ]
+   ],
+   "labels": [
+    "1. Pan and stove, in the cellar",
+    "2. Steam shaft, iron",
+    "3. Drawer, one to a floor",
+    "4. Cold lid, at the top",
+    "5. Return pipe, back to the pan"
+   ],
+   "pic": {
+    "new": "A tall narrow tenement cut open like a doll’s house, eight small kitchens one above another, and up through all of them one thick iron pipe with a drawer pulled out on each floor holding a wrapped dinner in a wisp of steam. At the bottom a woman feeds a small stove under a flat pan; on the lowest floor a stout man lifts out a crab; at the very top a thin family of three sniff their drawer. The kitchens glow one strong saffron yellow. Pipe, floors and night outside black.",
+    "aspect": "4:5",
+    "id": "p9_onecup_kitchen"
+   },
+   "caption": "Friday. The crab is on its way up."
+  },
+  {
+   "title": "The Kitchen Still",
+   "kind": "big",
+   "text": [
+    "The kitchen still is a pan lid with a bent pipe in it, and owning one is a crime. It takes the poison out of tap water. All of Vey’s drinking water is dosed with bluestone, a copper salt that kills the dust that used to make rain. Boil the water and the bluestone stays in the pan, as a blue crust. The steam goes along the pipe to a cold tin plate and drips off it into a cup, clean.",
+    "Joan Pickard, a washerwoman, worked this out seven years ago. The drawing was printed in Refusals one Friday morning. By evening it was banned as a fire risk, because kitchens on clean water might bring back the dust. Her cup was hung up by the court for nine days, during which no tap would serve her.",
+    "It could never supply a hospital. Each clean cup burns three coppers’ worth of coke, and the coal is mined out. A fever patient, whose kidneys cannot pass bluestone, needs two hundred cups a day to drink and be washed. Dr. Mara, who runs a fever ward, has a still made from a bedpan. It gives six cups a day, enough to drink for one of her 212 patients, and on Monday mornings she chooses which.",
+    "A tinsmith will solder a pipe into your own lid for 1 silver, if he knows you. People run them at night, with a blanket nailed over the window. The penalty is still nine days."
+   ],
+   "facts": [
+    [
+     "One clean cup",
+     "3 coppers of coke"
+    ],
+    [
+     "Dr. Mara’s makes",
+     "six cups a day"
+    ],
+    [
+     "Penalty",
+     "your cup hung for nine days"
+    ]
+   ],
+   "pic": {
+    "new": "Close view across a kitchen shelf at night: a battered pan on a small coke stove at the left, a crooked home-made pipe soldered into its lid and running right across the board to a cold upright tin plate at the right, with one clear drop hanging from the plate’s lower edge over a tin cup. In front, a second pan stands open, and the thick crust left in the bottom of it is one strong bluestone blue. A blanket is nailed over the window behind. Nobody there. The rest black.",
+    "aspect": "4:5",
+    "id": "p9_kitchen_still"
+   },
+   "caption": "One cup takes three coppers’ worth of coke."
+  },
+  {
+   "title": "Twelve Mourners on a Pole",
+   "kind": "big",
+   "text": [
+    "Twelve Mourners on a Pole is a crowd that a poor family can hire for a funeral at 4 coppers. It is a wheeled frame hung with twelve black coats, each with a hat, stuffed gloves and a scarf where the face would be. One man walks inside and pushes. He has two strings. One bows all the heads and the other lifts all the hats. Dulcie Threlkeld, an undertaker’s widow, built the first after burying a man whose only follower was the landlord.",
+    "The man inside cannot see out. Last spring two sets met on a narrow canal bridge, and each man stood aside for the other party to pass. They raised their hats to one another for twenty minutes.",
+    "The state allows no more than thirty-nine people to pray in a closed room, since forty breathing together can keep the old rain dust alive. In November a constable at a chapel in Kettle Mile counted forty-five backs and cleared the building. Twenty-four of them were coats, because the family had hired two sets. The twenty-one people were sent home, and the dead man’s wife finished the service with the coats. There are thirty sets in the city now, and constables have orders to count boots."
+   ],
+   "facts": [
+    [
+     "Hire",
+     "4 coppers"
+    ],
+    [
+     "Coats to a set",
+     "twelve"
+    ],
+    [
+     "Men to a set",
+     "one"
+    ]
+   ],
+   "pic": {
+    "new": "A narrow humpbacked iron bridge over a deep dry canal at dusk, seen from the side: two groups of twelve black coats with hats and stuffed gloves, each group hung on a wheeled frame, face one another in the middle, all twenty-four hats raised high at the same moment. Under each frame only one pair of ordinary men’s boots shows. The sky is one strong dusk violet. Bridge, coats and canal pure black.",
+    "aspect": "16:9",
+    "id": "p9_twelve_mourners"
+   },
+   "caption": "After you."
+  },
+  {
+   "title": "The Breath Portrait",
+   "kind": "big",
+   "text": [
+    "A breath portrait is a picture on glass that can be seen only when somebody breathes on it. Ordinary photographs have to be washed, and in Vey the water costs more than the camera, so Lotte Vane found a way to make one dry.",
+    "She prints the sitter’s face on a silk screen and presses the thinnest film of grease through it on to a clean pane. The pane looks empty. Breathe on it, and mist settles everywhere except on the grease, and the face stands out dark for about three seconds.",
+    "Most of her customers are widows. Each breath takes away a little of the grease, so people ration them, one look on a birthday. When they come back to say that he seems to be getting paler, Vane tells them that it is the light. She tested a pane once by breathing on it until the face was gone. It lasted 260 breaths. She keeps every silk screen, and a second pane from the same one costs 1 silver."
+   ],
+   "facts": [
+    [
+     "Price",
+     "2 silver"
+    ],
+    [
+     "Shows for",
+     "three seconds"
+    ],
+    [
+     "Lasts",
+     "about 260 breaths"
+    ]
+   ],
+   "pic": {
+    "new": "A plain pane of glass standing on a sill, filling most of the board: a round cloud of breath mist on it, and in the mist the clear dark likeness of a smiling young man with a moustache, already shrinking at the edges. Beside the pane, close and out of the light, the pursed mouth and chin of an old woman. The mist is one strong dawn rose. All the rest black.",
+    "aspect": "1:1",
+    "id": "p9_breath_portrait"
+   },
+   "caption": "Three seconds. She has it out once a year."
+  },
+  {
+   "title": "The Comfort Press",
+   "kind": "big",
+   "text": [
+    "The Comfort Press was an army machine that wrote letters home from dead soldiers. A soldier’s mother or widow gets a pension of four coppers a day, but only once the death is announced. In the war with the hill towns the army saved money by announcing deaths late, and letters kept the families quiet.",
+    "The press had six wooden drums, side by side on one shaft, and each could be turned separately. Round the rim of each stood twenty-eight sentences in raised type: greetings on the first drum, then weather, and so on to love on the sixth. The first drum had a blank after each greeting, and there a clerk set the name of the mother or wife. He turned the drums until he had six sentences in a row, inked them, and pulled a lever that brought the inked faces down on the sheet. A good clerk did ninety letters an hour.",
+    "When peace came the last deaths were announced. One of the clerks, Simon Vetch, left a soldier called Dunstan off the list, because his mother always wrote back, and went on answering her by hand for ten years. Last year he went to her door and confessed. Mrs. Dunstan said that she had known since the first letter, because her son could not spell. Whoever it was had sounded lonely, so she wrote back. It had cost her about 16,000 coppers of pension, and she had known that too. Vetch, a tram clerk on eight coppers a day, now brings her four of them each evening.",
+    "The army broke up the press at the peace. The six drums could be set to make more than 480 million different letters. The counter on the lever stood at 212,000."
+   ],
+   "facts": [
+    [
+     "Drums",
+     "six"
+    ],
+    [
+     "Sentences",
+     "28 to a drum"
+    ],
+    [
+     "Letters",
+     "ninety an hour"
+    ],
+    [
+     "Vetch wrote by hand",
+     "ten years"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Flannel Clock",
+   "kind": "big",
+   "text": [
+    "The flannel clock is a cheap clock sewn into a flannel bag, made to be put in a baby’s cot. Twelve years ago Edna Culpin was night nurse at the Charity Hospital with thirty motherless babies in one room. She had noticed that they stopped crying when she held them against her left side.",
+    "She bought a box of clocks and filed the escapement in each, the part that makes the tick, so that every tick came as a pair, strong then weak. They beat like the heart of a woman asleep, sixty-two pairs to the minute, and ran for thirty hours on one winding. She laid one in each cot. Within an hour the room was quiet. A charity gave away nine thousand of them in the poor wards.",
+    "Those children are twelve now, and healthy, and cannot sleep without ticking. Some gather under the station clock in the evening and have to be moved on.",
+    "Last year fourteen children from Kettle Mile sat for places at the Gauge School, which trains the city’s measurers. None from there had ever got in. A big new pendulum had just been hung in the hall, and all fourteen were asleep in ten minutes, heads on their papers. Culpin has written to ask for another date, and a room with no clock.",
+    "The clocks are still made, at 8 coppers, and about six hundred a year are sold. The label now says to take the clock away at the first birthday."
+   ],
+   "facts": [
+    [
+     "Given away",
+     "9,000"
+    ],
+    [
+     "Beats",
+     "62 pairs to the minute"
+    ],
+    [
+     "One winding",
+     "thirty hours"
+    ],
+    [
+     "To sleep",
+     "ten minutes"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Deaf Wall",
+   "kind": "big",
+   "text": [
+    "A deaf wall is a false wall that hides people from the Water Office. In Vey a person without a stamped cup may be taken away, and nobody asks where. Inspectors find them by striking walls with a hammer that has a bell for a head. When somebody is standing behind the wall, the note comes back rounder.",
+    "Tobias Crane was a bell founder, and had spent his life making things ring. Behind the plaster he hangs sandbags on cords, to swallow the blow. Between them he beds old dinner plates in felt, to give back the short, flat sound of solid brick. The way in is a narrow panel at one end, which shuts to a hairline. Eleven people can stand behind one of his walls, upright. He has built 160, and every one has passed the hammer.",
+    "The weakness is air, since a hole would let sound out. Eleven people have forty minutes. So Crane coaches the household to be rude. An inspector who is insulted knocks twice and goes. One who is treated nicely accepts a cup of tea.",
+    "In Shuttle Row last October a family called Harkness could not bring themselves to do it. The inspector praised the pie and stayed for over an hour. There were seven people behind the kitchen wall, and three came out alive.",
+    "Since then Crane has run a pipe from every new wall into the chimney, packed with loose wool to stop the sound. It adds twenty minutes, and 1 silver to the price."
+   ],
+   "facts": [
+    [
+     "Built",
+     "160"
+    ],
+    [
+     "Price",
+     "6 silver, 7 with a pipe"
+    ],
+    [
+     "Holds",
+     "eleven, for forty minutes without a pipe"
+    ]
+   ],
+   "pic": {
+    "new": "The inside of a hidden slot behind a kitchen wall, no deeper than a forearm, seen as if the back wall had been taken away; the slot fills the tall board. Seven ordinary people, men and women, stand upright and shoulder to shoulder in the dark with their mouths shut, faces barely lit. Sandbags hang on cords in front of them. At the far right edge one thin upright crack beside a shut panel lets in one strong mustard yellow light, and through the crack can be seen a strip of kitchen and a heavy hammer with a bell-shaped head leaning on a chair. All else black.",
+    "aspect": "4:5",
+    "id": "p9_deaf_wall"
+   },
+   "caption": "The hour is nearly up. The inspector has asked for the recipe."
+  },
+  {
+   "title": "The Sentence Clock",
+   "kind": "big",
+   "text": [
+    "The sentence clock is a prison clock that moves only while the prisoner walks. Every cell at Cinder House, the city gaol, has one. A pair of wooden treadles, like those of an organ, turns a shaft, and the shaft turns a dial on the wall. When the hand gets round to the top the cell door unlatches by itself.",
+    "Julian Mott, who designed it eighteen years ago, was a reformer and hated idle cells. A day of the sentence is counted only when it has been walked. Four hours’ walking counted as one day, so a man who walked twelve hours a day served three days in one. A burglar called Dan Spry, given nine years, walked out in three with legs like a dray horse, and shook Mott’s hand.",
+    "The shafts had to turn something, so the governor ran them through the wall to a rope works, which pays for the power. In the fourth year the rope works wanted more. The gears were changed, so that one day took eight hours to count. Later they were changed again. It now takes sixteen hours to count one day, more than most people can walk, so most go home late. The governor says that no sentence has been changed.",
+    "Wilfred Oakley was given two years for stealing a cup of water. He has one leg. With only one treadle worked, the hand moves forward and slips most of the way back. He has been in for fourteen years, and the dial says that he has eight months to go.",
+    "Mott is 70 now, and has no authority there except as a visitor. He comes on Tuesdays and Fridays, takes off his coat, sits down beside Oakley and works the other treadle for four hours. At that rate the last eight months will take nine years."
+   ],
+   "facts": [
+    [
+     "One day counted, at first",
+     "four hours’ walking"
+    ],
+    [
+     "One day counted, now",
+     "sixteen hours’ walking"
+    ],
+    [
+     "Oakley’s sentence",
+     "two years"
+    ],
+    [
+     "Served",
+     "fourteen"
+    ]
+   ],
+   "labels": [
+    "1. Treadles, worked in turn",
+    "2. Shaft",
+    "3. Dial, one hand",
+    "4. Hole in the wall, to the rope works",
+    "5. Door, which opens when the hand reaches the top"
+   ],
+   "pic": {
+    "new": "A bare narrow prison cell seen from above and behind: two old men side by side on one bench work a pair of wooden treadles, one of them with a single leg and a folded trouser, the other a thin gentleman of 70 in shirtsleeves with a good coat hung on the door. A shaft runs from the treadles to a large blank round dial with one hand on the wall, and on through a hole in the bricks. The limewashed wall is one strong acid yellow-green from the high window. All else black.",
+    "aspect": "4:5",
+    "id": "p9_sentence_clock"
+   },
+   "caption": "Mott on the left treadle, Oakley on the right. It is a Tuesday."
+  },
+  {
+   "title": "The Snuffer",
+   "kind": "big",
+   "text": [
+    "The Snuffer is a lid for putting out a burning house. Nobody in Vey may put water on a fire, so the fire brigade smothers it instead.",
+    "It is a bell of chain and asbestos felt, big enough to go over a building of four floors, and it hangs from a crane on a steam wagon. The crew let it down over the roof. Its hem of iron links settles into the street, and men bank sand against it. The fire uses up the air inside and goes out in nine minutes. Anybody still in the house goes with it.",
+    "So the bell is stopped one floor above the street, and Captain Ruth Ashby strikes the wall three times with an iron bar and counts aloud to sixty. If anyone knocks back, the crew go in for them. The count is her own invention, and in twelve years she has had thirty-four people out by it.",
+    "The brigade owns three Snuffers. By order they stand in High Ward, at the Exchange and beside the big warehouses. Other streets pull houses down, or burn.",
+    "The insurance companies want the count cut to thirty. Ashby has sent them a list of the thirty-four, with the number at which each one knocked. Nineteen came after thirty.",
+    "Three winters ago, at a chandler’s in Pilots’ Row, she reached sixty and gave the order. At sixty-four, with the hem already on the pavement, there was a knock. It takes six minutes to raise the bell. She had it raised, the air got in, and the fire took the houses on both sides. The chandler’s boy was found under the stairs, too late. She has asked for a count of seventy. Until somebody answers her letter she counts to sixty, slowly."
+   ],
+   "facts": [
+    [
+     "Goes out in",
+     "nine minutes"
+    ],
+    [
+     "Snuffers",
+     "three"
+    ],
+    [
+     "Saved by the count",
+     "34"
+    ],
+    [
+     "The insurers want",
+     "thirty seconds"
+    ]
+   ],
+   "labels": [
+    "1. Crane, on a steam wagon",
+    "2. Bell of chain and asbestos felt",
+    "3. Hem of iron links",
+    "4. Sand, to seal it",
+    "5. Captain, counting"
+   ],
+   "pic": {
+    "new": "A crane wagon in a steep street at night lowers an enormous bell of dark chain and felt, as big as a house, over a burning four-storey building; the hem is one floor above the pavement and fierce strong vermilion light pours out from under it across the road. In front, very small, a woman captain in a long coat stands with one ear to the doorpost and an iron bar in her fist. Men with shovels wait by heaps of sand. Roofs, sky and bell black.",
+    "aspect": "3:2",
+    "id": "p9_snuffer"
+   },
+   "caption": "Captain Ashby at about forty."
+  },
+  {
+   "title": "The Dry Ferry",
+   "kind": "big",
+   "text": [
+    "The Dry Ferry is a sailing boat on tram wheels that carries shrimpers over the salt. When the canals went dry, Gabriel Stott was left with a boat and no water. The sea had drawn back eleven kilometres from his old landing, over ground as flat and hard as a floor. He bolted four tram wheels under his hull and put the mast back up.",
+    "She takes forty people out in half an hour, at 2 coppers a head. She has no brakes. To stop, Stott drops the anchor and everybody sits down. He still calls out the depth, which is nothing, and tells passengers to mind the wet.",
+    "The salt blows. After sixteen years of it he has no sight in his right eye and very little in the left. His granddaughter Tilly, twelve, stands beside him all the way and tells him in a low voice what is there: post, crack, man with a barrow, hard left.",
+    "The company that insures the boat believes that she sells the tickets. The passengers know better, and collect the fares themselves. Nine more boats have been put on wheels since, all of them old canal ferries. The fare on every one is 2 coppers."
+   ],
+   "facts": [
+    [
+     "Distance",
+     "eleven kilometres"
+    ],
+    [
+     "Time",
+     "half an hour"
+    ],
+    [
+     "Fare",
+     "2 coppers"
+    ],
+    [
+     "Brakes",
+     "none"
+    ]
+   ],
+   "pic": {
+    "new": "A small old wooden sailing boat with one patched sail races straight towards us over a dead flat white salt plain on four iron tram wheels, throwing up salt, crowded with shrimpers holding their hats and nets. At the tiller stands a weathered man of about seventy with one white eye, and close against his elbow a girl of twelve points ahead, her mouth near his ear. The sail is one strong rust orange. Behind them a black sky and a thin black line of city.",
+    "aspect": "16:9",
+    "id": "p9_dry_ferry"
+   },
+   "caption": "Hard left, says Tilly."
+  },
+  {
+   "title": "The Sand Organ",
+   "kind": "big",
+   "text": [
+    "The sand organ is a mechanical organ, driven by pouring sand, that plays the tunes of a village which has no water left. The village is Ladder, in the hills, one of the towns whose springs Vey dried up in the war.",
+    "Ladder had forty terraces of beans and one stream. Each family had the water for a set part of the day, and a water organ told them when. The current turned a drum stuck with pins, and the pins opened the pipes. When a family’s own tune played they went out and lifted their gate.",
+    "Ladder’s people now live in Old Chimes, a poor district of Vey. Their carpenter, Davit Lorne, rebuilt the organ there from memory, going round to ask everybody to hum. Clean harbour sand runs out of a hopper on to the wheel, and children carry it back up in buckets.",
+    "On Sunday mornings it plays the whole valley through, from the top terrace to the bottom. When their tune comes, the old people get up and go to the door. Some put a hand out for the gate.",
+    "Seven of the forty tunes have nobody left to stand. Lorne plays them at their full length."
+   ],
+   "facts": [
+    [
+     "Tunes",
+     "forty"
+    ],
+    [
+     "With nobody to stand",
+     "seven"
+    ],
+    [
+     "Sand",
+     "1 copper a bucket"
+    ]
+   ],
+   "pic": {
+    "new": "A steep back yard between tenements: a tall home-made organ of odd wooden pipes and a pinned drum, driven by a big wooden wheel on to which a thick stream of sand pours from a hopper. Children in a line carry buckets of sand up a stair to refill it. On the right one very old man in a waistcoat stands in his open doorway with a hand out in front of him as if to lift a gate. The sand is one strong pale gold. Walls and sky black.",
+    "aspect": "3:2",
+    "id": "p9_sand_organ"
+   },
+   "caption": "Third terrace from the top. He has gone to open his gate."
+  },
+  {
+   "title": "The Taster of Thornhope",
+   "kind": "big",
+   "text": [
+    "The Taster is a machine that rings a bell if there is poison in a well. Ansel Birk, schoolteacher in the hill town of Thornhope, built it after Vey had poisoned the wells there with bluestone, the copper salt that ends rain. That was eighteen years ago, in the war.",
+    "A water wheel dips a spoon of pear wood into the well once an hour. Bluestone turns pear wood blue, and hard. The spoon is carried under a steel pin. If the wood is soft the pin sinks in. If it is hard the pin rides up and lets go a weight, which rings the bell. A little plane then shaves the spoon for the next hour. Birk finished it a year late. It rang the first time.",
+    "Vey carried it home after the war. The government was afraid that men at the sea stills, where the city’s water is made, might put in chalk instead of bluestone. With one lever turned over, the bell rang for the soft spoon.",
+    "Birk is 69 and works at the stills for 5 coppers a day, cutting the spoons. Nobody there knows that he built the machine. There are 192 now, one at every still, and they ring if the water is ever clean."
+   ],
+   "facts": [
+    [
+     "Dips",
+     "once an hour"
+    ],
+    [
+     "In use",
+     "192"
+    ],
+    [
+     "Rings for",
+     "clean water"
+    ]
+   ],
+   "labels": [
+    "1. Water wheel",
+    "2. Arm and pear-wood spoon",
+    "3. Steel pin",
+    "4. Lever, the part that was turned over",
+    "5. Weight",
+    "6. Bell",
+    "7. Plane, which shaves the spoon"
+   ],
+   "pic": {
+    "new": "A brass and wood machine on a wet stone ledge, seen close: a little water wheel on the left turns an arm holding one wooden spoon, its bowl stained vivid, just lifted dripping from a dark channel; above the spoon a steel pin on a lever, a hanging iron weight, a small bell, and at the right a tiny plane with a curl of shaved wood. The stain on the spoon and the shavings heaped below are one strong bluestone blue. A thin old man’s hand holds a fresh pale spoon at the edge. The rest black.",
+    "aspect": "3:2",
+    "id": "p9_taster_of"
+   },
+   "caption": "In Vey, a blue spoon means that all is well."
+  },
+  {
+   "title": "The Bridge at Upper Sarn",
+   "kind": "big",
+   "text": [
+    "The bridge at Upper Sarn was built to fall down under an army and nobody else. The Sarn League, the hill towns that fought Vey over the river, had no coal and very good engineers. The best of them, Ilse Harrow, hung a heavy pendulum in a box under the deck. Any footstep gave it a small push. Farmers, sheep and carts pushed it at odd moments, and the pushes cancelled out. Soldiers in step pushed it every time at the same point of its swing, as you push a child on a rope, and each pace sent it a little higher. At the fortieth it struck a latch, the latch drew two pins, and the deck folded down in the middle.",
+    "It carried market crowds safely for four years. Then, fourteen years ago, a column from Vey marched on to it with a drum. Three hundred men went into the gorge in a minute. Afterwards the army taught everyone to walk unevenly, one long step and two short.",
+    "Harrow rebuilt the deck and set the pendulum again. When the war ended she wrote out how to take it out safely, and gave the paper to the schoolmaster, who kept the village records. He put it away and told nobody. Three years later he died.",
+    "Eight men carried him over the bridge to the burial ground, in slow time. Slow time is exactly half the marching pace, so the pendulum got its push at every second swing. Sixty mourners walked behind and fell into step with the bearers, as people do. At the eightieth pace the deck folded, and forty-one people were killed.",
+    "Harrow was pulled out with a broken hip, and has built nothing since. She lives in Old Chimes. When a funeral goes by she comes out on her stick and asks the bearers, quite politely, to change feet."
+   ],
+   "facts": [
+    [
+     "Trips at",
+     "forty paces, marching"
+    ],
+    [
+     "Soldiers killed",
+     "300"
+    ],
+    [
+     "Mourners killed",
+     "41"
+    ]
+   ],
+   "labels": [
+    "1. Deck, hinged at both ends",
+    "2. Pendulum, in its box",
+    "3. Latch",
+    "4. Two pins, holding the middle",
+    "5. Bearers, in slow time"
+   ],
+   "pic": {
+    "new": "Side view of a slender timber and stone bridge across a deep dry gorge, seen from far off and below. Tiny figures cross it in a line: eight bearers with a coffin, then sixty mourners, all with the same foot forward. Under the middle of the deck an open box hangs, and in it a huge iron pendulum is swung far over to one side, about to touch a latch beside two thick pins. The gorge wall and evening behind are one strong pear green. Bridge, people and pendulum black.",
+    "aspect": "16:9",
+    "id": "p9_bridge_at"
+   },
+   "caption": "The seventy-ninth pace."
+  }
+ ]
+}

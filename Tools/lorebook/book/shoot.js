@@ -5,7 +5,7 @@ const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
 const b=await chromium.launch({args:['--allow-file-access-from-files']});
 for(const f of process.argv.slice(3)){
   const p=await b.newPage({viewport:{width:1500,height:1000},deviceScaleFactor:2});
-  await p.goto('file://'+path.resolve(f)+'/index.html');if(/^P\d$/.test(f)){await p.waitForFunction(()=>document.body.dataset.done==1,null,{timeout:60000});await p.waitForTimeout(1200)}else await p.waitForTimeout(2500);
+  await p.goto('file://'+path.resolve(f)+'/index.html');if(/^P\d+$/.test(f)){await p.waitForFunction(()=>document.body.dataset.done==1,null,{timeout:60000});await p.waitForTimeout(1200)}else await p.waitForTimeout(2500);
   await p.evaluate(()=>document.fonts.ready.then(()=>1));
   const nums=JSON.parse(fs.readFileSync('numbers.json'))[f]||{};
   await p.evaluate(n=>{document.querySelectorAll('.page').forEach((g,i)=>{const e=g.querySelector('.no');if(e&&n[i+1])e.textContent=n[i+1]})},nums);
