@@ -145,7 +145,7 @@ Order: `Tools/streets/surfaces/fal_surfaces.py` (drafts, then finals), `Tools/ba
 
 Compiled, imported and filmed on 26 December (tenth film, below); still off by default. A new bake is read into the same assets by `ImportVeySkin.ps1`, and `-Verify` checks that they hold the last one. Before `-VeySkins` becomes the default, add `/Game/Streets` to the always-cooked folders in `DefaultGame.ini`.
 
-Sizes follow real pieces: a brick picture is 0.8 m wide (ten courses), setts 2.7 m, flags 1.4 m, canvas 0.45 m. The worn render borrows the third new render draft, because every real worn draft had bald patches that repeat like spots. The stone is softened to 0.4 of its colour and 0.45 of its relief, or its tooling reads as wood grain.
+Sizes follow real pieces: a brick picture is 0.8 m wide (ten courses), setts 2.7 m, flags 1.4 m, canvas 0.45 m. The worn render borrows the third new render draft, because every real worn draft had bald patches that repeat like spots. The stone keeps only the broad tones of fal's picture: its scratches ran on across joints and sills, so its grain and pits are made in the bake.
 
 ### Depth
 

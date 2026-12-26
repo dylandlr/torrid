@@ -20,14 +20,13 @@ JOINT={'Render':.5,'RenderWorn':.55,'Brick':.4,'Stone':.5,'BareWood':.35,'Copper
 DEEP={'Render':.8,'RenderWorn':1.3,'Brick':1.6,'Stone':.5,'BareWood':1.,'Copper':2.,'Slate':1.8,'Canvas':0.,'Setts':3.,'Flags':1.4}
 # The big maps came back smoother than the drafts on these. Their grit is read out of the picture that came with the maps
 # (NAME_final_1), where a pit is a dark speck: how far the darkest specks sink, in cm.
-GRIT={'Render':.1,'RenderWorn':.13,'Stone':.1,'Flags':.1,'Setts':.06}
+GRIT={'Render':.1,'RenderWorn':.13,'Flags':.1,'Setts':.06}
 # How rough each is on average. fal's maps are far too glossy (plaster .2), and the tenth film's walls mirrored the sky:
 # these follow the city's own finishes (bake_sirocco.py), and fal's map only gives the variation.
 ROUGH={'Render':.82,'RenderWorn':.84,'Brick':.84,'Stone':.8,'BareWood':.72,'Copper':.5,'Slate':.62,'Canvas':.86,'Setts':.76,'Flags':.79}
 # Single marks that would count the tiles off along a wall: across, down, half width, half height, and how far away the clean piece lies.
-HEAL={'Render':[(.5,.675,.06,.035,.12,.07),(.13,.2,.16,.075,.49,.53),(.12,.675,.07,.05,.5,.05),(.122,.488,.05,.05,.53,.262),(.265,.44,.045,.04,.355,.32)],
-      'RenderWorn':[(.365,.87,.08,.08,.47,-.24),(.863,.232,.065,.06,-.033,.428),(.925,.683,.05,.115,-.105,0.),(.707,.408,.035,.035,.093,.192),(.38,.31,.06,.06,-.03,-.19),(.72,.69,.045,.045,.1,0.),(.645,.358,.028,.028,-.1,.1),(.47,.383,.04,.03,-.07,-.12),(.53,.705,.07,.05,-.18,.03)],
-      'Stone':[(.70,.05,.03,.03,.1,.1),(.44,.16,.06,.06,-.2,.42),(.5,.23,.06,.06,-.2,.42),(.56,.3,.06,.06,-.2,.42)]}
+HEAL={'Render':[(.5,.675,.06,.035,.12,.07),(.13,.215,.14,.053,.49,.53),(.21,.56,.06,.05,.42,.2),(.12,.675,.07,.05,.5,.05),(.122,.488,.05,.05,.53,.262),(.265,.44,.045,.04,.355,.32)],
+      'RenderWorn':[(.365,.87,.08,.08,.47,-.24),(.863,.232,.065,.06,-.033,.428),(.925,.683,.05,.115,-.105,0.),(.707,.408,.035,.035,.093,.192),(.38,.31,.06,.06,-.03,-.19),(.72,.69,.045,.045,.1,0.),(.645,.358,.028,.028,-.1,.1),(.47,.383,.04,.03,-.07,-.12),(.53,.705,.07,.05,-.18,.03)]}
 # Soft hollows a trowel left in the height, from one end to the other. The depth sank them into dark slashes like claw marks (eleventh film).
 FILL={'Render':[(.675,.305,.90,.46,.035),(.265,.765,.53,.925,.035),(.09,.11,.15,.14,.03)],'RenderWorn':[(.69,.375,.76,.40,.03),(.62,.34,.66,.35,.02)]}
 def fill(high,name):
@@ -41,11 +40,16 @@ def heal(x,name):
         far=np.hypot(((z-u+.5)%1-.5)/w,((y-v+.5)%1-.5)/h); k=np.clip((1.-far)/.35,0,1); k=k*k*(3-2*k); k=k[...,None] if x.ndim==3 else k
         x=x*(1-k)+np.roll(x,(-round(dv*x.shape[0]),-round(du*x.shape[1])),(0,1))*k
     return x.astype('f')
-def even(x,keep,wide=24):
-    """Take out the marks that all run one way: they lie in one narrow wedge of the picture's frequencies."""
-    f=np.fft.rfft2(x); y,z=np.meshgrid(np.fft.fftfreq(x.shape[0]),np.fft.rfftfreq(x.shape[1]),indexing='ij'); at=np.degrees(np.arctan2(y,z))%180; far=np.hypot(y,z)
-    power,_=np.histogram(at[(far>.004)&(far<.12)],180,(0,180),weights=np.abs(f[(far>.004)&(far<.12)])**2); power=sum(np.roll(power,k) for k in range(-8,9)); peak=int(power.argmax())
-    off=np.abs((at-peak+90)%180-90); return np.fft.irfft2(f*np.where(far>.002,1-(1-keep)*np.exp(-(off/wide)**4),1),x.shape).astype('f'),peak
+def stone(rgb):
+    """Weathered sandstone: the picture's broad tones, with our own grain and pits. Its scratches ran on across joints and sills,
+    and every way of taking them out left streaks."""
+    toss=np.random.default_rng(5); size=rgb.shape[:2]; noise=lambda s: (lambda q:q/q.std())(blur(toss.standard_normal(size,dtype='f'),s))
+    grain=.55*noise(.8)+.35*noise(2.2)+.25*(noise(6.)-noise(18.)); pits=np.zeros(size,'f')
+    for few,s in((900,2.),(170,4.5),(36,9.)):   # small holes crowd, big ones are rare, and none is round
+        dots=np.zeros(size,'f'); dots[toss.integers(0,size[0],few),toss.integers(0,size[1],few)]=toss.uniform(.35,1.,few); dots=blur(dots,s)*2*np.pi*s*s
+        pits=np.maximum(pits,np.clip((dots*(1+.25*noise(s*.8))-.3)/.4,0,1)*min(1.,s/7))
+    broad=np.dstack([blur(rgb[...,k],30) for k in range(3)])
+    return np.clip(broad*(1+.055*grain+.05*noise(60.))[...,None],0,1),pits.astype('f'),grain
 # Plaster and stone are a flat face with cracks and pits in it, copper is flat pans between raised seams.
 PITTED={'Render','RenderWorn','Stone','Flags'}
 def face(x,name):
@@ -77,8 +81,6 @@ def main():
             if x.shape[:2]!=(2048,2048): sys.exit(f'{name} {kind} is {x.shape[1]}x{x.shape[0]}, expected 2048x2048')
             return heal(x,name)
         rgb=read('basecolor','RGB'); n=read('normal','RGB')*2-1; rough=read('roughness','L'); high=read('height','L')
-        if name=='Stone':   # its tooling ran on across joints and sills like scratches on one sheet
-            high,run=even(high,.0,30); rgb=np.clip(np.dstack([even(rgb[...,k],.0,30)[0] for k in range(3)]),0,1); n=np.dstack((even(n[...,0],.0,30)[0],even(n[...,1],.0,30)[0],n[...,2]))
         # Unreal wants green pointing down the picture. The height map says which way this one points.
         h=blur(high,1.5); slope=[np.roll(h,1,k)-np.roll(h,-1,k) for k in(1,0)]
         agree=[float(np.corrcoef(blur(n[...,k],1.5).ravel()[::7],slope[k].ravel()[::7])[0,1]) for k in(0,1)]
@@ -98,8 +100,11 @@ def main():
             # Dressed stone, not leather: calm the wrinkles on the faces and leave the edges.
             calm=.85*np.clip((blur(high,4)-.75)/.15,0,1)[...,None]; soft=lambda x,s: x-calm*(x-np.dstack([blur(x[...,k],s) for k in range(x.shape[2])]))
             tilt=soft(tilt,9); rgb=soft(rgb,3); high=soft(high[...,None],6)[...,0]
+        if name=='Stone':
+            rgb,pits,grain=stone(rgb); deep=-.4*pits+.028*grain   # cm
+            tilt=np.dstack([(np.roll(deep,1,k)-np.roll(deep,-1,k))/(2*cm) for k in(1,0)]); high=np.clip(1-pits-.02*np.clip(-grain,0,3),0,1)
         if name in GRIT:
-            speck=np.random.default_rng(9).random(high.shape,dtype='f') if name=='Setts' else read('1','L'); speck=even(speck,0.,30)[0] if name=='Stone' else speck; speck=blur(speck,1.1 if name=='Setts' else .7)-blur(speck,8); speck=np.clip(speck/max(1e-4,-float(np.percentile(speck[::4,::4],1))),-1.5,.5)*GRIT[name]
+            speck=np.random.default_rng(9).random(high.shape,dtype='f') if name=='Setts' else read('1','L'); speck=blur(speck,1.1 if name=='Setts' else .7)-blur(speck,8); speck=np.clip(speck/max(1e-4,-float(np.percentile(speck[::4,::4],1))),-1.5,.5)*GRIT[name]
             tilt-=np.dstack([(np.roll(speck,-1,k)-np.roll(speck,1,k))/(2*cm) for k in(1,0)])
             high=np.clip(high+speck/DEEP[name],0,1)
             if name=='Setts': rgb=np.clip(rgb*(1+speck[...,None]*1.6),0,1)   # granite's own grain, as the picture's is leathery
