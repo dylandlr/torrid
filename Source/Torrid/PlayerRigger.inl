@@ -5,6 +5,7 @@
 #include "PlayerBuild.inl"
 #include "PlayerExpression.inl"
 #include "OakumLeather.inl"
+#include "Headgear.inl"
 #include "WardenHair.inl"
 struct FRigger
 {
@@ -55,12 +56,13 @@ struct FRigger
     // A cut built on the anatomical foundation says so with Models/<Edition>Tailored.txt,
     // so the base body, body gestures and cloth are used without the -Weave switch.
     bool Tailored=FParse::Param(FCommandLine::Get(),TEXT("Weave"))||FPaths::FileExists(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt")));
-    // A masked cut never shows its head: the hood stays on in every fitting view.
+    // A masked cut never shows its head: the hood stays on in every fitting view. Oakum's leather cut is marked so too, but wears a whole head.
     bool Masked=[](){FString Marker;return FFileHelper::LoadFileToString(Marker,*(FPaths::ProjectContentDir()/TEXT("Models")/(PlayerEdition()+TEXT("Tailored.txt"))))&&Marker.Contains(TEXT("masked"));}();
     TWeakObjectPtr<USkeletalMeshComponent> Foundation,Portrait;
     TWeakObjectPtr<UGroomComponent> Groom;
     // -ClockHelmet (off by default): the rebuilt clockwork helmet from the content-only plugin /OakumClockHelmet/, worn in the helmet fit.
     TWeakObjectPtr<USkeletalMeshComponent> ClockHelmet;
+    TWeakObjectPtr<USkeletalMeshComponent> OuterBracer; // the striped cuff and strapped bracer of the first-person arms, seen from outside
     // The old helmet's layer also holds the trimmed head and the leather nape cushion. Those stay under the new helmet; its
     // shell is not drawn, and its pads take the plugin's copies of their materials, which draw only the nape.
     TArray<TStrongObjectPtr<UMaterialInterface>> ClockNape,ClockPads;
@@ -83,6 +85,7 @@ struct FRigger
                 for(int32 Lod=0;Lod<Hood->GetNumLODs();++Lod)Hood->ShowMaterialSection(I,0,Show,Lod);
         }
     }
+    FHeadgear Headgear;
     bool ClockWorn=false;
     // The collar band's UVs stretch its leather grain into streaks. The plugin's copy of that material spaces the grain by height.
     // -LegacyCollar keeps the original.
@@ -279,7 +282,7 @@ struct FRigger
                 UE_LOG(LogTemp,Display,TEXT("RIGGER WALK human, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
                 return true;
             }
-            UE_LOG(LogTemp,Error,TEXT("RIGGER WALK human clip missing or unreadable, keeping the old walk"));
+            UE_LOG(LogTemp,Warning,TEXT("RIGGER WALK human clip missing or unreadable, keeping the old walk"));
         }
         if(!Loc[1].Read(Mesh,TEXT("Walk"),true))return false;
         UE_LOG(LogTemp,Display,TEXT("RIGGER WALK old, %d frames, %.1f cm a stride"),Loc[1].Frames,WalkLength);
@@ -300,7 +303,7 @@ struct FRigger
                 UE_LOG(LogTemp,Display,TEXT("RIGGER RUN human, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
                 return true;
             }
-            UE_LOG(LogTemp,Error,TEXT("RIGGER RUN human clip missing or unreadable, keeping the old run"));
+            UE_LOG(LogTemp,Warning,TEXT("RIGGER RUN human clip missing or unreadable, keeping the old run"));
         }
         if(!Loc[2].Read(Mesh,TEXT("Sprint"),true))return false;
         UE_LOG(LogTemp,Display,TEXT("RIGGER RUN old, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
@@ -338,7 +341,7 @@ struct FRigger
                 UE_LOG(LogTemp,Display,TEXT("RIGGER STAND shifting, %d frames"),Loc[0].Frames);
                 return true;
             }
-            UE_LOG(LogTemp,Error,TEXT("RIGGER STAND shifting clip missing or unreadable, keeping the old stand"));
+            UE_LOG(LogTemp,Warning,TEXT("RIGGER STAND shifting clip missing or unreadable, keeping the old stand"));
         }
         return Loc[0].Read(Mesh,TEXT("Stand"),true);
     }
@@ -459,6 +462,20 @@ struct FRigger
                         Worn->InvalidateCachedBounds();Worn->UpdateBounds();
                     }
                 UE_LOG(LogTemp,Display,TEXT("CLOCKHELMET %s"),ClockHelmet.IsValid()?TEXT("worn"):TEXT("requested but not loaded (skeleton mismatch or missing)"));
+            }
+            if(ClockHelmet.IsValid()&&PlayerEdition()==TEXT("OakumLeather")){Headgear.Init(P,Base);Dress=Headgear.Fit();}
+            // Off by default. Tools/ImportOuterBracer.ps1 makes the mesh; it goes over the sleeve, so nothing has to be hidden.
+            if(FParse::Param(FCommandLine::Get(),TEXT("OuterBracer"))&&PlayerEdition()==TEXT("OakumLeather"))
+            {
+                if(FPackageName::DoesPackageExist(TEXT("/OakumClockHelmet/Bracer/SK_Rigger_CuffOut")))
+                    if(auto* BracerMesh=LoadObject<USkeletalMesh>(nullptr,TEXT("/OakumClockHelmet/Bracer/SK_Rigger_CuffOut.SK_Rigger_CuffOut")))
+                        if(auto* Worn=Garment(P,Base,TEXT("OuterBracer"),BracerMesh))
+                        {
+                            Worn->bUseAttachParentBound=true; // as for the hands: a raised arm leaves the mesh's own bounds
+                            Worn->UpdateBounds();
+                            OuterBracer=Worn;
+                        }
+                UE_LOG(LogTemp,Display,TEXT("RIGGER BRACER %s"),OuterBracer.IsValid()?TEXT("worn"):TEXT("requested but not loaded (skeleton mismatch or missing)"));
             }
             if(HasFace&&Portrait.IsValid())Expression.Init(Portrait.Get());
             UE_LOG(LogTemp,Display,TEXT("BELL adaptive apron with IK clearance active"));
@@ -600,12 +617,15 @@ struct FRigger
                 for(int j=0;j<Layers.Num();++j)
                 {
                     // Hands remain visible in all three fits. The last layer is the hood.
-                    bool On=Fitting?(j==7||(Masked&&j==8)):(j!=8||Dress==0||Masked);
+                    // Oakum's own Face layer is a whole head with hair, so his old hood comes off with the helmet, whatever the cut says.
+                    bool On=Fitting?(j==7||(Masked&&j==8)):(j!=8||Dress==0||(Masked&&!(Leather.Live&&Portrait.IsValid())));
                     Layers[j]->SetVisibility(On);Layers[j]->SetCastShadow(On);
                 }
                 Legs->SetCastShadow(!Fitting);
             }
         }
+        // The bracer goes with the body's own arms, also in first person when the player looks down at them.
+        if(OuterBracer.IsValid()){OuterBracer->SetVisibility(Full?Dress!=2:World&&Arms);OuterBracer->SetCastShadow(Full&&Dress!=2);}
         if(ClockHelmet.IsValid())
         {
             // Helmet fit only, third person only; the old shell is hidden while it is worn, and the head inside it
@@ -614,6 +634,7 @@ struct FRigger
             ClockHelmet->SetVisibility(Worn);ClockHelmet->SetCastShadow(Worn);
             if(Worn!=ClockWorn){ClockWorn=Worn;ClockShell(!Worn);}
         }
+        Headgear.Show(Full,Dress);
         if(Tailored&&Leather.Live)Locks.Show(Legs.Get(),Full&&Dress!=0);
         if(!World){Located=false;Move=0.;Run=0.;LastGesture=0;GestureWeight=0.;return 0.;}
         FVector D=P->RiggerOrigin-LastFoot;LastFoot=P->RiggerOrigin;D.Z=0;
@@ -803,6 +824,7 @@ struct FRigger
         if(Tailored)Expression.Update(Portrait.Get(),Dt,LastGesture==4?GestureWeight:0.);
         if(Tailored&&Leather.Live)Leather.Apply(Foundation.Get(),Portrait.Get(),Layers[8].Get(),Layers[4].Get(),Layers[5].Get());
         if(Tailored&&Leather.Live)Locks.Pose(Legs.Get(),Rebase,Dt);
+        Headgear.Follow(Legs.Get());
     }
     void Proof(ATidePawn* P,APlayerController* PC,int Action)
     {

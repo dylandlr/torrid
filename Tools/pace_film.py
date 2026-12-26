@@ -1,6 +1,6 @@
 """Film Oakum walking in the real game, 1280x720 at 30 pictures a second, with the game's own step sound.
 
-python Tools/pace_film.py walk|stand|body|eye|down NAME --more=-HumanWalk,-HumanStand
+python Tools/pace_film.py walk|run|stand|body|turn|turnrun|uturn|gear|mask|eye|down NAME --more=-HumanWalk,-HumanStand
 Writes Saved/PaceFilm/NAME/ with the pictures, the log, film.mp4 and pace.json. Never overwrites a folder.
 pace.json compares each step sound with the moment a boot comes down."""
 import argparse, array, json, re, shutil, subprocess, sys, wave
@@ -31,6 +31,17 @@ def read(text):
             elif a[4] < .5 <= b[4]:
                 lands.append((b[0] / RATE, 1))
     return rows, steps, sorted(lands)
+
+
+def hips(text):
+    """Per cut: the lowest and highest his hips stand above the ground, cm, and their worst jolt, cm a frame squared.
+    An even walk gives about .2; 3 or more is a visible drop."""
+    cuts, last = {}, []
+    for m in re.finditer(r'PACEFILM \d+ frame \d+ cut (\d+) .* hip (\S+) heading', text):
+        last = last[-2:] + [float(m[2])]
+        jolt = abs(last[0] - 2 * last[1] + last[2]) if len(last) == 3 else 0.
+        cuts.setdefault(int(m[1]), []).append((last[-1], jolt))
+    return [(min(h for h, _ in c), max(h for h, _ in c), round(max(j for _, j in c), 2)) for _, c in sorted(cuts.items())]
 
 
 def check(rows, steps, lands):
@@ -76,7 +87,7 @@ def film(kind, name, more):
     def run(cmd, **k):
         # Level ground: the stair start would hide what the feet do.
         cmd = [x for x in cmd if x not in ('-OakumCheck', '-OakumGeometry', '-AshStairs')]
-        return real(cmd + ['-PaceStreet', '-ClockShots', '-ClockHelmet', '-ClockSet=' + kind] + [x for x in more.split(',') if x], **{**k, 'timeout': 1200})
+        return real(cmd + ['-PaceStreet', '-ClockShots', '-ClockHelmet', '-ClockSet=' + kind] + {'gear': ['-NoTestKeys'], 'mask': ['-NoTestKeys', '-Headgear=blacktide'], 'uturn': ['-PaceAcross']}.get(kind, []) + [x for x in more.split(',') if x], **{**k, 'timeout': 1200})
     Verify.subprocess.run = run
     try:
         dest = Verify.run_game(name, 'expressions', RATE, 1280, 'cycle')
@@ -84,7 +95,7 @@ def film(kind, name, more):
         Verify.subprocess.run = real
     text = (dest / 'Torrid.log').read_text(errors='replace')
     for line in text.splitlines():
-        if any(k in line for k in ('RIGGER WALK', 'RIGGER STAND', 'RIGGER BUILD', 'CLOCKHELMET', 'PACEFILM complete', 'PACEFILM street', 'Error:', 'Ensure condition failed')):
+        if any(k in line for k in ('RIGGER WALK', 'RIGGER RUN', 'RIGGER STAND', 'RIGGER BUILD', 'CLOCKHELMET', 'HEADGEAR', 'PACEFILM complete', 'PACEFILM street', 'Error:', 'Ensure condition failed')):
             print(line[-220:])
     assert 'PACEFILM complete' in text, 'The run did not finish'
     assert 'PACEFILM street found' in text, 'No clear street: he would walk into something'
@@ -92,18 +103,20 @@ def film(kind, name, more):
     pictures = sorted(dest.rglob('Pace*.jpg'))
     assert len(pictures) == (len(rows) + 1) // 2, (len(pictures), len(rows))
     result = check(rows, steps, lands)
+    result['hips_lowest_highest_jolt'] = hips(text)
     (dest / 'pace.json').write_text(json.dumps(result, indent=1))
     sound = track(steps, len(pictures) / 30, dest / 'steps.wav')
     real([str(executable()), '-v', 'error', '-nostdin', '-framerate', '30', '-i', str(pictures[0].parent / 'Pace%04d.jpg'),
           *(['-i', str(dest / 'steps.wav'), '-c:a', 'aac', '-b:a', '160k', '-shortest'] if sound else []),
           '-vf', 'scale=in_range=full:out_range=tv', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(dest / 'film.mp4')], check=True)
     print('steps a minute', result['walking_steps_a_minute'], 'top speed in each cut', result['speeds'], 'step sound', sound)
+    print('hips in each cut: lowest, highest, worst jolt', result['hips_lowest_highest_jolt'])
     print(dest / 'film.mp4')
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('kind', choices=['walk', 'stand', 'body', 'eye', 'down'])
+    p.add_argument('kind', choices=['walk', 'run', 'stand', 'body', 'turn', 'turnrun', 'uturn', 'gear', 'mask', 'eye', 'down'])
     p.add_argument('name')
     p.add_argument('--more', default='', help='further game switches, separated by commas')
     a = p.parse_args()
