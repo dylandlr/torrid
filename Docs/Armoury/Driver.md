@@ -75,6 +75,12 @@ dyl, 26 Dec: "good now do a hill climb loop to produce a better form factor for 
 - **Checked:** turning, shooting, opening and ejecting; no part passes through another.
 - **Not done for this shape:** detail levels, baked 4K maps, rig for Unreal, Oakum's hand on the grip.
 
+### dyl's marks on the schematic, 26 December
+"make the radius smaller", "add a steam gauge", "keep the barrel more straight" (with a level line drawn from mid-barrel to the muzzle). The result is `shape` in `driver_climb.json`, and the scripts build that; `winner` keeps what the judges chose.
+- **Wheel:** 24.8 mm across instead of 33.2, with its well and the back of the frame drawn in after it. Crank and piston are unchanged.
+- **Barrel:** no taper. The top edge is level from frame to muzzle; the lower edge is parallel. The climb had preferred a taper; dyl's word goes first.
+- **Gauge:** on the shield's left, between latch and wheel, its face leaning back and up so that the player can read it. It reads the top chamber, 0 to 200 bar in 240 degrees: the charge's base presses on a sealed capsule behind the heating ring, and a thin tube carries that pressure round to the dial, so no steam joint is needed at a cylinder that turns. The red mark at 58 bar is the least that turns the cylinder. Bone `needle`.
+
 ### Its schematic (`Tools/armoury/driver_schematic.py`)
 ![The Driver's patent-style plate](Concepts/Sevenpenny/Driver_schematic.png)
 
@@ -91,11 +97,13 @@ Only the chamber in line with the barrel heats. Steam left in the barrel blows i
 
 | Wait | Pressure | Speed | Energy | Next chamber up | Piston home |
 | --- | --- | --- | --- | --- | --- |
-| .30 s | 31 bar | 53 m/s | 17 J | stalls at 14 of 51 degrees | |
-| .35 s | 43 bar | 62 m/s | 24 J | stalls at 41 degrees | |
-| **.40 s** | 58 bar | 72 m/s | 32 J | 38 ms | 77 ms |
-| .50 s | 101 bar | 90 m/s | 50 J | 23 ms | 36 ms |
-| **.60 s** | 165 bar | 108 m/s | 73 J | 17 ms | 26 ms |
+| .30 s | 31 bar | 53 m/s | 17 J | stalls at 21 of 51 degrees | |
+| .35 s | 43 bar | 62 m/s | 24 J | stalls at 49 degrees | |
+| **.40 s** | 58 bar | 72 m/s | 32 J | 27 ms | 42 ms |
+| .50 s | 101 bar | 90 m/s | 50 J | 17 ms | 24 ms |
+| **.60 s** | 165 bar | 108 m/s | 73 J | 13 ms | 18 ms |
+
+The smaller wheel is lighter and would turn the cylinder from .35 s already, so the click spring is stiffer (.050 Nm, was .030) to keep .40 s as the least. .35 s now nearly makes it.
 
 So the rule dyl chose the gun for survives: a shot of .40 s or more loads the next chamber by itself, a hastier one stalls and the trigger must finish the turn. Friction, the vent's speed and the heating are assumptions, stated in the file. The wheel's crank had to be moved for this: as first drawn, the piston could push for only a third of its stroke.
 

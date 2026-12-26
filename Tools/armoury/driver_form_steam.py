@@ -16,8 +16,8 @@ STEP = 360 / 7
 COPPER, NICKEL = 8900.0, 8900.0
 L, RO, RC, RB = .035, .0219, .015, .0059                # m: the cylinder's length and radius, its chambers' circle and radius
 DRUM = COPPER * pi * L * (RO ** 4 / 2 - 7 * (RB ** 4 / 2 + RB ** 2 * RC ** 2)) + 7 * D.SHOT * RC ** 2
-TYRE = NICKEL * pi * .0040 * (.0166 ** 4 - .0150 ** 4) / 2; SPOKES = 7 * COPPER * pi * .00145 ** 2 * .0122 * .0095 ** 2; SMALL = TYRE + SPOKES + .012 * .005 ** 2 / 2 + .010 * CRANK ** 2      # last: rod and piston
-CLICK, SEALS = .030, .004                               # Nm: click spring and seals at the cylinder; rings and pins at the wheel
+TYRE = NICKEL * pi * .0040 * (.0124 ** 4 - .0108 ** 4) / 2; SPOKES = 7 * COPPER * pi * .00145 ** 2 * .0080 * .0074 ** 2; SMALL = TYRE + SPOKES + .012 * .005 ** 2 / 2 + .010 * CRANK ** 2      # last: rod and piston
+CLICK, SEALS = .050, .004                               # Nm: click spring and seals at the cylinder; rings and pins at the wheel. The click was .030 with the 33 mm wheel; the 25 mm one is lighter and would turn the cylinder from .35 s already
 MOUTH = .0022                                           # s: how fast the barrel empties past the vent
 
 

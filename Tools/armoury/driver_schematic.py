@@ -152,7 +152,7 @@ def fig2(px=10.6, x=90, y=250):
 
 def fig1(px=6.0, x=2900, y=260):
     f = Fig(x, y, px, 116, 24); v = S.lines((0, -1, 0), (0, 0, 1), (116 - 125, 0, 24 - 83), (250, 166), px * Q); put(f, v, .5)
-    for n, to, at in [('A', (50, 4), (54, 22)), ('B', (-36, -8), (-34, 24)), ('U', (-68, -11), (-88, 16)), ('N', (-96, -7), (-112, 10)), ('K', (-90, -46), (-122, -36)), ('J', (-52, -42.5), (-46, -92)), ('G', (-20, -42), (6, -66)), ('H', (-22.8, -51.5), (-2, -82)), ('E', (-4, -32), (22, -42)), ('W', (-104, -96), (-130, -88)), ('P', (-41, -68), (-32, -98))]: f.tag(n, to, at, 50)
+    for n, to, at in [('A', (50, 4), (54, 22)), ('B', (-36, -8), (-34, 24)), ('U', (-67, -8), (-84, 17)), ('N', (-96, -7), (-112, 10)), ('Q', (-62.5, -20.5), (-113, -14)), ('K', (-85.4, -44), (-122, -36)), ('J', (-52, -42.5), (-46, -92)), ('G', (-20, -42), (6, -66)), ('H', (-22.8, -51.5), (-2, -82)), ('E', (-4, -32), (22, -42)), ('W', (-104, -96), (-130, -88)), ('P', (-41, -68), (-32, -98))]: f.tag(n, to, at, 50)
     dims(f, (109.6, -11), (-17.6, -11), -44, '127 mm (5 in)'); dims(f, (109.6, 18), (-127.8, 18), 16, '237 mm'); return f
 
 
@@ -166,14 +166,14 @@ def fig3(px=17.5, x=130, y=2470):
     f.ring(HINGE, 5.6); f.ring(HINGE, 1.9); f.line([(HINGE[0], HINGE[1] - 1), (-10.4, -38.6), (-13.6, z)], 7, dash=(20, 9)); f.line([(HINGE[0], HINGE[1] - 1), (-10.4, -38.6), (-13.6, z)], 3, 255)
     d = np.subtract(hd, pin); L = hypot(*d); d /= L; n = np.array([-d[1], d[0]]); q = lambda t, s: tuple(np.array(pin) + d * t + n * s); f.poly([q(3, -2), q(L / 2, -2.5), q(L - 3, -1.8), q(L - 3, 1.8), q(L / 2, 2.5), q(3, 2)]); f.poly([q(5.6, -.8), q(L / 2, -1.3), q(L - 5.6, -.8), q(L - 5.6, .8), q(L / 2, 1.3), q(5.6, .8)], w=2)
     for c in (pin, hd): f.ring(c, 3.7); f.ring(c, 2.0)
-    f.ring(WHEEL, 2.5); f.hatch([pol(WHEEL, 2.4, a) for a in range(0, 360, 10)], 6, 1); f.line([pol(WHEEL, 12, a) for a in np.linspace(-32, -118, 24)], 3); e = pol(WHEEL, 12, -118); f.poly([pol(WHEEL, 12, -125), pol(WHEEL, 13.1, -117), pol(WHEEL, 10.9, -117)], 0, 0)
-    for n, to, at in [('G', (-21, z + 5.1), (-24, -28)), ('G1', (-16.2, z - 1.5), (-9, -58)), ('H', (-23.6, -49.5), (-27, -60)), ('F2', (-11.6, -39.9), (-1.6, -46)), ('E', (-5, -29.6), (-13, -21)), ('J', (-52, -41.4), (-46, -58)), ('K', (-74.6, -56.5), (-67, -63)), ('K1', pol(WHEEL, 2.3, 100), (-62, -21)), ('Y', (-86, -33), (-99, -24))]: f.tag(n, to, at, 58)
+    f.ring(WHEEL, 2.5); f.hatch([pol(WHEEL, 2.4, a) for a in range(0, 360, 10)], 6, 1); f.line([pol(WHEEL, 9, a) for a in np.linspace(-32, -112, 24)], 3); e = pol(WHEEL, 12, -118); f.poly([pol(WHEEL, 9, -122), pol(WHEEL, 10.1, -111), pol(WHEEL, 7.9, -111)], 0, 0)
+    for n, to, at in [('G', (-21, z + 5.1), (-24, -28)), ('G1', (-16.2, z - 1.5), (-9, -58)), ('H', (-23.6, -49.5), (-27, -60)), ('F2', (-11.6, -39.9), (-1.6, -46)), ('E', (-5, -29.6), (-13, -21)), ('J', (-52, -41.4), (-46, -58)), ('K', (-74.6, -52.3), (-67, -63)), ('K1', pol(WHEEL, 2.3, 100), (-62, -21)), ('Y', (-84.2, -40), (-99, -27))]: f.tag(n, to, at, 58)
     return f
 
 
 def fig4(px=15, x=1960, y=2490):
     """The cylinder sawn across, seen from the muzzle."""
-    f = Fig(x, y, px, 27, 14, -1); v = S.lines((-1, 0, 0), (0, 0, 1), (-39, 0, 14 - 29), (54, 58), px * Q, cut=0, hide=('Ratchet', 'Hammer', 'RearSight', 'Latch*', 'Charge*', 'Nose*', 'Well', 'Rail', 'Tyre', 'Arm*', 'Weight', 'WheelHub', 'Rod*', 'Crank*', 'Slide*', 'Exhaust', 'Crosshead', 'HeadPin', 'EngineCylinder', 'Trigger', 'Guard', 'GripBone', 'Butt*', 'Lanyard*', 'Swivel', 'GripScrew*', 'PlateScrew*', 'SidePlate')); put(f, v, .4)
+    f = Fig(x, y, px, 27, 14, -1); v = S.lines((-1, 0, 0), (0, 0, 1), (-39, 0, 14 - 29), (54, 58), px * Q, cut=0, hide=('Gauge*', 'Needle', 'Tick*', 'Ratchet', 'Hammer', 'RearSight', 'Latch*', 'Charge*', 'Nose*', 'Well', 'Rail', 'Tyre', 'Arm*', 'Weight', 'WheelHub', 'Rod*', 'Crank*', 'Slide*', 'Exhaust', 'Crosshead', 'HeadPin', 'EngineCylinder', 'Trigger', 'Guard', 'GripBone', 'Butt*', 'Lanyard*', 'Swivel', 'GripScrew*', 'PlateScrew*', 'SidePlate')); put(f, v, .4)
     for i in range(7):
         c = (15 * sin(tau * i / 7), AX + 15 * cos(tau * i / 7)); f.ring(c, 5.9); f.ring(c, 5.3, w=2)
         for k in np.linspace(-4.2, 2.6, 6): h = sqrt(5.0 ** 2 - k * k); f.line([(c[0] - h, c[1] + k), (c[0] + h, c[1] + k)], 1.4, dash=(18, 9))
@@ -195,13 +195,15 @@ def fig5(px=15, x=2960, y=2490):
     f.poly([(5.2, -34), (8.0, -34), (8.0, -21.2), (7.0, -18.6), (4.6, -18.9), (5.6, -21)], w=3); f.line([(.6, -33), (.6, -26)], 3); f.poly([(.6, -23.6), (-.5, -26.6), (1.7, -26.6)], 0, 0)
     f.line([(9.5, -43), (12.5, -36), (14.2, -14), (10, -4), (5.2, -1.2)], 3.4, dash=(20, 9)); f.line([(7.4, -43), (10.2, -36), (12.0, -14), (8.6, -5.6), (4.6, -2.8)], 3.4, dash=(20, 9))
     q = [pol((0, AX), 12.0, a) for a in np.linspace(20, 62, 16)]; f.line(q, 3); f.poly([pol((0, AX), 12.0, 70), pol((0, AX), 13.1, 61), pol((0, AX), 10.9, 61)], 0, 0)
-    for n, to, at in [('N1', (0.4, .3), (-12.5, 11)), ('S', (13.2, -14), (25.5, -2)), ('M', (-4.6, -17), (-25, -30)), ('L', (6.8, -27), (22, -39))]: f.tag(n, to, at, 58)
+    f.line([(-4.4, -2.4), (-9.6, -5.2), (-17.4, -17.4)], 7); f.line([(-4.4, -2.4), (-9.6, -5.2), (-17.4, -17.4)], 2.6, 255)
+    f.poly([(-16.6, -15.0), (-19.6, -13.0), (-21.6, -13.4), (-23.2, -24.8), (-21.4, -26.0), (-18.0, -23.6)], w=3.2); f.line([(-20.4, -13.2), (-21.9, -25.6)], 2.4)
+    for n, to, at in [('Q', (-21.0, -19), (-26.5, -8)), ('Q1', (-11, -7.4), (-20, 6)), ('N1', (0.4, .3), (-12.5, 11)), ('S', (13.2, -14), (25.5, -2)), ('M', (-4.6, -17), (-25, -30)), ('L', (6.8, -27), (22, -39))]: f.tag(n, to, at, 58)
     return f
 
 
 KEY = [('A', 'barrel, eight-sided, with its lug; A¹ the 11.8 mm bore'), ('B', 'cylinder, seven chambers, copper'), ('C', 'charge: brass cup, .45 g of water, push rod; C¹ the ball, crimped in'), ('D', 'frame, one forging with shield and guard'), ('E', 'hinge pin, hollow: the steam crosses the joint through it'),
-       ('F', 'steam way under the bore; F¹ its mouth, 39 mm behind the muzzle; F² to the small cylinder'), ('G', 'steam cylinder, 9 mm bore; G¹ piston, 10 mm stroke'), ('H', 'exhaust, opened by the piston at the end of its stroke'), ('J', 'rod'), ('K', 'wheel; K¹ its shaft, through the frame; Y counterweight'), ('L', 'hand: a cam pin on K¹ lifts it 6.7 mm'), ('M', 'star: the hand turns it one chamber; it also draws the empties'),
-       ('N', 'hammer; N¹ striker; N² safety bar, raised only by the trigger'), ('O', 'mainspring on its strut, whose hook holds the reed still'), ('P', 'trigger; P¹ its arm lifts the hammer’s toe'), ('R', 'reed: rings when the hammer is up; R¹ brine ampoule'), ('S', 'copper heat bar, in the right wall; it warms the top chamber only'), ('T', 'click; the trigger locks it under the cylinder for the shot'), ('U', 'latch, with the rear sight'), ('V', 'cap: comes off to change the ampoule'), ('W', 'bone grip'), ('X', 'arbor, with the ejector rod and its spring'), ('Z', 'water window')]
+       ('F', 'steam way under the bore; F¹ its mouth, 39 mm behind the muzzle; F² to the small cylinder'), ('G', 'steam cylinder, 9 mm bore; G¹ piston, 10 mm stroke'), ('H', 'exhaust, opened by the piston at the end of its stroke'), ('J', 'rod'), ('K', 'wheel, 25 mm across; K¹ its shaft, through the frame; Y counterweight'), ('L', 'hand: a cam pin on K¹ lifts it 6.7 mm'), ('M', 'star: the hand turns it one chamber; it also draws the empties'),
+       ('N', 'hammer; N¹ striker; N² safety bar, raised only by the trigger'), ('O', 'mainspring on its strut, whose hook holds the reed still'), ('P', 'trigger; P¹ its arm lifts the hammer’s toe'), ('Q', 'steam gauge, 0 to 200 bar; Q¹ its tube from a capsule behind S, which the charge presses on. Red mark: 58 bar, enough to turn B'), ('R', 'reed: rings when the hammer is up; R¹ brine ampoule'), ('S', 'copper heat bar, in the right wall; it warms the top chamber only'), ('T', 'click; the trigger locks it under the cylinder for the shot'), ('U', 'latch, with the rear sight'), ('V', 'cap: comes off to change the ampoule'), ('W', 'bone grip'), ('X', 'arbor, with the ejector rod and its spring'), ('Z', 'water window')]
 
 
 def check():
@@ -220,7 +222,7 @@ def check():
 
 def main(out):
     import bpy, starling as T, surfaces, driver_form as R, driver_finish as F
-    F.FORM = 'side'; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)]; R.genes(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Docs/Armoury/Concepts/Sevenpenny/driver_climb.json')))['winner'])
+    F.FORM = 'side'; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)]; R.genes(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Docs/Armoury/Concepts/Sevenpenny/driver_climb.json')))['shape'])
     was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), F.finishes()); T.build(R.side); R.pose_side(); os.makedirs(out, exist_ok=True)
     text(W / 2, 90, 'THE DRIVER', 84, 'Bold', 'mm'); text(W / 2, 165, 'Seven-shot revolver whose spent steam turns its own cylinder', 46, 'Italic', 'mm')
     fig1(); fig2(); fig3(); fig4(); fig5()

@@ -1016,5 +1016,7 @@
   "aft": 2.8,
   "bow": 2
  },
- "stopped": "After round 13: the faults the judges still name are changes that already lost in earlier rounds."
+ "stopped": "After round 13: the faults the judges still name are changes that already lost in earlier rounds.",
+ "shape_note": "the winner after dyl's marks on the schematic, 26 December: smaller wheel, a gauge, a level barrel. The scripts build this one",
+ "shape": {"r0": 11.8, "r1": 11.8, "muzzle": "ring", "lug": "long", "sight": "ramp", "back": "trim", "sunk": 1.6, "blend": 1, "hub": [1086, 342], "bone": "inlet", "bed": 3, "length": 0.88, "butt": 0.955, "hammer": "flick", "wheel": 12.4, "flush": 1, "nose": 3, "aft": 2.8, "bow": 2, "gauge": 1}
 }

@@ -16,14 +16,14 @@ def story():
     F = []; n = 0; spent = 0; curve = []; FS.cycle(DS.shot(.6)['exit'], path=curve); end = curve[-1][0]
     def add(text, steam=(), kick=(0, 0), away=0, **k): F.append(dict(pose=dict(dict(step=n), **k), spent=spent, kick=kick, away=away, text=text, steam=list(steam)))
     def heat(text):
-        for i in range(18): x = (i + 1) / 18; add(text, pull=.85 * smooth(1.5 * x), cock=smooth(1.5 * x))
+        for i in range(18): x = (i + 1) / 18; add(text, bar=DS.shot(.6 * x)['bar'], pull=.85 * smooth(1.5 * x), cock=smooth(1.5 * x))
     for _ in range(12): add('Seven charges, ready')
     for _ in range(2):
         T = 'Real speed'; heat(T); spent += 1
         add(T, [('muzzle', 1.0)], kick=(3, 2.5), pull=1); add(T, [('muzzle', .8), ('exhaust', .6)], kick=(7, 7), pull=1, turn=.42, step=n + .97); n += 1
         for k in range(16): x = (k + 1) / 16; add(T, [('exhaust', .35 * (1 - x))] if k < 4 else (), kick=(7 * (1 - smooth(1.6 * x)), 7 * (1 - smooth(1.2 * x))), pull=max(0, 1 - 2.5 * x))
     heat('The water in the top chamber heats while the hammer is held back'); T = '40 times slower: steam left in the barrel pushes the piston'
-    for k in range(4): x = (k + 1) / 4; add(T, cock=1 - x, pull=.85 + .15 * x)
+    for k in range(4): x = (k + 1) / 4; add(T, bar=165, cock=1 - x, pull=.85 + .15 * x)
     spent += 1
     for k in range(3): x = (k + 1) / 3; add(T, [('muzzle', .5 * x)], kick=(.6 * x, .2 * x), pull=1)
     N = max(8, round(end * 40 * FPS))
@@ -47,7 +47,7 @@ def render(out, k, n, samples=8, only=None):
     import bpy, numpy as np, starling as T, surfaces, driver_form as R, driver_finish as F
     from bpy_extras.object_utils import world_to_camera_view as seen
     from mathutils import Vector, Matrix
-    F.FORM = 'side'; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)]; R.genes(json.load(open(WIN))['winner'])
+    F.FORM = 'side'; F.WEEPS = [(-37, 8, -43), (-20, 8, -46)]; R.genes(json.load(open(WIN))['shape'])
     was = surfaces.build; surfaces.build = lambda: (setattr(surfaces, 'build', was), F.finishes()); T.build(R.side); T.studio(samples, SIZE); bpy.context.scene.render.use_persistent_data = True
     e, t, l = CAM; os.makedirs(out, exist_ok=True); S = story(); V = Vector
     R.pose_side(); water = {}; dry = bpy.data.materials.get('Well')
