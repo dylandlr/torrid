@@ -139,7 +139,7 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("BOOTS both sides on %d of %d slots"),Drawn,Slots.Num());
     }
     bool GroomOnly=FParse::Param(FCommandLine::Get(),TEXT("GroomOnly"));
-    double Aback=31.; // cm from the eye back to the body in first person
+    double Aback=31.,Afar=44.; // cm from the eye back to the body in first person: standing and walking, and in a run
     TArray<int32> Upper;
     int32 Dress=0,Flap[2]={INDEX_NONE,INDEX_NONE};
     bool Iris=FParse::Param(FCommandLine::Get(),TEXT("Iris"));
@@ -309,6 +309,22 @@ struct FRigger
         UE_LOG(LogTemp,Display,TEXT("RIGGER RUN old, %d frames, %.1f cm a stride"),Loc[2].Frames,RunLength);
         return true;
     }
+    // How far the run carries the neck ahead of his feet, from the clip itself: the old run 11 cm, the captured one 22. The body has to
+    // stand that much further back, or the player looks into the coat. 23 cm more keeps the collar out of the picture straight down.
+    void MeasureRun(const FReferenceSkeleton& Ref)
+    {
+        const int32 Neck=Ref.FindBoneIndex(TEXT("neck"));
+        if(Neck==INDEX_NONE)return;
+        TArray<FTransform> At;At.SetNum(Ref.GetNum());
+        double Ahead=0.;
+        for(int32 K=0;K<32;++K)
+        {
+            for(int32 I=0;I<At.Num();++I)At[I]=Loc[2].At(I,Loc[2].End()*K/32.);
+            Ahead=FMath::Max(Ahead,double(FPlayerGround::Component(At,Ref,Neck).GetTranslation().Y));
+        }
+        Afar=23.+FMath::Clamp(Ahead,0.,30.);
+        UE_LOG(LogTemp,Display,TEXT("RIGGER RUN neck %.1f cm ahead, body %.1f cm behind the eye"),Ahead,Afar);
+    }
     // Oakum shifting his weight from leg to leg, 14 s long, with the feet where the old stand has them. The default since
     // dyl passed the film from the game. -LegacyStand keeps the old one. Tools/ImportHumanWalk.ps1 makes this clip too.
     bool ReadStand(USkeletalMesh* Mesh)
@@ -338,6 +354,7 @@ struct FRigger
         WalkLength=FCString::Atod(*Lines[0]);RunLength=FCString::Atod(*Lines[1]);
         if(WalkLength<85.||RunLength<=WalkLength)return false;
         if(!ReadStand(Mesh)||!ReadWalk(Mesh)||!ReadRun(Mesh))return false;
+        MeasureRun(Mesh->GetRefSkeleton());
         auto* Base=NewObject<UPoseableMeshComponent>(P);
         Legs=Base;Base->SetSkinnedAssetAndUpdate(Mesh);
         Base->SetCollisionEnabled(ECollisionEnabled::NoCollision);Base->SetCastShadow(false);
@@ -661,9 +678,12 @@ struct FRigger
         if(Stepping)Phase=Settle.Phase;
         const FVector Forward=FRotator(0,Yaw,0).Vector();
         // In first person the body stands back from the eye, or the player looks down into his own collar. With nothing to fight it
-        // stands nearer, so that the chest, both hands and the boots are in the picture; a run leans the neck forward by 9 cm. It moves only when that changes.
-        Aback=Rebase&&!Full?(View.Eased()?21.:31.):FMath::FInterpTo(Aback,View.Eased()?FMath::Lerp(21.,30.,Run):31.,Dt,6.);
-        Legs->SetWorldLocationAndRotation(Base-(Full?0.:Aback)*Forward,FRotator(0,Heading-90.,0));
+        // stands nearer, so that the chest, both hands and the boots are in the picture. A run leans him forward, and the distance grows
+        // with exactly the weight the run has in his pose. Otherwise it moves only when the blade goes away or comes back.
+        const double Near=View.Eased()?21.:31.;
+        Aback=Rebase&&!Full?Near:FMath::FInterpTo(Aback,Near,Dt,6.);
+        const double Behind=FMath::Lerp(Aback,Afar,Run);
+        Legs->SetWorldLocationAndRotation(Base-(Full?0.:Behind)*Forward,FRotator(0,Heading-90.,0));
         Bounce->SetWorldLocation(Base+FRotator(0,Heading+31.,0).Vector()*(Full?99.:58.)+FVector(0,0,Full?175.:102.));
         CurrentSpeed=Speed;
         if(PortraitFill.IsValid())

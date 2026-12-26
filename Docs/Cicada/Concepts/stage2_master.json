@@ -1,0 +1,22 @@
+{
+ "model": "google/nano-banana-3/edit",
+ "input": {
+  "resolution": "2K",
+  "aspect_ratio": "3:2",
+  "output_format": "jpeg",
+  "thinking_level": "high",
+  "num_images": 1
+ },
+ "shared": "",
+ "jobs": [
+  {
+   "name": "c1_master",
+   "refs": [
+    "stage1c/l1_mains_warden.jpg",
+    "stage1b/e_eyes.jpg",
+    "stage1b/m2_drumback.jpg"
+   ],
+   "prompt": "Turn the creature in the first attached sketch into finished, photoreal CONCEPT ART: a real, hand-built machine photographed in a studio. It is the storm cicada of the Office of the Water Mains, a steam-driven leak listener, body 38 mm long, wings 80 mm across. Keep its exact design, proportions and wing pattern.\n\nMATERIALS: head, thorax and legs of old cast and hammered BRASS, worn bright on raised edges, dark brown in the recesses, a trace of green at the rivets. Four leaded-glass wings: thin real glass panes in pale sea-green and honey, held in fine dark lead lines with a brass leading edge; forewing and hindwing are two separate wings joined by one small hook. The abdomen is a clear amber glass tank in five dark lead bands, two thirds full of hot water with a few bubbles. The back of the thorax is one thin springy curved brass plate, clearly a separate part with a fine gap round its edge.\n\nTHE EYES, one new design mixed from the second attached sheet: each eye is a wide round dome in a thin copper rim. OUTER part, from its bottom right eye: concentric stepped rings of clear lighthouse glass, pale sea-green at the edges. CENTRE, behind the glass, from its top right eye: a small round iris of eight thin overlapping dark steel blades, half closed around a small deep honey-coloured lens. A LITTLE of its bottom left eye: a shallow pool of amber water lies in the lowest fifth of the dome, between the glass and the blades, with a level surface. No floating ball, no white eyeball, no black dot pupil, no cartoon look. \n\nTHROAT: hanging under the head between the front legs, a clear comb of FIVE flat steel reeds of stepped lengths, half as long as the head is tall, easy to see. BEAK: one long straight hollow steel needle under the head; in flight it is swung back along the belly. Six legs, each with two brass segments and a hooked foot, real pin joints.\nThere is NO key, keyhole, spring or gear anywhere, and no barrel-shaped knob at the waist: the singing drums are two small flat ribbed brass discs flush with the sides.\n\nSHEET: exactly three views of the same insect on one plain light warm-grey background, well apart, nothing overlapping: LEFT, large, strictly from above, four wings spread flat, perfectly symmetrical; UPPER RIGHT, strict side view facing left, in flight, wings raised, legs tucked; LOWER RIGHT, strict front view, wings spread level, showing both eyes, the reeds and the needle. The three views agree in every part. Soft even studio light, sharp everywhere, true materials, fine scratches and fingerprints. No text, no letters, no numbers, no arrows, no logo, no border."
+  }
+ ]
+}

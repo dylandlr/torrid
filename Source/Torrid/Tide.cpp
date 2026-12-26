@@ -344,7 +344,7 @@ void ATidePawn::Page(EPage Next)
         Sound->SetLocation(0);
         bClean=false;
         if(bCanResume) Options.Add(TEXT("Continue"));
-        Options.Add(TEXT("New story")); Options.Add(FString::Printf(TEXT("Story files   ·   %d"),Profile+1)); Options.Add(TEXT("Settings")); Options.Add(TEXT("The Ninth Bell")); Options.Add(TEXT("Quit"));
+        Options.Add(TEXT("New story")); Options.Add(FString::Printf(TEXT("Story files   ·   %d"),Profile+1)); Options.Add(TEXT("Settings")); Options.Add(TEXT("Gun practice")); Options.Add(TEXT("Quit"));
         break;
     case EPage::Archive:
         ArchiveRows();
@@ -554,7 +554,12 @@ void ATidePawn::Act(int32 Index)
     {
         if(bCanResume && Index==0) { Resume(); return; }
         if(Index==Options.Num()-4) {Page(EPage::Files);return;}
-        if(Index==Options.Num()-2) { StartBell(true);return; }
+        if(Index==Options.Num()-2) 
+        {
+            // Guns are tried out in the city streets. -Court gives the old practice in the square.
+            if(bTest || !Journey.IsEmpty() || FParse::Param(FCommandLine::Get(),TEXT("Court")) || !StartGuns())StartBell(true);
+            return;
+        }
         if(Index==Options.Num()-3) {Previous=State;Page(EPage::Settings);return;}
         if(Index==Options.Num()-1) { UKismetSystemLibrary::QuitGame(this,Cast<APlayerController>(Controller),EQuitPreference::Quit,false); return; }
         if(bCanResume || (!bTest && HasSave())) { Page(EPage::Confirm); return; }

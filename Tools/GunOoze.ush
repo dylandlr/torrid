@@ -1,0 +1,131 @@
+// Liquid inside a gun's glass, marched through the real volume. One file for the game and the preview: Tools/import_gunfx.py wraps it
+// in a Custom node, Tools/armoury/fx/preview.html compiles it as GLSL. Keep to what both languages share.
+// Tank frame in millimetres: X to the muzzle, Y to the gun's left, Z up. Numbers come from Source/Torrid/GunFluid.h.
+float OzHash(float3 p){p=frac(p*float3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return frac((p.x+p.y)*p.z);}
+float OzNoise(float3 p)
+{
+    float3 i=floor(p),f=frac(p);f=f*f*(3.-2.*f);
+    float a=lerp(lerp(OzHash(i),OzHash(i+float3(1.,0.,0.)),f.x),lerp(OzHash(i+float3(0.,1.,0.)),OzHash(i+float3(1.,1.,0.)),f.x),f.y);
+    float b=lerp(lerp(OzHash(i+float3(0.,0.,1.)),OzHash(i+float3(1.,0.,1.)),f.x),lerp(OzHash(i+float3(0.,1.,1.)),OzHash(i+float3(1.,1.,1.)),f.x),f.y);
+    return lerp(a,b,f.z);
+}
+// Height of the surface above the tank's middle. Real sloshing bends like a sine, steepest in the middle and flat at the walls.
+float OzTop(float3 p,float3 Half,float3 Up,float Level,float Hump,float Froth,float Rise)
+{
+    float z=max(Up.z,.22);
+    // A surface held tight by its own skin cannot lean as far in a narrow glass.
+    float Most=lerp(.45,2.2,smoothstep(3.,8.,Half.x));
+    float2 s=clamp(-Up.xy/z,-Most,Most);
+    float x=clamp(p.x/Half.x,-1.,1.);
+    float h=Level+s.x*Half.x*.6366*sin(1.5708*x)+s.y*p.y-Hump*cos(3.1416*x);
+    return h+Froth*Half.z*.10*(OzNoise(float3(p.x*1.3,p.y*1.3,Rise*.6))-.5);
+}
+// Rising bubbles: one in some of the cells of a grid that climbs. Gives how deep p is inside one, 0 outside.
+float OzBubble(float3 p,float Cell,float Rise,float Many)
+{
+    float3 q=p/Cell;q.z-=Rise/Cell;
+    float3 i=floor(q);float r=OzHash(i+7.);
+    if(r>Many)return 0.;
+    float3 c=float3(OzHash(i+1.3),OzHash(i+4.1),OzHash(i+9.7))*.5+.25;
+    float R=.10+.16*OzHash(i+2.9);
+    return saturate(1.-length(frac(q)-c)/R);
+}
+// Distance along the ray to the far wall. Kind 0: cylinder lying along X. 1: box. 2: upright cylinder.
+float OzExit(float3 p,float3 d,float3 Half,float Kind)
+{
+    float3 e=(Half*sign(d+1e-6)-p)/(d+sign(d+1e-6)*1e-5);
+    if(Kind>.5 && Kind<1.5)return min(e.x,min(e.y,e.z));
+    float2 a=Kind<.5?p.yz:p.xy,b=Kind<.5?d.yz:d.xy;
+    float A=max(dot(b,b),1e-5),B=dot(a,b),C=dot(a,a)-Half.y*Half.y;
+    float t=(-B+sqrt(max(B*B-A*C,0.)))/A;
+    return min(t,Kind<.5?e.x:e.z);
+}
+// P: where the eye's ray meets the glass. D: its direction. N: the glass normal there.
+// Up.xyz: the liquid's own up. Level: rest height, mm. Hump, Rise, Drift, Film: mm.
+// Glow: how much charge is left, 0 to 1. Heat: the flash of a shot, 0 to 1. Drop: a capsule on its way down, 0 to 1, then dissolving to 2.
+// Deep, Mid, Hot: the liquid's colours. Thick: 1 for ooze, 0 for brine. Back: 1 where a dark wall stands behind the liquid.
+// Returns colour (light it gives off and scatters) and cover.
+float4 OzMain(float3 P,float3 D,float3 N,float3 Half,float Kind,float3 Up,float Level,float Hump,float Froth,float Rise,float Drift,float Film,
+              float Glow,float Heat,float Drop,float3 Deep,float3 Mid,float3 Hot,float Thick,float Back,float3 Sun,float Clock)
+{
+    D=normalize(D);N=normalize(N);
+    // Glass bends the ray inwards, which is why a full tube looks wider than its bore.
+    float3 d=normalize(D-N*.30*(1.+dot(D,N)));
+    float Far=max(OzExit(P,d,Half,Kind),.01);
+    const int STEPS=22;
+    float Step=Far/float(STEPS),t=Step*(.35+.3*OzHash(P*7.1));
+    float3 Sum=float3(0.,0.,0.);float Clear=1.;
+    float Was=1.,Lit=0.;
+    float3 Low=normalize(float3(Up.xy,max(Up.z,.22)));
+    for(int i=0;i<STEPS;i++)
+    {
+        float3 p=P+d*t;
+        float top=OzTop(p,Half,Up,Level,Hump,Froth,Rise),under=top-p.z;
+        if(under>0.)
+        {
+            if(Was<0.)
+            {
+                // The ray came down through the surface: sky on a wet skin, brighter where foam floats.
+                float Skin=pow(1.-saturate(abs(dot(d,Low))),3.);
+                float Foam=Froth*smoothstep(.35,.7,OzNoise(float3(p.xy*2.2,Rise*.5)));
+                Lit+=Clear*(.10+.55*Skin+.7*Foam);
+            }
+            // Folded strands: the pattern is pushed by its own slower noise, so it curls and never just slides.
+            float Scale=Thick>.5?.20:.55;
+            float3 q=float3(p.x-Drift,p.y,p.z-Rise*.10)*Scale;
+            float w=OzNoise(q*.9+float3(0.,0.,Clock*.10));
+            float3 r=q+2.4*float3(w,OzNoise(q*.9+11.),OzNoise(q*.9+23.))-1.2;
+            float n=OzNoise(r+float3(0.,Clock*.06,0.))*.62+OzNoise(r*2.3+5.)*.38;
+            float Strand=smoothstep(.36,.66,n);
+            // A capsule falls in, then its charge spreads from where it broke.
+            float3 c=float3(-Half.x*.55+Half.x*.5*saturate(Drop-1.),0.,Drop<1.?Half.z*(1.-1.35*Drop):-.35*Half.z);
+            float Wide=Drop<1.?2.2:2.2+Half.x*1.3*saturate(Drop-1.);
+            float Bloom=(Drop>0.&&Drop<2.)?exp(-dot(p-c,p-c)/(Wide*Wide))*(Drop<1.?1.:pow(2.-Drop,1.5)):0.;
+            float Air=OzBubble(p,Thick>.5?2.6:1.1,Rise,.05+.6*Froth);
+            float Edge=exp(-under*(Thick>.5?1.1:2.2));
+            float Charge=saturate(Glow*(.25+.95*Strand)+1.4*Bloom);
+            float3 Give=lerp(Deep,Mid,Charge)+Hot*(pow(saturate(Charge*1.05-.15),3.)*(.30+.9*Heat)+Bloom*.9);
+            Give*=.35+.65*Glow+.9*Heat;
+            Give+=Mid*Edge*(.35+1.2*Froth)+Hot*Air*Air*.55*(.3+Glow);
+            float Dense=(Thick>.5?.20:.45)*(.55+1.0*Strand+2.*Froth*Edge)*(1.-.75*step(.02,Air));
+            float Take=1.-exp(-Dense*Step*(Thick>.5?1.:1.6));
+            Sum+=Clear*Take*Give;Clear*=1.-Take;
+        }
+        Was=under>0.?1.:-1.;t+=Step;
+    }
+    // The coat the ooze leaves on the glass it has run back from, in tongues.
+    float here=P.z-OzTop(P,Half,Up,Level,Hump,Froth,Rise);
+    float Run=Film*(.35+1.1*OzNoise(float3(P.x*.9,P.y*.9,3.)));
+    float Coat=Thick*smoothstep(Run,Run*.55,here)*step(0.,here)*saturate(Film*.6);
+    Sum+=Clear*Coat*.45*lerp(Deep,Mid,.45+.4*Glow);Clear*=1.-.45*Coat;
+    // The line where the liquid climbs the glass.
+    float Lip=exp(-abs(here)*(Thick>.5?3.2:6.));
+    Sum+=Clear*Lip*.5*Mid*(.3+Glow);Clear*=1.-.45*Lip;
+    Sum+=float3(.75,.95,.85)*Lit*.35;
+    // Light through the liquid from the sun side.
+    Sum*=.82+.36*saturate(dot(N,Sun));
+    float3 Wall=float3(.010,.014,.012)+Mid*.05*Glow*exp(-max(here,0.)*.25);
+    Sum+=Clear*Wall*Back;
+    return float4(Sum,lerp(1.-Clear,1.,Back));
+}
+// The same from the eye's side, for a plain box drawn round the glass. E: the eye in the tank's frame, D: unit direction, Limit: distance to the
+// first solid thing. Finds the round glass inside the box itself, so it needs no fine mesh and no normals.
+float4 OzLook(float3 E,float3 D,float Limit,float3 Half,float Kind,float3 Up,float Level,float Hump,float Froth,float Rise,float Drift,float Film,
+              float Glow,float Heat,float Drop,float3 Deep,float3 Mid,float3 Hot,float Thick,float Back,float3 Sun,float Clock)
+{
+    float3 d=D+(step(0.,D)*2.-1.)*1e-6,a=(-Half-E)/d,b=(Half-E)/d,n=min(a,b),f=max(a,b);
+    float t=max(n.x,max(n.y,n.z)),o=min(f.x,min(f.y,f.z));
+    float3 N=-sign(d)*float3(step(t,n.x),step(t,n.y),step(t,n.z));
+    if(Kind<.5||Kind>1.5)
+    {
+        float2 e=Kind<.5?E.yz:E.xy,g=Kind<.5?d.yz:d.xy;
+        float A=max(dot(g,g),1e-6),B=dot(e,g),C=dot(e,e)-Half.y*Half.y,Q=B*B-A*C;
+        if(Q<=0.)return float4(0.,0.,0.,0.);
+        float In=(-B-sqrt(Q))/A,Cap=Kind<.5?n.x:n.z;o=min((-B+sqrt(Q))/A,Kind<.5?f.x:f.z);t=max(In,Cap);
+        float2 w=(e+g*In)/Half.y;
+        if(In>Cap)N=Kind<.5?float3(0.,w.x,w.y):float3(w.x,w.y,0.);
+        else N=Kind<.5?float3(-sign(d.x),0.,0.):float3(0.,0.,-sign(d.z));
+    }
+    if(o<=max(t,0.)||t<0.||t>Limit)return float4(0.,0.,0.,0.);
+    return OzMain(E+D*t,D,N,Half,Kind,Up,Level,Hump,Froth,Rise,Drift,Film,Glow,Heat,Drop,Deep,Mid,Hot,Thick,Back,Sun,Clock);
+}
