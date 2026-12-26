@@ -83,7 +83,11 @@ Mean from the side 58, against 54.5 without armor and 57 for the open link. The 
 **Steam for two pistons** (`driver_form_steam.py`): with two 9 mm bores even a .30 s shot turns the cylinder, and the rule that a hasty shot stalls is lost. With two 6.5 mm bores .35 s stalls at 50 degrees and .40 s
 turns it in 29 ms (27 ms with one 9 mm piston). The wheels come home in 51 ms against 42. The barrel is assumed to empty no faster for the second piston.
 
-Left: the added weight, whether the wheel armor leaves room for Oakum's hand, and a pale worn patch on the back of the frame whose edge is too hard.
+**Oakum's hand** (`driver_hand.py`): the game's bare right hand fits the grip below the wheels, with the web of the thumb under the armor's lowest edge. Skin to moving metal through a whole turn: 3.4 mm at the right piston
+rod (trigger finger), 5.9 mm at the left wheel (thumb), 28 mm at the hammer. The armor pushes the hand about 6 mm lower than the bare frame does, and the little finger hangs half off the grip. This is a first fit:
+the palm still stands 8 mm off the back of the grip at its closest pad, and a glove was not tried.
+
+Left: the added weight, a deeper skirt under the right piston rod or a slightly longer grip, and a pale worn patch on the back of the frame whose edge is too hard.
 
 ## What it taught
 
