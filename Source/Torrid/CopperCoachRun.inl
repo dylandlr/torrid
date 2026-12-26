@@ -137,6 +137,9 @@
     }
     void ParkedCoach()
     {
+#if !UE_BUILD_SHIPPING
+        PostWarden();
+#endif
         if(Cab)return;
         if(Floor>=0 || (IsParked && (ParkAt-Here).SizeSquared()>18.*18.))
         {

@@ -343,6 +343,9 @@ public:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> BoroughSky;
     void EnterRegion(const UTideSlot* ResumeFile=nullptr);
     void LeaveRegion();
+    void SpawnInStreets(bool NewStory);
+    void ClearOfGrate();                    // back from the sewer cover, looking down the arcade
+    float Dawn=0;                           // seconds left of the fade up from black after a spawn
     void SaveRegion(UTideSlot* Save) const;
     FVector RiggerOrigin=FVector::ZeroVector;
     double RiggerYaw=0.;

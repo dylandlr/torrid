@@ -117,10 +117,11 @@ void ATidePawn::RunJourney(APlayerController* PC)
         case 16: Tap(Title && NoKit() && !HasSave(),EKeys::Two);break;
         case 17: Tap(State==EPage::Files,EKeys::Two);break;
         case 18: Tap(Title && Profile==1 && !HasSave(),EKeys::One);break;
-        case 19: Skip();break;
-        case 20: Tap(!bFilm && Node==TEXT("origin"),EKeys::Gamepad_DPad_Right);break;
-        case 21: Tap(Selected==1,EKeys::Gamepad_FaceButton_Bottom);break;
-        case 22: Tap(Node==TEXT("ropes") && Has(TEXT("rigger")));break;
+        // A new story opens on the street, with no film and no question. M leads to the auction hall.
+        case 19: Tap(Walk && Region && !bFilm && Node.IsEmpty(),EKeys::F5);break;
+        case 20: Tap(Has(TEXT("rigger")) && Marks.Num()==1 && HasSave() && !bSaveError,EKeys::Invalid,1.5f);break;
+        case 21: Tap(Walk && Region && Dawn<=0,EKeys::M,.5f);break;
+        case 22: Tap(Walk && !Region && !bCity && Position.X<-1290,EKeys::Invalid);break;
         case 23: Tap(Walk,EKeys::P);break;
         case 24: Tap(bCamera && Framed(),EKeys::E,.55f);break;
         case 25: Tap(PrintCount()==1,EKeys::J);break;
@@ -156,6 +157,31 @@ void ATidePawn::RunJourney(APlayerController* PC)
         case 45: Tap(Walk && !bSaveError,EKeys::Escape);break;
         case 46: Tap(State==EPage::Pause,EKeys::Four);break;
         default: Finish(Title && bCanResume && HasSave() && !bSaveError && NoKit());break;
+        }
+    }
+    else if(Journey==TEXT("Streets"))
+    {
+        // An ordinary first launch: on the street at once, able to walk.
+        static FVector2D From;
+        switch(InputStep)
+        {
+        case 0:
+            if(LastChoice)From=LastChoice->BoroughAt;
+            Tap(Walk && Region && !bFilm && Node.IsEmpty() && Has(TEXT("rigger")) && LastChoice && LastChoice->InBorough && HasSave(),EKeys::Invalid);
+            break;
+        case 1: if(Elapsed<1.6f)Desired.Add(EKeys::W);else Next(EKeys::F5,.4f);break;
+        case 2: Tap(LastChoice && (LastChoice->BoroughAt-From).Size()>1. && Dawn<=0 && !bSaveError,EKeys::Escape);break;
+        case 3: Tap(State==EPage::Pause,EKeys::Escape);break;
+        default: Finish(Walk && Region && !bSaveError);break;
+        }
+    }
+    else if(Journey==TEXT("StreetsKept"))
+    {
+        // A launch on the file that Start left in the auction hall: on the street, with everything it had earned.
+        switch(InputStep)
+        {
+        case 0: Tap(Walk && Region && !bFilm && Node.IsEmpty() && Profile==1 && Has(TEXT("warrant")) && Has(TEXT("ninth")) && PrintCount()==1,EKeys::M,.5f);break;
+        default: Finish(Walk && !Region && !bCity && !bSaveError && Has(TEXT("warrant")));break;
         }
     }
     else if(Journey==TEXT("Finish"))
