@@ -24,6 +24,7 @@ the masses are assumed, not measured. The engine's 1.35 W follow from West's rul
 | Hanging it on the porter's cart, reading its movement | `Source/Torrid/CartWorks.inl` (`TendCart`, called after `TendPorter` in `Moth.inl`) |
 | Model, materials, rig, bake, film | `Tools/thaw_cart/` |
 | Import | `Tools/ImportThawCart.ps1 -Folder <unpacked ThawCart_1.zip>`, into `Plugins/StoryMotion/Content/ThawCart` |
+| Ice only | `Tools/ImportThawCart.ps1 -IceOnly` makes the ice's material again and imports nothing; the first film from the game showed it white as plaster |
 
 Without the import the plain cart stays and one Warning says so. `-PlainCart` keeps it on purpose. While she pulls, all four blocks lie in the
 chest; the one she lifts out leaves it when she lets go of the bar.

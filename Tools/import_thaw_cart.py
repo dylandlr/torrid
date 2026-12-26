@@ -3,11 +3,14 @@
 The folder holds SK_ThawCart.fbx and nine textures, made by Tools/thaw_cart (bake.py: lay, body, metal, ice, join). They are not in
 git: ThawCart_1.zip in the project's shared folder human-motion/thaw-cart. Nothing that is there already is replaced. The game uses the cart
 unless -PlainCart is given (Source/Torrid/CartWorks.inl), and checks the joints again when it hangs it.
+
+With -IceOnly nothing is imported: only the graph of M_ThawCart_Ice, which must be there, is made again.
 """
 import hashlib, os
 import unreal
 
-FOLDER = os.environ['TORRID_THAW_CART'].replace('\\', '/').rstrip('/')
+ICE_ONLY = os.environ.get('TORRID_THAW_CART_ICE') == '1'
+FOLDER = os.environ.get('TORRID_THAW_CART', '').replace('\\', '/').rstrip('/')
 DEST = '/StoryMotion/ThawCart'
 FILES = {
     'SK_ThawCart.fbx': '81b28cc7e73f3f7bf8957ddf7df2565f07dd862e7f25e9f888e6c0cd30cae0eb',
@@ -42,8 +45,8 @@ there = os.path.realpath(os.path.join(root, 'Plugins', 'StoryMotion', 'Content')
 need(os.path.normcase(there).startswith(os.path.normcase(root) + os.sep), 'the target folder is a link out of this checkout: ' + there)
 unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(['/StoryMotion'], True)
 need(eal.does_directory_exist('/StoryMotion'), 'the plugin StoryMotion is not mounted')
-need(not os.path.isdir(os.path.join(there, 'ThawCart')) or not os.listdir(os.path.join(there, 'ThawCart')), 'there is a thaw cart already: move Plugins/StoryMotion/Content/ThawCart aside first')
-for name, sha in FILES.items():
+need(ICE_ONLY or not os.path.isdir(os.path.join(there, 'ThawCart')) or not os.listdir(os.path.join(there, 'ThawCart')), 'there is a thaw cart already: move Plugins/StoryMotion/Content/ThawCart aside first')
+for name, sha in () if ICE_ONLY else FILES.items():
     with open(FOLDER + '/' + name, 'rb') as f:
         need(hashlib.sha256(f.read()).hexdigest() == sha, name + ' is not the file this script was written for')
 
@@ -72,19 +75,56 @@ def node(m, kind, y, x=-500, **values):
     return setp(lib.create_material_expression(m, getattr(unreal, 'MaterialExpression' + kind), x, y), **values)
 
 
+def ice(m, colour, out):
+    # The texture is white all over because the model it was made for lets light through. Solid ice needs its own
+    # colour: deep and blue-green where the block is clear, pale where it is cloudy and where it is seen from the side.
+    def wire(a, pin, b, to):
+        need(lib.connect_material_expressions(a, pin, b, to), 'Ice: cannot wire ' + to)
+
+    clear = node(m, 'Subtract', -700, -400, const_b=.70)
+    wire(colour, 'R', clear, 'A')
+    cloud = node(m, 'Multiply', -700, -250, const_b=2.4)
+    wire(clear, '', cloud, 'A')
+    cloudy = node(m, 'Saturate', -700, -100)
+    wire(cloud, '', cloudy, '')
+    side = node(m, 'Fresnel', -900, -400, exponent=3., base_reflect_fraction=0.)
+    rim = node(m, 'Multiply', -900, -250, const_b=.6)
+    wire(side, '', rim, 'A')
+    both = node(m, 'Add', -800, 0)
+    wire(cloudy, '', both, 'A')
+    wire(rim, '', both, 'B')
+    pale = node(m, 'Saturate', -800, 100)
+    wire(both, '', pale, '')
+    mix = node(m, 'LinearInterpolate', -800, 250)
+    wire(node(m, 'Constant3Vector', -1000, 100, constant=unreal.LinearColor(.10, .28, .35, 1)), '', mix, 'A')
+    wire(node(m, 'Constant3Vector', -1000, 250, constant=unreal.LinearColor(.52, .68, .73, 1)), '', mix, 'B')
+    wire(pale, '', mix, 'Alpha')
+    out(mix, '', P.MP_BASE_COLOR)
+
+
 def material(name):
+    if ICE_ONLY:
+        m = unreal.load_asset(DEST + '/M_ThawCart_' + name)
+        need(m is not None, 'there is no M_ThawCart_%s here: import the cart first' % name)
+        lib.delete_all_material_expressions(m)
+        return graph(m, name)
     m = tools.create_asset('M_ThawCart_' + name, DEST, unreal.Material, unreal.MaterialFactoryNew())
     need(m is not None, 'cannot make the material ' + name)
     for use in (unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS):
         lib.set_base_material_usage(m, use, True)
+    return graph(m, name)
 
+
+def graph(m, name):
     def out(n, pin, prop):
         need(lib.connect_material_property(n, pin, prop), '%s: cannot wire %s' % (name, prop))
     if name in ('Body', 'Metal', 'Ice'):
         S = unreal.MaterialSamplerType
         for k, y, sampler in (('C', -400, S.SAMPLERTYPE_COLOR), ('ORM', 0, S.SAMPLERTYPE_MASKS), ('N', 400, S.SAMPLERTYPE_NORMAL)):
             n = node(m, 'TextureSample', y, texture=TEXTURES['T_ThawCart_%s_%s' % (name, k)], sampler_type=sampler)
-            if k == 'C':
+            if k == 'C' and name == 'Ice':
+                ice(m, n, out)
+            elif k == 'C':
                 out(n, 'RGB', P.MP_BASE_COLOR)
             elif k == 'N':
                 out(n, 'RGB', P.MP_NORMAL)
@@ -103,35 +143,41 @@ def material(name):
     return m
 
 
-TEXTURES = {n[:-4]: texture(n) for n in FILES if n.endswith('.png')}
-unreal.log('THAWCART %d textures' % len(TEXTURES))
-MATERIALS = {n: material(n) for n in ('Body', 'Metal', 'Ice', 'Glass', 'Flame')}
-unreal.log('THAWCART %d materials' % len(MATERIALS))
+if ICE_ONLY:
+    TEXTURES = {n: unreal.load_asset(DEST + '/' + n) for n in ('T_ThawCart_Ice_C', 'T_ThawCart_Ice_ORM', 'T_ThawCart_Ice_N')}
+    need(all(TEXTURES.values()), 'the ice has no textures here: import the cart first')
+    material('Ice')
+    unreal.log('THAWCART ice OK')
+else:
+    TEXTURES = {n[:-4]: texture(n) for n in FILES if n.endswith('.png')}
+    unreal.log('THAWCART %d textures' % len(TEXTURES))
+    MATERIALS = {n: material(n) for n in ('Body', 'Metal', 'Ice', 'Glass', 'Flame')}
+    unreal.log('THAWCART %d materials' % len(MATERIALS))
 
-ui = setp(unreal.FbxImportUI(), automated_import_should_detect_type=False, import_as_skeletal=True, import_mesh=True, import_animations=False,
-          create_physics_asset=False, import_materials=False, import_textures=False, override_full_name=True, mesh_type_to_import=unreal.FBXImportType.FBXIT_SKELETAL_MESH)
-setp(ui.get_editor_property('skeletal_mesh_import_data'), import_morph_targets=True, convert_scene=True, convert_scene_unit=True,
-     normal_import_method=unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS, use_t0_as_ref_pose=False)
-mesh = bring('SK_ThawCart.fbx', unreal.FbxFactory(), options=ui)
-need(isinstance(mesh, unreal.SkeletalMesh), 'the cart is no skeletal mesh')
-need(mesh.get_editor_property('skeleton') is not None, 'the cart has no skeleton')
-slots, seen = mesh.get_editor_property('materials'), set()
-for slot in slots:
-    tag = str(slot.get_editor_property('material_slot_name')).split('.')[0].replace('M_ThawCart_', '')
-    need(tag in MATERIALS, 'unknown material slot ' + tag)
-    seen.add(tag)
-    slot.set_editor_property('material_interface', MATERIALS[tag])
-need(seen == set(MATERIALS), 'material slots missing: %s' % sorted(set(MATERIALS) - seen))
-setp(mesh, materials=slots)
-morphs = {i.get_name() for i in mesh.get_editor_property('morph_targets')}
-need({'run_a', 'run_b'} <= morphs, 'the chains cannot run, only these shapes came in: %s' % sorted(morphs))
-box = mesh.get_bounds()
-size = [round(v, 1) for v in (box.box_extent.x * 2, box.box_extent.y * 2, box.box_extent.z * 2)]
-unreal.log('THAWCART size %s cm (about 88, 229, 114 plus a margin), shapes %s' % (size, sorted(morphs)))
-need(80 < size[0] < 200 and 200 < size[1] < 400 and 100 < size[2] < 250, 'wrong size: %s' % size)
-sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
-if not sub.regenerate_lod(mesh, new_lod_count=4, regenerate_even_if_imported=False, generate_base_lod=False):
-    unreal.log_warning('THAWCART has no lighter versions: the full model shows at every distance')
-unreal.log('THAWCART points %s' % [sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))])
-need(eal.save_loaded_asset(mesh.get_editor_property('skeleton'), False) and eal.save_loaded_asset(mesh, False), 'cannot save the cart')
-unreal.log('THAWCART OK')
+    ui = setp(unreal.FbxImportUI(), automated_import_should_detect_type=False, import_as_skeletal=True, import_mesh=True, import_animations=False,
+              create_physics_asset=False, import_materials=False, import_textures=False, override_full_name=True, mesh_type_to_import=unreal.FBXImportType.FBXIT_SKELETAL_MESH)
+    setp(ui.get_editor_property('skeletal_mesh_import_data'), import_morph_targets=True, convert_scene=True, convert_scene_unit=True,
+         normal_import_method=unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS, use_t0_as_ref_pose=False)
+    mesh = bring('SK_ThawCart.fbx', unreal.FbxFactory(), options=ui)
+    need(isinstance(mesh, unreal.SkeletalMesh), 'the cart is no skeletal mesh')
+    need(mesh.get_editor_property('skeleton') is not None, 'the cart has no skeleton')
+    slots, seen = mesh.get_editor_property('materials'), set()
+    for slot in slots:
+        tag = str(slot.get_editor_property('material_slot_name')).split('.')[0].replace('M_ThawCart_', '')
+        need(tag in MATERIALS, 'unknown material slot ' + tag)
+        seen.add(tag)
+        slot.set_editor_property('material_interface', MATERIALS[tag])
+    need(seen == set(MATERIALS), 'material slots missing: %s' % sorted(set(MATERIALS) - seen))
+    setp(mesh, materials=slots)
+    morphs = {i.get_name() for i in mesh.get_editor_property('morph_targets')}
+    need({'run_a', 'run_b'} <= morphs, 'the chains cannot run, only these shapes came in: %s' % sorted(morphs))
+    box = mesh.get_bounds()
+    size = [round(v, 1) for v in (box.box_extent.x * 2, box.box_extent.y * 2, box.box_extent.z * 2)]
+    unreal.log('THAWCART size %s cm (about 88, 229, 114 plus a margin), shapes %s' % (size, sorted(morphs)))
+    need(80 < size[0] < 200 and 200 < size[1] < 400 and 100 < size[2] < 250, 'wrong size: %s' % size)
+    sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    if not sub.regenerate_lod(mesh, new_lod_count=4, regenerate_even_if_imported=False, generate_base_lod=False):
+        unreal.log_warning('THAWCART has no lighter versions: the full model shows at every distance')
+    unreal.log('THAWCART points %s' % [sub.get_num_verts(mesh, i) for i in range(sub.get_lod_count(mesh))])
+    need(eal.save_loaded_asset(mesh.get_editor_property('skeleton'), False) and eal.save_loaded_asset(mesh, False), 'cannot save the cart')
+    unreal.log('THAWCART OK')
