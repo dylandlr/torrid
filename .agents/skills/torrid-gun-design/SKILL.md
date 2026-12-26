@@ -84,6 +84,7 @@ There are no points for being unusual. A gate the judge finds failed caps the sc
 - Fix the faults the prior art warned about in the open, as visible parts.
 - Decide the marks of use from the cycle: where the thumb, the holster and the steam really touch.
 - **Build it on a real gun.** dyl, 26 Dec: it must "still come out looking like a manufactured product". Pick the nearest real gun, get its measurements and a side drawing (old patents are free to use: `patentimages.storage.googleapis.com/pdfs/US<number>.pdf`), and lay yours over it at one scale after every change, as `Tools/armoury/driver_compare.py` does. Do this for the grey blockouts too. Only what the rule forces may differ. Look for: one frame that everything is fixed to, a visible way to fix and remove each part, flat machined faces, a shouldered barrel root, a normal grip and guard.
+- **Then climb the shape.** Give the model named shape values, change one part four ways a round, shuffle, and let two fresh judges score each against the real gun's drawing (`Tools/armoury/driver_climb.py`). Feed the winner's faults into the next round, check collisions on every leader, and look at enlarged joints before judging: a small step or tooth sinks a good idea. Stop when the judges ask for what already lost. End with a blind start-against-winner duel, and say what the winner gave up.
 - Repeat the strip, the collision test and the sight line.
 
 ## 7. Show dyl, then finish

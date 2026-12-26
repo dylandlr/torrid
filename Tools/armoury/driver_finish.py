@@ -29,7 +29,7 @@ def engraving(px=26):
         line([at(a, long * .16) for a in np.linspace(-spread, spread, 9)], .2); line([at(a, long * .11) for a in np.linspace(-spread, spread, 9)], .2)
     if FORM == 'side':                                          # the revolver form (driver_form.py): a long panel on the barrel, a fan on the hinge lug
         for e, w in ((3.5, .22), (2.95, .13)): line([(26, e), (100, e), (100, -e), (26, -e), (26, e)], w)
-        fan(33, 0, 0, 20, 19, 3, .55); fan(93, 0, 180, 20, 19, 3, .55); fan(-10.5, -30, 78, 36, 17, 3)
+        fan(33, 0, 0, 20, 19, 3, .55); fan(93, 0, 180, 20, 19, 3, .55); fan(-8.5, -23.5, 80, 36, 14, 3)
     else: old_art(line, fan)
     im = im.filter(ImageFilter.GaussianBlur(px * .03)); p = os.path.join(tempfile.gettempdir(), f'driver_engraving_{FORM}.png'); im.save(p); return bpy.data.images.load(p, check_existing=False)
 

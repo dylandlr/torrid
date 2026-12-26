@@ -1,0 +1,1020 @@
+{
+ "asked": "dyl, 26 December: \"good now do a hill climb loop to produce a better form factor for this design\"",
+ "fixed": [
+  "127 mm barrel",
+  "seven shots of .45",
+  "bone grip",
+  "seven-spoked steam wheel, rod and piston",
+  "true Webley scale"
+ ],
+ "scores": {
+  "real": "reads as a real, factory-made service revolver",
+  "line": "flow and balance of the outline",
+  "one": "the steam wheel and piston look built in, not stuck on",
+  "own": "striking, still its own gun"
+ },
+ "rounds": [
+  {
+   "part": "barrel and lug",
+   "seed": 11,
+   "lead": {},
+   "tries": {
+    "round": {
+     "bore": "round",
+     "r0": 11.2,
+     "r1": 8.6,
+     "muzzle": "none",
+     "sight": "blade"
+    },
+    "half": {
+     "bore": "half",
+     "r0": 11.6,
+     "r1": 9.8,
+     "muzzle": "ring",
+     "lug": "long"
+    },
+    "full": {
+     "r0": 11.2,
+     "r1": 9.6,
+     "muzzle": "ring",
+     "lug": "full"
+    },
+    "taper": {
+     "r0": 11.8,
+     "r1": 8.8,
+     "muzzle": "ring",
+     "lug": "long",
+     "sight": "ramp"
+    }
+   },
+   "totals": {
+    "half": [
+     22.5,
+     23.5
+    ],
+    "lead": [
+     20,
+     21
+    ],
+    "round": [
+     19,
+     19.5
+    ],
+    "taper": [
+     25.5,
+     26.5
+    ],
+    "full": [
+     22,
+     22
+    ]
+   },
+   "won": "taper",
+   "faults": [
+    "the wheel and piston sit on the frame like a badge",
+    "the frame behind the cylinder is pinched, then juts into a sharp spur",
+    "the grip is too long and heavy, and the guard ends in a loose point"
+   ]
+  },
+  {
+   "part": "frame, wheel and piston",
+   "seed": 5,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp"
+   },
+   "tries": {
+    "swept": {
+     "back": "swept",
+     "blend": 1
+    },
+    "sunk": {
+     "sunk": 1,
+     "blend": 1,
+     "hub": [
+      1076,
+      338
+     ]
+    },
+    "both": {
+     "back": "swept",
+     "sunk": 1,
+     "blend": 1,
+     "hub": [
+      1076,
+      338
+     ]
+    },
+    "forged": {
+     "back": "hump",
+     "sunk": 1,
+     "blend": 1,
+     "forge": 1,
+     "wheel": 16.5,
+     "hub": [
+      1086,
+      342
+     ]
+    }
+   },
+   "totals": {
+    "lead": [
+     17,
+     16.5
+    ],
+    "swept": [
+     22.5,
+     22.5
+    ],
+    "both": [
+     27.5,
+     28
+    ],
+    "sunk": [
+     23,
+     22
+    ],
+    "forged": [
+     23.5,
+     23.5
+    ]
+   },
+   "won": "both",
+   "faults": [
+    "the back of the frame is a straight ramp with a sharp corner",
+    "the grip joint has a spike in front and a step behind",
+    "the piston hangs off the lower edge"
+   ]
+  },
+  {
+   "part": "grip, guard and hammer, piston set in",
+   "seed": 23,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "swept",
+    "sunk": 1,
+    "blend": 1,
+    "hub": [
+     1076,
+     338
+    ]
+   },
+   "tries": {
+    "neat": {
+     "back": "scurve",
+     "bone": "ring",
+     "bed": 1
+    },
+    "short": {
+     "back": "scurve",
+     "bone": "ring",
+     "bed": 1,
+     "length": 0.88,
+     "butt": 0.955,
+     "hammer": 1.2
+    },
+    "flare": {
+     "back": "scurve",
+     "bone": "ring",
+     "bed": 1,
+     "grip": "flare",
+     "length": 0.93,
+     "butt": 0.95,
+     "hammer": 1.2,
+     "guard": "oval"
+    },
+    "bird": {
+     "back": "scurve",
+     "bone": "ring",
+     "bed": 1,
+     "grip": "bird",
+     "butt": 0.94,
+     "hammer": 1.2,
+     "guard": "oval"
+    }
+   },
+   "totals": {
+    "bird": [
+     23,
+     20.5
+    ],
+    "neat": [
+     25,
+     24.5
+    ],
+    "flare": [
+     25,
+     24
+    ],
+    "lead": [
+     22,
+     23
+    ],
+    "short": [
+     27,
+     26.5
+    ]
+   },
+   "won": "short",
+   "faults": [
+    "the back of the frame dips behind the wheel, then ends in a square hump",
+    "the piston still looks hung on",
+    "the bone ends in a thin horn, with frame points over its edges"
+   ]
+  },
+  {
+   "part": "back of the frame, piston trough, bone joint",
+   "seed": 31,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "scurve",
+    "sunk": 1,
+    "blend": 1,
+    "hub": [
+     1076,
+     338
+    ],
+    "bone": "ring",
+    "bed": 1,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": 1.2
+   },
+   "tries": {
+    "sweep": {
+     "back": "sweep",
+     "bone": "crown"
+    },
+    "deep": {
+     "back": "sweep",
+     "bone": "crown",
+     "sunk": 1.6,
+     "bed": 2
+    },
+    "small": {
+     "back": "sweep",
+     "bone": "crown",
+     "sunk": 1.6,
+     "bed": 2,
+     "wheel": 13.6
+    },
+    "big": {
+     "back": "sweep",
+     "bone": "crown",
+     "sunk": 1.6,
+     "bed": 2,
+     "wheel": 16.6,
+     "hub": [
+      1086,
+      342
+     ]
+    }
+   },
+   "totals": {
+    "deep": [
+     25.5,
+     25
+    ],
+    "sweep": [
+     23.5,
+     23
+    ],
+    "big": [
+     27,
+     27
+    ],
+    "small": [
+     22.5,
+     23.5
+    ],
+    "lead": [
+     25,
+     24
+    ]
+   },
+   "won": "big",
+   "faults": [
+    "a straight ramp behind the wheel leaves a heavy black slab",
+    "the backstrap starts as a loose sliver",
+    "hinge, nose and piston end are three lumps"
+   ]
+  },
+  {
+   "part": "joints, nose, and a back that follows the wheel",
+   "seed": 47,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "sweep",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "crown",
+    "bed": 2,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": 1.2,
+    "wheel": 16.6
+   },
+   "tries": {
+    "joint": {
+     "flush": 1,
+     "nose": 1,
+     "bed": 3,
+     "aft": 4.6
+    },
+    "hug": {
+     "flush": 1,
+     "nose": 1,
+     "bed": 3,
+     "aft": 4.6,
+     "back": "hug"
+    },
+    "horn": {
+     "flush": 1,
+     "nose": 1,
+     "bed": 3,
+     "aft": 4.6,
+     "back": "horn"
+    },
+    "heel": {
+     "flush": 1,
+     "nose": 1,
+     "bed": 3,
+     "aft": 4.6,
+     "back": "horn",
+     "rake": 0.07,
+     "hammer": 1.1
+    }
+   },
+   "totals": {
+    "horn": [
+     24,
+     23
+    ],
+    "heel": [
+     24,
+     23.5
+    ],
+    "joint": [
+     22.5,
+     24
+    ],
+    "lead": [
+     23,
+     27
+    ],
+    "hug": [
+     26,
+     23
+    ]
+   },
+   "won": "lead",
+   "faults": [
+    "square teeth where the frame meets the straps (all new shapes)",
+    "lumpy nose and a ramp behind the wheel (the lead)",
+    "thin, level hammer"
+   ]
+  },
+  {
+   "part": "the same, joints without teeth; one arc from latch to prawl; hammer",
+   "seed": 53,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "sweep",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "crown",
+    "bed": 2,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": 1.2,
+    "wheel": 16.6
+   },
+   "tries": {
+    "hug": {
+     "flush": 1,
+     "nose": 1,
+     "bed": 3,
+     "aft": 2.8,
+     "back": "hug"
+    },
+    "arc": {
+     "flush": 1,
+     "nose": 1,
+     "bed": 3,
+     "aft": 2.8,
+     "back": "arc"
+    },
+    "spur": {
+     "flush": 1,
+     "nose": 1,
+     "bed": 3,
+     "aft": 2.8,
+     "back": "arc",
+     "hammer": "webley"
+    },
+    "sweep": {
+     "flush": 1,
+     "nose": 1,
+     "bed": 3,
+     "aft": 2.8,
+     "hammer": "webley"
+    }
+   },
+   "totals": {
+    "lead": [
+     22,
+     21.5
+    ],
+    "arc": [
+     25,
+     24.5
+    ],
+    "spur": [
+     25.5,
+     25
+    ],
+    "hug": [
+     29,
+     27
+    ],
+    "sweep": [
+     24.5,
+     25
+    ]
+   },
+   "won": "hug",
+   "faults": [
+    "the heel is a small beak with a bite under it",
+    "the hammer is a long level spike; the shorter curled one is better",
+    "the hinge is a knob with a flat chin under it"
+   ]
+  },
+  {
+   "part": "hammer, heel, nose, bone",
+   "seed": 61,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "hug",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "crown",
+    "bed": 3,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": 1.2,
+    "wheel": 16.6,
+    "flush": 1,
+    "nose": 1,
+    "aft": 2.8
+   },
+   "tries": {
+    "spur": {
+     "hammer": "webley"
+    },
+    "soft": {
+     "hammer": "webley",
+     "back": "soft"
+    },
+    "nose": {
+     "hammer": "webley",
+     "back": "soft",
+     "nose": 2
+    },
+    "dome": {
+     "hammer": "webley",
+     "back": "soft",
+     "nose": 2,
+     "bone": "dome"
+    }
+   },
+   "totals": {
+    "dome": [
+     22,
+     23
+    ],
+    "lead": [
+     26,
+     23.5
+    ],
+    "soft": [
+     24,
+     26.5
+    ],
+    "spur": [
+     23.5,
+     24.5
+    ],
+    "nose": [
+     23.5,
+     26
+    ]
+   },
+   "won": "soft",
+   "faults": [
+    "the frame ends in a step above the grip strap",
+    "the frame sits on the bone like a lid; the arched bone is right but had ragged corners",
+    "the hinge hangs below the barrel lug as a lump"
+   ]
+  },
+  {
+   "part": "bone let into the frame, lug swept into the hinge",
+   "seed": 83,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "soft",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "crown",
+    "bed": 3,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": "webley",
+    "wheel": 16.6,
+    "flush": 1,
+    "nose": 1,
+    "aft": 2.8
+   },
+   "tries": {
+    "inlet": {
+     "bone": "inlet",
+     "nose": 3
+    },
+    "long": {
+     "bone": "inlet",
+     "nose": 3,
+     "hammer": 1.2
+    },
+    "tall": {
+     "bone": "inlet",
+     "nose": 3,
+     "length": 0.95
+    },
+    "sweep": {
+     "bone": "inlet",
+     "nose": 3,
+     "back": "sweep"
+    }
+   },
+   "totals": {
+    "inlet": [
+     26.5,
+     27
+    ],
+    "long": [
+     28,
+     26
+    ],
+    "lead": [
+     21.5,
+     20.5
+    ],
+    "sweep": [
+     25,
+     24.5
+    ],
+    "tall": [
+     23.5,
+     24
+    ]
+   },
+   "won": "long",
+   "faults": [
+    "the heel is a small bump with a flat under it",
+    "the bone is a small patch with a wide black border and a heavy cap",
+    "the chin under the hinge is a straight chamfer"
+   ]
+  },
+  {
+   "part": "heel on the wheel's arc, larger bone, fuller chin",
+   "seed": 97,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "soft",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "inlet",
+    "bed": 3,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": 1.2,
+    "wheel": 16.6,
+    "flush": 1,
+    "nose": 3,
+    "aft": 2.8
+   },
+   "tries": {
+    "heel": {
+     "back": "crest"
+    },
+    "slim": {
+     "edge": 1.5
+    },
+    "both": {
+     "back": "crest",
+     "edge": 1.5
+    },
+    "all": {
+     "back": "crest",
+     "edge": 1.5,
+     "nose": 4
+    }
+   },
+   "totals": {
+    "slim": [
+     27.5,
+     27.5
+    ],
+    "lead": [
+     29,
+     29
+    ],
+    "all": [
+     26,
+     26.5
+    ],
+    "both": [
+     26,
+     25.5
+    ],
+    "heel": [
+     27,
+     27
+    ]
+   },
+   "won": "lead",
+   "faults": [
+    "the back line wobbles: round, dip, bump, dip",
+    "the trigger is a thin kinked blade and the guard ends in a square step",
+    "the hammer is a thin flat spike"
+   ]
+  },
+  {
+   "part": "one calm back line, fuller trigger and hammer",
+   "seed": 113,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "soft",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "inlet",
+    "bed": 3,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": 1.2,
+    "wheel": 16.6,
+    "flush": 1,
+    "nose": 3,
+    "aft": 2.8
+   },
+   "tries": {
+    "calm": {
+     "back": "calm"
+    },
+    "bow": {
+     "bow": 1
+    },
+    "deep": {
+     "hammer": "deep"
+    },
+    "all": {
+     "back": "calm",
+     "bow": 1,
+     "hammer": "deep"
+    }
+   },
+   "totals": {
+    "deep": [
+     24.5,
+     24
+    ],
+    "calm": [
+     29.5,
+     30
+    ],
+    "all": [
+     28.5,
+     29
+    ],
+    "bow": [
+     25.5,
+     25
+    ],
+    "lead": [
+     25.5,
+     25
+    ]
+   },
+   "won": "calm",
+   "faults": [
+    "the back falls into the grip without a hollow for the hand",
+    "the hammer is a thin level spike without a thumb pad",
+    "the trigger is a thin hook"
+   ]
+  },
+  {
+   "part": "hollow for the hand, trigger, thumb pad",
+   "seed": 131,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "calm",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "inlet",
+    "bed": 3,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": 1.2,
+    "wheel": 16.6,
+    "flush": 1,
+    "nose": 3,
+    "aft": 2.8
+   },
+   "tries": {
+    "saddle": {
+     "back": "saddle"
+    },
+    "trigger": {
+     "bow": 2
+    },
+    "flick": {
+     "hammer": "flick",
+     "bow": 2
+    },
+    "all": {
+     "back": "saddle",
+     "bow": 2,
+     "hammer": "flick"
+    }
+   },
+   "totals": {
+    "saddle": [
+     24.5,
+     26.5
+    ],
+    "lead": [
+     26,
+     23.5
+    ],
+    "flick": [
+     29,
+     26.5
+    ],
+    "all": [
+     26.5,
+     29
+    ],
+    "trigger": [
+     26.5,
+     24.5
+    ]
+   },
+   "won": "all",
+   "note": "level with flick (27.75 each); all taken because it has the hollow for the hand",
+   "faults": [
+    "the bulge behind the wheel rolls softly into the neck; no crisp heel",
+    "the grip widens steadily to a heavy flat cap",
+    "the hammer has no visible body"
+   ]
+  },
+  {
+   "part": "crisp heel, narrower butt, hammer body",
+   "seed": 149,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "saddle",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "inlet",
+    "bed": 3,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": "flick",
+    "wheel": 16.6,
+    "flush": 1,
+    "nose": 3,
+    "aft": 2.8,
+    "bow": 2
+   },
+   "tries": {
+    "seat": {
+     "back": "seat"
+    },
+    "butt": {
+     "grip": "slim",
+     "edge": 2.0
+    },
+    "breast": {
+     "hammer": "breast"
+    },
+    "all": {
+     "back": "seat",
+     "grip": "slim",
+     "edge": 2.0,
+     "hammer": "breast"
+    }
+   },
+   "totals": {
+    "breast": [
+     27.5,
+     25.5
+    ],
+    "butt": [
+     29.5,
+     27.5
+    ],
+    "seat": [
+     26,
+     23.5
+    ],
+    "all": [
+     24.5,
+     23
+    ],
+    "lead": [
+     29,
+     28.5
+    ]
+   },
+   "won": "lead",
+   "faults": [
+    "the bulge behind the wheel pinches into the grip",
+    "the hammer has no gap to the frame",
+    "the bone is a small inset with a wide border"
+   ]
+  },
+  {
+   "part": "one long S from hammer to grip, lighter hammer, grip half way",
+   "seed": 167,
+   "lead": {
+    "r0": 11.8,
+    "r1": 8.8,
+    "muzzle": "ring",
+    "lug": "long",
+    "sight": "ramp",
+    "back": "saddle",
+    "sunk": 1.6,
+    "blend": 1,
+    "hub": [
+     1086,
+     342
+    ],
+    "bone": "inlet",
+    "bed": 3,
+    "length": 0.88,
+    "butt": 0.955,
+    "hammer": "flick",
+    "wheel": 16.6,
+    "flush": 1,
+    "nose": 3,
+    "aft": 2.8,
+    "bow": 2
+   },
+   "tries": {
+    "long": {
+     "back": "long"
+    },
+    "mid": {
+     "grip": "mid",
+     "edge": 2.0
+    },
+    "crescent": {
+     "hammer": "crescent"
+    },
+    "all": {
+     "back": "long",
+     "grip": "mid",
+     "edge": 2.0,
+     "hammer": "crescent"
+    }
+   },
+   "totals": {
+    "crescent": [
+     26,
+     25.5
+    ],
+    "mid": [
+     25.5,
+     26
+    ],
+    "all": [
+     28,
+     27.5
+    ],
+    "lead": [
+     26,
+     26
+    ],
+    "long": [
+     29,
+     28.5
+    ]
+   },
+   "won": "long",
+   "faults": [
+    "wants a small crisp heel (tried in rounds 9 and 12, lost)",
+    "wants a larger bone (tried in round 9, lost)",
+    "wants a deeper hammer (tried in rounds 10 and 12, lost)"
+   ]
+  }
+ ],
+ "winner": {
+  "r0": 11.8,
+  "r1": 8.8,
+  "muzzle": "ring",
+  "lug": "long",
+  "sight": "ramp",
+  "back": "long",
+  "sunk": 1.6,
+  "blend": 1,
+  "hub": [
+   1086,
+   342
+  ],
+  "bone": "inlet",
+  "bed": 3,
+  "length": 0.88,
+  "butt": 0.955,
+  "hammer": "flick",
+  "wheel": 16.6,
+  "flush": 1,
+  "nose": 3,
+  "aft": 2.8,
+  "bow": 2
+ },
+ "stopped": "After round 13: the faults the judges still name are changes that already lost in earlier rounds."
+}
