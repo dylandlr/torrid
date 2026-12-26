@@ -18,6 +18,7 @@ GRIPS = {   # front and back edges from the frame down to the butt, and half thi
     'bird': ([(-63, -49), (-69, -61), (-77, -74), (-86, -86), (-95, -96), (-103, -102)], [(-79, -17), (-87, -28), (-98, -44), (-109, -61), (-117, -78), (-118, -93), (-112, -101)], [9.0, 11.5, 13.6, 14.8, 15.0, 13.6, 9.5]),
     'plow': ([(-63, -49), (-70, -64), (-77, -81), (-82, -97), (-83, -111)], [(-79, -17), (-89, -31), (-101, -52), (-112, -75), (-121, -98), (-126, -113)], [9.0, 11.6, 13.4, 14.4, 15.6, 16.4]),
     'saw': ([(-63, -49), (-72, -58), (-80, -72), (-88, -90), (-93, -106), (-92, -116)], [(-84, -9), (-93, -17), (-93, -30), (-101, -48), (-112, -72), (-122, -96), (-125, -112)], [9.0, 11.4, 13.6, 14.8, 15.2, 15.4]),
+    'palm': ([(-63, -49), (-72, -62), (-81, -77), (-86, -92), (-91, -108)], [(-79, -17), (-93, -28), (-104, -47), (-110, -68), (-117, -89), (-127, -108)], [9.0, 12.6, 15.8, 15.4, 13.8, 14.8]),
 }
 
 
@@ -46,7 +47,10 @@ def grip():
         loft(f'Strap{nm}', o, metal if 'grip' in G['steam'] and nm == 'Back' else 'FrameBrass', n=20, smooth=50)
     i = 20; m = Vector(((F[i] + B[i])[0] / 2, 0, (F[i] + B[i])[1] / 2))
     for q in (1, -1): screw(f'GripScrew{q}', m + Vector((0, q * (W[i] - .2), 0)), (0, q, 0), 3.2, 'grip', .9, 'Brass')
-    if 'grip' in G['steam']:
+    if G.get('lanyard'):
+        d = Vector((go[0], 0, go[1])); e = Vector((end[0], 0, end[1])) + d * 4; lathe('Swivel', [(0, 4.2), (2.0, 4.2), (2.6, 3.2), (4.4, 2.6), (4.4, 0)], 'Polished', at=e, axis=d, n=40, bone='grip')
+        lathe('LanyardRing', [(1.1 * sin(t), 5.4 + 1.1 * cos(t)) for t in np.linspace(0, tau, 17)], 'Polished', at=e + d * 9.2, axis=(0, 1, 0), n=56, cap=False, smooth=60, bone='grip')
+    elif 'grip' in G['steam']:
         # a flask in the grip: filler and relief in the butt, and a feed up the backstrap
         d = Vector((go[0], 0, go[1])); e = Vector((end[0], 0, end[1])) + d * 4; lathe('Filler', [(0, 6.5), (3, 6.5), (3.6, 5.6), (3.6, 0)], 'Brass', at=e, axis=d, n=6, bevel=.4, smooth=20, bone='grip'); lathe('FillerPin', [(3, 2.6), (6.4, 2.6), (7.2, 1.6), (7.2, 0)], 'Steel', at=e, axis=d, n=24, bone='grip')
 
@@ -58,7 +62,40 @@ def body_loft(name, prof, mat, **k):
     return loft(name, [((x, 0, (a + b) / 2), (0, 1, 0), w, (0, 0, 1), (a - b) / 2, q) for x, (a, b, w, q) in zip(xs, f(xs))], mat, n=64, smooth=45, **k)
 
 
+def fin():
+    """A stepped sight rib with the reed inside its slot, so that nothing floats above the barrel."""
+    f = plate('Fin', [(20, 8), (106, 8), (106, 14.4), (80, 14.4), (80, 15.6), (53, 15.6), (53, 16.8), (20, 16.8)], 6.4, G['barrel_mat'], bevel=.35, seg=2)
+    if G.get('spine'): plate('Spine', [(20.4, 11), (20.4, 16.8), (-43, 16.8), (-44.5, 15.4), (-44.5, 11)], 6.4, G['frame_mat'], bevel=.35, seg=2)
+    cut(f, [plate('Cutter', smoothloop([(31, 12.3), (100, 12.3), (101, 13.0), (100, 13.7), (31, 13.7), (30, 13.0)], 3), 20, 'Ink')], .2)
+    plate('Reed', [(100.5, -2.4), (31, -1.9), (31, 1.9), (100.5, 2.4)], REED[1], 'Polished', at=(0, 0, 13), v=(0, 1, 0), bone='reed', bevel=.2)
+    for k, x in enumerate((106, 80, 53)): plate(f'FinEdge{k}', [(x - 1.6, 14.3 + 1.2 * k), (x - .2, 14.3 + 1.2 * k), (x - .2, 14.7 + 1.2 * k), (x - 1.6, 14.7 + 1.2 * k)], 5.2, 'Brass', bevel=.1)
+    plate('FrontSight', smoothloop([(TRAVEL - 20, 9), (TRAVEL - 5, 9), (TRAVEL - 6, 21.6), (TRAVEL - 7.4, 23.2), (TRAVEL - 10.6, 21.6)], 5), 2.5, 'Steel', bone='sight_front', bevel=.4); lathe('SightBead', [(-1.2, 1.2), (.1, 1.2), (.4, 0)], 'Brass', at=(TRAVEL - 9.4, 0, 20.6), axis=(-1, 0, .1), n=20, bone='sight_front')
+    for n in ('RearSight',): bpy.data.objects[n].location.z += 3.0 * MM
+    plate('RearBase', [(-56, 11.5), (-43.5, 11.5), (-44.4, 17.0), (-54.6, 17.0)], 8.6, 'Blackened', bevel=.5, bone='sight_rear')
+
+
+def sunburst():
+    """Engraving: short stepped rays round the trigger pin and three speed lines, clear of the latch."""
+    for y in (1, -1):
+        c = Vector((-47, y * W2, -45)); at = lambda a, q: c + Vector((q * cos(a), 0, q * sin(a)))
+        for k in range(7):
+            a = radians(137 + 13 * k); L = (10, 12.5, 15, 17.5, 15, 12.5, 10)[k]; d = .8
+            plate(f'Ray{y}{k}', [(6.3 * cos(a) - .3 * sin(a), 6.3 * sin(a) + .3 * cos(a)), (L * cos(a) - d * sin(a), L * sin(a) + d * cos(a)), (L * cos(a) + d * sin(a), L * sin(a) - d * cos(a)), (6.3 * cos(a) + .3 * sin(a), 6.3 * sin(a) - .3 * cos(a))], .8, 'Brass', at=c, bevel=.1)
+        tube(f'PlumeRing{y}', [at(tau * i / 48, 5.0) for i in range(48)], .42, 'Brass', n=8, closed=True)
+        for j in range(3): tube(f'Line{y}{j}', [(-37 + 4 * j, y * W2, -43.6 - 1.7 * j), (2 - 5 * j, y * W2, -43.6 - 1.7 * j)], .32, 'Brass', n=8)
+
+
+def ringspur():
+    """The hammer's thumb piece is a ring, like a valve pull. It is the one shape nobody else's revolver has."""
+    for k in range(6): bpy.data.objects.remove(bpy.data.objects[f'Spur{k}'])
+    bpy.data.objects.remove(bpy.data.objects['Hammer'])
+    h = smoothloop([(-57.2, 3.0), (-57.2, -3.6), (-61.5, -5.5), (-62.8, -14), (-62, -27), (-68, -33), (-74, -28), (-72.5, -14), (-71.5, -5), (-73.5, 0.0), (-76.5, 2.5), (-77.0, 6.0), (-73.0, 7.4), (-68, 6.4), (-61, 5.0)], 6)
+    plate('Hammer', h, 6.6, 'Steel', bone='hammer', bevel=.9, seg=3)
+    lathe('HammerRing', [(8.0 + 2.1 * cos(t), 0) and (2.7 * sin(t), 7.2 + 2.1 * cos(t)) for t in np.linspace(0, tau, 21)], G['barrel_mat'], at=(-82.6, 0, 4.6), axis=(0, 1, 0), n=72, cap=False, smooth=60, bone='hammer')
+
+
 def rib(z=13.4, x1=TRAVEL - 24):
+    if G.get('fin'): return fin()
     plate('RibFoot', [(x1 - 1, 8), (x1 + 11, 8), (x1 + 10, 15.2), (x1 + 8, 15.6), (x1 + 1, 15.6), (x1 - 1, 14.6)], 6, 'Steel', bevel=.5, seg=3); screw('RibScrew', (x1 + 5, 0, 15.2), (0, 0, 1), 1.7)
     plate('Reed', [(x1 + 1, -2.6), (x1 - 40, -2.2), (x1 - 66, -2.0), (x1 - 70, -2.9), (x1 - 72, -2.2), (x1 - 72, 2.2), (x1 - 70, 2.9), (x1 - 66, 2.0), (x1 - 40, 2.2), (x1 + 1, 2.6)], REED[1], 'Polished', at=(0, 0, z), v=(0, 1, 0), bone='reed', bevel=.25)
     plate('FrontSight', smoothloop([(TRAVEL - 19, 11), (TRAVEL - 4, 11), (TRAVEL - 4.6, 19), (TRAVEL - 6, 20.4), (TRAVEL - 9, 19.4)], 5), 2.5, 'Steel', bone='sight_front', bevel=.4); lathe('SightBead', [(-1.2, 1.1), (.1, 1.1), (.4, 0)], 'Brass', at=(TRAVEL - 5.2, 0, 17.6), axis=(-1, 0, .1), n=20, bone='sight_front')
@@ -79,6 +116,10 @@ def barrel():
         elif G.get('brake'):                                       # steam leaves sideways through a brass collar and holds the muzzle down
             m = lathe('MuzzleRing', [(106.5, 9.6), (106.5, 11.6), (107.3, 12.3), (109.4, 12.3), (110, 11.7), (111, 11.7), (112, 12.5), (124.5, 12.9), (TRAVEL - .6, 12.3), (TRAVEL, 11.4), (TRAVEL, 7.9), (TRAVEL - 2, 7.6), (106.5, 7.6)], 'Brass', n=96, cap=False, smooth=35)
             cut(m, [plate('Cutter', smoothloop([(114.4, -1), (121.6, -1), (122.6, 0), (121.6, 1), (114.4, 1), (113.4, 0)], 3), 8, 'Ink', at=(0, 11.6 * sin(t), 11.6 * cos(t)), u=(1, 0, 0), v=(0, cos(t), -sin(t))) for t in (radians(k) for k in (-118, -90, -62, 62, 90, 118))], .2)
+        if G.get('under') == 'rod':                              # open rod: a short lug on the frame, and the knurled tip in plain sight
+            body_loft('Shroud', [(13, -6, -20.4, 7.4, 3.0), (20, -6, -20.2, 7.0, 2.8), (26.5, -6, -19.4, 6.0, 2.5)], mat); return rib()
+        if G.get('under') == 'keel':                             # closed: one slim keel from the frame to a point under the barrel
+            body_loft('Shroud', [(13, -6, -20.6, 7.6, 2.8), (38, -6, -19.9, 6.4, 2.5), (60, -6, -17.0, 5.0, 2.3), (84, -6, -13.4, 3.4, 2.1), (108, -6, -10.2, 1.6, 2)], mat); return rib()
         s = body_loft('Shroud', [(13, -6, -20.6, 7.8, 3.0), (30, -6, -20.2, 7.0, 3), (41, -6, -19.2, 6.2, 2.6), (54, -6, -14.6, 4.8, 2.3), (70, -6, -11.0, 3.2, 2), (84, -6, -9.0, 1.2, 2)] if G.get('sculpt') else [(9, -7, -20.6, 7.6, 3.2), (30, -7, -20.4, 7.0, 3), (40, -7, -19.6, 6.2, 2.6), (50, -7, -14, 4.2, 2.2), (56, -7, -9.4, 1.6, 2)], mat if st == 'octagon' else 'FrameBrass'); cut(s, [box(4, 38.5, -3.1, 20, -18.9, -12.1)], .35)
     if st in ('jacket', 'slab'):
         tall = G.get('tall', 21.5); m = G.get('jacket_mat', 'Copper'); q = 2.35 if st == 'jacket' else 4.5; w = 10.4 if st == 'jacket' else 9.6
@@ -109,6 +150,10 @@ def drum():
         t = tau * i / SHOTS; out = Vector((0, -sin(t), cos(t))); side = Vector((0, cos(t), sin(t))); c = Vector((0, 0, AX))
         slot = lambda a, b, h: smoothloop([(BACK + 12 + a, -h), (-10.4 - a, -h), (-8.8 - a, 0), (-10.4 - a, h), (BACK + 12 + a, h), (BACK + 10.4 + a, 0)], 4)
         holes.append(plate('Cutter', slot(0, 0, 2.5), 4.2, 'Ink', at=c + out * CR, v=side))
+        if G.get('water'):                                       # a sight glass: brass bezel, still water, and the steam space above it
+            z = plate(f'Bezel{i}', slot(-1.1, 0, 3.7), 1.5, 'Brass', at=c + out * (CR - .1), v=side, bone='cylinder', bevel=.3); cut(z, [plate('Cutter', slot(.1, 0, 2.3), 6, 'Ink', at=c + out * CR, v=side)])
+            plate(f'Back{i}', slot(.2, 0, 2.3), .5, 'Porcelain', at=c + out * (CR - 2.0), v=side, bone='cylinder'); plate(f'Charge{i}', [(BACK + 11.2, -2.1), (-15.5, -2.1), (-15.1, 0), (-15.5, 2.1), (BACK + 11.2, 2.1)], 1.0, 'Water', at=c + out * (CR - 1.4), v=side, bone=f'rivet_{i}', bevel=.2)
+            plate(f'Pane{i}', slot(.2, 0, 2.3), .5, 'Glass', at=c + out * (CR - .35), v=side, bone='cylinder', bevel=.15); continue
         plate(f'Charge{i}', slot(.7, 0, 1.75), 1.6, 'Brine', at=c + out * (CR - 1.7), v=side, bone=f'rivet_{i}', bevel=.4); plate(f'Pane{i}', slot(.2, 0, 2.3), .7, 'Glass', at=c + out * (CR - .45), v=side, bone='cylinder', bevel=.2)
     cut(o, holes, .3)
 
@@ -140,11 +185,11 @@ def frame2():
     for i, p in enumerate(P): t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); k = sin(pi * i / (len(P) - 1)) ** .6; secs.append((p, Vector((t.z, 0, -t.x)), 3.0 - .9 * k, (0, 1, 0), 7.4 - 2.2 * k, 2.8))
     loft('Guard', secs, 'FrameBrass', n=28, smooth=50)
     plate('RearSight', [(-5.2, 0), (5.2, 0), (4.8, 3.2), (1.2, 3.2), (1.2, 1.3), (-1.2, 1.3), (-1.2, 3.2), (-4.8, 3.2)], 9, 'Blackened', at=(-49.5, 0, 13.6), u=(0, 1, 0), bevel=.3, bone='sight_rear')
-    plumes()
+    sunburst() if G.get('burst') else plumes()
     if G.get('strap'):                                           # the top strap: bevelled to a ridge, with three brass lines let in
         cut(f, [plate('Cutter', [(q * 5.6, 17), (q * 12, 17), (q * 12, 8.2)][::q], 90, 'Ink', at=(-12, 0, 0), u=(0, 1, 0)) for q in (1, -1)], .4)
         top = lambda x: float(np.interp(x, [-45, -20, 0, 12], [14.4, 13.9, 13.2, 13.2]))
-        for y, a, b in ((0, -43, 13), (1.7, -40, 8), (-1.7, -40, 8), (3.4, -37, 3), (-3.4, -37, 3)): tube(f'StrapLine{y}', [(x, y, top(x)) for x in np.linspace(a, b, 24)], .34, 'Brass', n=8)
+        for y, a, b in ((4.2, -40, 10), (-4.2, -40, 10)) if G.get('spine') else ((0, -43, 13), (1.7, -40, 8), (-1.7, -40, 8), (3.4, -37, 3), (-3.4, -37, 3)): tube(f'StrapLine{y}', [(x, y, top(x)) for x in np.linspace(a, b, 24)], .34, 'Brass', n=8)
 
 
 def crane2():
@@ -162,6 +207,9 @@ def frame():
 
 def finishes():
     M.finishes(); m = surfaces.metal
+    material('Nickel', m((.60, .575, .53), (.40, .37, .33), (.90, .88, .83), (.16, .36), .6))
+    def flat(col, rough): return lambda nt, b: (b.inputs['Base Color'].__setattr__('default_value', (*col, 1)), b.inputs['Roughness'].__setattr__('default_value', rough))
+    material('Water', flat((.055, .115, .105), .08)); material('Porcelain', flat((.62, .60, .53), .35))
     material('Iron', m((.090, .086, .080), (.030, .027, .025), (.46, .43, .38), (.34, .62), 2.0)); material('OldBrass', m((.34, .215, .075), (.085, .050, .024), (.84, .62, .30), (.28, .55), 1.4)); material('Gunblue', m((.060, .072, .095), (.020, .022, .030), (.50, .50, .50), (.18, .40)))
     def old(nt, b):
         M.boneskin(nt, b); src = b.inputs['Base Color'].links[0].from_socket; h = surfaces.ramp(nt, surfaces.noise(nt, 24, 4), [(.35, (.62, .43, .23)), (.65, (.95, .84, .66))]); q = surfaces.mix(nt, 1.0, (1, 1, 1), h, 'MULTIPLY'); nt.links.new(src, q.inputs[6]); nt.links.new(q.outputs[2], b.inputs['Base Color'])
@@ -169,7 +217,7 @@ def finishes():
 
 
 def model():
-    M.DIAL = Vector((-60.5, 15.6, -5.5)) if G.get('sculpt') else Vector((-60.0, 13.4, -7.0))
+    M.DIAL = Vector((-59.5, 15.2, 5.5)) if G.get('high') else Vector((-60.5, 15.6, -5.5)) if G.get('sculpt') else Vector((-60.0, 13.4, -7.0))
     frame(); grip(); barrel(); M.gauge(); M.cylinder(); M.lockwork()
     if G.get('sculpt'):
         crane2()
@@ -179,6 +227,9 @@ def model():
             for n in (f'TriggerPin{q}', f'TriggerPin{q}Slot'): bpy.data.objects[n].location.y += q * (W2 - 8.5) * MM
     if 'drum' in G['steam']: drum()
     if G.get('dome'): dome()
+    if G.get('ring'): ringspur()
+    if G.get('longrod'):
+        bpy.data.objects.remove(bpy.data.objects['EjectorRod']); lathe('EjectorRod', [(BACK, 2.0), (45, 2.0), (45.2, 3.0), (46.4, 3.5), (52.4, 3.5), (53.2, 2.9), (54.6, 1.6), (54.8, 0)], 'Steel', at=(0, 0, AX), n=28, flute=lambda d, t: 1 + (.05 * cos(20 * t) if 46.6 < d < 52.2 else 0), bone='star')
     for n in ('SidePlateL', 'SidePlateR', 'PlateScrewL', 'PlateScrewL2'):
         if G.get('clean') and n in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[n])
 
@@ -205,6 +256,16 @@ ROUNDS = {1: {
     'O_bird': dict(steam='drum grip', barrel='octagon', frame_mat='Iron', barrel_mat='Chrome', dome=1.0, sculpt=1, grip_mat='OldBone', strap=1, quiet=1, grip='bird', butt=.80, brake=2, root=1),
     'P_saw': dict(steam='drum grip', barrel='octagon', frame_mat='Iron', barrel_mat='Chrome', dome=1.0, sculpt=1, grip_mat='OldBone', strap=1, quiet=1, grip='saw', butt=.84, brake=2, root=1),
     'Q_plain': dict(steam='drum grip', barrel='octagon', frame_mat='Iron', barrel_mat='Chrome', dome=1.0, sculpt=1, grip_mat='OldBone', strap=1, quiet=1, grip='plow', butt=.80, root=1),
+}, 5: {
+    'R_nickel': dict(steam='drum grip', barrel='octagon', grip='plow', butt=.80, brake=2, root=1, barrel_mat='Nickel', sculpt=1, grip_mat='OldBone', strap=1, quiet=1, fin=1, burst=1, water=1, ring=1, frame_mat='Nickel', dome=1.1, under='rod'),
+    'S_iron': dict(steam='drum grip', barrel='octagon', grip='plow', butt=.80, brake=2, root=1, barrel_mat='Nickel', sculpt=1, grip_mat='OldBone', strap=1, quiet=1, fin=1, burst=1, water=1, ring=1, frame_mat='Iron', dome=1.1, under='keel'),
+    'T_brass': dict(steam='drum grip', barrel='octagon', grip='plow', butt=.80, brake=2, root=1, barrel_mat='Nickel', sculpt=1, grip_mat='OldBone', strap=1, quiet=1, fin=1, burst=1, water=1, ring=1, frame_mat='OldBrass', dome=1.1, under='rod'),
+    'U_drum': dict(steam='drum grip', barrel='octagon', grip='plow', butt=.80, brake=2, root=1, barrel_mat='Nickel', sculpt=1, grip_mat='OldBone', strap=1, quiet=1, fin=1, burst=1, water=1, ring=1, frame_mat='Nickel', dome=1.1, under='keel', drum_mat='Nickel'),
+}, 6: {
+    'V_palm': dict(steam='drum grip', barrel='octagon', brake=2, root=1, barrel_mat='Nickel', sculpt=1, grip_mat='OldBone', strap=1, quiet=1, fin=1, burst=1, water=1, ring=1, dome=1.1, under='rod', longrod=1, spine=1, lanyard=1, frame_mat='Nickel', grip='palm', butt=.90),
+    'W_high': dict(steam='drum grip', barrel='octagon', brake=2, root=1, barrel_mat='Nickel', sculpt=1, grip_mat='OldBone', strap=1, quiet=1, fin=1, burst=1, water=1, ring=1, dome=1.1, under='rod', longrod=1, spine=1, lanyard=1, frame_mat='Nickel', grip='palm', butt=.90, high=1),
+    'X_brass': dict(steam='drum grip', barrel='octagon', brake=2, root=1, barrel_mat='Nickel', sculpt=1, grip_mat='OldBone', strap=1, quiet=1, fin=1, burst=1, water=1, ring=1, dome=1.1, under='rod', longrod=1, spine=1, lanyard=1, frame_mat='OldBrass', grip='palm', butt=.90, high=1),
+    'Y_plow': dict(steam='drum grip', barrel='octagon', brake=2, root=1, barrel_mat='Nickel', sculpt=1, grip_mat='OldBone', strap=1, quiet=1, fin=1, burst=1, water=1, ring=1, dome=1.1, under='rod', longrod=1, spine=1, lanyard=1, frame_mat='Nickel', grip='plow', butt=.88, high=1),
 }}
 VIEWS = {'side': ((-.004, 1.0, -.045), (-.004, 0, -.045), 118), 'three': ((.30, .60, .13), (-.004, 0, -.042), 80), 'eye': ((-.34, .11, .13), (.01, 0, -.030), 62)}
 

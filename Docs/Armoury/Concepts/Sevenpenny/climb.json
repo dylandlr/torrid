@@ -1,0 +1,74 @@
+{
+ "brief": "One clean seven-shot steam revolver, no second tube (dyl, 25 Dec 23:13Z). Steam first, nothing atomic. Brass, chrome, bone.",
+ "method": "Each concept is a genome in Tools/armoury/sevenpenny_climb.py. The best of a round is varied in the next. 'eye' = chosen by its author; 'blind' = a separate judge with shuffled numbers. Blind scores (silhouette 30, steam 20, one revolver 20, materials 15, player's view 15) only compare guns within one sheet: the same picture moved by up to .9 between sheets.",
+ "rounds": [
+  {
+   "round": 1,
+   "winner": "C_drum",
+   "by": "eye",
+   "scores": {
+    "A": 6.5,
+    "B": 7,
+    "C": 8.5,
+    "D": 7.5,
+    "E": 6
+   },
+   "why": "The cylinder itself is the boiler, with a window over each shot that empties as it is fired."
+  },
+  {
+   "round": 2,
+   "winner": "F_sculpted",
+   "by": "eye",
+   "why": "Reshaped frame. F and H carried forward."
+  },
+  {
+   "round": 3,
+   "winner": "K_water_line",
+   "by": "eye",
+   "why": "Copper dome behind the cylinder, brass muzzle collar, old bone."
+  },
+  {
+   "round": 4,
+   "winner": "N_stepped",
+   "by": "blind",
+   "sheet": {
+    "N": 6.9,
+    "Q": 6.7,
+    "O": 6.6,
+    "K": 6.5,
+    "P": 6.1,
+    "F": 6.0,
+    "C": 5.1
+   },
+   "faults": "Teal windows look like energy cells; broken-off tube under the barrel; too little chrome; ordinary outline; weak engraving."
+  },
+  {
+   "round": 5,
+   "winner": "R_nickel",
+   "by": "blind",
+   "sheet": {
+    "R": 7.0,
+    "T": 6.9,
+    "U": 6.7,
+    "S": 6.5,
+    "N": 6.0
+   },
+   "faults": "Rod stub, sunken gauge, loose rib, slab grip, small engraving, cloudy wear."
+  },
+  {
+   "round": 6,
+   "winner": "W_high",
+   "by": "blind",
+   "sheet": {
+    "W": 7.0,
+    "V": 6.9,
+    "X": 6.8,
+    "Y": 6.6,
+    "R": 6.4
+   },
+   "faults": "Rod too long, rib steps too shallow, two rings alike, no visible steam path, engraving and wear."
+  }
+ ],
+ "stopped": "Not proven flat: W beat R by .6, but the margins inside a round are now .1. What is left is mostly surface and detail.",
+ "not_checked": "No concept has been checked for parts that collide."
+}
