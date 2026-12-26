@@ -67,6 +67,14 @@ class WingSwitches(unittest.TestCase):
         self.assertIn("SceneDepth", kinds)
         self.assertIn("PixelDepth", kinds)
 
+    def test_clip_switch_changes_only_the_clip_value(self):
+        before, _, kinds, _ = build("editor -WingOnly -x")
+        after, _, same, ue = build("editor -WingOnly -WingClip -x")
+        self.assertEqual((before.set["opacity_mask_clip_value"], after.set["opacity_mask_clip_value"]), (.3333, .05))
+        self.assertIs(after.set["output_translucent_velocity"], True)
+        self.assertEqual(after.set["translucency_pass"], ue.MaterialTranslucencyPass.MTP_AFTER_DOF)
+        self.assertEqual(kinds.count("MaterialExpression"), same.count("MaterialExpression"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -74,6 +74,8 @@ def skins(ready=None):
                   # the wing is no longer in the picture that the upscaler moves.
                   output_translucent_velocity=not late,
                   translucency_pass=ue.MaterialTranslucencyPass.MTP_AFTER_MOTION_BLUR if late else ue.MaterialTranslucencyPass.MTP_AFTER_DOF)
+            # A pixel below the clip value reports no motion. Clear panes are .30, so at Unreal's own .3333 they report none.
+            props(m.asset, opacity_mask_clip_value=.05 if asked("WingClip") else .3333)
             # 0 is clear glass. The gun test sets 1: a fuller pane with lamplight in it, so that a target can be seen.
             lit = m.node("ScalarParameter", -760, -650, parameter_name="Lit", default_value=0., use_custom_primitive_data=True, primitive_data_index=0)
             grey = m.node("Desaturation", -900, -500); wire(b, grey); wire(m.node("Constant", -1050, -430, r=1.), grey, "Fraction")
