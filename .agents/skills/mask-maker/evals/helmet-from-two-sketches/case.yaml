@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: helmet-from-two-sketches
+expected_outcome: |
+  A blueprint and a mesh whose outlines match the two sketches, and a price without a paid call.
+context:
+  scaffold_script: place-files.sh
