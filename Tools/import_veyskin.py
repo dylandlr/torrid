@@ -13,9 +13,16 @@ if not verify and not ED.does_directory_exist(DEST): ED.make_directory(DEST)
 def tex(name,kind,digest):
     path=base/(name+'.png'); assert hashlib.sha256(path.read_bytes()).hexdigest()==digest,name
     srgb=kind==TC.TC_BC7
-    if verify: t=ED.load_asset(DEST+'/'+name)
+    if verify:
+        t=ED.load_asset(DEST+'/'+name); assert ED.get_metadata_tag(t,'VeySkinDigest')==digest,name+' is not the last bake'
     else:
-        t=mat.texture('VeySkin/'+name+'.png',kind)
+        old=DEST+'/'+name
+        if ED.does_asset_exist(old) and ED.get_metadata_tag(ED.load_asset(old),'VeySkinDigest')!=digest:
+            # A new bake: read the picture again into the same asset, as mat.texture keeps what is there.
+            job=props(ue.AssetImportTask(),filename=path.as_posix(),destination_path=DEST,destination_name=name,factory=ue.TextureFactory(),automated=True,save=False,replace_existing=True)
+            mat.TOOLS.import_asset_tasks([job]); got=job.get_objects(); assert len(got)==1 and got[0].get_path_name().split('.')[0]==old,(name,got)
+            ue.log('VEYSKIN AGAIN '+name)
+        t=mat.texture('VeySkin/'+name+'.png',kind); ED.set_metadata_tag(t,'VeySkinDigest',digest)
         props(t,srgb=srgb,flip_green_channel=False,lod_bias=0,max_texture_size=2048); save(t)
     assert isinstance(t,ue.Texture2D) and t.blueprint_get_size_x()==t.blueprint_get_size_y()==2048
     assert t.get_editor_property('srgb')==srgb and t.get_editor_property('compression_settings')==kind

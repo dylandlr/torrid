@@ -143,9 +143,9 @@ Off by default. With it on, ten new surfaces replace or join the regional finish
 
 Order: `Tools/streets/surfaces/fal_surfaces.py` (drafts, then finals), `Tools/bake_veyskin.py`, `Tools/ImportVeySkin.ps1`, then again with `-Verify`. The bake levels broad light and dark, measures the seam and turns the green of the normal map if the height map says so. The import goes to `Content/Streets`, a real folder: `Content/Workshop` in the streets checkout is a link into the main one. `render_street.py --skins DIR` shows pictures on the houses before Unreal.
 
-Not compiled, not imported. Before `-VeySkins` becomes the default, add `/Game/Streets` to the always-cooked folders in `DefaultGame.ini`.
+Compiled, imported and filmed on 26 December (tenth film, below); still off by default. A new bake is read into the same assets by `ImportVeySkin.ps1`, and `-Verify` checks that they hold the last one. Before `-VeySkins` becomes the default, add `/Game/Streets` to the always-cooked folders in `DefaultGame.ini`.
 
-Sizes follow real pieces: a brick picture is 0.8 m wide (ten courses), setts 2.7 m, canvas 0.45 m. The worn render borrows the third new render draft, because every real worn draft had bald patches that repeat like spots. The stone is softened to 0.4 of its colour and 0.45 of its relief, or its tooling reads as wood grain.
+Sizes follow real pieces: a brick picture is 0.8 m wide (ten courses), setts 2.7 m, flags 1.4 m, canvas 0.45 m. The worn render borrows the third new render draft, because every real worn draft had bald patches that repeat like spots. The stone is softened to 0.4 of its colour and 0.45 of its relief, or its tooling reads as wood grain.
 
 ### Depth
 
@@ -153,6 +153,8 @@ dyl, 26 December: the surfaces need "3D properties like dishonored textured wall
 
 - **The height map.** `Tools/VeyRelief.ush` follows the look down into the wall, so near bricks and setts cover the joints behind them. The bake keeps the height in the colour picture's alpha (no extra texture) and the pit depth in cm in `Skins.json`: setts 3.0, copper 2.0, slate 1.8, brick 1.6, flags 1.4, worn render 1.3, bare wood 1.0, render 0.8, stone 0.5, canvas none. It fades from 12 m and stops at 20 m, where it could not be seen, so far walls pay nothing.
 - **Normals and pits.** The finals' normal maps lean 1 to 14 degrees to one side as a whole; the bake takes the lean out, or entire walls would catch the light wrongly. Render, stone and flags came back smoother than their drafts, so their fine grit is read from the picture fal sends with the maps (`NAME_final_1`). On those, only cracks and pits sink; broad swells would make a wall swim.
-- **Drawn edges.** Where render has fallen off brick, its broken edge now stands 2.5 cm proud and falls back to the wall, for the same number of triangles.
+- **Drawn edges.** Where render has fallen off brick, its broken edge now stands 1.6 cm proud of it and falls back to the wall, for the same number of triangles.
 
-`Tools/streets/preview/relief.cpp` compiles the shader's own text without Unreal and compares it with the real pits: 0.015 cm off or less for 95 of 100 points nearer than 12 m. Outlines stay straight: a wall's corner does not show the notches of its bricks. The cost in Unreal is not measured yet.
+`Tools/streets/preview/relief.cpp` compiles the shader's own text without Unreal and compares it with the real pits: 0.015 cm off or less for 95 of 100 points nearer than 12 m. Outlines stay straight: a wall's corner does not show the notches of its bricks. The cost in Unreal is 0.04 ms.
+
+Tenth film, build fe57a59, 26 December: 0 errors, ten of ten surfaces, 0.04 ms of graphics time (2.40 against 2.36 ms). Road and brick read as deep. The walls were far too glossy, because fal's roughness maps are near 0.2 for plaster, wood and canvas; they mirrored the blue sky and shifted the paints. The bake now sets each surface's average roughness from the city's own finishes and keeps only fal's variation. It also takes out the stone's one-way scratches and weakens the plaster's gouges.

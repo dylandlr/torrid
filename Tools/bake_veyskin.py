@@ -13,12 +13,20 @@ ROOT=Path(__file__).resolve().parents[1]
 LOOK={'Render':(.92,0.,.4),'RenderWorn':(.92,0.,.45),'Brick':(.9,0.,.55),'Stone':(.4,0.,.3),'PaintedWood':(.8,0.,.45),'BareWood':(.85,0.,.5),
       'Iron':(.7,.35,.45),'Copper':(.75,.5,.45),'Slate':(.85,0.,.55),'Canvas':(.75,0.,.35),'Setts':(.88,0.,.55),'Flags':(.85,0.,.5)}
 # Tooling marks that read as wood grain at full depth.
-RELIEF={'Stone':.45}
+RELIEF={'Stone':.45,'Render':.65,'RenderWorn':.75}
 # The deepest pit in cm, for the depth the game follows into the wall (Tools/VeyRelief.ush). A little over life, as a street is seen from 2 to 10 m.
 DEEP={'Render':.8,'RenderWorn':1.3,'Brick':1.6,'Stone':.5,'BareWood':1.,'Copper':2.,'Slate':1.8,'Canvas':0.,'Setts':3.,'Flags':1.4}
 # The big maps came back smoother than the drafts on these. Their grit is read out of the picture that came with the maps
 # (NAME_final_1), where a pit is a dark speck: how far the darkest specks sink, in cm.
 GRIT={'Render':.1,'RenderWorn':.13,'Stone':.07,'Flags':.1,'Setts':.06}
+# How rough each is on average. fal's maps are far too glossy (plaster .2), and the tenth film's walls mirrored the sky:
+# these follow the city's own finishes (bake_sirocco.py), and fal's map only gives the variation.
+ROUGH={'Render':.82,'RenderWorn':.84,'Brick':.84,'Stone':.8,'BareWood':.72,'Copper':.5,'Slate':.62,'Canvas':.86,'Setts':.76,'Flags':.79}
+def even(x,keep,wide=24):
+    """Take out the marks that all run one way: they lie in one narrow wedge of the picture's frequencies."""
+    f=np.fft.rfft2(x); y,z=np.meshgrid(np.fft.fftfreq(x.shape[0]),np.fft.rfftfreq(x.shape[1]),indexing='ij'); at=np.degrees(np.arctan2(y,z))%180; far=np.hypot(y,z)
+    power,_=np.histogram(at[(far>.004)&(far<.12)],180,(0,180),weights=np.abs(f[(far>.004)&(far<.12)])**2); power=sum(np.roll(power,k) for k in range(-8,9)); peak=int(power.argmax())
+    off=np.abs((at-peak+90)%180-90); return np.fft.irfft2(f*np.where(far>.002,1-(1-keep)*np.exp(-(off/wide)**4),1),x.shape).astype('f'),peak
 # Plaster and stone are a flat face with cracks and pits in it, copper is flat pans between raised seams.
 PITTED={'Render','RenderWorn','Stone','Flags'}
 def face(x,name):
@@ -50,6 +58,8 @@ def main():
             if x.shape[:2]!=(2048,2048): sys.exit(f'{name} {kind} is {x.shape[1]}x{x.shape[0]}, expected 2048x2048')
             return x
         rgb=read('basecolor','RGB'); n=read('normal','RGB')*2-1; rough=read('roughness','L'); high=read('height','L')
+        if name=='Stone':   # its tooling ran on across joints and sills like scratches on one sheet
+            high,run=even(high,.06); rgb=np.clip(np.dstack([even(rgb[...,k],.06)[0] for k in range(3)]),0,1); n=np.dstack((even(n[...,0],.06)[0],even(n[...,1],.06)[0],n[...,2]))
         # Unreal wants green pointing down the picture. The height map says which way this one points.
         h=blur(high,1.5); slope=[np.roll(h,1,k)-np.roll(h,-1,k) for k in(1,0)]
         agree=[float(np.corrcoef(blur(n[...,k],1.5).ravel()[::7],slope[k].ravel()[::7])[0,1]) for k in(0,1)]
@@ -77,7 +87,7 @@ def main():
         rgb=np.where(lin<.0031308,lin*12.92,1.055*lin**(1/2.4)-.055)
         cavity=np.clip((blur(high,14)-blur(high,1.2))/max(1e-3,float(high.std()))*.5,0,1)
         ao=np.clip(1-cavity*pit*2,.45,1); worn=np.clip(high-blur(high,9),0,1)/max(1e-3,float(high.std()))
-        orm=np.stack((ao,np.clip(rough,.18,.98),np.clip(metal+worn*(.3 if metal else 0),0,1)),2)
+        orm=np.stack((ao,np.clip(ROUGH[name]+(rough-rough.mean())*min(1.,.05/max(1e-4,float(rough.std()))),.3,.98),np.clip(metal+worn*(.3 if metal else 0),0,1)),2)
         steps={'colour':seam(rgb),'height':seam(high)}
         if any(u>2.2 and m>1.1 for u,m in steps.values()): bad.append(f'{name}: the tile shows a seam {steps}')
         row={'name':name,'metres':briefs[name]['metres'],'mean':mean.tolist(),'mix':mix,'deep':DEEP.get(name,0.),'lean':np.degrees(np.arctan(np.hypot(*lean))).item(),'green_flipped':flip,'agree':agree,'seam':steps,'maps':{}}

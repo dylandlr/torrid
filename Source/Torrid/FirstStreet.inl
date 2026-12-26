@@ -257,9 +257,9 @@ struct FLaneWall
             if(F.P.Skins)
             {
                 // The render is a skin over the brick: a broken face, then the lifted edge falling back to the wall.
-                const double Ea=Up[K]+.014,Eb=Up[K+1]+.014;
-                F.P.Quad(F.V(X(K),Z0+Up[K],.011),F.V(X(K+1),Z0+Up[K+1],.011),F.V(X(K+1),Z0+Eb,.036),F.V(X(K),Z0+Ea,.036),LaneTone(C.Wall,0x6E6250,.45),FPen::WornRender);
-                F.P.Quad(F.V(X(K),Z0+Ea,.036),F.V(X(K+1),Z0+Eb,.036),F.V(X(K+1),Z0+Eb+.085,.001),F.V(X(K),Z0+Ea+.085,.001),C.Wall,F.P.Under(C.Wall));
+                const double Ea=Up[K]+.012,Eb=Up[K+1]+.012,Wa=.02+.045*Dice(Id+K+3940,100)/100.,Wb=.02+.045*Dice(Id+K+3941,100)/100.;
+                F.P.Quad(F.V(X(K),Z0+Up[K],.011),F.V(X(K+1),Z0+Up[K+1],.011),F.V(X(K+1),Z0+Eb,.027),F.V(X(K),Z0+Ea,.027),LaneTone(C.Wall,0x6E6250,.45),FPen::WornRender);
+                F.P.Quad(F.V(X(K),Z0+Ea,.027),F.V(X(K+1),Z0+Eb,.027),F.V(X(K+1),Z0+Eb+Wb,.001),F.V(X(K),Z0+Ea+Wa,.001),C.Wall,F.P.Under(C.Wall));
                 continue;
             }
             F.P.Quad(F.V(X(K),Z0+Up[K]-.024,.017),F.V(X(K+1),Z0+Up[K+1]-.024,.017),F.V(X(K+1),Z0+Up[K+1],.017),F.V(X(K),Z0+Up[K],.017),Under,0);

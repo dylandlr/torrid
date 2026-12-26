@@ -255,7 +255,7 @@ struct FPen
         FBatch& G=B[Style];
         int I=G.Points.Num();
         FColor Col=FLinearColor::FromSRGBColor(FColor((RGB>>16)&255,(RGB>>8)&255,RGB&255)).ToFColor(false);
-        const double Repeat=Style==BareBrick?.8:Style==SheetCopper?2.4:Style==SlateTile?2.65:Style==9?(Skins?2.7:3.6):Style==10 || Style==CutStone?2.:Style==6?3.6:Kind==4?1.4:Style==1?1.22:Style==8?1.35:Style==5?(Skins?.45:1.74):2.65;
+        const double Repeat=Style==BareBrick?.8:Style==SheetCopper?2.4:Style==SlateTile?2.65:Style==9?(Skins?2.7:3.6):Style==10?(Skins?1.4:2.):Style==CutStone?2.:Style==6?3.6:Kind==4?1.4:Style==1?1.22:Style==8?1.35:Style==5?(Skins?.45:1.74):2.65;
         const bool Render=Kind==0 && FMath::Abs(Norm.Z)<.14 && !Contour && BlockData.LOD>=1;
         const V OriginUV=Render?V((Q[0]|Tan)/Repeat,(Q[0]|Across)/Repeat):V::ZeroVector;
         const V Phase=OriginUV-V(FMath::FloorToDouble(OriginUV.X),FMath::FloorToDouble(OriginUV.Y));
