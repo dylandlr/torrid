@@ -1,0 +1,291 @@
+@page{size:7.5in 10in;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#555}
+@media print{html,body{background:none}}
+body{width:7.5in}
+/* ---- book frame: every page is a window on a 15in x 10in spread (.sp) ---- */
+.page{position:relative;width:7.5in;height:10in;overflow:hidden;contain:strict;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact;isolation:isolate;font-kerning:normal}
+.page:last-of-type{break-after:auto;page-break-after:auto}
+.sp{position:absolute;top:0;left:0;width:15in;height:10in}
+.r .sp{left:-7.5in}
+.bd{position:absolute;left:0;top:0;width:15in;height:10in;display:block}
+.light .bd{filter:brightness(1.1)}
+.pt{position:absolute;display:block}
+.fx{position:absolute;left:0;top:0;width:15in;height:10in;overflow:visible;pointer-events:none}
+.tx{position:absolute}
+.tx>div{position:absolute}
+.w{display:inline-block;text-indent:0;font-style:inherit;white-space:pre}
+.bs{position:absolute;background:#120d08;opacity:.5;filter:blur(2.5px);transform:translate(.035in,.045in)}
+.no{position:absolute;bottom:.15in;font:15pt/1 'goudy'}
+.l .no{left:.5in}.r .no{right:.5in}
+.dark .no,.dark .cap,.dark .ob{color:#ece7da}
+.light .no,.light .cap{color:#16110c}
+.no.pale{color:#ece7da!important}
+.shade{position:absolute;inset:0;pointer-events:none}
+.shade.light{background:linear-gradient(125deg,rgba(255,252,240,.10) 0,rgba(255,252,240,0) 40%)}
+.shade.dark{background:linear-gradient(125deg,rgba(255,246,225,.05) 0,rgba(255,246,225,0) 40%)}
+/* ---- the book's own voice: titles, bylines, captions ---- */
+.title{position:absolute;font:400 74pt/.9 'goudy';color:#14100c;letter-spacing:-.022em;filter:url(#tarink)}
+.cap{position:absolute}
+.cap h2{font:400 28pt/1.02 'goudy';letter-spacing:-.008em;margin-bottom:7pt;filter:url(#tarsm)}
+.cap .frm{font:italic 12.5pt/1.26 'sortsi'}
+.ob{position:absolute;font:11.5pt/1.22 'sorts';color:#16110c}
+.toc{position:absolute;color:#ece7da;list-style:none}
+.toc li{display:flex;justify-content:space-between;font:14pt/1.5 'goudy'}
+u{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 86%/100% .75pt no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* ---- 1 nurse: hard soft-pencil on ward chart ---- */
+.nurse{font:19pt/1.04 'nurse';color:#1f1c1b}
+.nurse p{margin-bottom:7pt}
+/* ---- 2 printer ---- */
+.wt span{position:absolute;color:#1f4d66;white-space:nowrap;transform-origin:0 0}
+.rule{position:absolute;background:#1f4d66;filter:url(#wt3)}
+.eel{position:absolute;mix-blend-mode:multiply}
+.slug{font:9.5pt/1.4 'old';letter-spacing:.03em;color:#1b1917}
+.wcard{border:3pt solid #1b1917;padding:2.6pt;color:#1b1917}
+.wi{border:.7pt solid #1b1917;height:100%;padding:.15in .16in 0;position:relative}
+.wi h3{font:400 32.5pt/.98 'gothic';text-align:center;letter-spacing:.012em}
+.by{font:11pt/1.2 'oldi';text-align:center;margin:4pt 0 7pt;padding-bottom:7pt;border-bottom:.7pt solid #1b1917}
+.wi li{list-style:none;display:flex;font:11.9pt/1.2 'oldb';margin-bottom:4.5pt}
+.wi li b{width:.22in;flex:none;font:11.9pt/1.2 'oldb';color:#1f4d66}
+.wi .cut{height:.82in;width:2.05in;margin:1pt auto 7pt;border:.6pt solid rgba(27,25,23,.6)}
+.nodr{position:absolute;left:0;right:0;bottom:0;background:#1f4d66;color:#d2cec2;font:24pt/1.36 'gothic';letter-spacing:.03em;text-align:center}
+.crewe{font:12.9pt/1.24 'crewe';color:#141211}
+.crewe .q{-webkit-text-stroke:.25pt #141211}
+.crewe .qh{margin-bottom:8pt;font-size:14.5pt;-webkit-text-stroke:.25pt #141211}
+.crewe .a{font:15pt/1.12 'arden';color:#6d3009;margin-bottom:8pt;margin-top:1pt}
+.crewe .pass{font-size:16pt;line-height:1.3;-webkit-text-stroke:.3pt #141211}
+/* ---- 3 organ man: carpenter's pencil on kraft ---- */
+.rusk{font:15.2pt/1.08 'rusk';color:#130d08}
+.rusk p{margin-bottom:5.5pt}
+.rusk .li{margin-left:.3in}.rusk .sg{font-size:18pt;margin-top:8pt}
+.bench{font:19pt/1.12 'bench';color:#16264a;-webkit-text-stroke:.3pt #16264a}
+/* ---- 4 vestry minutes: brown iron ink ---- */
+.dow{font:12.6pt/15.6pt 'dow';color:#381e09}
+.dow p{text-indent:.3in}
+.dow p.n{text-indent:0;margin-top:15.6pt}.dow p.o{text-indent:0}
+.dow u{background-position:0 80%;background-size:100% .7pt}
+.cpt{font:15.5pt/1.15 'bigsh';letter-spacing:.06em;color:#4b2f6b;border:1.6pt solid #4b2f6b;padding:4pt 6pt;text-align:center;filter:url(#stamp);opacity:.9}
+/* ---- 5 fish book: two keepers ---- */
+.fbh{font:10.4pt/1.3 'zilla';color:#1c251f}
+.fbh b{font:11.4pt/1.3 'zillab';letter-spacing:.06em}
+.row{display:grid;grid-template-columns:1.05in 3.9in 1.74in;margin-bottom:4pt}
+.row.n{grid-template-columns:.42in 4.02in 2.12in}
+.dk{font:17.2pt/13.8pt 'dunnock';color:#191716;padding-right:.2in}
+.dk.k{white-space:nowrap;font-size:18.6pt;text-align:right;padding-right:.11in}
+.sl{font:13.2pt/13.8pt 'sallow';color:#0e1c3a}
+.sl.n{font-size:14.2pt;line-height:15.2pt}
+.closed{color:#7a1f1c;border-top:2.4pt solid;border-bottom:2.4pt solid;padding:3pt 0 4pt;text-align:center;filter:url(#stamp);opacity:.93}
+.closed b{display:block;font:18.5pt/1.02 'bigsh';letter-spacing:.045em;white-space:nowrap}.closed span{display:block;font:11pt/1.2 'zillab';margin-top:2pt}
+/* ---- 6 registry form ---- */
+.lab{font:9.5pt/1.1 'zillab';color:#1e2123;white-space:nowrap}
+.grant{color:#4c2875;text-align:center}
+.grant b{display:block;filter:url(#rough);color:transparent;background:url(board/ink.png) 0 0/100% 100%;-webkit-background-clip:text;background-clip:text;font:84pt/.84 'bigsh';letter-spacing:.035em}
+.grant span{display:block;font:9.8pt/1.22 'zillab';margin-top:3pt}
+.corin{font:13.2pt/15pt 'corin';color:#131a26}
+.corin u{background-position:0 68%}
+.corin p{margin-bottom:3pt}
+.maud{white-space:nowrap;filter:url(#crayon)}
+.maud i{position:absolute;font:400 100pt/1 'maud';transform-origin:50% 60%;color:transparent;background:url(board/wax.png) 0 0/5.8in 1.7in;-webkit-background-clip:text;background-clip:text}
+/* ---- 7 evidence, town clerk's copperplate ---- */
+.obj{position:absolute;mix-blend-mode:multiply}
+.gate{position:absolute;transform:rotate(-.6deg);background-image:repeating-linear-gradient(to bottom,rgba(255,255,255,.5) 0,rgba(0,0,0,.5) .0125in,rgba(255,255,255,.5) .025in),url(../art/sluice.jpg);background-size:auto,7in 4.667in;background-position:0 0,-3.55in -.98in;filter:grayscale(1) brightness(1.34) contrast(4);mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(ellipse 50% 50%,#000 70%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50%,#000 70%,transparent 100%);opacity:.85}
+.hebble{font:17.7pt/16.9pt 'hebble';color:#1d140d;word-spacing:.09em}
+.hebble p{margin-bottom:4pt}
+.hebble .cl{text-align:right;margin-right:.3in}.sig{font-size:26pt;line-height:29pt}
+.dom{font:20pt/1.1 'bigsh';letter-spacing:.06em;color:#6d1c18;border-top:1.8pt solid;border-bottom:1.8pt solid;text-align:center;padding:2pt 0;filter:url(#stamp);opacity:.92}
+
+/* ==== hands cast for the whole book, see HANDS.md. h- is a hand, p- is print ==== */
+/* no font has a tick: write <i class="tick"></i>; it takes the ink of the hand round it */
+.tick{display:inline-block;width:.3em;height:.62em;margin:0 .3em 0 .12em;border:solid currentColor;border-width:0 .09em .09em 0;transform:rotate(38deg) skewY(-8deg)}
+.h-rinn{font:12.5pt/1.5 'homemade';color:#1d5a36}
+.h-ruck{font:12.5pt/1.3 'archit';color:#4a2a10}
+.h-iona{font:12.5pt/1.36 'petit';color:#4b1f66}
+.h-hessa{font:13.5pt/1.24 'shadows';color:#2a2119}
+.h-odo{font:17pt/1.08 'bilbo';color:#33271a}
+.h-mind{font:13.5pt/1.24 'girlnext';color:#30251c}
+.h-tace{font:12.8pt/1.2 'school';color:#2a2119}
+.h-tace9{font:15pt/1.2 'school';color:#3b3a3c;letter-spacing:.03em}
+.h-win{font:18.5pt/1.02 'sqpeg';color:#2a2119}
+.h-fosk{font:19pt/1.02 'qwigley';color:#2a2119}
+.h-keeper{font:14.5pt/1.2 'playsci';color:#1f3f86;text-transform:lowercase;font-variant-numeric:lining-nums}
+.h-iri{font:23pt/0.95 'kolker';color:#3b3a3c;font-variant-ligatures:none}
+.h-iristick{font:27pt/0.95 'kolker';color:#1d4a86;font-variant-ligatures:none}
+.h-sela{font:17pt/1.12 'bedfort';color:#16130f}
+.h-adair{font:17pt/1 'kristi';color:#9a1d1a}
+.h-adairp{font:18pt/1 'kristi';color:#51406f}
+.h-fitter{font:17pt/1.05 'npen','gaegu';color:#3b3a3c}
+.h-horse{font:14pt/1.2 'gaegu','coming';color:#3b3a3c}
+.h-berrin{font:14.5pt/1.16 'swanky';color:#4a4a4e}
+.h-gran{font:12.8pt/1.2 'dow';color:#3b3a3c;transform:rotate(1.6deg)}
+.h-solic{font:20pt/1 'vonm';color:#4a4a4e}
+.h-teacher{font:17pt/1.05 'zeyada';color:#4a4a4e}
+.h-speight{font:13pt/1.24 'almhand';color:#16130f}
+.h-thrupp{font:14.5pt/1.14 'annie';color:#17223a}
+.h-pinnock{font:14.5pt/1.18 'vibur';color:#14161c;font-variant-ligatures:none}
+.h-sallis{font:17.5pt/1 'dunnock';color:#3b3a3c;filter:url(#shake)}
+.h-mabbott{font:20.5pt/1 'stalemate';color:#38200c}
+.h-garland{font:14pt/1.14 'arden';color:#16130f}
+.h-dyce{font:19pt/1.02 'nurse';color:#26262b;letter-spacing:-.01em}
+.h-wall{font:13pt/1.2 'giveglory';color:#2c2a2b}
+.h-locket{font:21pt/0.98 'delafield';color:#35215a}
+.h-monument{font:14.6pt/1.08 'rusk';color:#33240f;font-style:oblique}
+.h-amory{font:14pt/1.2 'mynerve';color:#17223a}
+.h-nightnurse{font:13.6pt/1.12 'sallow';color:#36363a}
+.h-brill{font:12.5pt/1.36 'beth';color:#16130f}
+.h-loy{font:17.5pt/1.08 'licorice';color:#16130f}
+.h-minpencil{font:21pt/1 'vonm';color:#3c4a6a}
+.h-umbrella{font:17pt/1.06 'zeyada';color:#51406f;font-style:oblique}
+.h-toft{font:19pt/1 'italianno';color:#2c2a2b}
+.h-brock{font:12.5pt/1.34 'beth';color:#2c55a0;letter-spacing:.02em}
+.h-stannard{font:21pt/1 'haviland';color:#16130f}
+.h-stannard2{font:22.5pt/1.02 'haviland';color:#16130f;letter-spacing:.035em;transform:skewX(9deg)}
+.h-neve{font:13.5pt/1.2 'gochi';color:#3b3a3c}
+.h-dara{font:12.5pt/1.2 'shortst';color:#5b3a22}
+.h-lio{font:17pt/1.1 'maud';color:#1f1d1e}
+.h-stores{font:12.5pt/1.5 'rocksalt';color:#3b3a3c}
+.h-tull{font:13pt/1.16 'corin';color:#3b3a3c}
+.h-ionaform{font:12.5pt/1.36 'petit';color:#5a3413}
+.h-graul{font:21pt/0.98 'fuggles';color:#2c2a2b}
+.h-ada{font:15.5pt/1.08 'himelody','npen';color:#4a4a4e}
+.h-nessa{font:18pt/1.05 'licorice';color:#3a2410;font-style:oblique}
+.h-ossa{font:18pt/1.2 'marker';color:#17120e}
+.h-mara{font:14.5pt/1.16 'loved';color:#4a4a4e}
+.h-toller{font:18pt/1 'dunnock';color:#51406f}
+.h-hall{font:14pt/1.16 'cavbrush';color:#3b3a3c}
+.h-cutler{font:19pt/1.02 'nurse';color:#4a2c18}
+.h-orrin{font:14pt/1.12 'arden';color:#2a2119;letter-spacing:.02em}
+.h-arthur{font:15pt/1.1 'rusk';color:#3b3a3c}
+.h-packer{font:13pt/1.18 'cavbrush';color:#2c2a2b;font-style:oblique}
+.h-pruett{font:21.5pt/0.98 'stalemate';color:#16130f}
+.h-third{font:15pt/1.1 'rusk';color:#3b3a3c;letter-spacing:.03em}
+.h-cobb{font:13.5pt/1.2 'giveglory';color:#1b8a3c}
+.h-lucy{font:13.6pt/1.14 'sallow';color:#17223a}
+.h-ninedays{font:13.5pt/1.2 'gochi';color:#d8d6d0;letter-spacing:.04em}
+.h-chain{font:15pt/1.2 'marker';color:#f1efe8}
+.h-tench{font:18pt/1.02 'nbrush','npen';color:#3b3a3c}
+.h-stent{font:17.8pt/1.02 'dunnock';color:#2c2a2b;font-style:oblique}
+.h-garside{font:16pt/1.1 'himelody','npen';color:#17223a}
+.h-missp{font:14.5pt/1.1 'annie';color:#7a1f1c}
+.h-varley{font:22pt/1 'fuggles';color:#4a2a10}
+.h-cropper{font:12.5pt/1.24 'walter';color:#3b3a3c}
+.h-amble{font:19pt/1.04 'bench';color:#3b3a3c}
+.h-pomfret{font:14.5pt/1.2 'dow';color:#152347}
+.h-ostrey{font:17pt/1.2 'patrick';color:#eceadf;filter:url(#rough)}
+.h-wilf{font:12.5pt/1.3 'shortst';color:#17223a}
+.h-wilfmiss{font:19.5pt/1 'italianno';color:#a11d1d}
+.h-ansty{font:15.5pt/1.12 'sueellen';color:#3b3a3c}
+.h-oram{font:12.5pt/1.45 'rocksalt';color:#4a4a4e;letter-spacing:-.02em}
+.h-ives{font:13.2pt/1.16 'cavbrush';color:#1a1512}
+.h-orla{font:15.5pt/1.14 'rouge';color:#4f2f14}
+.h-bagshaw{font:12.8pt/1.24 'crewe';color:#5a2a7a}
+.h-nail{font:13.5pt/1.2 'walter';color:#e3c98a;font-style:oblique}
+.h-pym{font:19.5pt/1.04 'ruthie';color:#16130f}
+.h-queenie{font:12.5pt/1.28 'coming';color:#17223a}
+.h-baker{font:17.5pt/1.04 'zeyada';color:#4a4a4e}
+.h-318{font:13.5pt/1.25 'anonb';color:#1a1511;letter-spacing:.05em;color:transparent;background:radial-gradient(circle at 50% 50%,#1a1511 0 .5pt,transparent .62pt) 0 0/1.3pt 1.3pt;filter:url(#flat);-webkit-background-clip:text;background-clip:text}
+.h-dorcas{font:17pt/1.1 'cavbrush';color:#a5231c;filter:url(#rough)}
+.h-typist{font:12.5pt/1.2 'coming';color:#4a4a4e}
+.h-marchold{font:12.5pt/1.5 'meddon';color:#6b3a17}
+.h-jo{font:14.5pt/1.14 'swanky';color:#3b3a3c;font-style:oblique}
+.h-v1{font:13.5pt/1.12 'mynerve';color:#3b3a3c}
+.h-v2{font:18pt/1.12 'nbrush','npen';color:#2a2119}
+.h-v3{font:13.5pt/1.12 'gochi';color:#3b3a3c}
+.h-v4{font:12.5pt/1.12 'coming';color:#2a2119}
+.h-v5{font:13pt/1.12 'dow';color:#3b3a3c}
+.h-v6{font:15pt/1.12 'marker';color:#7a1f1c}
+.h-v7{font:13pt/1.12 'corin';color:#2a2119}
+.h-v8{font:19pt/1.12 'nurse';color:#3b3a3c}
+.h-v9{font:14.2pt/1.12 'sueellen';color:#2a2119}
+.h-v10{font:21pt/1.12 'stalemate';color:#2a2119}
+.h-v11{font:13pt/1.12 'giveglory';color:#3b3a3c}
+.h-v12{font:17pt/1.12 'zeyada';color:#2a2119}
+.h-v13{font:13.5pt/1.12 'patrick';color:#3b3a3c}
+.h-v14{font:14pt/1.12 'cavbrush';color:#2a2119}
+.h-paperless{font:12.5pt/1.2 'shortst';color:#54432f}
+.h-k1{font:14pt/1.1 'crewe';color:#3b3a3c}
+.h-k2{font:17pt/1.1 'himelody','npen';color:#3b3a3c}
+.h-k3{font:12.5pt/1.1 'rocksalt';color:#3b3a3c}
+.h-k4{font:14pt/1.1 'coming';color:#3b3a3c}
+.h-k5{font:15pt/1.1 'cavbrush';color:#3b3a3c}
+.h-k6{font:14pt/1.1 'marker';color:#3b3a3c}
+.h-k7{font:16pt/1.1 'annie';color:#3b3a3c}
+.h-k8{font:14pt/1.1 'walter';color:#3b3a3c}
+.h-k9{font:16pt/1.1 'sueellen';color:#3b3a3c}
+.h-k10{font:14pt/1.1 'giveglory';color:#3b3a3c}
+.h-k11{font:16pt/1.1 'swanky';color:#3b3a3c}
+.h-k12{font:19pt/1.1 'gaegu','coming';color:#3b3a3c}
+/* print: body on the class, headings in .hd */
+.p-exch{font:10.5pt/1.3 'bodoni';color:#16130f}
+.p-exch .hd{font-family:'abril';font-size:1.6em;line-height:1.1}
+.p-school{font:11pt/1.3 'unna';color:#3d2413}
+.p-school .hd{font-family:'unnab';font-size:1.6em;line-height:1.1}
+.p-relief{font:10.2pt/1.3 'didot';color:#16130f}
+.p-relief .hd{font-family:'playsc';font-size:1.6em;line-height:1.1}
+.p-min{font:10.2pt/1.3 'zilla';color:#1e2123}
+.p-min .hd{font-family:'zillab';font-size:1.6em;line-height:1.1}
+.p-steam{font:9.8pt/1.3 'caslon';color:#16130f}
+.p-steam .hd{font-family:'caslonb';font-size:1.6em;line-height:1.1}
+.p-owl{font:11.5pt/1.3 'sharet';color:#4b1f66}
+.p-owl .hd{font-family:'sharet';font-size:1.6em;line-height:1.1}
+.p-court{font:15pt/1.3 'anton';color:#f3f2ec;letter-spacing:.02em}
+.p-court .hd{font-family:'anton';font-size:1.6em;line-height:1.1}
+.p-pawn{font:14pt/1.3 'stint';color:#3a1a1e}
+.p-pawn .hd{font-family:'rozha';font-size:1.6em;line-height:1.1}
+.p-forger{font:12pt/1.3 'garami';color:#2b2117}
+.p-forger .hd{font-family:'garami';font-size:1.6em;line-height:1.1}
+.p-crows{font:10.8pt/1.3 'garam';color:#16130f}
+.p-crows .hd{font-family:'chon';font-size:1.6em;line-height:1.1}
+.p-league{font:12.5pt/1.3 'almen';color:#2a4a6b}
+.p-league .hd{font-family:'almenb';font-size:1.6em;line-height:1.1}
+.p-agent{font:12.5pt/1.3 'corm';color:#16130f}
+.p-agent .hd{font-family:'cormb';font-size:1.6em;line-height:1.1}
+.p-canon{font:11.5pt/1.3 'pica';color:#211a14}
+.p-canon .hd{font-family:'fellsc';font-size:1.6em;line-height:1.1}
+.p-bell{font:10.2pt/1.3 'mincho';color:#16130f}
+.p-bell .hd{font-family:'rozha';font-size:1.6em;line-height:1.1}
+.p-blue{font:10.5pt/1.3 'bevan';color:#7a2a16}
+.p-blue .hd{font-family:'limel';font-size:1.6em;line-height:1.1}
+.p-merri{font:10.5pt/1.3 'oldenb';color:#5a2230}
+.p-merri .hd{font-family:'fred';font-size:1.6em;line-height:1.1}
+.p-dun{font:9.8pt/1.3 'caslonb';color:#16130f}
+.p-dun .hd{font-family:'ultra';font-size:1.6em;line-height:1.1}
+.p-plate{font:10.8pt/1.3 'bevan';color:#17130d}
+.p-plate .hd{font-family:'bevan';font-size:1.6em;line-height:1.1}
+.p-alm{font:11.5pt/1.3 'fell';color:#16130f}
+.p-alm .hd{font-family:'fellsc';font-size:1.6em;line-height:1.1}
+.p-reg{font:13pt/1.3 'corm';color:#3a2c12}
+.p-reg .hd{font-family:'playscb';font-size:1.6em;line-height:1.1}
+.p-stone{font:26pt/1.3 'cormb';color:#2a1f14;letter-spacing:.12em}
+.p-stone .hd{font-family:'cormb';font-size:1.6em;line-height:1.1}
+.p-flimsy{font:10.8pt/1.3 'cutive';color:#3f3c58}
+.p-flimsy .hd{font-family:'cutive';font-size:1.6em;line-height:1.1}
+.p-claims{font:10.5pt/1.3 'courier';color:#4b2f7a}
+.p-claims .hd{font-family:'courier';font-size:1.6em;line-height:1.1}
+.p-varley{font:10.8pt/1.3 'elite';color:#1c1a19}
+.p-varley .hd{font-family:'elite';font-size:1.6em;line-height:1.1}
+.p-gauge{font:10.8pt/1.3 'anon';color:#22242a}
+.p-gauge .hd{font-family:'anon';font-size:1.6em;line-height:1.1}
+.p-rinn{font:10.2pt/1.3 'courier';color:#1b1a1a}
+.p-rinn .hd{font-family:'courier';font-size:1.6em;line-height:1.1}
+
+/* ==== The Lot ==== */
+.sp>.bk{position:absolute;left:0;top:0;width:15in;height:10in;display:block}
+.dk1{color:#ece7da}
+.toc.ink{color:#16110c}
+.im{position:absolute;display:block}
+.p-exch .sc{font-family:'bodonib';letter-spacing:.09em}
+.p-exch i,.p-exch em{font-family:'bodonii';font-style:normal}
+.p-exch b{font-family:'bodonib';font-weight:400}
+.p-exch p{margin-bottom:.55em}
+.p-exch .hd{display:block}
+.p-school i{font-family:'unnai';font-style:normal}
+.p-school .hd{display:block}
+.p-school .sp1{letter-spacing:.05em}
+.p-school .st{font-family:'unnai';margin:.5em 0}
+.p-school .who{margin-top:.5em;font-size:.86em;letter-spacing:.07em}
+.lbl{position:absolute;font:11.5pt/1.22 'sorts';color:#16110c}
+.dark .lbl{color:#ece7da}
+.cap .frm{text-wrap:balance}
+.no.inked{color:#231708!important;text-shadow:none!important}
+
+.dark .no,.no.pale{text-shadow:0 0 2pt #0b0908,0 0 4pt #0b0908,0 0 8pt rgba(11,9,8,.8)}

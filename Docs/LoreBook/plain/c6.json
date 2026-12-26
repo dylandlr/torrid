@@ -1,0 +1,383 @@
+{
+ "n": 6,
+ "title": "The Cults",
+ "intro": "The steam city of Vey has had no rain for seventeen years, and people have had to think of reasons. This chapter goes round the main believers: what they hold, what they do on an ordinary Tuesday, what it costs to get in and out, and who makes use of them. Most have hold of something true, usually by the wrong end. One of them is dangerous to people who never joined, and one is winning. Once a year they go out in masks, and those are here too, one face to each.",
+ "entries": [
+  {
+   "title": "The Open Window Order",
+   "kind": "small",
+   "text": [
+    "Any faith may be practised in Vey, provided the window is open. The Open Window Order, four years old, says that a licensed place of worship must have one window or door that cannot be shut, and that no more than thirty-nine people may pray in a closed room. The reason given is stuffy air.",
+    "The real reason is rain. Vey’s rain came from bloom, a grey dust that lived in people’s chests and went up on their breath. The government killed it by putting a blue poison, bluestone, in the drinking water. Forty people who drink no bluestone, sitting close together in a shut room, can keep the dust alive, and rain would ruin the machines that make the city’s water. The state has no quarrel with any god. It is afraid of a full room.",
+    "Inspectors nail the window open, hang a numbered tag on the nail, and charge 6 coppers. They have never been known to stay for the sermon."
+   ],
+   "pic": {
+    "new": "A plain upstairs prayer room at night seen from the back bench, one tall sash window nailed wide open by four big nails with a blank tin tag hanging from one, hard moon-blue light through it across empty benches. The congregation are black hunched shapes in coats, collars up against the draught.",
+    "aspect": "4:5",
+    "id": "p6_open_window"
+   },
+   "caption": "The window stays open. So does the file."
+  },
+  {
+   "title": "The Chapel on the Steps",
+   "kind": "big",
+   "text": [
+    "This is the respectable one. It meets on Sundays at the top of the City Hall steps, with the doors open, under Canon Aubrey Thrale. Its one ceremony is a full cup of clean water, handed along every pew. Nobody drinks. They believe that thirst shared out is lighter to carry. Joining is free.",
+    "Last October a boy of eight with no papers sat in the free seat by the door, was handed the cup, and drank it. Thrale wrote about him to a gentleman who takes an interest in such children. The gentleman came on the Monday with a fitted case of named cups, which has loops for forty-four.",
+    "The gentleman works for the Orchard Office. That is the department that keeps forty-three people shut under the great clock, treading its bellows, because their breath can make rain. The bellows has forty-four treads. The children Thrale writes about are put on the list to tread it when somebody dies. He has written eleven of these notes, and believes that the children are found homes.",
+    "Since that Sunday the chapel’s cup has had a lid. The congregation was upset that it had come back empty."
+   ],
+   "pic": {
+    "reuse": "c4_communion"
+   },
+   "caption": "The only person who ever finished the service."
+  },
+  {
+   "title": "The Giving Back",
+   "kind": "big",
+   "text": [
+    "The rich have their own chapel on Hospital Reach, in High Ward. Its scripture is the Book of Losses, a real ledger in which a clockwork woman, the Keeper, writes down all the water wasted in Vey. The ladies hear their own baths read out.",
+    "To settle the account, every Thursday at three they wash a poor man. Six of them scrub him in a stone basin with forty cups of warm water while the organ plays. The present Poor Man is Mr. Cobb, a docker, at 14 coppers a time. He must come hungry, for the look of the ribs. The verger bottles what runs off him and sells it at the yard door, 2 coppers, to mothers with sick children.",
+    "A place at the basin costs 30 silver a year. To give yours up is to say that your account is settled, and no woman has yet dared to be first.",
+    "Their mask has a glass phial under the left eye. Tears run down a bent pipe into it and are entered to the wearer’s credit. Two of the ladies use onion."
+   ],
+   "facts": [
+    [
+     "Water used",
+     "40 cups a week"
+    ],
+    [
+     "The Poor Man’s ration",
+     "42 cups a week"
+    ],
+    [
+     "Gallery seat",
+     "8 coppers"
+    ]
+   ],
+   "pic": {
+    "reuse": "m1_tear"
+   },
+   "caption": "The Tear, worn by the six. This phial took four years."
+  },
+  {
+   "title": "The Rain-Callers of the Fourth Tower",
+   "kind": "big",
+   "text": [
+    "Of all the believers in Vey, only these have made it rain. It happened once, by accident, and they are still wrong about how.",
+    "Barnaby Sleath caught birds on the salt flats for thirty years, and he believes that rain is a bird. Stand in the road with your bucket out and it will never come near you. Go indoors, shut the shutters, sit close, keep warm, don’t look, and it may settle.",
+    "Four years ago his people met in the ringing loft of the fourth tower at Old Chimes. They refused tap water, because it is counted, and drank laundry wringings, which happened to have no bluestone in them. On the ninth Sunday there were forty-one, enough to keep the grey dust alive. At noon the cloud over the tower went dark and rain fell out of it, the first over Vey in thirteen years. It dried in the hot air above the roofs.",
+    "The Gauge Office, which watches for exactly this, arrested nobody. It opened a free soup kitchen downstairs and made the soup with tap water. In three weeks there were fifteen people left, and the Open Window Order was law before the winter.",
+    "Sleath knows about the soup now. His loft is full again, at the legal thirty-nine, and eleven more wait on the stairs with their own cushions. The mask is a heron with its eye shuttered, so that the wearer can’t be tempted."
+   ],
+   "facts": [
+    [
+     "To join",
+     "a month off the tap"
+    ],
+    [
+     "To leave",
+     "one cup from the tap"
+    ]
+   ],
+   "pic": {
+    "reuse": "m3_heron"
+   },
+   "caption": "The Heron. The eye is meant to stay shut."
+  },
+  {
+   "title": "Open Fan and Shut Fan",
+   "kind": "big",
+   "text": [
+    "Two congregations in Vey read messages from the dead in shellfish. There is a message, and both of them are looking at the wrong part of it.",
+    "The lace mussel lives in the harbour and spreads a fan of pale threads to strain its food. Poor families sink their dead off Ten Rings, the old harbour stair, and in about a year there is a fan over the mouth.",
+    "One congregation, the Open Fans, says that it takes the shape of the dead person’s last breath. They pay a diver 3 silver to cut it and bring it to a reader, who tells them the last word. The Shut Fans agree about the breath, and say that cutting the fan is therefore cutting the breath. They pay another diver 3 silver to guard it.",
+    "On Tuesdays the Open Fans kiss the mussel’s blue rim, which numbs the tongue, so that for an hour nobody can argue with the reader.",
+    "The current makes the shape, and it says nothing. The message is in the colour. A mussel stores the poison it strains out, and a body that has drunk from Vey’s taps leaves a blue edge. Three years ago the Open Fans brought up a fan that was white all over, from a man in a nightshirt with a laundry number. He had not drunk tap water for years. Only the people kept under the great clock live like that. The two congregations fought for a week over his last word. The colour was in front of them."
+   ],
+   "facts": [
+    [
+     "Open Fans",
+     "about 800"
+    ],
+    [
+     "Shut Fans",
+     "about 500"
+    ]
+   ],
+   "pic": {
+    "new": "A single lace mussel fan mounted under a square of glass, lit from behind by one low lamp: a wide fan of fine white threads like torn lace, pure white to its very edge, no blue anywhere, two old women’s hands holding the glass from opposite sides and both pulling. Bone white glow; everything else is black.",
+    "aspect": "4:5",
+    "id": "p6_open_fan"
+   },
+   "caption": "The white fan. Both sides claim it."
+  },
+  {
+   "title": "The Pale Kin",
+   "kind": "big",
+   "text": [
+    "The Pale Kin are the largest cult in Vey, about nine thousand people, nearly all from the wet end of the city. They say that the sea everyone calls dying is on its way to fetch them, and they go down to meet it.",
+    "As the sea shrinks, its coldest and heaviest brine wells up in the last harbour channels. It lies ankle deep at the foot of Ten Rings, with the pressure of the ocean floor still in it, and it will flatten a copper float. It crushes anything hollow, such as a boot. A bare foot is solid, and for a little while it holds. A beginner stands for ten breaths. The skin goes white, the toes close up, and all feeling stops. Two others then walk the beginner out backwards, one step to every twenty breaths, because blood that comes back too fast can stop a heart. Last year it stopped twenty-six.",
+    "To join, you hand over your shoes, which are sold. On a Tuesday the Kin sit in rows in the old fish hall and rub the feet of the person in front. It is the warmest room at the harbour, and half of them first came in for that. To leave, you ask for your shoes. By then most people have lost a toe or two, and nothing fits.",
+    "Sister Isolde Marrow, 39, once a diver, runs it like a shipping office. At six each evening she walks along the benches and touches twelve people on the shoulder, and those twelve stand that night. She passes over anyone who looks eager. The money is held by Osbert Tarrant, who used to collect rents. When one of the twelve does not come home, he and Marrow call on the widow together. Marrow says, “He did not fall. He was met,” and washes the widow’s feet herself. Tarrant pays the rent for a year and takes over the lease. Few widows refuse, and most join.",
+    "Marrow has twice come out of brine that should have killed her. How she did it is a secret, told in chapter 3. Six years ago she had a hundred followers in a borrowed shed. The Kin now hold every lease in four harbour streets, and the guards there take their boots off when she passes."
+   ],
+   "facts": [
+    [
+     "Members",
+     "about 9,000"
+    ],
+    [
+     "Deaths last year",
+     "26"
+    ],
+    [
+     "Leases",
+     "four whole streets"
+    ]
+   ],
+   "pic": {
+    "new": "Night at the foot of a huge old harbour stair with great iron rings in the wall. A line of twelve ordinary worn people, men and women in shabby coats with trousers and skirts rolled to the knee, stand barefoot in ankle-deep black water, holding hands, eyes shut. Their feet and shins are chalk white under a single cold green lamp. A row of empty footprints leads down the dry steps. Beyond them only black water.",
+    "aspect": "3:2",
+    "id": "p6_pale_kin"
+   },
+   "caption": "Ten breaths for a beginner. Nobody counts aloud."
+  },
+  {
+   "title": "The Catfish",
+   "kind": "small",
+   "text": [
+    "The Kin’s mask is a catfish, wider than the wearer’s head, with a hinged steel jaw. The two eyes are rivets and nobody can see through them. The wearer gets about by eight long wire feelers. Each one runs back to a small brass lever that presses on the cheekbone when its tip touches something.",
+    "On the Night of Faces, the yearly night of masks, two hundred of these walk abreast up Bell Street from the harbour, quite silent, with the feelers going over everyone they pass. The sea, they say, is blind too. Anybody the wires stop at is told which evening to come. Last August about four hundred came."
+   ],
+   "pic": {
+    "reuse": "m8_catfish"
+   },
+   "caption": "The Catfish. The two small eyes are rivets."
+  },
+  {
+   "title": "The Unwound",
+   "kind": "big",
+   "text": [
+    "Vey is full of Dryhands, clockwork errand men in dead men’s overcoats. Their arms stop short of their own keys, so somebody else must wind them. The Unwound worship any machine that can do without that somebody. There is one for certain. The Keeper, the clockwork woman who writes up the city’s lost water, reaches back and winds herself. On Tuesdays they pray at her desk. She has asked them to stop, and enters each prayer as breath, wasted.",
+    "Enoch Farrow, a clock repairer at Glass Hill, began it seven years ago. A Dryhand he had left run down on Friday was standing at the window on Monday. He hid it from the Winding Office. There are now thirty-one runaways in a bottle cellar under Lens Court, all run down, and seventy members take turns to sit with them and wait for one to start. Nobody may touch a key.",
+    "Hester Pym, who sweeps the cellar, could not bear the disappointment. For four years she has gone down at midnight and given one Dryhand or another a quarter turn, and in the morning a hand has moved. She keeps a list, so as to be fair. Number 94 is not on it. She never touched him, because he stood at the back where it is dark. Since the autumn he has been standing at the front."
+   ],
+   "facts": [
+    [
+     "In the cellar",
+     "31 Dryhands"
+    ],
+    [
+     "State reward",
+     "2 silver a head"
+    ]
+   ],
+   "pic": {
+    "reuse": "m10_folding"
+   },
+   "caption": "The Unwound mask rises by its own spring. No hands are allowed."
+  },
+  {
+   "title": "The Even Count",
+   "kind": "big",
+   "text": [
+    "The sea stills make 384,000 tons of fresh water a day. That is six cups for every name on the city’s roll, and there is nothing over. Anyone can do the sum. The Even Count have done it, and believe that each new cup must be paid for with an old one.",
+    "Judith Amery, who added up tap returns for the Water Office for thirty years, founded them after she retired. They can’t answer for a whole city, so they answer for the eight street taps around Shuttle Row, about four thousand names. Every Tuesday, in a room over a chandler’s, she reads out the week’s births at those taps, and then the week’s deaths. If the two agree they have tea. If there is one birth too many, they draw lots from a hat.",
+    "The member who draws the marked slip stops drinking. The others move in and sit there in turns, day and night, and talk or read aloud as they are asked. It takes some days. Nobody is held to it. Last spring a glazier drew the slip, thought about it until the Thursday, and asked for a glass of water, and they gave it to him. The child’s name was read out again the next Tuesday. Somebody else drew it.",
+    "Joining costs nothing, and you may leave on any day but a Tuesday. Last year the count came out one over in nineteen weeks. The Water Office, which has no water for a new name until an old one is struck, sends Amery the list of births a day early.",
+    "The parents get a card, with the member’s name on it and good wishes. Most of them move house. Some have given the child the name.",
+    "Their mask has a leather bellows in each cheek. One breath is pushed from side to side through a reed, so that a whole verse can be sung on it. What goes out of one cheek fills the other."
+   ],
+   "facts": [
+    [
+     "Members",
+     "about 300"
+    ],
+    [
+     "Weeks one over",
+     "19 last year"
+    ]
+   ],
+   "pic": {
+    "reuse": "m5_bellows"
+   },
+   "caption": "An old member singing. He has had this breath since supper."
+  },
+  {
+   "title": "The Guests",
+   "kind": "small",
+   "text": [
+    "In Vey your name is stamped on a tin cup, and the cup gets you water. When you die, somebody may buy your cup, or a copy, and drink on it for years. The Guests are people who feel that this puts them under an obligation.",
+    "A Guest finds out who the dead man was. He learns his songs, keeps his birthday, visits his mother if she will have it, and takes up his quarrels. He pays his debts too, about 400 silver a year among them all, which the bank had long since written off. On Tuesdays, in the back room of a pie shop on Shuttle Row, they sit down to supper and introduce themselves by the wrong names. One woman has been a retired sergeant for six years. She has his bad knee.",
+    "They hold that a name is a house, and that the owner has stepped out. There is no fee to join, beyond the price of the cup. Leaving is harder, since by then somebody’s mother is expecting you on Sunday."
+   ],
+   "facts": [
+    [
+     "Members",
+     "about 900"
+    ],
+    [
+     "A forged cup",
+     "20 silver"
+    ]
+   ],
+   "pic": {
+    "reuse": "m7_twoface"
+   },
+   "caption": "Host and guest. Both names are borrowed."
+  },
+  {
+   "title": "The Sills",
+   "kind": "big",
+   "text": [
+    "There may really be something of a dead child in the moth at the window. Small brass moths fly about Vey at night. They are machines, let out by a government office called the Ninth Bell, and in every one is a human hair that stretches when it meets damp breath. The office buys the hair from a dealer, Dorrit Haim. She buys it from families who need a loaf, and some of it belonged to children who have since died.",
+    "The Sills are about four hundred parents who have each lost a child. Every evening in Shuttle Row and Kettle Mile you can see them breathing on their own window panes. For a copper Haim will look in her daybook and tell them which month’s moths to watch for. They leave the lamp low, breathe on the glass, and wait for the right shade of fair. Haim buys no other colour, because fair hair shows the damp best. Parents of dark children have been told this, and some of them sit up all the same.",
+    "If the right one comes, they tell it the news.",
+    "The moths are looking for people who still carry the grey dust, so that the state can find them. A family with a great many at the window is much envied by the other Sills. Before long a man calls with a book, and the family is moved away. This has happened to three households. The others leave their windows open wider now."
+   ],
+   "pic": {
+    "reuse": "m2_moth"
+   },
+   "caption": "The Moth. The wearer looks out through the spots on the wings."
+  },
+  {
+   "title": "The Listeners",
+   "kind": "big",
+   "text": [
+    "Under Bell Street, on every quarter-hour, there are feet. A scrubwoman called Agnes Tolley heard them sixteen years ago with her ear to a grating. They were bare, and after four minutes they stopped.",
+    "The Listeners believe that God is walking to Vey underground, a little every quarter-hour, and has no shoes. So every Tuesday they push a good pair through the grating, with a bit of soap.",
+    "The feet belong to the forty-three people in the hidden dock, treading the bellows of the great clock. Nineteen of them were certified drowned seventeen years ago. The dock’s keepers find the shoes on a ledge and pawn them in Salt Court for 3 coppers, because shoes would spoil the treads. The Listeners buy their shoes in Salt Court.",
+    "In a cellar off Fare Street two hundred of them tread along on the bare floor. An old drill sergeant, Walter Speke, once announced that he had counted every shift, and that it came to forty-three people, one with a bad hip. He was given a cottage beyond the wall, and nobody has the address.",
+    "Nine days ago the feet doubled. The Listeners think He is nearly here. They have doubled too, and four have been carried home.",
+    "Their masks are cast from cracked bells. The clapper hangs in the mouth, wrapped in felt."
+   ],
+   "pic": {
+    "reuse": "m4_bell"
+   },
+   "caption": "The Bell. The felt is there so that they can still hear."
+  },
+  {
+   "title": "The Latecomers",
+   "kind": "big",
+   "text": [
+    "One cult in Vey is right in every particular. It belongs to children, and no adult is let in.",
+    "Every school in Vey acts a play about the child who was late for a ferry, the Mercy, and so was the only one not to drown. The Latecomers think that the play has it wrong. They say that the child was on the boat, came out of the water, and is still walking about, and that somebody took the name away so that nobody would look.",
+    "Most of them have no cup, and their names are written nowhere either. In any game they leave one more place than there are players. In any bed they leave a gap by the wall. If a stranger ever sits down in the gap, that will be the child, who knows the way home.",
+    "To join, you give a button and make a mask out of school blotting paper, with a string that lifts one eyelid. You leave by growing up. The proper wink is long, short, long. The pilots’ children taught them that. It is pilots’ code, and it means that somebody is still to come aboard.",
+    "The child they are waiting for is twenty-three and was named Horse by an orphanage. This morning Horse is on the way to the Exchange, and is not late."
+   ],
+   "pic": {
+    "reuse": "m9_tickets"
+   },
+   "caption": "Made from a school bin. The string works the wink."
+  },
+  {
+   "title": "The Scoured",
+   "kind": "big",
+   "text": [
+    "The Scoured thank God for bluestone. They believe that something grey was living in everybody’s chest, and that the blue in the water is washing it out. They are right. They also want more of it, for everybody.",
+    "Schoolchildren get one blue lozenge a day and are told that it is for worms. The Scoured take four, and six in a holy week. First the gums turn blue, then the nails, then the whites of the eyes. After about three years the kidneys close, and that is called being clear.",
+    "Gideon Frame, a stoker at the Cold Foundry, where bluestone is boiled, started it eleven years ago, and was always short of lozenges. Then a letter came from Dr. Lucan Hale, director of the Institute of Dry Medicine, the state’s laboratory. He had a warehouse full, and would send them round free if they would keep a list of who took how many. He wanted to know how much a body can stand over a lifetime. The Institute now pays the fifteen hundred members 2 coppers a week, with a hot supper on Tuesdays, and a nurse in white weighs them at the door.",
+    "In holy week they go out to clean their neighbours. They crush the lozenges and carry the powder in their pockets. It goes into a water can left on a landing, a baker’s trough, a soup pot, a cistern on a tenement roof. They call this a kindness, and never own up to it, because boasting would spoil it. Most people only get a bad stomach. In the old and the sick it can shut the kidneys overnight. Last autumn the Scoured did the roof tank of one house in Kettle Mile. Nineteen people were carried to the Charity Hospital with blue gums, and seven died. That Sunday Frame’s people stood under the ward windows and sang for them.",
+    "To leave, you stop taking the lozenge. The first week is very painful, and nobody at the Institute is employed to say that it gets better. Dr. Mara, who runs a fever ward, says it to anyone who reaches her. In holy week a porter sits up all night with the hospital’s water."
+   ],
+   "facts": [
+    [
+     "Members",
+     "about 1,500"
+    ],
+    [
+     "Dose",
+     "four lozenges a day"
+    ],
+    [
+     "Kidneys fail",
+     "after three years"
+    ],
+    [
+     "Neighbours killed",
+     "seven, last autumn"
+    ]
+   ],
+   "pic": {
+    "new": "A long table in a plain hall, seen from one end: ordinary worn men and women of all ages in work clothes, mouths open to receive a small round lozenge from a nurse in spotless white. Their gums, fingernails and the whites of their eyes are strong bluestone blue, the only colour. One hard overhead lamp; the hall behind is black.",
+    "aspect": "3:2",
+    "id": "p6_scoured"
+   },
+   "caption": "Tuesday at the Scoured. Supper is after the weighing."
+  },
+  {
+   "title": "The Lid",
+   "kind": "big",
+   "text": [
+    "Today the moon will cover the sun, and the Lid believe that it will stay there. The sky, they say, is a pot left boiling without a cover. The sea has gone up out of it, and the rain. They are right about one thing. The shade will cool the roofs, and for part of an hour rain could land on them. The last rain in Vey is being sold today for that reason.",
+    "Benedict Crome, who sells almanacs at Saffron Market, worked it out three years ago from the state’s own eclipse tables. He is quite sincere, and 3,100 people have joined him. On Tuesdays they used to sit in his yard around a saucepan of water, lift the lid, look sad, and put it back.",
+    "To belong, you give away your cup before the day, since nobody will be thirsty in the shade. Most handed theirs to a stranger in a queue. Crome’s treasurer, Mr. Vance, took charge of the cups of the shy ones, sold fourteen hundred of them on the black market, and has moved to High Ward.",
+    "Tomorrow the sun will be out, and 3,100 people will be standing in it without a cup, which in Vey means without a name. A clerk in President Rinn’s office has asked Crome for his list, so as to send help.",
+    "The list is for replacements. Rinn means to build ninety sealed houses, where people will be shut in to tread and breathe as they do under the clock. She has the names to fill them already. But people die of that work, and an empty tread must be filled. Three thousand people without cups would keep ninety houses stocked for years."
+   ],
+   "pic": {
+    "reuse": "m6_eclipse"
+   },
+   "caption": "The Lid’s mask. The leaves open by a lever, one last time."
+  },
+  {
+   "title": "The Night of Faces",
+   "kind": "big",
+   "text": [
+    "On the last night of August the Water Office closes its books. The taps are shut from sunset until the first tram while the year’s tallies are added up, and everybody hands in their cup to be stamped for the new dry year. For those hours nobody in Vey has a cup, and so in law nobody has a name. No debt can be served, because there is no one to serve it on.",
+    "People have worn masks for it since the third dry year. The cults each have one face. The whole city goes out, and water saved since June is drunk in the street. The Gauge Office puts a clerk at a window on Bell Street, who counts the believers by the beak.",
+    "It is the one night when a person without papers is the same as everyone else. Paperless families walk down the middle of the road, and leave their faces bare, since on every other night they keep them down. It is also the best night of the year to make somebody vanish. The Kerbers, the gang that sells unlisted bodies to the state, work it in plain masks with a closed handcart.",
+    "About forty people do not come home. Some are taken to the Rest, the gang’s free hostel for the sick, where the beds are against a frozen wall. Some are dead already, of drink or heat or age, and go straight to Mr. Stote, the undertaker, who sews them into canvas and sinks them in the city’s last tank of rain to keep up its level. A few are children, and their names go on the Orchard Office’s list.",
+    "Last August Wat and Cissy Garnet, who have no papers, came up from Net Wharf with their two children and Cissy’s father. They had saved since spring for one hot pie. The pieman called Wat sir and Cissy madam, and the girl asked him to say it again. By the lamp shop the old man had to stop for his cough. Two men in plain masks were very good about it. They had a cart, he could sit down, and they knew of a place that gave soup. He waved to the children. The Garnets ate the pie as they walked, and kept him a piece. On the Sunday they went to the Rest to fetch him. The Rest does not ask anybody’s name, so it could not say if he had been there."
+   ],
+   "facts": [
+    [
+     "First held",
+     "fourteen years ago"
+    ],
+    [
+     "Do not come home",
+     "about 40"
+    ]
+   ],
+   "pic": {
+    "new": "A steep city street at night packed with a masked crowd coming towards us under strings of saffron paper lanterns: copper bell masks, steel bird bills, wide catfish heads, round black discs with gold blades. In the middle, unmasked and calm, a poor family of four in patched clothes carry a hot pie, the only bare faces. Saffron light; at the black edge of the street a plain closed handcart waits.",
+    "aspect": "3:2",
+    "id": "p6_night_of"
+   },
+   "caption": "The Garnets with their pie. The Kerbers run more than one cart."
+  },
+  {
+   "title": "The Pew Desk",
+   "kind": "small",
+   "text": [
+    "All of this is kept in one room at the Gauge Office, behind a door marked Ventilation. About three hundred informers are paid 3 coppers a sermon to send in a single figure, the number of people in the room. Doctrine is returned with a stamp. Each congregation has a hook on the wall. At thirty-six it gets a red tag. At forty it gets the free soup, made with tap water.",
+    "The oldest informer is Constable Peter Amble, who sat in Sleath’s loft on the ninth Sunday and saw rain fall out of a cloud. He still goes every week, and still coughs on waking. For four years he has kept his figures below forty, and he has never mentioned the people on the stairs."
+   ],
+   "pic": {
+    "new": "A small dark office wall covered from edge to edge in rows of little brass hooks, each holding a blank white tag, with one single blood-red tag near the middle. A stooped constable of about fifty in plain clothes, seen from the side, holds a handkerchief to his mouth and looks at the red tag. One green-shaded lamp.",
+    "aspect": "4:5",
+    "id": "p6_pew_desk"
+   },
+   "caption": "Constable Amble and the tag for the fourth tower."
+  },
+  {
+   "title": "This Morning",
+   "kind": "small",
+   "text": [
+    "It is the middle of March, the day of the sale and of the eclipse, and all of them are up early.",
+    "The Lid are on their roofs in clean clothes. The Pale Kin have gone down to Ten Rings hours before the tide, more of them than the stair will hold. The harbour is to close it at noon, and Sister Marrow has said that they will be standing there at noon. At the Listeners’ cellar the floor has begun to give. The Even Count have met on the wrong day, because the hospital had twins in the night. The ladies of the Giving Back have sent for Mr. Cobb, though it isn’t Thursday.",
+    "At Old Chimes, Barnaby Sleath has had a word with a carpenter. When the light starts to go, somebody will draw four long nails and shut the window, and the eleven on the stairs will bring in their cushions. That will make fifty people who drink no bluestone, in one closed room, under cloud, with the roofs cooling. The Pew Desk has been told thirty-nine.",
+    "Sleath has asked them all to keep their backs to it."
+   ],
+   "pic": {
+    "new": "Inside a high brick bell loft just before an eclipse: a crowd of ordinary people sit close together on cushions on the floor, all with their backs to a single tall window whose thin strip of light is turning copper red. An old bird-catcher in a worn cap stands beside it, face to the wall, one hand holding a claw hammer, four long nails on the sill. Everything else black.",
+    "aspect": "4:5",
+    "id": "p6_this_morning"
+   },
+   "caption": "Four nails out. Nobody is to look."
+  }
+ ]
+}

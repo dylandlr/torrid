@@ -1,0 +1,48 @@
+{
+ "endpoint": "google/nano-banana-3/edit",
+ "defaults": {
+  "resolution": "1K",
+  "output_format": "png",
+  "thinking_level": "medium",
+  "num_images": 1
+ },
+ "items": [
+  {
+   "id": "s9_mechanic",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/41c8f4f704a2c9a186c433d8fb4eda135197284f/s8_mechanic.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_code_machine.webp"
+   ],
+   "prompt": "The first attached picture is ours. Keep its composition, its huge charcoal black, its colours and its thin, dry, scraped surface exactly: nothing painted on top, colour is a stain below the tar that shows only where a wide steel blade pulled the black away. No thick paint, no outlines, no glow. Change only this: the servant's head becomes one whole smooth bare porcelain egg like the head in the second picture, round at the back, no brown skull, no strap, no mask edge, no nose, mouth or ears, made of three broad scrapes of bare salt with one black crack and one round lit yellow lens. The key's shaft goes straight into a brass socket sewn in the coat between the shoulder blades. The woman's hands close round the key's two rings; her brow, forearms and hands are only a few broad pulls each, scorched brown and salt with a dirty yellow stain on the lit edge, not yellow skin. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s9_fish",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/41c8f4f704a2c9a186c433d8fb4eda135197284f/s8_fish.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/1b5142021fdeff7902fd41f0e2d5064e151a2ab5/s7_fish.webp"
+   ],
+   "prompt": "The first attached picture is ours. Keep its composition, its huge charcoal black, its colours and its thin, dry, scraped surface exactly: nothing painted on top, colour is a stain below the tar that shows only where a wide steel blade pulled the black away. No thick paint, no outlines, no glow. Change only this: the fish. In its place, dim in the green brine and as long as two people, hangs the eyeless creature of the second picture: long pale eel-tailed body, blunt smooth head of bare skin where eyes should be, two clear swollen sacs under the jaw, no scales, no carp mouth, no big fins, made of a few long pulls of bare salt and half lost in the murk. The worker no longer looks: the side of the head is pressed flat to the iron beside the window, eyes shut, both palms on the plate, listening, a black shape of a few pulls. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s9_dyer",
+   "aspect_ratio": "5:4",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/41c8f4f704a2c9a186c433d8fb4eda135197284f/s8_dyer.webp"
+   ],
+   "prompt": "The first attached picture is ours. Keep its composition, its huge charcoal black, its colours and its thin, dry, scraped surface exactly: nothing painted on top, colour is a stain below the tar that shows only where a wide steel blade pulled the black away. No thick paint, no outlines, no glow. Change only this: the white cloth. It is now only a small child's shirt sleeve, empty and flat, a short tube of bare white salt pinched open between the two hands, with its round cuff edge toward us and nothing inside it. The left hand's finger and thumb hold the needle just as it goes through the cuff; one red thread runs from the needle's eye to the last stitch. Five clear fingers on each hand, each finger one or two broad pulls. A little more violet stain in the nails and fingertips. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s9_harbour2k",
+   "resolution": "2K",
+   "aspect_ratio": "3:2",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/41c8f4f704a2c9a186c433d8fb4eda135197284f/s8_street.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/5c68516b68ab27357cd850e657ecf1674bcf89c3/s4_mono_face.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/41c8f4f704a2c9a186c433d8fb4eda135197284f/s8_room.webp"
+   ],
+   "prompt": "The three attached pictures are ours and set the hand. Learn how they are made, never what they show: broad flat blade planes with broken gritty edges, form turned by a change of plane, huge charcoal dark. Make a completely new picture with that hand; do not repeat their people or places.\nThis is a scraped picture, not a painted one. Nothing is ever added on top. A board was limewashed white, stained in places with dry colour, crusted with salt, then flooded with one coat of hot black tar. The picture is only what a wide steel blade has pulled away: one pass leaves scorched brown, two bare the stain, three bare white salt. So the surface is thin, matt, dry and nearly flat, colour sits BELOW the black in the scraped places, and tar clings in the pits and at the end of each pull. No thick paint, no raised strokes, no ridges of oil paint, no brush, no mosaic of equal patches, no square tiles. Pulls differ greatly in size: a few are huge, one spot is close and exact. One pull makes a whole forearm, a coat back, a cheek. Bodies are correct and heavy, and stated in very few pulls; what the blade skipped stays black. At least half the board is untouched charcoal black. One light, one clear shape. No outlines, no soft beams of light, no glow, no fine lines, no sparkles. The stain under the tar is cold grey-blue in the rain, rust on the banks, one dull red canopy. Subject, a wide double page: a vast dry harbour city at dusk under low heavy cloud. Bank after bank of cracked empty mud and stranded hulls. Down the one thin channel left goes a small wooden steam ferry with a red canopy, floating low in the water, and over it alone falls a narrow slanting column of rain, long hard vertical pulls from cloud to deck, and nowhere else. Far along both banks tiny people have stopped to look, each one short pull. Leave the right third quiet and black. Edge to edge, no border, no text, no signature, an original style."
+  }
+ ]
+}

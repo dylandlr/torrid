@@ -1,0 +1,500 @@
+{
+ "n": 10,
+ "title": "The Science",
+ "intro": "This chapter says what is known in Vey about water, weather, heat and the sea, and how it was found out. Much of the work was done at the Gauge School in Rule Street, which was founded to train clerks to measure rain and still teaches it, under Professor Ambrose Peake, 74. Some was done by a hatchery hand, a glass-blower and a schoolmistress with an apple corer. Several of these findings are secret because they are true. One is taught to every child in the city and is false. Where nobody knows the answer, the chapter says so.",
+ "entries": [
+  {
+   "title": "Why Bloom Turns Cloud to Rain",
+   "kind": "big",
+   "text": [
+    "Rain starts as ice, and ice needs something to start on. Bloom, a grey dust from pear trees that used to live in the chests of everybody in Vey, is the best thing for it that anyone has found.",
+    "The cloud over the city is made of water drops so small that a thousand in a row would just cross a thumbnail. Its top stands about six kilometres up, where the air is well below freezing, and most of the drops up there stay liquid all the same. To freeze, water has to settle into a pattern of sixes, and in a clean drop there is nothing to show it how.",
+    "A speck of bloom is covered in tiny pits, each with six sides and exactly the right width. A drop that touches one takes up the pattern and turns to ice. It freezes from the outside in. The middle swells as it goes, the shell cracks, and splinters fly off, and each splinter can freeze another drop. The ice then grows by robbing its neighbours, since water leaves a drop more easily than it leaves a crystal. When it is heavy enough it falls, and lower down it melts. One cough can begin a shower.",
+    "Soot and sea salt float in the same cloud. Water gathers on them readily, which is why there is cloud every day. They haven’t the pits, and so nothing falls.",
+    "Bluestone, the copper salt that the state puts in the tap water, kills bloom in the chest. What is coughed up afterwards is dead dust with its pits choked with copper.",
+    "Professor Ambrose Peake, head of the Gauge School, teaches this with a tray of oranges and thirty children. The oranges, pushed together, settle by themselves with six round every one. They are hired, and have to go back. The children are the drops. They stand about the hall until one of them is touched, goes stiff, touches two more and falls over. One always goes early. Peake used to correct this, and then remembered that the weather had been just the same."
+   ],
+   "pic": {
+    "new": "One speck of dust seen enormously close, like a grey moon filling the board, its rough round surface covered in neat six-sided pits. On its upper edge one water drop has just frozen and is cracking, throwing off long sharp splinters of ice. The ice is one strong pale pear green, lit hard from the right. Everything beyond is black, with a few tiny round drops waiting.",
+    "aspect": "4:5",
+    "id": "p10_bloom_turns"
+   },
+   "caption": "One speck of bloom, and the first drop to freeze on it."
+  },
+  {
+   "title": "What Passes Over at Noon",
+   "kind": "big",
+   "text": [
+    "The weight of the cloud over Vey is a measurement that nobody is allowed to publish. On an ordinary day it is about two million tons of water, five days’ ration for the whole city. It is there by noon and has dried away by dusk.",
+    "Lydia Marsden, a clerk at the state’s Gauge Office, worked it out ten years ago with a box of smoked glass. On a clear morning she laid sheets of it over a peephole until the daylight on a white card was as faint as a candle’s. At noon, under cloud, it took fewer sheets. The ones left over told her how much light the cloud had stopped, and so how much water was in the way.",
+    "Her chief admired the sum and locked it up. Anyone who knew the figure would want to know why none of it came down. Marsden told only her husband. The next morning he carried every pan they owned up to the roof. The neighbours asked what he was expecting, and by the end of the week so had the Gauge Office. She lost her post, and grinds spectacle lenses now.",
+    "The figure is still taken daily and filed under Weather, the government’s heading for anything awkward. It settles what is wrong with the sky. Enough water to live on passes over Vey every day, in drops too small to fall."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "Why Kites Are Forbidden",
+   "kind": "big",
+   "text": [
+    "Flying a kite above the chimneys is a crime in Vey, because a kite can bring water down out of the cloud.",
+    "This was found out by accident nine years ago. The Gauge School used to send up a silk kite as big as a door, carrying a thermometer, on two kilometres of piano wire. One afternoon it went into the cloud and stayed there for an hour. The drops in a cloud are too fine to fall, but they will stick to anything that hangs in the wind among them. The kite came down streaming, and a pupil who wrung it out into a bucket got eight cups. A person’s ration is six. The water was grey with soot, and had none of the bluestone in it that the state puts in every tap.",
+    "The pupil was Arthur Loosely, fifteen. His father tuned pianos, which took care of the wire. Arthur made a second kite from a bedsheet, for his mother, and flew it from her yard for a fortnight, until a constable followed the wire down. Within the week the law had been changed. Any kite above the chimneys is now an unlicensed well.",
+    "The tin cups of all three Looselys were hung up at the Hanging Court for nine days. While your cup is hanging no tap will serve you, and nobody may give you water. The constable had taken the kite as evidence and left the washtub it was wrung into, which was half full, and the family lived on that.",
+    "Kites could never have supplied the city. That would take 192 million of them, up every day. They could have supplied a few careful streets with clean water, and bloom, the dust that makes rain, can live in people who drink clean water. That was the objection.",
+    "Arthur is twenty-four and mends tram bells. Children in Vey still have kites. They fly them indoors, up the stairwells, where the hot air rises, and a good one will hang at the sixth floor all evening."
+   ],
+   "pic": {
+    "new": "Seen from the bottom of a narrow yard looking straight up between black house walls: an enormous homemade kite, a patched bedsheet on crossed poles, sags down out of low cloud, soaked and heavy, water streaming off its lower corner. A boy of fifteen, small, leans back on a long thin wire. The wet sheet is one strong violet against the light. The walls are black.",
+    "aspect": "4:5",
+    "id": "p10_kites_are"
+   },
+   "caption": "A bedsheet, two poles and a fortnight of clean water."
+  },
+  {
+   "title": "The Tongue Survey",
+   "kind": "big",
+   "text": [
+    "The Tongue Survey found out how far a drop of rain can fall in Vey before it dries up. Professor Ambrose Peake of the Gauge School made it fifteen years ago, with a tower at Old Chimes.",
+    "He stood a pupil at a window on each of twelve floors, head out and tongue out, no window directly above another. From the roof an assistant let drops fall past them from a hollow needle, for each child in turn. The drops were as fine as drizzle, which is the most that Vey’s cloud can make without help. Anyone who felt one shouted.",
+    "At noon nobody below the sixth floor shouted. The air beside the hot walls had drunk the drops by then. At night they got two floors further.",
+    "So rain fails twice in Vey. The cloud has nothing to make large drops with, and the small ones can’t reach the street.",
+    "The survey used eleven cups of water. No department would supply them, so they came out of Peake’s own ration, and he was ill for a week. The girl on the ground floor had stood there for a fortnight with her tongue out and had never once shouted. He gave her what was left in the last cup."
+   ],
+   "pic": {
+    "new": "A tall narrow old brick tower at white noon seen from the street below, looking up: at one window on each floor, staggered from side to side, a different child leans out with head tipped back and tongue stuck right out. A tiny figure at the top holds out one arm. Comic and solemn. The sunlit side of the tower is one strong hot vermilion; the sky and the shaded side black.",
+    "aspect": "4:5",
+    "id": "p10_tongue_survey"
+   },
+   "caption": "At noon the fifth floor and below felt nothing."
+  },
+  {
+   "title": "The Cool Roof",
+   "kind": "big",
+   "text": [
+    "A wet roof cools the roofs beside it. Water takes heat away with it when it dries, and the cooled air drifts next door.",
+    "It was discovered in Bell Street, over a laundry. Ossa, who runs it, hangs forty-three wet sheets on her roof every day for a government contract. Three years ago a gauge clerk named Martin Ede read thermometers along the street, and got a figure he took for a mistake. Ossa’s roof was nineteen degrees cooler than the others. The next one downwind was seven cooler, and the one after that two.",
+    "Falling drops dry up in the heat above the tiles. If a little rain does land, the roofs cool, and the next drops have a better chance, there and next door. President Rinn’s engineers have built their plan for bringing rain back on this, one ward cooling the next.",
+    "Ede asked whether every household could hang up a wet sheet. At a cup a day for each of 64 million households that is 16,000 tons, and the stills that make the city’s water have nothing to spare.",
+    "The tenants downwind of Ossa could have told him about the seven degrees. Their landlord had been charging for it since the spring, at 2 coppers a week."
+   ],
+   "pic": {
+    "new": "A great sea of baking flat city roofs seen from above, and in the middle of them one roof crowded with rows of hanging wet white bedsheets, dripping, a small stout woman in an apron pegging the last. From that roof a pool of cool shade spreads over the next two roofs, one strong cobalt blue. All the other roofs are bare salt glare and black shadow.",
+    "aspect": "3:2",
+    "id": "p10_cool_roof"
+   },
+   "caption": "Nineteen degrees cooler, then seven, then two."
+  },
+  {
+   "title": "The Knee Panel",
+   "kind": "small",
+   "text": [
+    "The Gauge School keeps nine old women on its staff for their knees. Worn joints can feel rain coming. Before a storm the weight of the air drops, the fluid in a swollen knee presses outward, and it aches. In the years when Vey had weather the panel beat the school’s mercury barometer.",
+    "They still sit along a bench in the hall every morning, and Professor Peake, the head, asks each in turn whether it will rain. The fee is one copper a month and a cushion. For seventeen years the answer has been no. Phyllis Rudge, 83, says that the work is hard, because at her age it hurts anyway.",
+    "At seven this morning seven of the nine said yes. Peake asked them all again, in a different order, and got the same seven. He thanked them and went to look for his umbrella."
+   ],
+   "pic": {
+    "new": "A long bench seen straight on and cropped so that we see only laps, hands and knees: nine old women in black skirts drawn up over nine pairs of swollen, bandaged, knobbly knees, all different, hands folded or rubbing. Each sits on a fat cushion, and the cushions are one strong mustard yellow. No faces. Light from the left. The wall behind is black.",
+    "aspect": "1:1",
+    "id": "p10_knee_panel"
+   },
+   "caption": "The panel, sitting. Seven of these said yes."
+  },
+  {
+   "title": "The Nought Book",
+   "kind": "big",
+   "text": [
+    "Rain is still measured every morning in Vey, where there has been none for seventeen years, because the order to measure it was never cancelled. To cancel it a minister would have to sign a paper saying that rain is not expected.",
+    "There are 212 gauges, copper funnels a hand wide, set on roofs and draining into glass tubes. At nine o’clock 212 caretakers climb up, look at the tube and send in a figure. A clerk enters the total by hand, one page to a day. There are now over 6,200 pages of nought.",
+    "Nine years ago Gauge 88, at Saffron Market, held two hundredths of a millimetre, about five drops. The state had gone to great trouble to kill bloom, the dust that starts rain, and somebody nearby might still be carrying it. Soldiers stood by to close the streets, and a minister was driven there in his nightshirt.",
+    "The caretaker, Alfred Rusper, said that it was probably him. His wife had left on the Tuesday. He had gone up there to cry, where the neighbours couldn’t hear, and must have leaned over the funnel.",
+    "Dried on a glass plate, the drops left salt and no soot. Rain in Vey would have left both. Rusper was fined 3 silver for falsifying a state record, and the page was changed to nought.",
+    "The book proves less than it seems to. It shows that no rain has reached a gauge in seventeen years. It can’t show whether any has fallen and dried up on the way down, because all 212 gauges stand on roofs."
+   ],
+   "pic": {
+    "new": "A flat city roof at dead of night: a stout elderly minister in a long nightshirt and an official’s top hat bends down to peer into a small copper funnel on a stand, while a soldier holds a lamp for him and a thin unhappy caretaker in braces stands apart, twisting his cap. The lit nightshirt and wall are one strong lamp yellow. The chimneys and sky are black.",
+    "aspect": "3:2",
+    "id": "p10_nought_book"
+   },
+   "caption": "Gauge 88, Saffron Market. Five drops."
+  },
+  {
+   "title": "The Rain Examination",
+   "kind": "big",
+   "text": [
+    "The last paper of the Gauge School’s final examination asks the pupil to describe rain. None of the pupils can remember any.",
+    "They can tell you how fast a drop falls, and that it is flat underneath. The question asks what rain is like. Last year’s twenty-two answers said that it falls in ropes, that it hurts, that it is warm like a bath, that it chooses people, and that the thing to do is stand still.",
+    "The practical takes four seconds. An examiner on a chair tips one cup from a watering can over the pupil, who has an umbrella and must decide when to put it up. Most forget to. The water is caught in a tin bath and used for the next.",
+    "The examiners, Professor Peake and Miss Maud Sarson, have both been out in the real thing, and have argued for years about whether it comes down straight. He grew up inland, and she by the harbour, where there is a wind.",
+    "Dilys Tranter, a girl from Net Wharf, left out the speeds and sizes. She wrote only that everybody would come outdoors. They gave her full marks and then couldn’t go on. The other papers were finished on the Monday."
+   ],
+   "pic": {
+    "new": "A bare school hall. A worn elderly woman examiner in a plain dark dress stands on a chair and tips a small watering can; a short fall of water comes down on a girl of sixteen standing in a tin bath, face turned up, eyes shut, who has forgotten to put up the big umbrella that hangs loose and unopened from her hand. The umbrella is one strong emerald green. The hall is black.",
+    "aspect": "4:5",
+    "id": "p10_rain_examination"
+   },
+   "caption": "Four seconds. Most candidates forget the umbrella."
+  },
+  {
+   "title": "The Long Swing",
+   "kind": "big",
+   "text": [
+    "The Long Swing is the theory that rain comes and goes naturally over thirty-eight years, and that Vey is now at the bottom of a swing. Every schoolchild in the city learns it. It is false, and it was written in a weekend.",
+    "Nineteen years ago the government was about to stop the rain by poisoning the dust that started it, and it wanted people to think that the drought was nobody’s doing. It paid a well-known professor of weather, Cornelius Thring, 300 silver for a cause. On the Saturday Thring drew a smooth curve, falling from that year. On the Sunday he looked for figures to fit it. Vey had 212 rain gauges, with a century of readings from each. He went through them until he had nine that happened to rise and fall as his curve did. He printed those, and did not mention the other 203.",
+    "The chart hangs in every classroom with his name on it. It tells people that the drought will end by itself. The curve turns upward this year, and couples have put off having children until it does.",
+    "Ambrose Peake of the Gauge School wrote at the time to say that with 212 gauges and a free hand he could prove a swing of any length. He enclosed one of eleven days. The two professors have not spoken since.",
+    "Last summer the Board of Schools gave its science prize to Thring’s granddaughter Polly, who is ten, for proving the Long Swing by a method of her own. A tree grows a wide ring in a wet year and a thin one in a dry year, and her school’s sixty wooden desks were sawn from old trees. She boards there. One night she went down in her nightdress with a ruler and a candle, turned the desks on their sides and measured the rings in the sawn ends. Nineteen desks agreed with her grandfather. Forty-one did not. She left those out, and being an honest child she said so in her report.",
+    "Thring had to present the prize. Polly has asked him to go through her working with her, because she feels that there is something wrong with it. He has told her twice that he is busy."
+   ],
+   "pic": {
+    "new": "A classroom floor seen from directly above at night, crowded edge to edge with dozens of wooden school desks turned on their sides, so that the sawn ends of the thick planks face up at us, each showing pale curved growth rings. A small girl of ten in a nightdress crawls among them with a ruler in one hand and a candle in the other. The ringed wood nearest the candle is one strong honey gold; everything else is black.",
+    "aspect": "4:5",
+    "id": "p10_long_swing"
+   },
+   "caption": "Sixty desks. Forty-one of them disagreed with her grandfather."
+  },
+  {
+   "title": "What Bluestone Does in the Body",
+   "kind": "big",
+   "text": [
+    "Bluestone is a copper salt, and the body can use almost none of it. The state puts a grain in every bucket of Vey’s tap water to kill bloom, the dust that makes rain. This is where it goes once a cup has been swallowed.",
+    "It reaches the gut first, and kills any worms there. The government has always told people that this is what it is for. The ministers made that up, and it turned out to be true. Phoebe Lunt, a school doctor, followed the same four hundred children in Kettle Mile for six years. She counted 230 cases of worms at the start and 23 at the end.",
+    "From the gut the copper passes into the blood. A little is carried to the lungs, where it kills the bloom. Most goes to the liver, which stores it, and the store grows year by year.",
+    "The kidneys pass out what they can, if they are given enough water to do it with. On eight cups a day a sound pair can keep up. The ration is six. What stays behind scars them, and scarred kidneys pass less the year after. If a bad fever comes on top of that they may stop, and then every cup from the tap is poison.",
+    "The last trace settles at the rim of the eye. It can be seen there, and does no harm.",
+    "By the sixth year Lunt’s children had few worms and a good deal of copper, and some had the beginnings of kidney trouble. She asked for the dose to be stopped, and her count was stopped. So it is known that the copper builds up, and that it does harm. How much a child can hold before the kidneys fail is not known. Another ten years of the same count would have shown it."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Ring in the Eye",
+   "kind": "big",
+   "text": [
+    "Anyone who drinks Vey’s tap water for about two years gets a thin blue-green ring round the coloured part of the eye. It is copper, from the bluestone that the state puts in the water. The ring does no harm, and it widens by about a hair’s breadth a year, for life.",
+    "Simeon Lark, an optician in Glass Hill, began measuring rings to pass the time while his customers read the chart. After four thousand eyes he could say to within a year how long somebody had been drinking from the taps. The dosing began nineteen years ago, so any grown person who has always lived in Vey has nineteen years of ring.",
+    "Two years ago he sold the method for 60 silver to the Registry, the office that keeps the roll of names. He supposed that it was wanted for reasons of health. It was for checking papers. Refugees from the hill towns that Vey beat in the war may have bought a name and learned a Vey birthday, but their rings are too thin for their age. People with no papers, who have never had a tap of their own, may have almost no ring at all. Inspectors now wait at tram stops, where the light is good, with a lens and a card printed with nineteen circles. In the first year they struck 1,400 people off the roll, and so off the taps.",
+    "Lark’s wife, Marta, has always told him that she was born in Salt Court. In eleven years of marriage he had never thought of measuring. The week the inspectors’ cards were printed she stopped looking at him. She talks to him from the next room, or with her head bent over some sewing. He knows what it means. He hasn’t yet found a way to tell her that he will not look."
+   ],
+   "pic": {
+    "new": "One huge human eye fills the whole board, seen straight on and very close, a worn woman’s, wide open and wary: dark brown iris, black pupil, and all round the outer edge of the brown a clear even ring of one strong verdigris blue-green. In the wet of the pupil, tiny, the reflection of a man holding up a round lens. Skin in a few rough pulls, the corners black.",
+    "aspect": "1:1",
+    "id": "p10_ring_in_b"
+   },
+   "caption": "Nineteen years of tap water would make it wider than this."
+  },
+  {
+   "title": "Why Nobody Drinks the Frost",
+   "kind": "big",
+   "text": [
+    "There is a great deal of ice under Vey, and drinking it will kill you. The government’s steam works draw heat out of old brine beds beneath the city, and the wet ground round them freezes. The ice comes through cellar walls as clear as a window, while the people upstairs go thirsty.",
+    "That ground is soaked with bitter salts from a vanished sea. Slow ice pushes its salt out, but this grows fast and traps the salt in threads too fine to see. A cup of it goes through the body like a purge and takes nearly two cups out with it, so a thirsty person is soon thirstier and goes back for more.",
+    "Gallery hands, who chip the ice for a living, will knock it out of a new boy’s mouth. Cellar tenants are often not told. Last year one burial club in the boiler districts paid out for thirty-eight people who had been found beside a chipped wall.",
+    "Letting it melt does not help, because the salt stays in the water. Melted and boiled in a still it is safe, but nobody who lives over it can afford the coke."
+   ],
+   "pic": {
+    "new": "A low brick cellar by one lamp: a great smooth bulge of perfectly clear ice has come through the broken wall and fills most of the board, glowing one strong ice blue. At the height of a kneeling person a hollow the size of a head has been chipped in it. On the floor below lie a bent spoon and an overturned tin cup. Nobody there. The rest black.",
+    "aspect": "3:2",
+    "id": "p10_nobody_drinks"
+   },
+   "caption": "It looks like a gift. A cellar in the boiler districts, last winter."
+  },
+  {
+   "title": "The Standard Cup",
+   "kind": "big",
+   "text": [
+    "Every measure of water in Vey is copied from one silver cup, kept in a locked case at the Gauge School. The brass chambers inside the public taps are cast to match it.",
+    "Ernest Tapley, the school porter, proudly polished it every morning for forty-one years. Silver is soft, and each rub took a little off the inside. Three years ago a pupil weighed it full of water, for practice, and found that it holds two drops more than it should. Tapley, who is seventy, was asked to stop polishing. By then the harm had spread. Tap chambers wear out in about two years and are recast from the silver cup, so every tap in the city has followed it.",
+    "Two drops in every cup, six cups to every person, is 150 tons a day across the city. That would be a full ration for a hundred thousand people. The sea stills make exactly what the city drinks and no more, so the extra comes out of the reserve, which is supposed to be two days’ water. Since the mistake was found it has lost ten hours of that.",
+    "To put this right, somebody must order every tap in a thirsty city to give a little less. The order has lain on the president’s desk for three years, unsigned."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "Five Kinds of Salt Water",
+   "kind": "table",
+   "text": [
+    "Vey has five kinds of salt water beside it and beneath it, and taking one for another can cost you a foot. All the tasting for this table was done by one man, Jabez Lumley, a tester at the Salt Apron, the shore where the sea is boiled for drinking. He can no longer tell soup from tea. The black water he tried only after it had been thinned with fresh, which takes the pressure out of it."
+   ],
+   "table": [
+    [
+     "Water",
+     "Look",
+     "Taste",
+     "Danger",
+     "Use and price"
+    ],
+    [
+     "Green sea",
+     "Green, and moves with the tides",
+     "Bitter",
+     "Harmless, unless you drink it",
+     "Boiled for the taps. Free"
+    ],
+    [
+     "Black water, from the ocean floor",
+     "Black, nearly freezing, ankle deep",
+     "Very salt, then numb",
+     "Crushes anything hollow",
+     "Testing coins. 1 silver, in an iron flask"
+    ],
+    [
+     "Bed brine, from under the city",
+     "Hot, still, orange with iron",
+     "Nails",
+     "Gives up its heat once, all together",
+     "Government steam. 5 silver a thimble"
+    ],
+    [
+     "Spent brine, the same bed afterwards",
+     "Solid ice",
+     "Slightly of metal",
+     "Takes fingertips. Purges whoever eats it",
+     "Keeping fish cold. 2 coppers a brick"
+    ],
+    [
+     "Still waste, poured back by the sea stills",
+     "Cloudy, thick as syrup",
+     "Lumley refused a second spoon",
+     "Burns the skin",
+     "None. Shrimp breed in it"
+    ]
+   ],
+   "pic": {
+    "new": "Five plain glass jars stand in a row on a stone shelf, well apart, seen level and lit from behind. From the left: cloudy green water; water as black as tar in a jar bound with iron hoops; hot still water of one strong rust orange, by far the brightest thing in the picture; a solid lump of clear ice; and a thick white syrup. A bent spoon lies beside them. The rest black.",
+    "aspect": "16:9",
+    "id": "p10_five_kinds"
+   },
+   "caption": "Green sea, black water, bed brine, spent brine, still waste."
+  },
+  {
+   "title": "The Bead String",
+   "kind": "big",
+   "text": [
+    "The bead string measures pressure in water no deeper than your ankle. It was invented for the black water at Ten Rings, the old harbour stair, where brine from the ocean floor has crept up to the lowest step. The brine still presses as hard as it did at the bottom of the sea, and nobody knows why.",
+    "Thirty hollow glass beads are strung on a wire, each blown a little thicker than the last. Agatha Tarry, who blows them, had each pattern let down on a ship’s line in the open sea until it burst, as far as the twenty-seventh. The last three she reckoned from the thickness of the glass. So every bead stands for a depth, 150 metres more than the one before. You coil the string into the water, lift it out and count the broken ones.",
+    "Every month for years the black water broke twenty-seven beads, which means about four kilometres. That is as deep as the sea goes anywhere that a ship has sounded it.",
+    "In February the twenty-eighth broke. The Harbour Office asked Tarry whether she had made a bad bead. She sent six more like it, and all six broke.",
+    "So the pressure on the step is rising, and it is now more than any known sea could give. The only account of where it comes from is the Sages’. They are twelve nearly blind people whom the government keeps locked up because what they report tends to be true, and they say that another, deeper sea rests on that step. Either the sea on the other side is getting deeper, or more of it is resting on the step. Nobody can yet tell which."
+   ],
+   "facts": [
+    [
+     "Beads",
+     "thirty"
+    ],
+    [
+     "Each step",
+     "150 metres"
+    ],
+    [
+     "Broken in February",
+     "twenty-eight"
+    ]
+   ],
+   "pic": {
+    "new": "A long wire strung with hollow glass beads has just been lifted out of the water and hangs down the full height of the board, dripping, very large and close. From the bottom up, twenty-eight beads are broken, nothing left of them but jagged empty shells. Only the two thickest, at the very top, are whole and round, lit by low sun and glowing one strong amber. Below the last shell, a thin strip of flat black water at the foot of a stone step. The rest black.",
+    "aspect": "4:5",
+    "id": "p10_bead_string"
+   },
+   "caption": "Each bead is a depth. Only the top two are left whole."
+  },
+  {
+   "title": "The Cup at the Step",
+   "kind": "big",
+   "text": [
+    "Fresh water kills black water. Black water is the brine from the ocean floor that lies ankle deep at Vey’s harbour stair, and it keeps its crushing pressure however little of it there is. Add fresh water and nothing seems to happen until there is one part of fresh to nine of brine. Then the pressure goes, all at once, with a thump that you can feel in your teeth. Nobody can say why.",
+    "One cup, thrown quickly, will free a trapped foot for a few seconds, until more brine runs in. So eight years ago the Harbour Office put a sealed cup on the bottom step for rescues.",
+    "In the first year it was used twice, and both people lived. It was drunk forty-one times. The Office blamed the drinkers and stopped filling it.",
+    "Some of the partners who wait on the step now bring a cup of their own, out of their six for the day. It is hot on the stair, and most have drunk it by ten."
+   ],
+   "pic": null,
+   "caption": ""
+  },
+  {
+   "title": "The Missing Salt",
+   "kind": "big",
+   "text": [
+    "A third of the salt that Vey’s vanished sea ought to have left behind is missing. A harbour schoolmistress, Winifred Oake, found this out with an apple corer on a pole, and it means that the sea did not all dry up.",
+    "When sea water dries, the water goes into the air and the salt stays where it is. Sea sixty metres deep leaves a layer of salt just under a metre thick. Oake used to set this as a sum for children of eleven, and one of them asked her if anybody had looked.",
+    "So she looked. Old pilots’ charts told her how deep the sea had been at each place on the white plain outside the city. For eleven summers she walked out before dawn, drove her corer down until it brought up mud, and measured the white part. She bored 1,900 holes. Where there should have been a metre of salt she found about two thirds of one, and it was the same nearly everywhere. She allowed for the wind, and for the sea that is left, which has grown saltier. It still came out a third short.",
+    "Water that leaves its salt behind has gone up into the air. Water that takes its salt with it can only have gone down. So a third of the lost sea went through the floor.",
+    "Under the city lie thirty beds of old hot brine, which heat the government’s boilers, and nobody has explained how they came to be there. Oake thought that they might be earlier mouthfuls. She didn’t know what was swallowing, or whether it had finished, and nobody has found out since.",
+    "She took her figures to the Harbour Office, which collects the rents along that shore. They retired her within the month, for frightening the tenants. She is seventy-seven and teaches sums on her own staircase to children who can’t pay. The corer is in the umbrella stand."
+   ],
+   "facts": [
+    [
+     "Holes",
+     "1,900, over eleven summers"
+    ],
+    [
+     "Salt expected",
+     "just under a metre"
+    ],
+    [
+     "Salt found",
+     "two thirds of that"
+    ]
+   ],
+   "pic": {
+    "new": "An endless flat plain of cracked white salt at first light, seen from very high up, one strong dusty rose from edge to edge. In the middle, tiny, an elderly woman in a long skirt and a straw hat leans her whole weight on a tall thin pole. Behind her a dead straight line of small black holes runs away to the horizon. The sky is black.",
+    "aspect": "16:9",
+    "id": "p10_missing_salt"
+   },
+   "caption": "Hole 1,204. The same answer as the others."
+  },
+  {
+   "title": "The Frogs Under the Canal",
+   "kind": "big",
+   "text": [
+    "In the mud under Vey’s dry canals there are frogs that have been waiting seventeen years for rain. When a drought begins, this frog drinks until it is round, digs itself in, and grows a loose second skin that seals it like a jar. Then it stops almost everything. The ones still living are as thin as gloves, and each has about two spoonfuls of water left.",
+    "It is river water, which never had bluestone put in it, and there is a trade in it. Eight frogs make a cup. Diggers squeeze them out and leave them on the bank, and about nine in ten are gone.",
+    "Trams take others. The frog wakes when it feels rain drumming on the ground, and a passing tram feels very like it. It digs itself out on to brick too hot to stand on.",
+    "Osric Dabney is caretaker of a school built on an old canal bed in Old Chimes. He found eleven when he was mending a drain, and put them back. They are under the playground. So 260 children cross it in their socks, on tiptoe. No child has told a digger. When an inspector asked about the socks, a boy of six said that it was to save the shoes."
+   ],
+   "pic": {
+    "new": "A cutaway of a school yard. Above, along the top of the board, only the legs of a long row of children tiptoeing in darned socks, boots held in their hands. Below them, large, a thick bank of dried mud, one strong terracotta, and in it eleven separate small round hollows, each with one thin folded frog asleep inside a papery skin. The rest black.",
+    "aspect": "3:2",
+    "id": "p10_frogs_under"
+   },
+   "caption": "Eleven, all asleep. Socks are compulsory."
+  },
+  {
+   "title": "The First Hour",
+   "kind": "big",
+   "text": [
+    "Each of the hot brine beds deep under Vey has a slow beat of its own. A choir shad, a blind fish as long as a man’s arm, keeps the beat of the bed it hatched over. A reed is a strip of steel, filed until it hums in step with the fish. When bed, fish and reed keep time, heat leaves the bed and arrives at the reed, and a boiler bolted to the reed makes steam. Stop any one of the three and it ends. Nobody knows why.",
+    "How the fish comes by its beat was found out ten years ago. The Steam Office knew that the spring mattered, and supposed that each spring bred its own family of fish. Tom Wherry, a hatchery hand, doubted it. He carried some eggs in his hat from the spring above one bed to the spring above another, and the fish that hatched there worked the second bed. When he moved fry that were already an hour old, nothing would change them. A shad belongs for life to the place where it spends its first hour.",
+    "What settles it is sand. In its first hour the fry swallows a few grains from the floor of the spring into a pouch under its jaw, and those grains keep the beat of the bed below. Why a grain of sand should keep a beat, nobody knows.",
+    "His daughter Sally was born the next year. Before anyone could stop him he had carried her to a window over the street in Kettle Mile where he grew up, and held her there for an hour. The Steam Office has since made him an inspector, with rooms in High Ward. Sally is nine. She has a view of the sea, and complains of homesickness."
+   ],
+   "pic": {
+    "new": "A worn young workman walks carefully towards us along a low dark brick tunnel, both arms out in front of him, carrying his own upturned bowler hat brimful of water. In the hat dozens of round fish eggs glow one strong coral pink and light his anxious face from below. He is looking only at the hat. The tunnel is black.",
+    "aspect": "4:5",
+    "id": "p10_first_hour"
+   },
+   "caption": "He walked four kilometres and did not spill any."
+  },
+  {
+   "title": "How Fast the Heat Travels",
+   "kind": "big",
+   "text": [
+    "Heat gets from a brine bed under Vey to its boiler in less time than anyone can measure. A choir shad, a blind fish, joins the two. The moment it is lowered beside its reed, the tuned strip of steel on the boiler, the boiler heats and the rock beside the bed goes cold.",
+    "Beatrix Shand, an engineer at the Steam Office, tried to time it six years ago. She chose a boiler nine kilometres from its bed. A friend sat there and watched the needle on the steam gauge. Shand sat down by the bed and watched a film of water on the bare rock, which would freeze as the heat left.",
+    "For this they needed two clocks that agreed to within a blink. She set a good pair side by side until they had kept together for a week, and then had to move one of them nine kilometres without upsetting it. A cart would have jolted it. She wheeled it there in her baby’s pram, and carried the baby.",
+    "Each woman wrote down the instant she saw the change, and afterwards Shand wheeled the clock back to make sure that the two still agreed. A shout would have taken twenty-six seconds to go that far. The difference between their times was nought. They did it sixty times and got nought sixty times.",
+    "They couldn’t be sure of catching anything quicker than a fifth of a second. So what is known is that the heat covers at least forty-five kilometres in a second, or else does not travel at all. Nobody has built a better clock, and the rock in between has never been found warm."
+   ],
+   "facts": [
+    [
+     "Distance",
+     "nine kilometres"
+    ],
+    [
+     "Trials",
+     "sixty"
+    ],
+    [
+     "Time taken",
+     "nought"
+    ]
+   ],
+   "pic": {
+    "new": "A long low brick gallery deep underground, seen from the side: a tired woman of thirty in a work apron pushes a big old-fashioned pram, very carefully, a baby riding on her hip. Tucked up in the pram’s blankets where the baby should be sits a handsome wooden mantel clock with a plain blank dial. The lamplit wall behind is one strong moss green. Both ends of the gallery black.",
+    "aspect": "3:2",
+    "id": "p10_fast_the"
+   },
+   "caption": "The clock has the better ride."
+  },
+  {
+   "title": "The Warm Schoolroom",
+   "kind": "big",
+   "text": [
+    "The first people to warm a room with a choir shad were schoolchildren in the hill town of Ladder, several generations ago. Vey says that its own engineers discovered what the fish can do.",
+    "In Ladder, which belonged to the Sarn League, it was how they warmed the school. Ladder thought it a habit of their own and not worth mentioning, and no other town in the League knew of it. A shad in a stone crock stood by the teacher’s desk, with a cracked harness bell hung over it where a boiler would have a reed. The bell had the right note by luck. On the coldest nights of the year the evening class sat in its shirtsleeves.",
+    "Fourteen years ago, during the war between Vey and the League, an officer from Vey was billeted there. Major Clement Voyle was polite, and he felt the cold. The teacher, Ada Holm, moved his chair nearer to the crock. When he asked how it worked she told him, and he wrote it down. In the spring he left with the crock, the bell and the notebook.",
+    "She had also told him that the fish must be raised from its spring slowly, over several days, or it bursts. He didn’t write that down. The first six that were sent to Vey arrived as soup.",
+    "Once Vey had learned to carry them, its boilers drew on the beds under the League’s towns until the wells froze. A schoolroom had taken so little that nobody in Ladder had ever noticed the ground grow cold. The school was shut in the end, because it couldn’t be heated.",
+    "Voyle has a pension, and a street named after him in Kettle Mile. Ada Holm is sixty-one. She came down to Vey with the other refugees, and is a boiler keeper in Voyle Street at 15 coppers a watch, minding a fish. On her first day the foreman explained to her how it worked. She let him finish."
+   ],
+   "pic": {
+    "new": "A small hill schoolroom on a winter night, white frost thick on the black windows. Children in shirtsleeves sit close round a big open stone crock on the floor in which one pale eyeless fish hangs, with a cracked round harness bell on a string above it. A plain young-looking teacher of forty-seven holds a chair out for a stiff officer in a greatcoat. The warm wall is one strong madder red. The corners black.",
+    "aspect": "4:5",
+    "id": "p10_warm_schoolroom"
+   },
+   "caption": "Ladder, fourteen years ago. She is offering him the warm chair."
+  },
+  {
+   "title": "How a Machine Remembers",
+   "kind": "big",
+   "text": [
+    "Clockwork remembers in two ways. One is by holes in paper, which can be cut out. The other is by wear, which can’t.",
+    "Errands in Vey are run by Dryhands, wind-up servants with blank china heads. Inside each is a paper roll that passes under a row of brass fingers. When the machine turns left or climbs a step, the finger for it is lifted and punches a hole. Run the roll through again and the holes lift the fingers, and the machine does it all again. That is how it learns a round. Every night a winder, called a Turnkey, cuts out whatever it was not supposed to keep, usually somewhere the government has sent it.",
+    "Miriam Sole, a clockmaker in Glass Hill, showed eight years ago why the cutting doesn’t always work. In her window she had a tin drummer that had played one march for twenty years. She took out its roll, wound it up and stood it on the counter, and it played the march. A finger that has been lifted thousands of times wears loose in its slot, and so do the levers behind it. After that a shake is enough to move it, and its movement shakes the next. The drummer had the tune in its joints.",
+    "The Winding Office, which employs the Turnkeys, sent a man to listen, and bought the drummer. Since then, when a Dryhand has a habit that paper won’t cure, the worn fingers are filed down. The habit goes, and so does everything else that those fingers did. These are the Dryhands you see walking into doors.",
+    "One case is unexplained. Dryhand number 318 was once handed a baby to hold, for a few minutes, during the war. That is far too short to wear anything. Yet for fifteen years the hole for it came back in its roll every morning, however often it was cut out. Sole examined the machine, found no wear, and has no theory."
+   ],
+   "pic": {
+    "new": "A small battered tin toy drummer, one arm raised, stands alone and very large on a shop counter, seen from its own height, a hatch open in its back and quite empty inside. Beside it lies the long strip of punched paper that has been taken out of it. A clockmaker’s face, a woman of fifty, listens in the dark behind. The drummer’s coat is one strong scarlet. The rest black.",
+    "aspect": "4:5",
+    "id": "p10_a_machine"
+   },
+   "caption": "The paper is on the counter. It is still playing."
+  },
+  {
+   "title": "The Sky This Year",
+   "kind": "table",
+   "text": [
+    "The Vey Almanac lists what the sky will do and what the street will do about it. The dry year runs from the first of September to the last of August. The sums are taken from the orrery, the great brass model of the planets behind the clock. The almanac’s reckoner, Constance Feather, is allowed to print one correction a year, and used hers in October, on a tide. She has since found that the sunset for the second of May is four minutes out. It will have to stand."
+   ],
+   "table": [
+    [
+     "When",
+     "In the sky",
+     "In the street"
+    ],
+    [
+     "20 September",
+     "New moon, in line with the sun. The first of the year’s two highest tides",
+     "The harbour stair is shut. Net Wharf carries its beds upstairs"
+    ],
+    [
+     "Second week of November",
+     "The red planet, bright enough to show through the smoke",
+     "Landlords raise the rents. They always have"
+    ],
+    [
+     "14 December",
+     "Shooting stars, above the smoke",
+     "Riggers on the high pipes see them, and come down late"
+    ],
+    [
+     "Mid-March, today",
+     "The moon covers the sun, to the minute. The second highest tide",
+     "The stair is shut from noon. Dark glass sells at two pieces a copper"
+    ],
+    [
+     "May",
+     "The evening star at its brightest, low over the salt",
+     "Tram drivers stop for it, thinking it is a signal lamp"
+    ],
+    [
+     "12 June",
+     "New moon. The steam works stop for one night of repairs, and the smoke clears",
+     "People under twenty see stars, and complain to the Water Office"
+    ],
+    [
+     "21 June",
+     "The sun at its highest",
+     "It reaches the floor of the canal streets for eleven minutes. Washing is hung in turns"
+    ]
+   ],
+   "pic": {
+    "new": "A narrow black street of tall houses seen from low down, and overhead, for once, no smoke: a wide band of deep night sky, one strong indigo, thick with hard white stars and one small red planet. On every step and sill young people in nightclothes stand staring up, alarmed, one girl holding a saucepan lid over her head. An old man beside her sits smiling with his hat off.",
+    "aspect": "16:9",
+    "id": "p10_sky_this"
+   },
+   "caption": "The one clear night in June. Complaints may be made by post."
+  }
+ ]
+}

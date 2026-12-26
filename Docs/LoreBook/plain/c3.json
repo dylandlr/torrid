@@ -1,0 +1,721 @@
+{
+ "n": 3,
+ "title": "The Deep Sea",
+ "intro": "The sea at Vey is dying, and the bottom of it has come up to the harbour steps. At Ten Rings you can stand in hot sun beside a strip of black water no deeper than your ankle and see animals that belong four kilometres down. The water will crush a boot. The animals are blind, and few of them have any interest in people. People catch them, eat them, heat the city with them and are killed by them. This chapter says how the water works, who works in it, and what lives there.",
+ "entries": [
+  {
+   "title": "How the Deep Came Up",
+   "kind": "big",
+   "text": [
+    "The sea at Vey has been going down for longer than anyone has kept records. Ships once tied up to the highest iron ring at Ten Rings, the old harbour stair. Five floors of flats now stand below it.",
+    "What is left of the harbour is a few channels in a plain of salt, and the channels hold two waters. The green water is ordinary sea. It comes and goes twice a day and floods the ground floors of Net Wharf, the fishing district. The black water lies under it. It is brine from the bottom of the ocean, four kilometres down, nearly freezing, and so heavy with salt that it creeps along the ground beneath the tide. As the sea above it shrank, the bottom layer reached the shore. It first showed on the lowest step of Ten Rings thirty-one years ago. At low tide the green water leaves and the black stays, in a strip about as deep as a man’s ankle.",
+    "The black water kept its pressure. A hollow copper ball let into it on a string comes out flat. No engineer has explained this. The only account comes from the Sages, twelve nearly blind people whom the government keeps under lock because the things they report keep turning out to be true. They say that a second world lies against ours, that its sea is far deeper, and that at Ten Rings the whole depth of it rests on the bottom step. Nobody has been able to test it.",
+    "The animals of the deep came up inside the black water and live in it, a few steps from people’s front doors. Sixteen of them follow. The harbour water itself gives no heat. The brine that drives the government’s engines comes from separate beds sealed under the city."
+   ],
+   "pic": {
+    "reuse": "c5_beforetea"
+   },
+   "caption": "Net Wharf at high water. The green tide hides the black one under it."
+  },
+  {
+   "title": "What Black Water Does to You",
+   "kind": "big",
+   "text": [
+    "Black water crushes whatever has air in it at once, and squeezes everything else slowly. Both can kill you.",
+    "A boot is worse than no boot. Leather holds air around the toes and inside the sole. The water closes the boot on the foot in an instant, breaks the small bones, and leaves something that has to be cut off with shears. People who work in it go barefoot, coated in tar, for a count of ninety.",
+    "During that count the water squeezes the blood out of the foot and up the leg. The face goes red. Past three minutes the toes do not recover. The worst moment is the end. When you step out, the blood drops back into the empty foot, the head goes light, and you faint. If you faint forwards, your chest goes in. A chest is mostly air, and that is over in about a second. For this reason nobody works alone. Your partner stands on dry stone holding the back of your belt, and you step out backwards.",
+    "Kneeling is forbidden by custom and by the Harbour Office. There is a little gas in every knee. To reach something, you lie on a plank laid across the strip. This winter Albert Hobday, wearing the government’s armoured rescue suit, knelt at Ten Rings to save a boy. The boy lived. The water came in at the ankle hinges, and Hobday is dead in the suit. The depot has not told his daughter."
+   ],
+   "facts": [
+    [
+     "Bare foot, tarred",
+     "a count of ninety"
+    ],
+    [
+     "Boot",
+     "closes at once"
+    ],
+    [
+     "Kneeling",
+     "never"
+    ],
+    [
+     "Falling forwards",
+     "about a second"
+    ],
+    [
+     "The rule",
+     "one in, one on the belt"
+    ]
+   ],
+   "pic": {
+    "new": "Close on one bare foot, black with tar to above the ankle, standing on a stone step in a shallow strip of flat black water; beside it a hollow copper ball crushed flat on a string. Hard white noon light from the left, the copper the one strong orange, everything beyond the step lost in black.",
+    "aspect": "4:5",
+    "id": "p3_what_black"
+   },
+   "caption": "The foot is safe for a count of ninety. The ball was hollow."
+  },
+  {
+   "title": "The Plank Hands",
+   "kind": "small",
+   "text": [
+    "The people who work the black water are called plank hands. About six hundred hold a Harbour Office licence. They cut mussels, lift crabs, set eel lines and fetch live animals for the government. They earn 11 coppers a tide, two more than a docker gets for a day.",
+    "Last year 143 of them died. Sixty-one fainted on stepping out. Thirty-eight knelt. Twelve were killed by animals. The other thirty-two died of thirst, because a licence brings a wage and no extra water, and tar stops the skin from sweating."
+   ],
+   "pic": {
+    "new": "Three plank hands at work on a narrow black strip of water between a harbour wall and white salt: one lies full length on a plank reaching down, two stand barefoot, tarred black to the knee, each held at the back of the belt by a partner on the dry step. Wide view, small figures. Hard noon; the salt flat behind is one strong burning ochre. The wall and water are black.",
+    "aspect": "3:2",
+    "id": "p3_plank_hands"
+   },
+   "caption": "One in the water, one on the belt."
+  },
+  {
+   "title": "Stair Eel",
+   "kind": "big",
+   "text": [
+    "The stair eel lives in the black water at the foot of any wall or stair. It is dark, with a pale wedge of a head and no eyes. Under its chin runs a double row of pink cups. It fastens these to the stone one after another and walks itself upward, leaving pink marks.",
+    "In the deep it climbs cliffs, looking for shrimp. In Vey it climbs houses. Its skin must stay wet, so it follows damp, and at night in a city without water the dampest thing in a house is the breath of someone asleep. The eel goes up the stairs, along the bedrail, and settles its cups around the open mouth.",
+    "It does not bite. It draws the wet from the mouth and throat for about an hour, until it has enough to get home on. Young people wake with a ring of pink circles on the face and a thirst that lasts two days. The old and the feverish are often found in the morning with the eel gone. Their certificates say thirst, which is accurate.",
+    "Houses near the harbour leave a saucer of salt water on the third stair. The eel stops at the first wet thing it meets.",
+    "Pump makers buy the eels alive for their slime, which stays wet for weeks in dry heat."
+   ],
+   "facts": [
+    [
+     "Length",
+     "three metres"
+    ],
+    [
+     "Climbs",
+     "four floors in a night"
+    ],
+    [
+     "Eats",
+     "shrimp"
+    ],
+    [
+     "Price",
+     "9 silver, alive"
+    ],
+    [
+     "Defence",
+     "a saucer of brine, third stair"
+    ]
+   ],
+   "pic": {
+    "new": "A long dark eel, three metres, seen from behind as it climbs a bare wooden house stair at night, its pale wedge-shaped eyeless head already at the top step beside a bedroom door that stands ajar. It leaves a trail of round rose-pink marks on the treads, the only strong colour; one low lamp behind the door, the rest black.",
+    "aspect": "4:5",
+    "id": "p3_stair_eel"
+   },
+   "caption": "It follows the dampest thing in the house."
+  },
+  {
+   "title": "Choir Shad",
+   "kind": "big",
+   "text": [
+    "The choir shad is the most valuable animal in Vey. A blind fish as long as a man’s arm, it heats the government’s steam, and steam works the pumps and boils the sea for drinking water. It is pale when young, brown and scarred when worked. In place of eyes it has a row of small dark holes, which feel pressure.",
+    "Under its jaw hang two clear pouches of grains. The small one shifts with the water. The large one beats. A shad learns its beat from the brine bed under the spring where it hatched, a buried pool in which a vanished tide left its heat. Set a live shad beside a boiler with a metal reed cut to the right note, and the boiler can draw heat out of that one bed.",
+    "There are 2,200 government boilers with three fish to each. A fish lasts thirty days, so the state uses up about 6,600 every month. The worn ones go to the fishmonger for 3 coppers, and lodging houses serve them with onions for 6.",
+    "One rule explains most of what people do with the fish, honest or not. In a tank by its reed, a shad keeps the beat of its bed. Taken away from the reed, it takes the beat of the nearest heart within about four minutes, and a fast heart wears it out early. A heart left beside it for long enough takes the fish’s beat, which is why boiler keepers’ hearts miss once when the fish is changed.",
+    "In some shad a few grains of the large pouch stick together in a square and glow, and the square looks like a tiny lit window with bars. It appears in fish whose bed has less than a year of heat left. Keepers are told that it is grit. One who reports it is paid 10 silver and moved to another boiler house the same day. Seven beds still give heat, and in January the window began to show in the fish from one of them."
+   ],
+   "facts": [
+    [
+     "Length",
+     "an arm"
+    ],
+    [
+     "Lasts",
+     "ninety watches, thirty days"
+    ],
+    [
+     "Price alive",
+     "90 silver"
+    ],
+    [
+     "Price worn out",
+     "3 coppers to the fishmonger, 6 on a plate"
+    ],
+    [
+     "Penalty for owning one",
+     "loss of your water ration"
+    ]
+   ],
+   "pic": {
+    "reuse": "c2_shad_plate"
+   },
+   "caption": "A worked shad. The lit window means that its bed is nearly spent."
+  },
+  {
+   "title": "Understudy",
+   "kind": "small",
+   "text": [
+    "The understudy is a white louse the size of a lentil. It lives inside the choir shad’s large pouch, where it eats the grains. If the pouch stopped beating the fish would die, so the louse takes over the beating, flexing its body in time. A shad can swim about for a week with nothing in its pouch but the louse.",
+    "A dead shad with a live louse in it still beats. Dealers in the Undertow, the city’s black market, sell these as living fish for the full 90 silver. To check, put your wrist to the glass and wait four minutes. A living shad, away from its reed, will come round to the beat of your heart. The louse keeps the only beat it knows."
+   ],
+   "facts": [
+    [
+     "Size",
+     "a lentil"
+    ],
+    [
+     "Lives",
+     "in one pouch, all its life"
+    ],
+    [
+     "Costs",
+     "a buyer 90 silver"
+    ]
+   ],
+   "pic": {
+    "new": "An enormous close view of one small white louse with folded legs, curled inside a clear round pouch like a lamp glass, the pouch wall ribbed with veins. It fills the board. The strong colour is deep flesh pink all round the pouch; beyond it, black fish skin with a row of small dark holes.",
+    "aspect": "4:5",
+    "id": "p3_understudy"
+   },
+   "caption": "The louse keeps time for a dead fish."
+  },
+  {
+   "title": "Widow Lantern",
+   "kind": "small",
+   "text": [
+    "This is a round, eyeless fish no longer than a finger, with a rose-coloured light on a stalk and a clear second throat. A ring of gristle in the throat stores one blow of pressure and gives it back once. The fish uses it to startle shrimp out of the mud. Each can do it one time. Then the ring scars.",
+    "Every kitchen at Ten Rings used to have one in a jar. Before a man went out on the black water he knocked on the glass. If he was lost, his wife had the knock. She could hear it once, whenever she liked. Many kept it for years.",
+    "The government buys them now, at 2 silver, and grows more. Rows of them hang in jars under the city wall, wired to the water mains. One pulse sent to the first row is repeated by all of them and can shut every tap in a district at the same moment. President Rinn’s engineers say it is for burst pipes."
+   ],
+   "facts": [
+    [
+     "Length",
+     "a finger"
+    ],
+    [
+     "Repeats",
+     "one stroke, once"
+    ],
+    [
+     "Price",
+     "2 silver"
+    ]
+   ],
+   "pic": {
+    "reuse": "c5_betstair"
+   },
+   "caption": "Bet Sculley’s stair, Ten Rings: a lantern in the jar, a bell ray below."
+  },
+  {
+   "title": "Bell Ray",
+   "kind": "small",
+   "text": [
+    "Bell rays are flat grey fish as big as a roof slate that mate for life and seldom meet. Each knocks its belly on wet stone, and the other answers through it, so that the two keep one beat, sometimes a street apart. When a body leans on the stone between them, the beat slows. Dry sand in a crack stops it.",
+    "The Railway Weigh House, where the president keeps the twelve Sages, bought up the trade. A ray is fixed behind each Sage’s bed. The mate lies on the guard’s table and tells him who is up and walking."
+   ],
+   "facts": [
+    [
+     "Width",
+     "a roof slate"
+    ],
+    [
+     "Range",
+     "one street of wet stone"
+    ],
+    [
+     "Price",
+     "30 silver the pair, not sold singly"
+    ]
+   ],
+   "pic": {
+    "new": "A cutaway of a thick stone wall in the middle of the board. On the left of it one flat grey ray, broad as a roof slate, is pressed belly to the wet stone; on the right its mate is pressed at exactly the same height. Beyond the left one, the shoulder of a man asleep in a narrow bed; beyond the right one, a guard's hand resting flat on a table. The stone is one strong wet teal. The rest black.",
+    "aspect": "16:9",
+    "id": "p3_bell_ray"
+   },
+   "caption": "A pair, and what lies between them."
+  },
+  {
+   "title": "Lace Mussel",
+   "kind": "small",
+   "text": [
+    "The lace mussel grows a white fan as fine as wedding lace and strains its food through it. Everything it cannot use, such as copper, lead and dye, it stores in the rim, which turns bright blue. The clean middle is sold as filter cloth. The blue rim kills feeling in any skin that touches it. Cutters at Saffron Market have blue hands full of cuts they have not noticed.",
+    "The rim has its own customers. Workers in the steam galleries, where the cold takes fingers, are paid 4 silver for each joint lost. Some go in to claim for a joint they still have. They hold a mussel for an hour first, at 2 coppers.",
+    "One fan takes about half the bluestone, the government’s rain-killing salt, out of one cup of tap water, and then it is full. Half is no help to a fever patient."
+   ],
+   "facts": [
+    [
+     "Fan",
+     "a hand across"
+    ],
+    [
+     "Clean cloth",
+     "1 silver a yard"
+    ],
+    [
+     "An hour’s hold",
+     "2 coppers"
+    ],
+    [
+     "Numbness lasts",
+     "three to five days"
+    ]
+   ],
+   "pic": {
+    "reuse": "c5_retired"
+   },
+   "caption": "Supper in Kettle Mile. Snip the blue off before cooking."
+  },
+  {
+   "title": "Parasol Crab",
+   "kind": "small",
+   "text": [
+    "The parasol crab is white, blind and as wide as a saucer. It moves from pool to pool across hot stone at midday, holding half a shell over itself with its back legs. In the shade underneath, twenty young ride in a spoonful of black water. Children lay slates against the harbour wall to make them a road.",
+    "The spoonful is still black water. Anyone who picks a crab up from below loses a fingernail. Boiled, they cost 1 copper at Saffron Market."
+   ],
+   "facts": [
+    [
+     "Width",
+     "a saucer"
+    ],
+    [
+     "Carries",
+     "twenty young"
+    ],
+    [
+     "Price",
+     "1 copper, boiled"
+    ]
+   ],
+   "pic": {
+    "new": "Low view across baking stone at midday: a white eyeless crab the width of a saucer walks towards us holding half a shell over its back like a parasol, and in the small shade under it a cluster of twenty tiny crabs rides in a spoonful of black water. Far behind, small, two children lay roof slates along a harbour wall. The hot stone is one strong vermilion. The sky black.",
+    "aspect": "3:2",
+    "id": "p3_parasol_crab"
+   },
+   "caption": "Twenty young, one spoonful, forty paces to go."
+  },
+  {
+   "title": "The Bailiff",
+   "kind": "big",
+   "text": [
+    "Last October a plank hand called Lena Frith leaned too far for a mussel at Ten Rings and put one knee down in the black water. Her partner, Walt Sugden, was on the step behind, holding her belt. This is what the next twenty seconds were for.",
+    "In the first second the knee broke, with a crack that Sugden felt through the stone. He did not pull. In the deep sea a crack like that means something hollow has sunk and burst, and it is usually food. An animal called the bailiff comes to it. It is a flat, jointed creature like a woodlouse, two metres long and as heavy as a man, with fourteen legs, pale sliding plates and no eyes. It feels its way to the broken part, takes that off at the nearest joint, and leaves with it. It can stay out of the water for six minutes, so dragging someone up the steps only moves the place where it happens.",
+    "By the third second Sugden had thrown a hollow copper ball as far up the channel as he could. By the sixth it had sunk and been crushed, with a louder crack than the knee. At the ninth the bailiff came along the bottom step. Frith felt its legs go over her good foot, which it left alone, as it leaves every unhurt person. At the thirteenth it stopped. At the fifteenth it turned and went up the channel after the ball. Sugden counted to twenty and pulled her out backwards. She has a stiff leg and sells tar.",
+    "Every plank hand carries one ball for this. Throwing it is called paying the bailiff.",
+    "There were few bailiffs at the stair until the government sent surveyors to map the black water with copper balls of the same kind. They crushed forty a day for eleven years, and the animals learned where the noise was. The government also buys the plates, which do not bend in black water. The boots of its rescue suit are lined with them."
+   ],
+   "facts": [
+    [
+     "Length",
+     "two metres"
+    ],
+    [
+     "Arrives",
+     "in under a minute, often much less"
+    ],
+    [
+     "Out of water",
+     "six minutes"
+    ],
+    [
+     "Plates",
+     "40 silver the boot-pair"
+    ],
+    [
+     "Defence",
+     "one copper ball, thrown; count twenty"
+    ]
+   ],
+   "pic": {
+    "new": "A flat pale jointed sea creature like a giant woodlouse, two metres long, fourteen legs, no eyes, hauls itself out of black water up three stone harbour steps toward a single crushed leather boot lying on the top step. Cold low light from the right, the boot the one strong oxblood red, the channel behind solid black.",
+    "aspect": "3:2",
+    "id": "p3_bailiff"
+   },
+   "caption": "It comes to anything hollow that breaks. A boot will do."
+  },
+  {
+   "title": "The Front Room",
+   "kind": "big",
+   "text": [
+    "Last year the Harbour Office counted thirty-four people drowned at lit windows under the water in Net Wharf. Eight of them had brought a door key.",
+    "The windows show in flooded cellars and dead canal locks. There are four, in two rows, square, the yellow of an oil lamp behind a blind. They belong to a fish. The front room is about seven metres long and lies buried in silt with only its back showing. The flesh of the back glows, and crossed bars of gristle under the skin divide it into panes. Its mouth is as wide as a door and lies just below the lower pair, shut, with mud on it. Small fish come to the light and settle on the mouth.",
+    "People come because Net Wharf has lost whole streets to the tide. Someone who looks down through still water at a lit window, where they once had a window, will quite often put a foot out to get nearer. The mouth closes on the leg to the hip and does not open again until the tide has come in.",
+    "There is a sure test, which is to wait. In a real house, sooner or later, somebody walks past the lamp.",
+    "A pane cut out of a dead one glows for about three months. Landlords in the cellar streets buy them at 6 silver and set them in the wall behind a scrap of curtain. A room with a window rents for 2 coppers a week more, and tenants who know what it is still pay."
+   ],
+   "facts": [
+    [
+     "Length",
+     "seven metres"
+    ],
+    [
+     "Windows",
+     "four"
+    ],
+    [
+     "Found",
+     "Net Wharf cellars, dead locks"
+    ],
+    [
+     "Price",
+     "6 silver a pane"
+    ],
+    [
+     "Lasts",
+     "three months"
+    ]
+   ],
+   "pic": {
+    "new": "Looking down through a cellar doorway into flat black water. Under the surface glow four square lamp-yellow windows, two above two, the only colour, set in the back of a huge half-buried fish whose wide shut mouth is a faint curved line in the silt just below them. On the last dry step, one empty pair of worn shoes. All else black.",
+    "aspect": "4:5",
+    "id": "p3_front_room"
+   },
+   "caption": "Four windows. Nobody ever walks past the lamp."
+  },
+  {
+   "title": "Queue Fish",
+   "kind": "big",
+   "text": [
+    "The Mottrams, two parents, a grandmother and two boys, lived on the fourth floor in Hawser Street, Net Wharf. They had an iron tank in the kitchen and had saved into it for eleven weeks, a cup each a day. One night in November the grandmother woke at a noise like somebody sipping soup.",
+    "A line of small colourless fish was coming in under the door. Each was as long as a hand and had its teeth in the tail of the one in front. The line crossed the floor, went up the wall and hung over the rim of the tank. Queue fish spawn in still water, and in Vey that means a tank. The last fish stays in the sea, drinking, and each gulp of black water passes through every body in turn, so that the first arrives as wet as the last. When it drops into the tank the others go on pumping.",
+    "The father pulled at the front fish and it came apart in his hand. The next one took its place. The only way to stop a line is to lift the last fish out of the sea, so the boys took the lamp and followed it: down four flights, out through the coal hole, across the yard and over the harbour wall. It was thirty metres long, about 250 fish. The last one was in a wire basket, weighted with half a kerbstone. When they lifted it the whole line was dead in a minute. Upstairs the tank was already brine. The Water Office does not refund it.",
+    "The basket and the kerbstone belonged to the Kerbers, Red Anselm’s gang, who will lay a line into any tank for 5 silver. Their customers are water sellers with a rival and landlords with a tenant to move. The Mottrams’ landlord had asked twice for the room. They were gone before the new year."
+   ],
+   "facts": [
+    [
+     "Each fish",
+     "a hand long"
+    ],
+    [
+     "A line",
+     "about 250, thirty metres"
+    ],
+    [
+     "Spoils",
+     "a house tank in one night"
+    ],
+    [
+     "Hire",
+     "5 silver"
+    ],
+    [
+     "Defence",
+     "lift the last one out"
+    ]
+   ],
+   "pic": {
+    "new": "A dark kitchen at night. An unbroken line of small pale fish, each biting the tail of the one in front, comes in under the door, crosses the floor, climbs the wall and bends over the rim of an open iron water tank, the first fish just dipping its head in. One lamp on the floor; the tank water a single strong green, the rest black.",
+    "aspect": "4:5",
+    "id": "p3_queue_fish"
+   },
+   "caption": "The last fish is still in the harbour, drinking."
+  },
+  {
+   "title": "The Darner",
+   "kind": "big",
+   "text": [
+    "The darner is a worm as long as a thumb and as thin as string. In the deep it lives on larger animals. It moves into a wound, eats what leaks, and spins silk across the gap until nothing leaks any more. Then it looks for another hole.",
+    "Harbour surgeons have used darners for twenty years. A stitch needs boiled water. A darner does not. It is laid in a cut and closes it overnight with a flat grey seam, stronger than the skin around it. Dr. Mara, who runs a fever ward at the Charity Hospital, buys forty a month.",
+    "The worm must be taken out on the second evening, with a drop of vinegar. If it is forgotten, it finishes the wound and moves on, and it cannot tell one opening from another. It does the tear ducts first, then the ears, then the nose. It numbs as it goes.",
+    "A night watchman at Freight Cut called Harry Coombe cut his shin, had it darned, and got drunk on the second evening. He woke on the fourth morning deaf and unable to open his eyes, breathing through his mouth. The surgeon thinks the worm left the mouth because he snores. He was unpicked with a needle.",
+    "Since then every darner is sold with a loop of red cotton for the patient’s finger. The sellers in the Undertow leave off the cotton and the advice."
+   ],
+   "facts": [
+    [
+     "Length",
+     "a thumb"
+    ],
+    [
+     "Closes",
+     "a hand-long cut overnight"
+    ],
+    [
+     "Remove by",
+     "the second evening, with vinegar"
+    ],
+    [
+     "Price",
+     "4 coppers, red cotton included"
+    ]
+   ],
+   "pic": {
+    "new": "Close view of a tired docker’s bare forearm lying on a table, a long cut on it half closed by a neat flat grey seam, a thin pale worm at the seam’s end still trailing a bright silk thread. A loop of strong red cotton is tied round the man’s first finger. Hard lamp light from above, everything past the table edge black.",
+    "aspect": "3:2",
+    "id": "p3_darner"
+   },
+   "caption": "Second evening, vinegar. The red cotton is so he remembers."
+  },
+  {
+   "title": "The Plenty",
+   "kind": "big",
+   "text": [
+    "After a high tide small clear bags lie on the salt beside the channels, each the size of a loaf. They are living jellies. To float in heavy brine, the animal fills itself with water that has almost no salt in it. A plenty holds about four cups, and people drink them.",
+    "The jelly has to be stopped from taking in too much, so its body makes a substance that says it has had enough. This works on people. After a mouthful, thirst goes away for three days. The body goes on needing water.",
+    "The trade follows from that. A ration is six cups a day for 1 copper, and a cup sells on the black market for 1 copper. A dose of plenty costs 2 coppers. Someone who takes it can drink one cup, sell five, and feel perfectly well. Parents do it, and people behind with the rent. They become calm and rather cheerful, and their hands are cold. At about the twelfth day the kidneys fail.",
+    "Nurses at the Charity Hospital have a test for it. They offer the patient a drink. Anyone brought in from a queue in that heat who says no, thank you, is dying, and is put in the end bed.",
+    "The Institute of Dry Medicine, the government’s research house at the Salt Apron, gave plenty to 200 factory hands last summer for four days each. Output held and nobody asked for water. The report asks how many could be collected in a year."
+   ],
+   "facts": [
+    [
+     "Size",
+     "a loaf"
+    ],
+    [
+     "Holds",
+     "four cups, nearly fresh"
+    ],
+    [
+     "Stops thirst",
+     "three days"
+    ],
+    [
+     "Price",
+     "2 coppers a dose"
+    ],
+    [
+     "Fatal",
+     "about the twelfth day of use"
+    ]
+   ],
+   "pic": {
+    "new": "A single clear jelly the size of a loaf lies on cracked white salt at the edge of black water, plump and shining like a bag of clean drinking water. A thin worn woman of about forty kneels on the dry salt with a tin cup held to it. Low sun from the right makes the jelly one strong pale green; the sky and channel black.",
+    "aspect": "3:2",
+    "id": "p3_plenty"
+   },
+   "caption": "Four cups to a plenty. She will not be thirsty again until Friday."
+  },
+  {
+   "title": "Mason Shrimp",
+   "kind": "big",
+   "text": [
+    "The mason shrimp is as long as a finger joint. It breeds in cold brine and has to keep the sun off, so it builds. It pats wet salt into loaf-sized blocks, glues them with spit, and roofs its pool over. The blocks are harder than kiln brick.",
+    "At the Salt Apron the sea stills boil the harbour for the city’s drinking water and pour the leftover brine back out. Millions of shrimps moved into the outfall, and the government paid men to break down their walls. Then a builder named Aldo Fairlie took the rubble away for nothing and built the Apron Rows: 900 houses, 7,000 rooms, about 14,000 tenants at 10 coppers a room each week. The Rows are cool in summer and never catch fire. Tenants are forbidden to wash the floors, which has not been a hardship.",
+    "The bricks are salt. They have stood for fifteen years because it has not rained for seventeen. Fairlie worked this out before he laid the first one. President Rinn’s engineers worked it out last year, while planning how rain might be brought back ward by ward. On their list the Apron Rows come last. There is no note about the tenants."
+   ],
+   "facts": [
+    [
+     "Length",
+     "a finger joint"
+    ],
+    [
+     "Builds",
+     "one brick a day for each hundred"
+    ],
+    [
+     "Bricks",
+     "5 coppers a hundred"
+    ],
+    [
+     "Fails in",
+     "rain"
+    ]
+   ],
+   "pic": {
+    "new": "Rows of low terraced houses built of rough glittering white salt blocks stretch away under a black sky. In front, cut away, a shallow black pool with a half finished white dome over it, and dozens of small pale shrimps patting a loaf-sized block into its wall. A woman in an apron stands at the nearest door holding a dry mop. One strong rose pink evening light on the salt walls.",
+    "aspect": "3:2",
+    "id": "p3_mason_shrimp"
+   },
+   "caption": "Nine hundred houses. None of them has been rained on."
+  },
+  {
+   "title": "The Tellers",
+   "kind": "big",
+   "text": [
+    "Most of the animals here wait for something to come to them. Tellers hunt. They are eyeless fish as long as a forearm, flat underneath, with a hard beak, and they walk the bottom on two stiff fins in packs of about a dozen. They find people by the tar.",
+    "Tar leaves a taste in the water that runs a long way down the channel. In thirty-one years the packs have learned what it means: a person who will stand in one place for a count of ninety. They have also learned when to come. In the first minute a foot can still feel, and it kicks. After that it is numb. So the pack closes in quietly, stops an arm’s length off, and waits for sixty. Two of them then cut the cord behind each heel. The person falls, and a fall into black water breaks the chest. The pack feeds for the few seconds before the bailiff comes to the noise.",
+    "They know when it is sixty because they are told. The partner on the step calls the count and stamps it, so that the one in the water can feel it, and so can everything else that is touching the stone.",
+    "Crews tried going in without tar, and the cold took their skin off. They tried mutton fat, which worked for nearly three weeks, until the packs learned mutton. What works now is to count aloud in the wrong order. The Harbour Office chalks up a new order every morning, and the partner keeps the true count on a knotted string. In January two partners lost their place on the string and left their people in for four minutes. The packs never came, and both people lost their feet.",
+    "Tellers killed eight of the twelve plank hands who died by animals last year. All eight had a partner who was still counting in the right order."
+   ],
+   "facts": [
+    [
+     "Length",
+     "a forearm"
+    ],
+    [
+     "Pack",
+     "about a dozen"
+    ],
+    [
+     "Follows",
+     "the taste of tar"
+    ],
+    [
+     "Bounty",
+     "1 silver a beak, from the Harbour Office"
+    ],
+    [
+     "Defence",
+     "count out of order"
+    ]
+   ],
+   "pic": {
+    "new": "Underwater view low along a black channel floor: a pack of a dozen blunt eyeless fish as long as a forearm, hard beaks, each standing up on two stiff front fins like legs, wait in a half ring, all turned to one pair of bare tarred human legs standing on the step at the right. The water is one strong bottle green; the fish are cut out of the black by it. Quiet, no attack.",
+    "aspect": "16:9",
+    "id": "p3_tellers"
+   },
+   "caption": "Fifty-one. Fifty-two. They wait for sixty."
+  },
+  {
+   "title": "White Stockings",
+   "kind": "big",
+   "text": [
+    "The stocking worm is a hair-thin worm that lives in a white limestone tube. Its young drift in the black water until they touch something that is keeping still, and then they settle and start to build. Thousands settle together. Within twenty minutes a post has a white bloom on it. In an hour it is fixed to the ground, and in a day the crust is as thick as a thumb.",
+    "The Pale Kin are the city’s largest cult, perhaps 9,000 people who believe the sea is coming to fetch them. They stand barefoot in the black water at Ten Rings for as long as they can bear it, and they stand very still. After a few minutes the legs have no feeling, so the worms are not noticed until the person tries to leave. Some do not try. Eleven of the Kin are still out there, a stone’s throw from the last step, upright, white and solid to the chest. Pilots steer by them. The cult calls them the Received.",
+    "The crust also carries the pressure, so a leg inside it is not squeezed. A few plank hands have let the worms build them a pair of stockings and had them chiselled off the stone to wear again. They crack within the month, without warning. Sister Isolde Marrow, who leads the Kin, has twice walked out of black water after a time that ought to have killed her, and thousands joined because of it. The second time she wore a pair, grown on plaster casts of her own legs, and tells the Kin that it is faith."
+   ],
+   "facts": [
+    [
+     "Settles in",
+     "twenty minutes"
+    ],
+    [
+     "Fixes you in",
+     "about an hour"
+    ],
+    [
+     "The Received",
+     "eleven"
+    ],
+    [
+     "Defence",
+     "never stand still"
+    ]
+   ],
+   "pic": {
+    "new": "Eleven upright human figures stand well apart in shallow black water at dusk, crusted in rough white stone from the feet to the chest like posts grown with coral, heads bowed, faces too dark to read. Cold side light from the left; one strong band of dull violet behind them, the rest black. Still and solemn.",
+    "aspect": "16:9",
+    "id": "p3_white_stockings"
+   },
+   "caption": "The Received, off Ten Rings. Pilots steer by them."
+  },
+  {
+   "title": "The Harbourmaster",
+   "kind": "big",
+   "text": [
+    "The largest living thing in the channels is about sixty metres long and lies on the bottom of the main channel off Ten Rings. It was there first, and the harbour was built around it.",
+    "It is a kind of worm, as thick as a tram, blind, slate grey, and grown all over with mussels. At the landward end is a round, toothless mouth two metres across. It swallows mud, digests whatever has died in it, and passes clean sand out behind. As it feeds it keeps the channel open. Without it silt would close the port in a season, and with it the intakes of the sea stills.",
+    "The city’s charter puts the harbour under the command of whoever keeps the channel clear. For 112 years the post of Harbourmaster has been held by the animal. Its salary is spent on its food. The senior human officer, Philippa Dray, is its Deputy.",
+    "Little falls to the bottom of a dying sea, so the harbour feeds it: four tons of fish-market sweepings a week, and six bodies. This is why burial at sea off Ten Rings costs only 6 coppers. In return it leaves about 300 tons a week of the cleanest sand in the city. Poor people scour pans and rub down their dead with it. The sea stills filter through it, so every cup in Vey has been through sand that has been through the Harbourmaster.",
+    "For seventeen years it has been cheated. About one body a week, without papers, has gone to a sealed water tank under Bell Street instead, to take up room and make the tank look full. Hungry, it moves towards where the food comes from. It used to lie a kilometre out. Its mouth is now eighty metres from the bottom step.",
+    "Twice a month, at the highest tides, it rolls over. This takes eleven minutes, can bring its side right up against the stair, and throws black water up the stair to the seventh step. The highest tides come when sun and moon pull together. Today there is an eclipse, in March, when the pull is strongest of all. Deputy Dray has closed the stair from noon. The Pale Kin have asked for it to be kept open."
+   ],
+   "facts": [
+    [
+     "Length",
+     "about sixty metres"
+    ],
+    [
+     "Eats",
+     "mud, sweepings, six dead a week"
+    ],
+    [
+     "Leaves",
+     "300 tons of clean sand a week"
+    ],
+    [
+     "Rolls",
+     "twice a month, eleven minutes"
+    ],
+    [
+     "Due",
+     "today"
+    ]
+   ],
+   "pic": {
+    "new": "Seen from the air over a drained harbour of white salt: one long black channel, and just under its surface an enormous slate-grey worm-like body, blind, crusted with mussels, as long as ten trams, its round toothless mouth open toward a tiny stone stair where one lantern burns orange, the only strong colour. A rowing boat above it is the size of its mouth.",
+    "aspect": "3:2",
+    "id": "p3_harbourmaster"
+   },
+   "caption": "The Harbourmaster, on duty. The stair is eighty metres from its mouth."
+  },
+  {
+   "title": "What the Deep Is Worth",
+   "kind": "table",
+   "text": [
+    "Twelve coppers make 1 silver. A docker earns 9 coppers a day, and 1 copper buys a loaf. The last column counts the plank hands who died last year while working for each thing, 143 in all. Mussels and sand killed the most, because most people go in for those."
+   ],
+   "table": [
+    [
+     "Goods",
+     "Price",
+     "Who buys",
+     "Plank hands lost"
+    ],
+    [
+     "Choir shad, alive",
+     "90 silver",
+     "the government; the Undertow",
+     "none; it is netted at the springs over the beds"
+    ],
+    [
+     "Choir shad, worn out",
+     "3 coppers to the fishmonger, 6 on a plate",
+     "the fishmonger; lodging houses",
+     "none"
+    ],
+    [
+     "Bailiff plate, a boot-pair",
+     "40 silver",
+     "the tram rescue depot",
+     "5"
+    ],
+    [
+     "Bell rays, the pair",
+     "30 silver",
+     "jailers",
+     "12"
+    ],
+    [
+     "Stair eel, alive",
+     "9 silver",
+     "pump makers",
+     "14"
+    ],
+    [
+     "Front room, one pane",
+     "6 silver",
+     "cellar landlords",
+     "6"
+    ],
+    [
+     "Widow lantern",
+     "2 silver; 1 copper once used",
+     "the government; cats’ owners",
+     "21"
+    ],
+    [
+     "Lace mussel",
+     "1 silver a yard, clean; 2 coppers an hour, held",
+     "filter shops, brides; gallery hands",
+     "42"
+    ],
+    [
+     "Teller, the beak",
+     "1 silver",
+     "the Harbour Office",
+     "3"
+    ],
+    [
+     "Darner",
+     "4 coppers",
+     "surgeons",
+     "8"
+    ],
+    [
+     "Plenty, a dose",
+     "2 coppers",
+     "anyone in arrears",
+     "none; it washes ashore"
+    ],
+    [
+     "Parasol crab, boiled",
+     "1 copper",
+     "everybody",
+     "7"
+    ],
+    [
+     "Clean sand, a bucket",
+     "1 copper",
+     "everybody",
+     "25"
+    ]
+   ],
+   "pic": null,
+   "caption": ""
+  }
+ ]
+}

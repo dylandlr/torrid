@@ -1,0 +1,83 @@
+{
+ "endpoint": "google/nano-banana-3/edit",
+ "defaults": {
+  "resolution": "1K",
+  "output_format": "png",
+  "thinking_level": "medium",
+  "num_images": 1
+ },
+ "items": [
+  {
+   "id": "s7_crowd",
+   "aspect_ratio": "3:2",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_hot_iona.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_new_market.webp"
+   ],
+   "prompt": "The two attached pictures are ours. Learn only how they are made: in the first, one drag of a steel blade IS the brow and one drag IS the cheekbone; in the second, the loaded slabs ARE the cloth. Do not copy their people, places or colours. Make a new picture on a board of hot black tar over salt. Rule one: every form is a slab. Each head, hand, garment and object is three to eight blade drags that turn with the form; the edge of the drag is the edge of the thing; eyes, mouths and gaps are black tar left alone. Nothing is drawn finely first and textured after. If the paint were scraped away no person would be left. Small figures are two or three knife touches, all different in height, lean and spacing. Rule two: colour is the light and the thing itself, never a patch stuck on a finished drawing. No neat square tiles, no loose rectangles that describe nothing, no thin scratched hairs. Rule three: about half the picture is charcoal black, and that black is alive with low ridges and drag marks, never flat empty black. One clear perspective and one light source. Colours: dried vermilion, oxblood, a little saffron. Subject: a packed hall of working people looking up at something red above them, seen from the side and low. Faces of all ages, some ugly, some broken-nosed, some turned away or asleep, a child on shoulders. Every face is a few vermilion drags with black sockets, no handsome faces, no shared expression. They get cruder toward the back until each head is one drag. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s7_mechanic",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_hot_iona.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_new_market.webp"
+   ],
+   "prompt": "The two attached pictures are ours. Learn only how they are made: in the first, one drag of a steel blade IS the brow and one drag IS the cheekbone; in the second, the loaded slabs ARE the cloth. Do not copy their people, places or colours. Make a new picture on a board of hot black tar over salt. Rule one: every form is a slab. Each head, hand, garment and object is three to eight blade drags that turn with the form; the edge of the drag is the edge of the thing; eyes, mouths and gaps are black tar left alone. Nothing is drawn finely first and textured after. If the paint were scraped away no person would be left. Small figures are two or three knife touches, all different in height, lean and spacing. Rule two: colour is the light and the thing itself, never a patch stuck on a finished drawing. No neat square tiles, no loose rectangles that describe nothing, no thin scratched hairs. Rule three: about half the picture is charcoal black, and that black is alive with low ridges and drag marks, never flat empty black. One clear perspective and one light source. Colours: oxblood and rust, with one lamp yellow. Subject: a tall wind-up servant in a dead man's coat stands with its back to a tired woman who leans her whole weight on a big iron key set in a brass socket between its shoulders. Its bare porcelain head is three drags of bone white with a wide black crack cut through to the tar; its one round eye is a lit yellow slab. The eye lights only the near edge of her brow, cheek and forearms, and there the flesh itself is the same dirty yellow drag, falling at once into brown and black. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s7_dyer",
+   "aspect_ratio": "5:4",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_hot_iona.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_new_market.webp"
+   ],
+   "prompt": "The two attached pictures are ours. Learn only how they are made: in the first, one drag of a steel blade IS the brow and one drag IS the cheekbone; in the second, the loaded slabs ARE the cloth. Do not copy their people, places or colours. Make a new picture on a board of hot black tar over salt. Rule one: every form is a slab. Each head, hand, garment and object is three to eight blade drags that turn with the form; the edge of the drag is the edge of the thing; eyes, mouths and gaps are black tar left alone. Nothing is drawn finely first and textured after. If the paint were scraped away no person would be left. Small figures are two or three knife touches, all different in height, lean and spacing. Rule two: colour is the light and the thing itself, never a patch stuck on a finished drawing. No neat square tiles, no loose rectangles that describe nothing, no thin scratched hairs. Rule three: about half the picture is charcoal black, and that black is alive with low ridges and drag marks, never flat empty black. One clear perspective and one light source. Colours: deep violet, ochre, bone. Subject: close view of an old dyer's two hands sewing a name into a child's white cuff in red thread. Decades of dye have gone into the skin: violet is darkest in the nails, knuckle creases and fingertips and thins to ochre skin by the wrist, dry and ground in. Forearms run off the edge of the picture in rolled dark sleeves. Every finger is clear, five to a hand, each a few drags. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s7_bellows",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_hot_iona.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_new_market.webp"
+   ],
+   "prompt": "The two attached pictures are ours. Learn only how they are made: in the first, one drag of a steel blade IS the brow and one drag IS the cheekbone; in the second, the loaded slabs ARE the cloth. Do not copy their people, places or colours. Make a new picture on a board of hot black tar over salt. Rule one: every form is a slab. Each head, hand, garment and object is three to eight blade drags that turn with the form; the edge of the drag is the edge of the thing; eyes, mouths and gaps are black tar left alone. Nothing is drawn finely first and textured after. If the paint were scraped away no person would be left. Small figures are two or three knife touches, all different in height, lean and spacing. Rule two: colour is the light and the thing itself, never a patch stuck on a finished drawing. No neat square tiles, no loose rectangles that describe nothing, no thin scratched hairs. Rule three: about half the picture is charcoal black, and that black is alive with low ridges and drag marks, never flat empty black. One clear perspective and one light source. Colours: oxblood, dull brass, one shaft of saffron daylight. Subject: inside a tower, looking up at a huge leather lung hanging from chains: soft swollen folds of hide, sagging, creased and patched with stitched seams like the belly of an animal, half collapsed as it breathes out. No slats, no boards, no straight lines in it. A heavy brass pendulum hangs beside it on the same perspective. One small worker on a ladder presses an open palm to the hide. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s7_fish",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_hot_iona.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_new_market.webp"
+   ],
+   "prompt": "The two attached pictures are ours. Learn only how they are made: in the first, one drag of a steel blade IS the brow and one drag IS the cheekbone; in the second, the loaded slabs ARE the cloth. Do not copy their people, places or colours. Make a new picture on a board of hot black tar over salt. Rule one: every form is a slab. Each head, hand, garment and object is three to eight blade drags that turn with the form; the edge of the drag is the edge of the thing; eyes, mouths and gaps are black tar left alone. Nothing is drawn finely first and textured after. If the paint were scraped away no person would be left. Small figures are two or three knife touches, all different in height, lean and spacing. Rule two: colour is the light and the thing itself, never a patch stuck on a finished drawing. No neat square tiles, no loose rectangles that describe nothing, no thin scratched hairs. Rule three: about half the picture is charcoal black, and that black is alive with low ridges and drag marks, never flat empty black. One clear perspective and one light source. Colours: cold verdigris blue-green, a little rust. Subject: the front of a riveted iron tank fills the whole picture edge to edge, plates and seams made of scrapes. One thick round window, far larger than a person, glows. Deep in murky verdigris brine behind it hangs a pale fish as long as two people, part lost in the murk, its head smooth skin where eyes should be, two swollen clear sacs under the jaw, its body two long drags of bone white. A worker, small, in front, is black against the glow with one ear and both palms to the iron. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s7_carriers",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_hot_iona.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_new_market.webp"
+   ],
+   "prompt": "The two attached pictures are ours. Learn only how they are made: in the first, one drag of a steel blade IS the brow and one drag IS the cheekbone; in the second, the loaded slabs ARE the cloth. Do not copy their people, places or colours. Make a new picture on a board of hot black tar over salt. Rule one: every form is a slab. Each head, hand, garment and object is three to eight blade drags that turn with the form; the edge of the drag is the edge of the thing; eyes, mouths and gaps are black tar left alone. Nothing is drawn finely first and textured after. If the paint were scraped away no person would be left. Small figures are two or three knife touches, all different in height, lean and spacing. Rule two: colour is the light and the thing itself, never a patch stuck on a finished drawing. No neat square tiles, no loose rectangles that describe nothing, no thin scratched hairs. Rule three: about half the picture is charcoal black, and that black is alive with low ridges and drag marks, never flat empty black. One clear perspective and one light source. Colours: saffron, dull vermilion, oxblood. Subject: night, a narrow stair street between black walls. One open door throws saffron light on two people of different build and age, one stooped and heavy, one a thin girl, carrying a body wrapped in a vermilion cloth on a door taken off its hinges. The weight bends them. The walls are wide drags with a few skipped places that read as shutters and pipes. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s7_room",
+   "aspect_ratio": "3:2",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_hot_iona.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_new_market.webp"
+   ],
+   "prompt": "The two attached pictures are ours. Learn only how they are made: in the first, one drag of a steel blade IS the brow and one drag IS the cheekbone; in the second, the loaded slabs ARE the cloth. Do not copy their people, places or colours. Make a new picture on a board of hot black tar over salt. Rule one: every form is a slab. Each head, hand, garment and object is three to eight blade drags that turn with the form; the edge of the drag is the edge of the thing; eyes, mouths and gaps are black tar left alone. Nothing is drawn finely first and textured after. If the paint were scraped away no person would be left. Small figures are two or three knife touches, all different in height, lean and spacing. Rule two: colour is the light and the thing itself, never a patch stuck on a finished drawing. No neat square tiles, no loose rectangles that describe nothing, no thin scratched hairs. Rule three: about half the picture is charcoal black, and that black is alive with low ridges and drag marks, never flat empty black. One clear perspective and one light source. Colours: ochre and rust, one small verdigris thing. Subject: a poor one-room home with no water, at the hour the sun gets in. One hard slab of ochre sun crosses a table, a bed and a wall hung with rows of empty cups. On a shelf in the dark stands a single sealed bottle, the only blue-green in the room. A man sits with his back to us looking at it. Edge to edge, no border, no text, no signature, an original style."
+  },
+  {
+   "id": "s7_face_cold",
+   "aspect_ratio": "4:5",
+   "image_urls": [
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_hot_iona.webp",
+    "https://raw.githubusercontent.com/dylandlr/torrid/e78407e0c586d9f716591137a312a4f2835f31ab/s6_new_market.webp"
+   ],
+   "prompt": "The two attached pictures are ours. Learn only how they are made: in the first, one drag of a steel blade IS the brow and one drag IS the cheekbone; in the second, the loaded slabs ARE the cloth. Do not copy their people, places or colours. Make a new picture on a board of hot black tar over salt. Rule one: every form is a slab. Each head, hand, garment and object is three to eight blade drags that turn with the form; the edge of the drag is the edge of the thing; eyes, mouths and gaps are black tar left alone. Nothing is drawn finely first and textured after. If the paint were scraped away no person would be left. Small figures are two or three knife touches, all different in height, lean and spacing. Rule two: colour is the light and the thing itself, never a patch stuck on a finished drawing. No neat square tiles, no loose rectangles that describe nothing, no thin scratched hairs. Rule three: about half the picture is charcoal black, and that black is alive with low ridges and drag marks, never flat empty black. One clear perspective and one light source. Colours: bone, scorched brown, and one cold verdigris light from below. Subject: head of a young man, thin, shaved scalp, ears that stick out, a split lip long healed, leaning over a lit well shaft and looking down into it. The cold light from below is the underside of his jaw, nose and brow, in few big drags; the rest sinks into black. A plain, tired, particular face, not handsome. Edge to edge, no border, no text, no signature, an original style."
+  }
+ ]
+}
