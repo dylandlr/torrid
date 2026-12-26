@@ -381,6 +381,7 @@
         SeatMoth();
         TendVendors();
         TendPorter();
+        TendCart();
         TendExchange();
         TendTowerLife();
         if(!Orso.IsValid())return;

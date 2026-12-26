@@ -21,6 +21,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "TideAudio.h"
 #include "StoryAnim.h"
+#include "ThawCartAnim.h"
 #include "TidePhysics.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
