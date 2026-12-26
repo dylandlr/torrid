@@ -4,11 +4,13 @@
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "SteamMove.h"
+#include "ThirdPersonView.h"
 #include "GunTape.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
 #include "UnrealClient.h"
+#include "InputKeyEventArgs.h"
 
 // SteamPistol.cpp: draws the steam gun in hand, slot 0 or 4. False when it is not one of those or its assets are not installed.
 bool TorridSteamPistol(ATidePawn* P,const FVector& At,const FRotator& Angle,FVector& Muzzle);
@@ -527,6 +529,12 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     FVector HandAt=At+Angle.RotateVector(P);
     FVector Muzzle=HandAt+Angle.RotateVector({30,-7,4});
     const bool Steam=TorridSteamPistol(this,At,Angle,Muzzle);
+    const bool Outside=Steam && ThirdPerson::Showing(this);
+    if(Outside)
+    {
+        const auto Out=SteamShot::Muzzle(B.Weapon);
+        ThirdPerson::Lead(this,Muzzle-(At+Angle.RotateVector(FVector(Out.Y,Out.X,Out.Z))));
+    }
     for(int i=0;i<4;i++) Show(Gear[i],!Steam&&i==(B.Weapon==SteamGun::RotarySlot?0:B.Weapon),HandAt,(Angle.Quaternion()*Pose.Quaternion()).Rotator(),FVector(Hand?.77f:.89f));
     for(int i=0;i<2;++i)
     {
@@ -551,6 +559,13 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
             const FVector Head(S.At.X*100,S.At.Y*100,S.At.Z*100),Way(S.Way.X,S.Way.Y,S.Way.Z);
             Z=Head;A=Head-Way.GetSafeNormal()*FMath::Min(S.Path*100,Way.Size()*100/120);
             Wide=.13*(1+(Head-At).Size()/150);
+            if(Outside && S.Slot==B.Weapon)
+            {
+                // It flies from the first-person muzzle. Draw it leaving the gun in the character's hand and joining that path.
+                const double Flown=S.Path*100;
+                A+=ThirdPerson::Aside(this,Flown-(Z-A).Size());
+                Z+=ThirdPerson::Aside(this,Flown);
+            }
         }
         else if(i<3)
         {
@@ -571,9 +586,11 @@ void ATidePawn::BellRender(const FVector& At,const FRotator& Angle)
     }
     if(FlashLight)
     {
-        FlashLight->SetRelativeLocation(B.Shard>.28f?B.Burst:HandAt+Angle.Vector()*65);
+        FlashLight->SetRelativeLocation(B.Shard>.28f?B.Burst:Outside?Muzzle+Angle.Vector()*45:HandAt+Angle.Vector()*65);
         FlashLight->SetLightColor(B.Shard>.28f||B.Weapon%2?FLinearColor(1,.24f,.055f):FLinearColor(.1f,.75f,1));
-        FlashLight->SetIntensity(B.Active&&!B.Result?180+2000*Progress*Progress+1100*B.Cast+1100*B.Shard:0);
+        // The steady part and the flash of a shot light the gun before the player's own eye. From outside they only paint the sleeve
+        // cyan, and the steam at the muzzle shows the shot.
+        FlashLight->SetIntensity(B.Active&&!B.Result?(Outside?0:180+2000*Progress*Progress)+1100*B.Cast+1100*B.Shard:0);
     }
 }
 
@@ -897,6 +914,9 @@ void ATidePawn::BellTest()
         // One gun alone, one saved picture a frame at 60 steps a second: hold, four shots, an early reload, hold.
         // With -Capstan it is one shot, then the trigger held for six.
         static const bool Drum=FParse::Param(FCommandLine::Get(),TEXT("Capstan"));
+        // -ViewFov=0 to 6 as in ViewFilm.inl: the player's own setting, 67 to 91 degrees.
+        static int32 FilmLens=-1;
+        if(FilmLens<0 && FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),FilmLens))Prefs[1]=FilmLens=FMath::Clamp(FilmLens,0,6);
         if(Bell.Street && InputStep==1)
         {
             // Let the street stream in, then wait until the flock is halfway to the player. Its first ones are about 3 m away at the first shot, and turn back half a second later.
@@ -972,6 +992,17 @@ void ATidePawn::BellTest()
                     Sight=(To+C.Go*(To.Size()/16600+.09)).Rotation();
                 }
                 Sight=FMath::RInterpTo(View,Sight,1.f/60,11.f);
+                // -GunWalk plays the keys as well: a step ahead, a sidestep during the reload, back again while firing, then a run.
+                static const bool Walks=FParse::Param(FCommandLine::Get(),TEXT("GunWalk"));
+                if(auto* Keys=Cast<APlayerController>(GetController());Walks && Keys)
+                {
+                    struct FCue{FKey Key;int Down,Up;};
+                    static const TArray<FCue> Cues={{EKeys::W,20,75},{EKeys::D,120,225},{EKeys::A,265,400},{EKeys::W,400,450},{EKeys::S,470,560},{EKeys::LeftShift,470,560}};
+                    for(const auto& Cue:Cues)
+                        if(Step==Cue.Down || Step==Cue.Up)
+                            Keys->InputKey(FInputKeyEventArgs::CreateSimulated(Cue.Key,Step==Cue.Down?IE_Pressed:IE_Released,Step==Cue.Down?1.f:0.f));
+                    BoroughWalk(Keys,1.f/60);
+                }
                 StreetGuns(1.f/60,&Sight);
             }
             else View=Step?FMath::RInterpTo(View,Want,1.f/60,9.f):FRotator(2,0,0);

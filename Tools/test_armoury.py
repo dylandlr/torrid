@@ -20,6 +20,18 @@ class Sight(unittest.TestCase):
         self.assertEqual(at, sorted(at)); self.assertEqual(hud.count('Aim.Held='), 1)
 
 
+class Sleeve(unittest.TestCase):
+    def test_guns_know_every_sleeve_the_player_can_wear(self):
+        """The cloth sleeve is led by its own copy, not by the hands. The guns once dropped it and drew a bare stump."""
+        src = Path(ROOT, 'Source/Torrid'); gun = (src / 'SteamPistol.cpp').read_text(encoding='utf-8'); wear = (src / 'SleeveWear.inl').read_text(encoding='utf-8')
+        worn = set(re.findall(r'/ThenarHands/\w+/(SK_Cuffs\w+)', wear + (src / 'HandStudy.inl').read_text(encoding='utf-8')))
+        self.assertGreaterEqual(worn, {'SK_CuffsArm', 'SK_CuffsBracer', 'SK_CuffsThenar'})
+        for name in worn: self.assertTrue(name.endswith('Thenar') or 'Name==TEXT("%s")' % name in gun, name)
+        self.assertIn('Lead->GetAttachParent()==Worn', gun); self.assertIn('Lead->SetupAttachment(Hands);', wear)
+        self.assertRegex(wear, r'MakeUniqueObjectName\([^;]*TEXT\("SleeveLeader"\)')  # one for the player and one for each gun
+        self.assertEqual(gun.count('Follow(Dt);'), 2)
+
+
 class Physics(unittest.TestCase):
     def test_energy_balances(self):
         for g in roster.GUNS.values():

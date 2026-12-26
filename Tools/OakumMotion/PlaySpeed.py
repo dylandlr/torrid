@@ -14,7 +14,7 @@ PROJECT=Path(__file__).resolve().parents[2]
 STUCK=83312   # an editor left over from an earlier crash; it holds one CPU core until Windows restarts
 # Exactly what Play Torrid would add. No -WideCity or -AshStairs: the game keeps its title page.
 OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHelmet']
-TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'nopython':['-DisablePython'],'nostepmaps':['-NoStepMachineTextures']}
+TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'noquick':['-NoQuickCity'],'nopython':['-DisablePython'],'nostepmaps':['-NoStepMachineTextures']}
 def options(name):
     outfit,*trials=name.split('+')
     return (OUTFIT if outfit=='oakum' else ['-VeyStreets'] if outfit=='streets' else [])+[x for t in trials for x in TRIALS[t]]
@@ -49,6 +49,8 @@ def read(name,folder,code,busy):
     out['errors']=len(bad);out['error_lines']=list(dict.fromkeys(bad))[:20]
     wait=re.search(r'PLAYSPEED start waited ([\d.]+) shader jobs (\d+)',log)
     if wait:out['waited'],out['shader_jobs_at_start']=float(wait[1]),int(wait[2])
+    if (entry:=re.search(r'PLAYSPEED entry longest frame (\d+) ms',log)):out['city_entry_longest_ms']=int(entry[1])
+    out['city_files_ms']={m[0]:int(m[1]) for m in re.findall(r'TORRID CITY FILE Models/(\w+)\.tide took (\d+) ms',log)}
     marks=[tuple(map(float,m)) for m in re.findall(r'PLAYSPEED mark (\d+) x (\S+) y (\S+) yaw (\S+) view (\d) used_mb (\d+) peak_mb (\d+)',log)]
     out['route']=[m[:4] for m in marks]
     if marks:out['memory_mb']=dict(start=marks[0][5],end=marks[-1][5],highest=max(m[5] for m in marks),peak_with_loading=marks[-1][6])
@@ -95,7 +97,7 @@ def read(name,folder,code,busy):
     return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +nomachine, +gclog, +shots, +porter, +notextures, +nostepmaps, +nopython or +one if wanted, separated by commas')
+    p.add_argument('--runs',default='now,oakum,oakum,now',help='now or oakum, each with +nospread, +nostock, +nomachine, +gclog, +shots, +porter, +notextures, +nostepmaps, +nopython, +quick or +one if wanted, separated by commas')
     p.add_argument('--check',action='store_true',help='print the commands and start nothing')
     a=p.parse_args();names=a.runs.split(',')
     for n in names:

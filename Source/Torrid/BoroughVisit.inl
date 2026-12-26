@@ -243,7 +243,7 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
         RiggerOrigin=At-Z(0.,0.,164.+100.*Bob);
         RiggerYaw=R.Look.Yaw;
         if(RiggerView!=3)PortraitOrbitDegrees=0.;
-        if(RiggerView)
+        if(RiggerView&&!ThirdPerson::Showing(this))
         {
             const Z Front=FRotator(0.,RiggerYaw,0.).Vector();
             const Z Right(-Front.Y,Front.X,0.);
@@ -325,6 +325,15 @@ void ATidePawn::BoroughCamera(FVector& At,FRotator& Angle,float& Fov)
             }
         }
     }
+    if(!R.Cab&&!R.Inspecting&&!R.MapOpen)
+    {
+        const bool Indoors=R.Floor>=0;
+        const V Foot=Indoors?R.In:R.Here;
+        const Z Seat=At;
+        for(auto& Job:R.Jobs)if(Job.Active)ThirdPerson::Machine(this,Job.Root,Job.Body);
+        if(ThirdPerson::Camera(this,At,Angle,Fov,Indoors,[&](const FVector& Spot,bool Posts){return R.Allowed(Foot+V(Spot-Seat)*.01,Indoors,Posts);}))return;
+    }
+    else if(ThirdPerson::Showing(this))RiggerView=0;
 #endif
     // The stride moves only the player's own eye: not the third-person camera, the tram or a study lens.
     bool Own=!OldView&&!R.Cab&&Fov==ViewHands::WorldFov(Prefs[1]);
@@ -578,6 +587,7 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
     if(Stick.Size()>.18)D+=Stick;
     D=D.GetClampedToMaxSize(1.).GetRotated(R.Look.Yaw);
     double Pace=Held(EKeys::LeftShift)||Held(EKeys::Gamepad_RightShoulder)?5.96:1.5;       // metres a second. People run from about 2, so no human walk fits a quicker one
+    static const bool OldSteps=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
     const int Before=FMath::FloorToInt(R.Paces);const double Begun=R.Walk;
     bool Walked=false;
 #if !UE_BUILD_SHIPPING
@@ -633,7 +643,6 @@ void ATidePawn::BoroughWalk(APlayerController* PC,float Dt)
         R.CamMove=FMath::Vector2DInterpTo(R.CamMove,D*Pace,Dt,13);
         R.Step(R.CamMove*Dt);
     }
-    static const bool OldSteps=FParse::Param(FCommandLine::Get(),TEXT("LegacyView"));
     // The eye and the arms count the footsteps, so the sound falls as the foot lands. The old view counts its own: a walk's step grows with
     // the square root of the pace, .805 m at 1.5 m/s, half the walking clip's stride, and the run keeps its 1.36 m.
     R.Paces+=(R.Walk-Begun)/FMath::Clamp(FMath::Sqrt(.432*R.CamMove.Size()),.45,1.36);
