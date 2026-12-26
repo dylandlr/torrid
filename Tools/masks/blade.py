@@ -54,6 +54,8 @@ for sd,sg in(('L',1),('R',-1)):
     # the left leather laps over the right on the bridge of the nose, so no skin shows between the halves
     lap=lambda k,v: v+[(-.045,2*v[-1][1]-v[-1][1]+(v[-2][1]-v[-1][1])*.045/v[-2][0])] if sg>0 and k in('lea','top') else v
     C={k:curve(lap(k,v)) for k,v in EDGE.items()}; LEA,TOP,SUP,SLO,LOW=[C[k][0] for k in('lea','top','sup','slo','low')]; rh=C['sup'][1]
+    # dyl: nothing may bulge under the eyes. The shell's upper edge is drawn in toward the cheek, fading out below it and at the ridge of the nose
+    tq=np.array([p[0] for p in EDGE['top']])[::-1]; zq=np.array([p[1] for p in EDGE['top']])[::-1]; dn=np.interp(np.abs(tt),tq,zq)-zz_; at_=np.abs(tt); wt=smooth((at_-.03)/.17)*smooth((1.0-at_)/.25); pull=np.maximum(R0-np.maximum(lea,half)-.30,0); pull=gaussian_filter(pull*wt*smooth((dn+1.5)/1.),(5,3),mode='nearest')*wt*(1-smooth((dn-.1)/3.2))*float(__import__('os').environ.get('PULL','.15')); R0=np.maximum(R0-pull,np.minimum(R0,gaussian_filter(np.maximum(lea,half),1)+.2))
     join=smooth((RG-(rh-.25))/.25); SUPm=np.minimum(SUP,LOW); SUPm=SUPm*(1-join)+LOW*join; arm=LOW-np.degrees(.85/np.maximum(RG,.8)); SLm=np.minimum(SLO,LOW); ARM=np.minimum(SLm,np.where(RG<rh*.62,arm,1e9)); SPLIT=[TOP+(SUPm-TOP)*(f*(1-w)+w*np.clip((C[k][0]-TOP)/np.maximum(SUPm-TOP,1),.08,.92)) for k,f in(('s1',.31),('s2',.64)) for w in [smooth((RG-1.0)/.7)]]
     hair=0.                                      # half the width of the line between two blades
     dg=lambda w: np.degrees(w/np.maximum(RG,.5))
@@ -81,7 +83,7 @@ for sd,sg in(('L',1),('R',-1)):
         T=T0 if kind!='lea' else .12
         r=look(R0,t,z); skin=look(lea,t,z)
         if kind=='lea':
-            tuck=np.degrees(0)+0; w=smooth((d0-.15)/np.maximum(W-.45-.15,.2)); under=smooth((.62-d1)/.35); on=np.maximum(skin,0)+.115; mid=on*(1-w)+np.maximum(r-.02,on)*w; r=mid-under*.13; r=np.maximum(r+.035*np.sin(np.pi*np.clip(d0/np.maximum(W-.45,.3),0,1)),skin+.105)
+            tuck=np.degrees(0)+0; w=smooth((d0-.15)/np.maximum(W-.45-.15,.2))**2.6; under=smooth((.62-d1)/.35); on=np.maximum(skin,0)+.115; mid=on*(1-w)+np.maximum(r-.02,on)*w; r=mid-under*.13; r=np.maximum(r+.0*np.sin(np.pi*np.clip(d0/np.maximum(W-.45,.3),0,1)),skin+.105)
             r=gaussian_filter(r,(1.2,1.0),mode='nearest'); r=np.maximum(r,skin+.085); T=np.minimum(.12,np.maximum(r-skin-.012,.05)); T=T*(1-.45*smooth((.22-d0)/.22)); lp=smooth((.012-t)/.014)*(sg>0); r=r+.065*lp; T=T*(1-lp)+.05*lp
         elif kind=='gr': r=np.maximum(r-.235,skin+.06); T=.03
         else:

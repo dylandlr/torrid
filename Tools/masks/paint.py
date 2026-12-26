@@ -33,6 +33,12 @@ def finish(o,shell):
     "dyl's colours and wear stay; the painted shell becomes metal"
     c=lin(np.clip(o[...,:3],0,1)); ro,me=o[...,3],o[...,4]; lum=c.mean(-1); st=shell; dark=st*(1-sm((lum-.10)/.25)); c=c*(1+GAIN*dark)[...,None]; m=me*(1-st)+st*np.maximum(me,METAL); r=ro*(1-st)+st*np.clip(ROUGH+(ro-.30)*.45+.05*(1-me)*0,.17,.6); return c,r,m
 GAIN,METAL,ROUGH=[float(x) for x in __import__('os').environ.get('FIN','3.4,1.0,.31').split(',')]
+def relief(sd,t,z,n,T,B,N,w):
+    "where the surface was re-shaped only the fine relief of the original stays, not its old large slope"
+    if np.isscalar(w) and w==0: return n
+    if sd not in LOWN: LOWN[sd]=np.stack([gaussian_filter(ORG[sd][...,k],36) for k in(5,6,7)],-1)
+    M=unit(np.stack([map_coordinates(LOWN[sd][...,k],[(TOPZ-z)*S0-.5,np.maximum(t,.003)*RR*S0-.5],order=1,mode='nearest') for k in range(3)],-1)); n=unit(n); V=np.cross(M,N); c=(M*N).sum(-1)[...,None]; q=n*c+np.cross(V,n)+V*(V*n).sum(-1)[...,None]/np.maximum(1+c,.1); w=np.broadcast_to(w,t.shape)[...,None]; return unit(n*(1-w)+q*w)
+LOWN={}
 def framed(n,T,B,N): v=np.stack([(n*T).sum(-1),(n*B).sum(-1),(n*N).sum(-1)],-1); v[...,2]=np.maximum(v[...,2],.15); return v/np.linalg.norm(v,axis=-1)[...,None]
 unit=lambda v: v/np.maximum(np.linalg.norm(v,axis=-1),1e-9)[...,None]
 def leather(p,d0,d1,top,shape,su,sv,s_cm):
@@ -58,7 +64,7 @@ def plate(job):
         t,z=np.arctan2(pc[...,0],-(pc[...,1]-CY)),pc[...,2]
         if k=='lea':
             t=np.where(t<.07,.14-np.clip(t,-.05,.07),t); t=np.where(t>.88,1.76-t,t); a=np.clip(d0/np.maximum(d0+d1-.45,.3),0,.97); lf=np.interp(np.maximum(t,0),(np.arange(len(LEAF[sd]))+.5)/(RR*S0),LEAF[sd]); tz=np.interp(np.maximum(t,0),[0,.06,.12,.17,.25,.35,.5,.65,.8,.97,1.02,1.06,1.12,1.22],[161.97,161.80,161.47,161.31,161.31,161.56,161.95,162.30,162.70,163.16,163.55,163.92,164.33,164.55]); z=lf-.012-a*np.maximum(lf-tz-.03,.05); zl=tz+.13; z=np.where(z<zl,zl+.22+(zl-z),z)
-        o=orig(sd,t,z); c,r,m=finish(o,0. if k=='lea' else map_coordinates(STEEL[sd],[(TOPZ-z)*S0-.5,np.maximum(t,.003)*RR*S0-.5],order=1,mode='nearest')); n=framed(unit(o[...,5:8]),T,B,N); w_=~top; c=np.where(w_[...,None],c*.45,c); r=np.where(w_,.5,r); n=np.where(w_[...,None],np.array([0,0,1.]),n); ao=np.ones_like(r)
+        o=orig(sd,t,z); wl=1. if k=='lea' else 0.; o[...,5:8]=relief(sd,t,z,o[...,5:8],T,B,N,wl); c,r,m=finish(o,0. if k=='lea' else map_coordinates(STEEL[sd],[(TOPZ-z)*S0-.5,np.maximum(t,.003)*RR*S0-.5],order=1,mode='nearest')); n=framed(unit(o[...,5:8]),T,B,N); w_=~top; c=np.where(w_[...,None],c*.45,c); r=np.where(w_,.5,r); n=np.where(w_[...,None],np.array([0,0,1.]),n); ao=np.ones_like(r)
     return (y0,x0),(srgb(c)*255+.5).clip(0,255).astype('u1'),(n*127.5+128).clip(0,255).astype('u1'),(np.stack([ao,np.clip(r,.12,1),m],-1)*255+.5).clip(0,255).astype('u1')
 def compose(size,parts,base,name):
     W,H=size; B=np.zeros((H,W,3),'u1')+np.array(base,'u1'); N=np.zeros((H,W,3),'u1')+np.array([128,128,255],'u1'); O=np.zeros((H,W,3),'u1')+np.array([255,110,255],'u1')

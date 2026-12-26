@@ -83,9 +83,16 @@ for sd in 'LR':
     def root(x):
         while par[x]!=x: par[x]=par[par[x]]; x=par[x]
         return x
-    key=np.unique(np.round(V,4),axis=0,return_inverse=True)[1].ravel(); first={}; 
+    key=np.unique(np.round(V,4),axis=0,return_inverse=True)[1].ravel(); first={}
+    from scipy.spatial import cKDTree
+    dome=np.where((r_<.95)&(hh>.6*np.percentile(hh[ok&(r_<.8)],90)))[0]; rep=np.arange(len(V))
+    for a_,b_ in sorted(cKDTree(V[dome]).query_pairs(.02)): rep[dome[b_]]=min(rep[dome[b_]],rep[dome[a_]])
+    key=key[rep] 
     for x in np.unique(T_): first.setdefault(key[x],x)
     wel=lambda x: first[key[x]]; T_=np.array([[wel(x) for x in t] for t in T_]); T_=T_[(T_[:,0]!=T_[:,1])&(T_[:,1]!=T_[:,2])&(T_[:,0]!=T_[:,2])]
+    n_=np.cross(V[T_[:,1]]-V[T_[:,0]],V[T_[:,2]]-V[T_[:,0]]); T_=T_[(np.linalg.norm(n_,axis=1)>1e-6)&(((n_@ax)>0)|(r_[T_].max(1)>.7))]; T_=T_[np.unique(np.sort(T_,1),axis=0,return_index=True)[1]]      # the scan repeats some triangles, up to 32 times
+    for _ in range(4):      # and leaves loose slivers lying over the dome
+        E_=collections.Counter(tuple(sorted(e)) for t in T_.tolist() for e in((t[0],t[1]),(t[1],t[2]),(t[2],t[0]))); op=np.array([sum(E_[tuple(sorted(e))]!=2 for e in((t[0],t[1]),(t[1],t[2]),(t[2],t[0]))) for t in T_.tolist()]); T_=T_[(op<2)|(r_[T_].max(1)>.95)]
     for t in T_: par[root(t[0])]=root(t[1]); par[root(t[1])]=root(t[2])
     lab=np.array([root(t[0]) for t in T_]); T_=T_[lab==collections.Counter(lab).most_common(1)[0][0]]
     ids=np.unique(T_); re_=np.full(len(V),-1); re_[ids]=np.arange(len(ids)); T_=re_[T_]; X=V[ids]; u1,v1,h1=u_[ids],v_[ids],hh[ids]; r1=np.hypot(u1,v1); base_=np.median(h1[r1>RP*.93]); h1=h1-base_+hb+.035
@@ -95,7 +102,7 @@ for sd in 'LR':
     print('W pearl',K,sd,len(T_),'triangles, ring radius %.2f, dome stands %.2f above it, off centre by %.2f %.2f'%(RP,np.percentile(h1[r1<.6],95)-hb,u1[h1>np.percentile(h1,97)].mean(),v1[h1>np.percentile(h1,97)].mean()))
     P['parts']['Anchor_'+sd]=m.part(pivot=c,pivot0=c)
 # ---------- the strap
-WAY={'oakum':[(1.38,165.05),(1.52,166.1),(1.70,166.95),(1.95,167.35),(2.3,167.1),(2.7,166.45),(3.1416,166.1)],'nerys':[(1.17,154.6),(1.31,156.1),(1.47,157.5),(1.72,158.45),(2.1,158.3),(2.6,157.35),(3.1416,156.8)]}[K]; W=1.22*sc
+WAY={'oakum':[(1.36,164.35),(1.52,165.25),(1.70,166.05),(1.87,166.42),(2.05,166.36),(2.3,165.95),(2.7,165.15),(3.1416,164.75)],'nerys':[(1.15,154.0),(1.32,155.35),(1.50,156.75),(1.70,157.6),(1.88,157.75),(2.1,157.4),(2.6,156.2),(3.1416,155.6)]}[K]; W=1.22*sc
 tl,tr=P['hinge']['L']['tp'],P['hinge']['R']['tp']; hz=P['hinge']['L']['hz']; w_=[(tl,hz)]+WAY+[(2*np.pi-t,z) for t,z in WAY[-2::-1]]+[(2*np.pi-tr,hz)]; w_=np.array(w_)
 SK=np.maximum(G,0); fl=(-np.arange(len(TH)))%len(TH); half_=np.arange(len(TH))>=len(TH)//2; NE=np.where(half_[:,None],P['maps']['L']['bare'],P['maps']['R']['bare'][fl]); base=gaussian_filter(maximum_filter(NE,(3,1)),(2.2,1.6),mode=('wrap','nearest')); q_=np.r_[0,np.cumsum(np.hypot(np.diff(w_[:,0])*8.5,np.diff(w_[:,1])))]; cs=CubicSpline(q_,w_); fine=cs(np.linspace(0,q_[-1],1600)); 
 def pt(t,z,r): return np.stack([r*np.sin(t),CY-r*np.cos(t),z],-1)
@@ -157,7 +164,7 @@ for s in(2.35*sc+.25,LEN-2.35*sc-.25): stud(m,s,0,TK,.125,int(s*5)%9)
 stud(m,mid+1.65*sc,0,TK,.10,4)
 P['parts']['Buckle']=orient(m).part(bare=True)
 ST['mid']=mid; ST['LEN']=LEN; ST['holes']=[mid-.62*sc-.35-k*.62*sc for k in range(-0,5)]; pickle.dump(dict(ST=ST,PX=PX,sc=sc,patch=dict(PEARL=PEARL,BRASS=BRASS,AMBER=AMBER,THREAD=THREAD,DARK=DARK)),open(f'kit_{K}.pkl','wb'))
-V=P['parts']['Strap']['co']; t=np.arctan2(V[:,0],-(V[:,1]-CY)); gp=np.hypot(V[:,0],V[:,1]-CY)-look(SK,t,V[:,2]); print('W strap',K,'length %.1f'%LEN,'gap to head and hair: min %.3f median %.2f 95%% %.2f max %.2f'%(gp.min(),np.median(gp),np.percentile(gp,95),gp.max()))
+V=P['parts']['Strap']['co']; t=np.arctan2(V[:,0],-(V[:,1]-CY)); gp=np.hypot(V[:,0],V[:,1]-CY)-look(SK,t,V[:,2]); print('W strap',K,'length %.1f'%LEN,'gap to head and hair: min %.3f median %.2f 95%% %.2f max %.2f'%(gp.min(),np.median(gp),np.percentile(gp,95),gp.max()),'| below 0.02 at (angle, height):',[(round(float(a),2),round(float(b),1),round(float(c),2)) for a,b,c in sorted(zip(t[gp<.02],V[gp<.02,2],gp[gp<.02]),key=lambda x:x[2])[:200:25]],(gp<.02).sum(),'of',len(gp))
 for q in P['parts'].values(): q.setdefault('pivot',P['hinge']['L']['c']*[0,1,1]); q['faces']=[tuple(int(x) for x in f) for f in q['faces']]
 pickle.dump(P,open(f'tide_{K}.pkl','wb')); g=f'gear_{K}.pkl'
 import os
