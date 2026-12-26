@@ -1,5 +1,6 @@
 #include "Tide.h"
 #include "VeyUI.h"
+#include "VeySightCanvas.h"
 #include "Misc/Paths.h"
 #include "TideAudio.h"
 #include "Components/PointLightComponent.h"
@@ -510,14 +511,11 @@ void ATideHUD::BellHUD()
         Trim.Brush(C-128,M+74,256,54,VeyUI::Red,-1);
         Text(P->bPad?TEXT("A    SLIP"):TEXT("SPACE    SLIP"),C,M+85,25,Ivory,3,.5f);
     }
-    const auto Mark=B.Hit?Scarlet:B.Focus>=0?Glass:Ivory;
-    for(int D:{-1,1})
-    {
-        Line(C+7*D,M,C+16*D,M,Mark,2);
-        Line(C,M+7*D,C,M+16*D,Mark,2);
-        if(B.Hit)for(int E:{-1,1})Line(C+9*D,M+9*E,C+19*D,M+19*E,Ivory,2);
-    }
-    Jewel(C,M,2,Mark,true);
+    VeySight::FInput Aim;
+    Aim.Focus=B.Focus>=0;
+    Aim.Held=B.Weapon<2?VeySight::EHeld::Lacquer:VeySight::EHeld::Blade;
+    Aim.Shot=B.Shot;Aim.Hit=B.Hit;Aim.Kills=B.Kills;
+    VeySight::Show(Canvas,PlayerOwner,Unit,C,M,Aim);
     Text(Names[B.Weapon],W-54,H-123,41,Ivory,2,1);
     for(int K=0;K<4;++K)Jewel(W-57-(3-K)*19,H-64,5,B.Weapon==K?Glass:Brass,B.Weapon==K);
     Text(P->bPad?TEXT("Y   CYCLE     RT   ATTACK"):TEXT("1 - 4   SWITCH      LMB   ATTACK"),W-53,H-48,20,Ivory,3,1);

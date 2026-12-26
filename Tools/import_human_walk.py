@@ -1,4 +1,4 @@
-"""Import Oakum's human walk or his weight-shifting stand to /OakumClockHelmet/Walk. Run Tools/ImportHumanWalk.ps1 -Fbx <file>
+"""Import Oakum's human walk, his weight-shifting stand or his human run to /OakumClockHelmet/Walk. Run Tools/ImportHumanWalk.ps1 -Fbx <file>
 
 Nothing else is written: the old clips, their folder and Content/Models/*Stride.txt stay as they are (in some worktrees those
 folders are links to the main checkout). The clip is checked against the old one before it is saved.
@@ -12,6 +12,7 @@ DEST = '/OakumClockHelmet/Walk'
 CLIPS = {
     '49de630dff262795a7008c22ceb80d0b907dc6482bf665d51f60876512d86bcf': ('A_Rigger_Walk_Human', 'A_Rigger_Walk', 65),
     'a0381d26c3b5f7f21161930776549fd0246be9fd5c3d779caf2c3629e5d81e8d': ('A_Rigger_Stand_Shift', 'A_Rigger_Stand', 841),
+    '9f29a5d6a4065275e7c43857f9607b00d2ce1e702b816957df16e5aadc95a75f': ('A_Rigger_Run_Human', 'A_Rigger_Sprint', 65),
 }
 eal = unreal.EditorAssetLibrary
 

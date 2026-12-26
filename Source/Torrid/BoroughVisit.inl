@@ -429,6 +429,7 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderFilm"))){bClean=true;R.WinderFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderLife"))){bClean=true;R.LifeFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("WinderBench"))){bClean=true;R.WinderBench();return true;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("VesperFilm"))){bClean=true;R.VesperFilm();return true;}
         if(FParse::Param(FCommandLine::Get(),TEXT("HallCheck"))){bClean=true;R.HallCheck();return true;}
         if(!R.MapOpen && !R.HoldLift && !R.Cab && R.Floor<0 && Press(EKeys::U))
         {R.HallView(Closest(R.Here),0);Sound->Cue(TEXT("Lift"));return true;}
@@ -826,6 +827,16 @@ void ATideHUD::BoroughHUD()
         Ribbon(FString::Printf(TEXT("%d km/h     /     %s"),int32(FMath::RoundToInt(FMath::Abs(R.Throttle)*3.6)),
             P->bPad?TEXT("Left stick   Drive      A   Brake      D-pad up   Park"):TEXT("WASD   Drive      Space   Brake      F   Park")),H-58,20,Chalk);
         return;
+    }
+    // Nothing in the middle of a quiet street. A ring comes up where something can be used, and the blade has its own mark.
+    // Not in the test cameras; 4 is the third-person view, which aims like the first.
+    if(!bReading && (P->RiggerView==0 || P->RiggerView==4))
+    {
+        VeySight::FInput Aim;
+        Aim.Calm=!ViewHands::Player().Blade;
+        Aim.Held=Aim.Calm?VeySight::EHeld::None:VeySight::EHeld::Blade;
+        Aim.Use=Prompt.Len()>0 || P->StoppedWinder()>=0 || R.NearCopper() || R.NearBell() || R.NearPitch() || R.InReach()>=0;
+        VeySight::Show(Canvas,PlayerOwner,Unit,Mid,H*.5f,Aim);
     }
 #if !UE_BUILD_SHIPPING
     if(AshVisit() && R.Floor<0)

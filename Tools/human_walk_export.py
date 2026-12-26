@@ -1,6 +1,6 @@
 """Write A_Rigger_Walk_Human.fbx (or another clip of Oakum's) from the animator's .blend, with the settings Oakum's other clips were exported with.
 
-python Tools/human_walk_export.py OakumHuman.blend out_folder [A_Rigger_Stand_Shift]      (needs Blender's bpy module)
+python Tools/human_walk_export.py OakumHuman.blend out_folder [A_Rigger_Stand_Shift or A_Rigger_Run_Human]      (needs Blender's bpy module)
 The clip is not in git: it is built on a rig that comes from art we don't publish.
 """
 import hashlib, sys
@@ -9,7 +9,7 @@ import bpy
 from mathutils import Matrix
 
 NAME = (sys.argv[3:] or ['A_Rigger_Walk_Human'])[0]
-FRAMES = {'A_Rigger_Walk_Human': 65, 'A_Rigger_Stand_Shift': 841}[NAME]
+FRAMES = {'A_Rigger_Walk_Human': 65, 'A_Rigger_Stand_Shift': 841, 'A_Rigger_Run_Human': 65}[NAME]
 source, out = sys.argv[1], Path(sys.argv[2])
 bpy.ops.wm.open_mainfile(filepath=source)
 rig, = [o for o in bpy.data.objects if o.type == 'ARMATURE']

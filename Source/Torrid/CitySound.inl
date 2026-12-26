@@ -4,6 +4,8 @@
     double PlaceDue=0.,SpotDue=0.;
     int LastSpot=-1;
     bool Tight=false,ChartOpen=false;
+    FString AirHeard,AirSeen;
+    int AirHeld=0;
     // Walls close by on most sides make a back street.
     bool Hemmed()const
     {
@@ -85,7 +87,10 @@
                 Tight=Hemmed();
                 if(Tight){Air=TEXT("AM_BackStreet");Low=TEXT("DR_Deep");}
             }
-            Audio->Bed(Air,Low);
+            // The mouth of a side street is not a place. A new air has to hold for three looks, two seconds, before it is let in.
+            AirHeld=Air==AirSeen?AirHeld+1:1;
+            AirSeen=Air;
+            if(AirHeard.IsEmpty() || AirHeld>=3){AirHeard=Air;Audio->Bed(Air,Low);}
         }
         if(Floor>=0 || Cab || MapOpen)return;
         if(SpotDue==0.)SpotDue=Now+4.;
