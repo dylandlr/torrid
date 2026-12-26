@@ -1,0 +1,180 @@
+Hall Lane film, 25 December 2026 (UTC). new7: commit 290faa1. new6: commit 6445cc7. new5: commit 1257797. old4 and new4: commit 4dda44f with two local names changed in LanePeople.inl.
+UnrealEditor -game -WideCity -LaneFilm, 1600x900, off-screen, no sound, no frame cap. Not the packaged game.
+300 frames a view, one run each, warm caches. Moonlight was open but not streaming, and used .80 to .87 of one CPU core.
+All times are milliseconds.
+
+== new7: New lane, -VeyStreets, commit 290faa1. The new pictures are from this run.
+view                   average   worst    game  render     gpu
+01_HallOut                3.47    4.53    2.96    3.47    2.28
+02_HallIn                 3.59    6.92    2.92    3.58    2.42
+03_Arcade                 3.44    4.53    2.80    3.44    2.12
+04_LaneFromHall           3.66    4.71    2.86    3.66    2.38
+05_LaneMiddle             4.30    9.81    3.20    4.30    2.41
+06_LaneFromPlayhouse      3.91    5.36    2.99    3.91    2.52
+07_EastRoad               3.78    5.85    2.93    3.77    2.07
+08_TapCorner              3.62    4.71    2.97    3.61    2.36
+09_CrewCorner             3.83    4.91    3.04    3.83    2.45
+10_SouthCorner            3.26    4.28    2.71    3.26    1.88
+11_Passage                4.01   13.46    3.10    4.01    2.23
+12_NarrowWay              3.44    5.09    2.69    3.44    2.14
+13_OrdinaryEast           3.62    4.97    2.77    3.62    2.29
+14_OrdinaryWest           3.60    4.60    2.82    3.60    2.31
+15_Court                  2.80    3.54    2.32    2.80    1.69
+16_Shop                   3.10   11.71    2.10    3.10    2.03
+all views                 3.59   13.46    2.82    3.59    2.22
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.
+
+== new6: New lane, -VeyStreets, commit 6445cc7.
+view                   average   worst    game  render     gpu
+01_HallOut                3.47   10.56    2.68    3.43    2.28
+02_HallIn                 3.65   11.19    3.04    3.62    2.42
+03_Arcade                 3.50    4.79    2.95    3.50    2.14
+04_LaneFromHall           3.67    4.60    2.91    3.66    2.39
+05_LaneMiddle             3.84    4.79    3.06    3.84    2.42
+06_LaneFromPlayhouse      3.94    5.12    3.03    3.94    2.52
+07_EastRoad               3.49    6.14    2.73    3.49    2.07
+08_TapCorner              3.66    4.68    2.82    3.66    2.36
+09_CrewCorner             3.87    4.77    3.00    3.87    2.45
+10_SouthCorner            4.34   12.51    3.58    4.33    1.88
+11_Passage                3.20    4.25    2.81    3.19    2.23
+12_NarrowWay              3.46   10.17    3.01    3.44    2.15
+13_OrdinaryEast           3.60    4.53    3.11    3.59    2.29
+14_OrdinaryWest           3.72    5.77    3.24    3.72    2.32
+15_Court                  2.88    3.84    2.57    2.86    1.70
+16_Shop                   2.78    5.32    1.85    2.78    2.05
+all views                 3.57   12.51    2.90    3.56    2.23
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.
+
+== new5: New lane, -VeyStreets, commit 1257797.
+view                   average   worst    game  render     gpu
+01_HallOut                3.50    8.90    2.88    3.46    2.30
+02_HallIn                 3.60   10.70    3.05    3.56    2.40
+03_Arcade                 3.47    5.29    2.99    3.47    2.13
+04_LaneFromHall           3.65    5.42    2.95    3.65    2.40
+05_LaneMiddle             3.78    4.94    3.01    3.78    2.42
+06_LaneFromPlayhouse      3.98    5.86    3.19    3.99    2.54
+07_EastRoad               3.47    5.86    2.82    3.47    2.08
+08_TapCorner              3.70    4.89    2.74    3.70    2.36
+09_CrewCorner             3.88    5.05    2.85    3.88    2.45
+10_SouthCorner            3.32    4.36    2.66    3.32    1.90
+11_Passage                3.19    4.50    2.57    3.19    2.17
+12_NarrowWay              3.52    4.59    2.82    3.52    2.16
+13_OrdinaryEast           3.68    5.06    2.85    3.68    2.32
+14_OrdinaryWest           3.76    4.76    3.07    3.76    2.35
+15_Court                  2.94    3.66    2.49    2.94    1.73
+16_Shop                   2.73    8.84    1.80    2.71    2.01
+all views                 3.51   10.70    2.80    3.50    2.23
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.
+
+== old4: Today's lane. The old pictures are from this run.
+view                   average   worst    game  render     gpu
+01_HallOut                3.47    5.57    2.71    3.47    2.49
+02_HallIn                 3.64    5.39    2.98    3.64    2.54
+03_Arcade                 3.46    4.99    2.90    3.46    2.30
+04_LaneFromHall           3.46    4.57    2.91    3.46    2.41
+05_LaneMiddle             3.45    4.58    2.64    3.45    2.35
+06_LaneFromPlayhouse      4.60   22.57    3.20    4.60    2.39
+07_EastRoad               3.37    4.77    2.51    3.37    2.17
+08_TapCorner              3.36    5.04    2.51    3.36    2.36
+09_CrewCorner             3.93    5.53    2.92    3.92    2.59
+10_SouthCorner            3.23    4.01    2.50    3.23    2.06
+11_Passage                3.12    4.36    2.39    3.12    2.18
+12_NarrowWay              3.33    4.53    2.51    3.32    2.22
+13_OrdinaryEast           3.47    4.68    2.65    3.47    2.48
+14_OrdinaryWest           3.56    4.99    2.70    3.56    2.61
+15_Court                  2.95    4.28    2.32    2.95    1.97
+16_Shop                   2.21    3.28    1.37    2.21    1.69
+all views                 3.41   22.57    2.61    3.41    2.30
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.
+
+== new4: New lane, -VeyStreets, with the queue and the tea shop people.
+view                   average   worst    game  render     gpu
+01_HallOut                3.45    9.32    2.81    3.42    2.28
+02_HallIn                 4.72   16.63    3.61    4.68    2.39
+03_Arcade                 3.32    4.25    2.68    3.32    2.11
+04_LaneFromHall           3.70    5.78    2.78    3.70    2.37
+05_LaneMiddle             3.73    4.78    2.85    3.73    2.41
+06_LaneFromPlayhouse      3.78    5.27    2.79    3.78    2.52
+07_EastRoad               3.44    5.49    2.58    3.44    2.07
+08_TapCorner              3.66    4.49    2.71    3.66    2.34
+09_CrewCorner             3.86    4.93    3.06    3.86    2.44
+10_SouthCorner            3.55    7.77    2.87    3.55    1.90
+11_Passage                3.22    5.33    2.72    3.22    2.16
+12_NarrowWay              3.38    4.27    2.77    3.38    2.16
+13_OrdinaryEast           3.73    5.13    3.20    3.72    2.31
+14_OrdinaryWest           3.59    4.77    3.11    3.59    2.34
+15_Court                  2.83    3.84    2.55    2.82    1.72
+16_Shop                   2.59    3.82    1.77    2.59    1.90
+all views                 3.53   16.63    2.80    3.53    2.21
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.
+
+== new3: Earlier film: new lane, commit 092af0f.
+view                   average   worst    game  render     gpu
+01_HallOut                4.15    9.58    3.47    4.10    2.26
+02_HallIn                 3.82   10.08    3.30    3.81    2.44
+03_Arcade                 3.42    4.52    3.00    3.42    2.13
+04_LaneFromHall           3.57    4.96    3.10    3.57    2.25
+05_LaneMiddle             3.45    4.61    2.94    3.45    2.24
+06_LaneFromPlayhouse      3.44    4.83    3.02    3.43    2.33
+07_EastRoad               3.96    7.52    3.07    3.96    2.07
+08_TapCorner              3.47    4.84    3.09    3.47    2.12
+09_CrewCorner             4.13    5.69    3.48    4.13    2.43
+10_SouthCorner            4.11    9.89    3.44    4.10    1.88
+11_Passage                3.14    4.28    2.67    3.14    2.16
+12_NarrowWay              3.69    5.19    3.19    3.68    2.14
+13_OrdinaryEast           3.87    4.90    3.35    3.87    2.30
+14_OrdinaryWest           3.55    5.06    3.10    3.54    2.31
+15_Court                  3.01    4.24    2.76    3.01    1.70
+16_Shop                   2.25    3.28    1.57    2.25    1.67
+all views                 3.56   10.08    3.03    3.56    2.15
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.
+
+== old3: Earlier film: today's lane, commit c2ef4a2.
+view                   average   worst    game  render     gpu
+01_HallOut                3.43    5.40    2.67    3.43    2.48
+02_HallIn                 3.64    5.22    3.01    3.63    2.54
+03_Arcade                 3.66    5.54    3.08    3.66    2.29
+04_LaneFromHall           3.85    5.74    3.26    3.85    2.38
+05_LaneMiddle             3.68    6.98    3.10    3.68    2.32
+06_LaneFromPlayhouse      4.05    7.34    3.18    4.04    2.39
+07_EastRoad               4.24   14.59    3.20    4.24    2.16
+08_TapCorner              3.36    5.76    2.83    3.36    2.37
+09_CrewCorner             3.99    6.71    3.26    3.99    2.59
+10_SouthCorner            3.21    4.09    2.72    3.21    2.06
+11_Passage                3.05    4.20    2.54    3.04    2.17
+12_NarrowWay              3.68    8.92    3.06    3.68    2.22
+13_OrdinaryEast           3.45    4.50    2.92    3.45    2.49
+14_OrdinaryWest           3.53    4.58    2.68    3.53    2.62
+15_Court                  2.91    3.88    2.31    2.91    1.96
+16_Shop                   2.13    2.91    1.26    2.13    1.70
+all views                 3.49   14.59    2.82    3.49    2.30
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.
+
+== new2: Earlier film: new lane, first version, commit c2ef4a2.
+view                   average   worst    game  render     gpu
+01_HallOut                3.35    4.26    2.68    3.35    2.26
+02_HallIn                 3.53    5.19    2.96    3.52    2.42
+03_Arcade                 3.34    4.55    2.82    3.34    2.13
+04_LaneFromHall           4.14   17.74    3.17    4.14    2.23
+05_LaneMiddle             3.35    4.14    2.73    3.35    2.22
+06_LaneFromPlayhouse      3.57    5.47    2.95    3.57    2.32
+07_EastRoad               3.43    5.16    2.71    3.43    2.07
+08_TapCorner              3.14    4.44    2.67    3.14    2.10
+09_CrewCorner             4.21   14.95    3.32    4.21    2.42
+10_SouthCorner            3.39    7.49    2.74    3.39    1.88
+11_Passage                3.05    4.46    2.52    3.05    2.13
+12_NarrowWay              3.28    4.20    2.73    3.28    2.15
+13_OrdinaryEast           3.52    4.90    2.87    3.52    2.30
+14_OrdinaryWest           3.47    4.48    2.89    3.47    2.32
+15_Court                  2.79    3.63    2.34    2.78    1.71
+16_Shop                   2.07    2.98    1.39    2.07    1.67
+all views                 3.35   17.74    2.72    3.35    2.15
+VEY LANE FILM PASS 16 views
+Error lines: 0. Warnings naming the lane: 0.

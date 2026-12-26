@@ -1,0 +1,48 @@
+// Vey's walls, setts and roofs with real depth: the look into the surface is followed down to its height map,
+// so near bricks cover the joints behind them. Tools/streets/preview/relief.cpp compiles this same file.
+// Rel is the point seen from the camera in cm, Face the wall's own direction, Depth the deepest pit in cm.
+// The height is the alpha of the colour picture, 1 at the face. Works from screen steps, so no tangents are needed.
+float2 gx = ddx(UV);
+float2 gy = ddy(UV);
+float3 px = ddx(Rel);
+float3 py = ddy(Rel);
+float dist = length(Rel);
+float3 eye = Rel*(-1.0/max(dist,1.0));
+float3 face = normalize(Face);
+float slant = dot(face,eye);
+if(slant<0.0) { face = -face; slant = -slant; }
+// Nothing is gained past 20 m, so nothing is paid there.
+float deep = Depth*saturate((2000.0-dist)/800.0);
+float2 hit = UV;
+float3 ru = cross(py,face);
+float3 rv = cross(face,px);
+float det = dot(px,ru);
+BRANCH
+if(deep>.02 && abs(det)>1e-9)
+{
+	float3 gradU = (ru*gx.x+rv*gy.x)*(1.0/det);
+	float3 gradV = (ru*gx.y+rv*gy.y)*(1.0/det);
+	// Along the wall while the look sinks by the whole depth. Held back at a grazing look, where it would smear.
+	float3 slide = (face*slant-eye)*(deep/max(slant,.2));
+	float2 run = float2(dot(gradU,slide),dot(gradV,slide));
+	float steps = floor(lerp(22.0,8.0,slant));
+	float part = 1.0/steps;
+	float at = 0.0;
+	float pit = 1.0-Texture2DSampleGrad(High,HighSampler,UV,gx,gy).a;
+	float oldAt = 0.0;
+	float oldPit = pit;
+	LOOP
+	for(int k=0;k<22;k++)
+	{
+		if(at>=pit || at>=1.0) break;
+		oldAt = at;
+		oldPit = pit;
+		at = min(1.0,at+part);
+		pit = 1.0-Texture2DSampleGrad(High,HighSampler,UV+run*at,gx,gy).a;
+	}
+	float over = at-pit;
+	float under = oldPit-oldAt;
+	at = lerp(oldAt,at,saturate(under/max(over+under,1e-4)));
+	hit = UV+run*at;
+}
+return hit;

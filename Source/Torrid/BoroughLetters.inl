@@ -26,15 +26,6 @@ namespace RegisterNames
         TEXT("field"),TEXT("ford"),TEXT("combe"),TEXT("lock"),TEXT("wick"),TEXT("land"),TEXT("hill"),TEXT("well"),
         TEXT("burn"),TEXT("mar"),TEXT("way"),TEXT("wyn"),TEXT("stone"),TEXT("dale"),TEXT("hurst"),TEXT("den"),
         TEXT("brook"),TEXT("borne"),TEXT("mere"),TEXT("wall"),TEXT("win"),TEXT("son"),TEXT("ham"),TEXT("by")};
-}
-static FString TradingName(const FLot& L)
-{
-    if(L.Arcade==1)return TEXT("The Salt Hall");
-    if(L.Arcade==2)return TEXT("Mira Lockley");
-    if(L.Arcade==3)return TEXT("E. Linn & Sons");
-    if(L.Arcade==4)return TEXT("Orr & Finch");
-    if(L.Arcade==5)return TEXT("Nine Reeds");
-    using namespace RegisterNames;
     static const char* Trades[8][16]={
         {"Court","Houses","Gardens","Mansions","Lodgings","Terrace","Gate","Tenements","Heights","Mews","Cloisters","Arms","Chambers","Walk","Rookery","Cooperative"},
         {"General Store","Bookshop","Chandlery","Tea Rooms","Sundries","Dry Goods","Tide Almanacs","Paper & Ink","Reading Parlour","Emporium of Appliances","Atlas Room","Second Editions","Mercantile","Stationery","Night Library","Map House"},
@@ -45,6 +36,15 @@ static FString TradingName(const FLot& L)
         {"Provisioners","Produce Market","Spice Hall","Fruit Arcade","Tinned Pears","Green Market","Salt Fish","Night Bazaar","Auction Hall","Market Stalls","Coffee & Tea","Ferry Stores","Tea Market","Merchants Hall","Pickle Market","Pastry Hall"},
         {"Hotel","Grand Hotel","Pilots Inn","Hostel","Boarding House","Rest House","Hostelry","Pension","Guest Rooms","Palace Hotel","Travellers Inn","Suites","House of Rest","Steam Rooms","Lodging House","Royal Hotel"}
     };
+}
+static FString TradingName(const FLot& L)
+{
+    if(L.Arcade==1)return TEXT("The Salt Hall");
+    if(L.Arcade==2)return TEXT("Mira Lockley");
+    if(L.Arcade==3)return TEXT("E. Linn & Sons");
+    if(L.Arcade==4)return TEXT("Orr & Finch");
+    if(L.Arcade==5)return TEXT("Nine Reeds");
+    using namespace RegisterNames;
     constexpr int64 Names=64*32*32*26*16;
     int N=int((int64(L.Directory)*104729+59377)%Names);
     int Trade=TradeOf(L);N/=16;

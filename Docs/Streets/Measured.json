@@ -1,0 +1,1052 @@
+[
+ {
+  "census": true,
+  "sites": 353423,
+  "parks": 13033,
+  "buildings": 4685609,
+  "floors": 28291136,
+  "towers20": 183895,
+  "highest": 84,
+  "retail": 883818,
+  "max_lots": 38,
+  "gap_filled": 158205,
+  "gap_filled_retail": 52653
+ },
+ {
+  "place": "Kettle Mile",
+  "cells": 35,
+  "open_cells": 0,
+  "buildings": 578,
+  "tower_pct": 13.3,
+  "mid_pct": 45.3,
+  "tower_front_pct": 20.4,
+  "wall_pct": 64.9,
+  "corner_open_pct": 74.6,
+  "height_p50": 28.8,
+  "height_p90": 144.0,
+  "hw_p50": 2.39,
+  "built_pct": 45.2,
+  "open_block_pct": 0.0,
+  "width_p50": [
+   10.5,
+   13.8,
+   19.8,
+   30.5
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 3.5,
+  "edge_p50": 67,
+  "sight_p50": 49,
+  "sight_p90": 100,
+  "same_trade_pct": 26.6,
+  "same_roof_pct": 18.3,
+  "wall_pct_within_3_5_8_10m": [
+   64.9,
+   67.7,
+   74.7,
+   79.6
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   74.6,
+   67.1,
+   50.5,
+   39.9
+  ],
+  "both_sides_built_pct": 40.4,
+  "corner_open_pct_sharp_square_wide": [
+   0.0,
+   63.4,
+   77.2
+  ],
+  "corner_share_sharp_square_wide": [
+   0.0,
+   18.3,
+   81.7
+  ],
+  "mid_front_pct": 34.4,
+  "front_over_4_storeys_pct": 82.4,
+  "wall_storey_m_per_block": 15706,
+  "hidden_wall_pct": 0.0,
+  "doors": 578,
+  "doors_blocked": 0,
+  "fronts_per_50m": 1.7,
+  "trade_twice_in_five_pct": 87.5,
+  "roof_twice_in_five_pct": 93.8
+ },
+ {
+  "place": "Old Chimes",
+  "cells": 35,
+  "open_cells": 5,
+  "buildings": 389,
+  "tower_pct": 5.4,
+  "mid_pct": 4.4,
+  "tower_front_pct": 7.3,
+  "wall_pct": 61.6,
+  "corner_open_pct": 74.0,
+  "height_p50": 18.0,
+  "height_p90": 25.2,
+  "hw_p50": 1.04,
+  "built_pct": 37.3,
+  "open_block_pct": 14.0,
+  "width_p50": [
+   10.2,
+   13.6,
+   19.7,
+   29.8
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 4.5,
+  "edge_p50": 77,
+  "sight_p50": 76,
+  "sight_p90": 210,
+  "same_trade_pct": 32.5,
+  "same_roof_pct": 23.0,
+  "wall_pct_within_3_5_8_10m": [
+   61.6,
+   67.8,
+   76.8,
+   79.9
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   74.0,
+   60.6,
+   45.5,
+   39.3
+  ],
+  "both_sides_built_pct": 27.5,
+  "corner_open_pct_sharp_square_wide": [
+   79.7,
+   67.1,
+   81.8
+  ],
+  "corner_share_sharp_square_wide": [
+   2.9,
+   52.3,
+   44.8
+  ],
+  "mid_front_pct": 1.9,
+  "front_over_4_storeys_pct": 51.6,
+  "wall_storey_m_per_block": 5783,
+  "hidden_wall_pct": 0.0,
+  "doors": 389,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.0,
+  "trade_twice_in_five_pct": 100.0,
+  "roof_twice_in_five_pct": 94.6
+ },
+ {
+  "place": "The Rushes",
+  "cells": 35,
+  "open_cells": 2,
+  "buildings": 515,
+  "tower_pct": 5.6,
+  "mid_pct": 11.8,
+  "tower_front_pct": 8.3,
+  "wall_pct": 64.6,
+  "corner_open_pct": 71.7,
+  "height_p50": 18.0,
+  "height_p90": 32.4,
+  "hw_p50": 1.23,
+  "built_pct": 41.6,
+  "open_block_pct": 5.7,
+  "width_p50": [
+   10.3,
+   13.4,
+   19.9,
+   30.0
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 4.5,
+  "edge_p50": 75,
+  "sight_p50": 52,
+  "sight_p90": 137,
+  "same_trade_pct": 26.3,
+  "same_roof_pct": 16.5,
+  "wall_pct_within_3_5_8_10m": [
+   64.6,
+   68.9,
+   75.7,
+   79.3
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   71.7,
+   61.4,
+   46.3,
+   39.3
+  ],
+  "both_sides_built_pct": 34.6,
+  "corner_open_pct_sharp_square_wide": [
+   0.0,
+   66.6,
+   75.1
+  ],
+  "corner_share_sharp_square_wide": [
+   0.0,
+   40.1,
+   59.9
+  ],
+  "mid_front_pct": 6.0,
+  "front_over_4_storeys_pct": 58.9,
+  "wall_storey_m_per_block": 7950,
+  "hidden_wall_pct": 0.0,
+  "doors": 515,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.0,
+  "trade_twice_in_five_pct": 86.4,
+  "roof_twice_in_five_pct": 97.7
+ },
+ {
+  "place": "Cold Foundry",
+  "cells": 35,
+  "open_cells": 2,
+  "buildings": 469,
+  "tower_pct": 15.4,
+  "mid_pct": 38.2,
+  "tower_front_pct": 21.0,
+  "wall_pct": 64.3,
+  "corner_open_pct": 75.7,
+  "height_p50": 28.8,
+  "height_p90": 151.2,
+  "hw_p50": 2.28,
+  "built_pct": 41.2,
+  "open_block_pct": 6.2,
+  "width_p50": [
+   10.2,
+   13.6,
+   20.0,
+   30.2
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 3.0,
+  "edge_p50": 81,
+  "sight_p50": 62,
+  "sight_p90": 180,
+  "same_trade_pct": 23.7,
+  "same_roof_pct": 18.6,
+  "wall_pct_within_3_5_8_10m": [
+   64.3,
+   69.5,
+   76.8,
+   80.5
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   75.7,
+   64.7,
+   49.9,
+   41.3
+  ],
+  "both_sides_built_pct": 35.9,
+  "corner_open_pct_sharp_square_wide": [
+   0.0,
+   65.9,
+   82.1
+  ],
+  "corner_share_sharp_square_wide": [
+   0.0,
+   39.3,
+   60.7
+  ],
+  "mid_front_pct": 33.7,
+  "front_over_4_storeys_pct": 82.0,
+  "wall_storey_m_per_block": 14613,
+  "hidden_wall_pct": 0.0,
+  "doors": 469,
+  "doors_blocked": 0,
+  "fronts_per_50m": 1.8,
+  "trade_twice_in_five_pct": 97.4,
+  "roof_twice_in_five_pct": 82.1
+ },
+ {
+  "place": "Tower Exchange",
+  "cells": 35,
+  "open_cells": 1,
+  "buildings": 557,
+  "tower_pct": 4.3,
+  "mid_pct": 4.5,
+  "tower_front_pct": 5.7,
+  "wall_pct": 65.0,
+  "corner_open_pct": 72.2,
+  "height_p50": 14.4,
+  "height_p90": 25.2,
+  "hw_p50": 1.09,
+  "built_pct": 42.9,
+  "open_block_pct": 3.6,
+  "width_p50": [
+   10.6,
+   13.5,
+   19.9,
+   30.3
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 4.5,
+  "edge_p50": 80,
+  "sight_p50": 56,
+  "sight_p90": 160,
+  "same_trade_pct": 21.2,
+  "same_roof_pct": 21.8,
+  "wall_pct_within_3_5_8_10m": [
+   65.0,
+   69.8,
+   76.2,
+   79.8
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   72.2,
+   61.4,
+   45.5,
+   38.3
+  ],
+  "both_sides_built_pct": 37.8,
+  "corner_open_pct_sharp_square_wide": [
+   93.0,
+   63.8,
+   76.2
+  ],
+  "corner_share_sharp_square_wide": [
+   2.3,
+   35.7,
+   62.0
+  ],
+  "mid_front_pct": 0.8,
+  "front_over_4_storeys_pct": 43.6,
+  "wall_storey_m_per_block": 6378,
+  "hidden_wall_pct": 0.0,
+  "doors": 557,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.1,
+  "trade_twice_in_five_pct": 94.7,
+  "roof_twice_in_five_pct": 94.7
+ },
+ {
+  "place": "High Narrows",
+  "cells": 35,
+  "open_cells": 1,
+  "buildings": 462,
+  "tower_pct": 8.7,
+  "mid_pct": 9.7,
+  "tower_front_pct": 12.1,
+  "wall_pct": 63.0,
+  "corner_open_pct": 73.9,
+  "height_p50": 18.0,
+  "height_p90": 86.4,
+  "hw_p50": 1.19,
+  "built_pct": 41.7,
+  "open_block_pct": 1.9,
+  "width_p50": [
+   10.1,
+   13.6,
+   20.0,
+   30.1
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 6.0,
+  "edge_p50": 68,
+  "sight_p50": 50,
+  "sight_p90": 122,
+  "same_trade_pct": 21.6,
+  "same_roof_pct": 18.5,
+  "wall_pct_within_3_5_8_10m": [
+   63.0,
+   67.6,
+   74.2,
+   78.3
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   73.9,
+   63.4,
+   48.8,
+   41.0
+  ],
+  "both_sides_built_pct": 36.6,
+  "corner_open_pct_sharp_square_wide": [
+   85.9,
+   64.8,
+   77.5
+  ],
+  "corner_share_sharp_square_wide": [
+   2.2,
+   29.4,
+   68.4
+  ],
+  "mid_front_pct": 7.1,
+  "front_over_4_storeys_pct": 52.0,
+  "wall_storey_m_per_block": 7617,
+  "hidden_wall_pct": 0.0,
+  "doors": 462,
+  "doors_blocked": 0,
+  "fronts_per_50m": 1.9,
+  "trade_twice_in_five_pct": 100.0,
+  "roof_twice_in_five_pct": 96.0
+ },
+ {
+  "place": "Crane Orchard",
+  "cells": 35,
+  "open_cells": 2,
+  "buildings": 398,
+  "tower_pct": 0.0,
+  "mid_pct": 1.5,
+  "tower_front_pct": 0.0,
+  "wall_pct": 61.5,
+  "corner_open_pct": 69.0,
+  "height_p50": 10.8,
+  "height_p90": 18.0,
+  "hw_p50": 0.89,
+  "built_pct": 38.0,
+  "open_block_pct": 6.8,
+  "width_p50": [
+   10.4,
+   13.8,
+   19.9,
+   30.7
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 7.0,
+  "edge_p50": 64,
+  "sight_p50": 52,
+  "sight_p90": 178,
+  "same_trade_pct": 23.5,
+  "same_roof_pct": 18.7,
+  "wall_pct_within_3_5_8_10m": [
+   61.5,
+   66.2,
+   73.8,
+   77.9
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   69.0,
+   59.2,
+   44.3,
+   36.9
+  ],
+  "both_sides_built_pct": 29.7,
+  "corner_open_pct_sharp_square_wide": [
+   100.0,
+   53.9,
+   76.9
+  ],
+  "corner_share_sharp_square_wide": [
+   0.6,
+   35.4,
+   64.0
+  ],
+  "mid_front_pct": 0.0,
+  "front_over_4_storeys_pct": 22.9,
+  "wall_storey_m_per_block": 2971,
+  "hidden_wall_pct": 0.0,
+  "doors": 398,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.0,
+  "trade_twice_in_five_pct": 88.2,
+  "roof_twice_in_five_pct": 94.1
+ },
+ {
+  "place": "The Nine Courts",
+  "cells": 35,
+  "open_cells": 1,
+  "buildings": 512,
+  "tower_pct": 0.0,
+  "mid_pct": 2.1,
+  "tower_front_pct": 0.0,
+  "wall_pct": 62.3,
+  "corner_open_pct": 68.0,
+  "height_p50": 10.8,
+  "height_p90": 18.0,
+  "hw_p50": 0.77,
+  "built_pct": 41.1,
+  "open_block_pct": 2.5,
+  "width_p50": [
+   10.3,
+   13.8,
+   19.8,
+   30.6
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 8.5,
+  "edge_p50": 70,
+  "sight_p50": 47,
+  "sight_p90": 108,
+  "same_trade_pct": 22.0,
+  "same_roof_pct": 18.4,
+  "wall_pct_within_3_5_8_10m": [
+   62.3,
+   66.6,
+   74.2,
+   78.6
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   68.0,
+   57.0,
+   41.4,
+   34.3
+  ],
+  "both_sides_built_pct": 34.6,
+  "corner_open_pct_sharp_square_wide": [
+   0.0,
+   59.3,
+   71.7
+  ],
+  "corner_share_sharp_square_wide": [
+   0.0,
+   29.8,
+   70.2
+  ],
+  "mid_front_pct": 0.0,
+  "front_over_4_storeys_pct": 27.0,
+  "wall_storey_m_per_block": 3873,
+  "hidden_wall_pct": 0.0,
+  "doors": 512,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.1,
+  "trade_twice_in_five_pct": 87.2,
+  "roof_twice_in_five_pct": 93.6
+ },
+ {
+  "place": "Glass Hill",
+  "cells": 35,
+  "open_cells": 3,
+  "buildings": 422,
+  "tower_pct": 11.6,
+  "mid_pct": 31.0,
+  "tower_front_pct": 14.0,
+  "wall_pct": 64.9,
+  "corner_open_pct": 68.2,
+  "height_p50": 21.6,
+  "height_p90": 104.4,
+  "hw_p50": 1.58,
+  "built_pct": 38.8,
+  "open_block_pct": 9.5,
+  "width_p50": [
+   10.9,
+   13.5,
+   19.7,
+   29.9
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 6.0,
+  "edge_p50": 91,
+  "sight_p50": 88,
+  "sight_p90": 240,
+  "same_trade_pct": 26.9,
+  "same_roof_pct": 17.2,
+  "wall_pct_within_3_5_8_10m": [
+   64.9,
+   71.7,
+   80.4,
+   82.8
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   68.2,
+   52.9,
+   41.0,
+   35.7
+  ],
+  "both_sides_built_pct": 34.0,
+  "corner_open_pct_sharp_square_wide": [
+   68.8,
+   63.0,
+   80.0
+  ],
+  "corner_share_sharp_square_wide": [
+   2.9,
+   67.3,
+   29.7
+  ],
+  "mid_front_pct": 27.2,
+  "front_over_4_storeys_pct": 68.4,
+  "wall_storey_m_per_block": 10691,
+  "hidden_wall_pct": 0.0,
+  "doors": 422,
+  "doors_blocked": 0,
+  "fronts_per_50m": 1.8,
+  "trade_twice_in_five_pct": 90.0,
+  "roof_twice_in_five_pct": 90.0
+ },
+ {
+  "place": "Toll End",
+  "cells": 35,
+  "open_cells": 1,
+  "buildings": 477,
+  "tower_pct": 3.6,
+  "mid_pct": 4.8,
+  "tower_front_pct": 5.4,
+  "wall_pct": 61.9,
+  "corner_open_pct": 74.2,
+  "height_p50": 14.4,
+  "height_p90": 25.2,
+  "hw_p50": 1.04,
+  "built_pct": 41.8,
+  "open_block_pct": 3.5,
+  "width_p50": [
+   10.4,
+   13.7,
+   20.0,
+   30.3
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 3.5,
+  "edge_p50": 70,
+  "sight_p50": 49,
+  "sight_p90": 120,
+  "same_trade_pct": 32.5,
+  "same_roof_pct": 22.5,
+  "wall_pct_within_3_5_8_10m": [
+   61.9,
+   65.1,
+   72.6,
+   77.7
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   74.2,
+   66.9,
+   49.9,
+   40.5
+  ],
+  "both_sides_built_pct": 33.6,
+  "corner_open_pct_sharp_square_wide": [
+   0.0,
+   64.7,
+   77.3
+  ],
+  "corner_share_sharp_square_wide": [
+   0.0,
+   25.1,
+   74.9
+  ],
+  "mid_front_pct": 1.6,
+  "front_over_4_storeys_pct": 39.1,
+  "wall_storey_m_per_block": 5307,
+  "hidden_wall_pct": 0.0,
+  "doors": 477,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.0,
+  "trade_twice_in_five_pct": 100.0,
+  "roof_twice_in_five_pct": 100.0
+ },
+ {
+  "place": "Westing Yard",
+  "cells": 35,
+  "open_cells": 1,
+  "buildings": 445,
+  "tower_pct": 0.0,
+  "mid_pct": 2.0,
+  "tower_front_pct": 0.0,
+  "wall_pct": 61.3,
+  "corner_open_pct": 74.7,
+  "height_p50": 14.4,
+  "height_p90": 18.0,
+  "hw_p50": 0.99,
+  "built_pct": 43.3,
+  "open_block_pct": 2.4,
+  "width_p50": [
+   10.4,
+   13.8,
+   20.0,
+   30.2
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 3.0,
+  "edge_p50": 76,
+  "sight_p50": 57,
+  "sight_p90": 158,
+  "same_trade_pct": 37.5,
+  "same_roof_pct": 21.9,
+  "wall_pct_within_3_5_8_10m": [
+   61.3,
+   67.5,
+   75.8,
+   79.7
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   74.7,
+   61.9,
+   48.7,
+   42.9
+  ],
+  "both_sides_built_pct": 35.9,
+  "corner_open_pct_sharp_square_wide": [
+   0.0,
+   68.1,
+   80.3
+  ],
+  "corner_share_sharp_square_wide": [
+   0.0,
+   46.1,
+   53.9
+  ],
+  "mid_front_pct": 0.0,
+  "front_over_4_storeys_pct": 32.7,
+  "wall_storey_m_per_block": 3776,
+  "hidden_wall_pct": 0.0,
+  "doors": 445,
+  "doors_blocked": 0,
+  "fronts_per_50m": 1.9,
+  "trade_twice_in_five_pct": 90.3,
+  "roof_twice_in_five_pct": 93.5
+ },
+ {
+  "place": "Tern Gardens",
+  "cells": 35,
+  "open_cells": 2,
+  "buildings": 454,
+  "tower_pct": 0.0,
+  "mid_pct": 0.9,
+  "tower_front_pct": 0.0,
+  "wall_pct": 61.3,
+  "corner_open_pct": 75.1,
+  "height_p50": 10.8,
+  "height_p90": 18.0,
+  "hw_p50": 0.8,
+  "built_pct": 40.3,
+  "open_block_pct": 5.3,
+  "width_p50": [
+   10.2,
+   13.6,
+   20.1,
+   30.4
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 2.5,
+  "edge_p50": 74,
+  "sight_p50": 50,
+  "sight_p90": 136,
+  "same_trade_pct": 22.7,
+  "same_roof_pct": 19.2,
+  "wall_pct_within_3_5_8_10m": [
+   61.3,
+   65.4,
+   73.8,
+   78.1
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   75.1,
+   65.3,
+   49.4,
+   41.5
+  ],
+  "both_sides_built_pct": 33.4,
+  "corner_open_pct_sharp_square_wide": [
+   0.0,
+   66.6,
+   79.4
+  ],
+  "corner_share_sharp_square_wide": [
+   0.0,
+   33.4,
+   66.6
+  ],
+  "mid_front_pct": 0.0,
+  "front_over_4_storeys_pct": 27.8,
+  "wall_storey_m_per_block": 3501,
+  "hidden_wall_pct": 0.0,
+  "doors": 454,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.0,
+  "trade_twice_in_five_pct": 96.8,
+  "roof_twice_in_five_pct": 100.0
+ },
+ {
+  "place": "Blue Hospital",
+  "cells": 35,
+  "open_cells": 3,
+  "buildings": 483,
+  "tower_pct": 0.0,
+  "mid_pct": 1.4,
+  "tower_front_pct": 0.0,
+  "wall_pct": 64.5,
+  "corner_open_pct": 68.7,
+  "height_p50": 14.4,
+  "height_p90": 18.0,
+  "hw_p50": 0.85,
+  "built_pct": 37.5,
+  "open_block_pct": 9.6,
+  "width_p50": [
+   10.3,
+   13.7,
+   20.1,
+   30.2
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 6.5,
+  "edge_p50": 73,
+  "sight_p50": 58,
+  "sight_p90": 128,
+  "same_trade_pct": 27.0,
+  "same_roof_pct": 15.5,
+  "wall_pct_within_3_5_8_10m": [
+   64.5,
+   68.9,
+   74.7,
+   78.4
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   68.7,
+   58.7,
+   44.5,
+   37.8
+  ],
+  "both_sides_built_pct": 33.4,
+  "corner_open_pct_sharp_square_wide": [
+   59.9,
+   62.1,
+   73.0
+  ],
+  "corner_share_sharp_square_wide": [
+   3.7,
+   34.7,
+   61.6
+  ],
+  "mid_front_pct": 0.0,
+  "front_over_4_storeys_pct": 25.3,
+  "wall_storey_m_per_block": 3838,
+  "hidden_wall_pct": 0.0,
+  "doors": 483,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.1,
+  "trade_twice_in_five_pct": 95.7,
+  "roof_twice_in_five_pct": 91.5
+ },
+ {
+  "place": "Kiln Bank",
+  "cells": 35,
+  "open_cells": 0,
+  "buildings": 488,
+  "tower_pct": 0.0,
+  "mid_pct": 2.9,
+  "tower_front_pct": 0.0,
+  "wall_pct": 63.5,
+  "corner_open_pct": 71.0,
+  "height_p50": 14.4,
+  "height_p90": 18.0,
+  "hw_p50": 0.78,
+  "built_pct": 43.0,
+  "open_block_pct": 0.0,
+  "width_p50": [
+   10.3,
+   13.8,
+   20.0,
+   30.2
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 3.5,
+  "edge_p50": 84,
+  "sight_p50": 68,
+  "sight_p90": 156,
+  "same_trade_pct": 25.4,
+  "same_roof_pct": 19.2,
+  "wall_pct_within_3_5_8_10m": [
+   63.5,
+   69.4,
+   76.0,
+   79.4
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   71.0,
+   58.1,
+   43.7,
+   37.4
+  ],
+  "both_sides_built_pct": 38.0,
+  "corner_open_pct_sharp_square_wide": [
+   75.0,
+   65.4,
+   76.7
+  ],
+  "corner_share_sharp_square_wide": [
+   1.8,
+   50.0,
+   48.2
+  ],
+  "mid_front_pct": 0.0,
+  "front_over_4_storeys_pct": 30.8,
+  "wall_storey_m_per_block": 3807,
+  "hidden_wall_pct": 0.0,
+  "doors": 488,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.0,
+  "trade_twice_in_five_pct": 90.0,
+  "roof_twice_in_five_pct": 93.3
+ },
+ {
+  "place": "White Steps",
+  "cells": 35,
+  "open_cells": 0,
+  "buildings": 574,
+  "tower_pct": 0.0,
+  "mid_pct": 2.1,
+  "tower_front_pct": 0.0,
+  "wall_pct": 64.0,
+  "corner_open_pct": 76.1,
+  "height_p50": 10.8,
+  "height_p90": 18.0,
+  "hw_p50": 0.83,
+  "built_pct": 43.6,
+  "open_block_pct": 0.0,
+  "width_p50": [
+   10.3,
+   14.1,
+   19.8,
+   30.6
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 3.0,
+  "edge_p50": 73,
+  "sight_p50": 49,
+  "sight_p90": 99,
+  "same_trade_pct": 25.0,
+  "same_roof_pct": 18.5,
+  "wall_pct_within_3_5_8_10m": [
+   64.0,
+   66.7,
+   72.6,
+   77.1
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   76.1,
+   68.1,
+   51.8,
+   42.6
+  ],
+  "both_sides_built_pct": 40.1,
+  "corner_open_pct_sharp_square_wide": [
+   97.4,
+   67.6,
+   77.2
+  ],
+  "corner_share_sharp_square_wide": [
+   3.1,
+   17.9,
+   79.0
+  ],
+  "mid_front_pct": 0.0,
+  "front_over_4_storeys_pct": 25.0,
+  "wall_storey_m_per_block": 4169,
+  "hidden_wall_pct": 0.0,
+  "doors": 574,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.0,
+  "trade_twice_in_five_pct": 86.7,
+  "roof_twice_in_five_pct": 95.6
+ },
+ {
+  "place": "The Salt Apron",
+  "cells": 11,
+  "open_cells": 0,
+  "buildings": 179,
+  "tower_pct": 0.0,
+  "mid_pct": 1.7,
+  "tower_front_pct": 0.0,
+  "wall_pct": 66.2,
+  "corner_open_pct": 72.1,
+  "height_p50": 10.8,
+  "height_p90": 18.0,
+  "hw_p50": 0.9,
+  "built_pct": 42.2,
+  "open_block_pct": 0.0,
+  "width_p50": [
+   10.0,
+   13.5,
+   20.0,
+   29.9
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 5.0,
+  "edge_p50": 75,
+  "sight_p50": 67,
+  "sight_p90": 600,
+  "same_trade_pct": 26.4,
+  "same_roof_pct": 19.8,
+  "wall_pct_within_3_5_8_10m": [
+   66.2,
+   70.4,
+   76.0,
+   79.9
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   72.1,
+   62.3,
+   46.2,
+   37.2
+  ],
+  "both_sides_built_pct": 35.6,
+  "corner_open_pct_sharp_square_wide": [
+   90.6,
+   61.3,
+   76.9
+  ],
+  "corner_share_sharp_square_wide": [
+   1.8,
+   32.2,
+   66.0
+  ],
+  "mid_front_pct": 0.0,
+  "front_over_4_storeys_pct": 22.8,
+  "wall_storey_m_per_block": 4081,
+  "hidden_wall_pct": 0.0,
+  "doors": 179,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.1,
+  "trade_twice_in_five_pct": 100.0,
+  "roof_twice_in_five_pct": 82.4
+ },
+ {
+  "place": "Citywide sample",
+  "cells": 603,
+  "open_cells": 19,
+  "buildings": 8043,
+  "tower_pct": 4.1,
+  "mid_pct": 9.9,
+  "tower_front_pct": 5.9,
+  "wall_pct": 63.0,
+  "corner_open_pct": 71.7,
+  "height_p50": 14.4,
+  "height_p90": 32.4,
+  "hw_p50": 1.08,
+  "built_pct": 41.2,
+  "open_block_pct": 3.1,
+  "width_p50": [
+   10.3,
+   13.6,
+   19.9,
+   30.2
+  ],
+  "gap_p50": 2.0,
+  "gap_p90": 5.5,
+  "edge_p50": 73,
+  "sight_p50": 53,
+  "sight_p90": 138,
+  "same_trade_pct": 23.4,
+  "same_roof_pct": 18.8,
+  "wall_pct_within_3_5_8_10m": [
+   63.0,
+   67.5,
+   74.8,
+   78.7
+  ],
+  "corner_open_pct_beyond_3_5_8_10m": [
+   71.7,
+   61.8,
+   46.1,
+   38.7
+  ],
+  "both_sides_built_pct": 36.1,
+  "corner_open_pct_sharp_square_wide": [
+   78.8,
+   62.7,
+   76.5
+  ],
+  "corner_share_sharp_square_wide": [
+   1.4,
+   34.8,
+   63.8
+  ],
+  "mid_front_pct": 7.6,
+  "front_over_4_storeys_pct": 46.3,
+  "wall_storey_m_per_block": 6044,
+  "hidden_wall_pct": 0.0,
+  "doors": 8043,
+  "doors_blocked": 0,
+  "fronts_per_50m": 2.0,
+  "trade_twice_in_five_pct": 93.4,
+  "roof_twice_in_five_pct": 92.9
+ }
+]

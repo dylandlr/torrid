@@ -1,5 +1,9 @@
 // Local metres. The kerb runs along X, the carriageway is at negative Y.
 // Ground inlays are individual polygons so long runs follow the street grade.
+static bool VeyStreets();
+static bool VeyRows();
+// Painted crossings go where Hall Lane is: this city has no cars to stop.
+static bool KerbPlain(const FVector2D& At){static const double Far=VeyRows()?340.:120.;return VeyStreets() && (At-FVector2D(-20.,69.)).SizeSquared()<Far*Far;}
 struct FKerbDetail
 {
     FPen& P;
@@ -28,10 +32,11 @@ struct FKerbDetail
         const uint32 Chalk=R.RandRange(0,2)?0xb09369:0x9c8361;
         // A stone gutter with inset iron slots. Drain covers and repairs occur
         // independently of the utility or stall occupying this stretch.
-        Tile(0,-.144,.009,L-.035,.272,0x424d51,7);
+        const bool Plain=KerbPlain(P.Base);
+        Tile(0,-.144,.009,L-.035,.272,Plain?0x67584B:0x424d51,Plain?9:7);
         int Cuts=FMath::Max(1,FMath::RoundToInt(L/1.35));
         for(int I=0;I<Cuts;++I)
-            Tile(Left+(I+.5)*L/Cuts,-.157,.013,.026,.242,Dark,7);
+            Tile(Left+(I+.5)*L/Cuts,-.157,.013,.026,.242,Plain?0x3A322B:Dark,Plain?9:7);
         double X=Pick(-.21,.37)*L;
         Sump(X);
         const double Seam=Pick(-.12,.23)*L;
@@ -52,7 +57,7 @@ struct FKerbDetail
         {
             // Two pressure mains rise out of a dark rebate. The pale clips are
             // proud by less than a thumb, flush enough for cart wheels.
-            Tile(0,-.536,.014,L-.02,.269,Dark,7);
+            Tile(0,-.536,.014,L-.02,.269,Plain?0x3A322B:Dark,Plain?9:7);
             // Roll the exposed crown into the trench. Saddles follow the
             // actual copper profile and return into the rebate at both feet.
             auto Shell=[&](double Vane,double U,double W,bool Saddle)
@@ -88,9 +93,10 @@ struct FKerbDetail
                 for(int J=0;J<Steps;++J)
                 {
                     double Y=-.61-(J+.5)*(Road-.61)*2/Steps;
-                    Tile(Left+1.29,Y,.026,Pick(1.69,1.78),.491,J%4?Chalk:0x70695b,7);
+                    const double Wide=Pick(1.69,1.78);
+                    if(!KerbPlain(P.Base))Tile(Left+1.29,Y,.026,Wide,.491,J%4?Chalk:0x70695b,7);
                 }
-                Tile(Left+2.49,-Road*.5-.18,.022,.073,Road-.79,Brass,7);
+                if(!KerbPlain(P.Base))Tile(Left+2.49,-Road*.5-.18,.022,.073,Road-.79,Brass,7);
                 for(int I=0;I<6;++I)
                     Tile(Left+.635+I*.255,.227,.16,.182,.314,0xbb904b,7);
             }
@@ -586,6 +592,10 @@ void Kerb(FPen& P,double Length,double Road,double Walk,int Seed,int Rank,bool C
     if(Walk<1.99) return;
     bool Crossing=Corner && Rank>0;
     bool Post=Crossing || D.R.FRand()<.402f;
+    // The Kettle Mile rows set their doors after the posts were planned. A post gives way to a door.
+    const V Foot=P.Map(V(-Length*.5+(Crossing?2.45:1.018),.34));
+    for(const auto& L:P.BlockData.Lots)
+        if(L.Row && (RowStep(L)-Foot).SizeSquared()<.81)Post=false;
     if(Post) D.Signal(-Length*.5+(Crossing?2.45:1.018),Crossing,Rank);
     const double X=D.Pick(Post?.035:-.19,.132)*Length;
     const double Lot=D.R.FRand();

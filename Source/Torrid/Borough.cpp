@@ -85,6 +85,9 @@ struct FLot
     double Width,Depth;
     int Floors,Kind,Seed,Number,Directory;
     int Arcade=0;
+    int Lane=0;     // which hand-made front of FirstStreet.inl, or none
+    int Row=0;      // front, roof and coat of a house in KettleRows.inl, or none
+    double Arm=0.,Turn=0.;   // the two street walls and half the bend of a corner house there
 };
 struct FInside
 {
@@ -185,7 +188,19 @@ struct FPen
     static constexpr int Suncloth=16;
     static constexpr int Inlay=17;
     static constexpr int Oriel=18;
-    FBatch B[Oriel+1];
+    // Finer surfaces of the new Vey houses. Without -VeySkins each one falls back to the older finish it stands on.
+    static constexpr int WornRender=19,BareBrick=20,CutStone=21,RawWood=22,SheetCopper=23,SlateTile=24,Finishes=25;
+    static int Older(int Style){static constexpr int Was[]={0,0,0,4,1,4};return Style>Oriel?Was[Style-WornRender]:Style;}
+    FBatch B[Finishes];
+    const bool Skins=FParse::Param(FCommandLine::Get(),TEXT("VeySkins"));
+    // The paints of the house being drawn, so its stone, wood and walls find their own surface.
+    struct FDress{bool On=false,Works=false,Ashlar=false;uint32 Wall=0,Base=0,Trim=0,Wood=0;};
+    FDress Dress;
+    int Under(uint32 Paint)const
+    {
+        if(!Dress.On)return 0;
+        return Paint==Dress.Wall?(Dress.Works?WornRender:Dress.Ashlar?CutStone:0):Paint==Dress.Trim || Paint==Dress.Base?CutStone:0;
+    }
     const bool FlatPanes=FParse::Param(FCommandLine::Get(),TEXT("FlatPanes"));
     int InlayKind=0;
     struct FExhibit { UStaticMesh* Asset; FTransform Local; bool FillLight=true; };
@@ -233,11 +248,17 @@ struct FPen
         Z Across=Z::CrossProduct(Norm,Tan);
         const bool Paving=Contour && Norm.Z>.97 && A.Z<.17 && C.Z<.17 && D.Z<.17;
         if(Paving)Tan=(Z::ForwardVector-Norm*Norm.X).GetSafeNormal();
+        if(Dress.On && Style==0)Style=Under(RGB);
+        else if(Dress.On && Style==4 && Dress.Works && RGB==Dress.Wood)Style=RawWood;
+        if(!Skins || !BlockData.LOD)Style=Older(Style);
+        const int Kind=Older(Style);
+        // Courses and seams lie level whichever way the face was cut.
+        if((Style==BareBrick || Style==SlateTile || Style==SheetCopper) && FMath::Abs(Norm.Z)<.97){Tan=Z::CrossProduct(Z::UpVector,Norm).GetSafeNormal();Across=Z::CrossProduct(Norm,Tan);}
         FBatch& G=B[Style];
         int I=G.Points.Num();
         FColor Col=FLinearColor::FromSRGBColor(FColor((RGB>>16)&255,(RGB>>8)&255,RGB&255)).ToFColor(false);
-        const double Repeat=Style==9?3.6:Style==10?2.:Style==6?3.6:Style==4?1.4:Style==1?1.22:Style==8?1.35:Style==5?1.74:2.65;
-        const bool Render=Style==0 && FMath::Abs(Norm.Z)<.14 && !Contour && BlockData.LOD>=1;
+        const double Repeat=Style==BareBrick?.8:Style==SheetCopper?2.4:Style==SlateTile?2.65:Style==9?(Skins?2.7:3.6):Style==10?(Skins?1.4:2.):Style==CutStone?2.:Style==6?3.6:Kind==4?1.4:Style==1?1.22:Style==8?1.35:Style==5?(Skins?.45:1.74):2.65;
+        const bool Render=Kind==0 && FMath::Abs(Norm.Z)<.14 && !Contour && BlockData.LOD>=1;
         const V OriginUV=Render?V((Q[0]|Tan)/Repeat,(Q[0]|Across)/Repeat):V::ZeroVector;
         const V Phase=OriginUV-V(FMath::FloorToDouble(OriginUV.X),FMath::FloorToDouble(OriginUV.Y));
         for(int K=0;K<(Tri?3:4);K++)
@@ -251,9 +272,9 @@ struct FPen
                 V Tile=(BlockData.Site+V(Q[0]))/Repeat;
                 G.UV.Add((BlockData.Site+V(Q[K]))/Repeat-V(FMath::FloorToDouble(Tile.X),FMath::FloorToDouble(Tile.Y)));
             }
-            else if(Style>=11)G.UV.Emplace((K==0 || K==3)?.002:.998,K<2?.998:.002);
+            else if(Style>=11 && Style<=Oriel)G.UV.Emplace((K==0 || K==3)?.002:.998,K<2?.998:.002);
             else G.UV.Add(V(Offset|Tan,Offset|Across)/Repeat+Phase);
-            G.Surface.Emplace(Style==1?.37:Style==2?.21:Style==6?.64:.54,Style==1?.69:Style==2?.26:.035);
+            G.Surface.Emplace(Kind==1?.37:Style==2?.21:Style==6?.64:.54,Kind==1?.69:Style==2?.26:.035);
             G.Light.Emplace(Glow,0.);
             if(Render && A.Z>=-.35 && Glow==0.)
             {
@@ -388,7 +409,7 @@ struct FPen
                 }
                 else UE_LOG(LogTemp,Display,TEXT("VEY ceramic %s %d faces"),*FinishMaterial->GetName(),Part.Indices.Num()/3);
             }
-            else FinishMaterial=Pawn->BoroughMaterials[I];
+            else FinishMaterial=Pawn->BoroughMaterials[I>Oriel?I-4:I];   // fifteen regional finishes, then the six surfaces
             G->SetMaterial(Section,FinishMaterial);
             if(BitByBit)
             {
@@ -434,6 +455,9 @@ struct FPen
             Lamp->SetIntensity(18.);Lamp->SetLightColor(FLinearColor(1.,.56,.225));
             Lamp->SetCastShadows(false);Lamp->SetSourceRadius(19.);
             Lamp->SetAttenuationRadius(670.);Lamp->SetVolumetricScatteringIntensity(.55);
+            // With a real lamp at every row door, the far ones only cost time. They still glow.
+            static const bool Rows=FParse::Param(FCommandLine::Get(),TEXT("VeyRows"));
+            if(Rows){Lamp->MaxDrawDistance=6500.f;Lamp->MaxDistanceFadeRange=1500.f;}
             Lamp->RegisterComponent();BlockData.BounceLights.Add(Lamp);
         }
         // Keep authored UVs and the tangent basis in the static mesh. Parent each
@@ -496,6 +520,7 @@ struct FPen
 #include "BoroughFacades.inl"
 #include "BoroughRooms.inl"
 #include "BoroughBelow.inl"
+static V RowStep(const FLot& L);
 #include "BoroughKerbs.inl"
 #include "BoroughParks.inl"
 #include "BoroughCourts.inl"
@@ -730,6 +755,8 @@ static bool HasTram(int I,int J);
 #include "BoroughHalls.inl"
 #include "Spindle.inl"
 #include "BoroughSands.inl"
+#include "FirstStreet.inl"
+#include "KettleRows.inl"
 #if !UE_BUILD_SHIPPING
 #include "AshMarket.inl"
 #include "AshCivic.inl"
@@ -760,6 +787,8 @@ static bool BuildGround(FPen& P,int I,int J)
     if(I==0 && J==0 && AshVisit()){Green=false;ReserveAsh(Block,R,Plan);ReserveReeds(Block,R,Plan);}
 #endif
     if(!Green)Subdivide(Block,R,Plan,Salt);
+    ComposeLane(Block,I,J);
+    if(!Green)ComposeRows(Block,R,Plan,I,J,Salt);
     int Plot=((I+310)*640+(J+320))*48;
     for(auto& L:Block.Lots)L.Directory=Plot++;
     if(Tier==0)
@@ -807,7 +836,7 @@ static bool BuildGround(FPen& P,int I,int J)
             {
                 Block.Kerbs.Add(U);
                 Fan(P,U,T,Steps,Green?0x997357:((Salt%3)?0xb2734a:0xb28c6b),10,.14);
-                P.Quad(Z(U,-.064),Z(T,-.064),Z(T,.141),Z(U,.141),0xb1a287,7);
+                P.Quad(Z(U,-.064),Z(T,-.064),Z(T,.141),Z(U,.141),KerbPlain(Block.Site+U)?0x7D7666:0xb1a287,KerbPlain(Block.Site+U)?0:7);
             };
             V Last=A-Prev*L;
             for(int K=1;K<=6;K++)
@@ -841,7 +870,9 @@ static bool BuildGround(FPen& P,int I,int J)
                     P.Basis(Site+(U+T)*.5,X,0,true);
                     if(K==Portal)
                     {
-                        Block.Gates.Emplace(Site+(U+T)*.5-Y*Way.Road,X);
+                        const double Move=RowGate(Block,Site+(U+T)*.5+Y*.35,X);
+                        P.Basis(Site+(U+T)*.5+X*Move,X,0,true);
+                        Block.Gates.Emplace(Site+(U+T)*.5+X*Move-Y*Way.Road,X);
                         WaterGate(P,Way.Road,Way.Id,Tier);
                     }
                     else Kerb(P,Len,Way.Road,Way.Walk,Key(Salt,S,K),Way.Rank,K==0 && Panels>1);
@@ -917,10 +948,13 @@ static bool BuildLots(FPen& P,int I,int J,int& Next,int Most)
         if(Lot.Arcade){AshBuilding(P,Lot,Tier);continue;}
 #endif
         P.Basis(Lot.Front,Lot.X,.14+Height(Lot.Front));
+        if(Lot.Lane){LaneFront(P,Lot,Tier);continue;}
+        if(Lot.Row){RowFront(P,Lot,Tier);continue;}
         if(Tier>=1)P.Box(0,Lot.Depth*.5,-1.045,Lot.Width,Lot.Depth,2.11,0x545050,7);
         Facade(P,Lot,Tier);
     }
     if(Next<Block.Lots.Num())return false;
+    if(I==0 && J==0)LaneFloor(P,Tier);
 #if !UE_BUILD_SHIPPING
     if(Tier==2 && AshVisit())AshCivic(P,I,J);
 #endif
@@ -1040,6 +1074,7 @@ struct FRun
     int Generated=0,Evicted=0;
     TPair<V,V> Paths[VeyResidents]{};
     double ErrandStops[VeyResidents]{};
+    bool TapLine=false;     // the queue on Hall Lane is out
     TSet<FString> Clippings;
     FString Report;
     double Receipt=0.;
@@ -1064,6 +1099,7 @@ struct FRun
 #include "CastRun.inl"
 #include "ExchangeRun.inl"
 #include "BoroughCameraTest.inl"
+#include "StreetViews.inl"
 #include "WardenStreet.inl"
 #include "VesperFilm.inl"
 #endif
@@ -1470,7 +1506,7 @@ struct FRun
 #endif
     FString Address(const FLot& L)const
     {
-        return TradingName(L);
+        return L.Lane?FString(LaneName(L)):TradingName(L);
     }
     const FLot* Door(int Id=-1)const
     {
@@ -1480,7 +1516,7 @@ struct FRun
         for(const auto& L:Pair.Value.Lots)
         {
             double D=(L.Front-Here).Size();
-            if(D>=Best || Dot(Here-L.Front,Left(L.X))>0 || (Id>=0 && Id!=L.Seed))continue;
+            if(LaneShut(L) || D>=Best || Dot(Here-L.Front,Left(L.X))>0 || (Id>=0 && Id!=L.Seed))continue;
             Answer=&L;Best=D;
         }
         return Answer;
@@ -1503,7 +1539,8 @@ struct FRun
         if(Home.Arcade>=4)ReedFloor(Pen,Home,Floor,Room,Claim);
         else
 #endif
-        {if(Under())Below(Pen,Home,Floor-100,Room);else Interior(Pen,Home,Floor,Room);}
+        if(Home.Lane==HallLane::Tea)LaneTeaRoom(Pen,Room);
+        else {if(Under())Below(Pen,Home,Floor-100,Room);else Interior(Pen,Home,Floor,Room);}
 #if !UE_BUILD_SHIPPING
         if(Home.Arcade && Home.Arcade<4 && Floor==0)AshTrade(Pen,Room,Home.Arcade);
 #endif
@@ -1529,7 +1566,7 @@ struct FRun
         }
         if(Floor==0 && Home.Arcade>=4){ReedPlayer(Home.Arcade==4?TEXT("Nib"):TEXT("Sedge"),1.42,4.54,165.);if(Home.Arcade==5){ReedPlayer(TEXT("Sef"),-1.57,4.45,195.);MountListener();}}
 #endif
-        if(!Under() && !(Home.Arcade>=4 && Floor==0))
+        if(!Under() && !(Home.Arcade>=4 && Floor==0) && Home.Lane!=HallLane::Tea)
         {
             // Window light gives each room a cool edge opposite the kerosene pendants.
             const V Dim=Room.Bounds.GetSize();
@@ -1572,7 +1609,7 @@ struct FRun
             Light->SetCastShadows(!Under() && Pendant==0 && Home.Arcade<4);
             ++Pendant;
             Light->SetLightColor(FLinearColor(1,.69f,.43f));
-            Light->SetIntensity(Under()?1140:1900);Light->SetAttenuationRadius(Under()?596:671);
+            Light->SetIntensity(Under()?1140:Home.Lane==HallLane::Tea?(Pendant>4?1300:2300):1900);Light->SetAttenuationRadius(Under()?596:671);
             Light->SetSourceRadius(27);Light->RegisterComponent();
             Lights.Add(Light);
         }
@@ -1864,6 +1901,7 @@ void TorridCheckSites(ATidePawn* P,int N)
 void TorridFrameArcade(ATidePawn* P,int T){if(P->Region)P->Region->FrameArcade(T);}
 #endif
 #include "BoroughVisit.inl"
+#include "LanePeople.inl"
 #include "StreetGuns.inl"
 #include "BoroughWalkers.inl"
 #include "Winders.inl"

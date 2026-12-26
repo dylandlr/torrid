@@ -18,7 +18,7 @@ OUTFIT=['-HandsStudy','-Rigger','-Weave','-RiggerEdition=OakumLeather','-ClockHe
 TRIALS={'one':['-BlocksPerFrame=1'],'nospread':['-NoSpreadBlocks'],'nostock':['-NoOwnStock'],'nomachine':['-NoSpreadMachine'],'gclog':['-ini:Engine:[Core.Log]:LogGarbage=Verbose'],'shots':['-PlaySpeedShots'],'porter':['-PlaySpeedPorter'],'notextures':['-NoMachineTextures'],'noquick':['-NoQuickCity'],'nolate':['-NoLateWards'],'nopython':['-DisablePython'],'nostepmaps':['-NoStepMachineTextures']}
 def options(name):
     outfit,*trials=name.split('+')
-    return (OUTFIT if outfit=='oakum' else [])+[x for t in trials for x in TRIALS[t]]
+    return (OUTFIT if outfit=='oakum' else ['-VeyStreets'] if outfit=='streets' else [])+[x for t in trials for x in TRIALS[t]]
 # The sound tests. None of them is a timing.
 TRIALS.update({'tape':['-CityTape'],'newsounds':['-NewSounds'],'soundwalk':['-CityTape','-NewSounds','-SoundWalk'],
     'speakers':['-SoundOut=Speakers'],'headphones':['-SoundOut=Headphones']})

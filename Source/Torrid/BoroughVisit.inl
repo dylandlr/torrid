@@ -14,6 +14,24 @@ void ATidePawn::EnterRegion(const UTideSlot* ResumeFile)
             if(!M){BoroughMaterials.Reset();return;}
             BoroughMaterials.Add(M);
         }
+        if(FParse::Param(FCommandLine::Get(),TEXT("VeySkins")))
+        {
+            // Four regional finishes make way for the new surfaces and six more join them, in the order of FPen's styles.
+            // Painted wood and iron keep the older ones: the drafts for them were worse.
+            struct FSkin{int At;const TCHAR* Name;};
+            static constexpr FSkin Skins[]={{0,TEXT("Render")},{5,TEXT("Canvas")},{9,TEXT("Setts")},{10,TEXT("Flags")},
+                {15,TEXT("RenderWorn")},{16,TEXT("Brick")},{17,TEXT("Stone")},{18,TEXT("BareWood")},{19,TEXT("Copper")},{20,TEXT("Slate")}};
+            static constexpr int Was[]={0,0,0,4,1,4};
+            for(int Old:Was){UMaterialInterface* Stand=BoroughMaterials[Old];BoroughMaterials.Add(Stand);}
+            int Found=0;
+            for(const auto& Skin:Skins)
+            {
+                auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Streets/M_Skin_%s.M_Skin_%s"),Skin.Name,Skin.Name));
+                if(M){BoroughMaterials[Skin.At]=M;++Found;}
+                else UE_LOG(LogTemp,Error,TEXT("VEY missing surface %s"),Skin.Name);
+            }
+            UE_LOG(LogTemp,Display,TEXT("VEY SKINS %d of 10 surfaces"),Found);
+        }
     }
     UE_LOG(LogTemp,Display,TEXT("VEY SIROCCO %d regional finishes"),BoroughMaterials.Num());
     // Greater Vey only borrows the walkers. The Six Wards' houses, canals and dockhands are never
@@ -438,6 +456,9 @@ bool ATidePawn::BoroughInput(APlayerController* PC,float Dt)
 #if !UE_BUILD_SHIPPING
     if(R.WardenTake){bClean=true;R.Stream(false);R.FilmWarden();return true;}
     if(R.WardenHere)R.SeatWarden();
+    // Works in the ordinary city as well as the -AshStairs one. Needs -WideCity, which skips the title page.
+    if(FParse::Param(FCommandLine::Get(),TEXT("LaneWalk"))){bClean=true;R.LaneWalk();return true;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("LaneFilm"))){bClean=true;R.LaneFilm();return true;}
     if(AshVisit())
     {
         if(FParse::Param(FCommandLine::Get(),TEXT("LatheFilm"))){bClean=true;R.LatheFilm();return true;}
@@ -1124,7 +1145,7 @@ void ATidePawn::BoroughTour()
             {
                 double Score=(R.Here-L.Front).Size();
                 V Spot=L.Front-Left(L.X)*6;
-                if(L.Kind!=Wish || Score>=Best || !R.Allowed(Spot,false) || !R.Allowed(L.Front-Left(L.X)*1.72,false))continue;
+                if(L.Kind!=Wish || LaneShut(L) || Score>=Best || !R.Allowed(Spot,false) || !R.Allowed(L.Front-Left(L.X)*1.72,false))continue;
                 Best=Score;Target=L;
             }
             if(Best>324.)return Fail(TEXT("no shop"));

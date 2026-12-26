@@ -83,7 +83,30 @@ bool ATidePawn::MetroWalker(int I,FJobLeg& Leg,FRoundPose& Pose,FVector& Relativ
         Relative=Anchor+Z(R.In,1.64)*100.-Pose.Base;
         return true;
     }
+    static const bool Lane=VeyStreets();
+    if(Lane && R.Floor==0 && R.Home.Lane==HallLane::Tea)
+    {
+        LanePeople::FAct Act;
+        if(!LanePeople::InShop(I,Clock,Act))return false;
+        LanePeople::Give(Act,Leg,Pose,[&](V Q){return Anchor+Z(Q,0.)*100.;});
+        Relative=Anchor+Z(R.In,1.64)*100.-Pose.Base;
+        return true;
+    }
     if(R.Floor>=0)return false;
+    if(Lane && LanePeople::InQueue(I))
+    {
+        // Five of the street's people leave their errands while the tap is in sight.
+        const double Away=(R.Here-LanePeople::Tap()).Size();
+        const bool Here=Away<(R.TapLine?84.:76.);
+        if(I==LanePeople::Queue[4])R.TapLine=Here;
+        if(Here)
+        {
+            if(R.Paths[I].Key!=R.Paths[I].Value){R.Paths[I].Key=R.Paths[I].Value=V::ZeroVector;R.ErrandStops[I]=0.;RestWinder(I);}
+            LanePeople::Give(LanePeople::AtTap(I,Clock),Leg,Pose,[&](V Q){return Anchor+Z(Q-R.Shift,Height(Q)+.14)*100.;});
+            Relative=Anchor+Z(R.Here-R.Shift,R.Ground+1.64)*100.-Pose.Base;
+            return true;
+        }
+    }
     const int Mate=DeliveryPartner(I);
     const bool Paired=Mate!=INDEX_NONE;
     const int Lead=Paired?FMath::Min(I,Mate):I;
