@@ -34,7 +34,9 @@
             {EKeys::Up,22.8,23.8},{EKeys::H,24.4,24.45}};
         static constexpr int32 Settle=240;
         static const int32 End=(Calm?27:Sworn?13:WristTake?9:Carried?10:Idle?27:14)*60;
-        P->bClean=true;P->RiggerView=0; // -OakumMotion starts in the portrait view
+        // -ViewHud: with the crosshair and the rest of the screen's display on.
+        static const bool Hud=FParse::Param(FCommandLine::Get(),TEXT("ViewHud"));
+        P->bClean=!Hud;P->RiggerView=0; // -OakumMotion starts in the portrait view
         int32 Lens=0;
         if(FParse::Value(FCommandLine::Get(),TEXT("ViewFov="),Lens))P->Prefs[1]=FMath::Clamp(Lens,0,6);
         const int32 Index=Step-Settle;
@@ -73,7 +75,7 @@
             LastTake=Which;
             // The name's ending picks the format. JPG takes about a ninth of the disk space; -PngFrames is for looking at pixels.
             static const TCHAR* const Kind=FParse::Param(FCommandLine::Get(),TEXT("PngFrames"))?TEXT("png"):TEXT("jpg");
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Walk%04d.%s"),Index/2,Kind),false,false);
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Walk%04d.%s"),Index/2,Kind),Hud,false);
         }
         if(Index>=End&&!FScreenshotRequest::IsScreenshotRequested())
         {
